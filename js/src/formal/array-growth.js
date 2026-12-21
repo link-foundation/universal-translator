@@ -14,7 +14,9 @@ import { declaredNames } from '../meta/names.js';
 const methodOf = (language) =>
   librarySpellings(
     'library-array-append',
-    ['go', 'r', 'php', 'perl', 'lua'].includes(language) ? 'call' : 'method',
+    ['go', 'r', 'php', 'perl', 'lua', 'julia'].includes(language)
+      ? 'call'
+      : 'method',
     language
   )[0];
 
@@ -187,8 +189,9 @@ export function recognizeArrayGrowth(program, { from } = {}) {
   const rust = language === 'rust';
   const producers = arrayFunctions(program, language);
   const slice = language === 'go' || language === 'r';
-  const procedural = ['php', 'perl', 'lua'].includes(language);
-  if (language === 'lua' && declaredNames(program).has('table')) {
+  const procedural = ['php', 'perl', 'lua', 'julia'].includes(language);
+  const binding = { lua: 'table', julia: method }[language];
+  if (binding && declaredNames(program).has(binding)) {
     return program;
   }
   if (
@@ -293,7 +296,7 @@ export function writeArrayAppend(emitter, { array, value }) {
   if (emitter.id === 'perl') {
     return `${methodOf(emitter.id)}(@{${receiver}}, ${element})${emitter.terminator()}`;
   }
-  if (emitter.id === 'php' || emitter.id === 'lua') {
+  if (['php', 'lua', 'julia'].includes(emitter.id)) {
     return `${methodOf(emitter.id)}(${receiver}, ${element})${emitter.terminator()}`;
   }
   return `${receiver}.${methodOf(emitter.id)}(${element})${emitter.terminator()}`;

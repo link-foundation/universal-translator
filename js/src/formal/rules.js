@@ -975,6 +975,7 @@ export function neutralNames(program, { from } = {}) {
       'swift',
       'csharp',
       'ruby',
+      'julia',
       'lua',
       'r',
       'php',

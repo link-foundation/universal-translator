@@ -1,6 +1,42 @@
 use universal_translator::{Mode, Translator};
 
 #[test]
+fn julia_array_appends_and_lexical_bindings() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    for source in [
+        "const a = [1]; a.push(2); console.log(a[1]);",
+        "function make() { const a = []; return a; } const xs = make(); xs.push(7);",
+        "const length = 2; const a = [3]; console.log(length + a.length);",
+        "const dog = 1; const Dog = 2; const Δ = 3; console.log(dog + Dog + Δ);",
+        "function compose(f, g) { return (x) => f(g(x)); } function inc(x) { return x + 1; } console.log(compose(inc, inc)(4));",
+        "const data = [1]; for (const x of data) { console.log(x); } const x = 2; console.log(x);",
+    ] {
+        let expected = translator.to_meta(source, "javascript").unwrap();
+        let written = translator
+            .translate(source, "javascript", "julia", Mode::default())
+            .unwrap();
+        if source.contains(".push(") {
+            assert!(written.contains("push!("), "{written}");
+        }
+        assert_eq!(
+            meaning_difference(&expected, &translator.to_meta(&written, "julia").unwrap()),
+            None,
+            "{written}"
+        );
+    }
+    for source in [
+        "a = [1]\npush!(a, 2, 3)",
+        "a = [1]\nb = push!(a, 4)",
+        "function push!(a, b)\n    return b\nend\na = [1]\npush!(a, 4)",
+        "function run(push!)\n    a = [1]\n    push!(a, 4)\nend",
+    ] {
+        let meta = translator.to_meta(source, "julia").unwrap();
+        assert!(!universal_translator::meta::ontology::terms_of(&meta).contains("array-growth"));
+    }
+}
+
+#[test]
 fn r_widens_sequence_elements_before_integer_products_overflow() {
     use universal_translator::translator::meaning_difference;
     let translator = Translator::new();

@@ -1154,8 +1154,9 @@ pub(super) fn resolve_expression(
     let root = callee.split(['.', ':']).next()?;
     let shadowed = |word: &str| shadowed(word) || source.lua_bindings.contains(word);
     let zig_count = language == "zig" && callee == "std.unicode.utf8CountCodepoints";
-    let go_length = language == "go" && current.str("sourceMember") == Some("len");
-    if !go_length && shadowed(root) {
+    let builtin_length = matches!((language, root), ("go", "len") | ("julia", "length"))
+        && current.str("sourceMember") == Some(root);
+    if !builtin_length && shadowed(root) {
         return zig_count.then(|| current.clone().with("unresolvedMember", callee));
     }
     let args = current.nodes("arguments");

@@ -1108,7 +1108,11 @@ function resolveCall(
     return qualified;
   }
   const isShadowed = (word) =>
-    !(language === 'go' && current.sourceMember === 'len' && word === 'len') &&
+    !(
+      current.sourceMember === word &&
+      ((language === 'go' && word === 'len') ||
+        (language === 'julia' && word === 'length'))
+    ) &&
     (shadowed(word) || luaBindings.has(word));
   if (isShadowed(callee.split(/\.|::/u)[0])) {
     return current;

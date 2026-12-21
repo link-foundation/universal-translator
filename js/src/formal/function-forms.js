@@ -133,11 +133,11 @@ export const withFunctionForms = (Base) =>
         : node('Return', { value: this.expression() });
     }
 
-    arrowLambda(wrapped, allowsBlock) {
+    arrowLambda(wrapped, allowsBlock, arrow) {
       const parameters = wrapped
         ? this.parameterList()
         : [{ name: this.expectName() }];
-      this.expect('=>');
+      this.expect(arrow);
       if (allowsBlock && this.is('{')) {
         return this.lambdaBlock(parameters);
       }
@@ -418,23 +418,22 @@ function lambda(kind, parameters, body, returnType) {
 
 function arrowExpression(parser, jsArrow) {
   const closing = parser.closingParenthesis(0);
-  const wrapped = closing !== undefined && parser.is('=>', closing + 1);
-  const plain = parser.peek().type === 'name' && parser.is('=>', 1);
-  if (
-    ((jsArrow && parser.is('function')) ||
-      (parser.syntax.id === 'kotlin' && parser.is('fun'))) &&
-    parser.is('(', 1)
-  ) {
+  const julia = parser.syntax.id === 'julia';
+  const arrow = julia ? '->' : '=>';
+  const wrapped = closing !== undefined && parser.is(arrow, closing + 1);
+  const plain = parser.peek().type === 'name' && parser.is(arrow, 1);
+  const keyword = jsArrow ? 'function' : { kotlin: 'fun' }[parser.syntax.id];
+  if (keyword && parser.is(keyword) && parser.is('(', 1)) {
     parser.next();
     const parameters = parser.parameterList();
     const returnType = parser.accept(':') ? parser.typeExpression() : undefined;
     return parser.lambdaBlock(parameters, returnType);
   }
   if (
-    (jsArrow && (wrapped || plain)) ||
+    ((jsArrow || julia) && (wrapped || plain)) ||
     (['csharp', 'scala'].includes(parser.syntax.id) && wrapped)
   ) {
-    return parser.arrowLambda(wrapped, jsArrow);
+    return parser.arrowLambda(wrapped, jsArrow, arrow);
   }
   return undefined;
 }

@@ -5,6 +5,39 @@ import { createTranslator } from '../src/index.js';
 
 const translator = createTranslator();
 
+for (const source of [
+  'const a = [1]; a.push(2); console.log(a[1]);',
+  'function make() { const a = []; return a; } const xs = make(); xs.push(7);',
+  'const length = 2; const a = [3]; console.log(length + a.length);',
+  'const dog = 1; const Dog = 2; const Δ = 3; console.log(dog + Dog + Δ);',
+  'function compose(f, g) { return (x) => f(g(x)); } function inc(x) { return x + 1; } console.log(compose(inc, inc)(4));',
+  'const data = [1]; for (const x of data) { console.log(x); } const x = 2; console.log(x);',
+]) {
+  it(`round trips Julia bindings in ${source.slice(0, 30)}`, () => {
+    const expected = translator.toMeta(source, 'javascript');
+    const written = translator.fromMeta(expected, 'julia');
+    if (source.includes('.push(')) {
+      expect(written).toContain('push!(');
+    }
+    expect(
+      meaningDifference(expected, translator.toMeta(written, 'julia'))
+    ).toBeUndefined();
+  });
+}
+
+it('keeps shadowed, variadic and value-returning Julia calls distinct from append', () => {
+  for (const source of [
+    'a = [1]\npush!(a, 2, 3)',
+    'a = [1]\nb = push!(a, 4)',
+    'function push!(a, b)\n    return b\nend\na = [1]\npush!(a, 4)',
+    'function run(push!)\n    a = [1]\n    push!(a, 4)\nend',
+  ]) {
+    expect(
+      termsOf(translator.toMeta(source, 'julia')).has('array-growth')
+    ).toBe(false);
+  }
+});
+
 it('widens R sequence elements before integer products overflow', () => {
   for (const source of [
     'function powers(limit) { for (let k=1; k<limit; k++) { console.log(k*k*k*k*k); } } powers(250);',

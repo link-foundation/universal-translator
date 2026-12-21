@@ -182,6 +182,7 @@ ontology:
     binding: call append go r
     binding: call array_push php
     binding: call table.insert lua
+    binding: call push! julia
     binding: call push perl
     binding: method push_back cpp
     binding: method add nim

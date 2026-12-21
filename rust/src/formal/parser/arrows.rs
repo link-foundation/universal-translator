@@ -153,11 +153,13 @@ impl Parser {
             };
             return self.lambda_block(&parameters, result).map(Some);
         }
+        let julia = self.syntax.id == "julia";
+        let arrow = if julia { "->" } else { "=>" };
         let closing = self
             .closing_parenthesis(0)
-            .filter(|closing| self.is_at("=>", closing + 1));
-        let plain = self.kind(0) == TokenType::Name && self.is_at("=>", 1);
-        if !(self.reads_arrows() && (closing.is_some() || plain)
+            .filter(|closing| self.is_at(arrow, closing + 1));
+        let plain = self.kind(0) == TokenType::Name && self.is_at(arrow, 1);
+        if !((self.reads_arrows() || julia) && (closing.is_some() || plain)
             || matches!(self.syntax.id, "csharp" | "scala") && closing.is_some())
         {
             return Ok(None);
@@ -167,7 +169,7 @@ impl Parser {
         } else {
             vec![Node::new("Parameter").with("name", self.expect_name()?)]
         };
-        self.expect("=>")?;
+        self.expect(arrow)?;
         if self.reads_arrows() && self.is("{") {
             return self.lambda_block(&parameters, None).map(Some);
         }

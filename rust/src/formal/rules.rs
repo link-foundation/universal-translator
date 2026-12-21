@@ -1312,6 +1312,7 @@ pub fn neutral_names(program: Node, from: &str) -> Node {
             | "swift"
             | "csharp"
             | "ruby"
+            | "julia"
             | "lua"
             | "r"
             | "php"

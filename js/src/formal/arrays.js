@@ -467,9 +467,16 @@ function realArrayOperands(current, language) {
   return undefined;
 }
 
-function preserveLength(current, goLength) {
-  return goLength && current.kind === 'Call' && current.callee === 'len'
-    ? { ...current, sourceMember: 'len' }
+// Preserve overloaded array/string calls before neutral names can turn
+// a local len_ or length_ into the built-in's spelling.
+function unshadowedLength(program, language) {
+  const member = { go: 'len', julia: 'length' }[language];
+  return member && !declaredNames(program).has(member) ? member : undefined;
+}
+
+function preserveLength(current, member) {
+  return member && current.kind === 'Call' && current.callee === member
+    ? { ...current, sourceMember: member }
     : current;
 }
 
@@ -490,9 +497,7 @@ export function recognizeArrays(program, { from } = {}) {
     'call',
     language
   );
-  // Go len applies to both slices and strings. Preserve its binding until
-  // typing, before neutral names can turn a local len_ into len.
-  const goLength = language === 'go' && !declaredNames(program).has('len');
+  const builtinLength = unshadowedLength(program, language);
   const kotlinNames = language === 'kotlin' && declaredNames(program);
   const constructed = construct
     ? rewrite(program, (current) => {
@@ -552,7 +557,7 @@ export function recognizeArrays(program, { from } = {}) {
           index: offset(current.arguments[0], -base),
         });
       }
-      return preserveLength(current, goLength);
+      return preserveLength(current, builtinLength);
     });
   };
   if (!['scala', 'vb', 'ada'].includes(syntax.id)) {
