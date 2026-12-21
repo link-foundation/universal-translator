@@ -818,7 +818,7 @@ struct Writing {
     writes: bool,
     allocates: bool,
     reads: bool,
-    returns_arrays: bool,
+    uses_arena: bool,
     return_element: Option<&'static str>,
     scopes: Vec<HashSet<String>>,
 }
@@ -1060,7 +1060,9 @@ impl EmitterDialect for Zig {
 
     fn program(&self, e: &mut Emitter, program: &Node) -> Result<String> {
         let (mut writes, mut allocates, mut reads) = (false, false, false);
+        let mut scalars = false;
         walk(program, |current| {
+            scalars |= current.is("TextCharacters");
             writes |= current.is("Print");
             allocates |= current.is("NewArray");
             reads |= matches!(
@@ -1077,10 +1079,11 @@ impl EmitterDialect for Zig {
         e.state::<Writing>().writes = writes;
         e.state::<Writing>().allocates = allocates;
         e.state::<Writing>().reads = reads;
-        e.state::<Writing>().returns_arrays = program
-            .nodes("functions")
-            .iter()
-            .any(|item| slice_element(item.str("returnType")).is_some());
+        e.state::<Writing>().uses_arena = scalars
+            || program
+                .nodes("functions")
+                .iter()
+                .any(|item| slice_element(item.str("returnType")).is_some());
         e.base_program(program)
     }
 
@@ -1102,7 +1105,7 @@ impl EmitterDialect for Zig {
         if arguments {
             e.line(&format!("common_library.setProcessArguments({init});"));
         }
-        if arguments || e.state::<Writing>().reads || e.state::<Writing>().returns_arrays {
+        if arguments || e.state::<Writing>().reads || e.state::<Writing>().uses_arena {
             e.line("defer common_library.releaseInput();");
         }
         if e.built_text {
@@ -1143,7 +1146,7 @@ impl EmitterDialect for Zig {
             lines.push("var out: *std.Io.Writer = undefined;".to_owned());
         }
         let imports = program.texts("libraryImports");
-        if e.state::<Writing>().returns_arrays && imports.is_empty() {
+        if e.state::<Writing>().uses_arena && imports.is_empty() {
             lines.extend(crate::formal::common_library::library_imports("zig", &[]));
         } else {
             lines.extend(imports);

@@ -2379,6 +2379,7 @@ fn scalar_operations_respect_target_text_storage() {
         "c",
         "d",
         "nim",
+        "zig",
         "julia",
         "perl",
         "javascript@es5",

@@ -1428,8 +1428,9 @@ if (
         );
         const library =
           commonLibrary ||
-          // Scalar arrays share the managed UTF-8 buffers in common_library.h.
+          // C and Zig share managed storage for scalar sequences.
           target === 'c' ||
+          target === 'zig' ||
           collectionTasks.has(task) ||
           runtimeTasks.has(task) ||
           fixture

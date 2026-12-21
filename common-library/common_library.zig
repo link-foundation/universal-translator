@@ -58,6 +58,17 @@ pub fn copyNumbers(comptime T: type, values: []const T) []T {
     return input.allocator().dupe(T, values) catch @panic("cannot copy array");
 }
 
+// Own one stable UTF-8 buffer and slice it at scalar boundaries.
+pub fn scalarCharacters(text: []const u8) []const []const u8 {
+    const arena = input.allocator();
+    const bytes = arena.dupe(u8, text) catch @panic("cannot copy text");
+    const count = std.unicode.utf8CountCodepoints(bytes) catch @panic("invalid UTF-8");
+    const values = arena.alloc([]const u8, count) catch @panic("cannot allocate scalars");
+    var it = (std.unicode.Utf8View.init(bytes) catch @panic("invalid UTF-8")).iterator();
+    for (values) |*value| value.* = it.nextCodepointSlice().?;
+    return values;
+}
+
 pub fn releaseInput() void {
     arguments = &.{};
     input.deinit();

@@ -308,6 +308,7 @@
     "TextUtf8Length": "fn @NAME@(text: []const u8) i64 {\n    return @intCast(text.len);\n}",
     "TextItem": "fn @NAME@(text: []const u8, index: i64) []const u8 {\n    if (index < 0) return \"\";\n    var it = (std.unicode.Utf8View.init(text) catch unreachable).iterator();\n    var i: i64 = 0;\n    while (it.nextCodepointSlice()) |item| : (i += 1) {\n        if (i == index) return item;\n    }\n    return \"\";\n}",
     "TextSlice": "fn @NAME@(text: []const u8, first: i64, last: i64) []const u8 {\n    var position: i64 = 0;\n    var start: usize = text.len;\n    for (text, 0..) |octet, i| {\n        if ((octet & 192) == 128) continue;\n        if (position >= last) return text[@min(start, i)..i];\n        if (position >= first and start == text.len) start = i;\n        position += 1;\n    }\n    return text[start..];\n}",
+    "TextCharacters": "fn @NAME@(text: []const u8) []const []const u8 {\n    return common_library.scalarCharacters(text);\n}",
     "TextCompare": "fn @NAME@(lhs: []const u8, rhs: []const u8) i64 {\n    return switch (std.mem.order(u8, lhs, rhs)) {\n        .lt => -1,\n        .eq => 0,\n        .gt => 1,\n    };\n}",
     "TextUtf16Length": "fn @NAME@(text: []const u8) i64 {\n    var it = (std.unicode.Utf8View.init(text) catch unreachable).iterator();\n    var count: i64 = 0;\n    while (it.nextCodepoint()) |scalar| {\n        count += if (scalar > 0xffff) @as(i64, 2) else 1;\n    }\n    return count;\n}"
   },

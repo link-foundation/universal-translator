@@ -928,10 +928,11 @@ const emitter = (Base) =>
       this.writes = false;
       this.allocates = false;
       this.reads = false;
-      this.returnsArrays = program.functions.some((fn) =>
+      this.usesArena = program.functions.some((fn) =>
         sliceElements.has(fn.returnType)
       );
       walk(program, (current) => {
+        this.usesArena ||= current.kind === 'TextCharacters';
         this.writes ||= current.kind === 'Print';
         this.allocates ||= current.kind === 'NewArray';
         this.reads ||= [
@@ -958,7 +959,7 @@ const emitter = (Base) =>
       if (this.objpakHasArguments) {
         this.line(`common_library.setProcessArguments(${init});`);
       }
-      if (this.reads || this.objpakHasArguments || this.returnsArrays) {
+      if (this.reads || this.objpakHasArguments || this.usesArena) {
         this.line('defer common_library.releaseInput();');
       }
       if (this.builtText) {
@@ -994,7 +995,7 @@ const emitter = (Base) =>
         lines.push('', 'var out: *std.Io.Writer = undefined;');
       }
       lines.push(...(program.libraryImports ?? []));
-      if (this.returnsArrays && !program.libraryImports?.length) {
+      if (this.usesArena && !program.libraryImports?.length) {
         lines.push(...commonLibraryAccess.zig.imports());
       }
       if (this.builtText) {
