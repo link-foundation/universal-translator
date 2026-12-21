@@ -1427,6 +1427,8 @@ if (
         );
         const library =
           commonLibrary ||
+          // Scalar arrays share the managed UTF-8 buffers in common_library.h.
+          target === 'c' ||
           collectionTasks.has(task) ||
           runtimeTasks.has(task) ||
           fixture

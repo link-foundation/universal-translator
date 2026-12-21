@@ -119,7 +119,6 @@ export function supportsRuntimeOperation(kind, target) {
     !(
       target === 'javascript@es5' &&
       [
-        'TextCharacters',
         'TextDecodeUtf8',
         'TextUtf8Byte',
         'DecodeFloat64LE',
@@ -216,7 +215,7 @@ export function runtimeOperationSource(source, syntax, textBuilders = ['']) {
   return { source: masked, definitions, bindings };
 }
 
-function bindingIs(kind, binding) {
+export function bindingIs(kind, binding) {
   const base = helpers[kind].native;
   return binding.startsWith(base) && /^\d*$/u.test(binding.slice(base.length));
 }
@@ -343,6 +342,7 @@ const operationImports = [
   ['ada', 'TextItem', 'ada-utf8-encoding'],
   ['ada', 'TextSlice', 'ada-utf8-encoding'],
   ['ada', 'RandomBelow', 'ada-discrete-random'],
+  ['c', 'TextCharacters', 'common_library.h'],
   ['go', 'ParseIntegerRadix', 'strconv'],
   ['go', 'FormatIntegerRadix', 'strconv'],
   ['go', 'RandomBelow', 'math/rand'],

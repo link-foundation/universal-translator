@@ -234,6 +234,7 @@ const importsBeforeLibrary = [
   ['utf8-strings', '{$codepage utf8}'],
 ];
 const importsAfterLibrary = [
+  ['common_library.h', '#include "common_library.h"'],
   ['Darwin', 'import Darwin'],
   ['Foundation', 'import Foundation'],
   ['objc', objectiveCRuntimeHeader],

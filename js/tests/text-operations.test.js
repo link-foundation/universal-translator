@@ -174,19 +174,41 @@ console.log(new TextEncoder().encode(text).length);
     expect(terms.has('TextUtf8Length')).toBe(true);
     expect(terms.has('Length')).toBe(true);
   });
+});
 
-  it('refuses unsupported targets with specific operation reasons', () => {
+describe('Unicode scalar sequences', () => {
+  for (const target of ['c', 'perl', 'javascript@es5']) {
+    it(`round-trips an owned scalar sequence in ${target}`, () => {
+      const source = read('reverse-a-string');
+      const output = translator.translate(source, 'javascript', target);
+      const restored = translator.toMeta(output, target);
+      expect(termsOf(restored).has('text-character-iteration')).toBe(true);
+      const back = translator.translate(output, target, 'javascript');
+      expect(native(back)).toBe(examples['reverse-a-string'][1]);
+    });
+  }
+
+  it('carries the managed C scalar count through an array parameter', () => {
+    const [helper] = read('reverse-a-string').split('const input');
+    const source = `${helper}
+function count(chars) { return chars.length; }
+const letters = ut_scalar_characters("a😀");
+console.log(count(letters));
+`;
+    const written = translator.translate(source, 'javascript', 'c');
+    expect(written).toContain('count(letters, ut_file_length(letters))');
+    expect(native(translator.translate(written, 'c', 'javascript'))).toBe(
+      '2\n'
+    );
     expect(() =>
-      translator.translate(read('reverse-a-string'), 'javascript', 'c')
+      translator.toMeta(written.replace('ut_file_length(letters)', '1'), 'c')
+    ).toThrow('length of its array argument');
+  });
+
+  it('retains the specific reason for an unsupported scalar sequence', () => {
+    expect(() =>
+      translator.translate(read('reverse-a-string'), 'javascript', 'objc')
     ).toThrow('no array of owned one-scalar strings');
-
-    expect(() =>
-      translator.translate(
-        read('reverse-a-string'),
-        'javascript',
-        'javascript@es5'
-      )
-    ).toThrow('text-character-iteration');
   });
 
   it('keeps an ordinary lookalike function as an ordinary call', () => {

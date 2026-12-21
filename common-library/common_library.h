@@ -71,9 +71,21 @@ static inline struct ut_file_storage *ut_file_allocate(size_t count) {
 }
 
 static inline int ut_file_length(const void *values) {
-    struct ut_file_storage *file;
-    for (file = ut_files; file; file = file->next)
-        if (file->data == values || (file->lines && file->lines == values)) return file->length;
+    /* A loop often measures the same few buffers after each new allocation.
+     * Keep recently used entries near the head of the cleanup list. */
+    struct ut_file_storage **entry = &ut_files;
+    while (*entry) {
+        struct ut_file_storage *file = *entry;
+        if (file->data == values || (file->lines && file->lines == values)) {
+            if (file != ut_files) {
+                *entry = file->next;
+                file->next = ut_files;
+                ut_files = file;
+            }
+            return file->length;
+        }
+        entry = &file->next;
+    }
     exit(EXIT_FAILURE);
 }
 

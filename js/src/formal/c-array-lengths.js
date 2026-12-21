@@ -12,6 +12,7 @@ import {
 import { closureSource, readCClosures, closurePrelude } from './c-closures.js';
 import { widen } from './wide-accumulators.js';
 import { heapSource, readHeapArrays, storeCArrays } from './c-array-storage.js';
+import { bindingIs } from './runtime-operations.js';
 import { namesOf } from './real-printing.js';
 
 const marker = '/* Arrays carry their logical lengths. */';
@@ -257,6 +258,7 @@ function prepareBuffers(body, parameters) {
   const buffer = (value) =>
     value?.kind === 'ReadFileBytes' ||
     value?.kind === 'ReadFileLines' ||
+    value?.kind === 'TextCharacters' ||
     value?.kind === 'ListDirectory' ||
     (value?.kind === 'ProcessArguments' &&
       value.callee === 'process_arguments') ||
@@ -332,6 +334,7 @@ export function prepareFileBytes(program, syntax) {
       [
         'ReadFileBytes',
         'ReadFileLines',
+        'TextCharacters',
         'ListDirectory',
         'WriteFileBytes',
       ].includes(item.kind) ||
@@ -661,6 +664,16 @@ export function readCArrayLengths(parsed, { alias, storage, heap, closures }) {
   if (!signatures.size && !storage) {
     invalid('the length declaration has no counted arrays');
   }
+  const bufferCalls = new Set([
+    'read_file_bytes',
+    'read_file_lines',
+    'list_directory',
+    'process_arguments',
+    'ut_empty_bytes',
+    ...(tree.textOperationBindings ?? []).filter((id) =>
+      bindingIs('TextCharacters', id)
+    ),
+  ]);
   let seenEmpty = false;
   const read = (body, parameters, signature) => {
     const counts = new Map(
@@ -680,13 +693,7 @@ export function readCArrayLengths(parsed, { alias, storage, heap, closures }) {
       if (
         item.kind === 'Declaration' &&
         item.value?.kind === 'Call' &&
-        [
-          'read_file_bytes',
-          'read_file_lines',
-          'list_directory',
-          'process_arguments',
-          'ut_empty_bytes',
-        ].includes(item.value.callee)
+        bufferCalls.has(item.value.callee)
       ) {
         buffers.add(item.name);
       }

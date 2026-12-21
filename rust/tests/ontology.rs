@@ -2321,6 +2321,32 @@ fn scalar_operations_are_distinct_from_arrays_and_survive_fragments() {
 }
 
 #[test]
+fn scalar_sequence_parameters_use_the_managed_c_length() {
+    let translator = Translator::new();
+    let example = example("reverse-a-string");
+    let (helper, _) = example.split_once("const input").unwrap();
+    let source = format!(
+        r#"{helper}
+function count(chars) {{ return chars.length; }}
+const letters = ut_scalar_characters("a😀");
+console.log(count(letters));
+"#
+    );
+    let written = translator
+        .translate(&source, "javascript", "c", Mode::default())
+        .unwrap();
+    assert!(written.contains("count(letters, ut_file_length(letters))"));
+    translator
+        .translate(&written, "c", "javascript", Mode::default())
+        .unwrap();
+    assert!(
+        translator
+            .to_meta(&written.replace("ut_file_length(letters)", "1"), "c")
+            .is_err()
+    );
+}
+
+#[test]
 fn scalar_operations_respect_target_text_storage() {
     let translator = Translator::new();
     let source = "word = \"a\\u0000😀\"\nprint(len(word))\n";
@@ -2328,14 +2354,34 @@ fn scalar_operations_respect_target_text_storage() {
         .translate(source, "python", "c", Mode::default())
         .expect_err("C cannot represent the literal");
     assert!(error.to_string().contains("NUL-terminated"), "{error}");
+    for target in ["c", "perl", "javascript@es5"] {
+        let written = translator
+            .translate(
+                &example("reverse-a-string"),
+                "javascript",
+                target,
+                Mode::default(),
+            )
+            .expect("emit scalar sequence");
+        let restored = translator
+            .to_meta(&written, target)
+            .expect("recover scalar sequence");
+        assert!(
+            terms_of(&restored).contains("text-character-iteration"),
+            "{target}"
+        );
+        translator
+            .translate(&written, target, "javascript", Mode::default())
+            .expect("return scalar sequence");
+    }
     let error = translator
         .translate(
             &example("reverse-a-string"),
             "javascript",
-            "c",
+            "objc",
             Mode::default(),
         )
-        .expect_err("C cannot hold a scalar sequence");
+        .expect_err("Objective-C cannot hold a scalar sequence");
     assert!(
         error
             .to_string()

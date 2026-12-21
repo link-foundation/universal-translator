@@ -108,11 +108,7 @@ pub(crate) fn supports(kind: &str, target: &str) -> bool {
         && !(target == "javascript@es5"
             && matches!(
                 kind,
-                "TextCharacters"
-                    | "TextDecodeUtf8"
-                    | "TextUtf8Byte"
-                    | "DecodeFloat64LE"
-                    | "EncodeFloat64LE"
+                "TextDecodeUtf8" | "TextUtf8Byte" | "DecodeFloat64LE" | "EncodeFloat64LE"
             ))
 }
 
@@ -147,7 +143,7 @@ fn helpers() -> impl Iterator<Item = (&'static str, &'static str)> {
         .chain(IO_HELPERS)
 }
 
-fn binding_operation(binding: &str) -> Option<&'static str> {
+pub(super) fn binding_operation(binding: &str) -> Option<&'static str> {
     helpers().find_map(|(kind, native)| {
         binding
             .strip_prefix(native)
@@ -415,6 +411,9 @@ pub(super) fn prepare(emitter: &mut Emitter, program: &Node) -> Result<(), Gramm
         && (used.contains("ParseIntegerRadix") || used.contains("FormatIntegerRadix"))
     {
         emitter.uses.insert("strconv");
+    }
+    if emitter.id() == "c" && used.contains("TextCharacters") {
+        emitter.uses.insert("common_library.h");
     }
     if emitter.id() == "go" && used.contains("RandomBelow") {
         emitter.uses.insert("math/rand");

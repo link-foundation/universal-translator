@@ -150,7 +150,6 @@ support:
   text-substring:
     writer-text-substring: 'The writer has no Unicode scalar substring lowering'
   text-character-iteration:
-    c: 'The C writer has no array of owned one-scalar strings'
     objc: 'The Objective-C writer has no array of owned one-scalar strings'
     machine: 'The machine writers have no Unicode scalar iteration lowering'
     writer-text-character-iteration: 'The writer has no sequence of one-scalar text values'

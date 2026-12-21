@@ -1275,7 +1275,7 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
             if !crate::formal::runtime_operations::supports(operation.kind, "python@2") {
                 unsupported.push("python@2");
             }
-            if operation.kind == "TextCharacters" {
+            if !crate::formal::runtime_operations::supports(operation.kind, "javascript@es5") {
                 unsupported.push("javascript@es5");
             }
             groups.push((operation.group, unsupported));

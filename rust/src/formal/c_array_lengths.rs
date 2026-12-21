@@ -499,6 +499,7 @@ fn empty_literal(value: &Node) -> bool {
 fn file_buffer(value: &Node, managed: &HashSet<String>) -> bool {
     value.is("ReadFileBytes")
         || value.is("ReadFileLines")
+        || value.is("TextCharacters")
         || value.is("ListDirectory")
         || (value.is("ProcessArguments") && value.str("callee") == Some("process_arguments"))
         || (empty_literal(value) && value.str("type") != Some("array<text>"))
@@ -604,7 +605,11 @@ pub(super) fn prepare_file_bytes(program: &Node, syntax: &Syntax) -> Result<Opti
     walk(program, |item| {
         needed |= matches!(
             item.kind.as_str(),
-            "ReadFileBytes" | "ReadFileLines" | "ListDirectory" | "WriteFileBytes"
+            "ReadFileBytes"
+                | "ReadFileLines"
+                | "TextCharacters"
+                | "ListDirectory"
+                | "WriteFileBytes"
         ) || (item.is("ProcessArguments") && syntax.id == "c");
     });
     if !needed {
@@ -949,6 +954,7 @@ struct Reader<'a> {
     alias: &'a str,
     storage: Option<&'a str>,
     signatures: Signatures,
+    scalar_helpers: HashSet<String>,
     used_counts: HashSet<String>,
     borrowed: Borrowed,
 }
@@ -986,16 +992,16 @@ impl Reader<'_> {
             if item.is("Declaration")
                 && let Some(id) = item.str("name")
                 && let Some(value) = item.node("value").filter(|v| v.is("Call"))
-                && matches!(
-                    value.str("callee"),
-                    Some(
+                && let Some(callee) = value.str("callee")
+                && (self.scalar_helpers.contains(callee)
+                    || matches!(
+                        callee,
                         "read_file_bytes"
                             | "read_file_lines"
                             | "list_directory"
                             | "process_arguments"
                             | "ut_empty_bytes"
-                    )
-                )
+                    ))
             {
                 buffers.insert(id.to_owned());
             }
@@ -1083,6 +1089,11 @@ pub(super) fn read(tree: Node, bindings: &[String]) -> Result<Node> {
         alias,
         storage: bindings.get(1).map(String::as_str),
         signatures: Signatures::new(),
+        scalar_helpers: tree
+            .texts("textOperationBindings")
+            .into_iter()
+            .filter(|id| super::runtime_operations::binding_operation(id) == Some("TextCharacters"))
+            .collect(),
         used_counts: HashSet::new(),
         borrowed: Borrowed::new(tree.nodes("items"), true, false),
     };
