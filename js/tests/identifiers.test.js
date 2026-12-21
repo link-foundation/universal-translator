@@ -228,7 +228,7 @@ describe('case-sensitive declarations', () => {
       ).toBe(false);
     });
   }
-  for (const to of ['vb', 'ada', 'pascal', 'fortran', 'python@2']) {
+  for (const to of ['vb', 'ada', 'pascal', 'fortran', 'python@2', 'zig']) {
     it(`separates case, symbols and literal escape names in ${to}`, () => {
       const input = {
         source:

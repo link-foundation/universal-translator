@@ -235,7 +235,7 @@ fn separates_case_symbols_and_literal_escape_names() {
     use universal_translator::check_equivalence;
     let translator = Translator::new();
     let source = "let dog = 1; let Dog = 2; let DOG = 4; let Δ = 8; let δ = 16; let utid_394 = 32; let dogCount = 64; let dogcount = 128; console.log(dog + Dog + DOG + Δ + δ + utid_394); console.log(dogCount + dogcount);";
-    for to in ["vb", "ada", "pascal", "fortran", "python@2"] {
+    for to in ["vb", "ada", "pascal", "fortran", "python@2", "zig"] {
         let check = |translation: Option<&str>| {
             check_equivalence(
                 &translator,
