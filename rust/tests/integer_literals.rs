@@ -198,3 +198,78 @@ fn nested_radix_operations_require_exact_adapters() {
             .is_err()
     );
 }
+
+#[test]
+fn reads_decimal_real_syntax_and_f64_suffixes() {
+    for (from, source) in [
+        ("javascript", "console.log(125.e-2 + .5 + 2.);"),
+        ("typescript", "console.log(125.e-2 + .5 + 2.);"),
+        ("python", "print(125.e-2 + .5 + 2.)"),
+        ("go", "func main(){fmt.Println(125.e-2 + .5 + 2.)}"),
+        (
+            "rust",
+            r#"fn main(){println!("{}",1.2_5_f64 + 5e-1f64 + 2f64);}"#,
+        ),
+    ] {
+        assert_eq!(
+            Translator::new()
+                .translate(source, from, "python", Mode::default())
+                .unwrap(),
+            "print(1.25 + 0.5 + 2.0)\n"
+        );
+    }
+}
+
+#[test]
+fn rounds_go_hexadecimal_reals_once_including_midpoints() {
+    let translator = Translator::new();
+    let read = |literal: &str| {
+        translator.translate(
+            &format!("func main(){{fmt.Println({literal})}}"),
+            "go",
+            "python",
+            Mode::default(),
+        )
+    };
+    for (literal, decimal) in [
+        ("0x_1.f_4p+0_4", "31.25"),
+        ("0X.8P+0", "0.5"),
+        ("0x1.p+2", "4.0"),
+        ("0x1p-4", "0.0625"),
+        ("0x1.00000000000008p0", "1.0"),
+        ("0x1.0000000000000801p0", "1.0000000000000002"),
+        ("0x1.00000000000018p0", "1.0000000000000004"),
+        ("0x0p+4000", "0.0"),
+    ] {
+        assert_eq!(
+            read(literal).unwrap(),
+            format!("print({decimal})\n"),
+            "{literal}"
+        );
+    }
+    for value in [
+        "0x_1._fp0",
+        "0x.p1",
+        "0x.1_p2",
+        "0x_1.2",
+        "0x_1.2p",
+        "0x1p_2",
+        "0x1p1024",
+        "0x1p+2_",
+    ] {
+        assert!(read(value).is_err(), "{value}");
+    }
+}
+
+#[test]
+fn rust_member_names_are_not_decimal_exponents() {
+    use universal_translator::formal::{languages::language_syntax, lexer::tokenize};
+    let syntax = language_syntax("rust").unwrap();
+    let tokens = tokenize("125.e2", &syntax).unwrap();
+    let values = tokens
+        .iter()
+        .take(3)
+        .map(|t| t.value.as_str())
+        .collect::<Vec<_>>();
+    assert_eq!(values, ["125", ".", "e2"]);
+}

@@ -1,5 +1,7 @@
 import runtime from '../../data/runtime/runtime-operations.json' with { type: 'json' };
 import { meaningDifference } from '../src/meta/tree.js';
+import { languageSyntax } from '../src/formal/languages.js';
+import { tokenize } from '../src/formal/lexer.js';
 import { expect, it } from 'test-anywhere';
 import { createTranslator } from '../src/index.js';
 
@@ -164,4 +166,62 @@ it('preserves nested radix operations and checks the native adapter bodies', () 
   expect(() =>
     translator.toMeta(source.replace('9007199254740991', '50'), 'javascript')
   ).toThrow();
+});
+
+it('reads decimal real syntax and f64 suffixes without losing the real type', () => {
+  for (const [from, source] of [
+    ['javascript', 'console.log(125.e-2 + .5 + 2.);'],
+    ['typescript', 'console.log(125.e-2 + .5 + 2.);'],
+    ['python', 'print(125.e-2 + .5 + 2.)'],
+    ['go', 'func main(){fmt.Println(125.e-2 + .5 + 2.)}'],
+    ['rust', 'fn main(){println!("{}",1.2_5_f64 + 5e-1f64 + 2f64);}'],
+  ]) {
+    expect(translator.translate(source, from, 'python')).toBe(
+      'print(1.25 + 0.5 + 2.0)\n'
+    );
+  }
+});
+
+it('rounds Go hexadecimal reals once, including midpoint cases', () => {
+  for (const [literal, decimal] of [
+    ['0x_1.f_4p+0_4', '31.25'],
+    ['0X.8P+0', '0.5'],
+    ['0x1.p+2', '4.0'],
+    ['0x1p-4', '0.0625'],
+    ['0x1.00000000000008p0', '1.0'],
+    ['0x1.0000000000000801p0', '1.0000000000000002'],
+    ['0x1.00000000000018p0', '1.0000000000000004'],
+    ['0x0p+4000', '0.0'],
+  ]) {
+    const program = `func main(){fmt.Println(${literal})}`;
+    expect(translator.translate(program, 'go', 'python')).toBe(
+      `print(${decimal})\n`
+    );
+  }
+});
+
+it('rejects malformed or overflowing Go hexadecimal reals', () => {
+  for (const value of [
+    '0x_1._fp0',
+    '0x.p1',
+    '0x.1_p2',
+    '0x_1.2',
+    '0x_1.2p',
+    '0x1p_2',
+    '0x1p1024',
+    '0x1p+2_',
+  ]) {
+    expect(() =>
+      translator.toMeta(`func main(){fmt.Println(${value})}`, 'go')
+    ).toThrow();
+  }
+});
+
+it('does not consume Rust member names as decimal exponents', () => {
+  const tokens = tokenize('125.e2', languageSyntax('rust'));
+  expect(tokens.slice(0, 3).map(({ value }) => value)).toEqual([
+    '125',
+    '.',
+    'e2',
+  ]);
 });

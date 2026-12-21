@@ -8,6 +8,7 @@ import { objectiveCRuntimeHeader } from './dialects/objc.js';
 import { blockCommentEnd } from '../translation/comment-syntax.js';
 import { SyntaxError } from '../translation/source-syntax.js';
 import { bracedDelimiterEnd, hasNestedQuotes } from './lexer/interpolation.js';
+import { goHexReal } from './lexer/hex-real.js';
 import { pythonLiteral } from './lexer/python.js';
 import { sourceLocator, withOrigin } from '../translation/source-origins.js';
 
@@ -883,12 +884,12 @@ class Lexer {
     return true;
   }
 
-  // The four readers share single separators between decimal digits.
+  // These readers share single separators between decimal digits.
   // A dot before a member or another dot belongs to the next token.
   decimal() {
     const source = this.rest();
     const id = this.syntax.id;
-    if (!['javascript', 'go', 'python', 'rust'].includes(id)) {
+    if (!['javascript', 'typescript', 'go', 'python', 'rust'].includes(id)) {
       const pattern =
         id === 'fortran'
           ? /^\d+(\.\d+)?([eEdD][+-]?\d+)?/
@@ -899,9 +900,13 @@ class Lexer {
       return undefined;
     }
     const match =
-      /^(?:\d(?:_?\d)*(?:\.(?:\d(?:_?\d)*|(?![.\p{Alphabetic}_])))?|\.\d(?:_?\d)*)(?:[eE][+-]?\d(?:_?\d)*)?/u.exec(
+      /^(?:\d(?:_?\d)*(?:\.(?:\d(?:_?\d)*|(?=[eE][+-]?\d)|(?![.\p{Alphabetic}_])))?|\.\d(?:_?\d)*)(?:[eE][+-]?\d(?:_?\d)*)?/u.exec(
         source
       )?.[0];
+    // Rust tokenizes 125.e2 as integer, dot and member name.
+    if (id === 'rust' && /\.[eE]/.test(match)) {
+      return match.split('.')[0];
+    }
     if (!match?.includes('_')) {
       return match;
     }
@@ -937,8 +942,38 @@ class Lexer {
     }
   }
 
+  // The hexadecimal real and integer spellings share a prefix.
+  basedNumber() {
+    if (this.source[this.index] !== '0') {
+      return false;
+    }
+    if (this.syntax.id === 'go') {
+      const real = goHexReal(this.rest(), this.line);
+      if (real) {
+        this.index += real.length;
+        this.push('number', real.decimal);
+        return true;
+      }
+    }
+    return this.basedInteger();
+  }
+
+  // A type suffix alone makes an otherwise integral spelling real.
+  rustReal(number) {
+    if (this.syntax.id !== 'rust' || number.endsWith('.')) {
+      return false;
+    }
+    const suffix = /^_*f64(?![\p{Alphabetic}\p{N}_])/u.exec(this.rest())?.[0];
+    if (!suffix) {
+      return false;
+    }
+    this.index += suffix.length;
+    this.push('number', /[.eE]/.test(number) ? number : `${number}.0`);
+    return true;
+  }
+
   number() {
-    if (this.source[this.index] === '0' && this.basedInteger()) {
+    if (this.basedNumber()) {
       return true;
     }
     const spelling = this.decimal();
@@ -955,6 +990,9 @@ class Lexer {
         throw new SyntaxError('Unsupported Go octal integer', this.line);
       }
       number = String(value);
+    }
+    if (this.rustReal(number)) {
+      return true;
     }
     const rustSuffix =
       this.syntax.id === 'rust' && /^\d+$/.test(number)

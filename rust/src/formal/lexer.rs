@@ -9,6 +9,7 @@ use crate::meta::GrammarError;
 use std::collections::HashMap;
 use std::sync::{LazyLock, Mutex, PoisonError};
 
+mod hex_real;
 mod python;
 
 const SYMBOLS: [&str; 55] = [
@@ -1266,7 +1267,7 @@ impl<'a> Lexer<'a> {
     fn number(&mut self) -> bool {
         let rest = &self.source[self.index..];
         let id = self.syntax.id;
-        let separated = matches!(id, "javascript" | "go" | "python" | "rust");
+        let separated = matches!(id, "javascript" | "typescript" | "go" | "python" | "rust");
         let mut length = decimal_digits(rest, separated);
         if length == 0
             && !(separated
@@ -1276,10 +1277,25 @@ impl<'a> Lexer<'a> {
         {
             return false;
         }
-        if (separated || id == "typescript")
+        if separated
             && rest[0] == '0'
             && matches!(rest.get(1), Some('b' | 'B' | 'o' | 'O' | 'x' | 'X'))
         {
+            if id == "go" && matches!(rest.get(1), Some('x' | 'X')) {
+                if let Some((length, value)) = hex_real::go_hex_real(&rest[2..]) {
+                    self.push(TokenType::Number, &format!("{value:e}"));
+                    self.index += 2 + length;
+                    return true;
+                }
+                // A failed hexadecimal fraction must not become member access.
+                let after = rest[2..]
+                    .iter()
+                    .take_while(|c| c.is_ascii_hexdigit() || **c == '_')
+                    .count();
+                if rest.get(2 + after) == Some(&'.') {
+                    return false;
+                }
+            }
             let Some((length, value)) = self.based_integer() else {
                 return false;
             };
@@ -1296,6 +1312,7 @@ impl<'a> Lexer<'a> {
             let fraction = decimal_digits(&rest[length + 1..], separated);
             // Do not swallow the start of a range or member access.
             if fraction > 0
+                || (separated && id != "rust" && exponent(&rest[length + 1..], false, true) > 0)
                 || (separated
                     && !rest
                         .get(length + 1)
@@ -1339,6 +1356,17 @@ impl<'a> Lexer<'a> {
         }
         if fortran {
             value = value.replacen(['d', 'D'], "e", 1);
+        }
+        if id == "rust" && !value.ends_with('.') {
+            let suffix = length + rest[length..].iter().take_while(|&&ch| ch == '_').count();
+            if rest[suffix..].starts_with(&['f', '6', '4'])
+                && !rest.get(suffix + 3).is_some_and(|c| is_word(*c))
+            {
+                if !value.contains(['.', 'e', 'E']) {
+                    value.push_str(".0");
+                }
+                length = suffix + 3;
+            }
         }
         self.push(TokenType::Number, &value);
         self.index += length;

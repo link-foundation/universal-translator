@@ -589,3 +589,5 @@ Read stateful numeric closures in JavaScript, Python, Go and Rust. Preserve nume
 Read zero-argument generators with isolated state. Exercise prime ranges and differences between two streams of powers.
 
 Keep user-defined text conversion functions and preserve built-in conversions in compound assignments in both engines.
+
+Read Go hexadecimal floating-point literals and Rust f64 suffixes and preserve decimal exponent notation with a trailing point.
