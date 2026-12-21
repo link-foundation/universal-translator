@@ -844,3 +844,70 @@ installations in every file and portable job. Apply the new test from
 at line 11. Run `bun test js/tests/native-setup-scripts.test.js js/tests/workflow-reliability.test.js`.
 All [55 tests](data/2026-12-21/batch142-setup-final.log.gz) passed, including
 the missing Python path and propagation of a failed installation.
+
+## Scalar callbacks, fifth powers and checked Java arrays
+
+The [complete run 50725369351](data/2026-12-21/manual-50725369351.log.gz)
+finished at 05:06 UTC. Lines 968–970 show the unrelated feed failure,
+36578–36588 and 162939–162957 show the stale Pascal names, and
+186219–186220 count 511 partial and 649 missing contracts. The aggregate
+status reported the three failing job groups at line 275. The subsequent
+run at 488bdf3e passed the Bun and Rust tests.
+
+Apply the callback tests from 5cf75afb to its parent, then run
+`bun test js/tests/arrow-functions.test.js`. The [first run](data/2026-12-21/batch143-red.log.gz)
+failed on named scalar callbacks at lines 18 and 32. Ada can pass an
+access-to-subprogram argument. Free Pascal can name the signature in
+a procedural type. Both require the parameter types to match at the
+address-taking site. [Both compilers](data/2026-12-21/batch143-mixed-red.log.gz)
+rejected a function whose argument had defaulted to integer even though
+the caller passed a real through a callback. [Line 11](data/2026-12-21/batch143-trace-red.log.gz)
+isolates the wrong type. Use the inferred signature when collecting
+indirect calls. The [53 tests](data/2026-12-21/batch143-final-tests.log.gz),
+[two Rosetta programs](data/2026-12-21/batch143-native.log.gz) and
+[mixed signatures](data/2026-12-21/batch143-mixed-native.log.gz)
+passed. Run `bun experiments/issue-57-session/scalar-callbacks.mjs -`
+with GNAT and Free Pascal to repeat the native check. An escaping closure
+on page 1917 still needs storage beyond the creating call in both languages.
+
+Run `bun experiments/issue-57-session/priority-probes.mjs - 10577 18874`
+for the [fifth-power search and decimal CORDIC](data/2026-12-21/batch144-native.log.gz).
+All four independent programs and all twelve directions passed with
+the JavaScript engine for each task. The [extra probes](data/2026-12-21/batch144-verbose.log.gz)
+revealed three failed searches and one rejected array argument.
+
+- Lines 1–11 and [Main.java](data/2026-12-21/batch144-java.txt.gz)
+  show an array index of −1. With the old square bound, 249 fits, but its
+  fifth power overflows a 32-bit accumulator, corrupting the stopping
+  condition. Count all integer factors on both sides of each product and
+  cap the walk at 31 because even 2 to that power exceeds signed int.
+- Line 16 and [the unit reproduction](data/2026-12-21/batch145-red.log.gz)
+  show why C rejected a computed real array. Both engines now recognize
+  arithmetic and indexing. A call may appear alongside literals.
+  Initializers with calls and other computations are rejected because
+  C can reorder them. Integer casts still require range-checked constants.
+- Repeat `bun experiments/issue-57-session/probe-rosetta-targets.mjs 10577,18874 c,cpp,java,ada,pascal -`.
+  [All ten executions](data/2026-12-21/batch145-native.log.gz) passed.
+
+The [wider scan](data/2026-12-21/batch145-after.jsonl.gz) checked both
+directions for 518 tasks on five profiles. All C and C++ cases passed.
+Java lost the initial empty strings on page 11907 in read-back. The
+[generated Java](data/2026-12-21/batch146-java.txt.gz) checks both the
+allocation length and each index. Before type inference, the matcher
+compared the checked length with the plain limit and missed the complete
+fill. [Line 11](data/2026-12-21/batch146-red.log.gz) shows the resulting
+null fill and spurious mutation. Match the exact checked conversions
+while retaining the allocation check for inference. A shorter loop still
+has a different meaning. Run `bun test js/tests/integer-arithmetic.test.js js/tests/real-numbers.test.js`.
+[All 78 tests](data/2026-12-21/batch146-tests.log.gz), the [native example](data/2026-12-21/batch146-native.log.gz)
+and [all 518 Java round trips](data/2026-12-21/batch146-after.jsonl.gz)
+passed. These read-backs measure translation only.
+
+The [inventory](data/2026-12-21/batch145-summary.log.gz) now has 1,151
+inputs in each priority profile, 633 populated, 518 incomplete and 642
+absent contracts. The strict check still fails. A local Node probe with
+a [164 MiB heap cap](data/2026-12-21/batch145-inventory.log.gz) exhausted
+its own heap. The inventory above used `bun --smol scripts/check-rosetta.mjs inventory`.
+The [Gaussian primes check](data/2026-12-21/batch145-gaussian.log.gz)
+reproduced the 123 textual profiles and 378 outputs from 83a496ce
+after putting the local WebAssembly assembler on the search path.

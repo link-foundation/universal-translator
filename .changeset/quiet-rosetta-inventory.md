@@ -527,3 +527,5 @@ Append to owned Pascal arrays and preserve real array results in C callers. Chec
 Translate owned array growth to Ada vectors, preserve older real printers and verify Householder QR and least squares in the four priority languages.
 
 Check singular value decomposition and inverse interpolation in four languages. Preserve fresh locals after Ruby and PHP loops and isolate CLI tool installation from unrelated feeds.
+
+Preserve named scalar callbacks in Ada and Pascal, widen chained integer products, support computed real array arguments in C and Objective-C, and recognize checked Java array fills. Compare decimal CORDIC and Euler's fifth powers in four languages.

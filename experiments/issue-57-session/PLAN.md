@@ -9,7 +9,8 @@ Objective: implement and verify every issue 57 requirement in PR 58 on
 - [x] [Verify Pascal growth, Cholesky and pivoted LU, C results and hosted Rust import ordering](../../docs/case-studies/issue-57/december-21.md#pascal-append-and-two-matrix-decompositions). Check the 29 stale Pascal integer searches.
 - [x] [Verify Ada vector growth and Householder QR](../../docs/case-studies/issue-57/december-21.md#ada-vector-storage-and-householder-qr). Confirm the Pascal fixture repair and 1,146 inputs per priority profile in the hosted draft.
 - [x] [Check SVD, Thiele interpolation, Ruby and PHP bindings and the file stream job](../../docs/case-studies/issue-57/december-21.md#singular-vectors-inverse-interpolation-and-cli-package-sources).
-- [ ] Verify hosted Rust and both native engines, add named scalar callbacks for Pascal and Ada, and check remaining partial tasks.
+- [x] [Verify named scalar callbacks, fifth powers, decimal CORDIC and checked Java array fills](../../docs/case-studies/issue-57/december-21.md#scalar-callbacks-fifth-powers-and-checked-java-arrays). Check 518 round trips in C, C++, Java, Pascal and Ada. Page 1917 still fails for Pascal and Ada.
+- [ ] Check the Rust and full native runs, complete escaping closure storage, and exercise the missing random stream algorithms against independent counts. Track the 642 missing contracts separately from the 518 partial contracts.
 
 - [x] [Verify Ada I/O, parameterless calls and Ada and Pascal base conversions](../../docs/case-studies/issue-57/december-21.md#ada-files-bare-calls-and-signed-radix-conversions) in focused tests and native probes.
 - [ ] Verify hosted Rust, both native engines, draw ordering, array growth and function values on the remaining Ada cases.
