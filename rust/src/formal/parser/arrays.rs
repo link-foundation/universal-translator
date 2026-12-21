@@ -446,14 +446,15 @@ impl Parser {
             let element = self.value(1).to_owned();
             let real = source_type(&element).as_deref() == Some("real");
             self.position += 3;
-            let (language, text) = if self.syntax.id == "java" {
+            let (language, string_type) = if self.syntax.id == "java" {
                 ("Java", "String")
             } else {
                 ("C#", "string")
             };
             let typed = matches!(self.syntax.id, "java" | "csharp");
             if typed && self.accept("]") {
-                if element != text && !matches!(element.as_str(), "int" | "long" | "double") {
+                if element != string_type && !matches!(element.as_str(), "int" | "long" | "double")
+                {
                     return Err(GrammarError::syntax(
                         format!("Unsupported {language} array element type"),
                         self.current().line,
@@ -463,9 +464,9 @@ impl Parser {
                 let array = self.array_literal("}")?;
                 if array.nodes("elements").iter().any(|part| {
                     part.is("Boolean")
-                        || (part.is("Text") && element != text)
+                        || (part.is("Text") && element != string_type)
                         || (part.is("Number")
-                            && (element == text
+                            && (element == string_type
                                 || (matches!(element.as_str(), "int" | "long")
                                     && part.str("type") == Some("real"))))
                 }) {
@@ -480,8 +481,13 @@ impl Parser {
             }
             let length = self.expression()?;
             self.expect("]")?;
+            if self.syntax.id == "d" && element == "string" {
+                return Ok(Some(
+                    new_array(length, text("")).with("type", "array<text>"),
+                ));
+            }
             // Reference arrays contain null until every slot is filled.
-            if typed && element == text {
+            if typed && element == string_type {
                 return Ok(Some(
                     new_array(length, Node::new("Null")).with("type", "array<text>"),
                 ));

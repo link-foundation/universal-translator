@@ -416,12 +416,16 @@ impl Emitter {
                 }
                 return Ok(format!("new String[{length}]"));
             }
-            if id == "go" {
+            if matches!(id, "go" | "d") {
                 let fill = field(expression, "fill")?;
                 if !fill.is("Text") || fill.str("value") != Some("") {
-                    return Err(GrammarError::new(
-                        "Go needs a declaration to fill nonempty strings",
-                    ));
+                    return Err(GrammarError::new(format!(
+                        "{} needs a declaration to fill nonempty strings",
+                        self.syntax.label
+                    )));
+                }
+                if id == "d" {
+                    return Ok(format!("new string[{length}]"));
                 }
                 return Ok(format!("make([]string, {length})"));
             }

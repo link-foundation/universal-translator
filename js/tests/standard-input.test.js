@@ -36,6 +36,7 @@ const fileTargets = new Set([
   'swift@1',
   'ada',
   'pascal',
+  'd',
   'go',
   'perl',
 ]);
@@ -204,6 +205,7 @@ describe('reading a single Unicode scalar', () => {
     'python@2',
     'ada',
     'pascal',
+    'd',
     'go',
     'rust',
     'ruby',
@@ -254,6 +256,7 @@ describe('reading a single Unicode scalar', () => {
 for (const target of [
   'ada',
   'pascal',
+  'd',
   'go',
   'c',
   'cpp',
@@ -302,6 +305,7 @@ appendFile("history.txt", "last");
     'python',
     'ada',
     'pascal',
+    'd',
     'go',
     'rust',
     'javascript@es5',
@@ -355,6 +359,7 @@ removeDirectory("docs");
   for (const target of [
     'ada',
     'pascal',
+    'd',
     'c',
     'swift',
     'swift@1',

@@ -376,6 +376,7 @@ it('preserves program-name inclusion and keeps native bindings distinct', () => 
   for (const language of [
     'ada',
     'pascal',
+    'd',
     'c',
     'cpp',
     'java',

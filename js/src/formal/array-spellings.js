@@ -368,13 +368,18 @@ function textAllocation(emitter, length, fill) {
     return `new String[${emitter.expression(length)}]`;
   }
   if (fill.kind !== 'Text' || fill.value !== '') {
-    throw new Error('Go needs a declaration to fill nonempty strings');
+    throw new Error(
+      `${emitter.syntax.label} needs a declaration to fill nonempty strings`
+    );
+  }
+  if (emitter.id === 'd') {
+    return `new string[${emitter.expression(length)}]`;
   }
   return `make([]string, ${emitter.expression(length)})`;
 }
 
 function newArray(emitter, { length, fill, type }, parent) {
-  if (type === 'array<text>' && ['go', 'java'].includes(emitter.id)) {
+  if (type === 'array<text>' && ['go', 'java', 'd'].includes(emitter.id)) {
     return textAllocation(emitter, length, fill);
   }
   if (emitter.id === 'swift' && emitter.syntax.version === '1') {

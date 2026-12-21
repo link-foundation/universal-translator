@@ -341,3 +341,21 @@ it('grows owned Ada arrays and preserves indexed reads, writes and function resu
     )
   ).toThrow('array-growth');
 });
+
+it('allocates D text and real arrays with the requested initial values', () => {
+  for (const fill of ['""', '"ab"', '0.0', '1.5']) {
+    const source = `const data = new Array(3).fill(${fill});\nconsole.log(data[0]);`;
+    const meta = translator.toMeta(source, 'javascript');
+    const written = translator.translate(source, 'javascript', 'd');
+    if (fill.startsWith('"')) {
+      expect(written).toContain('new string[3]');
+    } else {
+      expect(written).toContain('new double[3]');
+      // D initializes floating-point elements to NaN.
+      expect(written).toContain(`] = ${fill};`);
+    }
+    expect(meaningDifference(meta, translator.toMeta(written, 'd'))).toBe(
+      undefined
+    );
+  }
+});

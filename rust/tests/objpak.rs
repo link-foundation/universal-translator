@@ -462,6 +462,7 @@ fn argument_helpers_keep_program_name_inclusion_and_native_bindings_distinct() {
     for target in [
         "ada",
         "pascal",
+        "d",
         "c",
         "cpp",
         "java",

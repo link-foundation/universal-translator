@@ -324,6 +324,13 @@ const withArrayConstructors = (Base) =>
         }
         const length = this.expression();
         this.expect(']');
+        if (this.syntax.id === 'd' && element === 'string') {
+          return node('NewArray', {
+            length,
+            fill: text(''),
+            type: 'array<text>',
+          });
+        }
         return node('NewArray', {
           length,
           fill:

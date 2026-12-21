@@ -803,16 +803,17 @@ pub fn expand_array_fills(mut program: Node, settings: &Settings) -> Node {
                     .cloned();
                 let Some(created) = created.filter(|created| {
                     style != ArrayFill::NonZero
+                        // D initializes floating-point elements to NaN.
+                        || (settings.to == "d" && created.str("type") == Some("array<real>"))
                         || !created.node("fill").is_some_and(|fill| {
-                            fill.is_number(0.0) || (settings.to == "go" && empty_text(fill))
+                            fill.is_number(0.0) || (matches!(settings.to.as_str(), "go" | "d") && empty_text(fill))
                         })
                 }) else {
                     statements.push(statement);
                     continue;
                 };
-                // Keep effectful or computed text outside the loop. The Go
-                // writer rejects a nonempty fill without a valid expansion.
-                if matches!(settings.to.as_str(), "go" | "java")
+                // Keep effectful or computed text outside the loop.
+                if matches!(settings.to.as_str(), "go" | "java" | "d")
                     && created.str("type") == Some("array<text>")
                     && !created
                         .node("fill")

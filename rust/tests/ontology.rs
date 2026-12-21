@@ -1458,6 +1458,7 @@ fn whole_text_file_io_is_independent_of_reading_lines() {
     for language in [
         "ada",
         "pascal",
+        "d",
         "go",
         "php",
         "php@5",
@@ -2356,7 +2357,7 @@ fn scalar_operations_respect_target_text_storage() {
         .translate(source, "python", "c", Mode::default())
         .expect_err("C cannot represent the literal");
     assert!(error.to_string().contains("NUL-terminated"), "{error}");
-    for target in ["ada", "pascal", "c", "perl", "javascript@es5"] {
+    for target in ["ada", "pascal", "c", "d", "perl", "javascript@es5"] {
         let written = translator
             .translate(
                 &example("reverse-a-string"),
@@ -2463,6 +2464,7 @@ fn character_input_is_distinct_from_line_input() {
         "python@2",
         "ada",
         "pascal",
+        "d",
         "go",
         "rust",
         "ruby",
@@ -2566,6 +2568,7 @@ fn standard_input_preserves_order_independently_of_file_support() {
                 | "java@1.4"
                 | "ada"
                 | "pascal"
+                | "d"
                 | "go"
                 | "perl"
                 | "csharp"
@@ -2849,6 +2852,7 @@ appendFile("history.txt", "last");
         "python",
         "ada",
         "pascal",
+        "d",
         "go",
         "rust",
         "javascript@es5",
@@ -2914,6 +2918,7 @@ removeDirectory("docs");
     for language in [
         "ada",
         "pascal",
+        "d",
         "c",
         "swift",
         "swift@1",

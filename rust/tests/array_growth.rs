@@ -346,3 +346,24 @@ fn grows_owned_ada_arrays() {
         .unwrap_err();
     assert!(err.to_string().contains("array-growth"), "{err}");
 }
+
+#[test]
+fn d_initializes_text_and_real_arrays() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    for fill in ["\"\"", "\"ab\"", "0.0", "1.5"] {
+        let source = format!("const data = new Array(3).fill({fill});\nconsole.log(data[0]);");
+        let meta = translator.to_meta(&source, "javascript").unwrap();
+        let written = translator
+            .translate(&source, "javascript", "d", Mode::default())
+            .unwrap();
+        if fill.starts_with('"') {
+            assert!(written.contains("new string[3]"), "{written}");
+        } else {
+            assert!(written.contains("new double[3]"), "{written}");
+            assert!(written.contains(&format!("] = {fill};")), "{written}");
+        }
+        let read = translator.to_meta(&written, "d").unwrap();
+        assert_eq!(meaning_difference(&meta, &read), None, "{written}");
+    }
+}

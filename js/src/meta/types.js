@@ -349,8 +349,6 @@ function declare(statement, value, type, context) {
   return { ...statement, type, value: stored(value, type) };
 }
 
-// One small typing rule per statement kind. `context` holds the variable
-// scope, the function signatures and the types of the returned values.
 // A Rust iterator stays lazy outside the for loop. Here the loop visits
 // each numeric element by value, just like `for &item in &values`.
 function iterationSource(value, { signatures, scope }) {
@@ -377,6 +375,8 @@ function iterationSource(value, { signatures, scope }) {
     : value;
 }
 
+// One small typing rule per statement kind. `context` holds the variable
+// scope, the function signatures and the types of the returned values.
 const statementTypers = {
   Declaration(statement, context) {
     const value = context.typed(statement.value);

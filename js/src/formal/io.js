@@ -33,6 +33,7 @@ const linkedArguments = new Map([
 const argumentTargets = new Set([
   ...linkedArguments.keys(),
   'ada',
+  'd',
   ...targets,
   'objc',
   'c',
@@ -131,6 +132,7 @@ export function supportsCharacterInput(target) {
     [
       ...machineTargetIds,
       'ada',
+      'd',
       'pascal',
       'javascript',
       'typescript',
@@ -180,7 +182,7 @@ export function supportsTextFiles(target) {
     supportsIo(target) ||
     target === 'javascript@es5' ||
     supportsStreams(id) ||
-    ['ada', 'pascal', 'c', 'cpp', 'php', 'perl', 'java'].includes(id)
+    ['ada', 'pascal', 'c', 'cpp', 'd', 'php', 'perl', 'java'].includes(id)
   );
 }
 
@@ -195,6 +197,7 @@ export function supportsFilesystem(target) {
     supportsStreams(id) ||
     [
       'ada',
+      'd',
       'pascal',
       'javascript',
       'typescript',
@@ -257,9 +260,17 @@ export function supportsSystemLibrary(target) {
 
 export const libraryArguments = (id, includeProgram = false) =>
   linkedArguments.has(id) ||
-  ['typescript', 'ruby', 'lean', 'c', 'cpp', 'java', 'php', 'perl'].includes(
-    id
-  ) ||
+  [
+    'typescript',
+    'ruby',
+    'lean',
+    'c',
+    'cpp',
+    'd',
+    'java',
+    'php',
+    'perl',
+  ].includes(id) ||
   (!includeProgram && ['python', 'rust'].includes(id));
 
 const bindings = {
@@ -383,7 +394,12 @@ const libraryBindings = {
     pattern: /^import common_library$/u,
   },
   d: {
-    names: ['readFileBytes', 'writeFileBytes', 'readLine'],
+    names: [
+      'processArguments',
+      ...[...operationsByName.values()]
+        .filter((spec) => spec.stream || spec.filesystem)
+        .map((spec) => spellName(spec.name, 'camel')),
+    ],
     pattern: /^import common_library$/u,
   },
   dart: {

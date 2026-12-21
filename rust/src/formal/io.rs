@@ -85,6 +85,7 @@ pub(crate) fn supports_character_input(target: &str) -> bool {
         || matches!(
             id,
             "ada"
+                | "d"
                 | "pascal"
                 | "javascript"
                 | "typescript"
@@ -131,7 +132,10 @@ pub(crate) fn supports_text_files(target: &str) -> bool {
     supports(target)
         || target == "javascript@es5"
         || supports_streams(id)
-        || matches!(id, "ada" | "pascal" | "c" | "cpp" | "php" | "perl" | "java")
+        || matches!(
+            id,
+            "ada" | "pascal" | "c" | "cpp" | "d" | "php" | "perl" | "java"
+        )
 }
 
 pub(crate) fn supports_file_append(target: &str) -> bool {
@@ -145,6 +149,7 @@ pub(crate) fn supports_filesystem(target: &str) -> bool {
         || matches!(
             id,
             "ada"
+                | "d"
                 | "pascal"
                 | "javascript"
                 | "typescript"
@@ -212,7 +217,7 @@ pub(crate) fn supports_arguments(target: &str) -> bool {
     linked_arguments(id).is_some()
         || matches!(
             id,
-            "ada" | "objc" | "go" | "c" | "cpp" | "java" | "php" | "perl"
+            "ada" | "objc" | "go" | "c" | "cpp" | "d" | "java" | "php" | "perl"
         )
         || (id != "lua" && supports(id))
 }
@@ -226,7 +231,7 @@ pub(crate) fn library_arguments(id: &str, include_program: bool) -> bool {
     linked_arguments(id).is_some()
         || matches!(
             id,
-            "typescript" | "ruby" | "lean" | "c" | "cpp" | "java" | "perl" | "php"
+            "typescript" | "ruby" | "lean" | "c" | "cpp" | "d" | "java" | "perl" | "php"
         )
         || (!include_program && matches!(id, "python" | "rust"))
 }
@@ -593,7 +598,17 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
                 ))
                 && imports.iter().any(|line| CPP.is_match(line));
         }
-        "nim" | "d" => {
+        "d" => {
+            use super::languages::Convention;
+            use super::names::spell_name;
+            return imports.iter().any(|line| line == "import common_library")
+                && (callee == "processArguments"
+                    || OPERATIONS.values().any(|spec| {
+                        (spec.stream || spec.filesystem)
+                            && spell_name(&spec.name, Convention::Camel) == callee
+                    }));
+        }
+        "nim" => {
             return matches!(callee, "readFileBytes" | "writeFileBytes" | "readLine")
                 && imports.iter().any(|line| line == "import common_library");
         }

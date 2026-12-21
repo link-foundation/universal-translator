@@ -783,8 +783,12 @@ function needsFillLoop(created, style, to) {
   if (to === 'java' && created.type === 'array<text>') {
     return simpleText(created.fill);
   }
-  if (to === 'go' && created.type === 'array<text>') {
+  if ((to === 'go' || to === 'd') && created.type === 'array<text>') {
     return simpleText(created.fill) && !emptyText(created.fill);
+  }
+  // D initializes floating-point elements to NaN, including in new arrays.
+  if (to === 'd' && created.type === 'array<real>') {
+    return true;
   }
   return style !== 'nonzero' || !isNumber(created.fill, 0);
 }
