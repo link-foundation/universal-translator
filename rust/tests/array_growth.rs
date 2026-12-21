@@ -1,6 +1,27 @@
 use universal_translator::{Mode, Translator};
 
 #[test]
+fn r_widens_sequence_elements_before_integer_products_overflow() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    for source in [
+        "function powers(limit) { for (let k=1; k<limit; k++) { console.log(k*k*k*k*k); } } powers(250);",
+        "for (let k=150; k<155; k++) { console.log(k*k*k*k*k); }",
+    ] {
+        let written = translator
+            .translate(source, "javascript", "r", Mode::default())
+            .unwrap();
+        assert!(written.contains(" in base::as.double("), "{written}");
+        let expected = translator.to_meta(source, "javascript").unwrap();
+        assert_eq!(
+            meaning_difference(&expected, &translator.to_meta(&written, "r").unwrap()),
+            None,
+            "{written}"
+        );
+    }
+}
+
+#[test]
 fn r_grows_vectors_and_preserves_returned_arrays_and_arguments() {
     use universal_translator::translator::meaning_difference;
     let translator = Translator::new();

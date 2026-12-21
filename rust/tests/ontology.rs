@@ -1083,6 +1083,18 @@ fn round_trips_signed_r_sequences_and_gives_empty_ranges_an_empty_vector() {
             .translation
             .contains("if (FALSE) base::seq.int(7L, 9L, by = -2L) else base::integer()")
     );
+    let wide = check_equivalence(
+        &translator,
+        (
+            "for k in range(150, 155, 2):\n    print(k*k*k*k*k)\n",
+            "python",
+        ),
+        (None, "r"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(wide.equivalent, "{:?}", wide.differences);
+    assert!(wide.translation.contains("base::as.double(base::seq.int("));
     for invalid in ["0L", "2L", "-2.0", "size()", "-2147483648L"] {
         let error = translator
             .to_meta(&r.replace("-2L", invalid), "r")

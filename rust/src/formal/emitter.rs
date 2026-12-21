@@ -1346,7 +1346,12 @@ impl Emitter {
                     }
                     None => format!("{from}:{last}"),
                 };
-                format!("for ({identifier} in {range})")
+                // Colon and seq.int can produce integer vectors even with double bounds.
+                if self.syntax.number_suffix.is_none() {
+                    format!("for ({identifier} in base::as.double({range}))")
+                } else {
+                    format!("for ({identifier} in {range})")
+                }
             }
             "groovy" => format!("for ({identifier} in {from}..<{to})"),
             "nim" => format!("for {identifier} in {from} ..< {to}"),

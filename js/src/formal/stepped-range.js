@@ -79,7 +79,14 @@ export const emptyRRange = (start, last, step) =>
 export const rDynamicRange =
   '(function(lo, hi) if (lo < hi) lo:(hi - 1L) else base::integer())';
 
-export function rSteppedHeader({ variable, start, end, step }) {
+// Colon and seq.int can create integer vectors even with double endpoints.
+// In a wide program, widen the sequence before computing on its elements.
+export function rLoopHeader(variable, range, syntax) {
+  const values = syntax.numberSuffix ? range : `base::as.double(${range})`;
+  return `for (${variable} in ${values})`;
+}
+
+export function rSteppedHeader({ variable, start, end, step }, syntax) {
   const last = rRangeBound(start, end, step, false);
   if (last === undefined) {
     throw new Error(rRangeError);
@@ -89,7 +96,7 @@ export function rSteppedHeader({ variable, start, end, step }) {
   const range = emptyRRange(start.value, last, step.value)
     ? `if (FALSE) ${seq} else base::integer()`
     : seq;
-  return `for (${variable} in ${range})`;
+  return rLoopHeader(variable, range, syntax);
 }
 
 export function kotlinSteppedHeader({ variable, start, end, step }, from) {

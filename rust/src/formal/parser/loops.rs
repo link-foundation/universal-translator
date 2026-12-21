@@ -330,7 +330,25 @@ impl Parser {
         if self.syntax.id == "rust" {
             self.accept("&");
         }
+        let conversion = ["base", "::", "as", ".", "double", "("];
+        let wide = self.syntax.id == "r"
+            && conversion
+                .iter()
+                .enumerate()
+                .all(|(i, part)| self.is_at(part, i));
+        if wide {
+            self.position += conversion.len();
+        }
         let range = self.range_expression(over != opener)?;
+        if wide {
+            if matches!(range, Over::Array(_)) {
+                return Err(GrammarError::syntax(
+                    "Expected an R integer range",
+                    self.current().line,
+                ));
+            }
+            self.expect(")")?;
+        }
         if opener == "(" || parenthesized {
             self.expect(")")?;
         }

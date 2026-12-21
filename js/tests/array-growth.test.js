@@ -5,6 +5,20 @@ import { createTranslator } from '../src/index.js';
 
 const translator = createTranslator();
 
+it('widens R sequence elements before integer products overflow', () => {
+  for (const source of [
+    'function powers(limit) { for (let k=1; k<limit; k++) { console.log(k*k*k*k*k); } } powers(250);',
+    'for (let k=150; k<155; k++) { console.log(k*k*k*k*k); }',
+  ]) {
+    const written = translator.translate(source, 'javascript', 'r');
+    expect(written).toContain(' in base::as.double(');
+    const expected = translator.toMeta(source, 'javascript');
+    expect(meaningDifference(expected, translator.toMeta(written, 'r'))).toBe(
+      undefined
+    );
+  }
+});
+
 it('reads R vector growth only when append replaces the original vector', () => {
   for (const source of [
     'const data = [1]; for (const x of data) { console.log(x); } for (const y of data) { const x = y+1; console.log(x); }',

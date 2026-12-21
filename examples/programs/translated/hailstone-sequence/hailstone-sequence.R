@@ -38,6 +38,6 @@ hailstone_steps <- function(number) {
     return(steps)
 }
 
-for (number in 1:10) {
+for (number in base::as.double(1:10)) {
     cat(ut_integer_text(number), " takes ", ut_integer_text(hailstone_steps(number)), " steps\n", sep = "")
 }

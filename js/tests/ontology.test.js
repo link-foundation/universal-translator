@@ -830,6 +830,12 @@ it('round trips signed R sequences and gives empty ranges an empty vector', () =
   expect(empty.translation).toContain(
     'if (FALSE) base::seq.int(7L, 9L, by = -2L) else base::integer()'
   );
+  const wide = checkEquivalence(translator, {
+    ...pair,
+    source: 'for k in range(150, 155, 2):\n    print(k*k*k*k*k)\n',
+  });
+  expect(wide.equivalent).toBe(true);
+  expect(wide.translation).toContain('base::as.double(base::seq.int(');
   for (const invalid of ['0L', '2L', '-2.0', 'size()', '-2147483648L']) {
     assert.throws(
       () => translator.toMeta(r.replace('-2L', invalid), 'r'),

@@ -66,6 +66,7 @@ import {
   luaRangeBound,
   luaRangeError,
   rDynamicRange,
+  rLoopHeader,
   rSteppedHeader,
   rubyRangeError,
   rustSteppedHeader,
@@ -1013,9 +1014,13 @@ class BaseEmitter {
       // A Long start makes the range Long, so a Long end fits.
       scala: `for (${identifier} <- ${start.kind === 'Number' && !from.endsWith('L') ? `${from}${this.syntax.longSuffix}` : from} until ${to})`,
       julia: `for ${identifier} in ${from}:${last}`,
-      r: isLiteralRange(start, end)
-        ? `for (${identifier} in ${from}:${last})`
-        : `for (${identifier} in ${rDynamicRange}(${from}, ${to}))`,
+      r: rLoopHeader(
+        identifier,
+        isLiteralRange(start, end)
+          ? `${from}:${last}`
+          : `${rDynamicRange}(${from}, ${to})`,
+        this.syntax
+      ),
       groovy: `for (${identifier} in ${from}..<${to})`,
       nim: `for ${identifier} in ${from} ..< ${to}`,
       d: `for (long ${identifier} = ${from}; ${identifier} < ${to}; ${identifier}++)`,
@@ -1027,7 +1032,7 @@ class BaseEmitter {
 
   literalSteppedHeader({ variable, start, end, step }, from) {
     if (this.id === 'r') {
-      return rSteppedHeader({ variable, start, end, step });
+      return rSteppedHeader({ variable, start, end, step }, this.syntax);
     }
     if (this.id === 'ruby') {
       return this.rubySteppedHeader(variable, from, start, end, step);

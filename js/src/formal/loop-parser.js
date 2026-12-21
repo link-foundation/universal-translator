@@ -30,6 +30,23 @@ import {
 const rPrefix = ['base', '::', 'seq', '.', 'int', '('];
 const rEmptyGuard = ['if', '(', 'FALSE', ')'];
 
+function loopRange(parser, array) {
+  const conversion = ['base', '::', 'as', '.', 'double', '('];
+  if (
+    parser.syntax.id !== 'r' ||
+    !conversion.every((part, i) => parser.is(part, i))
+  ) {
+    return parser.rangeExpression(array);
+  }
+  parser.position += conversion.length;
+  const range = parser.rangeExpression(array);
+  if (range.array) {
+    throw new SyntaxError('Expected an R integer range', parser.peek().line);
+  }
+  parser.expect(')');
+  return range;
+}
+
 function rSequenceGuard(parser) {
   if (parser.syntax.id !== 'r') {
     return undefined;
@@ -698,7 +715,7 @@ const withLoopStatements = (Base) =>
       if (this.syntax.id === 'rust') {
         this.accept('&');
       }
-      const range = this.rangeExpression(over !== opener);
+      const range = loopRange(this, over !== opener);
       if (opener === '(' || parenthesized) {
         this.expect(')');
       }
