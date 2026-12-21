@@ -1075,13 +1075,16 @@ impl Parser {
         }
         // R leaves a function without a value by calling `return(invisible())`
         // (or `return()`, which prints NULL at the top level).
+        // An empty parameter list can also start a returned arrow function.
         let bare = [&["(", "invisible", "(", ")", ")"][..], &["(", ")"][..]]
             .into_iter()
             .find(|tokens| {
-                tokens
-                    .iter()
-                    .enumerate()
-                    .all(|(at, value)| self.value(at) == *value)
+                (tokens.len() == 2 || self.syntax.id == "r")
+                    && !matches!(self.value(tokens.len()), "=>" | "->")
+                    && tokens
+                        .iter()
+                        .enumerate()
+                        .all(|(at, value)| self.value(at) == *value)
             });
         if let Some(tokens) = bare {
             self.position += tokens.len();

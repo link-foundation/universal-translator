@@ -246,12 +246,25 @@ fn php_callbacks(program: Node) -> Node {
             invoked.insert(id.to_owned(), positions);
         }
     }
-    if functions.is_empty() {
-        return program;
-    }
     rewrite(program, |mut item| {
+        if item.is("Call")
+            && item.str("callee") == Some("call_user_func")
+            && !functions.contains("call_user_func")
+            && let Some((target, args)) = item.node_list("arguments").split_first()
+            && matches!(
+                target.kind.as_str(),
+                "Call" | "Invoke" | "Lambda" | "BlockLambda"
+            )
+        {
+            let mut invocation = Node::new("Invoke")
+                .with("target", target.clone())
+                .with("arguments", args.to_vec());
+            invocation.origin = item.origin;
+            return invocation;
+        }
         let field = if item.is("Program") { "main" } else { "body" };
-        if (item.is("Function") || item.is("Program"))
+        if !functions.is_empty()
+            && (item.is("Function") || item.is("Program"))
             && let Some(body) = item.node(field)
         {
             item.set(field, php_stored(body, &functions, &invoked));

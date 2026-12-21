@@ -416,6 +416,27 @@ describe('scalar callback boundaries', () => {
   });
 });
 
+it('calls returned closures through call_user_func on PHP 5', () => {
+  const grammar = createGrammarTranslator();
+  for (const [source, expected] of [
+    [
+      'function make(x) { return y => x + y; } console.log(make(1)(2));',
+      'make(1), 2',
+    ],
+    ['function make(x) { return () => x; } console.log(make(1)());', 'make(1)'],
+  ]) {
+    const meta = grammar.toMeta(source, 'javascript');
+    const code = grammar.fromMeta(meta, 'php@5');
+    expect(code).toContain(`call_user_func(${expected})`);
+    expect(
+      meaningDifference(meta, grammar.toMeta(code, 'php@5'))
+    ).toBeUndefined();
+    expect(grammar.fromMeta(meta, 'php')).toContain('make(1)(');
+  }
+  const text = grammar.toMeta('<?php echo call_user_func("label", 2);', 'php');
+  expect(text.main.statements[0].value.kind).toBe('Call');
+});
+
 describe('callback recognition', () => {
   const grammar = createGrammarTranslator();
   it('only treats an invoked PHP argument as a named function', () => {

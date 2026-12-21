@@ -245,11 +245,21 @@ function phpCallbacks(program) {
       );
     }
   }
-  if (!functions.size) {
-    return program;
-  }
   return rewrite(program, (part) => {
-    if (part.kind === 'Program' || part.kind === 'Function') {
+    if (
+      part.kind === 'Call' &&
+      part.callee === 'call_user_func' &&
+      !functions.has(part.callee)
+    ) {
+      const [target, ...args] = part.arguments;
+      if (['Lambda', 'BlockLambda', 'Call', 'Invoke'].includes(target?.kind)) {
+        return inheritOrigin(node('Invoke', { target, arguments: args }), part);
+      }
+    }
+    if (
+      functions.size &&
+      (part.kind === 'Program' || part.kind === 'Function')
+    ) {
       phpStored(
         part.kind === 'Program' ? part.main : part.body,
         functions,

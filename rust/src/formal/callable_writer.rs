@@ -342,9 +342,16 @@ pub(super) fn invocation(e: &mut Emitter, expression: &Node) -> Result<String> {
             format!("{subject} ({})", args.join(", "))
         });
     }
-    if e.id() == "matlab" {
+    // PHP 5 accepts $f(x), but not factory()(x) or (function () {...})().
+    let php_callback = e.id() == "php" && e.syntax.version == Some("5") && !target.is("Name");
+    if e.id() == "matlab" || php_callback {
+        let apply = if php_callback {
+            "call_user_func"
+        } else {
+            "feval"
+        };
         return Ok(format!(
-            "feval({})",
+            "{apply}({})",
             std::iter::once(subject)
                 .chain(args)
                 .collect::<Vec<_>>()

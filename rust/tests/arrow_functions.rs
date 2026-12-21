@@ -518,6 +518,42 @@ fn checks_d_forwarding_delegates() {
 }
 
 #[test]
+fn calls_returned_closures_through_call_user_func_on_php_5() {
+    let translator = Translator::new();
+    for (source, expected) in [
+        (
+            "function make(x) { return y => x + y; } console.log(make(1)(2));",
+            "make(1), 2",
+        ),
+        (
+            "function make(x) { return () => x; } console.log(make(1)());",
+            "make(1)",
+        ),
+    ] {
+        let meta = translator.to_meta(source, "javascript").unwrap();
+        let code = translate(source, "javascript", "php@5");
+        assert!(
+            code.contains(&format!("call_user_func({expected})")),
+            "{code}"
+        );
+        assert_eq!(
+            meaning_difference(&meta, &translator.to_meta(&code, "php@5").unwrap()),
+            None
+        );
+        assert!(translate(source, "javascript", "php").contains("make(1)("));
+    }
+    let text = translator
+        .to_meta(r#"<?php echo call_user_func("label", 2);"#, "php")
+        .unwrap();
+    assert!(
+        text.node("main").unwrap().nodes("statements")[0]
+            .node("value")
+            .unwrap()
+            .is("Call")
+    );
+}
+
+#[test]
 fn distinguishes_plain_php_strings_and_checks_java_forwarding() {
     let translator = Translator::new();
     let source = r#"<?php function square($x) { return $x * $x; } function show($label) { return $label; } echo show("square");"#;

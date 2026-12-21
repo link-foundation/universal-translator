@@ -250,6 +250,14 @@ export function writeInvocation(emitter, expression) {
   const args = expression.arguments
     .map((argument) => emitter.expression(argument))
     .join(', ');
+  // PHP 5 accepts $f(x), but not factory()(x) or (function () {...})().
+  if (
+    emitter.id === 'php' &&
+    emitter.syntax.version === '5' &&
+    target.kind !== 'Name'
+  ) {
+    return `call_user_func(${[subject, args].filter(Boolean).join(', ')})`;
+  }
   if (emitter.id === 'matlab') {
     return `feval(${[subject, args].filter(Boolean).join(', ')})`;
   }

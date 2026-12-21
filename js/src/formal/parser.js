@@ -934,8 +934,12 @@ class BaseParser {
     // (or `return()`, which prints NULL at the top level).
     const empty = ['(', ')'];
     const invisible = ['(', 'invisible', '(', ')', ')'];
-    const bare = [invisible, empty].find((tokens) =>
-      tokens.every((value, offset) => this.peek(offset).value === value)
+    // An empty parameter list can also start a returned arrow function.
+    const forms = this.syntax.id === 'r' ? [invisible, empty] : [empty];
+    const bare = forms.find(
+      (tokens) =>
+        !['=>', '->'].includes(this.peek(tokens.length).value) &&
+        tokens.every((value, offset) => this.peek(offset).value === value)
     );
     if (bare) {
       for (let index = 0; index < bare.length; index += 1) {
