@@ -754,3 +754,57 @@ fn d_initializes_text_and_real_arrays() {
         assert_eq!(meaning_difference(&meta, &read), None, "{written}");
     }
 }
+
+#[test]
+fn captures_the_original_rectangular_stride() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    let prefix = "const rows = 3; let cols = 4; const utstride = 7;";
+    for (language, source) in [
+        (
+            "javascript",
+            "const cells = Array.from({ length: 3 }, () => new Array(4).fill(0)); console.log(cells[0][4]);",
+        ),
+        (
+            "python",
+            "cells = [[0] * 4 for i in range(3)] * 2\nprint(cells[0][1])",
+        ),
+    ] {
+        assert!(translator.to_meta(source, language).is_err(), "{source}");
+    }
+    let declaration = "const cells = Array.from({ length: rows }, () => new Array(cols).fill(0));";
+    let source = format!(
+        "{prefix} {declaration} cols = 1; cells[2][3] = utstride; console.log(cells[2][3]);"
+    );
+    let flat = format!(
+        "{prefix} const utstride1 = cols; const cells = new Array(rows * utstride1).fill(0); cols = 1; cells[2 * utstride1 + 3] = utstride; console.log(cells[2 * utstride1 + 3]);"
+    );
+    let meta = translator.to_meta(&source, "javascript").unwrap();
+    let expected = translator.to_meta(&flat, "javascript").unwrap();
+    assert_eq!(meaning_difference(&meta, &expected), None);
+    let output = translator
+        .translate(&source, "javascript", "go", Mode::default())
+        .unwrap();
+    let read = translator.to_meta(&output, "go").unwrap();
+    assert_eq!(meaning_difference(&meta, &read), None);
+    for usage in [
+        "const row = cells[0];",
+        "cells[0] = [1];",
+        "console.log(cells.length);",
+        "cells[0][0][0] = 1;",
+        "cells[0][index()] = 2;",
+        "console.log(`${cells[0]}`);",
+    ] {
+        let input = format!("{prefix} {declaration} {usage}");
+        let err = translator.to_meta(&input, "javascript").unwrap_err();
+        assert!(err.to_string().contains("rectangular"), "{err}");
+    }
+    assert!(
+        translator
+            .to_meta(
+                "n = 4\nitems = [[0] * n for n in range(n)]\nprint(items[0][1])",
+                "python"
+            )
+            .is_err()
+    );
+}

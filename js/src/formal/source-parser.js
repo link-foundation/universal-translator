@@ -7,6 +7,7 @@ import { validateLoopControl } from '../meta/loop-control.js';
 import { validateDAppends } from './c-array-growth.js';
 import { validateDReferences } from './callbacks.js';
 import { tokenize } from './lexer.js';
+import { flattenRectangles } from './rectangular-arrays.js';
 import { cArrayLengthSource, readCArrayLengths } from './c-array-lengths.js';
 import {
   subprogramSource,
@@ -44,7 +45,7 @@ export function parseSource(source, syntax, LanguageParser) {
   const library = objpakSource(rangeLibrary.source, syntax.id, syntax);
   const tokens = tokenize(library.source, syntax);
   const { parser, locations } = concreteParser(
-    new LanguageParser(tokens, syntax),
+    new LanguageParser(flattenRectangles(tokens, syntax.id), syntax),
     source
   );
   if (syntax.id === 'bash') {

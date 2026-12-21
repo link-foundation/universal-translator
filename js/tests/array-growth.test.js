@@ -677,3 +677,57 @@ it('allocates D text and real arrays with the requested initial values', () => {
     );
   }
 });
+
+describe('independent rectangular rows', () => {
+  const declaration =
+    'const cells = Array.from({ length: rows }, () => new Array(cols).fill(0));';
+  const prefix = 'const rows = 3; let cols = 4; const utstride = 7;';
+  it('captures the original stride without shadowing a user binding', () => {
+    const source = `${prefix} ${declaration} cols = 1; cells[2][3] = utstride; console.log(cells[2][3]);`;
+    const flat = `${prefix} const utstride1 = cols; const cells = new Array(rows * utstride1).fill(0); cols = 1; cells[2 * utstride1 + 3] = utstride; console.log(cells[2 * utstride1 + 3]);`;
+    const meta = translator.toMeta(source, 'javascript');
+    expect(
+      meaningDifference(meta, translator.toMeta(flat, 'javascript'))
+    ).toBeUndefined();
+    const written = translator.fromMeta(meta, 'go');
+    expect(
+      meaningDifference(meta, translator.toMeta(written, 'go'))
+    ).toBeUndefined();
+  });
+
+  for (const use of [
+    'const row = cells[0];',
+    'cells[0] = [1];',
+    'console.log(cells.length);',
+    'cells[0][0][0] = 1;',
+    'cells[0][index()] = 2;',
+    'console.log(`${cells[0]}`);',
+  ]) {
+    it(`rejects unverified rectangular use ${use}`, () => {
+      expect(() =>
+        translator.toMeta(`${prefix} ${declaration} ${use}`, 'javascript')
+      ).toThrow(/rectangular/u);
+    });
+  }
+
+  it('does not silently move a column into the next row', () => {
+    const source =
+      'const cells = Array.from({ length: 3 }, () => new Array(4).fill(0)); console.log(cells[0][4]);';
+    expect(() => translator.toMeta(source, 'javascript')).toThrow();
+  });
+
+  it('rejects repeated rows that would share their storage', () => {
+    const source =
+      'cells = [[0] * 4 for i in range(3)] * 2\nprint(cells[0][1])';
+    expect(() => translator.toMeta(source, 'python')).toThrow();
+  });
+
+  it('refuses a Python comprehension that shadows its own column count', () => {
+    expect(() =>
+      translator.toMeta(
+        'n = 4\nitems = [[0] * n for n in range(n)]\nprint(items[0][1])',
+        'python'
+      )
+    ).toThrow();
+  });
+});

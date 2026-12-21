@@ -100,7 +100,8 @@ pub(super) fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
         .collect::<Vec<_>>();
     let masked = objpak_reader::mask_definitions(source, &definitions);
     let tokens = tokenize(&masked, syntax)?;
-    let mut parser = Parser::new(tokens.clone(), syntax.clone()).with_source(source);
+    let normalized = crate::formal::rectangular_arrays::flatten(&tokens, syntax.id)?;
+    let mut parser = Parser::new(normalized, syntax.clone()).with_source(source);
     if !closures.bindings.is_empty() {
         parser.state::<ClosureHandles>();
     }

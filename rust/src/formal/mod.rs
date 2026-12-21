@@ -74,6 +74,7 @@ mod real_printing;
 mod real_reductions;
 mod record_instances;
 pub(crate) mod records;
+mod rectangular_arrays;
 pub mod rocq_runtime;
 pub mod rules;
 pub(crate) mod runtime_operations;

@@ -10,6 +10,10 @@ import { parseProgram } from '../src/formal/parser.js';
 describe('concrete syntax as the default source record', () => {
   it('partitions every byte, including quotes, directives and trivia', () => {
     const cases = [
+      [
+        'python',
+        '# π\r\ncells = [[0] * 4 for _ in range(3)]\r\nprint(cells[1][2])\r\n',
+      ],
       ['javascript', '\t// Привет 😀\r\n\r\nconst x = `a\n b`; // fin\r\n'],
       ['python', '# note\n\ndef f(x):\n\treturn "é"  # tail\n\n'],
       ['cpp', '#include <string>\nint main() { /* x\ny */ return 0; }\n'],
