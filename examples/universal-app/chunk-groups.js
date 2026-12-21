@@ -23,7 +23,13 @@ const chunkGroups = [
   ['links-notation', /[\\/]node_modules[\\/](links-notation|lino-i18n)[\\/]/],
   [
     'translator-source',
-    /[\\/]js[\\/]src[\\/]translation[\\/](comment-syntax|concrete-syntax|source-syntax|source-origins|source-spans|emission-map|layout)\.js$/,
+    /[\\/]js[\\/]src[\\/]translation[\\/](comment-syntax|concrete-syntax|source-syntax|source-origins|source-spans)\.js$/,
+  ],
+  [
+    // Layout identifies generated runtime headings. Keep its dependency
+    // on formal operations out of the source records used by the ontology.
+    'translator-layout',
+    /[\\/]js[\\/]src[\\/]translation[\\/](emission-map|layout)\.js$/,
   ],
   [
     'translator-machine',
