@@ -1,6 +1,6 @@
 //! Runtime-sized and large local C arrays. Keep the physical count separate
 //! from the logical length used for byte buffers and verify both on input.
-use super::c_array_lengths::rewrite_checked;
+use super::c_array_lengths::{numbered_name, rewrite_checked};
 use super::{
     emitter::Result, languages::Syntax, objpak_reader::LibrarySource, real_printing::names_of,
 };
@@ -22,6 +22,11 @@ static RESULTS: LazyLock<String> = LazyLock::new(|| {
         .join("\n")
 });
 
+static REPLACEMENT: LazyLock<String> = LazyLock::new(|| {
+    serde_json::from_str::<Vec<String>>(include_str!("../../../data/runtime/c-array-replace.json"))
+        .expect("C array replacement runtime")
+        .join("\n")
+});
 static APPEND: LazyLock<String> = LazyLock::new(|| {
     serde_json::from_str::<Vec<String>>(include_str!("../../../data/runtime/c-array-grow.json"))
         .expect("C typed array append runtime")
@@ -85,6 +90,125 @@ fn local_array(item: &Node) -> bool {
             .is_some_and(|v| v.is("ArrayLiteral") || v.is("NewArray"))
 }
 
+struct Producers<'a> {
+    owned: HashSet<&'a str>,
+    pointers: HashSet<&'a str>,
+}
+
+impl<'a> Producers<'a> {
+    fn new(owned: HashSet<&'a str>, functions: Vec<&'a Node>) -> Self {
+        let pointers = functions
+            .into_iter()
+            .filter(|f| {
+                matches!(
+                    f.str("returnType"),
+                    Some("source:int *" | "source:long long *")
+                )
+            })
+            .filter_map(|f| f.str("name"))
+            .collect();
+        Self { owned, pointers }
+    }
+
+    fn assigned(&self, item: &Node) -> bool {
+        item.is("Assignment")
+            && item
+                .node("value")
+                .and_then(|v| v.str("callee"))
+                .is_some_and(|id| self.owned.contains(id))
+    }
+
+    // Reject aliases that could still reference a previous result after
+    // the variable receives a fresh allocation.
+    fn retained(&self, value: &Node, ids: &HashSet<String>) -> bool {
+        (value.is("Name") && value.str("name").is_some_and(|id| ids.contains(id)))
+            || (value.is("Call")
+                && value
+                    .str("callee")
+                    .is_some_and(|id| self.pointers.contains(id))
+                && value
+                    .nodes("arguments")
+                    .first()
+                    .and_then(|arg| arg.str("name"))
+                    .is_some_and(|id| ids.contains(id)))
+    }
+
+    fn replaced_locals(&self, body: &Node, owner: &Node) -> Result<HashSet<String>> {
+        let mut ids = HashSet::new();
+        walk(body, |item| {
+            if self.assigned(item)
+                && let Some(id) = item.str("name")
+            {
+                ids.insert(id.to_owned());
+            }
+        });
+        if ids.is_empty() {
+            return Ok(ids);
+        }
+        if owner
+            .nodes("parameters")
+            .iter()
+            .any(|p| p.str("name").is_some_and(|id| ids.contains(id)))
+        {
+            return Err(invalid());
+        }
+        let mut declared = HashSet::new();
+        let mut valid = true;
+        walk(body, |item| {
+            if item.str("variable").is_some_and(|id| ids.contains(id))
+                || (item.is("ArrayAppend")
+                    && item
+                        .node("array")
+                        .and_then(|a| a.str("name"))
+                        .is_some_and(|id| ids.contains(id)))
+            {
+                valid = false;
+            }
+            if !(item.is("Assignment") || item.is("Declaration")) {
+                return;
+            }
+            let value = item.node("value");
+            if value.is_some_and(|v| self.retained(v, &ids)) {
+                valid = false;
+            }
+            let Some(id) = item.str("name").filter(|id| ids.contains(*id)) else {
+                return;
+            };
+            if item.is("Assignment") {
+                valid &= declared.contains(id)
+                    && item.str("operator") == Some("=")
+                    && value.is_some_and(|v| v.is("Call"))
+                    && self.assigned(item);
+            } else {
+                valid &= declared.insert(id.to_owned())
+                    && item.flag("growing") != Some(true)
+                    && (takes(item, &self.owned)
+                        || value.is_some_and(|v| v.is("Name") || v.is("ArrayLiteral")));
+            }
+        });
+        valid
+            .then_some(ids)
+            .ok_or_else(|| GrammarError::new("Invalid C array result replacement"))
+    }
+}
+
+fn input_count<'a>(owner: &'a Node, input: &Node) -> Result<&'a str> {
+    owner
+        .nodes("parameters")
+        .windows(2)
+        .find_map(|pair| {
+            if pair[0].str("type") == Some("array")
+                && input.is_name(pair[0].str("name")?)
+                && numbered_name(pair[1].str("type")?, "source:ut_array_length")
+            {
+                pair[1].str("name")
+            } else {
+                None
+            }
+        })
+        .ok_or_else(invalid)
+}
+
 // Copy the logical elements before the producing stack frame is cleaned up.
 fn returned(
     value: &Node,
@@ -108,18 +232,20 @@ fn returned(
 
 fn write_body(
     body: &Node,
+    owner: &Node,
     prefix: &str,
     integer: &str,
-    producers: &HashSet<&str>,
+    producers: &Producers<'_>,
     producer: bool,
     growth: bool,
 ) -> Result<Node> {
-    let mut results = HashSet::new();
+    let replaced = producers.replaced_locals(body, owner)?;
+    let mut results = replaced.clone();
     let mut arrays = HashSet::new();
     let mut locals = HashSet::new();
     walk(body, |item| {
         if let Some(id) = item.str("name") {
-            if item.flag("growing") == Some(true) || takes(item, producers) {
+            if item.flag("growing") == Some(true) || takes(item, &producers.owned) {
                 results.insert(id.to_owned());
             }
             if allocation(item).is_some() || results.contains(id) {
@@ -135,8 +261,32 @@ fn write_body(
             *item = call(format!("{prefix}_push"), item.node_list("arguments"));
             return Ok(());
         }
-        if item.flag("growing") == Some(true) || takes(item, producers) {
+        let replacement = item.str("name").is_some_and(|id| replaced.contains(id));
+        if replacement && item.is("Assignment") {
+            let args = vec![
+                name(item.str("name").ok_or_else(invalid)?),
+                item.node("value").ok_or_else(invalid)?.clone(),
+            ];
+            *item =
+                Node::new("Evaluate").with("expression", call(format!("{prefix}_replace"), args));
+            return Ok(());
+        }
+        if item.flag("growing") == Some(true)
+            || takes(item, &producers.owned)
+            || (replacement && item.is("Declaration"))
+        {
             let value = item.node("value").ok_or_else(invalid)?;
+            if replacement && value.is("Name") {
+                let count = input_count(owner, value)?;
+                let args = vec![
+                    name(item.str("name").ok_or_else(invalid)?),
+                    value.clone(),
+                    name(count),
+                ];
+                *item = Node::new("Evaluate")
+                    .with("expression", call(format!("{prefix}_borrow"), args));
+                return Ok(());
+            }
             if let Some((_, suffix)) = TYPED
                 .into_iter()
                 .find(|(kind, _)| item.str("type") == Some(*kind))
@@ -238,10 +388,13 @@ pub(super) fn store(
         })
         .filter_map(|f| f.str("name"))
         .collect();
-    let mut needed = !producers.is_empty();
+    let producers = Producers::new(producers, program.nodes("functions"));
+    let mut needed = !producers.owned.is_empty();
+    let mut replacing = false;
     let mut growth = false;
     walk(program, |item| {
         needed |= allocation(item).is_some();
+        replacing |= producers.assigned(item);
         growth |= item.flag("growing") == Some(true);
     });
     let wide = syntax.types.is_some_and(|t| t.integer == "long long");
@@ -267,10 +420,10 @@ pub(super) fn store(
         .into_iter()
         .map(|f| {
             if let Some(body) = f.node("body") {
-                let producer = f.str("name").is_some_and(|id| producers.contains(id));
+                let producer = f.str("name").is_some_and(|id| producers.owned.contains(id));
                 let mut function = f.clone().with(
                     "body",
-                    write_body(body, &prefix, integer, &producers, producer, growth)?,
+                    write_body(body, f, &prefix, integer, &producers, producer, growth)?,
                 );
                 if producer {
                     function.set("returnType", format!("source:{prefix}_result"));
@@ -283,6 +436,7 @@ pub(super) fn store(
         .collect::<Result<Vec<_>>>()?;
     let main = write_body(
         program.node("main").ok_or_else(invalid)?,
+        program,
         &prefix,
         integer,
         &producers,
@@ -290,12 +444,16 @@ pub(super) fn store(
         growth,
     )?;
     let mut header = bytes + &ROUTINE.replace("$HEAP$", &prefix);
-    if growth || !producers.is_empty() {
+    if growth || !producers.owned.is_empty() {
         header.push('\n');
         header.push_str(&result_routine(
             &prefix,
             if wide { "long long" } else { "int" },
         ));
+    }
+    if replacing {
+        header.push('\n');
+        header.push_str(&REPLACEMENT.replace("$HEAP$", &prefix));
     }
     if growth {
         header.push('\n');
@@ -346,7 +504,11 @@ pub(super) fn prepare(source: &str, library: &mut LibrarySource) -> Result<()> {
         {
             header.push_str(&extension);
             binding.push_str("-results");
-            for (template, marker) in [(&APPEND, "-typed-grow"), (&LEGACY_APPEND, "-grow")] {
+            for (template, marker) in [
+                (&REPLACEMENT, "-replace"),
+                (&APPEND, "-typed-grow"),
+                (&LEGACY_APPEND, "-grow"),
+            ] {
                 let mut append = format!("\n{}", template.replace("$HEAP$", &prefix));
                 if tail.contains("\r\n") {
                     append = append.replace('\n', "\r\n");
@@ -354,7 +516,9 @@ pub(super) fn prepare(source: &str, library: &mut LibrarySource) -> Result<()> {
                 if tail[header.len()..].starts_with(&append) {
                     header.push_str(&append);
                     binding.push_str(marker);
-                    break;
+                    if marker != "-replace" {
+                        break;
+                    }
                 }
             }
             break;
@@ -420,21 +584,29 @@ struct Storage {
     growth: bool,
     typed: bool,
     pushed: bool,
+    replacing: bool,
+    replaced: bool,
 }
 
 fn read_body(
     body: &Node,
+    owner: &Node,
     prefix: &str,
     storage: Option<&str>,
     state: &mut Storage,
-    producers: &HashSet<&str>,
+    producers: &Producers<'_>,
     producer: bool,
 ) -> Result<Node> {
     let mut arrays = HashSet::new();
     let mut locals = HashSet::new();
     let mut results = HashSet::new();
+    let mut replaceable = HashSet::new();
+    let mut borrowed = HashSet::new();
     let base = format!("{prefix}_");
     let declared = rewrite_checked(body, |item| {
+        if producers.assigned(item) {
+            return Err(invalid());
+        }
         if local_array(item)
             && let Some(id) = item.str("name")
         {
@@ -486,6 +658,53 @@ fn read_body(
                     .with("value", value);
                 return Ok(());
             }
+            Some("borrow") if state.replacing => {
+                let args = expr.nodes("arguments");
+                let [array, value, count] = args.as_slice() else {
+                    return Err(invalid());
+                };
+                let id = array
+                    .str("name")
+                    .filter(|_| array.is("Name"))
+                    .ok_or_else(invalid)?;
+                if locals.contains(id) || !count.is_name(input_count(owner, value)?) {
+                    return Err(invalid());
+                }
+                borrowed.insert(id.to_owned());
+                replaceable.insert(id.to_owned());
+                locals.insert(id.to_owned());
+                arrays.insert(id.to_owned());
+                results.insert(id.to_owned());
+                *item = Node::new("Declaration")
+                    .with("name", id.to_owned())
+                    .with("type", "array")
+                    .with("value", (*value).clone());
+                return Ok(());
+            }
+            Some("replace") if state.replacing => {
+                let args = expr.nodes("arguments");
+                let [array, value] = args.as_slice() else {
+                    return Err(invalid());
+                };
+                let id = array
+                    .str("name")
+                    .filter(|_| array.is("Name"))
+                    .ok_or_else(invalid)?;
+                if !replaceable.contains(id)
+                    || !value.is("Call")
+                    || !value
+                        .str("callee")
+                        .is_some_and(|callee| producers.owned.contains(callee))
+                {
+                    return Err(invalid());
+                }
+                state.replaced = true;
+                *item = Node::new("Assignment")
+                    .with("name", id.to_owned())
+                    .with("operator", "=")
+                    .with("value", (*value).clone());
+                return Ok(());
+            }
             Some("take") => {
                 let args = expr.nodes("arguments");
                 let [array, value] = args.as_slice() else {
@@ -500,10 +719,10 @@ fn read_body(
                 }
                 let initial = if value
                     .str("callee")
-                    .is_some_and(|callee| producers.contains(callee))
+                    .is_some_and(|callee| producers.owned.contains(callee))
                 {
                     (*value).clone()
-                } else if state.growth {
+                } else if state.growth || state.replacing {
                     let literal = restore_result(value, &base, &arrays, &locals)?;
                     if !literal.is("ArrayLiteral") {
                         return Err(invalid());
@@ -512,6 +731,7 @@ fn read_body(
                 } else {
                     return Err(invalid());
                 };
+                replaceable.insert(id.to_owned());
                 results.insert(id.to_owned());
                 locals.insert(id.to_owned());
                 *item = Node::new("Declaration")
@@ -576,6 +796,9 @@ fn read_body(
         state.found = true;
         Ok(())
     })?;
+    if state.replacing && !borrowed.is_subset(&producers.replaced_locals(&declared, owner)?) {
+        return Err(invalid());
+    }
     let local = |n: &Node| n.is("Name") && n.str("name").is_some_and(|id| arrays.contains(id));
     rewrite_checked(&declared, |item| {
         if item.is("SizeOf") && item.node("operand").is_some_and(local) {
@@ -614,6 +837,8 @@ pub(super) fn read(tree: Node, bindings: &[String]) -> Result<(Node, &[String])>
     let prefix = prefix.strip_suffix("-grow").unwrap_or(prefix);
     let typed = prefix.ends_with("-typed");
     let prefix = prefix.strip_suffix("-typed").unwrap_or(prefix);
+    let replacing = prefix.ends_with("-replace");
+    let prefix = prefix.strip_suffix("-replace").unwrap_or(prefix);
     let owned = prefix.ends_with("-results");
     let prefix = prefix.strip_suffix("-results").unwrap_or(prefix);
     let result_type = format!("source:{prefix}_result");
@@ -626,11 +851,14 @@ pub(super) fn read(tree: Node, bindings: &[String]) -> Result<(Node, &[String])>
     if owned != (growth || !producers.is_empty()) {
         return Err(invalid());
     }
+    let producers = Producers::new(producers, tree.nodes("items"));
     let mut state = Storage {
         found: owned,
         growth,
         typed,
         pushed: false,
+        replacing,
+        replaced: false,
     };
     let storage = rest.get(1).map(String::as_str);
     let mut items = Vec::new();
@@ -639,21 +867,25 @@ pub(super) fn read(tree: Node, bindings: &[String]) -> Result<(Node, &[String])>
             if item.is("Function")
                 && let Some(body) = item.node("body")
             {
-                let producer = item.str("name").is_some_and(|id| producers.contains(id));
+                let producer = item
+                    .str("name")
+                    .is_some_and(|id| producers.owned.contains(id));
                 let mut function = item.clone().with(
                     "body",
-                    read_body(body, prefix, storage, &mut state, &producers, producer)?,
+                    read_body(
+                        body, item, prefix, storage, &mut state, &producers, producer,
+                    )?,
                 );
                 if producer {
                     function.set("returnType", "array");
                 }
                 function
             } else {
-                read_body(item, prefix, storage, &mut state, &producers, false)?
+                read_body(item, item, prefix, storage, &mut state, &producers, false)?
             },
         );
     }
-    if !state.found || (growth && !state.pushed) {
+    if !state.found || (growth && !state.pushed) || (replacing && !state.replaced) {
         return Err(invalid());
     }
     Ok((tree.with("items", items), rest))

@@ -2990,7 +2990,39 @@ console.log(pair[0] + 4294967295);"#;
 #[test]
 fn c_owns_array_results_and_checks_the_length_of_file_arguments() {
     let translator = Translator::new();
+    let alias = "function pair(n) { return [n, n + 1]; } function run(n) { let a = pair(n); const saved = a; a = pair(n + 1); return saved[1]; } console.log(run(3));";
+    let meta = translator.to_meta(alias, "javascript").unwrap();
+    assert!(
+        translator
+            .from_meta(&meta, "c", Some("javascript"), Mode::default())
+            .is_err()
+    );
     for (source, expected, invalid) in [
+        (
+            "function pair(n) { return [n, n + 1]; } function run(n) { let a = pair(n); a = pair(2); a = pair(3); return a[1]; } console.log(run(3));",
+            "ut_heap_replace(a, pair(2))",
+            "a = pair(2)",
+        ),
+        (
+            "function pair(n) { return [n, n + 1]; } function run(n) { let a = [n]; a = pair(a[0]); return a.length; } console.log(run(3));",
+            "ut_heap_replace(a, pair(a[0]))",
+            "ut_heap_replace(b, pair(a[0]))",
+        ),
+        (
+            "function pair(n) { return [n, n + 1]; } function run(n) { let a = pair(n); a = pair(n + 1); return a[1]; } console.log(run(3));",
+            "ut_heap_replace(a, pair(n + 1))",
+            "ut_heap_replace(a, other(n + 1))",
+        ),
+        (
+            "function next(data) { return [data[0] + 1]; } function run(seed) { let a = seed; a = next(a); return a[0] + a.length; } console.log(run([2, 4]));",
+            "ut_heap_borrow(a, seed, ut_count2)",
+            "ut_heap_borrow(a, seed, ut_count)",
+        ),
+        (
+            "function next(data) { return [data[0] + 1]; } function run(seed) { let a = seed; a = next(a); return a[0] + a.length; } console.log(run([2, 4]));",
+            "ut_heap_replace(a, next(a, ut_heap_size(a)))",
+            "ut_heap_replace(a, next(a, 2))",
+        ),
         (
             "function pair(n) { return [n, n + 1]; } const a = pair(3); console.log(a[0]);",
             "ut_heap_take(a, pair(3))",

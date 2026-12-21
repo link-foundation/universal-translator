@@ -32,8 +32,15 @@ if (binary) {
   engines.push(rustEngine(binary));
 }
 const cwd = mkdtempSync(join(tmpdir(), 'ut-local-arrays-'));
-function run(engine, source, target, instrument = '') {
-  const output = checkedTranslation(engine, source, 'javascript', target);
+function run(engine, source, target, instrument = '', portable = false) {
+  let output = checkedTranslation(engine, source, 'javascript', target);
+  if (portable) {
+    // Select the atexit implementation without changing system headers.
+    output = output
+      .replaceAll('#if defined(__GNUC__) || defined(__clang__)', '#if 0')
+      .replaceAll('#if !defined(__GNUC__) && !defined(__clang__)', '#if 1');
+    assert.match(output, /#if 1\n {4}if \(dest->data/u);
+  }
   const extension = target === 'c' ? 'c' : 'm';
   const file = `sample.${extension}`;
   writeFileSync(join(cwd, file), instrument + output);
@@ -62,6 +69,24 @@ function run(engine, source, target, instrument = '') {
 try {
   for (const engine of engines) {
     console.log(engine.name);
+    const replace = `function step(data) { return [data[0] + data.length]; }
+function run(seed, count) {
+  let state = seed;
+  for (let i = 0; i < count; i++) { state = step(state); }
+  return state[0] * 100 + state.length;
+}
+const original = [3, 5];
+console.log(run(original, 0));
+console.log(run(original, 4));
+console.log(original[0]);`;
+    for (const portable of [false, true]) {
+      assert.equal(run(engine, replace, 'c', '', portable), '302\n801\n3\n');
+      console.log(
+        'c',
+        portable ? 'atexit' : 'scoped',
+        'borrow, update length and preserve original input'
+      );
+    }
     for (const target of ['cpp', 'java']) {
       verifyPair(convolution, target, engine);
       console.log(target, '9850, exact convolution digits');

@@ -455,6 +455,7 @@
 {"id":"rule-set:data/real-reductions.json","kind":"rule-set","files":{"shared":[{"path":"data/real-reductions.json","sha256":"3a7bdad468c2de98c8b6dee08e1f295c14efb9a9b9e5215dde821e2e8a1b5082"}]}}
 {"id":"rule-set:data/runtime/c-array-append.json","kind":"rule-set","files":{"shared":[{"path":"data/runtime/c-array-append.json","sha256":"4750f7bd2c9e343d81c4f99bfb5977f77b832f2bb17536a8a9217aeb6c0b0aa8"}]}}
 {"id":"rule-set:data/runtime/c-array-grow.json","kind":"rule-set","files":{"shared":[{"path":"data/runtime/c-array-grow.json","sha256":"097c26d241b0df2a0a692dbe6dcafe8cace6d5c5ebfe6c1e52025c492f15a70c"}]}}
+{"id":"rule-set:data/runtime/c-array-replace.json","kind":"rule-set","files":{"shared":[{"path":"data/runtime/c-array-replace.json","sha256":"8b11877fe92c72a561506e501af6eefeb027f76c34dba499cff32afabaf91a80"}]}}
 {"id":"rule-set:data/runtime/c-array-results.json","kind":"rule-set","files":{"shared":[{"path":"data/runtime/c-array-results.json","sha256":"c62ff7368a5f1ebed2e3c5601219cc5a1f647af6fa39dd66832960a9ece8b90b"}]}}
 {"id":"rule-set:data/runtime/c-array.json","kind":"rule-set","files":{"shared":[{"path":"data/runtime/c-array.json","sha256":"9c3632d1ad67929527b63c43b2636d388f8b506f0b7acf23bd4e1f15f1383586"}]}}
 {"id":"rule-set:data/runtime/c-closures.json","kind":"rule-set","files":{"shared":[{"path":"data/runtime/c-closures.json","sha256":"14ddfdfc8bc9b4a87ce4bb4cbaec6070d57bc41d851161ee2b75b0d3386b1df6"}]}}

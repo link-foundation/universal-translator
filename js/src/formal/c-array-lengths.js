@@ -53,6 +53,30 @@ function bindingsOf(body, parameters = [], retainsType = () => false) {
   return local;
 }
 
+// An owned result replaces both the pointer and its length. Parameters
+// still have a fixed caller-supplied count and cannot be reassigned.
+function resultBindings(body, parameters, producers) {
+  return bindingsOf(
+    body,
+    parameters,
+    (item) =>
+      item.operator === '=' &&
+      item.value.kind === 'Call' &&
+      producers.has(item.value.callee) &&
+      !parameters.some((p) => p.name === item.name)
+  );
+}
+
+function ownedResults(functions, borrowed) {
+  return new Set(
+    functions
+      .filter(
+        (fn) => fn.body && fn.returnType === 'array' && !borrowed.has(fn.name)
+      )
+      .map((fn) => fn.name)
+  );
+}
+
 // A returned pointer can reuse its first argument's length only when
 // every exit returns that argument and the binding itself stays fixed.
 const pointer = (type) =>
@@ -143,16 +167,31 @@ function passesEmpty(program, call, counted) {
   });
 }
 
-function needsLengths(program, counted) {
+function needsLengths(program, counted, producers) {
   return program.functions.some((fn) => {
     const arrays = new Set(
       fn.parameters.filter(({ type }) => counted(type)).map(({ name }) => name)
     );
     let needed = false;
+    const aliases = new Set();
+    const replaced = new Set();
     walk(fn.body, (current) => {
       needed ||= current.kind === 'Length' && arrays.has(current.array.name);
+      if (
+        current.kind === 'Declaration' &&
+        current.value?.kind === 'Name' &&
+        arrays.has(current.value.name)
+      ) {
+        aliases.add(current.name);
+      }
+      if (
+        current.kind === 'Assignment' &&
+        producers.has(current.value.callee)
+      ) {
+        replaced.add(current.name);
+      }
     });
-    return needed;
+    return needed || [...aliases].some((id) => replaced.has(id));
   });
 }
 
@@ -362,7 +401,12 @@ export function carryCArrayLengths(program, syntax) {
     false
   );
   const pointerType = `source:${syntax.types?.integer ?? 'int'} *`;
-  let needsCounts = borrowed.size > 0 || needsLengths(program, counted);
+  const producers = ownedResults(
+    syntax.id === 'c' ? program.functions : [],
+    borrowed
+  );
+  let needsCounts =
+    borrowed.size > 0 || needsLengths(program, counted, producers);
   let needsEmpty = false;
   walk(program, (current) => {
     needsEmpty ||= emptyStorage(current, mayBeEmpty);
@@ -389,7 +433,7 @@ export function carryCArrayLengths(program, syntax) {
       ])
   );
   function bodyOf(body, parameters = [], scope = '') {
-    const local = bindingsOf(body, parameters);
+    const local = resultBindings(body, parameters, producers);
     const counts = new Map(
       (signatures.get(scope) ?? [])
         .filter(({ count }) => count)
@@ -647,6 +691,7 @@ export function readCArrayLengths(parsed, { alias, storage, heap, closures }) {
   const signatures = new Map();
   const usedCounts = new Set();
   const borrowed = borrowedResults(tree.items, true);
+  const producers = ownedResults(tree.items, borrowed);
   for (const item of tree.items) {
     if (item.kind === 'Function') {
       const signature = readSignature(item.parameters, alias);
@@ -682,7 +727,7 @@ export function readCArrayLengths(parsed, { alias, storage, heap, closures }) {
         .map(({ name, count }) => [name, count])
     );
     const arrays = new Map([...counts].map(([array, count]) => [count, array]));
-    const local = bindingsOf(body, parameters);
+    const local = resultBindings(body, parameters, producers);
     const parameterNames = new Set(parameters.map(({ name }) => name));
     const empty = storage
       ? emptyBindings(body, local, (bound) => markedBound(bound, storage))

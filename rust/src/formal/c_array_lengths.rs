@@ -105,13 +105,14 @@ fn pointer(kind: Option<&str>) -> bool {
 
 struct Borrowed {
     results: HashSet<String>,
+    owned: HashSet<String>,
     pointer_type: &'static str,
 }
 
 impl Borrowed {
     fn new(items: Vec<&Node>, reading: bool, wide: bool) -> Self {
-        let results = items
-            .into_iter()
+        let results: HashSet<_> = items
+            .iter()
             .filter_map(|function| {
                 let input = *function.nodes("parameters").first()?;
                 let result = function.str("returnType");
@@ -143,14 +144,37 @@ impl Borrowed {
                 None
             })
             .collect();
+        let owned = items
+            .into_iter()
+            .filter(|f| f.node("body").is_some() && f.str("returnType") == Some("array"))
+            .filter_map(|f| f.str("name"))
+            .filter(|id| !results.contains(*id))
+            .map(str::to_owned)
+            .collect();
         Self {
             results,
+            owned,
             pointer_type: if wide {
                 "source:long long *"
             } else {
                 "source:int *"
             },
         }
+    }
+
+    // A replacement result carries a new length. Parameters still have
+    // fixed caller-supplied counts and cannot be reassigned.
+    fn result_bindings(&self, body: &Node, owner: &Node, field: &str) -> Bindings {
+        let parameters = owner.nodes(field);
+        bindings_retaining(body, owner, field, |id, item| {
+            item.str("operator") == Some("=")
+                && item
+                    .node("value")
+                    .filter(|v| v.is("Call"))
+                    .and_then(|v| v.str("callee"))
+                    .is_some_and(|callee| self.owned.contains(callee))
+                && !parameters.iter().any(|p| p.str("name") == Some(id))
+        })
     }
 
     // Only the alias reads the original parameter, so a hidden count has
@@ -235,7 +259,7 @@ fn passes_empty(program: &Node, call: &Node, syntax: &Syntax) -> bool {
             })
 }
 
-fn needs_lengths(program: &Node, syntax: &Syntax) -> bool {
+fn needs_lengths(program: &Node, syntax: &Syntax, owned: &HashSet<String>) -> bool {
     program.nodes("functions").iter().any(|function| {
         let arrays: HashSet<_> = function
             .nodes("parameters")
@@ -244,6 +268,8 @@ fn needs_lengths(program: &Node, syntax: &Syntax) -> bool {
             .filter_map(|p| p.str("name"))
             .collect();
         let mut needed = false;
+        let mut aliases = HashSet::new();
+        let mut replaced = HashSet::new();
         if let Some(body) = function.node("body") {
             walk(body, |node| {
                 needed |= node.is("Length")
@@ -251,9 +277,26 @@ fn needs_lengths(program: &Node, syntax: &Syntax) -> bool {
                         .node("array")
                         .and_then(|array| array.str("name"))
                         .is_some_and(|binding| arrays.contains(binding));
+                if let (Some(value), Some(id)) = (node.node("value"), node.str("name")) {
+                    if node.is("Declaration")
+                        && value.is("Name")
+                        && value
+                            .str("name")
+                            .is_some_and(|binding| arrays.contains(binding))
+                    {
+                        aliases.insert(id.to_owned());
+                    }
+                    if node.is("Assignment")
+                        && value
+                            .str("callee")
+                            .is_some_and(|callee| owned.contains(callee))
+                    {
+                        replaced.insert(id.to_owned());
+                    }
+                }
             });
         }
-        needed
+        needed || !aliases.is_disjoint(&replaced)
     })
 }
 
@@ -428,7 +471,7 @@ fn write_body(
 ) -> Result<Node> {
     let body = owner.node(body_field).expect("program block");
     let mut counts = counts_of(signature);
-    let mut local = bindings_of(body, owner, parameter_field);
+    let mut local = borrowed.result_bindings(body, owner, parameter_field);
     if counts
         .keys()
         .any(|array| !stored_array(local.get(array).map(String::as_str)))
@@ -649,7 +692,8 @@ pub(super) fn carry(program: &Node, syntax: &Syntax) -> Result<Option<(Node, Str
         false,
         syntax.number_suffix == Some("LL"),
     );
-    let mut needs_counts = !borrowed.results.is_empty() || needs_lengths(program, syntax);
+    let mut needs_counts =
+        !borrowed.results.is_empty() || needs_lengths(program, syntax, &borrowed.owned);
     let mut needs_empty = false;
     walk(program, |node| {
         needs_empty |= empty_storage(node, may_be_empty);
@@ -771,7 +815,7 @@ fn next_line(rest: &str) -> Option<&str> {
         .or_else(|| rest.strip_prefix('\n'))
 }
 
-fn numbered_name(name: &str, prefix: &str) -> bool {
+pub(super) fn numbered_name(name: &str, prefix: &str) -> bool {
     name.strip_prefix(prefix)
         .is_some_and(|suffix| suffix.bytes().all(|c| c.is_ascii_digit()))
 }
@@ -962,7 +1006,7 @@ struct Reader<'a> {
 impl Reader<'_> {
     fn body(&self, body: &Node, owner: &Node, signature: Option<&Signature>) -> Result<Node> {
         let mut counts = counts_of(signature);
-        let mut local = bindings_of(body, owner, "parameters");
+        let mut local = self.borrowed.result_bindings(body, owner, "parameters");
         let parameters = owner
             .nodes("parameters")
             .into_iter()
