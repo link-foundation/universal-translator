@@ -114,6 +114,7 @@ pub(super) fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
         );
     }
     let mut tree = parser.program()?;
+    parser.validate_results()?;
     parser.validate_d_references(&tree)?;
     if syntax.id == "d" && tokens.iter().any(|token| token.value == "~=") {
         crate::formal::c_array_growth::validate_d_appends(&tree)?;

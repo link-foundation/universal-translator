@@ -1,3 +1,4 @@
+import { unpackCall } from './function-results.js';
 import { bodyParameters, phpLambda } from './callbacks.js';
 // How the shared parser reads Python type hints on parameters, results and
 // assignments, which tell the meta type where one fits. (Arrow functions
@@ -381,7 +382,8 @@ function multipleAssignment(parser) {
   }
   const declares = Boolean(keyword || short);
   const rhs = parser.position;
-  const captures = listValues(parser, bindings, delimiter);
+  const packed = unpackCall(parser, bindings.length, returnBoundary);
+  const captures = packed ? [packed] : listValues(parser, bindings, delimiter);
   if (language !== 'python') {
     checkBindingTargets(
       parser,
@@ -397,8 +399,10 @@ function multipleAssignment(parser) {
   } else {
     parser.endStatement();
   }
-  const writes = bindings.map(({ variable, mutable, temp }) => {
-    const value = name(temp);
+  const writes = bindings.map(({ variable, mutable, temp }, index) => {
+    const value = packed
+      ? node('Index', { array: name(packed.name), index: number(index) })
+      : name(temp);
     return declares
       ? node('Declaration', { name: variable, mutable, value })
       : node('Assignment', { name: variable, operator: '=', value });

@@ -4,6 +4,12 @@ import {
   qualifiedCallbackType,
   sigiled,
 } from './callbacks.js';
+import {
+  beginResults,
+  finishResults,
+  resultValue,
+  resultType,
+} from './function-results.js';
 import { readLookup } from './sqlite-lookup.js';
 import { readReduction } from './real-reductions.js';
 // Recursive-descent parser driven by the language descriptions in
@@ -713,13 +719,14 @@ class BaseParser {
     let { returnType } = head;
     // Ruby and Perl may leave out the parentheses of a parameter list.
     const parameters = this.is('(') ? this.parameterList() : [];
+    const enclosing = beginResults(this);
     if (
       this.accept('->') ||
       (this.syntax.returnArrow && this.accept(this.syntax.returnArrow))
     ) {
-      returnType = this.typeExpression();
+      returnType = resultType(this);
     } else if (this.syntax.typed === 'suffix' && !this.is('{')) {
-      returnType = this.typeExpression();
+      returnType = resultType(this);
     }
     // Scala: def name(...): Type = { ... }
     if (this.syntax.bodyAfter && this.syntax.blocks !== 'indentation') {
@@ -739,6 +746,7 @@ class BaseParser {
         : this.block();
     this.closeKeywordBlock();
     rejectCArrayParameterSize(this, parameters, body);
+    finishResults(this, enclosing, functionName, parameters, body);
     return node('Function', {
       name: functionName,
       parameters: bodyParameters(body, parameters, this.syntax.id),
@@ -932,7 +940,7 @@ class BaseParser {
       this.endStatement();
       return node('Return', { value: undefined });
     }
-    const value = this.isStatementEnd() ? undefined : this.expression();
+    const value = this.isStatementEnd() ? undefined : resultValue(this);
     this.endStatement();
     return node('Return', { value });
   }

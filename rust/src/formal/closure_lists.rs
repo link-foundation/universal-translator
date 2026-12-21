@@ -84,7 +84,7 @@ impl<'a> Uses<'a> {
         for (&name, fields) in lists {
             let factory = fields["$factory"].value.as_str();
             let step = fields["$step"].value.as_str();
-            if HashSet::from([name, factory, step, &fields["$param"].value]).len() != 4 {
+            if HashSet::from([name, factory, step, fields["$param"].value.as_str()]).len() != 4 {
                 return Err(invalid(fields["$factory"]));
             }
             uses.counts.insert(name, 0);

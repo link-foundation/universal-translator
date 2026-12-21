@@ -231,7 +231,7 @@ impl Parser {
         self.is_at(";", offset) || matches!(self.kind(offset), TokenType::Newline | TokenType::End)
     }
 
-    fn return_boundary(&self, offset: usize) -> bool {
+    pub(super) fn return_boundary(&self, offset: usize) -> bool {
         matches!(
             self.kind(offset),
             TokenType::Newline | TokenType::End | TokenType::Dedent | TokenType::Comment
@@ -512,6 +512,39 @@ impl Parser {
         }
     }
 
+    fn list_values(
+        &mut self,
+        temporaries: &[String],
+        delimiter: Option<&str>,
+        close: &str,
+    ) -> Parsed<Vec<Node>> {
+        let wrapped = delimiter.is_some()
+            || (self.syntax.id == "python"
+                && self
+                    .closing_parenthesis(0)
+                    .is_some_and(|closing| self.return_boundary(closing + 1)));
+        if wrapped {
+            self.expect(delimiter.unwrap_or("("))?;
+        }
+        let mut statements = Vec::new();
+        for (index, temp) in temporaries.iter().enumerate() {
+            if index > 0 {
+                self.expect(",")?;
+            }
+            statements.push(
+                Node::new("Declaration")
+                    .with("name", temp.clone())
+                    .with("value", self.expression()?)
+                    .with("mutable", false),
+            );
+        }
+        if wrapped {
+            self.accept(",");
+            self.expect(close)?;
+        }
+        Ok(statements)
+    }
+
     /// Evaluate the entire right side before rebinding any target. Only
     /// accept explicit equal-length lists with distinct simple targets.
     pub(super) fn multiple_assignment(&mut self) -> Parsed {
@@ -592,30 +625,15 @@ impl Parser {
         }
         let rhs = self.position;
         let declares = keyword.is_some() || short;
-        let wrapped = delimiter.is_some()
-            || (self.syntax.id == "python"
-                && self
-                    .closing_parenthesis(0)
-                    .is_some_and(|closing| self.return_boundary(closing + 1)));
-        if wrapped {
-            self.expect(delimiter.as_deref().unwrap_or("("))?;
-        }
-        let mut statements = Vec::new();
-        for (index, temp) in temporaries.iter().enumerate() {
-            if index > 0 {
-                self.expect(",")?;
-            }
-            statements.push(
-                Node::new("Declaration")
-                    .with("name", temp.clone())
-                    .with("value", self.expression()?)
-                    .with("mutable", false),
-            );
-        }
-        if wrapped {
-            self.accept(",");
-            self.expect(close)?;
-        }
+        let packed = self.unpack_call(variables.len())?;
+        let (mut statements, packed_name) = if let Some((statement, id)) = packed {
+            (vec![statement], Some(id))
+        } else {
+            (
+                self.list_values(&temporaries, delimiter.as_deref(), close)?,
+                None,
+            )
+        };
         if self.syntax.id != "python" {
             self.check_binding_targets(&variables, &targets, start, rhs, declares)?;
         }
@@ -624,9 +642,19 @@ impl Parser {
         } else {
             self.end_statement()?;
         }
-        for ((variable, temp), mutable) in variables.into_iter().zip(temporaries).zip(mutabilities)
+        for (index, ((variable, temp), mutable)) in variables
+            .into_iter()
+            .zip(temporaries)
+            .zip(mutabilities)
+            .enumerate()
         {
-            let value = name(temp);
+            let value = if let Some(id) = &packed_name {
+                Node::new("Index")
+                    .with("array", name(id.clone()))
+                    .with("index", number(index as f64))
+            } else {
+                name(temp)
+            };
             statements.push(if declares {
                 Node::new("Declaration")
                     .with("name", variable)

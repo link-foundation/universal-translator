@@ -50,6 +50,7 @@ mod cpp_template;
 mod evaluation;
 mod exceptions;
 mod forms;
+mod function_results;
 mod loops;
 mod python_defaults;
 mod queries;
@@ -701,11 +702,12 @@ impl Parser {
         } else {
             Vec::new()
         };
+        let enclosing = self.begin_results();
         if self.accept("->")
             || (self.syntax.return_arrow == Some(":") && self.accept(":"))
             || (self.syntax.typed == Typed::Suffix && !self.is("{"))
         {
-            return_type = self.type_expression()?;
+            return_type = self.result_type()?;
         }
         // Scala: def name(...): Type = { ... }
         if let Some(symbol) = self.syntax.body_after
@@ -724,6 +726,7 @@ impl Parser {
         )?;
         self.close_keyword_block()?;
         self.reject_c_array_parameter_size(&parameters, &body)?;
+        self.finish_results(enclosing, &function_name, parameters.len(), &body)?;
         if let Some(unpacked) = self.body_parameters(&mut body, &parameters) {
             parameters = unpacked;
         }
@@ -1072,7 +1075,7 @@ impl Parser {
         let value = if self.is_statement_end() {
             None
         } else {
-            Some(self.expression()?)
+            Some(self.result_value()?)
         };
         self.end_statement()?;
         Ok(Node::new("Return").with_opt("value", value))

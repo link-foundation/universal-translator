@@ -38,6 +38,7 @@ const portPaths = new Map([
     'formal/function-forms.js',
     ['formal/parser/arrows.rs', 'formal/parser/forms.rs'],
   ],
+  ['formal/function-results.js', ['formal/parser/function_results.rs']],
   ['formal/python-defaults.js', ['formal/parser/python_defaults.rs']],
   [
     'formal/languages.js',

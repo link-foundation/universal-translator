@@ -764,3 +764,62 @@ describe('independent rectangular rows', () => {
     ).toThrow();
   });
 });
+
+it('evaluates a destructured return once without capturing source variables', () => {
+  const source = `function swapped(a, b) {
+  console.log(a);
+  return [b, a];
+}
+const utpair1 = 7;
+const [first, second] = swapped(utpair1, 4);
+console.log(first);
+console.log(second);`;
+  const flat = `function swapped(a, b) {
+  console.log(a);
+  return [b, a];
+}
+const utpair1 = 7;
+const utpair1Guard1 = swapped(utpair1, 4);
+const first = utpair1Guard1[0];
+const second = utpair1Guard1[1];
+console.log(first);
+console.log(second);`;
+  const meta = translator.toMeta(source, 'javascript');
+  expect(
+    meaningDifference(meta, translator.toMeta(flat, 'javascript'))
+  ).toBeUndefined();
+  for (const change of [
+    source.replace('[b, a]', '[b]'),
+    source.replace('[first, second]', '[first, first]'),
+    source.replace('utpair1, 4', 'utpair1'),
+  ]) {
+    expect(() => translator.toMeta(change, 'javascript')).toThrow();
+  }
+});
+
+it('preserves triple results across typed calls and rejects tuple escapes', () => {
+  const go = `package main
+import "fmt"
+func split(n int) (int, int, int) {
+    return n - 1, n, n + 1
+}
+func main() {
+    a, b, c := split(4)
+    fmt.Println(a + b + c)
+}`;
+  const rust = `fn split(n: i64) -> (i64, i64, i64) {
+    return (n - 1, n, n + 1);
+}
+fn main() {
+    let (a, b, c) = split(4);
+    println!("{}", a + b + c);
+}`;
+  expect(translator.translate(go, 'go', 'rust')).toContain('-> Vec<i64>');
+  expect(translator.translate(rust, 'rust', 'go')).toContain(') []int');
+  expect(() =>
+    translator.toMeta(go.replace('a, b, c :=', 'a, b :='), 'go')
+  ).toThrow(/multiple result/u);
+  expect(() =>
+    translator.toMeta(rust.replace('let (a, b, c)', 'let triple'), 'rust')
+  ).toThrow(/multiple result/u);
+});

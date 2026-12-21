@@ -850,3 +850,77 @@ fn captures_the_original_rectangular_stride() {
             .is_err()
     );
 }
+
+#[test]
+fn evaluates_a_destructured_return_once_without_capturing_source_variables() {
+    use universal_translator::translator::meaning_difference;
+    let t = Translator::new();
+    let source = r#"function swapped(a, b) {
+  console.log(a);
+  return [b, a];
+}
+const utpair1 = 7;
+const [first, second] = swapped(utpair1, 4);
+console.log(first);
+console.log(second);"#;
+    let flat = r#"function swapped(a, b) {
+  console.log(a);
+  return [b, a];
+}
+const utpair1 = 7;
+const utpair1Guard1 = swapped(utpair1, 4);
+const first = utpair1Guard1[0];
+const second = utpair1Guard1[1];
+console.log(first);
+console.log(second);"#;
+    let meta = t.to_meta(source, "javascript").unwrap();
+    assert_eq!(
+        meaning_difference(&meta, &t.to_meta(flat, "javascript").unwrap()),
+        None
+    );
+    for change in [
+        source.replace("[b, a]", "[b]"),
+        source.replace("[first, second]", "[first, first]"),
+        source.replace("utpair1, 4", "utpair1"),
+    ] {
+        assert!(t.to_meta(&change, "javascript").is_err());
+    }
+}
+
+#[test]
+fn preserves_triple_results_across_typed_calls_and_rejects_tuple_escapes() {
+    let t = Translator::new();
+    let go = r#"package main
+import "fmt"
+func split(n int) (int, int, int) {
+    return n - 1, n, n + 1
+}
+func main() {
+    a, b, c := split(4)
+    fmt.Println(a + b + c)
+}"#;
+    let rust = r#"fn split(n: i64) -> (i64, i64, i64) {
+    return (n - 1, n, n + 1);
+}
+fn main() {
+    let (a, b, c) = split(4);
+    println!("{}", a + b + c);
+}"#;
+    assert!(
+        t.translate(go, "go", "rust", Mode::default())
+            .unwrap()
+            .contains("-> Vec<i64>")
+    );
+    assert!(
+        t.translate(rust, "rust", "go", Mode::default())
+            .unwrap()
+            .contains(") []int")
+    );
+    for (input, language) in [
+        (go.replace("a, b, c :=", "a, b :="), "go"),
+        (rust.replace("let (a, b, c)", "let triple"), "rust"),
+    ] {
+        let err = t.to_meta(&input, language).unwrap_err();
+        assert!(err.to_string().contains("multiple result"), "{err}");
+    }
+}
