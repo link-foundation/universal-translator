@@ -1291,9 +1291,11 @@ languages are case-sensitive and allow this character at the start of a name.
   letter or underscore and can also contain Unicode decimal digits after it.
 
 Each file declares `"scope": "priority"` so that `probe-priority` runs the
-four programs, all twelve directed translations, the [controlled inputs](priority.md)
-and the [Python editions](priority.md#python-editions) with each engine. The full
-inventory reports both files as incomplete until the other 42 textual profiles
+four programs, all twelve directed translations, the [controlled inputs](priority.md),
+[TypeScript and ES5](priority.md#typescript-and-es5-inputs),
+[Lua](priority.md#lua-inputs) and the [Python editions](priority.md#python-editions)
+with each engine. The full inventory reports both files as incomplete until
+the other 40 textual profiles
 and both binary inputs are present. Case-insensitive
 languages need an independent one-dog observation for the first task, and
 languages limited to ASCII need their identifier restrictions recorded for

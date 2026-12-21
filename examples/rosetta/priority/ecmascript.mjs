@@ -1,79 +1,13 @@
 // Independent ports of the Python examples. No source or expected result
 // from the JavaScript reference is available to this renderer.
-import runtime from '../../../data/runtime/runtime-operations.json' with { type: 'json' };
+import { files, symbols, operation } from './recipe-operations.mjs';
 export const ecmaProfiles = ['typescript', 'javascript@es5'];
-const symbols = {
-  add: '+',
-  subtract: '-',
-  multiply: '*',
-  divide: '/',
-  remainder: '%',
-  less: '<',
-  'less-or-equal': '<=',
-  greater: '>',
-  'greater-or-equal': '>=',
-  equal: '===',
-  'not-equal': '!==',
-  and: '&&',
-  or: '||',
-};
-const operations = {
-  'scalar-length': 'TextLength',
-  'scalar-at': 'TextItem',
-  'scalar-compare': 'TextCompare',
-  'scalar-slice': 'TextSlice',
-  'scalar-characters': 'TextCharacters',
-  'format-integer-radix': 'FormatIntegerRadix',
-  'parse-integer-radix': 'ParseIntegerRadix',
-  'random-below': 'RandomBelow',
-  trunc: 'Truncate',
-};
-const files = new Set([
-  'read-line',
-  'read-character',
-  'read-file',
-  'read-file-lines',
-  'read-file-bytes',
-  'file-size',
-  'is-file',
-  'is-directory',
-  'is-symlink',
-  'list-directory',
-  'real-path',
-  'remove-file',
-  'remove-directory',
-  'make-directory',
-  'write-file',
-  'append-file',
-  'write-file-bytes',
-  'try-truncate-file',
-  'rename-path',
-]);
-
 function expressions(es5, helpers, imports) {
   function name(id) {
     if (id === 'absolute-value') {
       return 'Math.abs';
     }
-    if (!Object.hasOwn(operations, id)) {
-      return id;
-    }
-    const fn = `ut_${id.replaceAll('-', '_')}`;
-    const language = es5 ? 'javascript' : 'typescript';
-    const family =
-      id === 'trunc'
-        ? 'rounding'
-        : id === 'random-below'
-          ? 'bounded random'
-          : id.endsWith('-radix')
-            ? 'integer radix'
-            : 'Unicode scalar';
-    const body = runtime[language][operations[id]].replaceAll('@NAME@', fn);
-    helpers.set(
-      fn,
-      `// Universal Translator ${family} operation: ${fn}\n${body}`
-    );
-    return fn;
+    return operation(id, es5 ? 'javascript' : 'typescript', helpers, '//');
   }
   function text(term) {
     if (term[0] === 'text' || term[0] === 'join') {

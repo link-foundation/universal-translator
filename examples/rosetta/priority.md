@@ -56,6 +56,25 @@ loop to initialize each element. Unicode order must use the explicit scalar
 comparison helper. Page 10225 distinguishes U+E000 from U+1F34F, whose UTF-16
 code units would sort in the opposite order.
 
+## Lua inputs
+
+The [Lua fixture writer](priority/lua.mjs) renders both editions from the
+independent recipes. It uses one-based table indices for the dense arrays,
+distinguishes text concatenation from numeric addition and snapshots variable
+loop bounds and strides. The variable strides in the sieve examples are
+positive. On Lua 5.1, integer formatting handles negative zero and preserves
+the digits of large exact integers. The Unicode binding on page 7361 uses
+an ASCII escape because Lua identifiers cannot portably spell that name.
+
+Use `lua5.4` and `lua5.1` with matching development headers for the common
+library. For nonstandard installations set `LUA54_INCLUDE_DIR` and
+`LUA51_INCLUDE_DIR`. Run from the repository root with Python 3.12 or later.
+
+```sh
+python3 experiments/issue-57-session/controlled-python.py 14351 | bun experiments/issue-57-session/probe-lua.mjs all show
+python3 experiments/issue-57-session/controlled-python.py 3847 18712 14351 | LUA=lua5.4 bun experiments/issue-57-session/probe-lua.mjs all all
+```
+
 ## Python editions
 
 Rebuild [edition edits](priority/python-editions.jsonl) when changing a

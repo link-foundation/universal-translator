@@ -36,5 +36,5 @@ if (process.argv[2] === '--check') {
   await writeFile(controlledFile, output);
 }
 console.log(
-  `${lines.length} priority pages, ${count} independent controlled and ECMAScript inputs`
+  `${lines.length} priority pages, ${count} independent controlled and formal inputs`
 );

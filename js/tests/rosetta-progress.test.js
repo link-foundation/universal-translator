@@ -16,6 +16,10 @@ import {
   ecmaProfiles,
   ecmaSource,
 } from '../../examples/rosetta/priority/ecmascript.mjs';
+import {
+  luaProfiles,
+  luaSource,
+} from '../../examples/rosetta/priority/lua.mjs';
 import { naturalLanguageIds } from '../src/natural/catalog.js';
 import { probeReadback } from '../../experiments/issue-57-session/priority-readback.mjs';
 import { readdir, readFile } from 'node:fs/promises';
@@ -111,12 +115,19 @@ describe('Python edition priority inputs', () => {
       expect(group.generatedTargets.includes(id)).toBe(false);
       expect(fixtures.get(1).sources[id]).toBe('console.log(42);\n');
     }
+    for (const id of luaProfiles) {
+      expect(group.generatedTargets.includes(id)).toBe(false);
+      expect(verifiedInput(fixtures.get(1), id)).toBe(true);
+      expect(fixtures.get(1).sources[id]).toBe(
+        id === 'lua' ? 'print(42)\n' : 'io.write(tostring(42), "\\n")\n'
+      );
+    }
     for (const id of pythonEditions) {
       expect(group.generatedTargets.includes(id)).toBe(false);
       expect(fixtures.get(1).sources[id]).toBe(python);
     }
     expect(inventoryProblems([first], fixtures)[0].problems).toEqual([
-      'missing independent source coverage (42/122 non-reference language identifiers)',
+      'missing independent source coverage (40/122 non-reference language identifiers)',
       'missing wasm source fixtures',
       'missing jvm-class source fixtures',
     ]);
@@ -250,6 +261,62 @@ describe('ECMAScript priority inputs', () => {
   });
 });
 
+describe('Lua priority inputs', () => {
+  const name = ['name', 'total'];
+  const zero = ['number', '0'];
+  const text = ['text', 'sum: '];
+
+  it('distinguishes numbers from strings in Lua 5.1 concatenation', () => {
+    const rows = [
+      [0, 'declare', { name, value: ['number', '9007199254740991'] }],
+      [0, 'print-line', { value: ['join', { left: text, right: name }] }],
+      [
+        0,
+        'print-line',
+        { value: ['format-text', { value: ['negate', { operand: zero }] }] },
+      ],
+    ];
+    const output = luaSource(rows, 'lua@5.1');
+    assert.ok(output.includes('"sum: " .. ut_integer_text(total)'));
+    assert.ok(output.includes('ut_integer_text((-(0)))'));
+    assert.ok(!luaSource(rows, 'lua').includes('ut_integer_text'));
+  });
+
+  it('gives successive sieve loops separate bounds and strides', () => {
+    const loop = (n) => [
+      0,
+      'for-stepped',
+      { variable: ['name', n], start: zero, end: name, step: name },
+    ];
+    const rows = [
+      [0, 'declare', { name, value: ['number', '2'] }],
+      loop('i'),
+      loop('j'),
+    ];
+    for (const id of luaProfiles) {
+      const code = luaSource(rows, id);
+      const locals = [...code.matchAll(/local (\w+) = total/gu)].map(
+        (match) => match[1]
+      );
+      expect(new Set(locals).size).toBe(4);
+      assert.ok(code.includes('j = j + stride'));
+    }
+  });
+
+  it('escapes only real NULs and separates addition from text concatenation', () => {
+    const rows = [
+      [0, 'declare', { name, value: ['text', '\\u0000\0'] }],
+      [0, 'print-line', { value: ['add', { left: name, right: text }] }],
+      [0, 'print-line', { value: ['add', { left: zero, right: zero }] }],
+    ];
+    const code = luaSource(rows, 'lua');
+    assert.ok(code.includes('"\\\\u0000\\000"'));
+    assert.ok(code.includes('total .. "sum: "'));
+    assert.ok(code.includes('0 + 0'));
+    assert.throws(() => luaSource(rows, 'invalid'), /Unknown Lua/u);
+  });
+});
+
 describe('controlled priority inputs', () => {
   const { profiles, recipe, make, line } = priorityFixture();
   it('requires independently spelled inputs, with binary and other coverage still outstanding', () => {
@@ -268,7 +335,7 @@ describe('controlled priority inputs', () => {
     expect(test.sources.english).toBe('Write 42 and end the line.\n');
     expect(test.sources.french).not.toBe(test.sources.english);
     expect(inventoryProblems([first], fixtures)[0].problems).toEqual([
-      'missing independent source coverage (46/122 non-reference language identifiers)',
+      'missing independent source coverage (44/122 non-reference language identifiers)',
       'missing wasm source fixtures',
       'missing jvm-class source fixtures',
     ]);
