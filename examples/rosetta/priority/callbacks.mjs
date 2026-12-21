@@ -4,6 +4,94 @@ import { readFileSync } from 'node:fs';
 // operation can be inlined into the definition of twice.
 export const callbacks = [
   {
+    pageid: 7461,
+    revision: 420619,
+    stdout: '81\n64\n49\n36\n25\n16\n9\n4\n1\n0\n25\n',
+    javascript: `function square(x) {
+  return x * x;
+}
+function capture(value) {
+  return () => square(value);
+}
+const actions = [];
+let i = 0;
+while (i < 10) {
+  actions.push(capture(i));
+  i++;
+}
+let j = 0;
+while (j < 10) {
+  const slot = 9 - j;
+  console.log(actions[slot]());
+  j++;
+}
+console.log(actions[5]());
+`,
+    python: `def square(x):
+    return x * x
+def capture(value):
+    return lambda: square(value)
+actions = []
+i = 0
+while i < 10:
+    actions.append(capture(i))
+    i += 1
+j = 0
+while j < 10:
+    slot = 9 - j
+    print(actions[slot]())
+    j += 1
+print(actions[5]())
+`,
+    go: `package main
+import "fmt"
+
+func square(x int) int {
+    return x * x
+}
+func capture(value int) func() int {
+    return func() int { return square(value) }
+}
+func main() {
+    actions := []func() int{}
+    i := 0
+    for i < 10 {
+        actions = append(actions, capture(i))
+        i++
+    }
+    j := 0
+    for j < 10 {
+        slot := 9 - j
+        fmt.Println(actions[slot]())
+        j++
+    }
+    fmt.Println(actions[5]())
+}
+`,
+    rust: `fn square(x: i64) -> i64 {
+    return x * x;
+}
+fn capture(value: i64) -> impl Fn() -> i64 {
+    return move || square(value);
+}
+fn main() {
+    let mut actions = Vec::new();
+    let mut i = 0;
+    while i < 10 {
+        actions.push(capture(i));
+        i += 1;
+    }
+    let mut j = 0;
+    while j < 10 {
+        let slot = 9 - j;
+        println!("{}", actions[slot as usize]());
+        j += 1;
+    }
+    println!("{}", actions[5 as usize]());
+}
+`,
+  },
+  {
     pageid: 245,
     stdout: '81\n5\n16\n0\n',
     revision: 420265,
