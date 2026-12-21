@@ -542,7 +542,7 @@ describe('release workflow change gates', () => {
 
 const translationGroups = [
   'group: rosetta-core',
-  ...Array.from({ length: 12 }, (_, i) => `group: rosetta-priority-${i + 1}`),
+  ...Array.from({ length: 32 }, (_, i) => `group: rosetta-priority-${i + 1}`),
   'group: rosetta-vectors',
   'group: rosetta-algebra',
   'group: rosetta-text-scalars',
@@ -586,6 +586,7 @@ const translationGroups = [
   'group: rosetta-file-io',
   'group: rosetta-native-arrays',
   'group: rosetta-native-streams',
+  'group: rosetta-native-zig',
   'group: rosetta-quarter-square',
   'group: rosetta-sum-of-squares',
   'group: controlled-length',
@@ -724,6 +725,9 @@ describe('translation checks', () => {
       '"$phase" == rosetta-native-streams',
       'for page in 403 7581; do',
       'bun experiments/issue-57-session/standard-input.mjs "$translator" lean,rocq,matlab,gml,zig --stream-only',
+      '"$phase" == rosetta-native-zig',
+      'bun experiments/issue-57-session/character-input.mjs "$translator" zig',
+      'bun experiments/issue-57-session/linked-paths.mjs "$translator" zig',
       'bun experiments/verify-syntax-exchange.mjs',
     ]);
   });

@@ -48,6 +48,46 @@ jobs:
             budget: 1380
           - group: rosetta-priority-12
             budget: 1380
+          - group: rosetta-priority-13
+            budget: 1380
+          - group: rosetta-priority-14
+            budget: 1380
+          - group: rosetta-priority-15
+            budget: 1380
+          - group: rosetta-priority-16
+            budget: 1380
+          - group: rosetta-priority-17
+            budget: 1380
+          - group: rosetta-priority-18
+            budget: 1380
+          - group: rosetta-priority-19
+            budget: 1380
+          - group: rosetta-priority-20
+            budget: 1380
+          - group: rosetta-priority-21
+            budget: 1380
+          - group: rosetta-priority-22
+            budget: 1380
+          - group: rosetta-priority-23
+            budget: 1380
+          - group: rosetta-priority-24
+            budget: 1380
+          - group: rosetta-priority-25
+            budget: 1380
+          - group: rosetta-priority-26
+            budget: 1380
+          - group: rosetta-priority-27
+            budget: 1380
+          - group: rosetta-priority-28
+            budget: 1380
+          - group: rosetta-priority-29
+            budget: 1380
+          - group: rosetta-priority-30
+            budget: 1380
+          - group: rosetta-priority-31
+            budget: 1380
+          - group: rosetta-priority-32
+            budget: 1380
           - group: rosetta-vectors
             budget: 1380
           - group: rosetta-algebra
@@ -137,6 +177,8 @@ jobs:
           - group: rosetta-native-arrays
             budget: 900
           - group: rosetta-native-streams
+            budget: 900
+          - group: rosetta-native-zig
             budget: 900
           - group: rosetta-quarter-square
             budget: 1200
