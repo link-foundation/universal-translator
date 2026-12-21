@@ -587,3 +587,5 @@ Read independent rectangular rows in JavaScript, Python, Go and Rust. Verify run
 Read stateful numeric closures in JavaScript, Python, Go and Rust. Preserve numeric array results and verify independent running deviations and moving averages.
 
 Read zero-argument generators with isolated state. Exercise prime ranges and differences between two streams of powers.
+
+Keep user-defined text conversion functions and preserve built-in conversions in compound assignments in both engines.

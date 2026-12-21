@@ -1135,3 +1135,75 @@ passed with the JavaScript engine. The [inventory](data/2026-12-21/batch225-inve
 has 1,188 inputs per priority language, 633 populated, 555 incomplete,
 605 absent and none stale. Both new tasks still need independent sources
 and observations across the remaining profiles.
+
+## Stateful statistics and generators
+
+On December 21, pages 2257 and 2262 exposed a mismatch at the first
+statement of the third function. The original captured an array inside a
+closure, while a direct state transition returned an array
+([comparison at lines 11–14](data/2026-12-21/batch226-red.log.gz)).
+Both readers now use the same [patterns](../../../data/runtime/stateful-closures.json)
+to make each stream's state explicit in the recursive program. The
+declaration of a stream creates fresh state, each call replaces that
+state and the first element is the result. The concrete record keeps the
+original tokens. The rule requires a matching factory and direct calls
+in bindings. Aliasing, shadowing, escape and argument count mismatches
+can invalidate this substitution. The tests check rejection and
+interleave streams with distinct windows and large offsets. This still
+leaves unrestricted escaping closures open.
+
+The statistical routines also exercise returns of freshly allocated
+numeric arrays. Six cases failed at `js/src/formal/array-spellings.js:401`
+([before](data/2026-12-21/batch228-red.log.gz)). The writers knew how
+to declare a filled buffer, but could not use the same syntax in a
+return expression. In Pascal, discarding the local declaration during
+readback also lost the real element type of a zero-filled buffer.
+Materialize the result inside the original control flow with a fresh
+identifier and recover it only for an adjacent, single-use binding.
+Retain the Pascal element type and forward owned results in C.
+The C implementation still requires one storage element type per module.
+[Sixteen return tests](data/2026-12-21/batch229b-green.log.gz) and a
+[collision and forwarding test](data/2026-12-21/batch230-array.log.gz)
+passed. Compare [five remaining readback failures per task](data/2026-12-21/batch227c-readback.jsonl.gz)
+with [58 passing readbacks](data/2026-12-21/batch230-readback.jsonl.gz).
+The [native and round-trip probes](data/2026-12-21/batch230-native.log.gz)
+passed 62 comparisons. Extra local compilations included C, C++, Ada,
+Pascal and Visual Basic. The local ES5 runner was unavailable.
+
+The zero-argument generator on page 10062 initially failed at the arrow
+([line 11](data/2026-12-21/batch231-red.log.gz)). The new nullary
+patterns check creation and invocation separately. Page 6296 now composes
+two such streams, retaining only powers absent from the other stream.
+Run `python3 experiments/issue-57-session/generators.py` to recompute
+all [16 output lines](data/2026-12-21/batch234-oracle.log.gz) using a finite
+sieve and set differences. These independent calculations avoid relying
+on two translations of the same algorithm.
+
+On page 10062, `list += String(p)` also lost the conversion during
+readback ([line 12](data/2026-12-21/batch232-tests.log.gz)).
+Compound assignment expanded after conversion recognition, so reparsing
+an interpolated field removed an extra call. In Python the writer could
+even emit `str(p)` in JavaScript. The same rule dropped user-defined
+functions named String. Run
+`bun experiments/issue-57-session/trace-text-conversions.mjs` to compare
+the [earlier](data/2026-12-21/batch235-before.log.gz) and
+[corrected](data/2026-12-21/batch235-after.log.gz) trees. Both engines now
+keep user bindings and treat remaining direct conversions as single
+interpolated fields. All [five regressions](data/2026-12-21/batch235-red.log.gz)
+[passed](data/2026-12-21/batch235-green.log.gz), along with
+[827 focused JS checks](data/2026-12-21/batch235-sync.log.gz) including
+those regressions. Reproduce the four cases with
+`bun experiments/issue-57-session/priority-probes.mjs - --readback 2257 2262 6296 10062`.
+Both the [power streams](data/2026-12-21/batch233-native.log.gz) and
+[prime generator](data/2026-12-21/batch235-native.log.gz) passed 31 checks
+each in the JavaScript engine, including native executions. Each passed
+all 29 additional readback profiles and native Ada, Pascal and Visual Basic.
+
+At 232414da, the [hosted inventory](data/2026-12-21/checks-50820010738.log.gz)
+reported 555 incomplete and 605 absent at lines 625–626 and exited 1
+at line 824. Its draft workflow was cancelled on the following push.
+At 78cf83f5 the [inventory](data/2026-12-21/batch234-inventory.log.gz)
+has 1,192 inputs for each of the four languages, 633 populated contracts,
+559 incomplete, 601 absent and zero stale. These four additions still
+require independent inputs outside the priority languages. Hosted Rust
+and the complete per-profile behavior checks remain open.

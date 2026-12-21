@@ -116,3 +116,6 @@
 
 - [x] [Verify the Rust diagnostic repair and widen priority checks](../../docs/case-studies/issue-57/december-21-more.md#wider-checks-prime-categories-and-independent-rows). Execute Lua in two editions and R, distinguish fourteen more readback profiles, check all eleven prime categories and test four runtime matrix shapes.
 - [ ] Verify both engines on hosted runners for the two new pages. Continue independent source and target checks. The four priority languages have 1,188 inputs each, 555 contracts remain partial and 605 are absent. Keep the 633 populated contracts distinct from full native and semantic acceptance.
+
+- [x] [Verify stateful statistics and generators](../../docs/case-studies/issue-57/december-21-more.md#stateful-statistics-and-generators). Compare four source languages, test ownership and allocation, check independent streams and restore explicit conversions in the prime fixture after repairing readback.
+- [ ] Check hosted Rust and Bun and the outstanding native profiles. Extend the four-language inventory from 1,192 inputs each. Keep 559 partial and 601 absent tasks, the module audit, four parity gaps and the complete behavior gate open.
