@@ -513,3 +513,5 @@ Keep signed integer conversions through base 36 wide in C# and Kotlin. Read type
 Recognize a single integer or string passed to Go’s `fmt.Sprint`. Check Zhang–Suen thinning and the leading digits of powers of two in Python, JavaScript, Rust and Go.
 
 Support UTF-8 file and directory operations and reversible non-ASCII names in generated Python 2 programs. Verify four Python editions and Fibonacci matrix powers through index 2⁶⁴.
+
+Translate Unicode scalar arrays in C, Perl and ES5. Check Sørensen–Dice rankings against every pinned task title.

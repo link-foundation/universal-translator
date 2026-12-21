@@ -438,3 +438,50 @@ priority jobs exercise both engines on these editions. The
 ensures generated translations cannot satisfy independent input requirements.
 The [inventory](data/2026-12-21/batch112-inventory.log.gz) counts
 633 populated, 507 incomplete and 653 absent tasks.
+
+## Scalar arrays and title search
+
+At c333d267 the [draft checks](data/2026-12-21/pipeline-50712277708.log.gz)
+counted 653 absent and 507 partial tasks at line 582. Only the inventory
+blocked the draft at line 21168. The [previous full run](data/2026-12-21/manual-50710048819.log.gz)
+failed the argument setter check at lines 31452–31455.
+The [next Rust job](data/2026-12-21/job-156485717686.log.gz) passed
+the launcher test but failed at lines 12698–12701. The test at
+`rust/tests/ontology.rs:2533` still expected Python 2 file reads to fail.
+Reproduce with `cargo test -j 1 --test ontology standard_input_preserves_order_independently_of_file_support`.
+Commit 5f2522b1 requires file I/O, excludes standard input from the
+recovered tree and compares meaning.
+
+Page 18182 searches all 1,793 pinned titles for four queries. The independent
+oracle counts overlapping pairs per word and sorts by score. The four
+programs consume positions once and break ties in file order. They check
+repeated pairs, tabs, punctuation, non-ASCII case and a short result list.
+The [17 priority checks](data/2026-12-21/batch113-native.log.gz) passed with
+the JavaScript engine. The [wider probe](data/2026-12-21/batch113-more.log.gz)
+found C and Perl rejected the scalar array. Apply the JavaScript tests from
+1b9eec7e to its parent and run
+`bun test js/tests/text-operations.test.js -t 'owned scalar sequence'`.
+The [errors](data/2026-12-21/batch114-red.log.gz) at lines 11, 26 and 41
+also include ES5. Its existing regular expression already handles pairs.
+
+Both writers now split decoded Perl strings and store C UTF-8 scalar strings
+alongside a pointer table. Length checks follow the verified helper through
+function parameters. The [original diagnostic](data/2026-12-21/batch114-parameter.log.gz)
+exposed a missing binding in the C reader. The [regression](data/2026-12-21/batch114-parameter-green.log.gz)
+also rejects a forged length. The standalone runner originally
+[missed the C header](data/2026-12-21/batch114-native-before.log.gz).
+Both [default](data/2026-12-21/batch114-native.log.gz) and
+[common library](data/2026-12-21/batch114-common.log.gz) checks now pass.
+Looking up the same query array scanned all previous allocations inside
+a nested loop for over a minute. Moving a match to the front of the cleanup
+list reduced the [C probe](data/2026-12-21/batch114-elapsed.log.gz) to
+1.09 seconds including compilation. Run it with
+`bun experiments/issue-57-session/probe-rosetta-targets.mjs 18182 c,perl`.
+
+The [reader comparison](data/2026-12-21/batch114-readback.log.gz)
+passed for all three targets. [C and Perl](data/2026-12-21/batch114-faster.log.gz)
+matched every observation, as did [ES5 on modern Node](data/2026-12-21/batch114-es5.log.gz).
+The pinned Node 0.10 binary requires a different loader here. CI checks the
+pinned version. The [203 focused tests](data/2026-12-21/batch114-final.log.gz)
+passed. The [inventory](data/2026-12-21/batch114-inventory.log.gz)
+still requires 508 partial contracts and 652 missing ones.
