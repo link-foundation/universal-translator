@@ -13,7 +13,7 @@ use super::callables::{function_signature, infer_callables};
 use super::collections::{OPERATIONS, receiver_name};
 use super::language_id::split_version;
 use super::library_members::{LibrarySource, library_source};
-use super::tree::{Node, Value, name, offset, walk};
+use super::tree::{Node, Value, binary, name, number, offset, walk};
 
 #[derive(Clone, Default)]
 struct Scope {
@@ -584,6 +584,48 @@ fn copied_iteration(value: &Node, scope: &Scope) -> Option<Node> {
     Some(array)
 }
 
+// A caller can supply a real start or bound after parsing. Reinstate the
+// comparison and unit update before assigning a type to the loop variable.
+fn real_counter(statement: &Node, scope: &Scope, signatures: &Signatures) -> Option<[Node; 2]> {
+    if !statement.is("CountingLoop") || statement.node("step").is_some() {
+        return None;
+    }
+    let start = statement.node("start")?;
+    let end = statement.node("end")?;
+    if ![start, end]
+        .iter()
+        .any(|bound| expression_type(bound, scope, signatures).as_deref() == Some("real"))
+    {
+        return None;
+    }
+    let variable = statement.str("variable")?;
+    let update = Node::new("Assignment")
+        .with("name", variable)
+        .with("operator", "=")
+        .with("value", binary("add", name(variable), number(1.0)));
+    let mut body = statement.node("body")?.clone();
+    super::loop_control::update_before_continue(&mut body, &update);
+    let mut statements = body.node_list("statements");
+    if !statements.last().is_some_and(|last| last.is("LoopControl")) {
+        statements.push(update);
+    }
+    let condition = if statement.flag("inclusive") == Some(true) {
+        binary("lessOrEqual", name(variable), offset(end.clone(), -1))
+    } else {
+        binary("less", name(variable), end.clone())
+    };
+    let mut init = Node::new("Declaration")
+        .with("name", variable)
+        .with("value", start.clone())
+        .with("mutable", true);
+    let mut looped = Node::new("While")
+        .with("condition", condition)
+        .with("body", body.with("statements", statements));
+    init.origin.clone_from(&statement.origin);
+    looped.origin.clone_from(&statement.origin);
+    Some([init, looped])
+}
+
 impl Context<'_> {
     fn typed(&self, node: &mut Node, key: &str, scope: &Scope) {
         if let Some(Value::Node(expression)) = node.fields.remove(key) {
@@ -593,11 +635,16 @@ impl Context<'_> {
 
     fn block(&mut self, body: Node, scope: &Scope) -> Node {
         let mut local = scope.clone();
-        let statements: Vec<Node> = body
-            .node_list("statements")
-            .into_iter()
-            .map(|statement| self.statement(statement, &mut local))
-            .collect();
+        let mut statements = Vec::new();
+        for statement in body.node_list("statements") {
+            if let Some(parts) = real_counter(&statement, &local, self.signatures) {
+                for part in parts {
+                    statements.push(self.statement(part, &mut local));
+                }
+            } else {
+                statements.push(self.statement(statement, &mut local));
+            }
+        }
         body.with("statements", statements)
     }
 
@@ -764,6 +811,7 @@ impl Context<'_> {
                 statement
             }
             "CountingLoop" => {
+                statement.fields.remove("inclusive");
                 let mut inner = scope.clone();
                 if let Some(variable) = statement.str("variable") {
                     inner.insert(variable.to_owned(), "integer".into());

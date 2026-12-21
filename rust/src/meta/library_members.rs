@@ -965,6 +965,22 @@ pub(super) fn resolve_expression(
     {
         return operation("TextUtf8Byte")?.expression(vec![array.clone(), index.clone()]);
     }
+    // Drop Go's explicit numeric promotion only in a mixed expression.
+    if current.is("Binary") && language == "go" {
+        for (side, other) in [("left", "right"), ("right", "left")] {
+            let cast = current.node(side)?;
+            if cast.is("Call")
+                && cast.str("callee") == Some("float64")
+                && let [operand] = cast.nodes("arguments").as_slice()
+                && type_of(operand).as_deref() == Some("integer")
+                && type_of(current.node(other)?).as_deref() == Some("real")
+                && !shadowed("float64")
+            {
+                return Some(current.clone().with(side, (*operand).clone()));
+            }
+        }
+        return None;
+    }
     if current.is("Binary") && language == "ada" {
         return ada_text_lengths(current, &type_of, source, &shadowed);
     }

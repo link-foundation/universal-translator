@@ -892,6 +892,9 @@ fn classic_loop(
     let operator = condition.str("operator").unwrap_or_default();
     let counts = scoped
         && declares
+        && initial.str("type") != Some("real")
+        && initial.node("value").and_then(|value| value.str("type")) != Some("real")
+        && condition.node("right").and_then(|value| value.str("type")) != Some("real")
         && condition.is("Binary")
         && ["less", "lessOrEqual"].contains(&operator)
         && condition
@@ -899,8 +902,7 @@ fn classic_loop(
             .is_some_and(|left| left.is_name(&variable))
         && update.name == variable
         && update.operator == "+="
-        && update.value.is("Number")
-        && update.value.number("value") == Some(1.0)
+        && integer_literal(&update.value) == Some(1)
         && condition.node("right").is_some_and(|bound| {
             crate::meta::loop_control::stable_loop_bound(
                 &variable,
@@ -951,6 +953,7 @@ fn classic_loop(
     };
     Ok(Node::new("CountingLoop")
         .with("variable", variable)
+        .with_opt("inclusive", (operator == "lessOrEqual").then_some(true))
         .with_opt("start", initial.node("value").cloned())
         .with("end", end)
         .with("body", body))

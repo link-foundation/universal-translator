@@ -1242,9 +1242,9 @@ fn is_step(step: Option<&Node>, variable: &str) -> bool {
         && value.is("Binary")
         && value.str("operator") == Some("add")
         && is_name(value.node("left"), variable)
-        && value
-            .node("right")
-            .is_some_and(|right| right.is("Number") && right.is_number(1.0))
+        && value.node("right").is_some_and(|right| {
+            right.is("Number") && right.str("type") != Some("real") && right.is_number(1.0)
+        })
 }
 
 /// "while (i < end)" before checking the body and its effect on end.
@@ -1264,7 +1264,10 @@ fn is_bound(lifted: Option<&Node>, variable: &str) -> bool {
 /// the loop body does not change i otherwise and i is not used afterwards.
 fn is_counting_loop(start: &Node, lifted: Option<&Node>) -> bool {
     let variable = start.str("name").unwrap_or_default();
-    if !is_bound(lifted, variable) {
+    if !is_bound(lifted, variable)
+        || start.str("type") == Some("real")
+        || start.node("value").and_then(|value| value.str("type")) == Some("real")
+    {
         return false;
     }
     let body = lifted
@@ -1280,7 +1283,9 @@ fn is_counting_loop(start: &Node, lifted: Option<&Node>) -> bool {
     lifted
         .and_then(|lifted| lifted.node("condition"))
         .and_then(|condition| condition.node("right"))
-        .is_some_and(|bound| stable_loop_bound(variable, bound, before, &[]))
+        .is_some_and(|bound| {
+            bound.str("type") != Some("real") && stable_loop_bound(variable, bound, before, &[])
+        })
         && !before
             .iter()
             .any(|statement| current_loop_continue(statement).is_some())

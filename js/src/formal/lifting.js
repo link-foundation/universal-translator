@@ -983,6 +983,7 @@ const isStep = (step, variable) =>
   step.value.operator === 'add' &&
   isName(step.value.left, variable) &&
   step.value.right.kind === 'Number' &&
+  step.value.right.type !== 'real' &&
   step.value.right.value === 1;
 
 const isBound = (loop, variable) =>
@@ -995,6 +996,9 @@ function isCountingLoop(start, loop) {
   const variable = start.name;
   if (
     !isBound(loop, variable) ||
+    start.type === 'real' ||
+    start.value?.type === 'real' ||
+    loop.condition.right.type === 'real' ||
     !isStep(loop.body.statements.at(-1), variable)
   ) {
     return false;

@@ -1058,9 +1058,10 @@ const configuredTextLengths = {
   vb: dotnetUtf8Length,
 };
 
-const binaryTextLengths = {
+const binaryMembers = {
   ada: adaTextLengths,
   csharp: dotnetScalarLength,
+  go: goMixedOperands,
   pascal: pascalScalarLength,
   python: python2ScalarLength,
   vb: dotnetScalarLength,
@@ -1163,6 +1164,28 @@ function resolveScalarCall(current, language, version, imports, typeOf) {
   return current;
 }
 
+// Go spells a mixed numeric operation with an explicit conversion on the
+// integer side. Leave standalone conversions and shadowed names intact.
+function goMixedOperands(current, { typeOf, shadowed }) {
+  for (const [side, other] of [
+    ['left', 'right'],
+    ['right', 'left'],
+  ]) {
+    const cast = current[side];
+    if (
+      cast.kind === 'Call' &&
+      cast.callee === 'float64' &&
+      cast.arguments.length === 1 &&
+      typeOf(cast.arguments[0]) === 'integer' &&
+      typeOf(current[other]) === 'real' &&
+      !shadowed('float64')
+    ) {
+      return { ...current, [side]: cast.arguments[0] };
+    }
+  }
+  return current;
+}
+
 export function resolveLibraryExpression(
   current,
   language,
@@ -1186,7 +1209,7 @@ export function resolveLibraryExpression(
   }
   if (current.kind === 'Binary') {
     return (
-      binaryTextLengths[id]?.(current, {
+      binaryMembers[id]?.(current, {
         language: id,
         version,
         typeOf,

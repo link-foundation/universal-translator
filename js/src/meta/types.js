@@ -9,6 +9,7 @@ import { splitVersion } from './language-id.js';
 // is given a real after an integer start is a real variable.
 
 import { functionSignature, inferCallables } from './callables.js';
+import { updateBeforeContinue } from './loop-control.js';
 import { ioOperations, systemRustTypes } from './io.js';
 import { name, node, numberType, offset, rewrite, walk } from './tree.js';
 import { inheritOrigin } from '../translation/source-origins.js';
@@ -304,12 +305,60 @@ function annotate(expression, scope, signatures) {
   );
 }
 
+// A name or call used as a range bound can acquire a real type only after
+// the caller supplies its arguments. Restore the comparison and unit update
+// before typing the loop body so that reads see the actual counter type.
+function realCounter(loop) {
+  const { variable, start, end, inclusive } = loop;
+  const counter = () => name(variable);
+  const update = () =>
+    node('Assignment', {
+      name: variable,
+      operator: '=',
+      value: node('Binary', {
+        operator: 'add',
+        left: counter(),
+        right: node('Number', { value: 1 }),
+      }),
+    });
+  const body = rewrite(loop.body, (item) => item);
+  updateBeforeContinue(body, update);
+  if (body.statements.at(-1)?.kind !== 'LoopControl') {
+    body.statements.push(update());
+  }
+  const condition = node('Binary', {
+    operator: inclusive ? 'lessOrEqual' : 'less',
+    left: counter(),
+    right: inclusive ? offset(end, -1) : end,
+  });
+  return [
+    inheritOrigin(
+      node('Declaration', { name: variable, value: start, mutable: true }),
+      loop
+    ),
+    inheritOrigin(node('While', { condition, body }), loop),
+  ];
+}
+
 function typeBlock(body, scope, signatures, returns) {
   const local = new Map(scope);
   local.reals = scope.reals;
-  const statements = body.statements.map((statement) =>
-    typeStatement(statement, local, signatures, returns)
-  );
+  const statements = [];
+  for (const statement of body.statements) {
+    if (
+      statement.kind === 'CountingLoop' &&
+      !statement.step &&
+      [statement.start, statement.end].some(
+        (bound) => expressionType(bound, local, signatures) === 'real'
+      )
+    ) {
+      for (const part of realCounter(statement)) {
+        statements.push(typeStatement(part, local, signatures, returns));
+      }
+    } else {
+      statements.push(typeStatement(statement, local, signatures, returns));
+    }
+  }
   return inheritOrigin({ ...body, statements }, body);
 }
 
@@ -529,7 +578,7 @@ const statementTypers = {
     const inner = new Map(context.scope);
     inner.reals = context.reals;
     bindType(inner, statement.variable, 'integer');
-    return {
+    const loop = {
       ...statement,
       start: context.typed(statement.start),
       end: context.typed(statement.end),
@@ -541,6 +590,8 @@ const statementTypers = {
         context.returns
       ),
     };
+    delete loop.inclusive;
+    return loop;
   },
 };
 

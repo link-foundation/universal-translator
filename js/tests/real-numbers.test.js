@@ -17,6 +17,34 @@ const halves = 'let x = 7 / 2;\nlet y = 1.5 * 2;\nconsole.log(x + y);\n';
 const python = 'x = 7 / 2\nprint(x)\n';
 
 describe('real numbers', () => {
+  it('keeps real counters and bounds out of integer ranges', () => {
+    for (const source of [
+      'let i = 1.0; while (i < 3.0) { console.log(i); i += 1.0; }',
+      'for (let i = 1; i < 3; i += 1.0) { console.log(i); }',
+      'const first = 0.5; for (let i = first; i < 3; i++) { console.log(i); }',
+      'const limit = 2.5; let i = 0; while (i < limit) { console.log(i); i++; }',
+      'const limit = 2.5; for (let i = 0; i <= limit; i++) { if (i === 1) continue; console.log(i); }',
+    ]) {
+      const original = translator.toMeta(source, 'javascript');
+      assert.equal(original.main.statements.at(-1).kind, 'While', source);
+      if (source.includes('<=')) {
+        assert.match(
+          translate(source, 'javascript', 'python'),
+          /while i <= limit:/u
+        );
+      }
+      for (const target of ['python', 'rust', 'go']) {
+        const output = translate(source, 'javascript', target);
+        assert.ok(
+          sameMeaning(original, translator.toMeta(output, target)),
+          output
+        );
+      }
+    }
+    const integers = 'let i = 1; while (i < 3) { console.log(i); i++; }';
+    assert.match(translate(integers, 'javascript', 'python'), /range\(1, 3\)/u);
+  });
+
   it('propagates real arguments and results through deep forwarding calls', () => {
     for (const depth of [4, 9]) {
       const wrappers = Array.from(

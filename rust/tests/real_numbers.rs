@@ -38,6 +38,30 @@ fn read_back(source: &str, target: &str) -> String {
 }
 
 #[test]
+fn keeps_real_counters_and_bounds_out_of_integer_ranges() {
+    for source in [
+        "let i = 1.0; while (i < 3.0) { console.log(i); i += 1.0; }",
+        "for (let i = 1; i < 3; i += 1.0) { console.log(i); }",
+        "const first = 0.5; for (let i = first; i < 3; i++) { console.log(i); }",
+        "const limit = 2.5; let i = 0; while (i < limit) { console.log(i); i++; }",
+        "const limit = 2.5; for (let i = 0; i <= limit; i++) { if (i === 1) continue; console.log(i); }",
+    ] {
+        assert!(
+            translate(source, "javascript", "python").contains("while "),
+            "{source}"
+        );
+        if source.contains("<=") {
+            assert!(translate(source, "javascript", "python").contains("while i <= limit:"));
+        }
+        for target in ["python", "rust", "go"] {
+            read_back(source, target);
+        }
+    }
+    let integers = "let i = 1; while (i < 3) { console.log(i); i++; }";
+    assert!(translate(integers, "javascript", "python").contains("range(1, 3)"));
+}
+
+#[test]
 fn propagates_real_arguments_and_results_through_deep_forwarding_calls() {
     let translator = Translator::new();
     for depth in [4, 9] {

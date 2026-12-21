@@ -361,8 +361,18 @@ export const assignmentSymbols = [
 const unitStep = (update, variable) =>
   update.name === variable &&
   update.operator === '+=' &&
-  update.value.kind === 'Number' &&
+  isIntegerLiteral(update.value) &&
   update.value.value === 1;
+
+const countingCondition = (initial, condition) =>
+  ['Declaration', 'Assignment'].includes(initial.kind) &&
+  initial.type !== 'real' &&
+  initial.value?.type !== 'real' &&
+  condition.kind === 'Binary' &&
+  condition.right.type !== 'real' &&
+  ['less', 'lessOrEqual'].includes(condition.operator) &&
+  condition.left.kind === 'Name' &&
+  condition.left.name === initial.name;
 
 // A unit step with a stable upper bound is a counting loop. Every other C-style loop
 // becomes its initial assignment followed by a while loop that ends with
@@ -371,11 +381,7 @@ export function countingLoop(initial, condition, update, body, scoped = true) {
   const variable = initial.name;
   const counting =
     scoped &&
-    ['Declaration', 'Assignment'].includes(initial.kind) &&
-    condition.kind === 'Binary' &&
-    ['less', 'lessOrEqual'].includes(condition.operator) &&
-    condition.left.kind === 'Name' &&
-    condition.left.name === variable &&
+    countingCondition(initial, condition) &&
     unitStep(update, variable) &&
     stableLoopBound(variable, condition.right, body.statements);
   if (counting) {
@@ -383,7 +389,13 @@ export function countingLoop(initial, condition, update, body, scoped = true) {
       condition.operator === 'less'
         ? condition.right
         : add(condition.right, number(1));
-    return node('CountingLoop', { variable, start: initial.value, end, body });
+    return node('CountingLoop', {
+      variable,
+      start: initial.value,
+      end,
+      body,
+      ...(condition.operator === 'lessOrEqual' && { inclusive: true }),
+    });
   }
   checkContinueBeforeUpdate(body);
   const start =
