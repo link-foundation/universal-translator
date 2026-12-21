@@ -1,3 +1,4 @@
+import { floatColumns } from './float-columns.mjs';
 import { records } from './records.mjs';
 import { invertedIndex } from './inverted-index.mjs';
 import { fileInclusion } from './file-inclusion.mjs';
@@ -310,6 +311,7 @@ export const fileEdits = [
   config,
   updateConfig,
   appendRecord,
+  floatColumns,
   ...filesystem,
   csv,
   ...readings,
