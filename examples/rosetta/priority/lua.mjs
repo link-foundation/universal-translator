@@ -1,6 +1,7 @@
 // Ports of the independent Python inputs. The fixture subset uses dense
 // sequences, zero-based indices, scalar fills and integer loop controls.
 import { files, symbols, operation } from './recipe-operations.mjs';
+import { escaped } from './recipe-operations.mjs';
 import { recipeTypes } from './recipe-types.mjs';
 
 export const luaProfiles = ['lua', 'lua@5.1'];
@@ -11,8 +12,6 @@ const operators = {
   and: 'and',
   or: 'or',
 };
-const escaped = (id) =>
-  id.replace(/\P{ASCII}/gu, (c) => `_u${c.codePointAt(0).toString(16)}_`);
 const literal = (text) =>
   typeof text === 'string'
     ? `"${text

@@ -72,3 +72,6 @@ export function operation(id, language, helpers, comment) {
   );
   return fn;
 }
+
+export const escaped = (id) =>
+  id.replace(/\P{ASCII}/gu, (c) => `_u${c.codePointAt(0).toString(16)}_`);

@@ -27,6 +27,31 @@ fn dart_conditions_are_not_block_parameters() {
 }
 
 #[test]
+fn infers_captured_callables_through_dynamic_dart_and_groovy_results() {
+    let t = Translator::new();
+    for (language, input) in [
+        (
+            "dart",
+            "dynamic increment(x) { return x + 1; }
+dynamic wrap(f) { return ((x) => f(x)); }
+void main() { var g = wrap(increment); print(g(4)); }",
+        ),
+        (
+            "groovy",
+            "def increment(x) { return x + 1; }
+def wrap(f) { return { x -> f.call(x) }; }
+def g = wrap(this.&increment);
+println(g.call(4));",
+        ),
+    ] {
+        let source = t.to_meta(input, language).unwrap();
+        let js = translate(input, language, "javascript");
+        let target = t.to_meta(&js, "javascript").unwrap();
+        assert_eq!(meaning_difference(&source, &target), None, "{js}");
+    }
+}
+
+#[test]
 fn reads_expression_and_block_bodies_with_or_without_parentheses() {
     let source = "const add = (a, b) => a + b;\nconst twice = n => {\n  return n * 2;\n};\nconsole.log(add(2, twice(3)));\n";
     assert_eq!(

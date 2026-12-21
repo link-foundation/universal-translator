@@ -44,7 +44,11 @@ pub(super) fn prefix_type(id: &str, spelling: &str) -> Option<String> {
             scalar_callback(signature, id).unwrap_or_else(|| format!("source:{spelling}")),
         );
     }
-    if id == "groovy" && spelling == "groovy . lang . Closure" {
+    // These declarations leave the callable signature to the call sites.
+    if matches!(
+        (id, spelling),
+        ("groovy", "def" | "groovy . lang . Closure") | ("dart", "dynamic")
+    ) {
         return None;
     }
     if id == "csharp" {

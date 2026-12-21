@@ -62,6 +62,25 @@ it('distinguishes Dart conditions from block parameters', () => {
   ).toBeUndefined();
 });
 
+it('infers captured callables through dynamic Dart and Groovy results', () => {
+  const cases = {
+    dart: `dynamic increment(x) { return x + 1; }
+dynamic wrap(f) { return ((x) => f(x)); }
+void main() { var g = wrap(increment); print(g(4)); }`,
+    groovy: `def increment(x) { return x + 1; }
+def wrap(f) { return { x -> f.call(x) }; }
+def g = wrap(this.&increment);
+println(g.call(4));`,
+  };
+  for (const [language, input] of Object.entries(cases)) {
+    const source = translator.toMeta(input, language);
+    const output = translator.fromMeta(source, 'javascript');
+    expect(
+      meaningDifference(source, translator.toMeta(output, 'javascript'))
+    ).toBeUndefined();
+  }
+});
+
 const managedAndSwiftReaders = [
   'vb',
   'swift',

@@ -23,7 +23,35 @@ const results = {
 const isFunction = (key) =>
   key === 'function' || key === 'function-without-parameters';
 
-export function recipeTypes(rows) {
+const numeric = {
+  'read-file-bytes': 'integers',
+  'file-size': 'integer',
+  length: 'integer',
+  'integer-divide': 'integer',
+  divide: 'real',
+  bool: 'boolean',
+  'is-file': 'boolean',
+  'is-directory': 'boolean',
+  'is-symlink': 'boolean',
+};
+const numericResults = new Set([
+  'scalar-length',
+  'scalar-compare',
+  'random-below',
+]);
+const parts = { integers: 'integer', reals: 'real', texts: 'text' };
+
+// The Python fixture represents an empty list with a dummy zero fill.
+// Callers can infer its element type from other, nonempty arguments.
+export function emptyList(term) {
+  return (
+    term?.[0] === 'new-array' &&
+    term[1].length[0] === 'number' &&
+    term[1].length[1] === '0'
+  );
+}
+
+export function recipeTypes(rows, { numbers = false } = {}) {
   const params = new Map();
   for (const [, key, a] of rows) {
     if (isFunction(key)) {
@@ -48,17 +76,44 @@ export function recipeTypes(rows) {
       forward.add(name);
     }
     const args = a.arguments?.[1] ?? [];
-    params
-      .get(name)
-      ?.forEach((param, i) => record(binding(param, name), types.get(args[i])));
+    params.get(name)?.forEach((param, i) => {
+      if (!numbers || !emptyList(args[i])) {
+        record(binding(param, name), types.get(args[i]));
+      }
+    });
+    if (numbers && numericResults.has(name)) {
+      return 'integer';
+    }
     return Object.hasOwn(results, name) ? results[name] : bindings.get(name);
   }
   function arrayType(elements) {
-    return elements.some((term) => types.get(term) === 'text')
-      ? 'texts'
-      : undefined;
+    const items = elements.map((term) => types.get(term));
+    if (items.includes('text')) {
+      return 'texts';
+    }
+    if (
+      numbers &&
+      items.length &&
+      items.every((t) => t === 'real' || t === 'integer')
+    ) {
+      return items.includes('real') ? 'reals' : 'integers';
+    }
+    return undefined;
+  }
+  function arithmetic(a) {
+    const operands = [types.get(a.left), types.get(a.right)];
+    if (operands.includes('text')) {
+      return 'text';
+    }
+    if (!numbers || operands.includes(undefined)) {
+      return undefined;
+    }
+    return operands.includes('real') ? 'real' : 'integer';
   }
   function infer([key, a]) {
+    if (numbers && Object.hasOwn(numeric, key)) {
+      return numeric[key];
+    }
     if (Object.hasOwn(primitive, key)) {
       return primitive[key];
     }
@@ -69,15 +124,19 @@ export function recipeTypes(rows) {
       case 'number':
         return /^-?\d+$/u.test(a) ? 'integer' : 'real';
       case 'add':
-        return [types.get(a.left), types.get(a.right)].includes('text')
-          ? 'text'
-          : undefined;
+        return arithmetic(a);
+      case 'subtract':
+      case 'multiply':
+      case 'remainder':
+        return numbers ? arithmetic(a) : undefined;
+      case 'negate':
+        return numbers ? types.get(a.operand) : undefined;
       case 'array':
         return arrayType(a.elements[1]);
       case 'new-array':
         return arrayType([a.fill]);
       case 'element':
-        return types.get(a.array) === 'texts' ? 'text' : undefined;
+        return parts[types.get(a.array)];
       case 'call':
       case 'call-without-arguments':
         return call(a);
@@ -108,9 +167,15 @@ export function recipeTypes(rows) {
     if (isFunction(key)) {
       scope = a.name[1];
       seen.add(scope);
+      for (const param of params.get(scope)) {
+        visit(param);
+      }
       return;
     }
     Object.values(a).forEach(visit);
+    if (numbers && (key === 'for' || key === 'for-stepped')) {
+      record(binding(a.variable), 'integer');
+    }
     if (key === 'declare' || key === 'assign') {
       record(binding(a.name), types.get(a.value));
     }
@@ -131,5 +196,10 @@ export function recipeTypes(rows) {
     previous = bindings.size;
     rows.forEach(statement);
   } while (previous !== bindings.size);
-  return { forward, readsText, typeOf: (term) => types.get(term) };
+  return {
+    forward,
+    readsText,
+    resultOf: (name) => bindings.get(name[1]),
+    typeOf: (term) => types.get(term),
+  };
 }

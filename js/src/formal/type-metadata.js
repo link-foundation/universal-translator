@@ -69,7 +69,12 @@ export function prefixType(id, spelling) {
       ) ?? `source:${spelling}`
     );
   }
-  if (id === 'groovy' && spelling === 'groovy . lang . Closure') {
+  // These declarations leave the callable signature to the call sites.
+  if (
+    (id === 'groovy' &&
+      ['def', 'groovy . lang . Closure'].includes(spelling)) ||
+    (id === 'dart' && spelling === 'dynamic')
+  ) {
     return undefined;
   }
   if (id === 'csharp') {
