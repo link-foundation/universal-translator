@@ -309,6 +309,23 @@ it('requires current inputs in every selected language while retaining all full 
     'r',
   ]);
   expect(regular.generatedTargets).toEqual([]);
+  expect(regular.readbackTargets).toEqual([]);
+  expect(partial.readbackTargets).toEqual([
+    'nim',
+    'julia',
+    'dart',
+    'zig',
+    'scala',
+    'scala@2.9',
+    'kotlin',
+    'groovy',
+    'csharp',
+    'swift',
+    'vb',
+    'd',
+    'ada',
+    'pascal',
+  ]);
   expect(inventoryProblems(tasks, fixtures)[0].problems).toEqual([
     'missing independent source coverage (119/122 non-reference language identifiers)',
     'missing wasm source fixtures',
@@ -599,6 +616,64 @@ it('checks generated outputs and readbacks without crediting them as independent
   expect(failures.length).toBe(1);
   expect(failures[0]).toContain('batch → c');
   expect(observed).toContain('go-javascript/javascript');
+});
+
+it('executes each recovered program and distinguishes readbacks from native and independent checks', () => {
+  const calls = [];
+  const observed = [];
+  const records = [];
+  const failures = [];
+  const engines = ['first', 'second'].map((name) => ({
+    name,
+    translateBatch(requests) {
+      calls.push(requests.length);
+      return requests.map(({ source, to }) => ({
+        translation: `${source}-${to}`,
+      }));
+    },
+  }));
+  verifyContract(
+    contract,
+    first,
+    engines,
+    (problem) => failures.push(problem),
+    ['javascript', 'go'],
+    {
+      formats: [],
+      generatedTargets: ['r'],
+      readbackTargets: ['go', 'r', 'zig', 'zig', 'nim'],
+      record: (...row) => records.push(row),
+      observe: (text, target) => {
+        observed.push(`${text}/${target}`);
+        return {
+          stdout: text === 'js-nim-javascript' ? 'wrong' : 'ok',
+          files: [],
+        };
+      },
+    }
+  );
+  expect(calls).toEqual([5, 6, 5, 6]);
+  expect(observed).toContain('js-zig-javascript/javascript');
+  expect(observed).not.toContain('js-zig/zig');
+  expect(observed).toContain('js-r/r');
+  expect(observed).toContain('go-javascript/javascript');
+  expect(observed).toContain('js-go/go');
+  expect(failures.length).toBe(2);
+  for (const [index, engine] of engines.entries()) {
+    expect(failures[index]).toContain(
+      `${engine.name} / javascript → nim → javascript`
+    );
+  }
+  expect(
+    records
+      .filter(([id]) => id.endsWith(' (readback)'))
+      .map(([id, label, passed, pair]) => [id, label === pair, passed])
+  ).toEqual([
+    ['zig (readback)', true, true],
+    ['nim (readback)', true, false],
+    ['zig (readback)', true, true],
+    ['nim (readback)', true, false],
+  ]);
 });
 
 it('uses two passes per task and keeps errors on independent, generated and direct inputs separate', () => {

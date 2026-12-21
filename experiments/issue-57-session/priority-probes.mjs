@@ -15,7 +15,8 @@ import {
   verificationCounts,
 } from '../../scripts/rosetta-coverage.mjs';
 
-const [binary, ...pages] = process.argv.slice(2);
+const [binary, ...args] = process.argv.slice(2);
+const pages = args.filter((arg) => arg !== '--readback');
 const catalog = await readCatalog();
 if (!pages.length) {
   throw new Error('Provide a Rust translator path or - followed by page IDs');
@@ -131,6 +132,7 @@ it 6646
     {
       direct: true,
       formats: group.formats,
+      readbackTargets: args.includes('--readback') ? group.readbackTargets : [],
       record: (target, label, ok, pair) => {
         record(target, label, ok, pair);
         if (ok) {

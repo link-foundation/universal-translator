@@ -407,7 +407,7 @@ export function checkedTranslation(engine, source, from, to) {
 // Check the model for source/target equivalence and use an independent
 // expected result for executions. Controlled natural languages are
 // executable by reading them back to JavaScript.
-export function verifyPair(test, target, engine, observe = observeProgram) {
+function verifyRoundTrip(test, target, engine, observe) {
   const { source, runs } = test;
   const translation = checkedTranslation(engine, source, 'javascript', target);
   const roundTrip = checkedTranslation(
@@ -417,8 +417,13 @@ export function verifyPair(test, target, engine, observe = observeProgram) {
     'javascript'
   );
   assertBehavior(observe, roundTrip, 'javascript', runs);
+  return translation;
+}
+
+export function verifyPair(test, target, engine, observe = observeProgram) {
+  const translation = verifyRoundTrip(test, target, engine, observe);
   if (!natural.has(target)) {
-    assertBehavior(observe, translation, target, runs);
+    assertBehavior(observe, translation, target, test.runs);
   }
 }
 
@@ -719,6 +724,42 @@ function taskObserver(runs, runProgram, verbose) {
   };
 }
 
+function verifyOutput(
+  test,
+  target,
+  engine,
+  check,
+  observe,
+  { execute, independent }
+) {
+  if (!execute) {
+    const label = `${engine.name} / javascript → ${target} → javascript`;
+    check(
+      `${target} (readback)`,
+      label,
+      () => verifyRoundTrip(test, target, engine, observe),
+      label
+    );
+    return;
+  }
+  check(
+    target,
+    `${engine.name} → ${target}`,
+    () => verifyPair(test, target, engine, observe),
+    independent
+      ? direction(engine, 'javascript', target)
+      : `${engine.name} / javascript → ${target} (native + readback)`
+  );
+  if (target !== 'javascript' && independent) {
+    check(
+      target,
+      `${engine.name} ← independent ${target} source`,
+      () => verifySource(test, target, engine, observe),
+      direction(engine, target, 'javascript')
+    );
+  }
+}
+
 export function verifyContract(
   test,
   { title },
@@ -731,6 +772,7 @@ export function verifyContract(
     record = () => {},
     direct = false,
     generatedTargets = [],
+    readbackTargets = [],
   } = {}
 ) {
   const verbose = process.env.ROSETTA_VERBOSE === '1';
@@ -764,29 +806,20 @@ export function verifyContract(
     check,
     record,
   });
-  // A generated output gets both execution and readback. Only the
+  // Native checks take precedence over readback alone. Only the
   // independently supplied sources can exercise verifySource.
-  const outputs = [...new Set([...targets, ...generatedTargets])];
+  const executionTargets = new Set([...targets, ...generatedTargets]);
+  const outputs = [...new Set([...executionTargets, ...readbackTargets])];
   for (const original of engines) {
     const engine = prepareChecked(original, test, outputs, direct);
     if (direct) {
       verifyDirect(test, targets, engine, check, observe);
     }
     for (const target of outputs) {
-      check(
-        target,
-        `${engine.name} → ${target}`,
-        () => verifyPair(test, target, engine, observe),
-        direction(engine, 'javascript', target)
-      );
-      if (target !== 'javascript' && targets.includes(target)) {
-        check(
-          target,
-          `${engine.name} ← independent ${target} source`,
-          () => verifySource(test, target, engine, observe),
-          direction(engine, target, 'javascript')
-        );
-      }
+      verifyOutput(test, target, engine, check, observe, {
+        execute: executionTargets.has(target),
+        independent: targets.includes(target),
+      });
     }
   }
 }
@@ -877,7 +910,7 @@ async function verifyTasks(
   binary,
   title,
   targets = rosettaTargets,
-  { formats = binaryFormats, generatedTargets = [] } = {}
+  { formats = binaryFormats, generatedTargets = [], readbackTargets = [] } = {}
 ) {
   const engines = [javascriptEngine(), rustEngine(binary)];
   const interactive =
@@ -896,7 +929,7 @@ async function verifyTasks(
         engines,
         report,
         targets,
-        { record, direct: true, formats, generatedTargets }
+        { record, direct: true, formats, generatedTargets, readbackTargets }
       ),
     (message) => {
       clear();
@@ -909,7 +942,7 @@ async function verifyTasks(
         console.error(`${line} ${result}`);
       }
     },
-    [...new Set([...targets, ...generatedTargets])],
+    [...new Set([...targets, ...generatedTargets, ...readbackTargets])],
     formats
   );
   clear();
@@ -1089,7 +1122,27 @@ export function priorityGroups(remaining, contracts) {
           'r',
         ]
       : [];
-    return { tasks, formats, problems, generatedTargets };
+    // Exercise wider readers and writers even where native compilation
+    // needs a separate toolchain. Never count them as independent sources.
+    const readbackTargets = draft
+      ? [
+          'nim',
+          'julia',
+          'dart',
+          'zig',
+          'scala',
+          'scala@2.9',
+          'kotlin',
+          'groovy',
+          'csharp',
+          'swift',
+          'vb',
+          'd',
+          'ada',
+          'pascal',
+        ]
+      : [];
+    return { tasks, formats, problems, generatedTargets, readbackTargets };
   });
 }
 
@@ -1117,7 +1170,7 @@ async function probeGroup(mode, tasks, contracts, args) {
         args[0],
         group.formats.length
           ? `Rosetta Code native probes outside integer groups${scope}`
-          : `Rosetta Code four-language drafts with native ${group.generatedTargets.join(', ')}${scope}`,
+          : `Rosetta Code four-language drafts with ${group.generatedTargets.length} additional native profiles and ${group.readbackTargets.length} readback profiles${scope}`,
         priorityLanguages,
         group
       );

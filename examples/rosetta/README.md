@@ -1338,6 +1338,16 @@ The hosted runners use Bun for TypeScript and Node 0.10 for ES5. Set
 both Lua development packages for native I/O. With Rscript and the
 pinned runtimes on your path, reproduce a single program with
 `UT_JS_RUNTIME=bun LUA=lua5.4 bun experiments/issue-57-session/probe-rosetta-targets.mjs 10451 c,ruby,cpp,java,typescript,javascript@es5,php,perl,python@2,python@3.5,python@3.12,python@3.13,lua,lua@5.1,r target/debug/universal-translator`.
+
+Every priority shard also checks Nim, Julia, Dart, Zig, Scala, Scala 2.9,
+Kotlin, Groovy, C#, Swift, Visual Basic, D, Ada and Pascal. In both
+engines, CI checks meaning in both directions and runs the recovered
+JavaScript with each task's fixtures. The result table labels these
+rows `(readback)` because this step does not run the target code.
+Repeat these checks alongside the four native languages for a single page
+with `bun experiments/issue-57-session/priority-probes.mjs target/debug/universal-translator --readback 10451`.
+Use `ROSETTA_VERBOSE=1` to see the individual checks.
+
 These generated translations supply no independent inputs. The complete
 inventory reports all four-language files as incomplete.
 
