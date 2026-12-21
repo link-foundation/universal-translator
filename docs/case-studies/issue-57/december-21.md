@@ -214,3 +214,40 @@ revision, addressed by eb6823f8. [Run 50703608700](data/2026-12-21/pipeline-5070
 at cdfd391a reports 5,183 Bun passes at line 20893 and the inventory
 failure at lines 776 and 21209. The manual Rust test and parity job at
 that revision passed.
+
+## Launcher arguments and array ownership
+
+At e9ab72a9 the [launcher regression](data/2026-12-21/batch102-entry-first.log.gz)
+failed for Scala and Kotlin. The new entries pass the original argument
+vector before executing user code. The reader verifies the entry parameters
+and the setup call before removing that call. In Groovy a blank line after
+a function counted as the first executable statement. The [first pass](data/2026-12-21/batch102-focus.log.gz)
+missed four scripts and the [trace](data/2026-12-21/batch102-script.log.gz)
+showed the extra statement. Skipping blank lines and comments made
+[all 48 pairs](data/2026-12-21/batch102-focus2.log.gz) equivalent.
+Kotlin ran [403](data/2026-12-21/batch102-native403.log.gz) and
+[7581](data/2026-12-21/batch102-native7581.log.gz). The [focused suite](data/2026-12-21/batch102-final2.log.gz)
+passed 166 tests.
+
+At dbd1bd1c [array growth failed on C#](data/2026-12-21/batch103-before.log.gz).
+The linked helpers copy the array and rebind its sole local owner. This
+would change what another reference sees, so both engines exclude
+aliased arrays and parameters. The [first Kotlin regression](data/2026-12-21/batch103-shadow-first.log.gz)
+also caught an unrelated local function being interpreted as a library call.
+Both readers now check for a shadowing definition.
+Run `bun test js/tests/{objpak,array-growth}.test.js` with the tests from
+dbd1bd1c and 2bbb75d3 applied to their respective parents to reproduce.
+[All 98 pairs](data/2026-12-21/batch103-focus.log.gz) and
+[186 focused tests](data/2026-12-21/batch103-tests.log.gz) passed.
+Page [722](data/2026-12-21/batch103-native722.log.gz) ran on C#, C# 5,
+Visual Basic and Kotlin, and [10451](data/2026-12-21/batch103-vb10451.log.gz)
+ran on Visual Basic. Hosted verification includes Groovy, both Scala profiles
+and the Rust translator.
+
+The [complete comparison](data/2026-12-21/batch103-after.jsonl.gz) raised
+JavaScript engine equivalence from 4,382 to 4,516 of 4,536 with
+[no losses](data/2026-12-21/batch103-delta.log.gz). The 20 remaining
+failures involve radix conversion and callbacks. The [inventory log](data/2026-12-21/job-156463212941.log.gz)
+at e9ab72a9 still reports 1,160 incomplete tasks at lines 480–482 even
+though the twelve priority directions pass at lines 496–513. Generated
+programs cannot stand in for independent inputs.
