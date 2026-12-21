@@ -188,7 +188,7 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-loop-break ]
   bun experiments/issue-57-session/loops-break-fortran.mjs "$translator"
   bun experiments/issue-57-session/loops-break-pascal.mjs "$translator"
   bun experiments/issue-57-session/loops-break-ada.mjs "$translator"
-  bun experiments/issue-57-session/probe-rosetta-targets.mjs 7373,7760,8934,8935,9651,10323,11500 ada,pascal "$translator"
+  bun experiments/issue-57-session/probe-rosetta-targets.mjs 6102,6114,7373,7760,8934,8935,9651,10323,11500 ada,pascal "$translator"
   bun experiments/issue-57-session/loops-break-zig.mjs "$translator"
   bun experiments/issue-57-session/loops-break-matlab.mjs "$translator"
   bun experiments/issue-57-session/loops-break-lean.mjs "$translator"

@@ -202,6 +202,7 @@ describe('reading a single Unicode scalar', () => {
     'python',
     'python@2',
     'ada',
+    'pascal',
     'go',
     'rust',
     'ruby',

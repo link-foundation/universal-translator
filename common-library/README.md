@@ -86,6 +86,10 @@ stream. A scalar read consumes one UTF-8 sequence and returns an empty
 string at EOF. The Ada writer uses `GNAT.IO.Put` to preserve an unterminated
 final fragment when copying characters.
 
+Pascal reads one UTF-8 scalar with `ReadCharacter()` and the rest of the
+line with `ReadLine()`. Both call `FileRead` on standard input. A scalar
+read returns an empty string at EOF and preserves CR, LF and NUL.
+
 Go and PHP use `utReadFile` (PHP has a built-in `readfile`). C, C++ and Perl
 use `read_file`, Java uses `CommonLibrary.readFile` and ES5 calls
 `utCommon.readFile`. C represents U+0000 internally with a byte unavailable

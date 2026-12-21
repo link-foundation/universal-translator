@@ -358,6 +358,16 @@ fn preserves_ada_control_characters_in_text_arrays_and_output() {
 }
 
 #[test]
+fn preserves_pascal_cr_lf_and_nul_in_text() {
+    let source = "const field = \"a\\r\\nb\\0c\";\nconsole.log(field);\n";
+    let output = translate(source, "javascript", "pascal");
+    for code in [0, 10, 13] {
+        assert!(output.contains(&format!("System.Chr({code})")));
+    }
+    read_back(source, "pascal");
+}
+
+#[test]
 fn round_trips_zero_based_ada_array_literals_passed_to_subprograms() {
     let source = include_str!("../../examples/programs/collections/numeric-array-arguments.js");
     let output = translate(source, "javascript", "ada");

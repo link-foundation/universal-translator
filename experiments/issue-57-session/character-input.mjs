@@ -17,7 +17,7 @@ import {
 
 const [
   rust,
-  targets = 'ada,javascript,typescript,javascript@es5,python,python@2,go,rust,ruby,c,cpp,java,java@1.4,php,php@5,perl,nasm,gas,arm64,llvm,jvm,cil,wat',
+  targets = 'ada,pascal,javascript,typescript,javascript@es5,python,python@2,go,rust,ruby,c,cpp,java,java@1.4,php,php@5,perl,nasm,gas,arm64,llvm,jvm,cil,wat',
 ] = process.argv.slice(2);
 const source = `import { readCharacter, readLine } from './common-library.mjs';
 const a = readCharacter();

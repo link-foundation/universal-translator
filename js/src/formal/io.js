@@ -127,6 +127,7 @@ export function supportsCharacterInput(target) {
     [
       ...machineTargetIds,
       'ada',
+      'pascal',
       'javascript',
       'typescript',
       'python',
@@ -312,7 +313,7 @@ const libraryBindings = {
     pattern: /^use common_library$/iu,
   },
   pascal: {
-    names: ['ReadLine', 'ReadFileBytes', 'WriteFileBytes'],
+    names: ['ReadCharacter', 'ReadLine', 'ReadFileBytes', 'WriteFileBytes'],
     pattern: /^uses CommonLibrary$/iu,
   },
   perl: {

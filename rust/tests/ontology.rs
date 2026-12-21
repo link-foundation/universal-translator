@@ -2461,6 +2461,7 @@ fn character_input_is_distinct_from_line_input() {
         "python",
         "python@2",
         "ada",
+        "pascal",
         "go",
         "rust",
         "ruby",

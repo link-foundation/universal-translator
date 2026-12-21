@@ -455,20 +455,30 @@ fn routine(p: &mut Parser) -> Parsed<Option<Node>> {
 
 // ---- writing ----
 
+fn literal_parts(literal: &str) -> Vec<String> {
+    let encode = |part: &str| format!("'{}'", part.replace('\'', "''"));
+    let mut parts = Vec::new();
+    let mut start = 0;
+    for (end, character) in literal.match_indices(['\0', '\n', '\r']) {
+        parts.push(encode(&literal[start..end]));
+        parts.push(format!("System.Chr({})", character.as_bytes()[0]));
+        start = end + character.len();
+    }
+    parts.push(encode(&literal[start..]));
+    parts
+}
+
 impl EmitterDialect for Pascal {
     fn terminator(&self, _: &Emitter) -> &'static str {
         ";"
     }
 
     fn quote(&self, _: &Emitter, value: &str) -> String {
-        let lines: Vec<String> = value
-            .split('\n')
-            .map(|line| format!("'{}'", line.replace('\'', "''")))
-            .collect();
-        if lines.len() == 1 {
-            lines.into_iter().next().unwrap_or_default()
+        let mut parts = literal_parts(value);
+        if parts.len() == 1 {
+            parts.pop().unwrap_or_default()
         } else {
-            format!("System.Concat({})", lines.join(", System.Chr(10), "))
+            format!("System.Concat({})", parts.join(", "))
         }
     }
 
@@ -550,20 +560,13 @@ impl EmitterDialect for Pascal {
         Ok(format!("{call}({written});"))
     }
 
-    fn print_error(&self, e: &mut Emitter, statement: &Node) -> Result<String> {
+    fn print_error(&self, _: &mut Emitter, statement: &Node) -> Result<String> {
         let value = field(statement, "value")?;
         let literal = value
             .str("value")
             .filter(|_| value.is("Text"))
             .ok_or_else(|| GrammarError::new("Pascal standard error requires literal text"))?;
-        let mut parts = Vec::new();
-        let mut start = 0;
-        for (end, character) in literal.match_indices(['\0', '\n', '\r']) {
-            parts.push(self.quote(e, &literal[start..end]));
-            parts.push(format!("System.Chr({})", character.as_bytes()[0]));
-            start = end + character.len();
-        }
-        parts.push(self.quote(e, &literal[start..]));
+        let parts = literal_parts(literal);
         let call = if statement.flag("newline") == Some(true) {
             "WriteLn"
         } else {

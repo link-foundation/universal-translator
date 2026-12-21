@@ -82,6 +82,7 @@ pub(crate) fn supports_character_input(target: &str) -> bool {
         || matches!(
             id,
             "ada"
+                | "pascal"
                 | "javascript"
                 | "typescript"
                 | "python"
@@ -551,10 +552,12 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
                     .any(|line| line.eq_ignore_ascii_case("use common_library"));
         }
         "pascal" => {
-            return matches!(callee, "ReadLine" | "ReadFileBytes" | "WriteFileBytes")
-                && imports
-                    .iter()
-                    .any(|line| line.eq_ignore_ascii_case("uses CommonLibrary"));
+            return matches!(
+                callee,
+                "ReadCharacter" | "ReadLine" | "ReadFileBytes" | "WriteFileBytes"
+            ) && imports
+                .iter()
+                .any(|line| line.eq_ignore_ascii_case("uses CommonLibrary"));
         }
         "cpp" => {
             return (path_operation(language, callee).is_some()

@@ -626,6 +626,15 @@ console.log(total(sample));
   });
 });
 
+it('preserves Pascal CR, LF and NUL in text', () => {
+  const source = 'const field = "a\\r\\nb\\0c";\nconsole.log(field);\n';
+  const written = translate(source, 'javascript', 'pascal');
+  for (const code of [0, 10, 13]) {
+    assert.ok(written.includes(`System.Chr(${code})`));
+  }
+  readBack(source, 'pascal');
+});
+
 describe('open arrays and slices', () => {
   it('round-trips Pascal open array parameters and empty real vectors', () => {
     const { source } = JSON.parse(

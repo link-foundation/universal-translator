@@ -236,8 +236,13 @@ const readNativeText = {
     if (callee === 'system.concat') {
       return node('BuiltTextJoin', { parts: current.arguments });
     }
-    if (callee === 'system.chr' && value?.value === 10 && !flag) {
-      return text('\n');
+    if (
+      callee === 'system.chr' &&
+      value?.kind === 'Number' &&
+      [0, 10, 13].includes(value.value) &&
+      !flag
+    ) {
+      return text(String.fromCharCode(value.value));
     }
     if (callee === 'sysutils.inttostr' && value && !flag) {
       return textPart(value);

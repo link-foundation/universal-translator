@@ -291,7 +291,14 @@ pub(super) fn recognize_native(program: Node, id: &str) -> Node {
                     .is_some_and(|written| written.eq_ignore_ascii_case(callee))
         };
         match (id, callee.as_str(), arguments.as_slice()) {
-            ("pascal", "system.chr", [value]) if value.number("value") == Some(10.0) => text("\n"),
+            ("pascal", "system.chr", [value]) if value.is("Number") => {
+                match value.number("value") {
+                    Some(0.0) => text("\0"),
+                    Some(10.0) => text("\n"),
+                    Some(13.0) => text("\r"),
+                    _ => current,
+                }
+            }
             ("pascal", "system.concat", _) => {
                 Node::new("BuiltTextJoin").with("parts", current.node_list("arguments"))
             }

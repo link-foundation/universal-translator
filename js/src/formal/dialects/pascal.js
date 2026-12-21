@@ -414,14 +414,21 @@ const parser = (Base) =>
     hasPascalImports = false;
   };
 
-function formatDiagnosticOutput(emitter, { value, newline }) {
+function literalParts(value) {
+  return value
+    .split(/([\0\n\r])/u)
+    .map((part, index) =>
+      index % 2
+        ? `System.Chr(${part.charCodeAt(0)})`
+        : `'${part.replace(/'/gu, "''")}'`
+    );
+}
+
+function formatDiagnosticOutput({ value, newline }) {
   if (value.kind !== 'Text') {
     throw new Error('Pascal standard error requires literal text');
   }
-  const parts = value.value.split(/([\0\n\r])/u);
-  const written = parts.map((part, index) =>
-    index % 2 ? `System.Chr(${part.charCodeAt(0)})` : emitter.quote(part)
-  );
+  const written = literalParts(value.value);
   return `System.${newline ? 'WriteLn' : 'Write'}(System.StdErr, ${written.join(', ')});`;
 }
 
@@ -435,11 +442,10 @@ function formatParameter(emitter, { name, type }) {
 const emitter = (Base) =>
   class PascalEmitter extends Base {
     quote(value) {
-      const quoted = value.replace(/'/g, "''");
-      const lines = quoted.split('\n').map((line) => `'${line}'`);
-      return lines.length === 1
-        ? lines[0]
-        : `System.Concat(${lines.join(', System.Chr(10), ')})`;
+      const parts = literalParts(value);
+      return parts.length === 1
+        ? parts[0]
+        : `System.Concat(${parts.join(', ')})`;
     }
 
     // Operands of "or" are parenthesized like in the other languages, so
@@ -458,7 +464,7 @@ const emitter = (Base) =>
     }
 
     printError(statement) {
-      return formatDiagnosticOutput(this, statement);
+      return formatDiagnosticOutput(statement);
     }
 
     program(program) {
