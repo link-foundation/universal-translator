@@ -753,3 +753,27 @@ describe('explicit text conversions', () => {
     ).toBe(3);
   });
 });
+
+it('reads double-negated Perl bits in returns and process argument flags', () => {
+  const source = String.raw`require "common_library.pl";
+sub allowed {
+  my ($n) = @_;
+  if ($n < 1) { return !(!0); }
+  return !(!1);
+}
+my $args = process_arguments(!(!0));
+if (allowed(scalar(@{$args}))) { print(1 . "\n"); }
+`;
+  const result = checkEquivalence(translator, {
+    source,
+    from: 'perl',
+    to: 'javascript',
+  });
+  expect(result.differences).toEqual([]);
+  expect(result.translation).toContain('return false;');
+  expect(result.translation).toContain('return true;');
+  expect(result.translation).toContain('process.argv.slice(2)');
+  expect(
+    translate('my $n = 0; my $b = !(!$n);', 'perl', 'javascript')
+  ).not.toContain('b = false;');
+});

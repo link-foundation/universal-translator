@@ -306,19 +306,25 @@ pub(crate) fn spell_truth_bindings(program: Node, (yes, no): (&str, &str)) -> No
     rewrite(program, |current| map_bindings(current, spell))
 }
 
-pub(crate) fn read_truth_binding(current: Node) -> Node {
-    fn read_predicate(value: &mut Node) {
-        if value.is("Unary")
-            && value.str("operator") == Some("not")
-            && let Some(inner) = value.node("operand")
-            && inner.is("Unary")
-            && inner.str("operator") == Some("not")
-            && let Some(bit) = inner.node("operand")
-            && (bit.is_number(0.0) || bit.is_number(1.0))
-        {
-            let predicate = Node::new("Boolean").with("value", bit.is_number(1.0));
-            *value = crate::source_origins::inherit(predicate, value);
-        }
+// Common library flags are recognized before general truth values.
+pub(crate) fn predicate_bit(value: &Node) -> Option<bool> {
+    if value.is("Unary")
+        && value.str("operator") == Some("not")
+        && let Some(inner) = value.node("operand")
+        && inner.is("Unary")
+        && inner.str("operator") == Some("not")
+        && let Some(bit) = inner.node("operand")
+        && (bit.is_number(0.0) || bit.is_number(1.0))
+    {
+        return Some(bit.is_number(1.0));
     }
-    map_bindings(current, read_predicate)
+    None
+}
+
+pub(crate) fn read_truth_binding(current: Node) -> Node {
+    if let Some(bit) = predicate_bit(&current) {
+        let predicate = Node::new("Boolean").with("value", bit);
+        return crate::source_origins::inherit(predicate, &current);
+    }
+    current
 }

@@ -241,7 +241,9 @@ export function spellTruthBindings(program, words) {
 
 const negation = (v) => v?.kind === 'Unary' && v.operator === 'not';
 
-function readPredicate(value) {
+// Read the predicate itself wherever it occurs, including return expressions
+// and collection elements. Only the literal bits carry this spelling.
+export function readTruthBinding(value) {
   if (
     negation(value) &&
     negation(value.operand) &&
@@ -254,8 +256,4 @@ function readPredicate(value) {
     );
   }
   return value;
-}
-
-export function readTruthBinding(current) {
-  return mapBindings(current, readPredicate);
 }

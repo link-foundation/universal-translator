@@ -838,6 +838,8 @@ pub(crate) fn recognize(
             value.flag("value")?
         } else if language == "perl" && (value.is_number(0.0) || value.is_number(1.0)) {
             value.is_number(1.0)
+        } else if language == "perl" {
+            crate::meta::truth::predicate_bit(value)?
         } else {
             return None;
         };

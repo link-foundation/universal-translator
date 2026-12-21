@@ -1,4 +1,5 @@
 import { ioOperations, systemRustTypes } from '../meta/io.js';
+import { readTruthBinding } from '../meta/truth.js';
 import { functionSignature } from '../meta/callables.js';
 import { commonLibraryMember } from '../meta/ontology.js';
 import { node, rewrite, walk } from '../meta/tree.js';
@@ -767,7 +768,9 @@ export function recognizeIo(
   return undefined;
 }
 
-function processArgumentFlag(value, id, sourceMember) {
+function processArgumentFlag(argument, id, sourceMember) {
+  // Common-library recognition precedes the general truth-value pass.
+  const value = id === 'perl' ? readTruthBinding(argument) : argument;
   if (value.kind === 'Boolean') {
     return node('ProcessArguments', {
       includeProgram: value.value,

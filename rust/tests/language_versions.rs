@@ -826,3 +826,28 @@ fn preserves_single_text_fields_and_shadowed_conversion_calls() {
     let output = written(shadowed, "javascript");
     assert_eq!(output.matches("string(3)").count(), 2, "{output}");
 }
+
+#[test]
+fn reads_double_negated_perl_bits_in_returns_and_argument_flags() {
+    let source = r#"require "common_library.pl";
+sub allowed {
+  my ($n) = @_;
+  if ($n < 1) { return !(!0); }
+  return !(!1);
+}
+my $args = process_arguments(!(!0));
+if (allowed(scalar(@{$args}))) { print(1 . "\n"); }
+"#;
+    let check = check_equivalence(
+        &Translator::new(),
+        (source, "perl"),
+        (None, "javascript"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(check.equivalent, "{:?}", check.differences);
+    assert!(check.translation.contains("return false;"));
+    assert!(check.translation.contains("return true;"));
+    assert!(check.translation.contains("process.argv.slice(2)"));
+    assert!(!read("my $n = 0; my $b = !(!$n);", "perl").contains("b = false;"));
+}
