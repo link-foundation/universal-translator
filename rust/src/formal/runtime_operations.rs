@@ -155,6 +155,15 @@ pub(super) fn binding_operation(binding: &str) -> Option<&'static str> {
     })
 }
 
+// Exclude helper headings from lexical layout matching. Readers still
+// verify the complete definition before binding an operation.
+pub(crate) fn is_runtime_heading(text: &str) -> bool {
+    text.starts_with("Universal Translator ")
+        && text.rsplit_once(' ').is_some_and(|(marker, name)| {
+            binding_operation(name).is_some_and(|kind| marker_for(kind) == marker)
+        })
+}
+
 pub(super) fn is_random_binding(binding: &str) -> bool {
     binding_operation(binding) == Some("RandomBelow")
 }

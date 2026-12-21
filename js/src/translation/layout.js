@@ -25,6 +25,7 @@
 // The Rust port (rust/src/layout.rs) follows this file step by step, so
 // both write the same characters.
 
+import { isRuntimeHeading } from '../formal/runtime-operations.js';
 import { blockCommentEnd } from './comment-syntax.js';
 
 const newlineChars = new Set(['\n', '\r']);
@@ -359,7 +360,11 @@ export function alignComments(pairs, source, target) {
     const comments = (tokens, side) => {
       const found = [];
       for (let at = before[side] + 1; at < after[side]; at += 1) {
-        if (tokens[at].kind === 'comment' && !tokens[at].key.startsWith('c!')) {
+        if (
+          tokens[at].kind === 'comment' &&
+          !tokens[at].key.startsWith('c!') &&
+          !isRuntimeHeading(tokens[at].key.slice(1))
+        ) {
           found.push(at);
         }
       }

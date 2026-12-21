@@ -689,7 +689,7 @@ console.log(`ratio ${ratio} of ${count}`);";
     let written = translate(source, "javascript", "r");
     assert!(
         written
-            .contains("cat(\"ratio \", ut_real_text(ratio), \" of \", count, \"\\n\", sep = \"\")")
+            .contains("cat(\"ratio \", ut_real_text(ratio), \" of \", ut_integer_text(count), \"\\n\", sep = \"\")")
     );
     read_back(source, "r");
     let source = format!(

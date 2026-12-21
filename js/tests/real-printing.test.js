@@ -315,7 +315,7 @@ describe('R real output', () => {
   it('round-trips reals in cat calls with text and integers', () => {
     const written = write(source, 'r');
     expect(written).toContain(
-      'cat("ratio ", ut_real_text(ratio), " of ", count, "\\n", sep = "")'
+      'cat("ratio ", ut_real_text(ratio), " of ", ut_integer_text(count), "\\n", sep = "")'
     );
     expect(read(written, 'r')).toEqual(read(source, 'javascript'));
     expect(write('console.log(3);\n', 'r')).not.toContain('ut_real_text');

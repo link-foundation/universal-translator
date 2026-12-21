@@ -219,6 +219,20 @@ export function runtimeOperationSource(source, syntax, textBuilders = ['']) {
   return { source: masked, definitions, bindings };
 }
 
+// Layout must not give an emitted helper heading a nearby comment's origin.
+// Readers still check the entire definition before binding an operation.
+export function isRuntimeHeading(text) {
+  if (!text.startsWith('Universal Translator ')) {
+    return false;
+  }
+  const split = text.lastIndexOf(' ');
+  const marker = text.slice(0, split);
+  const name = text.slice(split + 1);
+  return Object.keys(helpers).some(
+    (kind) => markerFor(kind) === marker && bindingIs(kind, name)
+  );
+}
+
 export function bindingIs(kind, binding) {
   const base = helpers[kind].native;
   return binding.startsWith(base) && /^\d*$/u.test(binding.slice(base.length));
