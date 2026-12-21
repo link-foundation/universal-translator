@@ -2,7 +2,7 @@
 // Function and End Sub, and whose Sub Main is the entry point.
 
 import { renderLines } from '../../translation/emission-map.js';
-import { add, block, node, number } from '../../meta/tree.js';
+import { add, block, node, number, text } from '../../meta/tree.js';
 import { defaultValues, keywordParser } from './shared.js';
 import { offset } from '../arrays.js';
 import { SyntaxError } from '../lexer.js';
@@ -245,6 +245,41 @@ const statements = (Base) =>
 
 const parser = (Base) =>
   class VisualBasicParser extends statements(keywordParser(Base)) {
+    // The writer joins literal lines with the built-in vbLf. A local
+    // declaration or a parameter can hide that case-insensitive name.
+    primary() {
+      if (
+        this.peek().type !== 'text' ||
+        this.peek().style !== 'plain' ||
+        !this.is('&', 1)
+      ) {
+        return super.primary();
+      }
+      this.lfShadowed ??= this.tokens.some(
+        (token, i, tokens) =>
+          token.type === 'name' &&
+          token.value.toLowerCase() === 'vblf' &&
+          (tokens[i - 1]?.value !== '&' || tokens[i + 1]?.value !== '&')
+      );
+      if (this.lfShadowed) {
+        return super.primary();
+      }
+      const lines = [this.next().value];
+      while (
+        this.is('&') &&
+        this.is('vblf', 1) &&
+        this.is('&', 2) &&
+        this.peek(3).type === 'text' &&
+        this.peek(3).style === 'plain'
+      ) {
+        this.expect('&');
+        this.expect('vblf');
+        this.expect('&');
+        lines.push(this.next().value);
+      }
+      return text(lines.join('\n'));
+    }
+
     // Imports, then a module (or a class) of procedures; Sub Main is the
     // entry point.
     program() {

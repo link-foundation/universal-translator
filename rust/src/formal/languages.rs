@@ -104,6 +104,7 @@ pub enum InterpolationStyle {
     DollarBraces,
     HashBraces,
     CSharp,
+    VisualBasic,
     Kotlin,
     Dart,
     Groovy,
@@ -1218,7 +1219,7 @@ pub static LANGUAGES: [Syntax; 32] = [
         interpolation: &[Interpolation {
             quote: Some('"'),
             prefix: Some("$"),
-            style: InterpolationStyle::Braces,
+            style: InterpolationStyle::VisualBasic,
         }],
         declarations: &[],
         symbols: &["<>"],

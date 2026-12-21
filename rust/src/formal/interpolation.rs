@@ -19,7 +19,9 @@ fn interpolation_openers(
     style: InterpolationStyle,
 ) -> &'static [(&'static str, char, &'static str)] {
     match style {
-        InterpolationStyle::Braces | InterpolationStyle::CSharp => &[("{", '}', "")],
+        InterpolationStyle::Braces
+        | InterpolationStyle::CSharp
+        | InterpolationStyle::VisualBasic => &[("{", '}', "")],
         InterpolationStyle::DollarBraces
         | InterpolationStyle::Kotlin
         | InterpolationStyle::Groovy
@@ -75,6 +77,15 @@ pub fn split_interpolation(value: &str, style: InterpolationStyle) -> Parsed<Vec
 /// How many characters of literal text start at `index`: an escape sequence
 /// or a doubled brace counts as two.
 fn literal_length(value: &[char], index: usize, style: InterpolationStyle) -> usize {
+    if style == InterpolationStyle::VisualBasic {
+        return if matches!(value[index], '"' | '{' | '}')
+            && value.get(index + 1) == Some(&value[index])
+        {
+            2
+        } else {
+            1
+        };
+    }
     let backslash = value[index] == '\\';
     if backslash && style != InterpolationStyle::BackslashParentheses {
         return 2;
@@ -135,8 +146,16 @@ fn embedded_code(
     };
     let start = index + open.chars().count();
     let end = if has_nested_quotes(style) {
-        braced_delimiter_end(value, start, *close, style)
-            .ok_or_else(|| GrammarError::syntax("Unclosed \"{\" in text", 0))?
+        braced_delimiter_end(value, start, *close, style).ok_or_else(|| {
+            GrammarError::syntax(
+                if *close == ')' {
+                    "Unclosed \"(\" in text"
+                } else {
+                    "Unclosed \"{\" in text"
+                },
+                0,
+            )
+        })?
     } else {
         closing_index(value, start, *close)?
     };
@@ -195,6 +214,8 @@ pub(super) fn has_nested_quotes(style: InterpolationStyle) -> bool {
         style,
         InterpolationStyle::HashBraces
             | InterpolationStyle::CSharp
+            | InterpolationStyle::VisualBasic
+            | InterpolationStyle::BackslashParentheses
             | InterpolationStyle::Kotlin
             | InterpolationStyle::DollarDoubled
             | InterpolationStyle::Dart
@@ -202,7 +223,7 @@ pub(super) fn has_nested_quotes(style: InterpolationStyle) -> bool {
     )
 }
 
-// A quoted argument inside a field opens its own context. In C# and Scala only
+// A quoted argument inside a field opens its own context. In C#, VB and Scala only
 // a prefixed string interpolates. Plain strings can contain unmatched braces.
 pub(super) fn braced_delimiter_end(
     source: &[char],
@@ -210,20 +231,30 @@ pub(super) fn braced_delimiter_end(
     delimiter: char,
     style: InterpolationStyle,
 ) -> Option<usize> {
-    let csharp = style == InterpolationStyle::CSharp;
+    let vb = style == InterpolationStyle::VisualBasic;
+    let swift = style == InterpolationStyle::BackslashParentheses;
+    let dollar_prefix = style == InterpolationStyle::CSharp || vb;
     let ruby = style == InterpolationStyle::HashBraces;
     let scala = style == InterpolationStyle::DollarDoubled;
     let dart = style == InterpolationStyle::Dart;
     let nested_comments = matches!(
         style,
-        InterpolationStyle::Kotlin | InterpolationStyle::DollarDoubled | InterpolationStyle::Dart
+        InterpolationStyle::Kotlin
+            | InterpolationStyle::DollarDoubled
+            | InterpolationStyle::Dart
+            | InterpolationStyle::BackslashParentheses
     );
-    let open = interpolation_openers(style).first()?.0;
+    let &(open, close, _) = interpolation_openers(style).first()?;
     let mut pending = vec![(delimiter, true)];
     let mut index = start;
     while let Some(&ch) = source.get(index) {
         let (context, interpolates) = *pending.last()?;
-        if ch == '\\' {
+        let escape = if vb {
+            context == '"' && starts_with_at(source, index, "\"\"")
+        } else {
+            ch == '\\' && !(swift && context == '"' && source.get(index + 1) == Some(&'('))
+        };
+        if escape {
             index += 2;
         } else if ch == context {
             index += 1;
@@ -231,8 +262,8 @@ pub(super) fn braced_delimiter_end(
             if pending.is_empty() {
                 return Some(index);
             }
-        } else if context == '}' {
-            if !ruby && starts_with_at(source, index, "/*") {
+        } else if matches!(context, '}' | ')') {
+            if !ruby && !vb && starts_with_at(source, index, "/*") {
                 index = super::comment_syntax::block_comment_end(
                     source,
                     index,
@@ -244,15 +275,17 @@ pub(super) fn braced_delimiter_end(
                 .0;
                 continue;
             }
-            if !ruby && starts_with_at(source, index, "//") {
+            if !ruby && !vb && starts_with_at(source, index, "//") {
                 index += source[index..].iter().position(|&c| c == '\n')?;
                 continue;
             }
-            if ch == '{' {
+            if swift && ch == '(' {
+                pending.push((')', false));
+            } else if ch == '{' {
                 pending.push(('}', false));
             } else if matches!(ch, '"' | '\'') {
                 let prefix = source.get(index.wrapping_sub(1));
-                let interpolates = if csharp {
+                let interpolates = if dollar_prefix {
                     prefix == Some(&'$')
                 } else if scala {
                     prefix == Some(&'s')
@@ -262,11 +295,11 @@ pub(super) fn braced_delimiter_end(
                 pending.push((ch, interpolates));
             }
             index += 1;
-        } else if ch == '\n' && !ruby {
+        } else if ch == '\n' && !ruby && !vb {
             return None;
         } else if context == '"'
             && interpolates
-            && ((csharp && starts_with_at(source, index, "{{"))
+            && ((dollar_prefix && starts_with_at(source, index, "{{"))
                 || (scala && starts_with_at(source, index, "$$")))
         {
             index += 2;
@@ -274,7 +307,7 @@ pub(super) fn braced_delimiter_end(
             && interpolates
             && starts_with_at(source, index, open)
         {
-            pending.push(('}', false));
+            pending.push((close, false));
             index += open.len();
         } else {
             index += 1;

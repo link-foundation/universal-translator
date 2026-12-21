@@ -65,6 +65,7 @@ function fieldTokens(code, syntax, style) {
 // Where an embedded expression starts and which bracket closes it.
 const interpolationOpeners = {
   csharp: [['{', '}']],
+  vb: [['{', '}']],
   kotlin: [['${', '}']],
   groovy: [['${', '}']],
   dart: [['${', '}']],
@@ -124,6 +125,11 @@ function splitInterpolation(value, style) {
 // How many characters of literal text start at index: an escape sequence or
 // a doubled brace counts as two.
 function literalLength(value, index, style) {
+  if (style === 'vb') {
+    return ['""', '{{', '}}'].some((pair) => value.startsWith(pair, index))
+      ? 2
+      : 1;
+  }
   if (value[index] === '\\' && style !== 'backslash-parentheses') {
     return 2;
   }
@@ -159,7 +165,10 @@ function embeddedCode(value, index, style) {
     ? bracedDelimiterEnd(value, index + open.length, close, style)
     : closingIndex(value, index + open.length, close);
   if (end === undefined) {
-    throw new SyntaxError('Unclosed "{" in text', 0);
+    throw new SyntaxError(
+      close === ')' ? 'Unclosed "(" in text' : 'Unclosed "{" in text',
+      0
+    );
   }
   return { code: keep + value.slice(index + open.length, end - 1), end };
 }

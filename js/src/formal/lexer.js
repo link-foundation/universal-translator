@@ -845,7 +845,9 @@ class Lexer {
       triple,
       python: this.syntax.id === 'python',
       multiline:
-        triple || quote === '`' || ['rocq', 'sql'].includes(this.syntax.id),
+        triple ||
+        quote === '`' ||
+        ['rocq', 'sql', 'vb'].includes(this.syntax.id),
     });
   }
 

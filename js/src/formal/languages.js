@@ -734,7 +734,7 @@ export const languages = {
     lineComment: "'",
     quotes: ['"'],
     doubledQuotes: true,
-    interpolation: [{ quote: '"', prefix: '$', style: 'braces' }],
+    interpolation: [{ quote: '"', prefix: '$', style: 'vb' }],
     declarations: [],
     symbols: ['<>'],
     operators: {

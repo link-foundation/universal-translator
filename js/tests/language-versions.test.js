@@ -641,3 +641,39 @@ it('keeps nested quote scopes in interpolated text', () => {
     expect(() => translate(input, language, 'javascript')).toThrow();
   }
 });
+
+const vbMain = (body) =>
+  ['Module Program', 'Sub Main()', body, 'End Sub', 'End Module'].join('\n');
+
+it('balances nested Swift parentheses and escaped openers in arguments', () => {
+  const input = 'print("x \\(Pick(")", "(", f("a"))) \\\\(end")';
+  expect(translate(input, 'swift', 'javascript').trim()).toBe(
+    'console.log(`x ${Pick(")", "(", f("a"))} \\\\(end`);'
+  );
+  expect(() =>
+    translate('print("\\(Pick(")")")', 'swift', 'javascript')
+  ).toThrow();
+});
+
+it('preserves doubled quotes, braces and literal slashes in Visual Basic fields', () => {
+  const input = vbMain('Console.WriteLine($"{{ ""\\{Pick("}", "x""y")}"" }}")');
+  expect(translate(input, 'vb', 'javascript').trim()).toBe(
+    'console.log(`{ "\\\\${Pick("}", "x\\"y")}" }`);'
+  );
+  expect(() =>
+    translate(vbMain('Console.WriteLine($"{Pick("x")")'), 'vb', 'javascript')
+  ).toThrow();
+});
+
+it('reads multiline Visual Basic strings and literal joins without losing empty lines', () => {
+  const input = vbMain(
+    'Console.WriteLine($"a\n{n}\nb")\nConsole.WriteLine("a" & vbLf & "" & VBLF & "b")'
+  );
+  expect(translate(input, 'vb', 'javascript').trim()).toBe(
+    'console.log(`a\\n${n}\\nb`);\nconsole.log("a\\n\\nb");'
+  );
+  const shadow = vbMain(
+    'Dim vbLf As String = " " \nConsole.WriteLine("a" & vbLf & "b")'
+  );
+  expect(() => translate(shadow, 'vb', 'javascript')).toThrow();
+});

@@ -685,3 +685,60 @@ fn keeps_nested_quote_scopes_in_interpolated_text() {
         assert!(translate(input, language, "javascript", Mode::default()).is_err());
     }
 }
+
+fn vb_main(body: &str) -> String {
+    format!("Module Program\nSub Main()\n{body}\nEnd Sub\nEnd Module")
+}
+
+#[test]
+fn balances_nested_swift_parentheses_and_escaped_openers_in_arguments() {
+    let input = r#"print("x \(Pick(")", "(", f("a"))) \\(end")"#;
+    assert_eq!(
+        read(input, "swift").trim(),
+        r#"console.log(`x ${Pick(")", "(", f("a"))} \\(end`);"#
+    );
+    assert!(
+        translate(
+            r#"print("\(Pick(")")")"#,
+            "swift",
+            "javascript",
+            Mode::default()
+        )
+        .is_err()
+    );
+}
+
+#[test]
+fn preserves_doubled_quotes_braces_and_literal_slashes_in_vb_fields() {
+    let input = vb_main(r#"Console.WriteLine($"{{ ""\{Pick("}", "x""y")}"" }}")"#);
+    assert_eq!(
+        read(&input, "vb").trim(),
+        r#"console.log(`{ "\\${Pick("}", "x\"y")}" }`);"#
+    );
+    assert!(
+        translate(
+            &vb_main(r#"Console.WriteLine($"{Pick("x")")"#),
+            "vb",
+            "javascript",
+            Mode::default()
+        )
+        .is_err()
+    );
+}
+
+#[test]
+fn reads_multiline_vb_strings_and_literal_joins_without_losing_empty_lines() {
+    let input = vb_main(
+        r#"Console.WriteLine($"a
+{n}
+b")
+Console.WriteLine("a" & vbLf & "" & VBLF & "b")"#,
+    );
+    assert_eq!(
+        read(&input, "vb").trim(),
+        r#"console.log(`a\n${n}\nb`);
+console.log("a\n\nb");"#
+    );
+    let shadow = vb_main("Dim vbLf As String = \" \"\nConsole.WriteLine(\"a\" & vbLf & \"b\")");
+    assert!(translate(&shadow, "vb", "javascript", Mode::default()).is_err());
+}

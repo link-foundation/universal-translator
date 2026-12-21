@@ -7,6 +7,8 @@ const openers = new Map([
   ['groovy', '${'],
   ['dollar-doubled', '${'],
   ['csharp', '{'],
+  ['vb', '{'],
+  ['backslash-parentheses', '\\('],
 ]);
 
 export function hasNestedQuotes(style) {
@@ -14,7 +16,7 @@ export function hasNestedQuotes(style) {
 }
 
 function codeCommentEnd(source, index, style) {
-  if (style === 'hash-braces') {
+  if (style === 'hash-braces' || style === 'vb') {
     return undefined;
   }
   if (source.startsWith('/*', index)) {
@@ -22,7 +24,9 @@ function codeCommentEnd(source, index, style) {
       source,
       index,
       ['/*', '*/'],
-      ['kotlin', 'dart', 'dollar-doubled'].includes(style)
+      ['kotlin', 'dart', 'dollar-doubled', 'backslash-parentheses'].includes(
+        style
+      )
     ).end;
   }
   if (source.startsWith('//', index)) {
@@ -32,10 +36,11 @@ function codeCommentEnd(source, index, style) {
   return undefined;
 }
 
-// C# and Scala require a prefix on every interpolated string. An ordinary
+// C#, VB and Scala require a prefix on every interpolated string. An ordinary
 // string within a field can contain unmatched braces and dollar signs.
 const prefixes = new Map([
   ['csharp', '$'],
+  ['vb', '$'],
   ['dollar-doubled', 's'],
 ]);
 
@@ -45,7 +50,9 @@ function openCodeContext(pending, source, index, style) {
     return comment;
   }
   const ch = source[index];
-  if (ch === '{') {
+  if (ch === '(' && style === 'backslash-parentheses') {
+    pending.push(')');
+  } else if (ch === '{') {
     pending.push('}');
   } else if (ch === "'" || ch === '"') {
     const prefix = prefixes.get(style);
@@ -58,8 +65,28 @@ function openCodeContext(pending, source, index, style) {
 
 function doubledOpener(source, index, style) {
   return (
-    (style === 'csharp' && source.startsWith('{{', index)) ||
+    (['csharp', 'vb'].includes(style) && source.startsWith('{{', index)) ||
     (style === 'dollar-doubled' && source.startsWith('$$', index))
+  );
+}
+
+function escapedPair(source, index, style, context) {
+  if (context === '"' && doubledOpener(source, index, style)) {
+    return true;
+  }
+  if (style === 'vb') {
+    return (
+      (context === '"' || context === 'plain') && source.startsWith('""', index)
+    );
+  }
+  // A Swift interpolation starts with a backslash, just like an escape.
+  return (
+    source[index] === '\\' &&
+    !(
+      style === 'backslash-parentheses' &&
+      context === '"' &&
+      source[index + 1] === '('
+    )
   );
 }
 
@@ -68,11 +95,13 @@ function doubledOpener(source, index, style) {
 export function bracedDelimiterEnd(source, start, delimiter, style) {
   const pending = [delimiter];
   const opener = openers.get(style);
+  const close = style === 'backslash-parentheses' ? ')' : '}';
+  const multiline = ['hash-braces', 'vb'].includes(style);
   let index = start;
   while (index < source.length) {
     const ch = source[index];
     const context = pending.at(-1);
-    if (ch === '\\') {
+    if (escapedPair(source, index, style, context)) {
       index += 2;
     } else if (ch === (context === 'plain' ? '"' : context)) {
       index += 1;
@@ -80,17 +109,15 @@ export function bracedDelimiterEnd(source, start, delimiter, style) {
       if (!pending.length) {
         return index;
       }
-    } else if (context === '}') {
+    } else if (context === '}' || context === ')') {
       index = openCodeContext(pending, source, index, style);
-    } else if (ch === '\n' && style !== 'hash-braces') {
+    } else if (ch === '\n' && !multiline) {
       return undefined;
-    } else if (context === '"' && doubledOpener(source, index, style)) {
-      index += 2;
     } else if (
       (context === '"' || (context === "'" && style === 'dart')) &&
       source.startsWith(opener, index)
     ) {
-      pending.push('}');
+      pending.push(close);
       index += opener.length;
     } else {
       index += 1;

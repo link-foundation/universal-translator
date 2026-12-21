@@ -5,10 +5,10 @@ use super::shared::default_value;
 use super::{EmitterDialect, ParserDialect};
 use crate::formal::arrays::offset;
 use crate::formal::emitter::{Emitter, Result, field, spaced_after};
-use crate::formal::lexer::TokenType;
+use crate::formal::lexer::{InterpolationStyle, TokenType};
 use crate::formal::parser::{Parsed, Parser};
 use crate::formal::stepped_range::literal_range_bound;
-use crate::meta::{GrammarError, Node, add, block, number};
+use crate::meta::{GrammarError, Node, add, block, number, text};
 
 pub(crate) struct VisualBasic;
 
@@ -49,6 +49,46 @@ fn multiplicative(operator: Option<&str>) -> bool {
 // ---- reading ----
 
 impl ParserDialect for VisualBasic {
+    // The writer joins literal lines with the built-in vbLf. A local
+    // declaration or a parameter can hide that case-insensitive name.
+    fn primary(&self, p: &mut Parser) -> Parsed {
+        if p.kind(0) != TokenType::Text
+            || p.peek(0).style != InterpolationStyle::Plain
+            || !p.is_at("&", 1)
+        {
+            return p.base_primary();
+        }
+        let shadowed = match p.state::<Reading>().lf_shadowed {
+            Some(value) => value,
+            None => {
+                let value = p.tokens.windows(3).any(|window| {
+                    window[1].kind == TokenType::Name
+                        && window[1].value.eq_ignore_ascii_case("vblf")
+                        && (window[0].value != "&" || window[2].value != "&")
+                });
+                p.state::<Reading>().lf_shadowed = Some(value);
+                value
+            }
+        };
+        if shadowed {
+            return p.base_primary();
+        }
+        let mut value = p.next()?.value;
+        while p.is("&")
+            && p.is_at("vblf", 1)
+            && p.is_at("&", 2)
+            && p.kind(3) == TokenType::Text
+            && p.peek(3).style == InterpolationStyle::Plain
+        {
+            p.expect("&")?;
+            p.expect("vblf")?;
+            p.expect("&")?;
+            value.push('\n');
+            value.push_str(&p.next()?.value);
+        }
+        Ok(text(value))
+    }
+
     /// Imports, then a module (or a class) of procedures; Sub Main is the
     /// entry point.
     fn program(&self, p: &mut Parser) -> Parsed {
@@ -124,6 +164,7 @@ impl ParserDialect for VisualBasic {
 #[derive(Default)]
 struct Reading {
     console_imported: bool,
+    lf_shadowed: Option<bool>,
     loop_kind: Option<&'static str>,
 }
 
