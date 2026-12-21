@@ -46,3 +46,9 @@
 
 - [x] [Verify both Lua editions](../../docs/case-studies/issue-57/december-21.md#lua-path-operations-and-exact-integer-output) for all 534 priority programs, including 14 filesystem tasks. Confirm exact signed radix conversions and TypeScript loop read-back.
 - [ ] Verify the Lua operations and the page 796 fix on hosted Rust, including native ES5. Compare the next exact decimal programs independently, test all four priority sources and keep full inventory failures visible.
+
+- [x] [Compare both hosted workflows](../../docs/case-studies/issue-57/december-21-more.md) for Lua and page 796. Reproduce the stale Ada real literal assertion and update both engines' tests.
+- [x] Verify 17 integer roots and four Heegner numbers against separate fixed-point and BigInt calculations in Python, JavaScript, Go and Rust.
+- [x] Recover all 91 failed R round trips and run the repaired programs in R. Compare 210 signed radix boundaries and check the parity manifest.
+- [ ] Complete the 536-program R execution sweep and inspect every failure. Verify the Ada assertions and both R emitters on hosted runners.
+- [ ] Check the 536 partial contracts against further languages, fill the 624 missing contracts, verify both binary formats and resolve the 33 parity gaps. Keep the mandatory inventory gate and every independent-source requirement.

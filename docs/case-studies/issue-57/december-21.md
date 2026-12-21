@@ -1442,3 +1442,5 @@ All 588 [integer fixture comparisons](data/2026-12-21/batch166-integer-fixtures.
 matched, including 378 Gaussian prime outputs at line 2135. JDK 25 reports
 that the Java 8 release target is obsolete. The fixture check deliberately
 keeps the existing class file version for compatibility.
+
+Continue with [the hosted results, two high precision programs and the R investigation](december-21-more.md).
