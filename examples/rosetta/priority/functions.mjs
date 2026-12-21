@@ -1,3 +1,4 @@
+import { superDigits } from './super-digits.mjs';
 import { apollonius } from './apollonius.mjs';
 import { welch } from './welch.mjs';
 import { chebyshev } from './chebyshev.mjs';
@@ -990,6 +991,7 @@ export const functions = [
   steffensen,
   apery,
   mertens,
+  superDigits,
   apollonius,
   welch,
   chebyshev,
