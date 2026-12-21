@@ -310,3 +310,34 @@ it('appends only at the end of owned Pascal arrays', () => {
     )
   ).toThrow('array-growth');
 });
+
+it('grows owned Ada arrays and preserves indexed reads, writes and function results', () => {
+  for (const source of [
+    dynamic,
+    'const a = [1, 2]; a.push(a[0] + a[1]); a[2] = 4; a.push(a[2]); console.log(a[3]);',
+    'const labels = ["first"]; const numbers = [1.5]; if (true) { labels.push("🐝"); numbers.push(2.75); } console.log(labels[1]); console.log(numbers[1]);',
+  ]) {
+    const meta = translator.toMeta(source, 'javascript');
+    const output = translator.fromMeta(meta, 'ada');
+    expect(output).toContain('new Common_Library.Growing_Arrays');
+    expect(output).toContain('.Push (');
+    if (source.includes('labels')) {
+      expect(output).toContain('use Ada.Strings.Unbounded;');
+    }
+    expect(
+      meaningDifference(meta, translator.toMeta(output, 'ada'))
+    ).toBeUndefined();
+    const changed = output.replace(
+      'Common_Library.Growing_Arrays',
+      'Other.Growing_Arrays'
+    );
+    expect(() => translator.toMeta(changed, 'ada')).toThrow();
+  }
+  expect(() =>
+    translator.translate(
+      'const a = [1]; const b = a; a.push(2); console.log(b.length);',
+      'javascript',
+      'ada'
+    )
+  ).toThrow('array-growth');
+});

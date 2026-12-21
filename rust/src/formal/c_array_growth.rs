@@ -453,7 +453,8 @@ fn growable_locals(
             && let Some(value) = n.node("value")
         {
             if (!reading && value.str("type") != element_type(array))
-                || (target != "pascal" && names_of(value, str::to_owned).contains(&id))
+                || (!matches!(target, "ada" | "pascal")
+                    && names_of(value, str::to_owned).contains(&id))
             {
                 excluded.insert(id.clone());
             }
@@ -583,7 +584,7 @@ fn shadows_append(program: &Node, target: &str, helper: &str) -> bool {
 
 pub(crate) fn local_growth(program: Node, target: &str, reading: bool) -> Node {
     let helper = linked_append(target);
-    if helper.is_none() && target != "java" && (reading || target != "c") {
+    if helper.is_none() && target != "java" && (reading || !matches!(target, "c" | "ada")) {
         return program;
     }
     let mut needed = false;
@@ -623,6 +624,9 @@ pub(crate) fn local_growth(program: Node, target: &str, reading: bool) -> Node {
         let locals = growable_locals(body, parameters, &producers, false, target);
         if locals.is_empty() {
             return body.clone();
+        }
+        if target == "ada" {
+            return super::ada_vectors::write_vectors(body, &locals);
         }
         if let Some(helper) = helper {
             return write_linked_growth(body, &locals, helper);

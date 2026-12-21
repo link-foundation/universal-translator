@@ -316,3 +316,33 @@ fn appends_only_at_the_end_of_owned_pascal_arrays() {
         .unwrap_err();
     assert!(err.to_string().contains("array-growth"), "{err}");
 }
+
+#[test]
+fn grows_owned_ada_arrays() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    for source in [
+        DYNAMIC,
+        "const a = [1, 2]; a.push(a[0] + a[1]); a[2] = 4; a.push(a[2]); console.log(a[3]);",
+        r#"const labels = ["first"]; const numbers = [1.5]; if (true) { labels.push("🐝"); numbers.push(2.75); } console.log(labels[1]); console.log(numbers[1]);"#,
+    ] {
+        let meta = translator.to_meta(source, "javascript").unwrap();
+        let output = translator
+            .translate(source, "javascript", "ada", Mode::default())
+            .unwrap();
+        assert!(output.contains(".Push ("), "{output}");
+        if source.contains("labels") {
+            assert!(output.contains("use Ada.Strings.Unbounded;"), "{output}");
+        }
+        let read = translator.to_meta(&output, "ada").unwrap();
+        assert_eq!(meaning_difference(&meta, &read), None, "{output}");
+        let changed = output.replacen("Common_Library.Growing_Arrays", "Other.Growing_Arrays", 1);
+        assert_ne!(changed, output);
+        assert!(translator.to_meta(&changed, "ada").is_err());
+    }
+    let alias = "const a = [1]; const b = a; a.push(2); console.log(b.length);";
+    let err = translator
+        .translate(alias, "javascript", "ada", Mode::default())
+        .unwrap_err();
+    assert!(err.to_string().contains("array-growth"), "{err}");
+}

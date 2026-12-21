@@ -11,6 +11,7 @@ import {
   subtract,
   walk,
 } from '../meta/tree.js';
+import { writeVectors } from './ada-vectors.js';
 import { namesOf } from './real-printing.js';
 
 export const usesFixedAppendStorage = (language) =>
@@ -421,7 +422,8 @@ function growableLocals(body, parameters, producers, reading, target) {
       appended.add(id);
       if (
         (!reading && elementType(n.array.type) !== n.value.type) ||
-        (target !== 'pascal' && namesOf(n.value, (s) => s).has(id))
+        (!['ada', 'pascal'].includes(target) &&
+          namesOf(n.value, (s) => s).has(id))
       ) {
         excluded.add(id);
       }
@@ -544,7 +546,11 @@ function shadowsAppend(program, target, helper) {
 
 export function localGrowth(program, target, reading = false) {
   const helper = linkedAppend.get(target);
-  if (!helper && target !== 'java' && (reading || target !== 'c')) {
+  if (
+    !helper &&
+    target !== 'java' &&
+    (reading || !['c', 'ada'].includes(target))
+  ) {
     return program;
   }
   let needed = false;
@@ -582,6 +588,9 @@ export function localGrowth(program, target, reading = false) {
         }
       });
       return valid ? candidate : body;
+    }
+    if (target === 'ada' && locals.size) {
+      return writeVectors(body, locals);
     }
     if (helper && locals.size) {
       return writeLinkedGrowth(body, locals, helper);

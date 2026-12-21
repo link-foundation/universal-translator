@@ -3,6 +3,7 @@
 
 use super::shared::{comment_node, declared_variables};
 use super::{EmitterDialect, ParserDialect};
+use crate::formal::ada_vectors::{VECTORS, instance, read_vectors};
 use crate::formal::arrays::offset;
 use crate::formal::emitter::{Emitter, Result, field, spaced_after};
 use crate::formal::lexer::{Token, TokenType};
@@ -19,6 +20,8 @@ pub(crate) struct Ada;
 struct AdaImports {
     gnat_io: bool,
     local_pool: bool,
+    common_library: bool,
+    vectors: std::collections::HashMap<String, &'static str>,
 }
 
 fn accept_gnat_output(p: &mut Parser) -> Option<(&'static str, bool)> {
@@ -94,6 +97,8 @@ impl ParserDialect for Ada {
                         unit.push('.');
                         unit.push_str(&p.expect_name()?);
                     }
+                    p.state::<AdaImports>().common_library |=
+                        unit.eq_ignore_ascii_case("common_library");
                     p.state::<AdaImports>().gnat_io |= unit.eq_ignore_ascii_case("gnat.io");
                     p.state::<AdaImports>().local_pool |=
                         unit.eq_ignore_ascii_case("system.pool_local");
@@ -117,7 +122,34 @@ impl ParserDialect for Ada {
         while !p.accept("begin") {
             p.gather_comments(&mut items);
             p.skip_lines();
-            if p.is("function") || p.is("procedure") {
+            if p.is("package")
+                && let Some((kind, owner, item, array)) =
+                    VECTORS.into_iter().find(|row| p.is_at(row.1, 1))
+            {
+                if !p.state::<AdaImports>().common_library {
+                    return Err(GrammarError::new("Missing Common_Library"));
+                }
+                for token in [
+                    "package",
+                    owner,
+                    "is",
+                    "new",
+                    "Common_Library",
+                    ".",
+                    "Growing_Arrays",
+                    "(",
+                    item,
+                    ",",
+                    array,
+                    ")",
+                    ";",
+                ] {
+                    p.expect(token)?;
+                }
+                p.state::<AdaImports>()
+                    .vectors
+                    .insert(owner.to_ascii_lowercase(), kind);
+            } else if p.is("function") || p.is("procedure") {
                 if let Some(routine) = routine(p)? {
                     items.push(routine);
                 }
@@ -299,6 +331,28 @@ fn declare_block(p: &mut Parser) -> Parsed {
         }
         p.accept("constant");
         let array_type = p.expect_name()?;
+        if let Some(kind) = p
+            .state::<AdaImports>()
+            .vectors
+            .get(&array_type.to_ascii_lowercase())
+            .copied()
+        {
+            for token in [".", "Vector", ":=", &array_type, ".", "Create", "("] {
+                p.expect(token)?;
+            }
+            let value = p.expression()?;
+            p.expect(")")?;
+            p.expect(";")?;
+            p.skip_lines();
+            found.push(
+                Node::new("Declaration")
+                    .with("name", variable)
+                    .with("type", kind)
+                    .with("value", value)
+                    .with("growing", true),
+            );
+            continue;
+        }
         let length = p.is("(").then(|| array_constraint(p)).transpose()?;
         p.expect(":=")?;
         let value = match length {
@@ -316,7 +370,7 @@ fn declare_block(p: &mut Parser) -> Parsed {
     }
     found.extend(statements(p, &|p| p.is("end"))?);
     p.expect("end")?;
-    Ok(Node::new("Sequence").with("statements", found))
+    Ok(Node::new("Sequence").with("statements", read_vectors(found)))
 }
 
 // The local pool must own the exact access type used in the renaming.
@@ -1198,6 +1252,17 @@ fn array_declaration(e: &mut Emitter, statement: &Node, constant: bool) -> Resul
     let kind = routine_type(e, array_type);
     let name = statement.str("name").unwrap_or_default();
     let value = field(statement, "value")?;
+    if statement.flag("growing") == Some(true) {
+        let owner = instance(array_type);
+        if array_type == "array<text>" {
+            e.uses.insert("unbounded-use");
+        }
+        e.uses.insert(owner);
+        return Ok(format!(
+            "{name} : {owner}.Vector := {owner}.Create ({});",
+            e.expression(value)?
+        ));
+    }
     // An existing array or a subprogram result supplies its own bounds.
     if !matches!(value.kind.as_str(), "ArrayLiteral" | "NewArray") {
         return Ok(format!(
@@ -1311,6 +1376,11 @@ fn prelude(e: &mut Emitter, program: &Node) {
         units.push("Ada.Strings.Unbounded".to_owned());
     }
     units.extend(program.texts("libraryImports"));
+    if VECTORS.iter().any(|row| e.uses.contains(row.1))
+        && !units.iter().any(|unit| unit == "Common_Library")
+    {
+        units.push("Common_Library".to_owned());
+    }
     // A linked Text_Array may only need fully qualified conversions.
     let linked = units.iter().any(|unit| unit == "Common_Library");
     for unit in &units {
@@ -1383,6 +1453,14 @@ fn prelude(e: &mut Emitter, program: &Node) {
     if e.uses.contains("text_array") && !linked {
         e.line("    type Text_Array is array (Long_Long_Integer range <>) of Unbounded_String;");
         e.line("");
+    }
+    for (_, owner, item, array) in VECTORS {
+        if e.uses.contains(owner) {
+            e.line(&format!(
+                "    package {owner} is new Common_Library.Growing_Arrays ({item}, {array});"
+            ));
+            e.line("");
+        }
     }
     if !routine.is_empty() {
         for line in &routine {

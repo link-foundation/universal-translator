@@ -12,6 +12,7 @@ import {
   walk,
 } from '../../meta/tree.js';
 import { ioOperations } from '../../meta/io.js';
+import { instance, vectors, readVectors } from '../ada-vectors.js';
 import { offset } from '../arrays.js';
 import { SyntaxError } from '../lexer.js';
 import {
@@ -188,7 +189,7 @@ const statements = (Base) =>
       }
       statements.push(...this.statementsUntil(() => this.is('end')));
       this.expect('end');
-      return node('Sequence', { statements });
+      return node('Sequence', { statements: readVectors(statements) });
     }
 
     // Put (A, 0); Put (": "); Put_Line (B); on one line print one line.
@@ -358,9 +359,43 @@ const expressions = (Base) =>
     }
   };
 
+function vectorPackage(parser, [type, owner, item, array]) {
+  if (!parser.commonLibrary) {
+    throw new SyntaxError('Missing Common_Library', parser.peek().line);
+  }
+  for (const token of [
+    'package',
+    owner,
+    'is',
+    'new',
+    'Common_Library',
+    '.',
+    'Growing_Arrays',
+    '(',
+    item,
+    ',',
+    array,
+    ')',
+    ';',
+  ]) {
+    parser.expect(token);
+  }
+  parser.vectorTypes ??= new Map();
+  parser.vectorTypes.set(owner.toLowerCase(), type);
+}
+
 function localArray(parser, name) {
   parser.accept('constant');
   const arrayType = parser.expectName().toLowerCase();
+  const type = parser.vectorTypes?.get(arrayType);
+  if (type) {
+    for (const token of ['.', 'Vector', ':=', arrayType, '.', 'Create', '(']) {
+      parser.expect(token);
+    }
+    const value = parser.expression();
+    parser.expect(')');
+    return node('Declaration', { name, type, value, growing: true });
+  }
   const length = parser.is('(') ? arrayConstraint(parser) : undefined;
   parser.expect(':=');
   return node('Declaration', {
@@ -497,6 +532,12 @@ const parser = (Base) =>
       super(merged, syntax);
     }
 
+    registerUnit(unit) {
+      this.commonLibrary ||= unit === 'common_library';
+      this.gnatIO ||= unit === 'gnat.io';
+      this.localPool ||= unit === 'system.pool_local';
+    }
+
     program() {
       const items = [];
       this.gatherComments(items);
@@ -508,8 +549,7 @@ const parser = (Base) =>
               unit += `.${this.expectName()}`;
             }
             unit = unit.toLowerCase();
-            this.gnatIO ||= unit === 'gnat.io';
-            this.localPool ||= unit === 'system.pool_local';
+            this.registerUnit(unit);
             items.push(node('Import', { text: `with ${unit}` }));
           } while (this.accept(','));
           this.expect(';');
@@ -524,7 +564,11 @@ const parser = (Base) =>
       while (!this.accept('begin')) {
         this.gatherComments(items);
         this.skipLines();
-        if (this.is('function') || this.is('procedure')) {
+        const vector =
+          this.is('package') && vectors.find(([, owner]) => this.is(owner, 1));
+        if (vector) {
+          vectorPackage(this, vector);
+        } else if (this.is('function') || this.is('procedure')) {
           const routine = this.routine();
           if (routine) {
             items.push(routine);
@@ -871,6 +915,15 @@ const textEmitter = (Base) =>
   };
 
 // Statements and the declarative parts of subprograms.
+function vectorDeclaration(emitter, type, name, value) {
+  const owner = instance(type);
+  if (type === 'array<text>') {
+    emitter.uses.add('unbounded-use');
+  }
+  emitter.uses.add(owner);
+  return `${name} : ${owner}.Vector := ${owner}.Create (${emitter.expression(value)});`;
+}
+
 const statementEmitter = (Base) =>
   class AdaStatementEmitter extends textEmitter(Base) {
     // An array is declared, with its bounds, in a declare block that holds
@@ -904,9 +957,12 @@ const statementEmitter = (Base) =>
     }
 
     // Name : Integer_Array (0 .. Last) := [others => V], or the values.
-    arrayDeclaration({ name, value, type }, constant = false) {
+    arrayDeclaration({ name, value, type, growing }, constant = false) {
       const real = type === 'array<real>';
       const kind = this.routineType(type ?? 'array');
+      if (growing) {
+        return vectorDeclaration(this, type, name, value);
+      }
       const written = `${constant ? 'constant ' : ''}${kind}`;
       // An existing array or a subprogram result supplies its own bounds.
       if (!['ArrayLiteral', 'NewArray'].includes(value.kind)) {
@@ -1118,6 +1174,12 @@ const emitter = (Base) =>
         ...(this.builtText ? ['Ada.Strings.Unbounded'] : []),
         ...(program.libraryImports ?? []),
       ];
+      if (
+        vectors.some(([, owner]) => this.uses.has(owner)) &&
+        !units.includes('Common_Library')
+      ) {
+        units.push('Common_Library');
+      }
       // A linked Text_Array may only need fully qualified conversions.
       const linked = units.includes('Common_Library');
       for (const unit of units) {
@@ -1132,6 +1194,17 @@ const emitter = (Base) =>
         this.line(qualified ? `with ${unit};` : `with ${unit}; use ${unit};`);
       }
       return units;
+    }
+
+    vectorPackages() {
+      for (const [, owner, item, array] of vectors) {
+        if (this.uses.has(owner)) {
+          this.line(
+            `    package ${owner} is new Common_Library.Growing_Arrays (${item}, ${array});`
+          );
+          this.line();
+        }
+      }
     }
 
     // with clauses, the main procedure and the Integer_IO instance.
@@ -1171,6 +1244,7 @@ const emitter = (Base) =>
         );
         this.line();
       }
+      this.vectorPackages();
       if (routine.length) {
         for (const line of routine) {
           this.line(line && `    ${line}`);

@@ -3,6 +3,7 @@
 //! [`languages`]; the shared [`parser`] and [`emitter`] read and write it,
 //! dialects extend them, and machine code is lowered and lifted.
 
+mod ada_vectors;
 pub(crate) mod array_growth;
 pub mod array_spellings;
 pub mod arrays;
