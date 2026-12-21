@@ -1,5 +1,19 @@
 // Stream and file operations of the common library for Scala.
 object CommonLibrary {
+    private var launcherArguments: Array[String] = Array.empty[String]
+
+    def setProcessArguments(values: Array[String]): Unit = {
+        launcherArguments = values.clone()
+    }
+
+    def processArguments(includeProgram: Boolean): Array[String] = {
+        val offset = if (includeProgram) 1 else 0
+        val result = new Array[String](launcherArguments.length + offset)
+        if (includeProgram) result(0) = "Main"
+        System.arraycopy(launcherArguments, 0, result, offset, launcherArguments.length)
+        result
+    }
+
     def printLine(text: String): Unit = print(text + "\n")
 
     def writeText(text: String): Unit = print(text)

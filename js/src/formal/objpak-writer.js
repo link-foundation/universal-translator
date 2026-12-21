@@ -82,7 +82,9 @@ export const withObjpakWriter = (Base) =>
     main(program) {
       if (
         this.objpakHasArguments &&
-        ['java', 'c', 'cpp'].includes(this.syntax.id)
+        ['java', 'c', 'cpp', 'scala', 'groovy', 'kotlin'].includes(
+          this.syntax.id
+        )
       ) {
         const [count, vector] = program.mainParameters ?? [];
         const n = count ? this.variable(count.name) : this.objpakNativeCount;
@@ -90,7 +92,18 @@ export const withObjpakWriter = (Base) =>
           ? this.variable(vector.name)
           : this.objpakNativeArgs;
         this.comments(program, 'mainComments');
-        if (this.syntax.id === 'java') {
+        if (this.syntax.id === 'groovy') {
+          this.line('CommonLibrary.setProcessArguments(this, args)');
+          this.body(program.main);
+          return;
+        }
+        if (this.syntax.id === 'kotlin') {
+          this.openBlock(`fun main(${args}: Array<String>)`);
+          this.line(`utSetProcessArguments(${args})`);
+        } else if (this.syntax.id === 'scala') {
+          this.openBlock(`def main(${args}: Array[String]): Unit =`);
+          this.line(`CommonLibrary.setProcessArguments(${args})`);
+        } else if (this.syntax.id === 'java') {
           this.openBlock(`public static void main(String[] ${args})`);
           this.line(`CommonLibrary.setProcessArguments(${args});`);
         } else {

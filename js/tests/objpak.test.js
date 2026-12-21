@@ -378,6 +378,10 @@ it('preserves program-name inclusion and keeps native bindings distinct', () => 
     'cpp',
     'java',
     'java@1.4',
+    'scala',
+    'scala@2.9',
+    'kotlin',
+    'groovy',
     'php',
     'php@5',
     'csharp',
@@ -406,13 +410,52 @@ for (const utNativeCount of utNativeArgs) {
 
 it('requires the real entry parameters when raising argument helpers', () => {
   const source = 'const words = process.argv.slice(2);';
-  for (const language of ['c', 'cpp', 'java']) {
+  for (const language of [
+    'c',
+    'cpp',
+    'java',
+    'kotlin',
+    'scala',
+    'scala@2.9',
+    'groovy',
+  ]) {
     const program = t.translate(source, 'javascript', language);
-    const changed = program.replace('utNativeArgs);', 'other);');
+    const changed = program.replace(
+      language === 'groovy' ? 'args)' : 'utNativeArgs)',
+      'other)'
+    );
     assert.notEqual(program, changed);
     assert.equal(
       kinds(t.toMeta(changed, language), 'ProcessArguments').length,
       0
     );
   }
+});
+
+it('locates the Groovy launcher after methods and trivia only', () => {
+  const script = [
+    'void greeting() {',
+    '    println("Hello")',
+    '}',
+    '',
+    '// Launch',
+    'CommonLibrary.setProcessArguments(this, args)',
+    'List<String> words = CommonLibrary.processArguments(false)',
+  ].join('\n');
+  const argumentsIn = (program) =>
+    kinds(t.toMeta(program, 'groovy'), 'ProcessArguments').length;
+  assert.equal(argumentsIn(script), 1);
+  for (const prefix of [
+    'greeting()',
+    'import other.CommonLibrary',
+    'CommonLibrary.setProcessArguments(this, args)',
+  ]) {
+    assert.equal(argumentsIn(`${prefix}\n${script}`), 0);
+  }
+  assert.equal(
+    argumentsIn(
+      script.replace('CommonLibrary.setProcessArguments(this, args)', '')
+    ),
+    0
+  );
 });

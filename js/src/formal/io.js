@@ -20,6 +20,9 @@ const targets = new Set([
 ]);
 const linkedArguments = new Map([
   ['swift', 'utProcessArguments'],
+  ['kotlin', 'utProcessArguments'],
+  ['scala', 'CommonLibrary.processArguments'],
+  ['groovy', 'CommonLibrary.processArguments'],
   ['vb', 'CommonLibrary.ProcessArguments'],
   [
     'csharp',
@@ -413,7 +416,7 @@ function importedOperation(program, id, callee, callLoadedLibrary, kind) {
   return importsOperation(program, id, callee);
 }
 
-function matchesEntry(item, setup, java) {
+function matchesEntry(item, setup, jvm) {
   const statement = item.body?.statements[0];
   if (statement?.kind !== 'Evaluate') {
     return false;
@@ -423,7 +426,7 @@ function matchesEntry(item, setup, java) {
   return (
     first.callee === setup &&
     first.arguments.length === item.parameters.length &&
-    (java
+    (jvm
       ? item.parameters.length === 1 && arg.type === 'array<text>'
       : item.parameters.length === 2 &&
         arg.type === 'integer' &&
@@ -435,16 +438,49 @@ function matchesEntry(item, setup, java) {
   );
 }
 
+function matchesScriptEntry(entry, setup) {
+  return (
+    entry?.kind === 'Evaluate' &&
+    entry.expression?.callee === setup &&
+    entry.expression.arguments.length === 2 &&
+    entry.expression.arguments.every(
+      (value, i) => value.kind === 'Name' && value.name === ['this', 'args'][i]
+    )
+  );
+}
+
+function shadowsLauncher(item) {
+  if (item.kind === 'Import') {
+    return /\b(?:CommonLibrary|utSetProcessArguments|utProcessArguments)\b|\.\*$/u.test(
+      item.text
+    );
+  }
+  return (
+    item.kind !== 'Name' &&
+    (item.name === 'CommonLibrary' ||
+      item.variable === 'CommonLibrary' ||
+      item.parameters?.some((parameter) => parameter.name === 'CommonLibrary'))
+  );
+}
+
+const registeredJvmArguments = new Set(['kotlin', 'scala', 'groovy']);
+
+function argumentHelpers(id, jvm) {
+  if (id === 'kotlin') {
+    return ['utSetProcessArguments', linkedArguments.get(id)];
+  }
+  return jvm
+    ? ['CommonLibrary.setProcessArguments', 'CommonLibrary.processArguments']
+    : ['ut_set_process_arguments', 'process_arguments'];
+}
+
 // These hosts only expose argv in main. Only erase the registration if
 // the linked implementation receives the actual entry parameters in order.
 export function raiseArgumentCalls(source, id) {
-  const java = id === 'java';
-  const setup = java
-    ? 'CommonLibrary.setProcessArguments'
-    : 'ut_set_process_arguments';
-  const read = java ? 'CommonLibrary.processArguments' : 'process_arguments';
+  const jvm = id === 'java' || registeredJvmArguments.has(id);
+  const [setup, read] = argumentHelpers(id, jvm);
   if (
-    !java &&
+    !jvm &&
     !source.items.some(
       (item) =>
         item.kind === 'Import' && libraryBindings[id].pattern.test(item.text)
@@ -452,12 +488,23 @@ export function raiseArgumentCalls(source, id) {
   ) {
     return source;
   }
-  let entries = 0;
-  let valid = false;
+  // Groovy scripts receive an implicit args binding before their first statement.
+  const script = id === 'groovy';
+  const first = script
+    ? source.items.findIndex(
+        (item) =>
+          !['Function', 'Import', 'Class', 'Comment', 'Blank'].includes(
+            item.kind
+          )
+      )
+    : -1;
+  let entries = script ? 1 : 0;
+  let valid = script && matchesScriptEntry(source.items[first], setup);
   let shadowed = false;
   let registrations = 0;
   let reads = 0;
   walk(source.items, (item) => {
+    shadowed ||= jvm && shadowsLauncher(item);
     if (item.kind === 'Call') {
       if (item.callee === setup) {
         registrations++;
@@ -478,12 +525,15 @@ export function raiseArgumentCalls(source, id) {
       return;
     }
     entries++;
-    valid = matchesEntry(item, setup, java);
+    valid = matchesEntry(item, setup, jvm);
   });
   if (entries !== 1 || !valid || shadowed || registrations !== 1 || !reads) {
     return source;
   }
-  const items = rewrite(source.items, (item) => {
+  const body = script
+    ? source.items.filter((_, index) => index !== first)
+    : source.items;
+  const items = rewrite(body, (item) => {
     if (item.kind === 'Function' && item.name === 'main') {
       return {
         ...item,
@@ -563,6 +613,13 @@ function ioName(id, current, operation) {
   return operation;
 }
 
+// JVM launchers above require verified registration before a read.
+function directArguments(id) {
+  return (
+    !registeredJvmArguments.has(id) && (libraryArguments(id) || id === 'rocq')
+  );
+}
+
 export function recognizeIo(
   current,
   program,
@@ -579,8 +636,7 @@ export function recognizeIo(
   operation = ioName(id, current, operation);
   const spec = operationsByName.get(operation);
   const argumentsCall =
-    (libraryArguments(id) || id === 'rocq') &&
-    operation === 'process-arguments';
+    directArguments(id) && operation === 'process-arguments';
   if (
     (!spec && !argumentsCall) ||
     !commonLibraryMember(operation) ||

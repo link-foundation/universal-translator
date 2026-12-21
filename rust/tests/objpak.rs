@@ -460,8 +460,22 @@ fn argument_offsets_require_numbers_and_unshadowed_modules() {
 fn argument_helpers_keep_program_name_inclusion_and_native_bindings_distinct() {
     let t = Translator::new();
     for target in [
-        "c", "cpp", "java", "java@1.4", "php", "php@5", "csharp", "csharp@5", "swift", "swift@1",
-        "vb", "perl",
+        "c",
+        "cpp",
+        "java",
+        "java@1.4",
+        "php",
+        "php@5",
+        "csharp",
+        "csharp@5",
+        "swift",
+        "swift@1",
+        "vb",
+        "perl",
+        "scala",
+        "scala@2.9",
+        "kotlin",
+        "groovy",
     ] {
         for offset in [1, 2] {
             let source = format!(
@@ -490,14 +504,38 @@ fn argument_helpers_require_the_real_entry_parameters() {
     let source = t
         .to_meta("const words = process.argv.slice(2);", "javascript")
         .unwrap();
-    for target in ["c", "cpp", "java"] {
+    for target in ["c", "cpp", "java", "kotlin", "scala", "scala@2.9", "groovy"] {
         let program = t
             .from_meta(&source, target, Some("javascript"), Mode::default())
             .unwrap();
-        let changed = program.replace("utNativeArgs);", "other);");
+        let changed = if target == "groovy" {
+            program.replace("args)", "other)")
+        } else {
+            program.replace("utNativeArgs)", "other)")
+        };
         assert_ne!(program, changed);
         if let Ok(tree) = t.to_meta(&changed, target) {
             assert!(kinds(&tree, "ProcessArguments").is_empty());
         }
     }
+}
+
+#[test]
+fn groovy_launcher_follows_only_methods_and_trivia() {
+    let t = Translator::new();
+    let script = r#"void greeting() {
+    println("Hello")
+}
+
+// Launch
+CommonLibrary.setProcessArguments(this, args)
+List<String> words = CommonLibrary.processArguments(false)"#;
+    let arguments_in =
+        |program: &str| kinds(&t.to_meta(program, "groovy").unwrap(), "ProcessArguments").len();
+    assert_eq!(arguments_in(script), 1);
+    let registration = "CommonLibrary.setProcessArguments(this, args)";
+    for prefix in ["greeting()", "import other.CommonLibrary", registration] {
+        assert_eq!(arguments_in(&format!("{prefix}\n{script}")), 0);
+    }
+    assert_eq!(arguments_in(&script.replace(registration, "")), 0);
 }

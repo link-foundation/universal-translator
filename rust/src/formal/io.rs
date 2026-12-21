@@ -192,7 +192,8 @@ pub(crate) fn supports_file_bytes(target: &str) -> bool {
 
 fn linked_arguments(id: &str) -> Option<&'static str> {
     match id {
-        "swift" => Some("utProcessArguments"),
+        "swift" | "kotlin" => Some("utProcessArguments"),
+        "scala" | "groovy" => Some("CommonLibrary.processArguments"),
         "vb" => Some("CommonLibrary.ProcessArguments"),
         "csharp" => Some("global::UniversalTranslator.CommonLibrary.CommandLine.ProcessArguments"),
         _ => None,
@@ -237,13 +238,12 @@ fn imports_file_buffer(imports: &[String], language: &str) -> bool {
 
 pub(crate) const BASH_LIBRARY: &str = r#"source "$(dirname "$0")/common_library.sh""#;
 
-fn matches_entry(entry: &Node, setup: &str, java: bool) -> bool {
+fn matches_entry(entry: &Node, setup: &str, jvm: bool) -> bool {
     let parameters = entry.nodes("parameters");
     let valid = match parameters.as_slice() {
-        [arg] => java && arg.str("type") == Some("array<text>"),
+        [arg] => jvm && arg.str("type") == Some("array<text>"),
         [count, vector] => {
-            !java
-                && count.str("type") == Some("integer")
+            !jvm && count.str("type") == Some("integer")
                 && vector
                     .str("type")
                     .is_some_and(|ty| ty.replace(' ', "") == "source:char**")
@@ -271,8 +271,10 @@ fn matches_entry(entry: &Node, setup: &str, java: bool) -> bool {
 // Only consume the entry registration when the actual arguments are
 // forwarded unmodified to the linked library and there is no second setter.
 pub(super) fn raise_argument_calls(source: Node, language: &str) -> Node {
-    let java = language == "java";
-    let (setup, read) = if java {
+    let jvm = matches!(language, "java" | "kotlin" | "scala" | "groovy");
+    let (setup, read) = if language == "kotlin" {
+        ("utSetProcessArguments", "utProcessArguments")
+    } else if jvm {
         (
             "CommonLibrary.setProcessArguments",
             "CommonLibrary.processArguments",
@@ -299,13 +301,53 @@ pub(super) fn raise_argument_calls(source: Node, language: &str) -> Node {
         }
         None
     };
-    let mut entries = 0;
-    let mut valid = false;
+    // Groovy scripts have an implicit args binding before their first statement.
+    let script = language == "groovy";
+    let items = source.nodes("items");
+    let first = items.iter().position(|node| {
+        !matches!(
+            node.kind.as_str(),
+            "Function" | "Class" | "Import" | "Comment" | "Blank"
+        )
+    });
+    let mut entries = usize::from(script);
+    let mut valid = script && first.is_some_and(|index| {
+        let item = items[index];
+        item.is("Evaluate") && item.node("expression").is_some_and(|call| {
+            call.str("callee") == Some(setup)
+                && matches!(call.nodes("arguments").as_slice(), [receiver, args] if receiver.is_name("this") && args.is_name("args"))
+        })
+    });
     let mut shadowed = false;
     let mut registrations = 0;
     let mut reads = false;
-    for item in source.nodes("items") {
+    for item in items {
         walk(item, |node| {
+            if jvm
+                && node.is("Import")
+                && node.str("text").is_some_and(|text| {
+                    static BINDING: LazyLock<Regex> = LazyLock::new(|| {
+                        Regex::new(
+                            r"\b(?:CommonLibrary|utSetProcessArguments|utProcessArguments)\b|\.\*$",
+                        )
+                        .expect("argument binding import")
+                    });
+                    BINDING.is_match(text)
+                })
+            {
+                shadowed = true;
+            }
+            if jvm
+                && !node.is("Name")
+                && (node.str("name") == Some("CommonLibrary")
+                    || node.str("variable") == Some("CommonLibrary")
+                    || node
+                        .nodes("parameters")
+                        .iter()
+                        .any(|arg| arg.str("name") == Some("CommonLibrary")))
+            {
+                shadowed = true;
+            }
             if node.is("Call") {
                 if node.str("callee") == Some(setup) {
                     registrations += 1;
@@ -317,7 +359,7 @@ pub(super) fn raise_argument_calls(source: Node, language: &str) -> Node {
                     .is_some_and(|name| [setup, read].contains(&name));
                 if node.str("name") == Some("main") {
                     entries += 1;
-                    valid = matches_entry(node, setup, java);
+                    valid = matches_entry(node, setup, jvm);
                 }
             }
         });
@@ -325,6 +367,13 @@ pub(super) fn raise_argument_calls(source: Node, language: &str) -> Node {
     if entries != 1 || !valid || shadowed || registrations != 1 || !reads {
         return source;
     }
+    let source = if let Some(index) = first.filter(|_| script) {
+        let mut items = source.node_list("items");
+        items.remove(index);
+        source.with("items", items)
+    } else {
+        source
+    };
     rewrite(source, |item| {
         if item.is("Function")
             && item.str("name") == Some("main")
@@ -591,7 +640,9 @@ pub(crate) fn recognize(
         operation
     };
     let spec = OPERATIONS.iter().find(|(_, spec)| spec.name == operation);
-    let arguments_call = (library_arguments(language, false) || language == "rocq")
+    // JVM reads require a verified launch registration above.
+    let arguments_call = !matches!(language, "kotlin" | "scala" | "groovy")
+        && (library_arguments(language, false) || language == "rocq")
         && operation == "process-arguments";
     let imported = match (language, call_loaded_library) {
         ("javascript", true) => {

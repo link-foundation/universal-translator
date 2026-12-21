@@ -3,6 +3,20 @@ import java.nio.file.Files
 import java.nio.file.StandardOpenOption
 
 final class CommonLibrary {
+    private static String[] launcherArguments
+    private static String launcherScript
+
+    static void setProcessArguments(Script script, String[] values) {
+        launcherArguments = values.clone()
+        launcherScript = script.getClass().getName()
+    }
+
+    static List<String> processArguments(boolean includeProgram) {
+        List<String> result = includeProgram ? [launcherScript] : []
+        result.addAll(launcherArguments.toList())
+        return result
+    }
+
     static void printLine(String text) { print(text + "\n") }
 
     static void writeText(String text) { print(text) }

@@ -24,7 +24,10 @@ pub(crate) fn prepare(e: &mut Emitter, program: &Node) {
             );
         }
     });
-    if matches!(e.syntax.id, "objc" | "c" | "cpp" | "java") {
+    if matches!(
+        e.syntax.id,
+        "objc" | "c" | "cpp" | "java" | "kotlin" | "scala" | "groovy"
+    ) {
         let mut count = "utNativeCount".to_owned();
         while used.contains(&count) {
             count.push('_');
@@ -51,7 +54,10 @@ pub(crate) fn prepare(e: &mut Emitter, program: &Node) {
 }
 
 pub(super) fn argument_main(e: &mut Emitter, program: &Node) -> Result<bool> {
-    if !matches!(e.syntax.id, "c" | "cpp" | "java") {
+    if !matches!(
+        e.syntax.id,
+        "c" | "cpp" | "java" | "kotlin" | "scala" | "groovy"
+    ) {
         return Ok(false);
     }
     let state = e.state::<super::objpak_objc::State>();
@@ -63,7 +69,18 @@ pub(super) fn argument_main(e: &mut Emitter, program: &Node) -> Result<bool> {
         count = e.variable(n.str("name").unwrap_or_default());
         args = e.variable(values.str("name").unwrap_or_default());
     }
-    if e.syntax.id == "java" {
+    if e.syntax.id == "groovy" {
+        e.line("CommonLibrary.setProcessArguments(this, args)");
+        e.body(field(program, "main")?)?;
+        return Ok(true);
+    }
+    if e.syntax.id == "kotlin" {
+        e.open_block(&format!("fun main({args}: Array<String>)"));
+        e.line(&format!("utSetProcessArguments({args})"));
+    } else if e.syntax.id == "scala" {
+        e.open_block(&format!("def main({args}: Array[String]): Unit ="));
+        e.line(&format!("CommonLibrary.setProcessArguments({args})"));
+    } else if e.syntax.id == "java" {
         e.open_block(&format!("public static void main(String[] {args})"));
         e.line(&format!("CommonLibrary.setProcessArguments({args});"));
     } else {

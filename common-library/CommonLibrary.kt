@@ -3,6 +3,17 @@
 import java.nio.file.Files
 import java.nio.file.StandardOpenOption
 
+private lateinit var utLauncherArguments: Array<String>
+private lateinit var utLauncherClass: String
+
+fun utSetProcessArguments(values: Array<String>) {
+    utLauncherArguments = values.copyOf()
+    utLauncherClass = Thread.currentThread().stackTrace.first { it.methodName == "main" }.className
+}
+
+fun utProcessArguments(includeProgram: Boolean): Array<String> =
+    if (includeProgram) arrayOf(utLauncherClass) + utLauncherArguments else utLauncherArguments.copyOf()
+
 fun printLine(text: String) {
     print(text + "\n")
 }
