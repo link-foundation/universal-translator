@@ -1,7 +1,10 @@
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'test-anywhere';
-import { ioFixtures } from '../../examples/programs/io-fixtures.mjs';
+import {
+  ioFixtures,
+  isFixturePath,
+} from '../../examples/programs/io-fixtures.mjs';
 import { createTranslator } from '../src/index.js';
 import { termsOf } from '../src/meta/ontology.js';
 import { meaningDifference } from '../src/meta/tree.js';
@@ -20,6 +23,24 @@ it('preserves the numeric WebAssembly file status without adding a GML newline',
   const gml = translator.translate(status, 'javascript', 'gml');
   expect(gml).toContain('ut_print_integer(0);');
   expect(translator.translate(gml, 'gml', 'javascript').trim()).toBe(status);
+});
+
+it('allows spaces inside fixture names and keeps path components local', () => {
+  expect(isFixturePath('tree one/café  two.txt')).toBe(true);
+  for (const name of [
+    ' leading',
+    'trailing ',
+    'a /b',
+    'a/ b',
+    'a\tb',
+    '../file',
+    'a/../file',
+    'a//file',
+    '/file',
+    'a\\b',
+  ]) {
+    expect(isFixturePath(name)).toBe(false);
+  }
 });
 
 describe('file buffers', () => {

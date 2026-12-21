@@ -9,12 +9,14 @@ import {
 } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';
 
-const fileSegment = /^\.?[\p{L}0-9`][\p{L}\p{M}0-9`'_.-]*$/u;
+const fileSegment = /^\.?[\p{L}0-9`][\p{L}\p{M}0-9`'_. -]*$/u;
 
 export function isFixturePath(file) {
   return (
     typeof file === 'string' &&
-    file.split('/').every((part) => fileSegment.test(part))
+    file
+      .split('/')
+      .every((part) => !part.endsWith(' ') && fileSegment.test(part))
   );
 }
 
