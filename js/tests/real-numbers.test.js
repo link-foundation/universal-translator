@@ -17,6 +17,31 @@ const halves = 'let x = 7 / 2;\nlet y = 1.5 * 2;\nconsole.log(x + y);\n';
 const python = 'x = 7 / 2\nprint(x)\n';
 
 describe('real numbers', () => {
+  it('propagates real arguments and results through deep forwarding calls', () => {
+    for (const depth of [4, 9]) {
+      const wrappers = Array.from(
+        { length: depth - 1 },
+        (_, i) => `def step${i}(x):\n    return step${i + 1}(x)\n`
+      );
+      const leaf = `def step${depth - 1}(x):\n    return 1.0 - x\n`;
+      for (const stages of [
+        [leaf, ...wrappers],
+        [...wrappers, leaf],
+      ]) {
+        const source = `${stages.join('\n')}\nprint(step0(0.25))\n`;
+        const original = translator.toMeta(source, 'python');
+        for (const target of ['go', 'rust']) {
+          const output = translate(source, 'python', target);
+          assert.match(output, /return 1\.0 - x[;\n]/u);
+          assert.ok(
+            sameMeaning(original, translator.toMeta(output, target)),
+            output
+          );
+        }
+      }
+    }
+  });
+
   it('reads literals with a point or an exponent as reals', () => {
     const meta = formatMeta(
       translator.toMeta(

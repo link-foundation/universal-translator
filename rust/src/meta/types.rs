@@ -62,7 +62,7 @@ impl FromIterator<(String, String)> for Scope {
 }
 
 /// What is known about a function: its parameter types and result type.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 struct Signature {
     parameters: Vec<Option<String>>,
     declared_parameters: Vec<Option<String>>,
@@ -1081,8 +1081,22 @@ pub fn infer_types(mut program: Node) -> Node {
     main_scope.member_language = member_language.clone();
     main_scope.library_source = Rc::new(library_source(&program, member_language.as_deref()));
     let mut current = program.clone();
-    // Revisit source declarations so a provisional type does not become declared.
-    for _ in 0..4 {
+    // Arguments propagate down the call chain and results can propagate
+    // back one edge per pass. Bound recursive types that keep growing.
+    let classes = program
+        .nodes("definitions")
+        .into_iter()
+        .filter(|item| item.is("ClassDefinition"))
+        .count();
+    let limit = 4
+        + 2 * classes
+        + signatures
+            .values()
+            .map(|signature| 2 + 3 * signature.parameters.len())
+            .sum::<usize>();
+    let mut previous = None;
+    let mut stable = false;
+    for _ in 0..limit {
         type_classes(&program, &mut current, &mut signatures, &mut reals);
         let mut functions = Vec::new();
         for item in program.node_list("functions") {
@@ -1146,6 +1160,18 @@ pub fn infer_types(mut program: Node) -> Node {
                 }
             }
         }
+        // Field inference also reads expressions from the preceding typed body.
+        let promoted = reals
+            .iter()
+            .map(|(key, owner)| (key.clone(), owner.promoted.clone()))
+            .collect::<HashMap<_, _>>();
+        let state = (signatures.clone(), promoted, main_reals.promoted.clone());
+        let unchanged = previous.as_ref() == Some(&state);
+        if unchanged && (classes == 0 || stable) {
+            break;
+        }
+        stable = unchanged;
+        previous = Some(state);
     }
     let functions: Vec<Node> = current
         .node_list("functions")

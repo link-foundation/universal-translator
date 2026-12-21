@@ -38,6 +38,27 @@ fn read_back(source: &str, target: &str) -> String {
 }
 
 #[test]
+fn propagates_real_arguments_and_results_through_deep_forwarding_calls() {
+    let translator = Translator::new();
+    for depth in [4, 9] {
+        let wrappers = (0..depth - 1)
+            .map(|i| format!("def step{i}(x):\n    return step{}(x)\n\n", i + 1))
+            .collect::<String>();
+        let leaf = format!("def step{}(x):\n    return 1.0 - x\n\n", depth - 1);
+        for stages in [format!("{leaf}{wrappers}"), format!("{wrappers}{leaf}")] {
+            let source = format!("{stages}print(step0(0.25))\n");
+            let original = translator.to_meta(&source, "python").unwrap();
+            for target in ["go", "rust"] {
+                let output = translate(&source, "python", target);
+                assert!(output.contains("return 1.0 - x"), "{output}");
+                let result = translator.to_meta(&output, target).unwrap();
+                assert!(same_meaning(&original, &result), "{output}");
+            }
+        }
+    }
+}
+
+#[test]
 fn octave_reads_numeric_array_parameters_indexed_with_parentheses() {
     let source = "function lookup(table, first, second) {
   return table[first + second] - table[first];

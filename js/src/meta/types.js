@@ -647,8 +647,16 @@ export function inferTypes({ nativeByteText, memberLanguage, ...input }) {
       .filter(({ kind }) => kind === 'ClassDefinition')
       .map((definition) => [definition.name, definition])
   );
-  // Revisit source declarations so a provisional type does not become declared.
-  for (let round = 0; round < 4; round += 1) {
+  // Revisit the source until the bodies see the final signatures. Arguments
+  // travel down the call chain and results can travel back one edge per pass.
+  // Bound recursive types that grow on every pass (e.g. nested sequences).
+  const limit = program.functions.reduce(
+    (total, item) => total + 2 + 3 * item.parameters.length,
+    4 + 2 * classes.size
+  );
+  let previous;
+  let stable = false;
+  for (let round = 0; round < limit; round += 1) {
     if (classes.size) {
       current = typeClasses(program, current, classes, signatures, reals);
     }
@@ -685,6 +693,20 @@ export function inferTypes({ nativeByteText, memberLanguage, ...input }) {
           mergeArgumentType(type, types[index])
       );
     }
+    // Field inference also reads expressions from the preceding typed body.
+    const state = JSON.stringify([
+      Array.from(signatures, ([name, info]) => [
+        name,
+        info.parameters,
+        info.returnType,
+      ]),
+      Array.from(promoted.values(), (owner) => [...owner.promoted]),
+    ]);
+    if (state === previous && (!classes.size || stable)) {
+      break;
+    }
+    stable = state === previous;
+    previous = state;
   }
   return {
     ...current,
