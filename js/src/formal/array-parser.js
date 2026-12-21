@@ -523,14 +523,18 @@ function zigFullSlice(parser) {
   );
 }
 
-// Read the brackets that follow an array name, including Perl references.
-function indexAfterName(parser, expression) {
-  if (
+function perlIndexArrow(parser, expression) {
+  return (
     parser.syntax.id === 'perl' &&
     expression.kind === 'Name' &&
     parser.is('->') &&
     parser.is('[', 1)
-  ) {
+  );
+}
+
+// Read the brackets that follow an array name, including Perl references.
+function indexAfterName(parser, expression) {
+  if (perlIndexArrow(parser, expression)) {
     parser.next();
   }
   const python = parser.syntax.id === 'python';
