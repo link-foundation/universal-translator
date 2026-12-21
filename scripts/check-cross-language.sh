@@ -423,6 +423,7 @@ if [[ "$phase" == all || "$phase" == file-io || "$phase" == rosetta || "$phase" 
 fi
 
 if [[ "$phase" == all || "$phase" == file-io || "$phase" == rosetta || "$phase" == rosetta-native-arrays ]]; then
+  bun experiments/issue-57-session/probe-rosetta-targets.mjs 1917,4334,6667,7361,9573,10646 julia "$translator"
   bun experiments/issue-57-session/probe-rosetta-targets.mjs 6760,6783 c "$translator"
   bun experiments/issue-57-session/probe-rosetta-targets.mjs 10577,18874 c,cpp,java,ada,pascal "$translator"
   bun experiments/issue-57-session/probe-rosetta-targets.mjs 12998,12999,13005,13007 c,cpp,java,ada,pascal "$translator"
