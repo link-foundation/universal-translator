@@ -410,7 +410,7 @@ fi
 
 if [[ "$phase" == all || "$phase" == file-io || "$phase" == rosetta || "$phase" == rosetta-file-io ]]; then
   bun experiments/issue-57-session/linked-paths.mjs "$translator"
-  bun experiments/issue-57-session/probe-rosetta-targets.mjs 252,326,475,476,477,478,479,7456,7993,8068,8307,10192,10265,11404 lua,lua@5.1 "$translator"
+  bun experiments/issue-57-session/probe-rosetta-targets.mjs 252,326,475,476,477,478,479,7456,7993,8068,8307,10192,10265,11404 r,lua,lua@5.1 "$translator"
   ROSETTA_FILE_IO_GROUP=extended bun experiments/issue-57-session/verify-file-input-output.mjs "$translator"
   (
     directory=$(mktemp -d)
@@ -434,6 +434,7 @@ if [[ "$phase" == all || "$phase" == file-io || "$phase" == rosetta || "$phase" 
 fi
 
 if [[ "$phase" == all || "$phase" == file-io || "$phase" == rosetta || "$phase" == rosetta-native-streams ]]; then
+  bun experiments/issue-57-session/probe-rosetta-targets.mjs 403,722,955,1194,1982,5191,10591,10848,11603,18182,20594 r "$translator"
   bun experiments/issue-57-session/probe-rosetta-targets.mjs 403,722,783,955,1194,1447,1548,1557,1917,1982,2023,2190,2437,2635,3847,4426,4709,6102,6114,6667,6833,7029,7361,7581,8013,8047,9350,9712,9984,10451,10475,10591,11603,11753,12142,12206,13386,14139,14397,20594,21051 lua,lua@5.1 "$translator"
   for page in 403 7581; do
     bun experiments/issue-57-session/probe-rosetta-targets.mjs "$page" ada,pascal,csharp,csharp@5,vb,swift,kotlin,scala,scala@2.9,groovy "$translator"

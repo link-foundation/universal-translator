@@ -17,6 +17,7 @@ const textFile = source
   .replace('readLine', 'readFile');
 const fileMeta = translator.toMeta(textFile, 'javascript');
 const fileTargets = new Set([
+  'r',
   'python@2',
   'php',
   'php@5',
@@ -198,6 +199,7 @@ describe('reading a single Unicode scalar', () => {
     .replace('readLine }', 'readCharacter, readLine }')
     .replace('first = readLine()', 'first = readCharacter()');
   for (const target of [
+    'r',
     'lua',
     'lua@5.1',
     'javascript',
@@ -256,6 +258,7 @@ describe('reading a single Unicode scalar', () => {
 });
 
 for (const target of [
+  'r',
   'ada',
   'pascal',
   'd',
@@ -313,6 +316,7 @@ appendFile("history.txt", "last");
     'javascript@es5',
     'typescript',
     'ruby',
+    'r',
     'lua',
     'c',
     'cpp',
@@ -359,6 +363,7 @@ removeDirectory("docs");
   const meta = translator.toMeta(program, 'javascript');
   expect(termsOf(meta).has('filesystem')).toBe(true);
   for (const target of [
+    'r',
     'lua',
     'lua@5.1',
     'ada',

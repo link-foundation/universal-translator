@@ -476,6 +476,13 @@ impl Emitter {
 
     fn indexed(&mut self, expression: &Node) -> Result<String> {
         let array = field(expression, "array")?.str("name").unwrap_or_default();
+        if self.id() == "r"
+            && expression.str("type") == Some("text")
+            && self.uses.contains("input-lines")
+        {
+            let index = self.written_index(field(expression, "index")?)?;
+            return Ok(format!("{}[[{index}]]", self.variable(array)));
+        }
         self.element(array, field(expression, "index")?)
     }
 

@@ -2457,6 +2457,7 @@ fn character_input_is_distinct_from_line_input() {
     assert!(terms_of(&meta).contains("character-input"));
     assert!(terms_of(&meta).contains("standard-input"));
     for target in [
+        "r",
         "lua",
         "lua@5.1",
         "javascript",
@@ -2561,6 +2562,7 @@ fn standard_input_preserves_order_independently_of_file_support() {
         if matches!(
             target,
             "php"
+                | "r"
                 | "php@5"
                 | "python@2"
                 | "javascript@es5"
@@ -2860,6 +2862,7 @@ appendFile("history.txt", "last");
         "javascript@es5",
         "typescript",
         "ruby",
+        "r",
         "lua",
         "c",
         "cpp",
@@ -2918,6 +2921,7 @@ removeDirectory("docs");
     let meta = translator.to_meta(source, "javascript").unwrap();
     assert!(terms_of(&meta).contains("filesystem"));
     for language in [
+        "r",
         "lua",
         "lua@5.1",
         "ada",

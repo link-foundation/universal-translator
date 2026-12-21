@@ -64,36 +64,17 @@ pub const COMMON_LIBRARY_LANGUAGES: [&str; 33] = [
 /// The lines that make the library available in a language, given the
 /// spelled operations a program uses.
 pub fn library_imports(language: &str, names: &[String]) -> Vec<String> {
-    if language == "r"
-        && names.iter().any(|name| {
-            matches!(
-                name.as_str(),
-                "read_line" | "read_file_bytes" | "write_file_bytes"
-            )
-        })
+    if matches!(language, "r" | "perl")
+        && names
+            .iter()
+            .any(|name| super::io::is_io_function(language, name))
     {
+        if language == "perl" {
+            return vec![r#"require "common_library.pl";"#.into()];
+        }
         return vec![format!(
             r#"source(Sys.getenv("{R_COMMON_LIBRARY_PATH}", "common_library.R"))"#
         )];
-    }
-    if language == "perl"
-        && names.iter().any(|name| {
-            super::io::path_operation("perl", name).is_some()
-                || matches!(
-                    name.as_str(),
-                    "read_file"
-                        | "process_arguments"
-                        | "read_file_lines"
-                        | "write_file"
-                        | "append_file"
-                        | "read_character"
-                        | "read_line"
-                        | "read_file_bytes"
-                        | "write_file_bytes"
-                )
-        })
-    {
-        return vec![r#"require "common_library.pl";"#.into()];
     }
     let names = names.join(", ");
     match language {

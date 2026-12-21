@@ -5,6 +5,29 @@ import { createTranslator } from '../src/index.js';
 
 const translator = createTranslator();
 
+it('reads R vector growth only when append replaces the original vector', () => {
+  for (const source of [
+    'const values = [1]; values.push(7); console.log(values[1]);',
+    'function make() { const a = []; a.push(2); return a; } const xs = make(); xs.push(7);',
+    'const args = process.argv.slice(2); console.log(args[0]);',
+  ]) {
+    const expected = translator.toMeta(source, 'javascript');
+    const written = translator.translate(source, 'javascript', 'r');
+    expect(meaningDifference(expected, translator.toMeta(written, 'r'))).toBe(
+      undefined
+    );
+  }
+  for (const source of [
+    'a <- c(1L)\nb <- append(a, 2L)',
+    'a <- c(1L)\na <- append(a, 2L, 0L)',
+    'append <- function(a, b) { return(a) }\na <- c(1L)\na <- append(a, 2L)',
+  ]) {
+    expect(termsOf(translator.toMeta(source, 'r')).has('array-growth')).toBe(
+      false
+    );
+  }
+});
+
 it('distinguishes Lua table append from indexed insertion and shadowed calls', () => {
   for (const source of [
     'local a = {1}\ntable.insert(a, 1, 7)',

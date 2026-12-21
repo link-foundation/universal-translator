@@ -17,7 +17,7 @@ import {
   matlabLibrary,
   hasLinkedIo,
   linkedIoName,
-  pathFunctions,
+  isIoFunction,
   libraryArguments,
   recognizeIo,
 } from './io.js';
@@ -80,20 +80,7 @@ export const commonLibraryAccess = {
   swift: {},
   perl: {
     imports: (names) =>
-      names.some((name) =>
-        [
-          'process_arguments',
-          'read_character',
-          'read_line',
-          'read_file',
-          'read_file_lines',
-          'write_file',
-          'append_file',
-          ...pathFunctions,
-          'read_file_bytes',
-          'write_file_bytes',
-        ].includes(name)
-      )
+      names.some(isIoFunction)
         ? ['require "common_library.pl";']
         : ['require "./common_library.pl";'],
   },
@@ -102,9 +89,7 @@ export const commonLibraryAccess = {
   julia: { imports: () => ['include("common_library.jl")'] },
   r: {
     imports: (names) => [
-      names.some((name) =>
-        ['read_line', 'read_file_bytes', 'write_file_bytes'].includes(name)
-      )
+      names.some(isIoFunction)
         ? `source(Sys.getenv("${rCommonLibraryPath}", "common_library.R"))`
         : 'source("common_library.R")',
     ],

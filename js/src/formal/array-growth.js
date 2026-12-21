@@ -14,7 +14,7 @@ import { declaredNames } from '../meta/names.js';
 const methodOf = (language) =>
   librarySpellings(
     'library-array-append',
-    ['go', 'php', 'perl', 'lua'].includes(language) ? 'call' : 'method',
+    ['go', 'r', 'php', 'perl', 'lua'].includes(language) ? 'call' : 'method',
     language
   )[0];
 
@@ -64,7 +64,8 @@ function returnsArray(fn, language) {
       results.push(item.value);
     }
     if (
-      item.kind === 'Assignment' ||
+      (item.kind === 'Assignment' &&
+        !(language === 'r' && rebindsArray(item, methodOf(language)))) ||
       (written.has(item.name) && item.kind === 'Declaration')
     ) {
       locals.delete(item.name);
@@ -120,18 +121,25 @@ function bindReceiver(nonArrays, binding, nonArray) {
   }
 }
 
-// Go's append returns a new slice header. Only rebinding the same
-// slice represents the in-place operation shared by the other readers.
-function recognizeSlice(current, method, nonArrays) {
+// Go and R return the updated sequence. Only rebinding the original
+// receiver represents the same operation as an in-place append.
+function rebindsArray(current, method) {
   const call = current.value;
-  if (
+  return (
     current.kind === 'Assignment' &&
     current.operator === '=' &&
     call?.kind === 'Call' &&
     call.callee === method &&
     call.arguments.length === 2 &&
     call.arguments[0].kind === 'Name' &&
-    call.arguments[0].name === current.name &&
+    call.arguments[0].name === current.name
+  );
+}
+
+function recognizeSlice(current, method, nonArrays) {
+  const call = current.value;
+  if (
+    rebindsArray(current, method) &&
     !nonArrays.has(current.name) &&
     !nonArrays.has(method)
   ) {
@@ -178,7 +186,7 @@ export function recognizeArrayGrowth(program, { from } = {}) {
   }
   const rust = language === 'rust';
   const producers = arrayFunctions(program, language);
-  const slice = language === 'go';
+  const slice = language === 'go' || language === 'r';
   const procedural = ['php', 'perl', 'lua'].includes(language);
   if (language === 'lua' && declaredNames(program).has('table')) {
     return program;
@@ -276,6 +284,9 @@ export function recognizeArrayGrowth(program, { from } = {}) {
 export function writeArrayAppend(emitter, { array, value }) {
   const receiver = emitter.expression(array);
   const element = arrayValue(emitter, value, array.type);
+  if (emitter.id === 'r') {
+    return `${receiver} <- ${methodOf(emitter.id)}(${receiver}, ${element})`;
+  }
   if (emitter.id === 'go') {
     return `${receiver} = ${methodOf(emitter.id)}(${receiver}, ${element})`;
   }

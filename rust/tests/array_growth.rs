@@ -1,6 +1,27 @@
 use universal_translator::{Mode, Translator};
 
 #[test]
+fn r_grows_vectors_and_preserves_returned_arrays_and_arguments() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    for source in [
+        "const values = [1]; values.push(7); console.log(values[1]);",
+        "function make() { const a = []; a.push(2); return a; } const xs = make(); xs.push(7);",
+        "const args = process.argv.slice(2); console.log(args[0]);",
+    ] {
+        let expected = translator.to_meta(source, "javascript").unwrap();
+        let written = translator
+            .translate(source, "javascript", "r", Mode::default())
+            .unwrap();
+        assert_eq!(
+            meaning_difference(&expected, &translator.to_meta(&written, "r").unwrap()),
+            None,
+            "{written}"
+        );
+    }
+}
+
+#[test]
 fn lua_appends_closures_text_arguments_and_distinct_names() {
     use universal_translator::translator::meaning_difference;
     let translator = Translator::new();

@@ -32,6 +32,7 @@ const linkedArguments = new Map([
 ]);
 const argumentTargets = new Set([
   ...linkedArguments.keys(),
+  'r',
   'lua',
   'ada',
   'd',
@@ -132,6 +133,7 @@ export function supportsCharacterInput(target) {
     supportsStreams(id) ||
     [
       ...machineTargetIds,
+      'r',
       'lua',
       'ada',
       'd',
@@ -184,7 +186,7 @@ export function supportsTextFiles(target) {
     supportsIo(target) ||
     target === 'javascript@es5' ||
     supportsStreams(id) ||
-    ['ada', 'pascal', 'c', 'cpp', 'd', 'php', 'perl', 'java'].includes(id)
+    ['ada', 'pascal', 'c', 'cpp', 'd', 'php', 'perl', 'java', 'r'].includes(id)
   );
 }
 
@@ -198,6 +200,7 @@ export function supportsFilesystem(target) {
   return (
     supportsStreams(id) ||
     [
+      'r',
       'lua',
       'ada',
       'd',
@@ -264,6 +267,7 @@ export function supportsSystemLibrary(target) {
 export const libraryArguments = (id, includeProgram = false) =>
   linkedArguments.has(id) ||
   [
+    'r',
     'lua',
     'typescript',
     'ruby',
@@ -599,6 +603,15 @@ export function raiseArgumentCalls(source, id) {
   return { ...source, items };
 }
 
+export function isIoFunction(name) {
+  return (
+    pathFunctions.includes(name) ||
+    /^(read_character|process_arguments|read_line|read_file|read_file_lines|write_file|append_file|read_file_bytes|write_file_bytes)$/u.test(
+      name
+    )
+  );
+}
+
 function loadedOperation(id, callee) {
   if (id === 'javascript') {
     return (
@@ -611,14 +624,14 @@ function loadedOperation(id, callee) {
   }
   if (id === 'lua') {
     return (
-      (callee.startsWith('common_library.') &&
-        pathFunctions.includes(callee.slice('common_library.'.length))) ||
-      /^common_library\.(read_character|process_arguments|read_line|read_file|read_file_lines|write_file|append_file|read_file_bytes|write_file_bytes)$/u.test(
-        callee
-      )
+      callee.startsWith('common_library.') &&
+      isIoFunction(callee.slice('common_library.'.length))
     );
   }
-  if (id === 'julia' || id === 'r') {
+  if (id === 'r') {
+    return isIoFunction(callee);
+  }
+  if (id === 'julia') {
     return ['read_line', 'read_file_bytes', 'write_file_bytes'].includes(
       callee
     );

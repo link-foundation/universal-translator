@@ -252,6 +252,7 @@ impl Parser {
                 self.position += 3;
                 continue;
             }
+            let scalar = self.syntax.id == "r" && self.accept("[");
             let index = if python && (self.is(":") || self.is("::")) {
                 number(0.0)
             } else {
@@ -261,6 +262,9 @@ impl Parser {
                 return self.python_slice(expression, index);
             }
             self.expect("]")?;
+            if scalar {
+                self.expect("]")?;
+            }
             expression = Node::new("Index")
                 .with("array", expression)
                 .with("index", offset(index, -self.syntax.array_base));

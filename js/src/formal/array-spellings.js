@@ -586,7 +586,12 @@ export const withArrays = (Base) =>
       return `${this.variable(array)}${open}${this.writtenIndex(index)}${close}`;
     }
 
-    indexed({ array, index }) {
+    indexed({ array, index, type }) {
+      // An input scalar can contain a raw NUL. Extract the element of
+      // the list, as single brackets would leave a one-element list.
+      if (this.id === 'r' && type === 'text' && this.uses.has('input-lines')) {
+        return `${this.variable(array.name)}[[${this.writtenIndex(index)}]]`;
+      }
       return this.element(array.name, index);
     }
 

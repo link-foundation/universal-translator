@@ -85,6 +85,7 @@ pub(crate) fn supports_character_input(target: &str) -> bool {
         || matches!(
             id,
             "ada"
+                | "r"
                 | "lua"
                 | "d"
                 | "pascal"
@@ -135,7 +136,7 @@ pub(crate) fn supports_text_files(target: &str) -> bool {
         || supports_streams(id)
         || matches!(
             id,
-            "ada" | "pascal" | "c" | "cpp" | "d" | "php" | "perl" | "java"
+            "r" | "ada" | "pascal" | "c" | "cpp" | "d" | "php" | "perl" | "java"
         )
 }
 
@@ -149,7 +150,7 @@ pub(crate) fn supports_filesystem(target: &str) -> bool {
     supports_streams(id)
         || matches!(
             id,
-            "lua"
+            "r" | "lua"
                 | "ada"
                 | "d"
                 | "pascal"
@@ -219,7 +220,7 @@ pub(crate) fn supports_arguments(target: &str) -> bool {
     linked_arguments(id).is_some()
         || matches!(
             id,
-            "ada" | "objc" | "go" | "c" | "cpp" | "d" | "java" | "php" | "perl"
+            "r" | "ada" | "objc" | "go" | "c" | "cpp" | "d" | "java" | "php" | "perl"
         )
         || supports(id)
 }
@@ -233,7 +234,17 @@ pub(crate) fn library_arguments(id: &str, include_program: bool) -> bool {
     linked_arguments(id).is_some()
         || matches!(
             id,
-            "typescript" | "ruby" | "lua" | "lean" | "c" | "cpp" | "d" | "java" | "perl" | "php"
+            "typescript"
+                | "ruby"
+                | "lua"
+                | "r"
+                | "lean"
+                | "c"
+                | "cpp"
+                | "d"
+                | "java"
+                | "perl"
+                | "php"
         )
         || (!include_program && matches!(id, "python" | "rust"))
 }
@@ -434,7 +445,7 @@ pub(super) fn path_operation(language: &str, callee: &str) -> Option<(&'static s
         "pascal" => callee.starts_with("CommonLibrary."),
         "php" => callee.starts_with("ut"),
         "javascript" | "java" => !callee.contains(['_', '.']) && !callee.starts_with("ut"),
-        "c" | "cpp" | "perl" | "lua" => callee.contains('_') && !callee.contains('.'),
+        "c" | "cpp" | "perl" | "lua" | "r" => callee.contains('_') && !callee.contains('.'),
         _ => false,
     };
     if matches {
@@ -442,6 +453,22 @@ pub(super) fn path_operation(language: &str, callee: &str) -> Option<(&'static s
     } else {
         None
     }
+}
+
+pub(super) fn is_io_function(language: &str, name: &str) -> bool {
+    path_operation(language, name).is_some()
+        || matches!(
+            name,
+            "read_file"
+                | "process_arguments"
+                | "read_file_lines"
+                | "write_file"
+                | "append_file"
+                | "read_character"
+                | "read_line"
+                | "read_file_bytes"
+                | "write_file_bytes"
+        )
 }
 
 fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
@@ -731,24 +758,11 @@ pub(crate) fn recognize(
                     })
                 }
         }
-        ("lua", true) => {
-            callee
-                .strip_prefix("common_library.")
-                .is_some_and(|name| path_operation(language, name).is_some())
-                || matches!(
-                    callee,
-                    "common_library.read_line"
-                        | "common_library.read_character"
-                        | "common_library.process_arguments"
-                        | "common_library.read_file"
-                        | "common_library.read_file_lines"
-                        | "common_library.write_file"
-                        | "common_library.append_file"
-                        | "common_library.read_file_bytes"
-                        | "common_library.write_file_bytes"
-                )
-        }
-        ("julia" | "r", true) => {
+        ("lua", true) => callee
+            .strip_prefix("common_library.")
+            .is_some_and(|name| is_io_function(language, name)),
+        ("r", true) => is_io_function(language, callee),
+        ("julia", true) => {
             matches!(callee, "read_line" | "read_file_bytes" | "write_file_bytes")
         }
         _ => imports_operation(imports, language, callee),

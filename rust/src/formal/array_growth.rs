@@ -8,7 +8,7 @@ fn method(target: &str) -> Option<&'static str> {
     let language = split_version(target).0;
     crate::meta::ontology::library_spellings(
         "library-array-append",
-        if matches!(language, "go" | "php" | "perl" | "lua") {
+        if matches!(language, "go" | "r" | "php" | "perl" | "lua") {
             "call"
         } else {
             "method"
@@ -48,7 +48,7 @@ pub(super) fn recognize(program: Node, settings: &Settings) -> Node {
     if language == "lua" && super::names::declared_names(&program).contains("table") {
         return program;
     }
-    if matches!(language, "go" | "php" | "perl" | "lua")
+    if matches!(language, "go" | "r" | "php" | "perl" | "lua")
         && program
             .nodes("functions")
             .iter()
@@ -85,6 +85,22 @@ fn array_receiver(value: Option<&Node>, kind: Option<&str>, rust: bool) -> bool 
         || kind.is_some_and(array_type)
 }
 
+fn rebinds_array<'a>(current: &'a Node, method: &str) -> Option<(&'a str, &'a Node)> {
+    if current.is("Assignment")
+        && current.str("operator") == Some("=")
+        && let Some(receiver) = current.str("name")
+        && let Some(call) = current.node("value")
+        && call.is("Call")
+        && call.str("callee") == Some(method)
+        && let [array, value] = call.nodes("arguments").as_slice()
+        && array.is("Name")
+        && array.str("name") == Some(receiver)
+    {
+        return Some((receiver, *value));
+    }
+    None
+}
+
 // This pass precedes type inference. Track only a single top-level
 // declaration for each local returned by a function and reject mixed results.
 fn returns_array(function: &Node, body: &Node, language: &str) -> bool {
@@ -115,7 +131,10 @@ fn returns_array(function: &Node, body: &Node, language: &str) -> bool {
     let mut returned = HashSet::new();
     walk(body, |item| {
         if let Some(name) = item.str("name")
-            && (item.is("Assignment") || item.is("Declaration") && !written.insert(name.to_owned()))
+            && ((item.is("Assignment")
+                && !(language == "r"
+                    && method(language).is_some_and(|op| rebinds_array(item, op).is_some())))
+                || item.is("Declaration") && !written.insert(name.to_owned()))
         {
             locals.remove(name);
         }
@@ -261,25 +280,17 @@ impl Reader<'_> {
             );
         }
         current.remove("growable");
-        // append returns a slice header. A different destination is not
+        // append returns an updated sequence. A different destination is not
         // the in-place operation represented by ArrayAppend.
-        if self.language == "go" {
-            if current.is("Assignment")
-                && current.str("operator") == Some("=")
-                && let Some(receiver) = current.str("name")
-                && let Some(call) = current.node("value")
-                && call.is("Call")
-                && call.str("callee") == Some(self.method)
-                && let [array, value] = call.nodes("arguments").as_slice()
-                && array.is("Name")
-                && array.str("name") == Some(receiver)
+        if matches!(self.language, "go" | "r") {
+            if let Some((receiver, value)) = rebinds_array(&current, self.method)
                 && !non_arrays.contains(receiver)
                 && !non_arrays.contains(self.method)
             {
                 return crate::source_origins::inherit(
                     Node::new("ArrayAppend")
                         .with("array", name(receiver))
-                        .with("value", (*value).clone())
+                        .with("value", value.clone())
                         .with("sourceMember", self.method),
                     &current,
                 );
@@ -357,6 +368,9 @@ pub(super) fn write(emitter: &mut Emitter, statement: &Node) -> Result<String, G
     let array = super::emitter::field(statement, "array")?;
     let receiver = emitter.expression(array)?;
     let value = emitter.array_element_value(array, super::emitter::field(statement, "value")?)?;
+    if emitter.id() == "r" {
+        return Ok(format!("{receiver} <- {method}({receiver}, {value})"));
+    }
     if emitter.id() == "go" {
         return Ok(format!("{receiver} = {method}({receiver}, {value})"));
     }

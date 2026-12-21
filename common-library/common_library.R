@@ -1,31 +1,54 @@
-# Standard streams and byte-file operations of the common library for R.
+# Standard streams, arguments and files of the common library for R.
 
-# R character strings cannot contain NUL. Keep such lines as raw UTF-8.
-# Keep one connection across calls so that buffered bytes are never lost.
-read_line <- local({
+# R strings cannot contain NUL. Keep these values as raw UTF-8 bytes.
+ut_decode <- function(bytes) {
+  if (any(bytes == 0L)) return(bytes)
+  text <- rawToChar(bytes)
+  if (!validUTF8(text)) stop("Invalid UTF-8")
+  Encoding(text) <- "UTF-8"
+  text
+}
+
+# Character and line reads share the same buffered connection.
+ut_input <- local({
   input <- NULL
   function() {
     if (is.null(input)) input <<- file("stdin", "rb")
-    bytes <- raw(128L)
-    size <- 0L
-    repeat {
-      byte <- readBin(input, "raw", 1L)
-      if (!length(byte)) break
-      if (byte == 10L) {
-        if (size && bytes[[size]] == 13L) size <- size - 1L
-        break
-      }
-      if (size == length(bytes)) length(bytes) <- size * 2L
-      size <- size + 1L
-      bytes[[size]] <- byte
-    }
-    value <- bytes[seq_len(size)]
-    if (any(value == 0L)) return(value)
-    text <- rawToChar(value)
-    Encoding(text) <- "UTF-8"
-    text
+    input
   }
 })
+
+read_character <- function() {
+  input <- ut_input()
+  first <- readBin(input, "raw", 1L)
+  if (!length(first)) return("")
+  lead <- as.integer(first)
+  if (lead < 128L) return(ut_decode(first))
+  if (lead < 194L || lead > 244L) stop("Invalid UTF-8 lead byte")
+  count <- if (lead < 224L) 1L else if (lead < 240L) 2L else 3L
+  tail <- readBin(input, "raw", count)
+  if (length(tail) != count) stop("Truncated UTF-8 character")
+  if (any(as.integer(tail) < 128L | as.integer(tail) > 191L)) stop("Invalid UTF-8")
+  ut_decode(c(first, tail))
+}
+
+read_line <- function() {
+  input <- ut_input()
+  bytes <- raw(128L)
+  size <- 0L
+  repeat {
+    byte <- readBin(input, "raw", 1L)
+    if (!length(byte)) break
+    if (byte == 10L) {
+      if (size && bytes[[size]] == 13L) size <- size - 1L
+      break
+    }
+    if (size == length(bytes)) length(bytes) <- size * 2L
+    size <- size + 1L
+    bytes[[size]] <- byte
+  }
+  ut_decode(bytes[seq_len(size)])
+}
 
 ut_input_codes <- function(text) {
   if (!is.raw(text)) return(utf8ToInt(enc2utf8(text)))
@@ -69,7 +92,7 @@ write_integer <- function(integer) cat(format(integer, scientific = FALSE), sep 
 end_line <- function() cat("\n")
 
 read_file_bytes <- function(path) {
-  input <- file(path, "rb")
+  input <- file(ut_path(path), "rb", raw = TRUE)
   on.exit(close(input))
   blocks <- list()
   repeat {
@@ -77,14 +100,118 @@ read_file_bytes <- function(path) {
     if (length(octets) == 0L) break
     blocks[[length(blocks) + 1L]] <- octets
   }
-  as.integer(unlist(blocks, use.names = FALSE))
+  # Use numeric bytes so positional folds can represent all unsigned 32-bit values.
+  as.numeric(unlist(blocks, use.names = FALSE))
 }
 
 write_file_bytes <- function(path, contents) {
+  # R represents an empty c() as NULL, including a vector with no appends.
+  if (is.null(contents)) contents <- integer()
   if ((!is.integer(contents) && !is.double(contents)) ||
       anyNA(contents) ||
       any(contents < 0 | contents > 255 | contents != trunc(contents))) {
     stop("File bytes must be integers from 0 to 255")
   }
-  invisible(writeBin(as.raw(contents), path))
+  ut_write(path, as.raw(contents), "wb")
+}
+
+process_arguments <- function(include_program) {
+  args <- commandArgs(trailingOnly = TRUE)
+  if (!include_program) return(args)
+  script <- grep("^--file=", commandArgs(), value = TRUE)
+  program <- if (length(script)) sub("^--file=", "", script[[1L]]) else ""
+  c(gsub("~+~", " ", program, fixed = TRUE), args)
+}
+
+# file() treats "stdin", URLs and the empty string as special connections.
+# Make every relative path refer to a local filesystem entry.
+ut_path <- function(path) {
+  if (!nzchar(path)) stop("Expected a file path")
+  if (startsWith(path, "/")) path else file.path(".", path)
+}
+
+read_file <- function(path) ut_decode(as.raw(read_file_bytes(path)))
+
+read_file_lines <- function(path) {
+  bytes <- as.raw(read_file_bytes(path))
+  if (!length(bytes)) return(character())
+  ends <- which(bytes == 10L)
+  starts <- c(1L, ends + 1L)
+  starts <- starts[starts <= length(bytes)]
+  # Only remove a CR immediately before LF. A final unterminated CR is data.
+  paired <- ends > 1L & bytes[pmax(1L, ends - 1L)] == 13L
+  ends <- ends - 1L - paired
+  if (length(starts) > length(ends)) ends <- c(ends, length(bytes))
+  lines <- lapply(seq_along(starts), function(i) {
+    if (starts[i] > ends[i]) return("")
+    ut_decode(bytes[starts[i]:ends[i]])
+  })
+  if (any(bytes == 0L)) lines else unlist(lines, use.names = FALSE)
+}
+
+ut_write <- function(path, contents, mode) {
+  bytes <- if (is.raw(contents)) contents else charToRaw(enc2utf8(contents))
+  output <- file(ut_path(path), mode, raw = TRUE)
+  on.exit(close(output))
+  invisible(writeBin(bytes, output))
+}
+
+write_file <- function(path, contents) ut_write(path, contents, "wb")
+append_file <- function(path, contents) ut_write(path, contents, "ab")
+
+is_file <- function(path) file_test("-f", ut_path(path))
+is_directory <- function(path) dir.exists(ut_path(path))
+is_symlink <- function(path) {
+  link <- Sys.readlink(ut_path(path))
+  !is.na(link) && nzchar(link)
+}
+
+list_directory <- function(path) {
+  if (!is_directory(path)) stop("Expected a directory")
+  names <- list.files(ut_path(path), all.files = TRUE, no.. = TRUE)
+  sort(enc2utf8(names), method = "radix")
+}
+
+real_path <- function(path) normalizePath(ut_path(path), mustWork = TRUE)
+
+file_size <- function(path) {
+  size <- file.size(ut_path(path))
+  if (is.na(size)) stop("Cannot determine file size")
+  size
+}
+
+make_directory <- function(path) {
+  if (!is_directory(path) && !dir.create(ut_path(path))) stop("Cannot create directory")
+  invisible(NULL)
+}
+
+remove_file <- function(path) {
+  if ((!is_symlink(path) && is_directory(path)) || !file.remove(ut_path(path))) {
+    stop("Cannot remove file")
+  }
+  invisible(NULL)
+}
+
+remove_directory <- function(path) {
+  if (is_symlink(path) || !is_directory(path) || !file.remove(ut_path(path))) {
+    stop("Cannot remove directory")
+  }
+  invisible(NULL)
+}
+
+rename_path <- function(path, destination) {
+  if (!file.rename(ut_path(path), ut_path(destination))) stop("Cannot rename path")
+  invisible(NULL)
+}
+
+try_truncate_file <- function(path, size) {
+  if (!is.finite(size) || size < 0 || size != trunc(size) || !is_file(path)) return(FALSE)
+  tryCatch({
+    if (size >= file_size(path)) return(FALSE)
+    output <- file(ut_path(path), "r+b", raw = TRUE)
+    on.exit(close(output))
+    seek(output, size, origin = "start", rw = "write")
+    truncate(output)
+    TRUE
+  }, error = function(e) FALSE, warning = function(w) FALSE)
 }

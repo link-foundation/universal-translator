@@ -544,12 +544,16 @@ function indexAfterName(parser, expression) {
       parser.position += 3;
       continue;
     }
+    const scalar = parser.syntax.id === 'r' && parser.accept('[');
     const atSlice = () => python && (parser.is(':') || parser.is('::'));
     const index = atSlice() ? number(0) : parser.expression();
     if (atSlice()) {
       return pythonSlice(parser, expression, index);
     }
     parser.expect(']');
+    if (scalar) {
+      parser.expect(']');
+    }
     expression = node('Index', {
       array: expression,
       index: offset(index, -(parser.syntax.arrayBase ?? 0)),
