@@ -490,6 +490,20 @@ fn native_syntax(program: &Node, mut syntax: Syntax) -> Syntax {
     syntax
 }
 
+pub(super) fn java_index_operand(value: &Node) -> Option<&Node> {
+    fn argument<'a>(call: &'a Node, callee: &str) -> Option<&'a Node> {
+        if call.is("Call")
+            && call.str("callee") == Some(callee)
+            && let [arg] = call.nodes("arguments").as_slice()
+        {
+            return Some(*arg);
+        }
+        None
+    }
+    argument(value, "Math.toIntExact")
+        .or_else(|| argument(argument(value, "Integer.parseInt")?, "Long.toString"))
+}
+
 // Java array positions are int even when their elements are long.
 fn index_conversion(mut item: Node, writing: bool, version: Option<&str>) -> Node {
     let convert = |value: &Node| {
@@ -511,22 +525,10 @@ fn index_conversion(mut item: Node, writing: bool, version: Option<&str>) -> Nod
                 .with("arguments", vec![value.clone()])
                 .with("type", "integer");
         }
-        if value.is("Call")
-            && value.str("callee") == Some("Integer.parseInt")
-            && let [text] = value.nodes("arguments").as_slice()
-            && text.is("Call")
-            && text.str("callee") == Some("Long.toString")
-            && let [arg] = text.nodes("arguments").as_slice()
+        if let Some(arg) = java_index_operand(value)
             && arg.str("type") == Some("integer")
         {
-            return (**arg).clone();
-        }
-        if value.is("Call")
-            && value.str("callee") == Some("Math.toIntExact")
-            && let [arg] = value.nodes("arguments").as_slice()
-            && arg.str("type") == Some("integer")
-        {
-            return (**arg).clone();
+            return arg.clone();
         }
         value.clone()
     };

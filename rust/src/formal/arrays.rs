@@ -8,6 +8,7 @@ use std::collections::{HashMap, HashSet};
 
 use super::languages::{ArrayFill, Convention, Syntax, language_syntax};
 use super::names::spell_name;
+use super::wide_accumulators::java_index_operand;
 use crate::meta::Settings;
 use crate::meta::for_each::{fresh_name, used_names};
 use crate::meta::{GrammarError, Node, block, essence, name, number, rewrite, text, walk};
@@ -558,7 +559,7 @@ fn fill_store(loop_: &Node) -> Option<&Node> {
 /// The loop `for i in 0..n: a[i] = v` right after `a = NewArray(n, 0)` (or
 /// after `a = []` where an array grows as it is filled) is the array
 /// `NewArray(n, v)` written at a lower level.
-fn filled_array(declaration: Option<&Node>, loop_: &Node) -> Option<Node> {
+fn filled_array(declaration: Option<&Node>, loop_: &Node, java: bool) -> Option<Node> {
     let declaration = declaration?;
     let created = declaration.node("value")?;
     let empty = created.is("ArrayLiteral") && created.nodes("elements").is_empty();
@@ -573,18 +574,29 @@ fn filled_array(declaration: Option<&Node>, loop_: &Node) -> Option<Node> {
     let array = declaration.str("name")?;
     let variable = loop_.str("variable")?;
     let end = loop_.node("end")?;
+    // Keep the checked allocation intact until inference validates the type.
+    let size = if java && zero {
+        java_index_operand(created.node("length")?)
+    } else {
+        None
+    };
     let ends = |end: &Node| {
         (end.is("Length") && end.node("array").and_then(|array| array.str("name")) == Some(array))
             || (zero
                 && created
                     .node("length")
                     .is_some_and(|length| same_expression(end, length)))
+            || size.is_some_and(|n| call_free(n) && same_expression(end, n))
             || (empty && !mentions(end, array))
     };
     let index = store.node("index")?;
+    let index = size
+        .and_then(|_| java_index_operand(index))
+        .unwrap_or(index);
     let value = store.node("value")?;
-    if (created.node("fill").is_some_and(default_text)
-        && !matches!(value.kind.as_str(), "Name" | "Text"))
+    if (size.is_some() && !call_free(value))
+        || (created.node("fill").is_some_and(default_text)
+            && !matches!(value.kind.as_str(), "Name" | "Text"))
         || !store.is("IndexAssignment")
         || store.str("name") != Some(array)
         || !index.is_name(variable)
@@ -723,6 +735,7 @@ fn private_fill_counters(program: &Node) -> HashSet<String> {
 }
 
 pub fn raise_array_fills(program: Node, settings: &Settings) -> Node {
+    let java = settings.from.split('@').next() == Some("java");
     let counters = if settings.from.split('@').next() == Some("javascript") {
         private_fill_counters(&program)
     } else {
@@ -739,7 +752,7 @@ pub fn raise_array_fills(program: Node, settings: &Settings) -> Node {
                 .str("variable")
                 .filter(|variable| counters.contains(*variable));
             let filled = sparse.and_then(|_| sparse_fill(previous, &statement));
-            match filled.or_else(|| filled_array(previous, &statement)) {
+            match filled.or_else(|| filled_array(previous, &statement, java)) {
                 Some(filled) => *statements.last_mut().expect("a declaration") = filled,
                 None => statements.push(statement),
             }

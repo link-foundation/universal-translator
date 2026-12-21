@@ -383,6 +383,27 @@ it('widens local multiply-adds that build a number from small digits', () => {
   }
 });
 
+it('recognizes Java array fills after checking wide indices', () => {
+  const source =
+    'function label(n) { const cells = new Array(n * n).fill(""); const marks = new Array(n).fill(3); return `${cells[0]}${marks[0]}`; } console.log(label(3)); console.log(3000000000);';
+  for (const to of ['java', 'java@1.4', 'java@5']) {
+    const result = checkEquivalence(translator, {
+      source,
+      from: 'javascript',
+      to,
+    });
+    assert.match(result.translation, /Math\.toIntExact|Integer\.parseInt/u);
+    assert.ok(result.equivalent, JSON.stringify(result.differences));
+    const partial = result.translation.replace(' < n * n;', ' < n;');
+    assert.ok(
+      meaningDifference(
+        translator.toMeta(source, 'javascript'),
+        translator.toMeta(partial, to)
+      ).length > 0
+    );
+  }
+});
+
 it('widens chained products on either side of an integer multiplication', () => {
   for (const product of ['k * k * k * k * k', 'k * ((k * k) * (k * k))']) {
     const source = `function power(k) { return ${product}; } console.log(power(249));`;

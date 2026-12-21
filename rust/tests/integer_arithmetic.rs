@@ -417,6 +417,26 @@ fn widens_local_multiply_adds_that_build_a_number_from_small_digits() {
 }
 
 #[test]
+fn recognizes_java_array_fills_after_checking_wide_indices() {
+    let t = Translator::new();
+    let source = r#"function label(n) { const cells = new Array(n * n).fill(""); const marks = new Array(n).fill(3); return `${cells[0]}${marks[0]}`; } console.log(label(3)); console.log(3000000000);"#;
+    for to in ["java", "java@1.4", "java@5"] {
+        let result =
+            check_equivalence(&t, (source, "javascript"), (None, to), Options::default()).unwrap();
+        assert!(
+            result.translation.contains("Math.toIntExact")
+                || result.translation.contains("Integer.parseInt")
+        );
+        assert!(result.equivalent, "{:?}", result.differences);
+        let partial = result.translation.replace(" < n * n;", " < n;");
+        assert!(!same_meaning(
+            &t.to_meta(source, "javascript").unwrap(),
+            &t.to_meta(&partial, to).unwrap()
+        ));
+    }
+}
+
+#[test]
 fn widens_chained_products_on_either_side_of_an_integer_multiplication() {
     let t = Translator::new();
     for product in ["k * k * k * k * k", "k * ((k * k) * (k * k))"] {

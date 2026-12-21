@@ -442,6 +442,14 @@ function unaryArgument(value, callee) {
     : undefined;
 }
 
+export function javaIndexOperand(value) {
+  const decimal = unaryArgument(value, 'Integer.parseInt');
+  return (
+    unaryArgument(decimal, 'Long.toString') ??
+    unaryArgument(value, 'Math.toIntExact')
+  );
+}
+
 // A Java array is indexed by int even when its elements are long. Check the
 // conversion so that oversized positions cannot wrap to an unrelated slot.
 function indexConversion(item, writing, version) {
@@ -471,10 +479,7 @@ function indexConversion(item, writing, version) {
         type: 'integer',
       };
     }
-    const decimal = unaryArgument(value, 'Integer.parseInt');
-    const arg =
-      unaryArgument(decimal, 'Long.toString') ??
-      unaryArgument(value, 'Math.toIntExact');
+    const arg = javaIndexOperand(value);
     return arg?.type === 'integer' ? arg : value;
   };
   if (item.kind === 'Index' || item.kind === 'IndexAssignment') {

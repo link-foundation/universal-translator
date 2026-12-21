@@ -5,6 +5,7 @@ import { planReduction } from '../meta/real-reductions.js';
 // languages without a filled array constructor write instead.
 
 import { languageSyntax } from './languages.js';
+import { javaIndexOperand } from './wide-accumulators.js';
 import { declaredNames, spellName } from './names.js';
 import { librarySpellings } from '../meta/ontology.js';
 import { overloadedLength } from '../meta/library-members.js';
@@ -545,12 +546,18 @@ function isFillLoop(loop) {
 }
 
 // `a[i] = v` with v free of both the array and the loop variable.
-function storesEachSlot(store, array, variable) {
+function storesEachSlot(store, array, variable, checked = false) {
+  if (store.kind !== 'IndexAssignment') {
+    return false;
+  }
+  const index = checked
+    ? (javaIndexOperand(store.index) ?? store.index)
+    : store.index;
   return (
-    store.kind === 'IndexAssignment' &&
     store.name === array &&
-    store.index.kind === 'Name' &&
-    store.index.name === variable &&
+    index.kind === 'Name' &&
+    index.name === variable &&
+    (!checked || callFree(store.value)) &&
     !mentions(store.value, variable) &&
     !mentions(store.value, array)
   );
@@ -572,7 +579,7 @@ const zeroArray = (created) =>
   created?.kind === 'NewArray' &&
   (isNumber(created.fill, 0) || defaultText(created.fill));
 
-function filledArray(declaration, loop) {
+function filledArray(declaration, loop, java) {
   const created = declaration?.value;
   const empty =
     created?.kind === 'ArrayLiteral' && created.elements.length === 0;
@@ -589,11 +596,18 @@ function filledArray(declaration, loop) {
     return undefined;
   }
   const array = declaration.name;
+  // Match a checked allocation and a checked store before mutability
+  // inference. Keep the allocation conversion for the type checker.
+  const size = java && javaIndexOperand(created.length);
   const ends = (end) =>
     (end.kind === 'Length' && end.array.name === array) ||
     (zero && sameExpression(end, created.length)) ||
+    (size && callFree(size) && sameExpression(end, size)) ||
     (empty && !mentions(end, array));
-  if (!storesEachSlot(store, array, loop.variable) || !ends(loop.end)) {
+  if (
+    !storesEachSlot(store, array, loop.variable, Boolean(size)) ||
+    !ends(loop.end)
+  ) {
     return undefined;
   }
   return {
@@ -728,6 +742,7 @@ function privateFillCounters(program) {
 }
 
 export function raiseArrayFills(program, { from } = {}) {
+  const java = from?.split('@')[0] === 'java';
   const counters =
     from?.split('@')[0] === 'javascript' ? privateFillCounters(program) : null;
   return rewrite(program, (current) => {
@@ -740,7 +755,7 @@ export function raiseArrayFills(program, { from } = {}) {
       const filled =
         (counters?.has(statement.variable) &&
           sparseFill(previous, statement)) ||
-        filledArray(previous, statement);
+        filledArray(previous, statement, java);
       if (filled) {
         statements[statements.length - 1] = filled;
       } else {
