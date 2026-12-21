@@ -593,3 +593,5 @@ Keep user-defined text conversion functions and preserve built-in conversions in
 Read Go hexadecimal floating-point literals and Rust f64 suffixes and preserve decimal exponent notation with a trailing point.
 
 Read lists of captured callbacks and unpack multiple function results in JavaScript, Python, Go and Rust.
+
+Bind Python keywords, JavaScript object parameters and keyed integer records. Preserve read-only variadic arguments and runtime spreads.

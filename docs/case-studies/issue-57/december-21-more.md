@@ -1284,3 +1284,47 @@ leave hosted Rust validation open. The [inventory](data/2026-12-21/batch241c-inv
 counts 1,197 inputs per priority language, 633 populated tasks, 564
 partial and 596 absent. The [4,635 parity records](data/2026-12-21/batch242b-check.log.gz)
 still have four gaps.
+
+## Variadic calls and named arguments
+
+The Python star parameter, Go spread and JavaScript rest token all failed in
+[the original program](data/2026-12-21/batch243b-native.log.gz) on lines 1, 3
+and 5. The [small reproducer](data/2026-12-21/batch243-red.log.gz) stops on
+line 11 at the name parser. The reader had no way to distinguish one
+sequence from a list of scalar arguments. Both readers now pack a homogeneous
+list or pass a single spread directly. They check that the binding is read
+only and cannot escape. Inferring an integer list unconditionally produced
+[a Go type mismatch](data/2026-12-21/batch244-text.log.gz). Inferring the
+element type corrected text and real inputs but [still admitted
+booleans](data/2026-12-21/batch244-infer.log.gz). The [focused tests](data/2026-12-21/batch245-green.log.gz)
+require rejection of that case along with mutations, mixed types and aliases.
+
+For [Python keyword arguments](data/2026-12-21/batch246-red.log.gz), line 11
+shows a NamedArgument reaching the JavaScript emitter. Previously only a
+default value triggered argument binding. Both readers now bind literal
+keywords in signature order and decline reorderings with observable
+effects. The [156 tests](data/2026-12-21/batch246-green.log.gz) include
+calls with and without defaults. For [object arguments](data/2026-12-21/batch247b-native.log.gz),
+lines 1, 3 and 5 show each parser missing a different declaration. The
+first implementation compared the separator with an array, so it stopped
+at the first field. The [second failure](data/2026-12-21/batch248-green.log.gz)
+and [passing cases](data/2026-12-21/batch250-green.log.gz) distinguish explicit
+zero, omitted fields, missing required values, shadowing and escapes. Shared
+token patterns describe JavaScript destructuring and adjacent Go and Rust
+integer struct declarations. Only direct calls with integer literals for field
+values are flattened. Go supplies zero and Rust requires every field.
+
+Run `bun experiments/issue-57-session/priority-probes.mjs - --readback 1219 2301`.
+The JavaScript engine passed 31 checks each for [variadic calls](data/2026-12-21/batch245-native.log.gz)
+and [named arguments](data/2026-12-21/batch249-native.log.gz). Both [1219](data/2026-12-21/batch245-readback.jsonl.gz)
+and [2301](data/2026-12-21/batch249-readback.jsonl.gz) passed 29 additional
+semantic readbacks. The [840 focused tests](data/2026-12-21/batch250-sync.log.gz)
+and [4,638 parity records](data/2026-12-21/batch250-check.log.gz) leave
+four mapping gaps. Hosted Rust verification remains open.
+
+The [8bf55c73 inventory](data/2026-12-21/job-156869389829.log.gz) at lines
+284 and 482 and the [ab495013 inventory](data/2026-12-21/job-156882349934.log.gz)
+at lines 289 and 487 both failed. GitHub returned a [missing job log](data/2026-12-21/checks-50828523074.err.gz)
+for the cancelled draft run. The [new local inventory](data/2026-12-21/batch250-inventory.log.gz)
+counts 1,199 inputs per priority language, 633 populated tasks, 566 partial
+and 594 absent. The native and ontology checks are separate requirements.

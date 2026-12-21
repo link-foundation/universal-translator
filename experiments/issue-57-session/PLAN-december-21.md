@@ -125,3 +125,6 @@
 
 - [x] [Verify captures, calls and multiple results](../../docs/case-studies/issue-57/december-21-more.md#closures-and-multiple-results) across four source languages. Reproduce the typed array return error and check the emitted code with both native compilers.
 - [ ] Verify hosted Rust and Bun. Cover variadic calls, named arguments and nested procedures. Track 1,197 priority inputs each, 564 partial and 596 absent tasks, four module mapping gaps, the self-translation audit and the full gate.
+
+- [x] [Verify variadic calls and named arguments](../../docs/case-studies/issue-57/december-21-more.md#variadic-calls-and-named-arguments) across four source languages, including omitted and reordered fields. Exercise scalar inference and confirm unsafe bindings fail.
+- [ ] Verify hosted Rust, Bun and the outstanding native profiles. Check nested procedures, generic assignment and the remaining number tasks. Track 1,199 priority inputs each, 566 partial and 594 absent tasks, four module mapping gaps, the self-translation audit and the full gate.
