@@ -57,10 +57,10 @@ fi
 # Split only the pages that are outside the integer registry.
 case "$phase" in
   all|rosetta|rosetta-priority)
-    bun scripts/check-rosetta.mjs probe-priority "$translator"
+    LUA="${LUA:-lua5.4}" bun scripts/check-rosetta.mjs probe-priority "$translator"
     ;;
   rosetta-priority-[1-9]|rosetta-priority-1[0-2])
-    bun scripts/check-rosetta.mjs probe-priority "$translator" "${phase##*-}/12"
+    LUA="${LUA:-lua5.4}" bun scripts/check-rosetta.mjs probe-priority "$translator" "${phase##*-}/12"
     ;;
 esac
 

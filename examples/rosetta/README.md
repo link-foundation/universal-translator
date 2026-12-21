@@ -1330,12 +1330,14 @@ node experiments/issue-57-session/priority-exhaustive.mjs
 
 Use a built Rust translator in place of the dash to exercise both engines.
 The hosted `probe-priority` jobs also translate the independent JavaScript
-program to C, Ruby, C++, Java, TypeScript, ECMAScript 5, PHP, Perl and
-Python 2.7, 3.5, 3.12 and 3.13 with each engine.
+program to C, Ruby, C++, Java, TypeScript, ECMAScript 5, PHP, Perl,
+Python 2.7, 3.5, 3.12 and 3.13, Lua 5.4 and 5.1, and R with each engine.
 They run every result, read it back and check the recovered JavaScript.
-The hosted runners use Bun for TypeScript and Node 0.10 for ES5. With
-the pinned Node and Python interpreters on your path, reproduce a single program with
-`UT_JS_RUNTIME=bun bun experiments/issue-57-session/probe-rosetta-targets.mjs 10451 c,ruby,cpp,java,typescript,javascript@es5,php,perl,python@2,python@3.5,python@3.12,python@3.13 target/debug/universal-translator`.
+The hosted runners use Bun for TypeScript and Node 0.10 for ES5. Set
+`LUA` to select the default Lua interpreter (CI uses `lua5.4`). Install
+both Lua development packages for native I/O. With Rscript and the
+pinned runtimes on your path, reproduce a single program with
+`UT_JS_RUNTIME=bun LUA=lua5.4 bun experiments/issue-57-session/probe-rosetta-targets.mjs 10451 c,ruby,cpp,java,typescript,javascript@es5,php,perl,python@2,python@3.5,python@3.12,python@3.13,lua,lua@5.1,r target/debug/universal-translator`.
 These generated translations supply no independent inputs. The complete
 inventory reports all four-language files as incomplete.
 

@@ -1084,6 +1084,9 @@ export function priorityGroups(remaining, contracts) {
           'python@3.5',
           'python@3.12',
           'python@3.13',
+          'lua',
+          'lua@5.1',
+          'r',
         ]
       : [];
     return { tasks, formats, problems, generatedTargets };
@@ -1114,7 +1117,7 @@ async function probeGroup(mode, tasks, contracts, args) {
         args[0],
         group.formats.length
           ? `Rosetta Code native probes outside integer groups${scope}`
-          : `Rosetta Code four-language drafts with native C, Ruby, C++, Java, TypeScript, ES5, PHP, Perl and four Python editions${scope}`,
+          : `Rosetta Code four-language drafts with native ${group.generatedTargets.join(', ')}${scope}`,
         priorityLanguages,
         group
       );

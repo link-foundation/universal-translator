@@ -304,6 +304,9 @@ it('requires current inputs in every selected language while retaining all full 
     'python@3.5',
     'python@3.12',
     'python@3.13',
+    'lua',
+    'lua@5.1',
+    'r',
   ]);
   expect(regular.generatedTargets).toEqual([]);
   expect(inventoryProblems(tasks, fixtures)[0].problems).toEqual([
@@ -430,6 +433,11 @@ it('assigns every noninteger page to exactly one active CI shard', async () => {
     readFile(new URL(`../../${name}`, import.meta.url), 'utf8');
   const matrix = await read('.github/workflows/cross-language.yml');
   const script = await read('scripts/check-cross-language.sh');
+  expect(
+    script.split(
+      'LUA="${LUA:-lua5.4}" bun scripts/check-rosetta.mjs probe-priority'
+    ).length
+  ).toBe(3);
   const groups = [...matrix.matchAll(/- group: rosetta-priority-(\d+)/gu)].map(
     (match) => match[1]
   );
@@ -559,6 +567,9 @@ it('checks generated outputs and readbacks without crediting them as independent
         'javascript@es5',
         'php',
         'perl',
+        'lua',
+        'lua@5.1',
+        'r',
         'go',
       ],
       observe: (text, target) => {
@@ -567,8 +578,8 @@ it('checks generated outputs and readbacks without crediting them as independent
       },
     }
   );
-  // Five reverse checks spill into a second CLI call.
-  expect(calls).toEqual([12, 16, 5]);
+  // Eight reverse checks spill into a second CLI call.
+  expect(calls).toEqual([15, 16, 8]);
   for (const id of [
     'c',
     'ruby',
@@ -578,6 +589,9 @@ it('checks generated outputs and readbacks without crediting them as independent
     'javascript@es5',
     'php',
     'perl',
+    'lua',
+    'lua@5.1',
+    'r',
   ]) {
     expect(observed).toContain(`js-${id}/${id}`);
     expect(observed).toContain(`js-${id}-javascript/javascript`);
