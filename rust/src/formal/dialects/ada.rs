@@ -238,10 +238,10 @@ impl ParserDialect for Ada {
         }
         let value = p.base_primary()?;
         if value.is("Name")
-            && value.str("name").is_some_and(|name| {
-                name.eq_ignore_ascii_case("integer_array")
-                    || name.eq_ignore_ascii_case("real_array")
-            })
+            && value
+                .str("name")
+                .and_then(|name| ada_type(p, name))
+                .is_some_and(is_array_type)
             && p.is("'")
             && p.is_at("[", 1)
         {
@@ -316,14 +316,7 @@ fn declare_block(p: &mut Parser) -> Parsed {
         found.push(
             Node::new("Declaration")
                 .with("name", variable)
-                .with(
-                    "type",
-                    if array_type.eq_ignore_ascii_case("real_array") {
-                        "array<real>"
-                    } else {
-                        "array"
-                    },
-                )
+                .with("type", ada_type(p, &array_type).unwrap_or("array"))
                 .with("value", value),
         );
         p.expect(";")?;
@@ -522,7 +515,7 @@ fn object_declaration(p: &mut Parser, items: &mut Vec<Node>) -> Parsed<()> {
     let Some(kind) = ada_type(p, p.value(type_offset)) else {
         return skip_declaration(p);
     };
-    let bounded = matches!(kind, "array" | "array<real>") && p.is_at("(", type_offset + 1);
+    let bounded = is_array_type(kind) && p.is_at("(", type_offset + 1);
     if p.kind(end) != TokenType::Name
         || !p.is_at(":", end + 1)
         || (!bounded && !p.is_at(":=", type_offset + 1))
@@ -560,6 +553,7 @@ fn ada_type(p: &Parser, spelling: &str) -> Option<&'static str> {
     match spelling.to_ascii_lowercase().as_str() {
         "integer_array" => Some("array"),
         "real_array" => Some("array<real>"),
+        "text_array" => Some("array<text>"),
         "long_float" => Some("real"),
         _ => p.type_of(spelling),
     }
@@ -724,7 +718,7 @@ impl EmitterDialect for Ada {
         }
         if expression.is("ArrayLiteral") {
             let kind = expression.str("type").unwrap_or("array");
-            if !matches!(kind, "array" | "array<integer>" | "array<real>") {
+            if !is_array_type(kind) {
                 return Err(GrammarError::new(format!(
                     "Ada cannot write an inline {kind} literal"
                 )));
@@ -1035,9 +1029,16 @@ fn indented(e: &mut Emitter, body: &Node) -> Result<()> {
     Ok(())
 }
 
+fn is_array_type(kind: &str) -> bool {
+    matches!(
+        kind,
+        "array" | "array<integer>" | "array<real>" | "array<text>"
+    )
+}
+
 fn is_array_declaration(statement: &Node) -> bool {
     statement.is("Declaration")
-        && (matches!(statement.str("type"), Some("array" | "array<real>"))
+        && (statement.str("type").is_some_and(is_array_type)
             || statement
                 .node("value")
                 .is_some_and(|value| value.is("ArrayLiteral") || value.is("NewArray")))
@@ -1060,13 +1061,14 @@ fn changes(statements: &[Node], name: &str) -> bool {
 
 /// Name : Integer_Array (0 .. Last) := [others => V], or the values.
 fn array_declaration(e: &mut Emitter, statement: &Node, constant: bool) -> Result<String> {
-    let real = statement.str("type") == Some("array<real>");
-    e.uses.insert(if real { "real_array" } else { "array" });
+    let array_type = statement.str("type").unwrap_or("array");
+    let real = array_type == "array<real>";
+    let qualifier = if constant { "constant " } else { "" };
+    let kind = routine_type(e, array_type);
     let name = statement.str("name").unwrap_or_default();
     let value = field(statement, "value")?;
-    if matches!(value.kind.as_str(), "ReadFileBytes" | "Name") {
-        let qualifier = if constant { "constant " } else { "" };
-        let kind = if real { "Real_Array" } else { "Integer_Array" };
+    // An existing array or a subprogram result supplies its own bounds.
+    if !matches!(value.kind.as_str(), "ArrayLiteral" | "NewArray") {
         return Ok(format!(
             "{name} : {qualifier}{kind} := {};",
             e.expression(value)?
@@ -1080,7 +1082,13 @@ fn array_declaration(e: &mut Emitter, statement: &Node, constant: bool) -> Resul
     };
     let bounds = format!("0 .. {}", e.expression(&offset(length, -1))?);
     let values = if value.is("NewArray") || elements.is_empty() {
-        let fill = value.node("fill").cloned().unwrap_or_else(|| number(0.0));
+        let fill = value.node("fill").cloned().unwrap_or_else(|| {
+            if array_type == "array<text>" {
+                text("")
+            } else {
+                number(0.0)
+            }
+        });
         format!("[others => {}]", e.array_value(&fill, real)?)
     } else {
         let written = elements
@@ -1093,8 +1101,6 @@ fn array_declaration(e: &mut Emitter, statement: &Node, constant: bool) -> Resul
             format!("[{}]", written.join(", "))
         }
     };
-    let qualifier = if constant { "constant " } else { "" };
-    let kind = if real { "Real_Array" } else { "Integer_Array" };
     Ok(format!(
         "{name} : {qualifier}{kind} ({bounds}) := {values};"
     ))
@@ -1104,7 +1110,7 @@ fn array_declaration(e: &mut Emitter, statement: &Node, constant: bool) -> Resul
 fn variables(e: &mut Emitter, body: &Node) -> usize {
     let variables: Vec<_> = declared_variables(body, false)
         .into_iter()
-        .filter(|(_, kind)| !matches!(kind.as_str(), "array" | "array<real>"))
+        .filter(|(_, kind)| !is_array_type(kind))
         .collect();
     for (variable, kind) in &variables {
         let written = e.type_name(kind);
@@ -1115,6 +1121,10 @@ fn variables(e: &mut Emitter, body: &Node) -> usize {
 
 fn routine_type(e: &mut Emitter, kind: &str) -> String {
     match kind {
+        "array<text>" => {
+            e.uses.insert("text_array");
+            "Text_Array".into()
+        }
         "array<real>" => {
             e.uses.insert("real_array");
             "Real_Array".into()
@@ -1217,6 +1227,10 @@ fn prelude(e: &mut Emitter, program: &Node) {
     }
     if e.uses.contains("real_array") {
         e.line("    type Real_Array is array (Long_Long_Integer range <>) of Long_Float;");
+        e.line("");
+    }
+    if e.uses.contains("text_array") {
+        e.line("    type Text_Array is array (Long_Long_Integer range <>) of Unbounded_String;");
         e.line("");
     }
     if !routine.is_empty() {

@@ -27,7 +27,14 @@ const outputWords = new Set(['put', 'put_line', 'new_line']);
 const adaTypes = new Map([
   ['integer_array', 'array'],
   ['real_array', 'array<real>'],
+  ['text_array', 'array<text>'],
   ['long_float', 'real'],
+]);
+const arrayTypes = new Map([
+  ['array', ['array', 'Integer_Array']],
+  ['array<integer>', ['array', 'Integer_Array']],
+  ['array<real>', ['real_array', 'Real_Array']],
+  ['array<text>', ['text_array', 'Text_Array']],
 ]);
 
 function readGnatOutput(parser) {
@@ -192,7 +199,7 @@ const statements = (Base) =>
         statements.push(
           node('Declaration', {
             name: variable,
-            type: arrayType === 'real_array' ? 'array<real>' : 'array',
+            type: adaTypes.get(arrayType) ?? 'array',
             value: length ? this.aggregate(length) : this.expression(),
           })
         );
@@ -338,7 +345,7 @@ const expressions = (Base) =>
       const value = super.primary();
       const name = value.kind === 'Name' ? value.name.toLowerCase() : '';
       if (
-        ['integer_array', 'real_array'].includes(name) &&
+        arrayTypes.has(adaTypes.get(name)) &&
         this.is("'") &&
         this.is('[', 1)
       ) {
@@ -394,8 +401,7 @@ function objectDeclaration(parser, items) {
   const mutable = !parser.is('constant', end + 2);
   const typeOffset = end + (mutable ? 2 : 3);
   const type = parser.typeOf(parser.peek(typeOffset).value);
-  const bounded =
-    ['array', 'array<real>'].includes(type) && parser.is('(', typeOffset + 1);
+  const bounded = arrayTypes.has(type) && parser.is('(', typeOffset + 1);
   if (
     parser.peek(end).type !== 'name' ||
     !parser.is(':', end + 1) ||
@@ -658,7 +664,7 @@ const changes = (statements, name) => {
 
 const isArrayDeclaration = (statement) =>
   statement.kind === 'Declaration' &&
-  (['array', 'array<real>'].includes(statement.type) ||
+  (arrayTypes.has(statement.type) ||
     ['ArrayLiteral', 'NewArray'].includes(statement.value?.kind));
 
 const textEmitter = (Base) =>
@@ -788,9 +794,10 @@ const statementEmitter = (Base) =>
     // Name : Integer_Array (0 .. Last) := [others => V], or the values.
     arrayDeclaration({ name, value, type }, constant = false) {
       const real = type === 'array<real>';
-      this.uses.add(real ? 'real_array' : 'array');
-      if (['Name', 'ReadFileBytes'].includes(value.kind)) {
-        return `${name} : ${constant ? 'constant ' : ''}${real ? 'Real_Array' : 'Integer_Array'} := ${this.expression(value)};`;
+      const written = `${constant ? 'constant ' : ''}${this.routineType(type ?? 'array')}`;
+      // An existing array or a subprogram result supplies its own bounds.
+      if (!['ArrayLiteral', 'NewArray'].includes(value.kind)) {
+        return `${name} : ${written} := ${this.expression(value)};`;
       }
       const length =
         value.kind === 'NewArray'
@@ -799,7 +806,9 @@ const statementEmitter = (Base) =>
       const bounds = `0 .. ${this.expression(offset(length, -1))}`;
       let values;
       if (value.kind === 'NewArray' || value.elements.length === 0) {
-        values = `[others => ${this.expression(realValue(value.fill ?? number(0), real ? 'real' : undefined, this.syntax))}]`;
+        const fill =
+          value.fill ?? (type === 'array<text>' ? text('') : number(0));
+        values = `[others => ${this.expression(realValue(fill, real ? 'real' : undefined, this.syntax))}]`;
       } else {
         const elements = value.elements.map((element) =>
           this.expression(
@@ -811,7 +820,6 @@ const statementEmitter = (Base) =>
             ? `[0 => ${elements[0]}]`
             : `[${elements.join(', ')}]`;
       }
-      const written = `${constant ? 'constant ' : ''}${real ? 'Real_Array' : 'Integer_Array'}`;
       return `${name} : ${written} (${bounds}) := ${values};`;
     }
 
@@ -861,7 +869,7 @@ const statementEmitter = (Base) =>
     variables(body) {
       const variables = declaredVariables(body, { loops: false });
       for (const [variable, type] of variables) {
-        if (type === 'array' || type === 'array<real>') {
+        if (arrayTypes.has(type)) {
           variables.delete(variable);
           continue;
         }
@@ -871,19 +879,16 @@ const statementEmitter = (Base) =>
     }
 
     routineType(type) {
-      if (type === 'array<real>') {
-        this.uses.add('real_array');
-        return 'Real_Array';
-      }
-      if (type === 'array' || type === 'array<integer>') {
-        this.uses.add('array');
-        return 'Integer_Array';
+      if (arrayTypes.has(type)) {
+        const [key, name] = arrayTypes.get(type);
+        this.uses.add(key);
+        return name;
       }
       return this.type(type);
     }
 
     arrayLiteral(elements, type = 'array') {
-      if (!['array', 'array<integer>', 'array<real>'].includes(type)) {
+      if (!arrayTypes.has(type)) {
         throw new Error(`Ada cannot write an inline ${type} literal`);
       }
       if (elements.length === 0) {
@@ -952,7 +957,10 @@ const emitter = (Base) =>
         ) {
           this.uses.add('ada-library-use');
         }
-        if (kind === 'Declaration' && type === 'text') {
+        if (
+          (kind === 'Declaration' && type === 'text') ||
+          type === 'array<text>'
+        ) {
           this.builtText = true;
         }
       });
@@ -1036,6 +1044,12 @@ const emitter = (Base) =>
       if (this.uses.has('real_array')) {
         this.line(
           '    type Real_Array is array (Long_Long_Integer range <>) of Long_Float;'
+        );
+        this.line();
+      }
+      if (this.uses.has('text_array')) {
+        this.line(
+          '    type Text_Array is array (Long_Long_Integer range <>) of Unbounded_String;'
         );
         this.line();
       }

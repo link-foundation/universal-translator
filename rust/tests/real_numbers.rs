@@ -311,6 +311,25 @@ fn round_trips_ada_unconstrained_array_parameters_and_their_lengths() {
 }
 
 #[test]
+fn round_trips_ada_text_arrays_with_different_element_lengths() {
+    let source = "function first(items) {return items[0];}\nconst words = [\"short\", \"longer\"];\nconsole.log(first(words));\nconsole.log(first([\"small\", \"larger\"]));\n";
+    let output = translate(source, "javascript", "ada");
+    assert!(output.contains("of Unbounded_String;"));
+    assert!(
+        output.contains("Text_Array'[0 => Ada.Strings.Unbounded.To_Unbounded_String (\"small\")")
+    );
+    assert!(read_back(source, "ada").contains("index"));
+}
+
+#[test]
+fn keeps_ada_array_results_initialized_by_function_calls() {
+    let source = "function make(n) {const values = new Array(n).fill(3);return values;}\nconst other = make(2);\nconsole.log(other[1]);\n";
+    let output = translate(source, "javascript", "ada");
+    assert!(output.contains("Integer_Array := Make (2);"));
+    assert!(read_back(source, "ada").contains("index"));
+}
+
+#[test]
 fn round_trips_zero_based_ada_array_literals_passed_to_subprograms() {
     let source = include_str!("../../examples/programs/collections/numeric-array-arguments.js");
     let output = translate(source, "javascript", "ada");

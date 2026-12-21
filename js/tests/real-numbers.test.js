@@ -522,7 +522,9 @@ console.log(total(sample));
       )
     );
   });
+});
 
+describe('Ada array parameters and results', () => {
   it('round-trips Ada unconstrained array parameters and their lengths', () => {
     const source = `function total(values) {
   let result = 0.0;
@@ -548,6 +550,29 @@ console.log(total(sample));
     assert.match(readBack(integers, 'ada'), /index/u);
   });
 
+  it('round-trips Ada text arrays with different element lengths', () => {
+    const source =
+      'function first(items) {return items[0];}\n' +
+      'const words = ["short", "longer"];\n' +
+      'console.log(first(words));\nconsole.log(first(["small", "larger"]));\n';
+    const output = translate(source, 'javascript', 'ada');
+    assert.match(output, /of Unbounded_String;/iu);
+    assert.match(
+      output,
+      /Text_Array'\[0 => Ada\.Strings\.Unbounded\.To_Unbounded_String \("small"\)/iu
+    );
+    assert.match(readBack(source, 'ada'), /index/u);
+  });
+
+  it('keeps Ada array results initialized by function calls', () => {
+    const source =
+      'function make(n) {const values = new Array(n).fill(3);return values;}\n' +
+      'const other = make(2);\nconsole.log(other[1]);\n';
+    const output = translate(source, 'javascript', 'ada');
+    assert.match(output, /Integer_Array := Make \(2\);/iu);
+    assert.match(readBack(source, 'ada'), /index/u);
+  });
+
   it('round-trips zero-based Ada array literals passed to subprograms', () => {
     const source = readFileSync(
       new URL(
@@ -568,7 +593,9 @@ console.log(total(sample));
       /Ada array literal indices must start at zero and be consecutive/u
     );
   });
+});
 
+describe('open arrays and slices', () => {
   it('round-trips Pascal open array parameters and empty real vectors', () => {
     const { source } = JSON.parse(
       readFileSync(

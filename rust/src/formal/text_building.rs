@@ -50,7 +50,10 @@ pub(super) fn prepare_emitter(e: &mut Emitter, program: &Node) {
             if current.is("Print") && current.node("value").is_some_and(|v| v.is("Interpolation")) {
                 printed += 1;
             }
-            if ada && current.is("Declaration") && current.str("type") == Some("text") {
+            if ada
+                && ((current.is("Declaration") && current.str("type") == Some("text"))
+                    || current.str("type") == Some("array<text>"))
+            {
                 ada_text_storage = true;
             }
         });
