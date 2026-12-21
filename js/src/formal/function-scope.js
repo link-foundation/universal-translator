@@ -353,7 +353,7 @@ export function declareOnFirstAssignment(program, { from } = {}) {
   const blockScoped =
     lexical ||
     ['go', 'c', 'cpp', 'objc', 'csharp', 'java', 'dart', 'd'].includes(id);
-  const freshCounters = blockScoped || id === 'python';
+  const freshCounters = blockScoped || ['python', 'ruby', 'php'].includes(id);
   const declareIn = (body, known) => {
     const counter = lexical ? counterBindings(body, known) : undefined;
     const scope = new Set(known);

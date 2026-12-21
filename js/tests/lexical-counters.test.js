@@ -1,4 +1,5 @@
 import { expect, it } from 'test-anywhere';
+import { createGrammarTranslator } from '../src/translator.js';
 import { observeProgram } from '../../examples/programs/verify-native.mjs';
 import {
   checkedTranslation,
@@ -323,6 +324,59 @@ func main() {
       assertBehavior(observeProgram, out, target, [
         { stdout: '9\n1\n3\n13\n' },
       ]);
+    }
+  }
+});
+
+it('separates foreach elements from subsequent implicit declarations', () => {
+  const values = 'const a = [1, 2]; for (const x of a) { console.log(x); }';
+  for (const target of ['ruby', 'php', 'python']) {
+    for (const source of [
+      `${values} const x = 4; console.log(x);`,
+      'let x = 0; const a = [1, 2]; for (const item of a) { x += item; } x = 4; console.log(x);',
+    ]) {
+      const out = checkedTranslation(engine, source, 'javascript', target);
+      checkedTranslation(engine, out, target, 'javascript');
+    }
+  }
+});
+
+it('preserves a previous binding or read of an implicit loop variable', () => {
+  const translator = createGrammarTranslator();
+  for (const [language, loop, init, show, increment, assign] of [
+    [
+      'ruby',
+      'a = [1, 2]\nfor x in a\n  puts x\nend',
+      'x = 0',
+      'puts x',
+      'x += 2',
+      'x = 4',
+    ],
+    [
+      'php',
+      '$a = [1, 2]; foreach ($a as $x) { echo $x, PHP_EOL; }',
+      '$x = 0;',
+      'echo $x, PHP_EOL;',
+      '$x += 2;',
+      '$x = 4;',
+    ],
+    [
+      'python',
+      'a = [1, 2]\nfor x in a:\n    print(x)',
+      'x = 0',
+      'print(x)',
+      'x += 2',
+      'x = 4',
+    ],
+  ]) {
+    for (const lines of [
+      [init, loop],
+      [loop, show],
+      [loop, increment],
+    ]) {
+      const source = [...lines, assign].join('\n');
+      const statements = translator.toMeta(source, language).main.statements;
+      expect(statements.at(-1).kind).toBe('Assignment');
     }
   }
 });

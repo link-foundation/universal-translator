@@ -402,3 +402,72 @@ func main() {
         }
     }
 }
+
+#[test]
+fn separates_foreach_elements_from_subsequent_implicit_declarations() {
+    let translator = Translator::new();
+    for target in ["ruby", "php", "python"] {
+        for source in [
+            "const a = [1, 2]; for (const x of a) { console.log(x); } const x = 4; console.log(x);",
+            "let x = 0; const a = [1, 2]; for (const item of a) { x += item; } x = 4; console.log(x);",
+        ] {
+            let out = check_equivalence(
+                &translator,
+                (source, "javascript"),
+                (None, target),
+                Options::default(),
+            )
+            .unwrap();
+            assert!(out.equivalent, "{target} {:?}", out.differences);
+            let back = check_equivalence(
+                &translator,
+                (&out.translation, target),
+                (None, "javascript"),
+                Options::default(),
+            )
+            .unwrap();
+            assert!(back.equivalent, "{target} {:?}", back.differences);
+        }
+    }
+}
+
+#[test]
+fn preserves_a_previous_binding_or_read_of_an_implicit_loop_variable() {
+    let translator = Translator::new();
+    for (language, iteration, init, show, increment, assign) in [
+        (
+            "ruby",
+            "a = [1, 2]\nfor x in a\n  puts x\nend",
+            "x = 0",
+            "puts x",
+            "x += 2",
+            "x = 4",
+        ),
+        (
+            "php",
+            "$a = [1, 2]; foreach ($a as $x) { echo $x, PHP_EOL; }",
+            "$x = 0;",
+            "echo $x, PHP_EOL;",
+            "$x += 2;",
+            "$x = 4;",
+        ),
+        (
+            "python",
+            "a = [1, 2]\nfor x in a:\n    print(x)",
+            "x = 0",
+            "print(x)",
+            "x += 2",
+            "x = 4",
+        ),
+    ] {
+        for [first, second] in [[init, iteration], [iteration, show], [iteration, increment]] {
+            let source = [first, second, assign].join("\n");
+            let program = translator.to_meta(&source, language).unwrap();
+            let statements = program.node("main").unwrap().node_list("statements");
+            assert!(
+                statements.last().unwrap().is("Assignment"),
+                "{language} {source}"
+            );
+        }
+    }
+}
