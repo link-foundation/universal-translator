@@ -250,6 +250,27 @@ it('reads R vector growth only when append replaces the original vector', () => 
   }
 });
 
+it('reads PHP empty subscript stores as append in both editions', () => {
+  for (const id of ['php', 'php@5']) {
+    const prefix = '<?php $items = array(7); ';
+    const append = translator.toMeta(`${prefix}$items[] = 1 + 2;`, id);
+    const call = translator.toMeta(`${prefix}array_push($items, 1 + 2);`, id);
+    expect(termsOf(append).has('array-growth')).toBe(true);
+    expect(meaningDifference(call, append)).toBeUndefined();
+    const store = translator.toMeta(`${prefix}$items[0] = 3;`, id);
+    expect(termsOf(store).has('array-growth')).toBe(false);
+    for (const bad of [
+      'items[] = 3;',
+      '$items[] += 3;',
+      '$items[]++;',
+      '$items[] = ;',
+    ]) {
+      expect(() => translator.toMeta(prefix + bad, id)).toThrow();
+    }
+  }
+  expect(() => translator.toMeta('items[] = 1;', 'javascript')).toThrow();
+});
+
 it('distinguishes Lua table append from indexed insertion and shadowed calls', () => {
   for (const source of [
     'local a = {1}\ntable.insert(a, 1, 7)',

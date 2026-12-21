@@ -5,6 +5,7 @@
 
 import { SyntaxError } from './lexer.js';
 import { block, name, node, number, text, walk } from '../meta/tree.js';
+import { sigiled } from './callbacks.js';
 import { conditionalValue } from './function-forms.js';
 import { sourceType } from './type-metadata.js';
 import { cRealElements, offset, parenthesesIndex } from './arrays.js';
@@ -73,6 +74,24 @@ function updateValue(parser, index) {
   return number(1);
 }
 
+// An empty subscript can only be used as the target of a PHP append.
+function phpAppend(parser) {
+  if (
+    parser.syntax.id !== 'php' ||
+    !sigiled(parser.peek()) ||
+    !parser.is(']', 2)
+  ) {
+    return undefined;
+  }
+  const variable = parser.next().value;
+  parser.expect('[');
+  parser.expect(']');
+  parser.expect('=');
+  const value = parser.expression();
+  parser.endStatement();
+  return node('ArrayAppend', { array: name(variable), value });
+}
+
 const assignmentSymbols = ['=', '+=', '-=', '*=', '/=', '%='];
 function elementStoreAt(parser, close) {
   const pos = close + 1;
@@ -84,6 +103,18 @@ function elementStoreAt(parser, close) {
   }
   const symbols = [...assignmentSymbols, parser.syntax.assignment];
   return symbols.some((symbol) => symbol && parser.is(symbol, pos));
+}
+
+function matchingStore(parser, start, open, close) {
+  let depth = 0;
+  for (let index = start; parser.peek(index).type !== 'end'; index += 1) {
+    const { value } = parser.peek(index);
+    depth += value === open ? 1 : value === close ? -1 : 0;
+    if (depth === 0) {
+      return elementStoreAt(parser, index) ? close : undefined;
+    }
+  }
+  return undefined;
 }
 
 const compoundMeanings = {
@@ -967,18 +998,14 @@ const withArrayStatements = (Base) =>
       if (!this.is(open, start)) {
         return undefined;
       }
-      let depth = 0;
-      for (let index = start; this.peek(index).type !== 'end'; index += 1) {
-        const { value } = this.peek(index);
-        depth += value === open ? 1 : value === close ? -1 : 0;
-        if (depth === 0) {
-          return elementStoreAt(this, index) ? close : undefined;
-        }
-      }
-      return undefined;
+      return matchingStore(this, start, open, close);
     }
 
     elementAssignment(close) {
+      const append = phpAppend(this);
+      if (append) {
+        return append;
+      }
       const variable = this.next().value;
       if (this.syntax.id === 'perl') {
         this.accept('->');

@@ -1,6 +1,29 @@
 use universal_translator::{Mode, Translator};
 
 #[test]
+fn reads_php_empty_subscript_stores_as_append_in_both_editions() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    for id in ["php", "php@5"] {
+        let read = |tail: &str| translator.to_meta(&format!("<?php $items = array(7); {tail}"), id);
+        let append = read("$items[] = 1 + 2;").unwrap();
+        let call = read("array_push($items, 1 + 2);").unwrap();
+        assert_eq!(meaning_difference(&call, &append), None);
+        let store = read("$items[0] = 3;").unwrap();
+        assert!(meaning_difference(&store, &append).is_some());
+        for bad in [
+            "items[] = 3;",
+            "$items[] += 3;",
+            "$items[]++;",
+            "$items[] = ;",
+        ] {
+            assert!(read(bad).is_err(), "{bad}");
+        }
+    }
+    assert!(translator.to_meta("items[] = 1;", "javascript").is_err());
+}
+
+#[test]
 fn returns_filled_arrays_with_the_declared_element_type() {
     use universal_translator::translator::meaning_difference;
     let translator = Translator::new();

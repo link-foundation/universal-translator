@@ -993,11 +993,20 @@ impl Parser {
     }
 
     pub(crate) fn element_assignment(&mut self, close: &str) -> Parsed {
+        let php_variable = self.syntax.id == "php" && self.current().sigiled();
         let variable = self.next_value()?;
         if self.syntax.id == "perl" {
             self.accept("->");
         }
         self.position += 1;
+        if php_variable && self.accept(close) {
+            self.expect("=")?;
+            let value = self.expression()?;
+            self.end_statement()?;
+            return Ok(Node::new("ArrayAppend")
+                .with("array", name(variable))
+                .with("value", value));
+        }
         let written = self.expression()?;
         self.expect(close)?;
         let index = offset(written, -self.syntax.array_base);
