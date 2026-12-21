@@ -315,8 +315,7 @@ The [R probe](../../../examples/rosetta/priority.md#r-inputs) first found
 hexadecimal bytes and page 6131 lost the fractional part of real numbers.
 The independent recipe now selects the byte-aware helpers for text input
 and formats real and integer literals separately. Those [12 checks](data/2026-12-21/batch291-r.log.gz)
-passed. A [second run](data/2026-12-21/batch291b-r.log.gz) exposed page
-18182. A single bracket around a list index leaves a list. Using double
+passed. A [second run](data/2026-12-21/batch291b-r.log.gz) exposed page 18182. A single bracket around a list index leaves a list. Using double
 brackets extracts the character or raw vector. The change affected
 [34 programs](data/2026-12-21/batch296-changed.log.gz). Regeneration
 [checked 45,280 sources](data/2026-12-21/batch296b-check.log.gz) and
