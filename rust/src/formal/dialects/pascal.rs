@@ -18,6 +18,7 @@ pub(crate) struct Pascal;
 struct PascalScope {
     loop_overrides: HashMap<String, String>,
     has_imports: bool,
+    array_aliases: HashMap<String, &'static str>,
 }
 
 /// Pascal binds "and" like "*" and "or" like "+", above the comparisons, so
@@ -70,6 +71,13 @@ impl ParserDialect for Pascal {
                         break;
                     }
                 }
+            } else if p.accept("type") {
+                let alias = p.expect_name()?.to_ascii_lowercase();
+                p.expect("=")?;
+                p.expect("array")?;
+                let kind = read_array_element(p)?;
+                p.expect(";")?;
+                p.state::<PascalScope>().array_aliases.insert(alias, kind);
             } else if p.is("function") || p.is("procedure") {
                 if let Some(routine) = routine(p)? {
                     items.push(routine);
@@ -354,7 +362,11 @@ fn read_routine_type(p: &mut Parser) -> Parsed<Option<&'static str>> {
     Ok(if spelling.eq_ignore_ascii_case("double") {
         Some("real")
     } else {
-        p.type_of(&spelling)
+        p.state::<PascalScope>()
+            .array_aliases
+            .get(&spelling.to_ascii_lowercase())
+            .copied()
+            .or_else(|| p.type_of(&spelling))
     })
 }
 
@@ -369,12 +381,16 @@ fn read_parameter_type(p: &mut Parser, read_only: bool) -> Parsed<Option<&'stati
             array.line,
         ));
     }
+    read_array_element(p).map(Some)
+}
+
+fn read_array_element(p: &mut Parser) -> Parsed<&'static str> {
     p.expect("of")?;
     let element = p.current().clone();
     match read_routine_type(p)? {
-        Some("text") => Ok(Some("array<text>")),
-        Some("real") => Ok(Some("array<real>")),
-        Some("integer") => Ok(Some("array")),
+        Some("text") => Ok("array<text>"),
+        Some("real") => Ok("array<real>"),
+        Some("integer") => Ok("array"),
         _ => Err(GrammarError::syntax(
             format!(
                 "Unsupported Pascal open array element type {}",
@@ -468,6 +484,13 @@ fn literal_parts(literal: &str) -> Vec<String> {
     parts
 }
 
+// Function results require a named type, even in forward declarations.
+const RESULT_ARRAYS: [(&str, &str); 3] = [
+    ("array", "UtIntegerArray"),
+    ("array<real>", "UtRealArray"),
+    ("array<text>", "UtTextArray"),
+];
+
 impl EmitterDialect for Pascal {
     fn terminator(&self, _: &Emitter) -> &'static str {
         ";"
@@ -528,16 +551,29 @@ impl EmitterDialect for Pascal {
     }
 
     fn prelude(&self, e: &mut Emitter, program: &Node) -> Vec<String> {
-        if !e.uses.contains("text-sysutils") {
-            return e.base_prelude(program);
-        }
-        let mut imports = program.texts("libraryImports");
-        if let Some(line) = imports.iter_mut().find(|line| line.starts_with("uses ")) {
-            *line = format!("{}, SysUtils;", line.trim_end_matches(';'));
+        let mut lines = if e.uses.contains("text-sysutils") {
+            let mut imports = program.texts("libraryImports");
+            if let Some(line) = imports.iter_mut().find(|line| line.starts_with("uses ")) {
+                *line = format!("{}, SysUtils;", line.trim_end_matches(';'));
+            } else {
+                imports.push("uses SysUtils;".into());
+            }
+            e.base_prelude(&program.clone().with("libraryImports", imports))
         } else {
-            imports.push("uses SysUtils;".into());
+            e.base_prelude(program)
+        };
+        for (kind, name) in RESULT_ARRAYS {
+            if e.uses.contains(name)
+                || program
+                    .nodes("functions")
+                    .iter()
+                    .any(|item| item.str("returnType") == Some(kind))
+            {
+                lines.push(format!("type {name} = {};", e.type_name(kind)));
+                lines.push(String::new());
+            }
         }
-        e.base_prelude(&program.clone().with("libraryImports", imports))
+        lines
     }
 
     fn print(&self, e: &mut Emitter, statement: &Node) -> Result<String> {
@@ -681,6 +717,23 @@ fn variables(e: &mut Emitter, body: &Node) {
     e.depth -= 1;
 }
 
+// Open arrays cannot be returned, assigned to locals or written through.
+fn needs_dynamic_array(item: &Node, name: &str) -> bool {
+    let mut needed = false;
+    if let Some(body) = item.node("body") {
+        walk(body, |current| {
+            needed |= (current.is("IndexAssignment") && current.str("name") == Some(name))
+                || (matches!(
+                    current.kind.as_str(),
+                    "Assignment" | "Declaration" | "Return"
+                ) && current
+                    .node("value")
+                    .is_some_and(|value| value.is("Name") && value.str("name") == Some(name)));
+        });
+    }
+    needed
+}
+
 fn heading(e: &mut Emitter, item: &Node) -> String {
     let name = item.str("name").unwrap_or_default();
     let parameters = item
@@ -688,16 +741,22 @@ fn heading(e: &mut Emitter, item: &Node) -> String {
         .iter()
         .map(|parameter| {
             let spelling = parameter.str("type").unwrap_or_default();
+            let name = parameter.str("name").unwrap_or_default();
+            if let Some((_, alias)) = RESULT_ARRAYS
+                .into_iter()
+                .find(|(kind, _)| *kind == spelling)
+                && needs_dynamic_array(item, name)
+            {
+                e.uses.insert(alias);
+                return format!("{name}: {alias}");
+            }
             let read_only = if matches!(spelling, "array" | "array<real>" | "array<text>") {
                 "const "
             } else {
                 ""
             };
             let kind = e.type_name(spelling);
-            format!(
-                "{read_only}{}: {kind}",
-                parameter.str("name").unwrap_or_default()
-            )
+            format!("{read_only}{name}: {kind}")
         })
         .collect::<Vec<_>>()
         .join("; ");
@@ -708,6 +767,12 @@ fn heading(e: &mut Emitter, item: &Node) -> String {
     };
     match item.str("returnType").unwrap_or_default() {
         "nothing" => format!("procedure {name}{list};"),
-        returns => format!("function {name}{list}: {};", e.type_name(returns)),
+        returns => {
+            let result = RESULT_ARRAYS
+                .iter()
+                .find(|(kind, _)| *kind == returns)
+                .map_or_else(|| e.type_name(returns), |(_, name)| (*name).to_owned());
+            format!("function {name}{list}: {result};")
+        }
     }
 }

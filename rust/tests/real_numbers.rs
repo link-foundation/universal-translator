@@ -1142,3 +1142,26 @@ fn reserves_exactly_the_slots_needed_for_consecutive_integer_appends() {
         assert!(error.to_string().contains("array-growth"), "{error}");
     }
 }
+
+#[test]
+fn declares_named_pascal_result_arrays_before_forward_declarations() {
+    for (literal, element) in [
+        ("[1, 2]", "Int64"),
+        ("[1.5, 2.5]", "Double"),
+        (r#"["a", "b"]"#, "UTF8String"),
+    ] {
+        let source = format!(
+            "function copy() {{ return values(); }}\nfunction values() {{ return {literal}; }}\nconst items = copy();\nconsole.log(items.length);"
+        );
+        let written = translate(&source, "javascript", "pascal");
+        read_back(&source, "pascal");
+        assert!(
+            written.contains(&format!("= array of {element};")),
+            "{written}"
+        );
+        assert!(
+            written.find("type ").unwrap() < written.find("forward;").unwrap(),
+            "{written}"
+        );
+    }
+}

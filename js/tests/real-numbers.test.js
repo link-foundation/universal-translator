@@ -1218,3 +1218,21 @@ it('owns C array results and checks the length of file arguments', () => {
     );
   }
 });
+
+it('declares named Pascal result arrays before forward declarations', () => {
+  for (const [literal, element] of [
+    ['[1, 2]', 'Int64'],
+    ['[1.5, 2.5]', 'Double'],
+    ['["a", "b"]', 'UTF8String'],
+  ]) {
+    const source = `function copy() { return values(); }
+function values() { return ${literal}; }
+const items = copy();
+console.log(items.length);`;
+    const written = translate(source, 'javascript', 'pascal');
+    readBack(source, 'pascal');
+    assert.ok(written.includes(`= array of ${element};`), written);
+    assert.ok(written.indexOf('type ') < written.indexOf('forward;'), written);
+    assert.doesNotMatch(written, /function .*: array of/u);
+  }
+});

@@ -194,6 +194,15 @@ impl ArrayNames {
 /// A fragment may index an array it does not declare. Preserve that evidence
 /// for overloaded length expressions while leaving declared values to typing.
 fn array_names(program: &Node, fixed_arrays: &mut HashSet<String>) -> ArrayNames {
+    let returning_arrays: HashSet<_> = program
+        .nodes("functions")
+        .iter()
+        .filter(|item| {
+            item.str("returnType")
+                .is_some_and(|kind| kind.starts_with("array"))
+        })
+        .filter_map(|item| item.str("name"))
+        .collect();
     let mut names = ArrayNames::default();
     let mut indexed = HashSet::new();
     walk(program, |current| {
@@ -211,8 +220,11 @@ fn array_names(program: &Node, fixed_arrays: &mut HashSet<String>) -> ArrayNames
                 || current.node("value").is_some_and(|value| {
                     matches!(
                         value.kind.as_str(),
-                        "ReadFileLines" | "ListDirectory" | "ProcessArguments"
-                    )
+                        "ReadFileBytes" | "ReadFileLines" | "ListDirectory" | "ProcessArguments"
+                    ) || (value.is("Call")
+                        && value
+                            .str("callee")
+                            .is_some_and(|name| returning_arrays.contains(name)))
                 })
                 || current
                     .str("type")

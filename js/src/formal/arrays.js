@@ -212,13 +212,18 @@ constructors.gml = (expression) =>
     : undefined;
 constructors.groovy = constructors.python;
 
-function arrayBinding(current) {
+function arrayBinding(current, returningArrays) {
   return (
     ['Declaration', 'Assignment'].includes(current.kind) &&
     (isArrayValue(current.value) ||
-      ['ReadFileLines', 'ListDirectory', 'ProcessArguments'].includes(
-        current.value?.kind
-      ) ||
+      (current.value?.kind === 'Call' &&
+        returningArrays.has(current.value.callee)) ||
+      [
+        'ReadFileBytes',
+        'ReadFileLines',
+        'ListDirectory',
+        'ProcessArguments',
+      ].includes(current.value?.kind) ||
       current.type?.startsWith('array'))
   );
 }
@@ -226,6 +231,11 @@ function arrayBinding(current) {
 // A fragment may index an array it does not declare. Preserve that evidence
 // for overloaded length expressions while leaving declared values to typing.
 function arrayNames(program, fixedArrays, language) {
+  const returningArrays = new Set(
+    program.functions
+      .filter((item) => item.returnType?.startsWith('array'))
+      .map((item) => item.name)
+  );
   const known = new Set();
   const indexed = new Set();
   const bindings = new Set();
@@ -248,7 +258,7 @@ function arrayNames(program, fixedArrays, language) {
     if (['CountingLoop', 'ForEach', 'Query'].includes(current.kind)) {
       bindings.add(current.variable);
     }
-    if (arrayBinding(current)) {
+    if (arrayBinding(current, returningArrays)) {
       known.add(current.name);
     }
     if (current.kind === 'Index' && current.array?.kind === 'Name') {

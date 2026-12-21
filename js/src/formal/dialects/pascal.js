@@ -274,11 +274,23 @@ const statements = (Base) =>
 
 const parser = (Base) =>
   class PascalParser extends statements(keywordParser(Base)) {
+    arrayAliases = new Map();
+
+    readArrayAlias() {
+      const alias = this.expectName().toLowerCase();
+      this.expect('=');
+      this.expect('array');
+      const type = this.readArrayElement();
+      this.expect(';');
+      this.arrayAliases.set(alias, type);
+    }
+
     readRoutineType() {
       const spelling = this.expectName();
       return spelling.toLowerCase() === 'double'
         ? 'real'
-        : this.typeOf(spelling);
+        : (this.arrayAliases.get(spelling.toLowerCase()) ??
+            this.typeOf(spelling));
     }
 
     readParameterType(readOnly) {
@@ -292,6 +304,10 @@ const parser = (Base) =>
           array.line
         );
       }
+      return this.readArrayElement();
+    }
+
+    readArrayElement() {
       this.expect('of');
       const element = this.peek();
       const type = this.readRoutineType();
@@ -323,6 +339,8 @@ const parser = (Base) =>
             this.hasPascalImports ||= unit.toLowerCase() !== 'system';
             items.push(node('Import', { text: `uses ${unit}` }));
           } while (this.accept(','));
+        } else if (this.accept('type')) {
+          this.readArrayAlias();
         } else if (this.is('function') || this.is('procedure')) {
           const routine = this.routine();
           if (routine) {
@@ -432,11 +450,51 @@ function formatDiagnosticOutput({ value, newline }) {
   return `System.${newline ? 'WriteLn' : 'Write'}(System.StdErr, ${written.join(', ')});`;
 }
 
-function formatParameter(emitter, { name, type }) {
+// Dynamic arrays can be anonymous in a var section, but a result needs
+// a named type that is visible even in a forward declaration.
+const resultArrays = new Map([
+  ['array', 'UtIntegerArray'],
+  ['array<real>', 'UtRealArray'],
+  ['array<text>', 'UtTextArray'],
+]);
+
+// An open array is a view. Keep the dynamic array when the body stores
+// through the parameter, returns it or assigns it to a local binding.
+function needsDynamicArray(body, name) {
+  let needed = false;
+  walk(body, (current) => {
+    needed ||=
+      (current.kind === 'IndexAssignment' && current.name === name) ||
+      (current.value?.kind === 'Name' &&
+        current.value.name === name &&
+        ['Assignment', 'Declaration', 'Return'].includes(current.kind));
+  });
+  return needed;
+}
+
+function formatParameter(emitter, { name, type }, body) {
+  const alias = resultArrays.get(type);
+  if (alias && needsDynamicArray(body, name)) {
+    emitter.uses.add(alias);
+    return `${name}: ${alias}`;
+  }
   const qualifier = ['array', 'array<real>', 'array<text>'].includes(type)
     ? 'const '
     : '';
   return `${qualifier}${name}: ${emitter.type(type)}`;
+}
+
+function withSysUtils(program) {
+  const imports = program.libraryImports ?? [];
+  const uses = imports.find((line) => line.startsWith('uses '));
+  return {
+    ...program,
+    libraryImports: uses
+      ? imports.map((line) =>
+          line === uses ? line.replace(/;$/u, ', SysUtils;') : line
+        )
+      : [...imports, 'uses SysUtils;'],
+  };
 }
 
 const emitter = (Base) =>
@@ -502,19 +560,18 @@ const emitter = (Base) =>
     }
 
     prelude(program) {
-      if (this.uses.has('text-sysutils')) {
-        const imports = program.libraryImports ?? [];
-        const uses = imports.find((line) => line.startsWith('uses '));
-        return super.prelude({
-          ...program,
-          libraryImports: uses
-            ? imports.map((line) =>
-                line === uses ? line.replace(/;$/u, ', SysUtils;') : line
-              )
-            : [...imports, 'uses SysUtils;'],
-        });
+      const lines = super.prelude(
+        this.uses.has('text-sysutils') ? withSysUtils(program) : program
+      );
+      for (const [type, name] of resultArrays) {
+        if (
+          this.uses.has(name) ||
+          program.functions.some((item) => item.returnType === type)
+        ) {
+          lines.push(`type ${name} = ${this.type(type)};`, '');
+        }
       }
-      return super.prelude(program);
+      return lines;
     }
 
     returnStatement({ value }) {
@@ -579,12 +636,12 @@ const emitter = (Base) =>
 
     heading(item) {
       const parameters = item.parameters
-        .map((parameter) => formatParameter(this, parameter))
+        .map((parameter) => formatParameter(this, parameter, item.body))
         .join('; ');
       const list = parameters ? `(${parameters})` : '';
       return item.returnType === 'nothing'
         ? `procedure ${item.name}${list};`
-        : `function ${item.name}${list}: ${this.type(item.returnType)};`;
+        : `function ${item.name}${list}: ${resultArrays.get(item.returnType) ?? this.type(item.returnType)};`;
     }
 
     functionDefinition(item) {

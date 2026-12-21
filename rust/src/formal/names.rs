@@ -257,7 +257,7 @@ const RESERVED_WORDS: &[(&str, &str)] = &[
     ),
     (
         "pascal",
-        "and array asm begin break case const constructor continue destructor div do downto else end exit file for forward function goto if implementation in inherited inline interface label mod nil not object of on operator or packed procedure program record repeat result self set shl shr string then to type unit until uses var while with xor true false write writeln int64 boolean length setlength main",
+        "and array asm begin break case const constructor continue destructor div do downto else end exit file for forward function goto if implementation in inherited inline interface label mod nil not object of on operator or packed procedure program record repeat result self set shl shr string then to type unit until uses var while with xor true false write writeln int64 boolean length setlength utintegerarray utrealarray uttextarray main",
     ),
     (
         "fortran",
