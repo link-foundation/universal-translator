@@ -26,15 +26,15 @@
     },
     {
       "path": "data/parity/inventory-3.jsonl",
-      "sha256": "58b406cb50810b15ef6a62a70c2f5868ca268ff19cff0f2f6274fba2f690d8e1"
+      "sha256": "187cbbd3d287da99d6a43bdf679c963a3f5dbc41d653c5b3b5a31942645e6ee2"
     },
     {
       "path": "data/parity/inventory-4.jsonl",
-      "sha256": "4e0cdc91f9273b8bb395f91f44b82770caf4168de5e0852a7094a52b71d0aae7"
+      "sha256": "f8d9f64942ad526f3f324c2897e513f13cf44f25be5aa3b9a029af54ce899305"
     },
     {
       "path": "data/parity/inventory-5.jsonl",
-      "sha256": "917147a01f1e990849e0f6cdee77c627c4e8b559e12f38882ca8634474441ecf"
+      "sha256": "fc7ce810975356bbe2e784d72922dd271ae14c4283d30befdb98c3f5a0aab4bf"
     }
   ]
 }
