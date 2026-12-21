@@ -544,6 +544,7 @@ function prepareRuntimeImports(emitter, used, readsText) {
         'TextUtf8Length',
         'TextItem',
         'TextSlice',
+        'TextCharacters',
         'TextCompare',
       ].some((kind) => used.has(kind)))
   ) {

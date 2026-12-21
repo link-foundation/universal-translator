@@ -520,6 +520,7 @@ pub(super) fn prepare(emitter: &mut Emitter, program: &Node) -> Result<(), Gramm
                 "TextUtf8Length",
                 "TextItem",
                 "TextSlice",
+                "TextCharacters",
                 "TextCompare",
             ]
             .iter()
