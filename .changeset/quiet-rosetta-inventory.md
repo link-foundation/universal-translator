@@ -535,3 +535,5 @@ Track ownership and length when C functions replace arrays. Check four random st
 Preserve immutable unary integer closures returned from Ada and Pascal functions. Check mixed captures, callback lifetime and native probe scheduling.
 
 Infer real parameters through deep calls and preserve call order in C and Objective-C real arrays. Check Bézier intersections, Steffensen convergence and Ada and Pascal callback output.
+
+Read Rust loops over copied numeric iterators and check four-language implementations of Apéry’s constant, the Meissel–Mertens constant, angle conversion and great-circle distance.

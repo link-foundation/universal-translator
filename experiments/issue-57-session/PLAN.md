@@ -13,7 +13,8 @@ Objective: implement and verify every issue 57 requirement in PR 58 on
 - [x] [Verify four random streams, BigInt counts, C result replacement and 522 round trips](../../docs/case-studies/issue-57/december-21.md#replacing-c-arrays-in-four-random-streams).
 - [x] [Verify escaping immutable integer closures on Ada and Pascal and diagnose two native timeouts](../../docs/case-studies/issue-57/december-21.md#returning-a-composed-function-in-ada-and-pascal).
 - [x] [Verify Bézier intersections, call order and the eight new callback reference programs](../../docs/case-studies/issue-57/december-21.md#four-bézier-intersections-and-call-evaluation-order).
-- [ ] Check the Rust and full native runs. Track 636 missing contracts separately from the 524 partial contracts.
+- [x] [Verify four numerical tasks, copied Rust iterators and the eight parity entries](../../docs/case-studies/issue-57/december-21.md#apéry-and-meisselmertens-constants).
+- [ ] Check the Rust and full native runs, the 77 D failures, 632 missing contracts and 528 partial contracts.
 
 - [x] [Verify Ada I/O, parameterless calls and Ada and Pascal base conversions](../../docs/case-studies/issue-57/december-21.md#ada-files-bare-calls-and-signed-radix-conversions) in focused tests and native probes.
 - [ ] Verify hosted Rust, both native engines, draw ordering, array growth and function values on the remaining Ada cases.

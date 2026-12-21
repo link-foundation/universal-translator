@@ -1089,3 +1089,84 @@ archives still include the inventory results at [line 7085](data/2026-12-21/manu
 and [line 7434](data/2026-12-21/manual-50738776912.log.gz).
 Lines 7448–7465 of the latter report 1,155 equivalent programs for each
 of twelve direct translation directions.
+
+## Parity after the callback examples
+
+The earlier [native timeout](data/2026-12-21/job-156554092868.log.gz)
+at lines 2339–2344 occurred after the Swift probe at 900 seconds. The
+[full log](data/2026-12-21/manual-50730706559.log.gz) records that
+failure at lines 49388–49389. That run predates the separation of
+array, stream and loop jobs in `aafdf992`.
+
+The [Bun job](data/2026-12-21/job-156575355855.log.gz) for `26ff4f28`
+also reported missing generated programs at lines 2413, 2420 and 3467.
+After `d6a10ba9` added those eight programs, the comparison passed but
+the [Rust job](data/2026-12-21/job-156577778091.log.gz) at line 821
+and [Bun job](data/2026-12-21/job-156577778037.log.gz) at lines
+5364 and 7825 reported stale parity data. The parity inventory includes
+the translations themselves. Running
+`bun --smol scripts/build-parity-inventory.mjs --check`
+[reproduced the drift](data/2026-12-21/batch153-parity-before.log.gz).
+Comparing records across all shards showed [exactly eight additions](data/2026-12-21/batch153-added.log.gz).
+After regeneration in `a46911df` the [Node check](data/2026-12-21/batch153-parity-verified.log.gz)
+and [Bun check](data/2026-12-21/batch153-parity-bun.log.gz) agreed on
+4,622 entries and 33 known gaps. Rebuild the parity inventory after
+updating golden programs. The [superseded draft](data/2026-12-21/manual-50741333864.log.gz)
+and the [replacement](data/2026-12-21/pipeline-50742020476.log.gz)
+still failed the mandatory inventory. Lines 581–588 and 793 onward
+of the latter show 633 populated entries and 1,157 comparisons in
+each direct translation direction. Bun passed on the replacement.
+
+## Apéry and Meissel–Mertens constants
+
+The [initial Apéry run](data/2026-12-21/batch153-apery-before.log.gz)
+failed on `polynomial.iter`. The [tree](data/2026-12-21/batch153-iter-tree.json.gz)
+represents `values.iter().copied()` as a call with the iterator receiver.
+In Rust a loop over this iterator takes numeric elements by value.
+In both engines `09e351bc` identifies that sequence during loop typing
+only when the receiver is a known numeric vector and both methods have
+zero explicit arguments. Other method calls and unknown receivers retain
+their ordinary meaning. Run `bun --smol test js/tests/for-each.test.js -t 'copied numeric'`
+to compare the [original failure](data/2026-12-21/batch153-copied-before.log.gz)
+with the [repair](data/2026-12-21/batch153-copied-green.log.gz).
+The [three focused suites](data/2026-12-21/batch153-copied-tests.log.gz)
+passed 720 checks including real elements and reuse of the vector.
+
+- Page 18450 evaluates the first 1,000 reciprocal cubes, 158 Markov
+  terms and 20 Wedeniwski terms, plus three short sums. The programs
+  use 24 integer and 128 fractional decimal places, folding the alternating
+  sums backwards using adjacent factorial ratios. An independent BigInt
+  calculation evaluates the original factorials at 160 places and checks
+  that an error of 1,000 last-place units cannot affect the displayed
+  100 fractional digits. See [fixture tests](data/2026-12-21/batch153-unit.log.gz),
+  [direct tests](data/2026-12-21/batch153-native.log.gz) and [five more targets](data/2026-12-21/batch153-more.log.gz).
+- Page 18212 computes the Meissel–Mertens constant with the Möbius
+  weighted sum of log zeta divided by the exponent, plus Euler's constant.
+  The four programs use a divisor sieve, 56 Euler transform terms for
+  eta and 20 odd terms for the logarithm. The reference uses trial
+  division, Euler–Maclaurin summation and the native logarithm.
+  Exponents through 48 give 0.261497212848. The limits 2, 6 and 12 check
+  intermediate results. See [fixture tests](data/2026-12-21/batch154-unit.log.gz),
+  [direct tests](data/2026-12-21/batch154-native.log.gz) and [five more targets](data/2026-12-21/batch154-more.log.gz).
+- Page 12451 normalizes signed angles by subtracting doubled periods.
+  It checks all 16 conversions between degrees, gradians, mils and
+  radians on 12 requested values and six boundaries against independent
+  remainder calculations at eight digits. See [fixture tests](data/2026-12-21/batch155-unit.log.gz),
+  [direct tests](data/2026-12-21/batch155-native.log.gz) and [five more targets](data/2026-12-21/batch155-more.log.gz).
+- Page 8193 computes great-circle distance for both specified radii
+  and checks nine cases including coincident points, the antimeridian
+  and nearly antipodal points. Measuring the short arc to the antipode
+  preserves precision near a half turn. Bisection and a sine series
+  are checked against the angle from the cross and dot products.
+  See [fixture tests](data/2026-12-21/batch156-unit.log.gz),
+  [direct tests](data/2026-12-21/batch156-native.log.gz) and [five more targets](data/2026-12-21/batch156-more.log.gz).
+
+All four cases passed 17 native checks apiece plus C, C++, Java, Ada
+and Pascal using the JavaScript engine, 88 checks in total. The
+[mandatory inventory](data/2026-12-21/batch157-inventory.log.gz)
+still fails with 633 populated, 528 partial and 632 absent contracts.
+A [readback scan](data/2026-12-21/batch156-wide.err.gz) of the 528
+partial programs found equivalent meanings in C#, Kotlin and Swift
+for every case. D retained 451. The [per-case results](data/2026-12-21/batch156-wide.jsonl.gz)
+identify missing shared operations for D. Native execution and the Rust
+engine require separate checks.
