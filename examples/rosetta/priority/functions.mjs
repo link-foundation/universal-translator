@@ -1,3 +1,4 @@
+import { circleArea } from './circle-area.mjs';
 import { integration } from './integration.mjs';
 import { haversine } from './haversine.mjs';
 import { angles } from './angles.mjs';
@@ -974,6 +975,7 @@ export const functions = [
   steffensen,
   apery,
   mertens,
+  circleArea,
   integration,
   haversine,
   angles,
