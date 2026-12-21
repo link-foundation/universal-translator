@@ -46,6 +46,7 @@ function subprogramType({ emitter, type, args, returns, voidResult }) {
 }
 
 const functionTypes = {
+  zig: ({ list, returns }) => `*const fn (${list}) ${returns}`,
   ada: subprogramType,
   pascal: subprogramType,
   c: ({ list, returns }) => `${returns} (*)(${list || 'void'})`,
@@ -127,9 +128,16 @@ function writeDelegate(emitter, expression) {
     : `delegate (${typed.join(', ')}) { ${call} }`;
 }
 
+// A named argument coerces to a function pointer at its call site. Use
+// explicit addresses for the runtime constructors checked by the reader.
+const zigReference = ({ closureEntry, name }) =>
+  closureEntry ? `&${name}` : name;
+
 export function writeFunctionReference(emitter, expression) {
   const { name } = expression;
   switch (emitter.id) {
+    case 'zig':
+      return zigReference(expression);
     case 'rust':
       return `std::rc::Rc::new(${name})`;
     case 'ruby':

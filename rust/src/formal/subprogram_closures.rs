@@ -1,4 +1,4 @@
-//! Ada and Pascal use typed subprogram addresses and a linked environment.
+//! Ada, Pascal and Zig use typed subprogram addresses and a linked environment.
 //! Keep the lifted evaluators and capture checks shared with C.
 use super::{
     c_array_lengths::rewrite_checked,
@@ -34,10 +34,14 @@ pub(super) fn write(program: &Node) -> Option<Node> {
     Some(rewrite(program.clone(), |mut item| {
         if constructor(&item) {
             let args = item.node_list("arguments");
-            let mut actuals = vec![Node::new("FunctionReference").with(
-                "name",
-                args[0].str("name").expect("closure entry").to_owned(),
-            )];
+            let mut actuals = vec![
+                Node::new("FunctionReference")
+                    .with(
+                        "name",
+                        args[0].str("name").expect("closure entry").to_owned(),
+                    )
+                    .with("closureEntry", true),
+            ];
             if item.str("callee") == Some("ut_fn_bind") {
                 actuals.push(args.into_iter().skip(2).rev().fold(
                     name("ut_fn_nil"),
@@ -103,7 +107,7 @@ pub(super) fn prelude(program: &Node, target: &str) -> Vec<String> {
 }
 
 pub(super) fn prepare(source: &str, syntax: &Syntax) -> Result<LibrarySource> {
-    if !matches!(syntax.id, "ada" | "pascal") {
+    if !matches!(syntax.id, "ada" | "pascal" | "zig") {
         return Ok(LibrarySource::default());
     }
     let lines = &HEADERS[syntax.id];
@@ -145,7 +149,7 @@ fn unpack(mut tail: &Node) -> Result<Vec<Node>> {
     Ok(slots)
 }
 
-pub(super) fn read(tree: Node, library: &LibrarySource) -> Result<Node> {
+pub(super) fn read(tree: Node, library: &LibrarySource, target: &str) -> Result<Node> {
     if library.bindings.is_empty() {
         return Ok(tree);
     }
@@ -167,5 +171,9 @@ pub(super) fn read(tree: Node, library: &LibrarySource) -> Result<Node> {
         item.set("arguments", actuals);
         Ok(())
     })?;
-    super::c_closures::restore(unpacked, str::to_ascii_lowercase)
+    if target == "zig" {
+        super::c_closures::restore(unpacked, str::to_owned)
+    } else {
+        super::c_closures::restore(unpacked, str::to_ascii_lowercase)
+    }
 }

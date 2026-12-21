@@ -129,7 +129,11 @@ export function parseSource(source, syntax, LanguageParser) {
       )
   );
   return {
-    ...readSubprogramClosures(readCArrayLengths(tree, arrayLengths), closures),
+    ...readSubprogramClosures(
+      readCArrayLengths(tree, arrayLengths),
+      closures,
+      syntax.id
+    ),
     syntax: [
       [library, undefined],
       [arrayLengths, 'cArrayLengthLibrary'],

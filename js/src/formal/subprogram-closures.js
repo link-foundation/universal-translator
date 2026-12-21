@@ -1,4 +1,4 @@
-// Ada and Pascal use typed subprogram addresses and a linked environment
+// Ada, Pascal and Zig use typed subprogram addresses and a linked environment
 // for lifted evaluators. Only the writer needs to take their addresses.
 import runtimes from '../../../data/runtime/subprogram-closures.json' with { type: 'json' };
 import { name, node, number, rewrite } from '../meta/tree.js';
@@ -20,7 +20,9 @@ export function writeSubprogramClosures(program) {
       return item;
     }
     const [fn, , ...slots] = item.arguments;
-    const args = [node('FunctionReference', { name: fn.name })];
+    const args = [
+      node('FunctionReference', { name: fn.name, closureEntry: true }),
+    ];
     if (item.callee === 'ut_fn_bind') {
       args.push(
         slots.reduceRight(
@@ -73,7 +75,7 @@ export function subprogramPrelude(program, target) {
 }
 
 export function subprogramSource(source, target) {
-  const runtime = ['ada', 'pascal'].includes(target) && runtimes[target];
+  const runtime = ['ada', 'pascal', 'zig'].includes(target) && runtimes[target];
   const marker = runtime ? source.indexOf(`\n${runtime[0]}`) : -1;
   if (marker === -1) {
     return { source, definitions: [] };
@@ -118,7 +120,7 @@ function unpack(env) {
   return [number(slots.length), ...slots];
 }
 
-export function readSubprogramClosures(tree, library) {
+export function readSubprogramClosures(tree, library, target) {
   if (!library.definitions.length) {
     return tree;
   }
@@ -139,5 +141,7 @@ export function readSubprogramClosures(tree, library) {
       arguments: [name(fn.name), ...(named ? [] : unpack(env))],
     };
   });
-  return readCClosures(unpacked, (id) => id.toLowerCase());
+  return target === 'zig'
+    ? readCClosures(unpacked)
+    : readCClosures(unpacked, (id) => id.toLowerCase());
 }

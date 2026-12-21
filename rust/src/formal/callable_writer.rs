@@ -90,6 +90,7 @@ pub(super) fn type_name(e: &mut Emitter, kind: &str) -> Option<String> {
         e.id(),
         "typescript"
             | "pascal"
+            | "zig"
             | "ada"
             | "c"
             | "go"
@@ -130,6 +131,7 @@ pub(super) fn type_name(e: &mut Emitter, kind: &str) -> Option<String> {
         }
         "go" if result == "nothing" => format!("func({list})"),
         "go" => format!("func({list}) {returns}"),
+        "zig" => format!("*const fn ({list}) {returns}"),
         "rust" => format!("std::rc::Rc<dyn Fn({list}) -> {returns}>"),
         "cpp" => {
             e.uses.insert("functional");
@@ -212,6 +214,7 @@ pub(super) fn type_name(e: &mut Emitter, kind: &str) -> Option<String> {
 pub(super) fn function_reference(e: &mut Emitter, expression: &Node) -> String {
     let name = expression.str("name").unwrap_or_default();
     match e.id() {
+        "zig" if expression.flag("closureEntry") == Some(true) => format!("&{name}"),
         "rust" => format!("std::rc::Rc::new({name})"),
         "ruby" => format!("method(:{name})"),
         "php" => e.quote(name),

@@ -168,7 +168,7 @@ support:
     ada: 'Ada supports named scalar callbacks and immutable unary integer closures'
     objc: 'The ObjPak writer only lowers blocks used by known runtime messages'
     bash: 'Shell function names do not retain a lexical environment'
-    zig: 'Function pointers need an explicit environment record to carry lexical captures'
+    zig: 'Zig supports named scalar callbacks and immutable unary integer closures'
     gml: 'The writer has no function-value lowering for GameMaker runtime scopes'
     sql: 'SQL queries have no portable callable values'
   mutable-closure:

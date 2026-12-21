@@ -196,6 +196,6 @@ pub(super) fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
         ],
     );
     let tree = c_array_lengths::read(tree, &array_lengths.bindings)?;
-    let tree = crate::formal::subprogram_closures::read(tree, &closures)?;
+    let tree = crate::formal::subprogram_closures::read(tree, &closures, syntax.id)?;
     Ok(tree.with("syntax", concrete))
 }

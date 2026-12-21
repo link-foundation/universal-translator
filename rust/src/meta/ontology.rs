@@ -1030,7 +1030,7 @@ pub fn unsupported_concepts(
                 || (term == "function-value"
                     && ((matches!(target, "c" | "objc")
                         && super::callables::only_conditional_values(meta))
-                        || (matches!(target, "c" | "ada" | "pascal")
+                        || (matches!(target, "c" | "ada" | "pascal" | "zig")
                             && super::callables::only_function_arguments(meta))))
                 || (reduction
                     && matches!(

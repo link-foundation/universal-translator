@@ -85,7 +85,7 @@ it('restores typed subprogram environments and rejects edited captures', () => {
     'utf8'
   );
   const meta = grammar.toMeta(source, 'javascript');
-  for (const target of ['pascal', 'ada']) {
+  for (const target of ['pascal', 'ada', 'zig']) {
     const written = grammar.fromMeta(meta, target);
     expect(meaningDifference(meta, grammar.toMeta(written, target))).toBe(
       undefined
@@ -98,9 +98,11 @@ it('restores typed subprogram environments and rejects edited captures', () => {
       ['ut_fn_nil))', 'outer))'],
       ['ut_fn_node', 'other_node'],
     ]) {
-      expect(written).toContain(needle);
+      const match =
+        target === 'zig' ? needle.replace('Inner', 'inner') : needle;
+      expect(written).toContain(match);
       expect(() =>
-        grammar.toMeta(written.replace(needle, change), target)
+        grammar.toMeta(written.replace(match, change), target)
       ).toThrow(/closure/u);
     }
   }
@@ -292,6 +294,7 @@ console.log(twice(square, 3));`;
     'php',
     'ada',
     'pascal',
+    'zig',
     'nim',
     ...managedAndSwiftReaders,
   ]) {
@@ -347,7 +350,7 @@ describe('scalar callback boundaries', () => {
     for (const fn of meta.functions.slice(0, 2)) {
       expect(fn.parameters[0].type).toBe('real');
     }
-    for (const target of ['pascal', 'ada', 'go', 'rust', 'c', 'nim']) {
+    for (const target of ['pascal', 'ada', 'go', 'rust', 'c', 'nim', 'zig']) {
       const code = grammar.fromMeta(meta, target);
       if (target === 'pascal') {
         expect(code).toContain('type UtCallback0_ = function');
@@ -386,6 +389,7 @@ describe('scalar callback boundaries', () => {
         'php',
         'ada',
         'pascal',
+        'zig',
         'nim',
         ...managedAndSwiftReaders,
       ]) {
@@ -468,11 +472,11 @@ describe('callback recognition', () => {
       'function same(f,a) { return x=>f(x)+a; } function inc(x){return x+1;} const fn=same(inc,7);console.log(fn(3));',
     ]) {
       const meta = grammar.toMeta(source, 'javascript');
-      for (const target of ['c', 'ada', 'pascal']) {
+      for (const target of ['c', 'ada', 'pascal', 'zig']) {
         const code = grammar.fromMeta(meta, target);
         const id = source.startsWith('function same') ? 'a' : 'n';
         expect(code).toContain(
-          target === 'c'
+          target === 'c' || target === 'zig'
             ? `ut_fn_box(${id})`
             : `ut_fn_box${target === 'ada' ? ' ' : ''}(${id.toUpperCase()})`
         );
@@ -488,7 +492,7 @@ describe('callback recognition', () => {
       'function broken(n){const f=(v)=>v+n;n=9;return f;} const g=broken(4);console.log(g(9));',
       'function offset(utFnEnv){return (v)=>utFnEnv+v;} const g=offset(4);console.log(g(9));',
     ]) {
-      for (const target of ['c', 'ada', 'pascal']) {
+      for (const target of ['c', 'ada', 'pascal', 'zig']) {
         if (target === 'pascal' && source.includes('utFnEnv')) {
           expect(grammar.translate(source, 'javascript', target)).toContain(
             'ut_fn_box(UtFnEnv)'
@@ -504,6 +508,7 @@ describe('callback recognition', () => {
 
   it('keeps printed closure markers as text', () => {
     for (const [target, marker] of [
+      ['zig', '// Immutable unary integer closures.'],
       ['ada', '    -- Immutable unary integer closures.'],
       ['pascal', '{ Immutable unary integer closures. }'],
     ]) {

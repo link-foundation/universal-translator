@@ -6,6 +6,8 @@
 
 import { add, block, node, number, text, walk } from '../../meta/tree.js';
 import { updateBeforeContinue } from '../../meta/loop-control.js';
+import { functionType } from '../../meta/callables.js';
+import { subprogramPrelude } from '../subprogram-closures.js';
 import { neutralName } from '../../meta/names.js';
 import { SyntaxError } from '../lexer.js';
 import { commonLibraryAccess } from '../common-library.js';
@@ -18,9 +20,19 @@ import {
 import { realValue } from '../numbers.js';
 import { standardErrorOutput } from '../standard-error.js';
 
+const arenaOperations = new Set(['TextCharacters', 'FormatIntegerRadix']);
+const readOperations = new Set([
+  'ReadLine',
+  'ReadCharacter',
+  'ReadFile',
+  'ReadFileBytes',
+  'ReadFileLines',
+  'RealPath',
+  'ListDirectory',
+]);
+
 // main opens the writer that every print uses; these lines are layout, not
 // part of the program.
-const arenaOperations = new Set(['TextCharacters', 'FormatIntegerRadix']);
 const writerSetup = [
   'var buffer: [4096]u8 = undefined;',
   'var writer = std.Io.File.stdout().writer(init.io, &buffer);',
@@ -278,6 +290,34 @@ function joinLoops(items) {
   return joined;
 }
 
+function callbackType(reader) {
+  function scalar() {
+    const line = reader.peek().line;
+    const type = reader.expectName();
+    switch (type) {
+      case 'i64':
+        return 'integer';
+      case 'f64':
+        return 'real';
+      case 'bool':
+        return 'boolean';
+      default:
+        throw new SyntaxError(`Unsupported callback type ${type}`, line);
+    }
+  }
+  reader.position += 3;
+  reader.expect('(');
+  const args = [];
+  while (!reader.is(')')) {
+    args.push(scalar());
+    if (!reader.accept(',')) {
+      break;
+    }
+  }
+  reader.expect(')');
+  return functionType(args, reader.accept('void') ? 'nothing' : scalar());
+}
+
 // Items, function heads and types.
 const headParser = (Base) =>
   class ZigHeadParser extends Base {
@@ -345,6 +385,9 @@ const headParser = (Base) =>
     // i64, bool, []const u8 and void, as languages.js spells them. An
     // error union (!void, or %void before Zig 0.1) is its value type.
     typeExpression() {
+      if (this.is('*') && this.is('const', 1) && this.is('fn', 2)) {
+        return callbackType(this);
+      }
       while (this.is('!') || this.is('%')) {
         this.next();
       }
@@ -719,6 +762,10 @@ const parser = (Base) =>
     // @divTrunc(a, b) and @rem(a, b). @intCast(x) and @as(i64, x) only
     // change the integer type, and .{ a, b } is an array literal.
     primary() {
+      if (this.closureHandles && this.is('&') && this.peek(1).type === 'name') {
+        this.next();
+        return node('FunctionReference', { name: this.expectName() });
+      }
       if (
         this.is('@') &&
         ['intCast', 'floatFromInt'].includes(this.peek(1).value) &&
@@ -986,6 +1033,7 @@ const emitter = (Base) =>
       this.writable = writableSlices(program);
       this.grows = false;
       this.usesArena =
+        Boolean(program.subprogramClosures) ||
         this.writable.size > 0 ||
         program.functions.some((fn) => sliceElements.has(fn.returnType));
       walk(program, (current) => {
@@ -993,15 +1041,7 @@ const emitter = (Base) =>
         this.usesArena ||= arenaOperations.has(current.kind) || this.grows;
         this.writes ||= current.kind === 'Print';
         this.allocates ||= current.kind === 'NewArray';
-        this.reads ||= [
-          'ReadLine',
-          'ReadCharacter',
-          'ReadFile',
-          'ReadFileBytes',
-          'ReadFileLines',
-          'RealPath',
-          'ListDirectory',
-        ].includes(current.kind);
+        this.reads ||= readOperations.has(current.kind);
       });
       return super.program(program);
     }
@@ -1059,6 +1099,7 @@ const emitter = (Base) =>
       if (this.builtText) {
         lines.push('', ...textRuntimeLines(this.id, this.textBuilder));
       }
+      lines.push(...subprogramPrelude(program, 'zig'));
       return lines.length ? [...lines, ''] : lines;
     }
   };

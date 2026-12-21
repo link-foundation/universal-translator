@@ -257,6 +257,9 @@ impl ParserDialect for Zig {
     /// i64, bool, []const u8 and void, as the language table spells them.
     /// An error union (!void, or %void before Zig 0.1) is its value type.
     fn type_expression(&self, p: &mut Parser) -> Parsed<Option<String>> {
+        if p.is("*") && p.is_at("const", 1) && p.is_at("fn", 2) {
+            return callback_type(p).map(Some);
+        }
         while p.is("!") || p.is("%") {
             p.next()?;
         }
@@ -377,6 +380,10 @@ impl ParserDialect for Zig {
     /// @divTrunc(a, b) and @rem(a, b). @intCast(x) and @as(i64, x) only
     /// change the integer type, and .{ a, b } is an array literal.
     fn primary(&self, p: &mut Parser) -> Parsed {
+        if p.has_closure_handles() && p.is("&") && p.kind(1) == TokenType::Name {
+            p.position += 1;
+            return Ok(Node::new("FunctionReference").with("name", p.expect_name()?));
+        }
         if p.is("@") && matches!(p.value(1), "intCast" | "floatFromInt") && p.is_at("(", 2) {
             p.position += 3;
             let value = p.expression()?;
@@ -448,6 +455,38 @@ struct RangeState {
     captures: Vec<String>,
     used_names: Option<HashSet<String>>,
     discarded_count: usize,
+}
+
+fn callback_type(p: &mut Parser) -> Parsed<String> {
+    let scalar = |p: &mut Parser| -> Parsed<&'static str> {
+        let line = p.current().line;
+        let name = p.expect_name()?;
+        match name.as_str() {
+            "i64" => Ok("integer"),
+            "f64" => Ok("real"),
+            "bool" => Ok("boolean"),
+            _ => Err(GrammarError::syntax(
+                format!("Unsupported callback type {name}"),
+                line,
+            )),
+        }
+    };
+    p.position += 3;
+    p.expect("(")?;
+    let mut args = Vec::new();
+    while !p.is(")") {
+        args.push(scalar(p)?.to_owned());
+        if !p.accept(",") {
+            break;
+        }
+    }
+    p.expect(")")?;
+    let result = if p.accept("void") {
+        "nothing"
+    } else {
+        scalar(p)?
+    };
+    Ok(crate::meta::callables::function_type(&args, result))
 }
 
 fn discarded_range_name(p: &mut Parser) -> String {
@@ -1167,6 +1206,7 @@ impl EmitterDialect for Zig {
         let writable = writable_slices(program);
         e.state::<Writing>().grows = grows;
         e.state::<Writing>().uses_arena = owned_text
+            || program.flag("subprogramClosures") == Some(true)
             || grows
             || !writable.is_empty()
             || program
@@ -1245,6 +1285,7 @@ impl EmitterDialect for Zig {
             lines.push(String::new());
             lines.extend(super::super::text_building::runtime_lines(e));
         }
+        lines.extend(crate::formal::subprogram_closures::prelude(program, "zig"));
         if !lines.is_empty() {
             lines.push(String::new());
         }

@@ -617,7 +617,7 @@ function sequenceProgram(program, settings) {
 
 function adaptProgram(program, settings) {
   const original = adaptNativeCProgram(program, settings);
-  const native = ['c', 'ada', 'pascal'].includes(settings.to)
+  const native = ['c', 'ada', 'pascal', 'zig'].includes(settings.to)
     ? lowerCClosures(original, settings.to)
     : original;
   if (['ada', 'pascal', 'zig'].includes(settings.to)) {

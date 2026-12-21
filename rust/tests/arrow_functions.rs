@@ -161,7 +161,7 @@ fn records_nested_signatures_captures_and_support_reasons() {
                 .contains("Invalid C closure")
         );
     }
-    for target in ["pascal", "ada"] {
+    for target in ["pascal", "ada", "zig"] {
         let written = translate(source, "javascript", target);
         assert_eq!(
             meaning_difference(&meta, &translator.to_meta(&written, target).unwrap()),
@@ -175,10 +175,15 @@ fn records_nested_signatures_captures_and_support_reasons() {
             ("ut_fn_nil))", "outer))"),
             ("ut_fn_node", "other_node"),
         ] {
-            assert!(written.contains(needle));
+            let needle = if target == "zig" {
+                needle.replace("Inner", "inner")
+            } else {
+                needle.to_owned()
+            };
+            assert!(written.contains(&needle));
             assert!(
                 translator
-                    .to_meta(&written.replacen(needle, change, 1), target)
+                    .to_meta(&written.replacen(&needle, change, 1), target)
                     .unwrap_err()
                     .to_string()
                     .contains("closure")
@@ -220,7 +225,7 @@ fn restores_immutable_captures_and_refuses_shared_mutable_state() {
         "function same(f,a) { return x=>f(x)+a; } function inc(x){return x+1;} const fn=same(inc,7);console.log(fn(3));",
     ] {
         let meta = t.to_meta(source, "javascript").unwrap();
-        for target in ["c", "ada", "pascal"] {
+        for target in ["c", "ada", "pascal", "zig"] {
             let code = translate(source, "javascript", target);
             let id = if source.starts_with("function same") {
                 "a"
@@ -246,7 +251,7 @@ fn restores_immutable_captures_and_refuses_shared_mutable_state() {
         "function broken(n){const f=(v)=>v+n;n=9;return f;} const g=broken(4);console.log(g(9));",
         "function offset(utFnEnv){return (v)=>utFnEnv+v;} const g=offset(4);console.log(g(9));",
     ] {
-        for target in ["c", "ada", "pascal"] {
+        for target in ["c", "ada", "pascal", "zig"] {
             let written = t.translate(source, "javascript", target, Mode::default());
             if target == "pascal" && source.contains("utFnEnv") {
                 assert!(written.unwrap().contains("ut_fn_box(UtFnEnv)"));
@@ -261,6 +266,7 @@ fn restores_immutable_captures_and_refuses_shared_mutable_state() {
 fn keeps_printed_closure_markers_as_text() {
     let translator = Translator::new();
     for (target, marker) in [
+        ("zig", "// Immutable unary integer closures."),
         ("ada", "    -- Immutable unary integer closures."),
         ("pascal", "{ Immutable unary integer closures. }"),
     ] {
@@ -359,6 +365,7 @@ console.log(twice(square, 3));";
         "php",
         "ada",
         "pascal",
+        "zig",
         "nim",
         "vb",
         "swift",
@@ -424,7 +431,7 @@ if (testBoth(utCallback0, utCallback0, half, 1.5)) { console.log(17); }";
     for function in &meta.nodes("functions")[..2] {
         assert_eq!(function.nodes("parameters")[0].str("type"), Some("real"));
     }
-    for target in ["pascal", "ada", "go", "rust", "c", "nim"] {
+    for target in ["pascal", "ada", "go", "rust", "c", "nim", "zig"] {
         let code = translate(source, "javascript", target);
         if target == "pascal" {
             assert!(code.contains("type UtCallback0_ = function"));
@@ -455,6 +462,7 @@ fn scalar_callback_boundaries() {
             "php",
             "ada",
             "pascal",
+            "zig",
             "nim",
             "vb",
             "swift",

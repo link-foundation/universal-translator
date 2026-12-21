@@ -743,7 +743,7 @@ impl Translator {
             apply_rules(sequenced, &self.context, &settings),
             &settings,
         );
-        let adapted = if matches!(settings.to.as_str(), "c" | "ada" | "pascal") {
+        let adapted = if matches!(settings.to.as_str(), "c" | "ada" | "pascal" | "zig") {
             crate::formal::c_closures::lower(adapted, &settings.to)
         } else {
             adapted
