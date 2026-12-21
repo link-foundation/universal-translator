@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 // Translate every program in this folder into every grammar language, run
-// the original and each translation with the native toolchain, and compare
-// standard output and any declared written files. Languages whose toolchain is missing are reported as
-// skipped, never as passed.
+// the originals and translations natively and compare stdout and files.
+// A missing toolchain counts as skipped, never passed.
 //
 //   node examples/programs/verify-native.mjs [--require-all]
 //     [--common-library] [--tasks=task,task] [--translator=path] [language ...]
@@ -13,9 +12,8 @@
 // common-library/ next to each program. LUA names the Lua
 // interpreter when it is not called lua, OBJC_CC and OBJC_FLAGS the
 // Objective-C compiler when it is not gcc, DC the D compiler when it is not
-// gdc. The checks run in parallel worker
-// processes, one per CPU unless --jobs=N says otherwise; the targets of each
-// task are dealt to the workers in turn (--shard=K/N).
+// gdc. The checks use one worker per CPU unless --jobs=N says otherwise.
+// Targets are dealt to the workers in turn (--shard=K/N).
 // The target groups split the five costly compiler targets from the rest;
 // omitting the group still checks every target. NATIVE_DEBUG=1 prints each
 // successful pair's elapsed translation, compile and execution time.
@@ -326,7 +324,9 @@ function runPhp(tool, args, file, execution) {
         `auto_prepend_file=${join(folder, 'drivers', 'replay-random.php')}`,
       ]
     : [];
-  return executeWithRandomFixture(tool, [...args, ...replay, file], execution);
+  const memory = tool === 'php5' ? '768M' : '192M';
+  const options = [...args, '-d', `memory_limit=${memory}`, ...replay];
+  return executeWithRandomFixture(tool, [...options, file], execution);
 }
 
 function runScriptWithRandomProgress(

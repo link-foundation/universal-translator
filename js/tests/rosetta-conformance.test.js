@@ -479,9 +479,9 @@ printf '%s\\n' "$@"`
 });
 
 describe('Rosetta Code language editions', () => {
-  for (const [target, tool, version, probe, extension] of [
-    ['javascript@es5', 'node-es5', 'v0.10', '-p', 'js'],
-    ['php@5', 'php5', '5', '-n -r', 'php'],
+  for (const [target, tool, version, probe, extension, flags] of [
+    ['javascript@es5', 'node-es5', 'v0.10', '-p', 'js', ''],
+    ['php@5', 'php5', '5', '-n -r', 'php', '-n -d memory_limit=768M '],
   ]) {
     it(`runs ${target} with the version-checked native runtime`, () => {
       const directory = mkdtempSync(join(tmpdir(), 'rosetta-edition-'));
@@ -489,7 +489,7 @@ describe('Rosetta Code language editions', () => {
       try {
         writeFileSync(
           join(directory, tool),
-          `#!/bin/sh\ncase "$*" in\n  '${probe} '*) echo '${version}';;\n  *".${extension} fixture") pwd; echo source-ran;;\n  *) exit 1;;\nesac\n`,
+          `#!/bin/sh\ncase "$*" in\n  '${probe} '*) echo '${version}';;\n  '${flags}'*".${extension} fixture") pwd; echo source-ran;;\n  *) exit 1;;\nesac\n`,
           { mode: 0o755 }
         );
         process.env.PATH = `${directory}${delimiter}${path}`;
@@ -749,9 +749,13 @@ cat > "$2" <<'PROGRAM'
 ${program}PROGRAM
 chmod +x "$2"
 `;
+        const options =
+          target === 'php'
+            ? 'set -e\n[ "$1" = -d ] && [ "$2" = memory_limit=192M ] || exit 1\nshift 2\n'
+            : '';
         const launcher =
           launch === 'interpreter'
-            ? `#!/bin/sh\nshift\n${program.split('\n').slice(1).join('\n')}`
+            ? `#!/bin/sh\n${options}shift\n${program.split('\n').slice(1).join('\n')}`
             : launch === 'go build'
               ? compiler.replace('set -eu\n', 'set -eu\n[ "$1" = build ]\n')
               : compiler;
