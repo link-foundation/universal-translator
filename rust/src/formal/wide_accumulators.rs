@@ -202,8 +202,17 @@ fn local_fold(program: &Node) -> bool {
     found
 }
 
+// Even 2^31 exceeds signed int. Limit the work per node on long chains.
+fn factors(item: &Node, limit: i32) -> i32 {
+    if limit <= 1 || item.str("operator") != Some("multiply") || item.str("type") != Some("integer")
+    {
+        return 1;
+    }
+    let left = item.node("left").map_or(1, |n| factors(n, limit - 1));
+    left + item.node("right").map_or(1, |n| factors(n, limit - left))
+}
+
 // Scalar parameters, products and arithmetic helpers must agree on width.
-// 46340 is the largest integer whose square fits a signed 32-bit int.
 pub(super) fn scalar_syntax(program: &Node, mut syntax: Syntax) -> Syntax {
     if syntax.id == "java" || (syntax.id == "cpp" && syntax.version.is_none()) {
         return native_syntax(program, syntax);
@@ -226,7 +235,7 @@ pub(super) fn scalar_syntax(program: &Node, mut syntax: Syntax) -> Syntax {
         return syntax;
     }
     let mut magnitude = 0.0_f64;
-    let mut multiplies = false;
+    let mut degree = 1;
     let mut scales = false;
     walk(program, |item| {
         if item.is("FileSize") || item.is("ParseIntegerRadix") {
@@ -247,8 +256,7 @@ pub(super) fn scalar_syntax(program: &Node, mut syntax: Syntax) -> Syntax {
                 })
             });
         }
-        multiplies |=
-            item.str("operator") == Some("multiply") && item.str("type") == Some("integer");
+        degree = degree.max(factors(item, 31));
         scales |= product_remainder(item);
     });
     // Each digit can be tiny even when their positional value exceeds int.
@@ -256,12 +264,7 @@ pub(super) fn scalar_syntax(program: &Node, mut syntax: Syntax) -> Syntax {
         .nodes("functions")
         .iter()
         .any(|f| accumulator(f, "array").is_some());
-    if scales
-        || array_fold
-        || local_fold(program)
-        || magnitude > f64::from(i32::MAX)
-        || (multiplies && magnitude > 46_340.0)
-    {
+    if scales || array_fold || local_fold(program) || magnitude.powi(degree) > f64::from(i32::MAX) {
         syntax.number_suffix = Some("LL");
         if let Some(types) = &mut syntax.types {
             types.integer = "long long";
@@ -431,6 +434,7 @@ pub(super) fn operation(
 // Small bounded products can still use operation() with native int storage.
 fn native_syntax(program: &Node, mut syntax: Syntax) -> Syntax {
     let mut magnitude = 0.0_f64;
+    let mut degree = 1;
     let (mut products, mut bounded, mut scale) = (0, 0, false);
     walk(program, |n| {
         if n.is("FileSize") || n.is("ParseIntegerRadix") {
@@ -440,6 +444,7 @@ fn native_syntax(program: &Node, mut syntax: Syntax) -> Syntax {
         }
         if n.str("operator") == Some("multiply") && n.str("type") == Some("integer") {
             products += 1;
+            degree = degree.max(factors(n, 31));
         }
         if bounded_remainder(n) {
             bounded += 1;
@@ -471,7 +476,7 @@ fn native_syntax(program: &Node, mut syntax: Syntax) -> Syntax {
         .any(|f| accumulator(f, "array").is_some());
     if !scale
         && magnitude <= f64::from(i32::MAX)
-        && (products <= bounded || magnitude <= 46_340.0)
+        && (products <= bounded || magnitude.powi(degree) <= f64::from(i32::MAX))
         && !array_fold
         && !local_fold(program)
     {

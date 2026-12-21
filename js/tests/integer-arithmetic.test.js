@@ -383,6 +383,30 @@ it('widens local multiply-adds that build a number from small digits', () => {
   }
 });
 
+it('widens chained products on either side of an integer multiplication', () => {
+  for (const product of ['k * k * k * k * k', 'k * ((k * k) * (k * k))']) {
+    const source = `function power(k) { return ${product}; } console.log(power(249));`;
+    for (const [to, type] of [
+      ['c', 'long long'],
+      ['objc', 'long long'],
+      ['cpp', 'std::int64_t'],
+      ['java', 'long'],
+      ['java@1.4', 'long'],
+    ]) {
+      const result = checkEquivalence(translator, {
+        source,
+        from: 'javascript',
+        to,
+      });
+      assert.ok(
+        result.translation.includes(`${type} power`),
+        result.translation
+      );
+      assert.ok(result.equivalent, result.translation);
+    }
+  }
+});
+
 it('widens self-addition across calls even when all literals fit in 32 bits', () => {
   const source =
     'function grow(value) { for (let i = 0; i < 32; i++) { value += value; } return value; } console.log(grow(1));';

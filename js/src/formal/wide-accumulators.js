@@ -168,9 +168,18 @@ function localFold(program) {
   return found;
 }
 
+// Count both branches of a product. Stop at 31 factors because even
+// 2**31 exceeds signed int, and a long chain should cost linear time.
+function factors(item, limit = 31) {
+  if (limit <= 1 || item.operator !== 'multiply' || item.type !== 'integer') {
+    return 1;
+  }
+  const left = factors(item.left, limit - 1);
+  return left + factors(item.right, limit - left);
+}
+
 // A wide parameter also needs wide callers, intermediate products and helper
 // results. Select a consistent scalar width for the C translation unit.
-// 46340 is the largest integer whose square fits a signed 32-bit int.
 export function scalarSyntax(program, syntax) {
   if (syntax.id === 'java' || (syntax.id === 'cpp' && !syntax.version)) {
     return nativeSyntax(program, syntax);
@@ -193,7 +202,7 @@ export function scalarSyntax(program, syntax) {
     return syntax;
   }
   let magnitude = 0;
-  let multiplies = false;
+  let degree = 1;
   let scales = false;
   walk(program, (item) => {
     if (['FileSize', 'ParseIntegerRadix'].includes(item.kind)) {
@@ -212,7 +221,7 @@ export function scalarSyntax(program, syntax) {
       const factor = named(value.left, item.name) ? value.right : value.left;
       scales ||= factor.kind === 'Number' && Math.abs(factor.value) >= 2;
     }
-    multiplies ||= item.operator === 'multiply' && item.type === 'integer';
+    degree = Math.max(degree, factors(item));
     scales ||= productRemainder(item);
   });
   // Each digit can be tiny even when their positional value exceeds int.
@@ -220,8 +229,7 @@ export function scalarSyntax(program, syntax) {
   return scales ||
     arrayFold ||
     localFold(program) ||
-    magnitude > 2147483647 ||
-    (multiplies && magnitude > 46340)
+    magnitude ** degree > 2147483647
     ? {
         ...syntax,
         numberSuffix: 'LL',
@@ -385,6 +393,7 @@ function scaledAssignment(n) {
 // operation() instead, leaving the rest of the program at native int width.
 function nativeSyntax(program, syntax) {
   let magnitude = 0,
+    degree = 1,
     products = 0,
     bounded = 0,
     scale = false;
@@ -396,6 +405,7 @@ function nativeSyntax(program, syntax) {
     }
     if (n.operator === 'multiply' && n.type === 'integer') {
       products++;
+      degree = Math.max(degree, factors(n));
     }
     if (boundedRemainder(n)) {
       bounded++;
@@ -410,7 +420,7 @@ function nativeSyntax(program, syntax) {
   if (
     !scale &&
     magnitude <= 2147483647 &&
-    (products <= bounded || magnitude <= 46340) &&
+    (products <= bounded || magnitude ** degree <= 2147483647) &&
     !program.functions.some((f) => accumulator(f, 'array')) &&
     !localFold(program)
   ) {

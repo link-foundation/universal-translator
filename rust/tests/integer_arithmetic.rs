@@ -417,6 +417,35 @@ fn widens_local_multiply_adds_that_build_a_number_from_small_digits() {
 }
 
 #[test]
+fn widens_chained_products_on_either_side_of_an_integer_multiplication() {
+    let t = Translator::new();
+    for product in ["k * k * k * k * k", "k * ((k * k) * (k * k))"] {
+        let source = format!("function power(k) {{ return {product}; }} console.log(power(249));");
+        for (to, ty) in [
+            ("c", "long long"),
+            ("objc", "long long"),
+            ("cpp", "std::int64_t"),
+            ("java", "long"),
+            ("java@1.4", "long"),
+        ] {
+            let result = check_equivalence(
+                &t,
+                (source.as_str(), "javascript"),
+                (None, to),
+                Options::default(),
+            )
+            .unwrap();
+            assert!(
+                result.translation.contains(&format!("{ty} power")),
+                "{}",
+                result.translation
+            );
+            assert!(result.equivalent, "{:?}", result.differences);
+        }
+    }
+}
+
+#[test]
 fn widens_self_addition_across_calls_with_small_literals() {
     let source = "function grow(value) { for (let i = 0; i < 32; i++) { value += value; } return value; } console.log(grow(1));";
     let t = Translator::new();

@@ -407,6 +407,7 @@ fi
 if [[ "$phase" == all || "$phase" == file-io || "$phase" == rosetta || "$phase" == rosetta-file-io ]]; then
   bun experiments/issue-57-session/linked-paths.mjs "$translator"
   bun experiments/issue-57-session/probe-rosetta-targets.mjs 6760,6783 c "$translator"
+  bun experiments/issue-57-session/probe-rosetta-targets.mjs 10577 c,cpp,java "$translator"
   bun experiments/issue-57-session/probe-rosetta-targets.mjs 722,1194,1447,1548,1557,1982,2437,2635,4709,8047,10451,10591,11603,20594 ada,pascal "$translator"
   bun experiments/issue-57-session/probe-rosetta-targets.mjs 9984,14304,18182 pascal "$translator"
   bun experiments/issue-57-session/probe-rosetta-targets.mjs 1598,2501,2502,9701,10580,11404,12173,13386,18610 pascal "$translator"
