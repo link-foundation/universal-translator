@@ -74,6 +74,11 @@ export function rRangeBound(start, bound, step, inclusive) {
 export const emptyRRange = (start, last, step) =>
   step > 0 ? start > last : start < last;
 
+// R's colon operator counts down on reversed bounds. Evaluate both
+// arguments once and produce an empty sequence when the interval is empty.
+export const rDynamicRange =
+  '(function(lo, hi) if (lo < hi) lo:(hi - 1L) else base::integer())';
+
 export function rSteppedHeader({ variable, start, end, step }) {
   const last = rRangeBound(start, end, step, false);
   if (last === undefined) {

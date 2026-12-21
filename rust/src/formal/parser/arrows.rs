@@ -98,10 +98,12 @@ impl Parser {
         if self.syntax.id == "perl" && self.is_at("{", 1) && self.accept("sub") {
             return self.lambda_block(&[], None).map(Some);
         }
-        if self.syntax.id == "lua" && self.is_at("(", 1) && self.accept("function") {
+        if matches!(self.syntax.id, "lua" | "r") && self.is_at("(", 1) && self.accept("function") {
             let parameters = self.parameter_list()?;
             let result = self.lambda_block(&parameters, None)?;
-            self.expect("end")?;
+            if self.syntax.id == "lua" {
+                self.expect("end")?;
+            }
             return Ok(Some(result));
         }
         if self.syntax.id == "go" && self.is("func") {
@@ -320,7 +322,7 @@ impl Parser {
 
     pub(super) fn lambda_block(&mut self, parameters: &[Node], result: Option<String>) -> Parsed {
         let mut body = self.block()?;
-        let unpacked = Self::body_parameters(&mut body);
+        let unpacked = self.body_parameters(&mut body, parameters);
         Ok(Self::lambda_body(
             unpacked.as_deref().unwrap_or(parameters),
             body,

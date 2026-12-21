@@ -21,6 +21,10 @@ pub(super) const SCALA_RANGE_ERROR: &str = "Scala stepped ranges require literal
 pub(super) const SWIFT_RANGE_ERROR: &str = "Swift stepped ranges require literal safe integer bounds and a nonzero literal safe integer stride";
 pub(super) const RUBY_RANGE_ERROR: &str = "Ruby numeric steps require literal safe integer controls and a nonzero stride; range steps must be positive";
 pub(super) const RUST_RANGE_ERROR: &str = "Rust stepped ranges require literal safe integer bounds and a positive usize stride of at most 4294967295";
+// R's colon operator counts down on reversed bounds. Evaluate each
+// argument once and preserve the empty case of an exclusive range.
+pub(super) const R_DYNAMIC_RANGE: &str =
+    "(function(lo, hi) if (lo < hi) lo:(hi - 1L) else base::integer())";
 pub(super) const R_RANGE_ERROR: &str = "R stepped sequences require integer controls between -2147483647 and 2147483647, a nonzero stride and a compatible direction";
 pub(super) const DESCENDING_RANGE_ERROR: &str =
     "Descending ranges require literal integer bounds and a safe exclusive end";

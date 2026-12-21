@@ -7,6 +7,7 @@ const translator = createTranslator();
 
 it('reads R vector growth only when append replaces the original vector', () => {
   for (const source of [
+    'const data = [1]; for (const x of data) { console.log(x); } for (const y of data) { const x = y+1; console.log(x); }',
     'const values = [1]; values.push(7); console.log(values[1]);',
     'function make() { const a = []; a.push(2); return a; } const xs = make(); xs.push(7);',
     'const args = process.argv.slice(2); console.log(args[0]);',
@@ -39,8 +40,9 @@ it('distinguishes Lua table append from indexed insertion and shadowed calls', (
   }
 });
 
-it('reads Lua appends, closures, text fields, arguments and distinct names back', () => {
+it('reads Lua and R appends, closures, text fields, arguments and distinct names back', () => {
   for (const source of [
+    'function series(n) { let total = 0; for (let i=0; i<n; i++){total+=i;}return total;}console.log(series(0));console.log(series(4));',
     'const table = []; table.push(7); console.log(table[0]);',
     'function compose(f, g) { return (x) => f(g(x)); } function inc(x) { return x + 1; } console.log(compose(inc, inc)(4));',
     'function format(n) { return `${n}`; } console.log(format(7));',
@@ -48,9 +50,9 @@ it('reads Lua appends, closures, text fields, arguments and distinct names back'
     'const args = process.argv.slice(2); console.log(args[0]);',
   ]) {
     const meta = translator.toMeta(source, 'javascript');
-    for (const target of ['lua', 'lua@5.1']) {
+    for (const target of ['lua', 'lua@5.1', 'r']) {
       const written = translator.translate(source, 'javascript', target);
-      if (source.includes('table.push')) {
+      if (target !== 'r' && source.includes('table.push')) {
         expect(written).toContain('table.insert(');
       }
       expect(meaningDifference(meta, translator.toMeta(written, target))).toBe(

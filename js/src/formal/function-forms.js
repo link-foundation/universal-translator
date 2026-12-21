@@ -148,7 +148,7 @@ export const withFunctionForms = (Base) =>
     }
 
     lambdaBlock(formals, returnType, body = this.block()) {
-      const parameters = bodyParameters(body, formals);
+      const parameters = bodyParameters(body, formals, this.syntax.id);
       const [statement] = body.statements;
       return body.statements.length === 1 &&
         statement.kind === 'Return' &&
@@ -972,17 +972,21 @@ function goFilledArray(parser) {
   return node('NewArray', { length, fill, type });
 }
 
-function startsLuaClosure(parser) {
+function startsClosure(parser) {
   return (
-    parser.syntax.id === 'lua' && parser.is('function') && parser.is('(', 1)
+    ['lua', 'r'].includes(parser.syntax.id) &&
+    parser.is('function') &&
+    parser.is('(', 1)
   );
 }
 
 function prefixLambda(parser) {
-  if (startsLuaClosure(parser)) {
+  if (startsClosure(parser)) {
     parser.next();
     const result = parser.lambdaBlock(parser.parameterList());
-    parser.expect('end');
+    if (parser.syntax.id === 'lua') {
+      parser.expect('end');
+    }
     return result;
   }
   if (startsConditionalLambda(parser)) {

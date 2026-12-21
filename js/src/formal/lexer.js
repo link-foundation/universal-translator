@@ -332,6 +332,7 @@ class Lexer {
     this.line = source.slice(0, this.index).split('\n').length;
     this.lineStart = true;
     this.indentation = [0];
+    this.rBlockDepths = [];
     this.depth = 0; // open brackets; newlines inside them are not significant
     this.symbols = [...(syntax.symbols ?? []), ...symbols];
     this.readers = [
@@ -1027,7 +1028,12 @@ class Lexer {
     }
     // Newlines inside parentheses and brackets do not end a statement.
     // Braces delimit blocks, so their contents keep line structure.
-    if (symbol === '(' || symbol === '[') {
+    if (this.syntax.id === 'r' && symbol === '{') {
+      this.rBlockDepths.push(this.depth);
+      this.depth = 0;
+    } else if (this.syntax.id === 'r' && symbol === '}') {
+      this.depth = this.rBlockDepths.pop() ?? 0;
+    } else if (symbol === '(' || symbol === '[') {
       this.depth += 1;
     } else if ((symbol === ')' || symbol === ']') && this.depth > 0) {
       this.depth -= 1;

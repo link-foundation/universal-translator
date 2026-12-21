@@ -541,6 +541,7 @@ struct Lexer<'a> {
     indentation: Vec<usize>,
     /// Open brackets; newlines inside them are not significant.
     depth: usize,
+    r_depths: Vec<usize>,
     /// Literal output mode in PHP documents; blocks may span modes.
     php_outside: bool,
     /// Comment lines waiting for the next code line to show their block:
@@ -581,6 +582,7 @@ impl<'a> Lexer<'a> {
             line_start: true,
             indentation: vec![0],
             depth: 0,
+            r_depths: Vec::new(),
             php_outside,
             pending: Vec::new(),
         }
@@ -1444,9 +1446,10 @@ impl<'a> Lexer<'a> {
                 self.line,
             ));
         };
-        // Newlines inside parentheses and brackets do not end a statement.
-        // Braces delimit blocks, so their contents keep line structure.
+        // In R, a block inside parentheses restores significant newlines.
         match *symbol {
+            "{" if self.syntax.id == "r" => self.r_depths.push(std::mem::take(&mut self.depth)),
+            "}" if self.syntax.id == "r" => self.depth = self.r_depths.pop().unwrap_or_default(),
             "(" | "[" => self.depth += 1,
             ")" | "]" if self.depth > 0 => self.depth -= 1,
             _ => {}

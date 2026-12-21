@@ -724,7 +724,7 @@ impl Parser {
         )?;
         self.close_keyword_block()?;
         self.reject_c_array_parameter_size(&parameters, &body)?;
-        if let Some(unpacked) = Self::body_parameters(&mut body) {
+        if let Some(unpacked) = self.body_parameters(&mut body, &parameters) {
             parameters = unpacked;
         }
         Ok(Node::new("Function")
@@ -734,8 +734,28 @@ impl Parser {
             .with("body", body))
     }
 
-    // Named and anonymous Perl subs bind arguments in the first statement.
-    fn body_parameters(body: &mut Node) -> Option<Vec<Node>> {
+    // Only the complete sequence of forced formals in declaration order
+    // represents the R eager-evaluation prologue. Perl unpacks its formals.
+    fn body_parameters(&self, body: &mut Node, formals: &[Node]) -> Option<Vec<Node>> {
+        if self.syntax.id == "r" && !formals.is_empty() {
+            let statements = body.nodes("statements");
+            let forced = |(formal, entry): (&Node, &Node)| {
+                let Some(call) = entry.node("expression") else {
+                    return false;
+                };
+                entry.is("Evaluate")
+                    && call.is("Call")
+                    && call.str("callee") == Some("base::force")
+                    && matches!(call.nodes("arguments").as_slice(), [arg]
+                        if arg.is("Name") && arg.str("name") == formal.str("name"))
+            };
+            if statements.len() >= formals.len() && formals.iter().zip(statements).all(forced) {
+                let mut statements = body.node_list("statements");
+                statements.drain(..formals.len());
+                body.set("statements", statements);
+            }
+            return None;
+        }
         if !body.nodes("statements").first()?.is("Parameters") {
             return None;
         }

@@ -741,7 +741,7 @@ class BaseParser {
     rejectCArrayParameterSize(this, parameters, body);
     return node('Function', {
       name: functionName,
-      parameters: bodyParameters(body, parameters),
+      parameters: bodyParameters(body, parameters, this.syntax.id),
       returnType,
       body,
     });

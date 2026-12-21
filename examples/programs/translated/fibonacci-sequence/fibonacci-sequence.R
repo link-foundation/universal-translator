@@ -3,12 +3,10 @@
 fibonacci <- function(count) {
     previous <- 0L
     current <- 1L
-    step <- 0L
-    while (step < count) {
+    for (step in (function(lo, hi) if (lo < hi) lo:(hi - 1L) else base::integer())(0L, count)) {
         next_ <- previous + current
         previous <- current
         current <- next_
-        step <- step + 1L
     }
     return(previous)
 }

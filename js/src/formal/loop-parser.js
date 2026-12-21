@@ -4,7 +4,7 @@
 
 import { stableLoopBound, updateBeforeContinue } from '../meta/loop-control.js';
 import { checkContinueBeforeUpdate } from './loop-control.js';
-import { SyntaxError } from './lexer.js';
+import { SyntaxError, tokenize } from './lexer.js';
 import { neutralName, reservedWords } from './names.js';
 import { add, block, name, node, number } from '../meta/tree.js';
 import {
@@ -17,6 +17,7 @@ import {
   literalRangeBound,
   luaRangeBound,
   luaRangeError,
+  rDynamicRange,
   rRangeBound,
   rRangeError,
   rubyRangeError,
@@ -787,6 +788,24 @@ const withRanges = (Base) =>
     rangeExpression(isArray = false) {
       if (isArray) {
         return { array: this.expression() };
+      }
+      if (this.syntax.id === 'r' && this.is('(') && this.is('function', 1)) {
+        const pattern = tokenize(`${rDynamicRange}(`, this.syntax).filter(
+          ({ type }) => !['newline', 'end'].includes(type)
+        );
+        if (
+          pattern.every(
+            ({ type, value }, i) =>
+              this.peek(i).type === type && this.peek(i).value === value
+          )
+        ) {
+          this.position += pattern.length;
+          const start = this.expression();
+          this.expect(',');
+          const end = this.expression();
+          this.expect(')');
+          return { start, end };
+        }
       }
       const guardedRSequence = rSequenceGuard(this);
       if (guardedRSequence !== undefined) {

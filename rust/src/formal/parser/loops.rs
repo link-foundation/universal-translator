@@ -4,12 +4,12 @@
 
 use super::{ADDITIVE, Parsed, Parser};
 use crate::formal::languages::Blocks;
-use crate::formal::lexer::TokenType;
+use crate::formal::lexer::{TokenType, tokenize};
 use crate::formal::stepped_range::{
-    JULIA_RANGE_ERROR, KOTLIN_RANGE_ERROR, LUA_RANGE_ERROR, R_RANGE_ERROR, RUBY_RANGE_ERROR,
-    RUST_RANGE_ERROR, SCALA_RANGE_ERROR, SWIFT_RANGE_ERROR, empty_r_range, integer_literal,
-    kotlin_range_bound, literal_range_bound, lua_range_bound, r_range_bound, rust_stride,
-    scala_range_end,
+    JULIA_RANGE_ERROR, KOTLIN_RANGE_ERROR, LUA_RANGE_ERROR, R_DYNAMIC_RANGE, R_RANGE_ERROR,
+    RUBY_RANGE_ERROR, RUST_RANGE_ERROR, SCALA_RANGE_ERROR, SWIFT_RANGE_ERROR, empty_r_range,
+    integer_literal, kotlin_range_bound, literal_range_bound, lua_range_bound, r_range_bound,
+    rust_stride, scala_range_end,
 };
 use crate::meta::GrammarError;
 use crate::meta::names::neutral_name;
@@ -721,6 +721,27 @@ impl Parser {
     fn range_expression(&mut self, is_array: bool) -> Parsed<Over> {
         if is_array {
             return Ok(Over::Array(self.expression()?));
+        }
+        if self.syntax.id == "r" && self.is("(") && self.is_at("function", 1) {
+            let expected = tokenize(&format!("{R_DYNAMIC_RANGE}("), &self.syntax)?;
+            let prefix: Vec<_> = expected
+                .iter()
+                .filter(|token| !matches!(token.kind, TokenType::Newline | TokenType::End))
+                .collect();
+            if prefix.iter().enumerate().all(|(i, token)| {
+                self.peek(i).kind == token.kind && self.peek(i).value == token.value
+            }) {
+                self.position += prefix.len();
+                let start = self.expression()?;
+                self.expect(",")?;
+                let end = self.expression()?;
+                self.expect(")")?;
+                return Ok(Over::Range(Range {
+                    start,
+                    end,
+                    step: None,
+                }));
+            }
         }
         if let Some(guarded) = self.r_sequence_guard() {
             return self.r_stepped_range(guarded);

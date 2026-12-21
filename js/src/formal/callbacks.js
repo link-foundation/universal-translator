@@ -60,8 +60,27 @@ export function phpLambda(parser) {
   return result;
 }
 
-// Named and anonymous Perl subs bind arguments in the first statement.
-export function bodyParameters(body, parameters) {
+// R forces lazy arguments in declaration order. Recognize only the full
+// eager-evaluation prologue. Perl binds arguments in the first statement.
+export function bodyParameters(body, parameters, language) {
+  if (
+    language === 'r' &&
+    parameters.length &&
+    parameters.every(({ name }, i) => {
+      const entry = body.statements[i];
+      const call = entry?.expression;
+      return (
+        entry?.kind === 'Evaluate' &&
+        call?.kind === 'Call' &&
+        call.callee === 'base::force' &&
+        call.arguments.length === 1 &&
+        call.arguments[0].kind === 'Name' &&
+        call.arguments[0].name === name
+      );
+    })
+  ) {
+    body.statements.splice(0, parameters.length);
+  }
   return body.statements[0]?.kind === 'Parameters'
     ? body.statements.shift().names.map((id) => ({ name: id }))
     : parameters;

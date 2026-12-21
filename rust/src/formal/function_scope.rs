@@ -457,7 +457,7 @@ impl Declarer {
             );
         Declarer {
             // A classic for initializer may become an assignment before a while loop.
-            fresh_counters: block_scoped || matches!(id, "python" | "ruby" | "php"),
+            fresh_counters: block_scoped || matches!(id, "python" | "ruby" | "php" | "r"),
             block_scoped,
             counters: if lexical {
                 CounterBindings::new(body, &scope)

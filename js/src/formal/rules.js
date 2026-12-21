@@ -976,6 +976,7 @@ export function neutralNames(program, { from } = {}) {
       'csharp',
       'ruby',
       'lua',
+      'r',
       'php',
       'perl',
     ].includes(language)
@@ -1006,7 +1007,7 @@ export function neutralNames(program, { from } = {}) {
     (identifier, role) => {
       const key = names.get(identifier);
       if (
-        (['dart', 'lua'].includes(language) || from === 'python@2') &&
+        (['dart', 'lua', 'r'].includes(language) || from === 'python@2') &&
         identifier.startsWith('utid_')
       ) {
         return readMachineSymbol(identifier);
@@ -1397,7 +1398,7 @@ export function spellNames(program, { from, to, target }) {
     // Preserve mathematical letters and escape the marker itself on ASCII targets.
     const name =
       syntax.machine ||
-      ((to === 'dart' || to === 'lua' || target === 'python@2') &&
+      ((to === 'dart' || to === 'lua' || to === 'r' || target === 'python@2') &&
         (/[^\p{ASCII}]/u.test(spelled) || spelled.startsWith('utid_')))
         ? machineSymbol(identifier, spelled)
         : asciiName(spelled, to, syntax);

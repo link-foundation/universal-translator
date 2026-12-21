@@ -22,15 +22,7 @@ import { writeStandardError } from './standard-error.js';
 
 // Render typed meta programs with the spellings from languages.js and the tables below.
 
-import {
-  add,
-  block,
-  laterCalls,
-  layout,
-  name,
-  node,
-  number,
-} from '../meta/tree.js';
+import { add, laterCalls, layout, number } from '../meta/tree.js';
 import { languageSyntax } from './languages.js';
 import { pythonUtf8Declaration, splitVersion } from './versions.js';
 import { dialects } from './dialects/index.js';
@@ -72,6 +64,7 @@ import {
   literalSteppedTarget,
   luaRangeBound,
   luaRangeError,
+  rDynamicRange,
   rSteppedHeader,
   rubyRangeError,
   rustSteppedHeader,
@@ -980,9 +973,6 @@ class BaseEmitter {
     if (step && this.rangeIterator) {
       return emitSteppedLoop(this, loop);
     }
-    if (this.id === 'r' && !step && !isLiteralRange(start, end)) {
-      return this.countingWhile(loop);
-    }
     const from = this.expression(start);
     if (step && literalSteppedTarget(this.id)) {
       this.openBlock(
@@ -1022,7 +1012,9 @@ class BaseEmitter {
       // A Long start makes the range Long, so a Long end fits.
       scala: `for (${identifier} <- ${start.kind === 'Number' && !from.endsWith('L') ? `${from}${this.syntax.longSuffix}` : from} until ${to})`,
       julia: `for ${identifier} in ${from}:${last}`,
-      r: `for (${identifier} in ${from}:${last})`,
+      r: isLiteralRange(start, end)
+        ? `for (${identifier} in ${from}:${last})`
+        : `for (${identifier} in ${rDynamicRange}(${from}, ${to}))`,
       groovy: `for (${identifier} in ${from}..<${to})`,
       nim: `for ${identifier} in ${from} ..< ${to}`,
       d: `for (long ${identifier} = ${from}; ${identifier} < ${to}; ${identifier}++)`,
@@ -1104,30 +1096,6 @@ class BaseEmitter {
     this.openBlock(template.replace(/\{([a-z-]+)\}/g, (_, key) => fill[key]));
     this.body(body);
     this.closeBlock();
-  }
-
-  // R's a:b counts down when b < a, so a range that may be empty becomes
-  // a while loop.
-  countingWhile({ variable: identifier, start, end, body }) {
-    const counter = name(identifier);
-    this.statement(
-      node('Declaration', { name: identifier, value: start, mutable: true })
-    );
-    this.whileStatement({
-      condition: node('Binary', {
-        operator: 'less',
-        left: counter,
-        right: end,
-      }),
-      body: block([
-        ...body.statements,
-        node('Assignment', {
-          name: identifier,
-          operator: '=',
-          value: add(counter, number(1)),
-        }),
-      ]),
-    });
   }
 
   // ---- functions and program ----

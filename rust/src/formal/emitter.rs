@@ -14,12 +14,12 @@ use super::numbers::{
 };
 use super::power::write_power;
 use super::stepped_range::{
-    JULIA_RANGE_ERROR, KOTLIN_RANGE_ERROR, LUA_RANGE_ERROR, R_RANGE_ERROR, RUBY_RANGE_ERROR,
-    RUST_RANGE_ERROR, SCALA_RANGE_ERROR, SWIFT_RANGE_ERROR, kotlin_range_bound,
+    JULIA_RANGE_ERROR, KOTLIN_RANGE_ERROR, LUA_RANGE_ERROR, R_DYNAMIC_RANGE, R_RANGE_ERROR,
+    RUBY_RANGE_ERROR, RUST_RANGE_ERROR, SCALA_RANGE_ERROR, SWIFT_RANGE_ERROR, kotlin_range_bound,
     literal_range_bound, lua_range_bound, r_stepped_sequence, rust_stride, scala_range_end,
 };
 use crate::meta::GrammarError;
-use crate::meta::{Node, add, block, later_calls, layout, number, text};
+use crate::meta::{Node, add, later_calls, layout, number, text};
 
 /// Binding strength of a meta operator; unknown operators have none, which
 /// compares as never tighter or looser (NaN).
@@ -1216,9 +1216,6 @@ impl Emitter {
         let identifier = statement.str("variable").unwrap_or_default();
         let start = field(statement, "start")?;
         let end = field(statement, "end")?;
-        if self.id() == "r" && statement.node("step").is_none() && !is_literal_range(start, end) {
-            return self.counting_while(statement);
-        }
         let from = self.expression(start)?;
         if let Some(step) = statement
             .node("step")
@@ -1344,6 +1341,9 @@ impl Emitter {
                 let range = match statement.node("step") {
                     Some(step) => r_stepped_sequence(start, end, step)
                         .ok_or_else(|| GrammarError::new(R_RANGE_ERROR))?,
+                    None if !is_literal_range(start, end) => {
+                        format!("{R_DYNAMIC_RANGE}({from}, {to})")
+                    }
                     None => format!("{from}:{last}"),
                 };
                 format!("for ({identifier} in {range})")
@@ -1396,39 +1396,6 @@ impl Emitter {
         self.body(field(statement, "body")?)?;
         self.close_block();
         Ok(())
-    }
-
-    /// R's a:b counts down when b < a, so a range that may be empty becomes
-    /// a while loop.
-    pub(crate) fn counting_while(&mut self, statement: &Node) -> Result<()> {
-        let identifier = statement.str("variable").unwrap_or_default();
-        let start = field(statement, "start")?.clone();
-        let end = field(statement, "end")?.clone();
-        let counter = Node::new("Name").with("name", identifier);
-        self.statement(
-            &Node::new("Declaration")
-                .with("name", identifier)
-                .with("value", start)
-                .with("mutable", true),
-        )?;
-        let mut statements = field(statement, "body")?.node_list("statements");
-        statements.push(
-            Node::new("Assignment")
-                .with("name", identifier)
-                .with("operator", "=")
-                .with("value", add(counter.clone(), number(1.0))),
-        );
-        self.while_statement(
-            &Node::new("While")
-                .with(
-                    "condition",
-                    Node::new("Binary")
-                        .with("operator", "less")
-                        .with("left", counter)
-                        .with("right", end),
-                )
-                .with("body", block(statements)),
-        )
     }
 
     // ---- functions and program ----

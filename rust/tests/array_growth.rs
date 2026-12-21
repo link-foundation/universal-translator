@@ -5,6 +5,7 @@ fn r_grows_vectors_and_preserves_returned_arrays_and_arguments() {
     use universal_translator::translator::meaning_difference;
     let translator = Translator::new();
     for source in [
+        "const data = [1]; for (const x of data) { console.log(x); } for (const y of data) { const x = y+1; console.log(x); }",
         "const values = [1]; values.push(7); console.log(values[1]);",
         "function make() { const a = []; a.push(2); return a; } const xs = make(); xs.push(7);",
         "const args = process.argv.slice(2); console.log(args[0]);",
@@ -22,10 +23,11 @@ fn r_grows_vectors_and_preserves_returned_arrays_and_arguments() {
 }
 
 #[test]
-fn lua_appends_closures_text_arguments_and_distinct_names() {
+fn lua_and_r_appends_closures_text_arguments_and_distinct_names() {
     use universal_translator::translator::meaning_difference;
     let translator = Translator::new();
     for source in [
+        "function series(n) { let total = 0; for (let i=0; i<n; i++){total+=i;}return total;}console.log(series(0));console.log(series(4));",
         "const table = []; table.push(7); console.log(table[0]);",
         "function compose(f, g) { return (x) => f(g(x)); } function inc(x) { return x + 1; } console.log(compose(inc, inc)(4));",
         "function format(n) { return `${n}`; } console.log(format(7));",
@@ -33,11 +35,11 @@ fn lua_appends_closures_text_arguments_and_distinct_names() {
         "const args = process.argv.slice(2); console.log(args[0]);",
     ] {
         let meta = translator.to_meta(source, "javascript").unwrap();
-        for target in ["lua", "lua@5.1"] {
+        for target in ["lua", "lua@5.1", "r"] {
             let written = translator
                 .translate(source, "javascript", target, Mode::default())
                 .unwrap();
-            if source.contains("table.push") {
+            if target != "r" && source.contains("table.push") {
                 assert!(written.contains("table.insert("), "{written}");
             }
             assert_eq!(
