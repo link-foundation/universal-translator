@@ -2,6 +2,7 @@
 import {
   attachControlled,
   controlledFile,
+  recipeProfiles,
   verifiedInput,
 } from '../examples/rosetta/priority/controlled.mjs';
 import {
@@ -1199,7 +1200,7 @@ async function probeGroup(mode, tasks, contracts, args) {
       args[1]
     );
     for (const group of priorityGroups(remaining, contracts, [
-      ...natural,
+      ...recipeProfiles,
       ...pythonEditions,
     ])) {
       if (!group.tasks.length) {
@@ -1216,7 +1217,7 @@ async function probeGroup(mode, tasks, contracts, args) {
         args[0],
         group.formats.length
           ? `Rosetta Code native probes outside integer groups${scope}`
-          : `Rosetta Code four-language drafts with ${natural.size} controlled inputs, ${pythonEditions.length} Python editions, ${group.generatedTargets.length} additional native profiles and ${group.readbackTargets.length} readback profiles${scope}`,
+          : `Rosetta Code four-language drafts with ${natural.size} controlled inputs, TypeScript, ES5, ${pythonEditions.length} Python editions, ${group.generatedTargets.length} additional native profiles and ${group.readbackTargets.length} readback profiles${scope}`,
         group.targets,
         group
       );

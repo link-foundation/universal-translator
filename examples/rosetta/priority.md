@@ -32,6 +32,30 @@ Both engines compare meaning and execute the JavaScript results against the
 page's runs. A matching digest verifies reproducibility alone. Each task
 still needs the remaining formal profiles and both binary formats.
 
+## TypeScript and ES5 inputs
+
+The same recipes also generate [TypeScript and ES5 inputs](priority/ecmascript.mjs).
+The fixture writer uses the task's Python expressions, the shared runtime
+operations and the common library. It has no access to the JavaScript
+reference or the expected output. Both profiles have their own native checks
+and both translators read each input back into JavaScript.
+
+Use the controlled builder above to regenerate the combined digest. To inspect
+or execute a single case, run these commands with TypeScript support and
+`node-es5` (Node 0.10) available. Omit the page ID to check every priority page.
+
+```sh
+python3 experiments/issue-57-session/controlled-python.py 10225 | bun experiments/issue-57-session/probe-ecmascript.mjs all show
+python3 experiments/issue-57-session/controlled-python.py 10225 | bun experiments/issue-57-session/probe-ecmascript.mjs all all
+```
+
+The fixture subset uses truncation for integer quotients where the operands
+give the same result as Python's floor division. Check negative operands
+before adding further cases. Array fills use scalar values. ES5 emits a
+loop to initialize each element. Unicode order must use the explicit scalar
+comparison helper. Page 10225 distinguishes U+E000 from U+1F34F, whose UTF-16
+code units would sort in the opposite order.
+
 ## Python editions
 
 Rebuild [edition edits](priority/python-editions.jsonl) when changing a

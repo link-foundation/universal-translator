@@ -13,7 +13,7 @@ from pathlib import Path
 
 OPERATORS = {
     ast.Add: "add", ast.Sub: "subtract", ast.Mult: "multiply",
-    ast.Div: "divide", ast.FloorDiv: "divide", ast.Mod: "remainder",
+    ast.Div: "divide", ast.FloorDiv: "integer-divide", ast.Mod: "remainder",
     ast.Eq: "equal", ast.NotEq: "not-equal", ast.Lt: "less",
     ast.LtE: "less-or-equal", ast.Gt: "greater", ast.GtE: "greater-or-equal",
     ast.And: "and", ast.Or: "or",

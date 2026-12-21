@@ -10,6 +10,10 @@ Unsupported = builder["Unsupported"]
 
 
 class SentenceTests(unittest.TestCase):
+    def test_quotient_kind_survives_parsing(self):
+        rows = Sentences().program("print(7 // 2)\nprint(7 / 2)")
+        self.assertEqual([row[2]["value"][0] for row in rows], ["integer-divide", "divide"])
+
     def test_matrix_requires_stable_width_and_two_indices(self):
         make = "height = 2\nwidth = 2\ntable = [[0] * width for _ in range(height)]\n"
         rows = Sentences().program(make + "print(table[1][1])")

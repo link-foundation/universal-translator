@@ -287,7 +287,7 @@ function increasing(strings) {
 def increasing(strings):
     index = len(strings) - 1
     while index > 0:
-        if strings[index] <= strings[index - 1]:
+        if ut_scalar_compare(strings[index], strings[index - 1]) <= 0:
             return False
         index -= 1
     return True`,

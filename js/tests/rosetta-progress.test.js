@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import {
   attachControlled,
+  controlledFile,
+  recipeProfiles,
   expand,
   verifiedInput,
 } from '../../examples/rosetta/priority/controlled.mjs';
@@ -10,6 +12,10 @@ import {
   editionInputs,
   pythonEditions,
 } from '../../examples/rosetta/priority/python-editions.mjs';
+import {
+  ecmaProfiles,
+  ecmaSource,
+} from '../../examples/rosetta/priority/ecmascript.mjs';
 import { naturalLanguageIds } from '../src/natural/catalog.js';
 import { probeReadback } from '../../experiments/issue-57-session/priority-readback.mjs';
 import { readdir, readFile } from 'node:fs/promises';
@@ -81,7 +87,7 @@ function priorityFixture() {
 }
 
 describe('Python edition priority inputs', () => {
-  const { profiles, recipe, python, make, line } = priorityFixture();
+  const { recipe, python, make, line } = priorityFixture();
   const unchanged = {
     pageid: first.pageid,
     revision: first.revision,
@@ -97,16 +103,20 @@ describe('Python edition priority inputs', () => {
     const fixtures = make();
     attachControlled(fixtures, [line]);
     attachEditions(fixtures, [edition]);
-    const combined = [...profiles, ...pythonEditions];
+    const combined = [...recipeProfiles, ...pythonEditions];
     const group = priorityGroups([first], fixtures, combined)[1];
     expect(group.problems).toEqual([]);
     expect(group.targets).toEqual([...priorityLanguages, ...combined]);
+    for (const id of ['javascript@es5', 'typescript']) {
+      expect(group.generatedTargets.includes(id)).toBe(false);
+      expect(fixtures.get(1).sources[id]).toBe('console.log(42);\n');
+    }
     for (const id of pythonEditions) {
       expect(group.generatedTargets.includes(id)).toBe(false);
       expect(fixtures.get(1).sources[id]).toBe(python);
     }
     expect(inventoryProblems([first], fixtures)[0].problems).toEqual([
-      'missing independent source coverage (44/122 non-reference language identifiers)',
+      'missing independent source coverage (42/122 non-reference language identifiers)',
       'missing wasm source fixtures',
       'missing jvm-class source fixtures',
     ]);
@@ -172,6 +182,74 @@ describe('Python edition priority inputs', () => {
   });
 });
 
+describe('ECMAScript priority inputs', () => {
+  const es5 = 'javascript@es5';
+  const operands = { left: ['number', '7'], right: ['number', '2'] };
+  const print = (value) => [0, 'print-line', { value }];
+
+  it('distinguishes integer quotients and escapes ES5 line separators', () => {
+    const rows = [
+      print(['integer-divide', operands]),
+      print(['divide', operands]),
+      print(['text', 'a\u2028b\u2029c']),
+    ];
+    for (const id of ecmaProfiles) {
+      const code = ecmaSource(rows, id);
+      assert.ok(
+        code.includes(id === es5 ? 'ut_trunc(7 / 2)' : 'Math.trunc(7 / 2)')
+      );
+      assert.ok(code.includes('console.log((7 / 2));'));
+      assert.ok(code.includes('"a\\u2028b\\u2029c"'));
+    }
+  });
+
+  it('initializes every ES5 element before returning an array', () => {
+    const value = [
+      'new-array',
+      { length: ['number', '3'], fill: ['number', '17'] },
+    ];
+    const rows = [
+      [0, 'function-without-parameters', { name: ['name', 'create'] }],
+      [1, 'return-value', { value }],
+    ];
+    const code = ecmaSource(rows, es5);
+    assert.ok(code.includes('result[index] = 17;'));
+    assert.ok(code.includes('return result;'));
+    assert.ok(!code.includes('.fill('));
+    assert.throws(() => ecmaSource([print(value)], es5), /needs a local/u);
+  });
+
+  it('rejects unknown syntax and malformed inclusive ranges', () => {
+    assert.throws(
+      () => ecmaSource([print(['unknown'])], es5),
+      /Unsupported expression/u
+    );
+    assert.throws(
+      () =>
+        ecmaSource(
+          [[0, 'for', { variable: ['name', 'i'], last: ['number', '3'] }]],
+          es5
+        ),
+      /inclusive range/u
+    );
+    assert.throws(() => ecmaSource([[1, 'return', {}]], es5), /indentation/u);
+  });
+
+  it('preserves scalar ordering of U+E000 and the apple on page 10225', async () => {
+    const line = (await readFile(controlledFile, 'utf8'))
+      .split('\n')
+      .find((row) => row.startsWith('{"pageid":10225,'));
+    const { sources } = expand(JSON.parse(line).rows);
+    const file = new URL('../../examples/rosetta/10225.json', import.meta.url);
+    const fixture = JSON.parse(await readFile(file, 'utf8'));
+    const engine = javascriptEngine();
+    for (const id of ecmaProfiles) {
+      assert.match(sources[id], /if \(\(ut_scalar_compare\(/u);
+      verifySource({ ...fixture, sources }, id, engine);
+    }
+  });
+});
+
 describe('controlled priority inputs', () => {
   const { profiles, recipe, make, line } = priorityFixture();
   it('requires independently spelled inputs, with binary and other coverage still outstanding', () => {
@@ -190,7 +268,7 @@ describe('controlled priority inputs', () => {
     expect(test.sources.english).toBe('Write 42 and end the line.\n');
     expect(test.sources.french).not.toBe(test.sources.english);
     expect(inventoryProblems([first], fixtures)[0].problems).toEqual([
-      'missing independent source coverage (48/122 non-reference language identifiers)',
+      'missing independent source coverage (46/122 non-reference language identifiers)',
       'missing wasm source fixtures',
       'missing jvm-class source fixtures',
     ]);
