@@ -951,3 +951,56 @@ The [inventory](data/2026-12-21/batch208b-inventory.log.gz) has 1,183 inputs
 in each priority language. The first local invocation exhausted a
 [self-imposed 125 MiB Node heap](data/2026-12-21/batch208-inventory.log.gz).
 Bun with `--smol` reported all 1,160 incomplete or absent contracts.
+
+## Zig callbacks, growth and text arrays
+
+At 14c74dab the [draft inventory](data/2026-12-21/checks-50802509296.log.gz)
+reported 633 populated, 549 incomplete and 611 absent tasks at lines 312–313
+and exited 1 at line 511. The [managed comparisons](data/2026-12-21/job-156786269174.log.gz)
+which had exceeded the 300 second budget now complete both sets of 33.
+Lines 4008–4079 record 91 seconds for pinned binaries and 92 for independent
+binaries. The [full run](https://github.com/link-foundation/universal-translator/actions/runs/50802493842)
+passed both native groups, Rust translation and parity, and Bun.
+
+To reproduce the following regressions, apply the test change from the
+indicated commit to its parent, then run `bun test js/tests/NAME.test.js`
+with the indicated file name. Each case has a Rust counterpart.
+
+- **array-growth** (a634ac3a). [Five examples](data/2026-12-21/batch209-red.log.gz)
+  needed storage that survives a call and can grow. Keep the spare capacity of
+  owned slices in the Zig program arena and reject growth through a shared
+  alias. The [first native comparison](data/2026-12-21/batch209-native.log.gz)
+  passed 15 programs. Zig rejected a variable that never changed in the
+  sixteenth at line 15.
+- **lexical-counters** (60fdc208). The [two sibling functions](data/2026-12-21/batch210-red.log.gz)
+  used the same spelling for different variables. Infer writes separately
+  for each body and the entry point. All [136 native observations](data/2026-12-21/batch210-native.log.gz)
+  then agreed across the 16 growth tasks. **identifiers** (a670877c)
+  also covers [case and symbol preservation](data/2026-12-21/batch211-native.log.gz).
+- **integer-literals** and **objpak** (6f49df3e). A later character literal
+  interfered with recognizing [a preceding text builder](data/2026-12-21/batch212-builder-red.log.gz).
+  Recover its exact definition before scanning later helpers.
+  `bun experiments/issue-57-session/radix-native.mjs zig` compared
+  [210 signed boundary conversions](data/2026-12-21/batch212-boundary.log.gz)
+  with BigInt across bases 2 through 36.
+- **arrow-functions** (ad070ac0). The [six failures](data/2026-12-21/batch213-red.log.gz)
+  included typed pointer parameters, a void callback and composition.
+  Distinguish scalar arguments from lifted unary integer functions.
+  Validate the runtime, evaluator and captures before reconstructing a
+  closure. Check both changed capture indices and a changed runtime.
+  The [four tasks](data/2026-12-21/batch213-native.log.gz) and
+  [four standalone translations](data/2026-12-21/batch213-native-gold.log.gz)
+  ran successfully with Zig.
+- **array-growth** (4699a739). The wider [534/550 comparison](data/2026-12-21/batch213-readback.jsonl.gz)
+  exposed a regression from correcting the element type of text arrays.
+  Lines 11 and 22 of [the small reproducer](data/2026-12-21/batch214-red.log.gz)
+  show a lost length operation and a rejected opening bracket. Both readers
+  now recognize fixed arrays of UTF-8 slices and parse the allocator's
+  complete element type. [All 24 native observations](data/2026-12-21/batch214-native.log.gz)
+  agreed across those 16 programs.
+
+Run `bun experiments/issue-57-session/priority-readback.mjs zig` to repeat
+the [550 successful JavaScript → Zig → JavaScript comparisons](data/2026-12-21/batch214b-readback.jsonl.gz).
+The [611 focused checks](data/2026-12-21/batch214-sync.log.gz) passed.
+These measurements do not supply the missing independent sources or
+establish native coverage for every program. The full inventory stays red.

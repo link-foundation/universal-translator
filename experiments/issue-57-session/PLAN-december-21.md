@@ -107,3 +107,6 @@
 
 - [x] Reproduce the recursive Zig slice, nested counter, Unicode and forwarding regressions, compare all affected programs and validate [metallic ratios](../../docs/case-studies/issue-57/december-21-more.md#metallic-ratios) in both precisions.
 - [ ] Verify hosted tests on both engines and the two managed groups. Of 550 partial programs, check the 16 Zig growth cases, four callbacks, two integer conversions and two naming differences. Keep 610 absent tasks, four mapping gaps, the module audit and full gate open.
+
+- [x] Verify both managed binary groups, hosted Bun and Rust at 14c74dab. Check [550 Zig round trips](../../docs/case-studies/issue-57/december-21-more.md#zig-callbacks-growth-and-text-arrays), 16 growth programs, four callback cases, both names, both integer conversions and 16 text-array regressions.
+- [ ] Verify hosted Rust, native Zig and the full workflow on the new changes. Check the remaining task statements against numerical limits, including page 14117. The last inventory has 633 populated, 550 incomplete and 610 absent. Keep the four module mapping gaps, self-translation audit and mandatory gate open.
