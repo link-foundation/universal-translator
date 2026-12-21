@@ -1,3 +1,4 @@
+import { invertedIndex } from './inverted-index.mjs';
 import { fileInclusion } from './file-inclusion.mjs';
 import { filesystem } from './filesystem.mjs';
 import { appendRecord } from './append-record.mjs';
@@ -297,6 +298,7 @@ const remove = {
 };
 
 export const fileEdits = [
+  invertedIndex,
   replace,
   remove,
   reverse,
