@@ -1,0 +1,56 @@
+{
+  "javascript": {
+    "factory": [
+      "function $factory ( $param ) { @nl return ( ) => $step ( $param ) ; @nl }",
+      "function $factory ( $param ) { return $step ( $param ) ; }"
+    ],
+    "empty": ["const $list = [ ] ;", "const $list = [ ] ;"],
+    "append": [
+      "$list . push ( $factory ( $arg ) ) ;",
+      "$list . push ( $arg ) ;"
+    ],
+    "call": ["$list [ $arg ] ( )", "$factory ( $list [ $arg ] )"]
+  },
+  "python": {
+    "factory": [
+      "def $factory ( $param ) : @nl @in return lambda : $step ( $param ) @nl @out",
+      "def $factory ( $param ) : @nl @in return $step ( $param ) @nl @out"
+    ],
+    "empty": ["$list = [ ] @nl", "$list = [ ] @nl"],
+    "append": [
+      "$list . append ( $factory ( $arg ) ) @nl",
+      "$list . append ( $arg ) @nl"
+    ],
+    "call": ["$list [ $arg ] ( )", "$factory ( $list [ $arg ] )"]
+  },
+  "go": {
+    "factory": [
+      "func $factory ( $param int ) func ( ) int { @nl return func ( ) int { return $step ( $param ) } @nl }",
+      "func $factory ( $param int ) int { @nl return $step ( $param ) @nl }"
+    ],
+    "empty": ["$list := [ ] func ( ) int { } @nl", "$list := [ ] int { } @nl"],
+    "append": [
+      "$list = append ( $list , $factory ( $arg ) ) @nl",
+      "$list = append ( $list , $arg ) @nl"
+    ],
+    "call": ["$list [ $arg ] ( )", "$factory ( $list [ $arg ] )"]
+  },
+  "rust": {
+    "factory": [
+      "fn $factory ( $param : i64 ) -> impl Fn ( ) -> i64 { @nl return move || $step ( $param ) ; @nl }",
+      "fn $factory ( $param : i64 ) -> i64 { return $step ( $param ) ; }"
+    ],
+    "empty": [
+      "let mut $list = Vec :: new ( ) ;",
+      "let mut $list : Vec < i64 > = Vec :: new ( ) ;"
+    ],
+    "append": [
+      "$list . push ( $factory ( $arg ) ) ;",
+      "$list . push ( $arg ) ;"
+    ],
+    "call": [
+      "$list [ $arg as usize ] ( )",
+      "$factory ( $list [ $arg as usize ] )"
+    ]
+  }
+}

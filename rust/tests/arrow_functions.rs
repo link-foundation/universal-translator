@@ -861,3 +861,52 @@ console.log(x); console.log(y); console.log(z);"#;
         assert!(error.to_string().contains("stateful"), "{error}");
     }
 }
+
+#[test]
+fn stores_independent_captures_and_defers_the_helper_to_each_indexed_call() {
+    let t = Translator::new();
+    let source = r#"function increment(n) {return n + 1;}
+function capture(value) {
+  return () => increment(value);
+}
+const pending = [];
+let i = 0;
+while (i < 4) {
+  pending.push(capture(i));
+  i++;
+}
+console.log(pending[2]());
+console.log(pending[0]());"#;
+    let flat = r#"function increment(n) {return n + 1;}
+function capture(value) {
+  return increment(value);
+}
+const pending = [];
+let i = 0;
+while (i < 4) {
+  pending.push(i);
+  i++;
+}
+console.log(capture(pending[2]));
+console.log(capture(pending[0]));"#;
+    let meta = t.to_meta(source, "javascript").unwrap();
+    assert_eq!(
+        meaning_difference(&meta, &t.to_meta(flat, "javascript").unwrap()),
+        None
+    );
+    for extra in [
+        "const alias = pending;",
+        "pending.push(1);",
+        "const alias = capture;",
+        "pending[1](2);",
+        "pending.push(capture(pending));",
+        "const alias = pending[0];",
+        "if (false) { const pending = []; }",
+        "const text = `${pending}`;",
+    ] {
+        let error = t
+            .to_meta(&format!("{source}\n{extra}"), "javascript")
+            .unwrap_err();
+        assert!(error.to_string().contains("closure list"), "{error}");
+    }
+}

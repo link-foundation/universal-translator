@@ -7,6 +7,7 @@ import { validateLoopControl } from '../meta/loop-control.js';
 import { validateDAppends } from './c-array-growth.js';
 import { validateDReferences } from './callbacks.js';
 import { tokenize } from './lexer.js';
+import { lowerClosureLists } from './closure-lists.js';
 import { threadState } from './stateful-closures.js';
 import { flattenRectangles } from './rectangular-arrays.js';
 import { cArrayLengthSource, readCArrayLengths } from './c-array-lengths.js';
@@ -47,7 +48,10 @@ export function parseSource(source, syntax, LanguageParser) {
   const tokens = tokenize(library.source, syntax);
   const { parser, locations } = concreteParser(
     new LanguageParser(
-      threadState(flattenRectangles(tokens, syntax.id), syntax.id),
+      threadState(
+        lowerClosureLists(flattenRectangles(tokens, syntax.id), syntax.id),
+        syntax.id
+      ),
       syntax
     ),
     source

@@ -15,6 +15,7 @@ mod c_array_storage;
 pub(crate) mod c_closures;
 mod c_exceptions;
 mod callable_writer;
+mod closure_lists;
 pub(crate) mod collection_writer;
 pub(crate) mod comment_syntax;
 pub mod common_library;

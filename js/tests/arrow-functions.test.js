@@ -798,3 +798,48 @@ console.log(x); console.log(y); console.log(z);`;
     translator.toMeta(source.replace('build(7);', 'build();'), 'javascript')
   ).toThrow(/stateful/u);
 });
+
+it('stores independent captures and defers the helper to each indexed call', () => {
+  const source = `function increment(n) {return n + 1;}
+function capture(value) {
+  return () => increment(value);
+}
+const pending = [];
+let i = 0;
+while (i < 4) {
+  pending.push(capture(i));
+  i++;
+}
+console.log(pending[2]());
+console.log(pending[0]());`;
+  const flat = `function increment(n) {return n + 1;}
+function capture(value) {
+  return increment(value);
+}
+const pending = [];
+let i = 0;
+while (i < 4) {
+  pending.push(i);
+  i++;
+}
+console.log(capture(pending[2]));
+console.log(capture(pending[0]));`;
+  const meta = translator.toMeta(source, 'javascript');
+  expect(
+    meaningDifference(meta, translator.toMeta(flat, 'javascript'))
+  ).toBeUndefined();
+  for (const extra of [
+    'const alias = pending;',
+    'pending.push(1);',
+    'const alias = capture;',
+    'pending[1](2);',
+    'pending.push(capture(pending));',
+    'const alias = pending[0];',
+    'if (false) { const pending = []; }',
+    'const text = `${pending}`;',
+  ]) {
+    expect(() =>
+      translator.toMeta(`${source}\n${extra}`, 'javascript')
+    ).toThrow(/closure list/u);
+  }
+});
