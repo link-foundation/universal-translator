@@ -1073,3 +1073,65 @@ cannot establish native behavior or supply independent sources.
 The [inventory](data/2026-12-21/batch218-inventory.log.gz) now has 1,186
 inputs per priority language, 633 populated contracts, 553 incomplete,
 607 absent and none stale.
+
+## Wider checks, prime categories and independent rows
+
+The [failed Rust run](data/2026-12-21/manual-50810704995.log.gz) at
+64688879 reports E0277 at lines 12712–12723. A diagnostic in
+`rust/tests/array_growth.rs` line 61 used Display on a Node. At
+7cabba53 the [hosted Rust run](data/2026-12-21/job-156830800985.log.gz)
+passed. Lines 11379–11384 confirm the Objective-C, Fortran and Zig
+regressions. The inventory still failed separately.
+
+Each priority shard now runs the generated programs with Lua 5.4, Lua
+5.1 and R alongside the twelve existing additional native targets.
+The [Lua observations](data/2026-12-21/batch222-lua.log.gz) and
+[R observations](data/2026-12-21/batch222-r.log.gz) cover the nineteen
+new inputs since the earlier sweeps. Both engines also run JavaScript
+reconstructed through fourteen more targets. The report identifies the
+engine and the direction so these results cannot be mistaken for native
+execution or independent inputs. The [first checks](data/2026-12-21/batch223-red.log.gz)
+caught the missing observations. The [five checks](data/2026-12-21/batch223c-green.log.gz)
+now include a failing recovered program. Run
+`ROSETTA_VERBOSE=1 bun experiments/issue-57-session/priority-probes.mjs - --readback 14117 13705 12268`
+to reproduce [93 observations](data/2026-12-21/batch223c-native.log.gz).
+
+Page 14225 factors half the successor of each odd prime after sieving
+blocks of 65,536 odd numbers. Earlier prime categories and composite
+divisors share one table. Its [independent oracle](data/2026-12-21/batch224-oracle.log.gz)
+propagates categories forward to multiples. Run
+`node --max-old-space-size=48 experiments/issue-57-session/prime-categories.mjs`.
+Only 8,524,807 reaches category eleven in the first million primes.
+The [initial mismatch](data/2026-12-21/batch224-tests.log.gz) at line 12
+started at the second block because division bound more tightly than
+the addition in the first-offset calculation. Compute the distance
+before division. The [four-language probe](data/2026-12-21/batch224b-native.log.gz)
+and [five additional native executions](data/2026-12-21/batch224b-wide.log.gz)
+agree with the oracle.
+
+Page 439 needs two indices and a separate row allocation. The initial
+[JavaScript parser error](data/2026-12-21/batch225-red.log.gz) at line 11
+and [fixture failure](data/2026-12-21/batch225-page-red.log.gz) at line 11
+expose the constructor and second bracket respectively. Run
+`bun experiments/issue-57-session/rectangular-tokens.mjs` to see the
+[original tokens](data/2026-12-21/batch225-tokens.log.gz). Both engines
+match independent zero-filled rows in the four source syntaxes. They
+capture the width once and use a row-major offset with the existing
+NewArray and Index concepts. Concrete reconstruction keeps the original
+source. This subset assumes nonnegative integer dimensions and in-bounds
+scalar indices. The example uses positive dimensions so it can write a
+cell. Row escapes, replacement, conflicting counters and effectful
+coordinates are rejected. [Two counterexamples](data/2026-12-21/batch225b-red.log.gz)
+at lines 24 and 35 led to explicit checks for a literal index outside
+a literal bound and expressions that repeat the constructed rows.
+
+Run `bun test js/tests/array-growth.test.js js/tests/concrete-syntax.test.js`
+and `bun experiments/issue-57-session/priority-probes.mjs - --readback 439`.
+The [630 focused tests](data/2026-12-21/batch225c-sync.log.gz),
+[fixture checks](data/2026-12-21/batch225c-page.log.gz),
+[31 observations](data/2026-12-21/batch225a-native.log.gz) and
+[29 additional comparisons](data/2026-12-21/batch225a-readback.jsonl.gz)
+passed with the JavaScript engine. The [inventory](data/2026-12-21/batch225-inventory.log.gz)
+has 1,188 inputs per priority language, 633 populated, 555 incomplete,
+605 absent and none stale. Both new tasks still need independent sources
+and observations across the remaining profiles.

@@ -113,3 +113,6 @@
 
 - [x] Check [three more number tasks](../../docs/case-studies/issue-57/december-21-more.md#composites-multi-base-primes-and-chowla-numbers), 51 priority observations and 357 additional comparisons. Repair the four readback errors outside SQL, compile both text-array translations and exercise Bash result ordering.
 - [ ] Verify Rust compilation and parity after f64f5988 and the array changes. Extend per-profile CI comparisons to additional generated programs while separating native execution, semantic comparisons and independent inputs. Inventory remains at 633 populated, 553 partial and 607 absent. Keep SQL, the four unmatched modules, whole-module self-translation and the complete matrix open.
+
+- [x] [Verify the Rust diagnostic repair and widen priority checks](../../docs/case-studies/issue-57/december-21-more.md#wider-checks-prime-categories-and-independent-rows). Execute Lua in two editions and R, distinguish fourteen more readback profiles, check all eleven prime categories and test four runtime matrix shapes.
+- [ ] Verify both engines on hosted runners for the two new pages. Continue independent source and target checks. The four priority languages have 1,188 inputs each, 555 contracts remain partial and 605 are absent. Keep the 633 populated contracts distinct from full native and semantic acceptance.

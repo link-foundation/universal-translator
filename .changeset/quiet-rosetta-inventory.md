@@ -581,3 +581,5 @@ Keep returned Zig slices alive, track writes through forwarded arguments and pre
 Translate Zig scalar callbacks and immutable integer captures. Preserve text array lengths, grow owned slices and check variable-radix formatting across all bases.
 
 Preserve Bash array assignments with nested calls, distinguish Objective-C text arrays from argument collections and continue long Fortran expressions. Check three more number tasks in Python, Rust, JavaScript and Go.
+
+Read independent rectangular rows in JavaScript, Python, Go and Rust. Verify runtime dimensions and prime categories. Execute generated Lua and R programs and report fourteen additional round trips separately from native results.
