@@ -303,6 +303,14 @@ pub fn with_real_operands(expression: &Node, syntax: &Syntax) -> Option<Node> {
     Some(converted)
 }
 
+// Force rounding before a later addition, including across statements.
+pub(crate) fn round_go_product(expression: &Node, syntax: &Syntax) -> bool {
+    syntax.id == "go"
+        && expression.is("Binary")
+        && expression.str("operator") == Some("multiply")
+        && is_real(expression)
+}
+
 // D can evaluate constant operands and intermediate expressions at a higher
 // precision than double. Pass these operands through a double ABI boundary.
 fn binary64_operand(operand: &Node) -> bool {

@@ -38,6 +38,25 @@ fn read_back(source: &str, target: &str) -> String {
 }
 
 #[test]
+fn rounds_go_real_products_before_subtraction_even_across_assignments() {
+    let source = "const a = 3.0;
+const b = 1.0 / a;
+let product = a;
+product *= b;
+console.log(1.0 - a * b);
+console.log(1.0 - product);
+console.log(3 * 7);";
+    let written = translate(source, "javascript", "go");
+    assert!(written.contains("1.0 - float64(a * b)"), "{written}");
+    assert!(
+        written.contains("product = float64(product * b)"),
+        "{written}"
+    );
+    assert!(!written.contains("float64(3 * 7)"));
+    read_back(source, "go");
+}
+
+#[test]
 fn nested_go_array_fills_evaluate_once_even_at_length_zero() {
     for source in [
         "function first(a) { return a[0]; } console.log(first(new Array(2).fill(0.5)));",

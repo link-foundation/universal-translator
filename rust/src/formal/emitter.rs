@@ -10,7 +10,7 @@ use super::languages::{
 };
 use super::numbers::{
     GML_PRECEDENCE_STEP, approximate_number, gml_precedence, needs_binary64_operands, number_text,
-    rust_type, symbol, with_binary64_operands, with_real_operands,
+    round_go_product, rust_type, symbol, with_binary64_operands, with_real_operands,
 };
 use super::power::write_power;
 use super::stepped_range::{
@@ -739,7 +739,9 @@ impl Emitter {
                 .unwrap_or_else(|| symbol(operator));
             super::wide_accumulators::operation(&self.syntax, expression, &left, spelled, &right)
         };
-        Ok(if level < parent {
+        Ok(if round_go_product(expression, &self.syntax) {
+            format!("float64({result})")
+        } else if level < parent {
             format!("({result})")
         } else {
             result
@@ -1117,6 +1119,7 @@ impl Emitter {
             && (compound != "%=" || self.syntax.operator("remainder").unwrap_or("%") == "%")
             && plain_division
             && !needs_binary64_operands(value, &self.syntax)
+            && !round_go_product(value, &self.syntax)
             && self.syntax.compound_assignment
             && value.is("Binary")
             && value

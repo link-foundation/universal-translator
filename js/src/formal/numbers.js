@@ -268,6 +268,14 @@ export function withRealOperands(expression, syntax) {
   };
 }
 
+// Go may fuse multiplication with a later addition, even across a
+// statement boundary. A float64 conversion requires the product to round.
+export const roundGoProduct = (expression, syntax) =>
+  syntax.id === 'go' &&
+  expression.kind === 'Binary' &&
+  expression.operator === 'multiply' &&
+  isReal(expression);
+
 // D can evaluate constant operands and intermediate expressions at a higher
 // precision than double. Pass these operands through a double ABI boundary.
 const binary64Kinds = new Set(['Number', 'Unary', 'Binary', 'ToReal']);

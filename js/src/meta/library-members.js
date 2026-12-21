@@ -1093,6 +1093,9 @@ function resolveCall(
   { imports, luaBindings }
 ) {
   const { callee, arguments: args } = current;
+  if (isGoProductConversion(current, language, typeOf, shadowed)) {
+    return args[0];
+  }
   const qualified = qualifiedLengthCall(
     current,
     language,
@@ -1162,6 +1165,20 @@ function resolveScalarCall(current, language, version, imports, typeOf) {
     return { ...current, unresolvedMember: callee };
   }
   return current;
+}
+
+// A Go conversion on a real product enforces the rounding already
+// required by the binary64 meta operation. Keep integer casts distinct.
+function isGoProductConversion(current, id, typeOf, shadowed) {
+  return (
+    id === 'go' &&
+    current.callee === 'float64' &&
+    current.arguments.length === 1 &&
+    current.arguments[0].kind === 'Binary' &&
+    current.arguments[0].operator === 'multiply' &&
+    typeOf(current.arguments[0]) === 'real' &&
+    !shadowed('float64')
+  );
 }
 
 // Go spells a mixed numeric operation with an explicit conversion on the

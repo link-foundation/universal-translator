@@ -965,6 +965,18 @@ pub(super) fn resolve_expression(
     {
         return operation("TextUtf8Byte")?.expression(vec![array.clone(), index.clone()]);
     }
+    // A real product already rounds to binary64 in the meta language.
+    if language == "go"
+        && current.is("Call")
+        && current.str("callee") == Some("float64")
+        && let [operand] = current.nodes("arguments").as_slice()
+        && operand.is("Binary")
+        && operand.str("operator") == Some("multiply")
+        && type_of(operand).as_deref() == Some("real")
+        && !shadowed("float64")
+    {
+        return Some((*operand).clone());
+    }
     // Drop Go's explicit numeric promotion only in a mixed expression.
     if current.is("Binary") && language == "go" {
         for (side, other) in [("left", "right"), ("right", "left")] {

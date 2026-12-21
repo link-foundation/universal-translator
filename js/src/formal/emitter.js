@@ -106,6 +106,7 @@ import {
   slashIsReal,
   withRealOperands,
   needsBinary64Operands,
+  roundGoProduct,
   withReals,
 } from './numbers.js';
 
@@ -556,6 +557,9 @@ class BaseEmitter {
       const operator = operatorSpelling(this.syntax, expression.operator);
       result = wide.operation(this.syntax, expression, left, operator, right);
     }
+    if (roundGoProduct(expression, this.syntax)) {
+      return `float64(${result})`;
+    }
     return level < parent ? `(${result})` : result;
   }
 
@@ -892,7 +896,7 @@ class BaseEmitter {
       original.kind === 'Binary'
         ? withRealOperands(original, this.syntax)
         : original;
-    const compound = compoundOperator(this.syntax, value.operator);
+    const compound = compoundOperator(this.syntax, value);
     // Languages that spell integer division as a call or a wrapper, or with
     // an operator of its own, would lose the truncation with `/=`; `/=` of
     // an integer variable divides integers where `/` depends on the types.
@@ -905,9 +909,6 @@ class BaseEmitter {
     if (
       compound &&
       plainDivision &&
-      !needsBinary64Operands(value, this.syntax) &&
-      this.syntax.compoundAssignment !== false &&
-      value.kind === 'Binary' &&
       value.left.kind === 'Name' &&
       value.left.name === identifier
     ) {
@@ -1408,7 +1409,16 @@ const isLiteralRange = (start, end) =>
   Number(start.value) < Number(end.value);
 
 // A word operator such as Mod has no corresponding %= assignment.
-function compoundOperator(syntax, operator) {
+function compoundOperator(syntax, value) {
+  if (
+    syntax.compoundAssignment === false ||
+    value.kind !== 'Binary' ||
+    needsBinary64Operands(value, syntax) ||
+    roundGoProduct(value, syntax)
+  ) {
+    return undefined;
+  }
+  const { operator } = value;
   if (
     ['add', 'subtract', 'multiply', 'divide', 'realDivide'].includes(operator)
   ) {

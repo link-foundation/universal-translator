@@ -210,6 +210,21 @@ function readBack(source, target) {
   return formatMeta(result);
 }
 
+it('rounds Go real products before subtraction even across assignments', () => {
+  const source = `const a = 3.0;
+const b = 1.0 / a;
+let product = a;
+product *= b;
+console.log(1.0 - a * b);
+console.log(1.0 - product);
+console.log(3 * 7);`;
+  const written = translate(source, 'javascript', 'go');
+  expect(written).toContain('1.0 - float64(a * b)');
+  expect(written).toContain('product = float64(product * b)');
+  expect(written).not.toContain('float64(3 * 7)');
+  readBack(source, 'go');
+});
+
 it('preserves nested Go array fills and evaluates a fill once even at length zero', () => {
   for (const source of [
     'function first(a) { return a[0]; } console.log(first(new Array(2).fill(0.5)));',
