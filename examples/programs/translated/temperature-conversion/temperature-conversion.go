@@ -4,11 +4,11 @@ import "fmt"
 
 // Convert temperatures between Celsius and Fahrenheit
 func toFahrenheit(celsius float64) float64 {
-	return celsius * 9.0 / 5.0 + 32.0
+	return float64(celsius * 9.0) / 5.0 + 32.0
 }
 
 func toCelsius(fahrenheit float64) float64 {
-	return (fahrenheit - 32.0) * 5.0 / 9.0
+	return float64((fahrenheit - 32.0) * 5.0) / 9.0
 }
 
 func main() {
