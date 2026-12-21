@@ -1,3 +1,5 @@
+import { chebyshev } from './chebyshev.mjs';
+import { pValues } from './p-values.mjs';
 import { nBody } from './n-body.mjs';
 import { chiSquared } from './chi-squared.mjs';
 import { coinProblems } from './coin-problems.mjs';
@@ -983,6 +985,8 @@ export const functions = [
   steffensen,
   apery,
   mertens,
+  chebyshev,
+  pValues,
   nBody,
   chiSquared,
   coinProblems,
