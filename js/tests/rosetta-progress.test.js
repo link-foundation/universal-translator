@@ -300,6 +300,10 @@ it('requires current inputs in every selected language while retaining all full 
     'javascript@es5',
     'php',
     'perl',
+    'python@2',
+    'python@3.5',
+    'python@3.12',
+    'python@3.13',
   ]);
   expect(regular.generatedTargets).toEqual([]);
   expect(inventoryProblems(tasks, fixtures)[0].problems).toEqual([

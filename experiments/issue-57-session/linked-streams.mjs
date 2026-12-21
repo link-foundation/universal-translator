@@ -7,7 +7,7 @@ import {
 
 const [
   rust,
-  targets = 'csharp,csharp@5,vb,kotlin,scala,scala@2.9,groovy,swift',
+  targets = 'csharp,csharp@5,vb,kotlin,scala,scala@2.9,groovy,swift,python@2,python@3.5,python@3.12,python@3.13',
 ] = process.argv.slice(2);
 const source = `import { readCharacter, readLine, readFile, readFileLines, writeFile, appendFile } from './common-library.mjs';
 const first = readCharacter();
