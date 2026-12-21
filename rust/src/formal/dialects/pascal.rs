@@ -1,7 +1,7 @@
 //! Pascal (Free Pascal): a program heading, procedures and functions with
 //! their own var sections, and a main block between begin and end.
 
-use super::shared::{declared_variables, default_value};
+use super::shared::{declared_variables, default_value, read_callback_type};
 use super::{EmitterDialect, ParserDialect};
 use crate::formal::emitter::{Emitter, Result, field};
 use crate::formal::lexer::{Token, TokenType};
@@ -18,7 +18,7 @@ pub(crate) struct Pascal;
 struct PascalScope {
     loop_overrides: HashMap<String, String>,
     has_imports: bool,
-    array_aliases: HashMap<String, &'static str>,
+    type_aliases: HashMap<String, String>,
 }
 
 /// Pascal binds "and" like "*" and "or" like "+", above the comparisons, so
@@ -53,6 +53,13 @@ fn spelling(operator: &str) -> &str {
 // ---- reading ----
 
 impl ParserDialect for Pascal {
+    fn primary(&self, p: &mut Parser) -> Parsed {
+        if p.accept("@") {
+            return Ok(Node::new("FunctionReference").with("name", p.expect_name()?));
+        }
+        p.base_primary()
+    }
+
     fn program(&self, p: &mut Parser) -> Parsed {
         let mut items = Vec::new();
         p.gather_comments(&mut items);
@@ -74,10 +81,13 @@ impl ParserDialect for Pascal {
             } else if p.accept("type") {
                 let alias = p.expect_name()?.to_ascii_lowercase();
                 p.expect("=")?;
-                p.expect("array")?;
-                let kind = read_array_element(p)?;
+                let kind = if p.accept("array") {
+                    read_array_element(p)?.to_owned()
+                } else {
+                    read_callback_type(p, ":")?
+                };
                 p.expect(";")?;
-                p.state::<PascalScope>().array_aliases.insert(alias, kind);
+                p.state::<PascalScope>().type_aliases.insert(alias, kind);
             } else if p.is("function") || p.is("procedure") {
                 if let Some(routine) = routine(p)? {
                     items.push(routine);
@@ -372,20 +382,20 @@ fn function_body(body: Node, routine: &str, kind: Option<&str>, tokens: &[Token]
     block(statements)
 }
 
-fn read_routine_type(p: &mut Parser) -> Parsed<Option<&'static str>> {
+fn read_routine_type(p: &mut Parser) -> Parsed<Option<String>> {
     let spelling = p.expect_name()?;
     Ok(if spelling.eq_ignore_ascii_case("double") {
-        Some("real")
+        Some("real".into())
     } else {
         p.state::<PascalScope>()
-            .array_aliases
+            .type_aliases
             .get(&spelling.to_ascii_lowercase())
-            .copied()
-            .or_else(|| p.type_of(&spelling))
+            .cloned()
+            .or_else(|| p.type_of(&spelling).map(str::to_owned))
     })
 }
 
-fn read_parameter_type(p: &mut Parser, read_only: bool) -> Parsed<Option<&'static str>> {
+fn read_parameter_type(p: &mut Parser, read_only: bool) -> Parsed<Option<String>> {
     if !p.is("array") {
         return read_routine_type(p);
     }
@@ -396,13 +406,13 @@ fn read_parameter_type(p: &mut Parser, read_only: bool) -> Parsed<Option<&'stati
             array.line,
         ));
     }
-    read_array_element(p).map(Some)
+    Ok(Some(read_array_element(p)?.to_owned()))
 }
 
 fn read_array_element(p: &mut Parser) -> Parsed<&'static str> {
     p.expect("of")?;
     let element = p.current().clone();
-    match read_routine_type(p)? {
+    match read_routine_type(p)?.as_deref() {
         Some("text") => Ok("array<text>"),
         Some("real") => Ok("array<real>"),
         Some("integer") => Ok("array"),
@@ -441,7 +451,7 @@ fn routine(p: &mut Parser) -> Parsed<Option<Node>> {
                 parameters.push(
                     Node::new("Parameter")
                         .with("name", parameter)
-                        .with_opt("type", kind),
+                        .with_opt("type", kind.as_deref()),
                 );
             }
             if !p.accept(";") {
@@ -454,7 +464,7 @@ fn routine(p: &mut Parser) -> Parsed<Option<Node>> {
         p.expect(":")?;
         read_routine_type(p)?
     } else {
-        Some("nothing")
+        Some("nothing".into())
     };
     p.expect(";")?;
     p.skip_lines();
@@ -471,7 +481,7 @@ fn routine(p: &mut Parser) -> Parsed<Option<Node>> {
     p.expect("end")?;
     p.accept(";");
     let body = if is_function {
-        function_body(body, &name, return_type, &p.tokens)
+        function_body(body, &name, return_type.as_deref(), &p.tokens)
     } else {
         body
     };
@@ -588,6 +598,7 @@ impl EmitterDialect for Pascal {
                 lines.push(String::new());
             }
         }
+        lines.extend(crate::formal::callable_writer::pascal_declarations(e));
         lines
     }
 

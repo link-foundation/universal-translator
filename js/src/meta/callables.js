@@ -741,7 +741,7 @@ export function onlyConditionalValues(program) {
   return choices > 0 && !other && onlyConditionalClosures(program);
 }
 
-// C can pass a named function as a scalar callback without allocating a
+// C, Ada and Pascal can pass a named scalar callback without allocating a
 // closure environment. Count uses as well as definitions so a reference
 // stored in a variable or returned to the caller cannot enter this path.
 export function onlyFunctionArguments(program) {

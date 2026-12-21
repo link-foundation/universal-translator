@@ -853,10 +853,9 @@ function sqliteScriptCapabilities(meta, target, route, present) {
 
 function conditionalCapabilities(meta, target, present) {
   if (
-    ['c', 'objc'].includes(target) &&
     present.has('function-value') &&
-    (onlyConditionalValues(meta) ||
-      (target === 'c' && onlyFunctionArguments(meta)))
+    ((['c', 'objc'].includes(target) && onlyConditionalValues(meta)) ||
+      (['c', 'ada', 'pascal'].includes(target) && onlyFunctionArguments(meta)))
   ) {
     return ['function-value'];
   }

@@ -165,9 +165,9 @@ support:
   function-value:
     machine: 'The machine writers have no indirect calls or closure environments'
     c: 'Function pointers need an explicit environment record to carry lexical captures'
-    pascal: 'The writer has no procedure type or escaping nested-procedure environment'
+    pascal: 'The writer passes only named scalar callbacks as procedural arguments'
     fortran: 'The writer has no procedure interface or escaping procedure environment'
-    ada: 'The writer has no access-to-subprogram type or escaping nested-subprogram environment'
+    ada: 'The writer passes only named scalar callbacks as access-to-subprogram arguments'
     objc: 'The ObjPak writer only lowers blocks used by known runtime messages'
     bash: 'Shell function names do not retain a lexical environment'
     zig: 'Function pointers need an explicit environment record to carry lexical captures'

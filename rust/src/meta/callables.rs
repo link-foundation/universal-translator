@@ -973,7 +973,7 @@ pub(crate) fn only_conditional_values(program: &Node) -> bool {
     choices > 0 && !other && only_conditional_closures(program)
 }
 
-/// A C function pointer can take a named callback, but cannot carry captures.
+/// C, Ada and Pascal can pass named scalar callbacks without an environment.
 /// Count direct argument uses to exclude references stored or returned.
 pub(crate) fn only_function_arguments(program: &Node) -> bool {
     let functions: HashMap<_, _> = program

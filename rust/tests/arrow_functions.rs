@@ -281,6 +281,8 @@ console.log(twice(square, 3));";
         "perl",
         "ruby",
         "php",
+        "ada",
+        "pascal",
         "vb",
         "swift",
         "swift@1",
@@ -303,6 +305,28 @@ console.log(twice(square, 3));";
 }
 
 #[test]
+fn infers_real_parameters_at_indirect_calls_and_keeps_callback_types_distinct() {
+    let translator = Translator::new();
+    let source = "function utCallback0(n) { return n > 0.25; }
+function half(n) { return n / 2.0; }
+function testBoth(predicate, second, scale, x) { return predicate(x) && second(scale(x)); }
+if (testBoth(utCallback0, utCallback0, half, 1.5)) { console.log(17); }";
+    let meta = translator.to_meta(source, "javascript").unwrap();
+    for function in &meta.nodes("functions")[..2] {
+        assert_eq!(function.nodes("parameters")[0].str("type"), Some("real"));
+    }
+    for target in ["pascal", "ada", "go", "rust", "c"] {
+        let code = translate(source, "javascript", target);
+        if target == "pascal" {
+            assert!(code.contains("type UtCallback0_ = function"));
+            assert_eq!(code.matches("type UtCallback").count(), 2);
+        }
+        let back = translator.to_meta(&code, target).unwrap();
+        assert_eq!(meaning_difference(&meta, &back), None, "{target}");
+    }
+}
+
+#[test]
 fn scalar_callback_boundaries() {
     let translator = Translator::new();
     for source in [
@@ -320,6 +344,8 @@ fn scalar_callback_boundaries() {
             "perl",
             "ruby",
             "php",
+            "ada",
+            "pascal",
             "vb",
             "swift",
             "swift@1",

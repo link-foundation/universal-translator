@@ -1,7 +1,18 @@
 import { conditionalInvocation, functionSignature } from '../meta/callables.js';
 import { walk } from '../meta/tree.js';
+import { declaredNames } from '../meta/names.js';
 
 export function prepareCallableWriter(emitter, program) {
+  if (
+    emitter.id === 'pascal' &&
+    program.functions.some((fn) =>
+      fn.parameters?.some(({ type }) => functionSignature(type))
+    )
+  ) {
+    emitter.callbackNames = new Set(
+      [...declaredNames(program)].map((name) => name.toLowerCase())
+    );
+  }
   if (emitter.id === 'r') {
     walk(program, ({ kind }) => {
       if (
@@ -13,7 +24,30 @@ export function prepareCallableWriter(emitter, program) {
   }
 }
 
+function subprogramType({ emitter, type, args, returns, voidResult }) {
+  const ada = emitter.id === 'ada';
+  const argsList = args.map((part, i) => `Arg${i} : ${part}`).join('; ');
+  const list = args.length ? ` (${argsList})` : '';
+  const signature = voidResult
+    ? `procedure${list}`
+    : `function${list}${ada ? ' return ' : ': '}${returns}`;
+  if (ada) {
+    return `access ${signature}`;
+  }
+  const aliases = (emitter.callbackTypes ??= new Map());
+  if (!aliases.has(type)) {
+    let name = `UtCallback${aliases.size}`;
+    while (emitter.callbackNames.has(name.toLowerCase())) {
+      name += '_';
+    }
+    aliases.set(type, { name, declaration: `type ${name} = ${signature};` });
+  }
+  return aliases.get(type).name;
+}
+
 const functionTypes = {
+  ada: subprogramType,
+  pascal: subprogramType,
   c: ({ list, returns }) => `${returns} (*)(${list || 'void'})`,
   typescript: ({ args, returns }) =>
     `(${args.map((part, index) => `arg${index}: ${part}`).join(', ')}) => ${returns}`,
@@ -81,6 +115,18 @@ export function callableType(emitter, type) {
   });
 }
 
+function writeDelegate(emitter, expression) {
+  const { name } = expression;
+  const { parameters, result } = functionSignature(expression.type);
+  const args = parameters.map((_, i) => `arg${i}`);
+  const typed = parameters.map((type, i) => `${emitter.type(type)} ${args[i]}`);
+  const owner = emitter.id === 'java' ? 'Main.' : '';
+  const call = `${result === 'nothing' ? '' : 'return '}${owner}${name}(${args.join(', ')});`;
+  return emitter.id === 'java'
+    ? `new ${emitter.type(expression.type)}() { public ${emitter.type(result)} invoke(${typed.join(', ')}) { ${call} } }`
+    : `delegate (${typed.join(', ')}) { ${call} }`;
+}
+
 export function writeFunctionReference(emitter, expression) {
   const { name } = expression;
   switch (emitter.id) {
@@ -92,6 +138,9 @@ export function writeFunctionReference(emitter, expression) {
       return emitter.quote(name);
     case 'perl':
       return `\\&${name}`;
+    case 'ada':
+      return `${name}'Access`;
+    case 'pascal':
     case 'matlab':
       return `@${name}`;
     case 'kotlin':
@@ -103,18 +152,8 @@ export function writeFunctionReference(emitter, expression) {
     case 'vb':
       return `CType(AddressOf ${name}, ${emitter.type(expression.type)})`;
     case 'd':
-    case 'java': {
-      const { parameters, result } = functionSignature(expression.type);
-      const args = parameters.map((_, i) => `arg${i}`);
-      const typed = parameters.map(
-        (type, i) => `${emitter.type(type)} ${args[i]}`
-      );
-      const owner = emitter.id === 'java' ? 'Main.' : '';
-      const call = `${result === 'nothing' ? '' : 'return '}${owner}${name}(${args.join(', ')});`;
-      return emitter.id === 'java'
-        ? `new ${emitter.type(expression.type)}() { public ${emitter.type(result)} invoke(${typed.join(', ')}) { ${call} } }`
-        : `delegate (${typed.join(', ')}) { ${call} }`;
-    }
+    case 'java':
+      return writeDelegate(emitter, expression);
     default:
       return name;
   }
@@ -205,6 +244,9 @@ export function writeInvocation(emitter, expression) {
     .join(', ');
   if (emitter.id === 'matlab') {
     return `feval(${[subject, args].filter(Boolean).join(', ')})`;
+  }
+  if (emitter.id === 'ada') {
+    return args ? `${callee} (${args})` : `${callee}.all`;
   }
   const suffix =
     {

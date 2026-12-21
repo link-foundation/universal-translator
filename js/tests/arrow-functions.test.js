@@ -246,6 +246,8 @@ console.log(twice(square, 3));`;
     'perl',
     'ruby',
     'php',
+    'ada',
+    'pascal',
     ...managedAndSwiftReaders,
   ]) {
     it(`reads a nested callback invocation through ${language}`, () => {
@@ -262,6 +264,27 @@ console.log(twice(square, 3));`;
 
 describe('scalar callback boundaries', () => {
   const grammar = createGrammarTranslator();
+  it('infers real parameters at indirect calls and keeps callback types distinct', () => {
+    const source = `function utCallback0(n) { return n > 0.25; }
+function half(n) { return n / 2.0; }
+function testBoth(predicate, second, scale, x) { return predicate(x) && second(scale(x)); }
+if (testBoth(utCallback0, utCallback0, half, 1.5)) { console.log(17); }`;
+    const meta = grammar.toMeta(source, 'javascript');
+    for (const fn of meta.functions.slice(0, 2)) {
+      expect(fn.parameters[0].type).toBe('real');
+    }
+    for (const target of ['pascal', 'ada', 'go', 'rust', 'c']) {
+      const code = grammar.fromMeta(meta, target);
+      if (target === 'pascal') {
+        expect(code).toContain('type UtCallback0_ = function');
+        expect(code.match(/type UtCallback/gu)?.length).toBe(2);
+      }
+      expect(meaningDifference(meta, grammar.toMeta(code, target))).toBe(
+        undefined
+      );
+    }
+  });
+
   for (const [arity, source] of [
     [
       0,
@@ -287,6 +310,8 @@ describe('scalar callback boundaries', () => {
         'perl',
         'ruby',
         'php',
+        'ada',
+        'pascal',
         ...managedAndSwiftReaders,
       ]) {
         const code = grammar.fromMeta(meta, language);

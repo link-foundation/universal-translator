@@ -1,7 +1,7 @@
 //! Ada (GNAT): a main procedure whose declarative part holds the
 //! subprograms and variables, and whose statements follow begin.
 
-use super::shared::{comment_node, declared_variables};
+use super::shared::{comment_node, declared_variables, read_callback_type};
 use super::{EmitterDialect, ParserDialect};
 use crate::formal::ada_vectors::{VECTORS, instance, read_vectors};
 use crate::formal::arrays::offset;
@@ -237,6 +237,13 @@ impl ParserDialect for Ada {
     }
 
     fn primary(&self, p: &mut Parser) -> Parsed {
+        if p.kind(0) == TokenType::Name && p.is_at(".", 1) && p.is_at("all", 2) {
+            let callee = p.expect_name()?;
+            p.position += 2;
+            return Ok(Node::new("Call")
+                .with("callee", callee)
+                .with("arguments", Vec::<Node>::new()));
+        }
         // A bare empty aggregate of an unconstrained array would use the
         // predecessor of the index type's minimum as its upper bound.
         if p.is("[")
@@ -255,6 +262,12 @@ impl ParserDialect for Ada {
             return Ok(Node::new("ArrayLiteral").with("elements", Vec::<Node>::new()));
         }
         let value = p.base_primary()?;
+        if value.is("Name") && p.is("'") && p.is_at("access", 1) {
+            p.position += 2;
+            return Ok(
+                Node::new("FunctionReference").with("name", value.str("name").unwrap_or_default())
+            );
+        }
         if value.is("Name")
             && value
                 .str("name")
@@ -666,7 +679,7 @@ fn ada_type(p: &Parser, spelling: &str) -> Option<&'static str> {
 fn routine(p: &mut Parser) -> Parsed<Option<Node>> {
     let is_function = p.next()?.value.eq_ignore_ascii_case("function");
     let name = p.expect_name()?;
-    let mut parameters: Vec<(String, Option<&'static str>)> = Vec::new();
+    let mut parameters = Vec::new();
     if p.accept("(") {
         while !p.is(")") {
             let mut names = vec![p.expect_name()?];
@@ -675,9 +688,13 @@ fn routine(p: &mut Parser) -> Parsed<Option<Node>> {
             }
             p.expect(":")?;
             p.accept("in");
-            let spelled = p.expect_name()?;
-            let kind = ada_type(p, &spelled);
-            parameters.extend(names.into_iter().map(|parameter| (parameter, kind)));
+            let kind = if p.accept("access") {
+                Some(read_callback_type(p, "return")?)
+            } else {
+                let spelled = p.expect_name()?;
+                ada_type(p, &spelled).map(str::to_owned)
+            };
+            parameters.extend(names.into_iter().map(|parameter| (parameter, kind.clone())));
             if !p.accept(";") {
                 break;
             }

@@ -561,13 +561,27 @@ const mergeArgumentType = (previous, next) =>
 
 function callSiteTypes(program, signatures) {
   const found = new Map();
+  // A named callback may have no direct calls. Its signature still carries
+  // the argument types inferred where the receiving routine invokes it.
+  const record = (callee, args, typeOf) => {
+    if (!args || !signatures.has(callee)) {
+      return;
+    }
+    const types = found.get(callee) ?? [];
+    args.forEach((argument, index) => {
+      types[index] = mergeArgumentType(types[index], typeOf(argument));
+    });
+    found.set(callee, types);
+  };
   rewrite(program, (current) => {
-    if (current.kind === 'Call' && signatures.has(current.callee)) {
-      const types = found.get(current.callee) ?? [];
-      current.arguments.forEach((argument, index) => {
-        types[index] = mergeArgumentType(types[index], argument.type);
-      });
-      found.set(current.callee, types);
+    if (current.kind === 'Call') {
+      record(current.callee, current.arguments, (arg) => arg.type);
+    } else if (current.kind === 'FunctionReference') {
+      record(
+        current.name,
+        functionSignature(current.type)?.parameters,
+        (type) => type
+      );
     }
     return current;
   });

@@ -23,7 +23,11 @@ import {
 import { adaControls, buildsText } from '../text-building.js';
 import { isReal, realValue } from '../numbers.js';
 import { descendingRangeError, literalRangeBound } from '../stepped-range.js';
-import { declaredVariables, keywordParser } from './shared.js';
+import {
+  declaredVariables,
+  keywordParser,
+  readCallbackType,
+} from './shared.js';
 
 // The output procedures of Ada.Text_IO and of an Integer_IO instance.
 const outputWords = new Set(['put', 'put_line', 'new_line']);
@@ -319,12 +323,21 @@ const expressions = (Base) =>
     }
 
     primary() {
+      if (this.peek().type === 'name' && this.is('.', 1) && this.is('all', 2)) {
+        const callee = this.expectName();
+        this.position += 2;
+        return node('Call', { callee, arguments: [] });
+      }
       const empty = this.emptyArray();
       if (empty) {
         return empty;
       }
       const value = super.primary();
       const name = value.kind === 'Name' ? value.name.toLowerCase() : '';
+      if (name && this.is("'") && this.is('access', 1)) {
+        this.position += 2;
+        return node('FunctionReference', { name: value.name });
+      }
       if (
         arrayTypes.has(adaTypes.get(name)) &&
         this.is("'") &&
@@ -605,7 +618,9 @@ const parser = (Base) =>
           }
           this.expect(':');
           this.accept('in');
-          const type = this.typeOf(this.expectName());
+          const type = this.accept('access')
+            ? readCallbackType(this, 'return')
+            : this.typeOf(this.expectName());
           names.forEach((parameter) =>
             parameters.push({ name: parameter, type })
           );

@@ -3,6 +3,18 @@ use crate::GrammarError;
 use crate::meta::{Node, callables::function_signature, walk};
 
 pub(super) fn prepare(e: &mut Emitter, program: &Node) {
+    if e.id() == "pascal"
+        && program.nodes("functions").iter().any(|f| {
+            f.nodes("parameters")
+                .iter()
+                .any(|parameter| parameter.str("type").and_then(function_signature).is_some())
+        })
+    {
+        e.state::<PascalCallbacks>().names = super::names::declared_names(program)
+            .into_iter()
+            .map(|name| name.to_ascii_lowercase())
+            .collect();
+    }
     if e.id() == "r" {
         walk(program, |item| {
             if matches!(
@@ -21,11 +33,64 @@ struct JavaCallables {
     factories: Vec<Vec<String>>,
 }
 
+#[derive(Default)]
+struct PascalCallbacks {
+    names: std::collections::HashSet<String>,
+    aliases: Vec<(String, String)>,
+}
+
+pub(super) fn pascal_declarations(e: &mut Emitter) -> Vec<String> {
+    std::mem::take(&mut e.state::<PascalCallbacks>().aliases)
+        .into_iter()
+        .flat_map(|(name, signature)| [format!("type {name} = {signature};"), String::new()])
+        .collect()
+}
+
+fn subprogram_type(e: &mut Emitter, args: &[String], returns: &str, procedure: bool) -> String {
+    let ada = e.id() == "ada";
+    let list = if args.is_empty() {
+        String::new()
+    } else {
+        let parameters = args
+            .iter()
+            .enumerate()
+            .map(|(i, part)| format!("Arg{i} : {part}"))
+            .collect::<Vec<_>>()
+            .join("; ");
+        format!(" ({parameters})")
+    };
+    let signature = if procedure {
+        format!("procedure{list}")
+    } else {
+        let separator = if ada { " return " } else { ": " };
+        format!("function{list}{separator}{returns}")
+    };
+    if ada {
+        return format!("access {signature}");
+    }
+    let callbacks = e.state::<PascalCallbacks>();
+    if let Some((name, _)) = callbacks
+        .aliases
+        .iter()
+        .find(|(_, kind)| *kind == signature)
+    {
+        return name.clone();
+    }
+    let mut name = format!("UtCallback{}", callbacks.aliases.len());
+    while callbacks.names.contains(&name.to_ascii_lowercase()) {
+        name.push('_');
+    }
+    callbacks.aliases.push((name.clone(), signature));
+    name
+}
+
 pub(super) fn type_name(e: &mut Emitter, kind: &str) -> Option<String> {
     let (parameters, result) = function_signature(kind)?;
     if !matches!(
         e.id(),
         "typescript"
+            | "pascal"
+            | "ada"
             | "c"
             | "go"
             | "rust"
@@ -49,6 +114,7 @@ pub(super) fn type_name(e: &mut Emitter, kind: &str) -> Option<String> {
     let returns = e.type_name(result);
     let list = args.join(", ");
     Some(match e.id() {
+        "pascal" | "ada" => subprogram_type(e, &args, &returns, result == "nothing"),
         "c" => format!(
             "{returns} (*)({})",
             if args.is_empty() { "void" } else { &list }
@@ -150,7 +216,8 @@ pub(super) fn function_reference(e: &mut Emitter, expression: &Node) -> String {
         "ruby" => format!("method(:{name})"),
         "php" => e.quote(name),
         "perl" => format!("\\&{name}"),
-        "matlab" => format!("@{name}"),
+        "ada" => format!("{name}'Access"),
+        "matlab" | "pascal" => format!("@{name}"),
         "d" | "java" => {
             let (parameters, result) = expression
                 .str("type")
@@ -265,6 +332,13 @@ pub(super) fn invocation(e: &mut Emitter, expression: &Node) -> Result<String> {
         .into_iter()
         .map(|arg| e.expression(arg))
         .collect::<Result<Vec<_>>>()?;
+    if e.id() == "ada" {
+        return Ok(if args.is_empty() {
+            format!("{subject}.all")
+        } else {
+            format!("{subject} ({})", args.join(", "))
+        });
+    }
     if e.id() == "matlab" {
         return Ok(format!(
             "feval({})",

@@ -14,7 +14,12 @@ import {
 import { SyntaxError } from '../lexer.js';
 import { descendingRangeError, literalRangeBound } from '../stepped-range.js';
 import { buildsText } from '../text-building.js';
-import { declaredVariables, defaultValues, keywordParser } from './shared.js';
+import {
+  declaredVariables,
+  defaultValues,
+  keywordParser,
+  readCallbackType,
+} from './shared.js';
 
 // Pascal binds "and" like "*" and "or" like "+", above the comparisons, so
 // a comparison inside a logical operation keeps its parentheses.
@@ -283,24 +288,31 @@ const statements = (Base) =>
     }
   };
 
+function readTypeAlias(parser) {
+  const alias = parser.expectName().toLowerCase();
+  parser.expect('=');
+  const type = parser.accept('array')
+    ? parser.readArrayElement()
+    : readCallbackType(parser, ':');
+  parser.expect(';');
+  parser.typeAliases.set(alias, type);
+}
+
 const parser = (Base) =>
   class PascalParser extends statements(keywordParser(Base)) {
-    arrayAliases = new Map();
+    typeAliases = new Map();
 
-    readArrayAlias() {
-      const alias = this.expectName().toLowerCase();
-      this.expect('=');
-      this.expect('array');
-      const type = this.readArrayElement();
-      this.expect(';');
-      this.arrayAliases.set(alias, type);
+    primary() {
+      return this.accept('@')
+        ? node('FunctionReference', { name: this.expectName() })
+        : super.primary();
     }
 
     readRoutineType() {
       const spelling = this.expectName();
       return spelling.toLowerCase() === 'double'
         ? 'real'
-        : (this.arrayAliases.get(spelling.toLowerCase()) ??
+        : (this.typeAliases.get(spelling.toLowerCase()) ??
             this.typeOf(spelling));
     }
 
@@ -351,7 +363,7 @@ const parser = (Base) =>
             items.push(node('Import', { text: `uses ${unit}` }));
           } while (this.accept(','));
         } else if (this.accept('type')) {
-          this.readArrayAlias();
+          readTypeAlias(this);
         } else if (this.is('function') || this.is('procedure')) {
           const routine = this.routine();
           if (routine) {
@@ -495,6 +507,20 @@ function formatParameter(emitter, { name, type }, body) {
   return `${qualifier}${name}: ${emitter.type(type)}`;
 }
 
+function declareTypes(emitter, program, lines) {
+  for (const [type, name] of resultArrays) {
+    if (
+      emitter.uses.has(name) ||
+      program.functions.some((item) => item.returnType === type)
+    ) {
+      lines.push(`type ${name} = ${emitter.type(type)};`, '');
+    }
+  }
+  for (const { declaration } of emitter.callbackTypes?.values() ?? []) {
+    lines.push(declaration, '');
+  }
+}
+
 function withSysUtils(program) {
   const imports = program.libraryImports ?? [];
   const uses = imports.find((line) => line.startsWith('uses '));
@@ -574,14 +600,7 @@ const emitter = (Base) =>
       const lines = super.prelude(
         this.uses.has('text-sysutils') ? withSysUtils(program) : program
       );
-      for (const [type, name] of resultArrays) {
-        if (
-          this.uses.has(name) ||
-          program.functions.some((item) => item.returnType === type)
-        ) {
-          lines.push(`type ${name} = ${this.type(type)};`, '');
-        }
-      }
+      declareTypes(this, program, lines);
       return lines;
     }
 

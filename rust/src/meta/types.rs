@@ -856,21 +856,34 @@ fn call_site_types(
 ) -> HashMap<String, Vec<Option<String>>> {
     let mut found: HashMap<String, Vec<Option<String>>> = HashMap::new();
     ordered_walk(program, &mut |current| {
-        if !current.is("Call") {
-            return;
-        }
-        let Some(callee) = current.str("callee") else {
+        // A named callback may be invoked only through a parameter.
+        // Its inferred signature supplies the missing argument types.
+        let callee = match current.kind.as_str() {
+            "Call" => current.str("callee"),
+            "FunctionReference" => current.str("name"),
+            _ => None,
+        };
+        let Some(callee) = callee else {
             return;
         };
         if !signatures.contains_key(callee) {
             return;
         }
         let types = found.entry(callee.to_owned()).or_default();
-        for (index, argument) in current.nodes("arguments").into_iter().enumerate() {
+        let mut record = |index: usize, argument: Option<&str>| {
             if types.len() <= index {
                 types.resize(index + 1, None);
             }
-            merge_argument_type(&mut types[index], argument.str("type"));
+            merge_argument_type(&mut types[index], argument);
+        };
+        if current.is("Call") {
+            for (index, argument) in current.nodes("arguments").into_iter().enumerate() {
+                record(index, argument.str("type"));
+            }
+        } else if let Some((parameters, _)) = current.str("type").and_then(function_signature) {
+            for (index, kind) in parameters.into_iter().enumerate() {
+                record(index, Some(kind));
+            }
         }
     });
     found
