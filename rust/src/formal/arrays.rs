@@ -552,10 +552,10 @@ pub fn recognize_arrays(program: Node, settings: &Settings) -> Node {
             current
         })
     };
-    if syntax.id != "scala" {
+    if !matches!(syntax.id, "scala" | "vb" | "ada") {
         return scan(constructed);
     }
-    // A callback in one Scala function may share a name with an array
+    // A callback in one function may share a name with an array
     // in another. Subscripts must be recognized before array fill loops.
     let functions = constructed
         .node_list("functions")

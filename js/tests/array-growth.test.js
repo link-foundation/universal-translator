@@ -310,7 +310,7 @@ it('resizes text, real and integer arrays together without changing element type
   }
 });
 
-it('distinguishes Scala array parameters from callbacks of the same name', () => {
+it('distinguishes array parameters from callbacks of the same name', () => {
   for (const source of [
     'function first(data) { return data[0]; } function twice(x) { return 2.0*x; } function run(data, x) { return data(x); } console.log(run(twice, first([1.5])));',
     'function first(data) { return data[0]; } function twice(x) { return 2.0*x; } function run(data, x) { return data(x); } const data = [1.5]; console.log(run(twice, first(data)));',
@@ -318,7 +318,7 @@ it('distinguishes Scala array parameters from callbacks of the same name', () =>
     'const a = [1]; const b = []; b.push(a[0]); b.push(5); console.log(b[0]);',
   ]) {
     const expected = translator.toMeta(source, 'javascript');
-    for (const target of ['scala', 'scala@2.9']) {
+    for (const target of ['scala', 'scala@2.9', 'vb', 'ada']) {
       const output = translator.fromMeta(expected, target);
       expect(
         meaningDifference(expected, translator.toMeta(output, target))

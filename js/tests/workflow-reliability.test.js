@@ -1098,6 +1098,7 @@ describe('native translation tool setup', () => {
       'bun experiments/issue-16-jvm-class.mjs',
       'managed)',
       'priority-native.mjs scala',
+      'priority-native.mjs vb',
       'priority-native.mjs groovy',
       'greetings)',
       'probe-text 19 kotlin,csharp,vb,groovy,scala',

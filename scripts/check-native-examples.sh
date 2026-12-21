@@ -37,6 +37,7 @@ case "${1:-}" in
     bun experiments/issue-57-session/native-runner-io.mjs kotlin
     bun experiments/issue-57-session/string-length.mjs - kotlin,csharp,csharp@5,vb,scala,groovy
     bun experiments/issue-57-session/priority-native.mjs scala 796 9573 9984 11717 14304 18182 2437 10451
+    bun experiments/issue-57-session/priority-native.mjs vb 796 9984 11717 14304 18182 10743 11801
     bun experiments/issue-57-session/priority-native.mjs groovy 9573 10095 11717 14304 18182 9984
     ;;
   greetings)

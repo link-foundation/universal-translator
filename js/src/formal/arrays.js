@@ -278,12 +278,10 @@ function arrayNames(scope, fixedArrays, language, returningArrays) {
       }
     }
   }
-  if (language === 'scala') {
-    for (const parameter of scope.parameters ?? []) {
-      bindings.add(parameter.name);
-      if (parameter.type?.startsWith('array')) {
-        known.add(parameter.name);
-      }
+  for (const parameter of scope.parameters ?? []) {
+    bindings.add(parameter.name);
+    if (parameter.type?.startsWith('array')) {
+      known.add(parameter.name);
     }
   }
   walk(scope, (current) => {
@@ -517,7 +515,7 @@ export function recognizeArrays(program, { from } = {}) {
   const fixedArrays = new Set();
   const functions = new Set(program.functions.map((item) => item.name));
   const base = arrayBase(syntax);
-  // A Scala callback in one function may share a name with an array in
+  // A callback in one function may share a name with an array in
   // another. Resolve subscripts before recognizing array fill loops.
   const scan = (scope) => {
     const arrays = arrayNames(scope, fixedArrays, syntax.id, returningArrays);
@@ -557,7 +555,7 @@ export function recognizeArrays(program, { from } = {}) {
       return preserveLength(current, goLength);
     });
   };
-  if (syntax.id !== 'scala') {
+  if (!['scala', 'vb', 'ada'].includes(syntax.id)) {
     return scan(constructed);
   }
   return inheritOrigin(

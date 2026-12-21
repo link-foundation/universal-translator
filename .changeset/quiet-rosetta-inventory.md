@@ -563,3 +563,5 @@ Resolve Scala array subscripts in function scope, iterate Unicode scalars and al
 Check three-body trajectories and velocities in Python, JavaScript, Rust and Go.
 
 Iterate Unicode scalars in Groovy and check all six affected native examples on Java 21.
+
+Read Ada and Visual Basic array parameters in their function scope. Support scalar iteration and real division assignment in Visual Basic. Check Chebyshev coefficients and adjusted p-values in four languages.

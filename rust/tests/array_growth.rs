@@ -318,7 +318,7 @@ fn resizes_text_real_and_integer_arrays_without_changing_element_types() {
 }
 
 #[test]
-fn distinguishes_scala_array_parameters_from_callbacks_of_the_same_name() {
+fn distinguishes_array_parameters_from_callbacks_of_the_same_name() {
     use universal_translator::translator::meaning_difference;
     let translator = Translator::new();
     for source in [
@@ -328,7 +328,7 @@ fn distinguishes_scala_array_parameters_from_callbacks_of_the_same_name() {
         "const a = [1]; const b = []; b.push(a[0]); b.push(5); console.log(b[0]);",
     ] {
         let expected = translator.to_meta(source, "javascript").unwrap();
-        for target in ["scala", "scala@2.9"] {
+        for target in ["scala", "scala@2.9", "vb", "ada"] {
             let output = translator
                 .translate(source, "javascript", target, Mode::default())
                 .unwrap();
