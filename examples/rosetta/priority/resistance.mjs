@@ -1,4 +1,4 @@
-import { display } from './matrix-output.mjs';
+import { fixedDisplay } from './matrix-output.mjs';
 
 // Positive numbers are resistor values. The RPN operators are zero for
 // series and minus one for parallel. The second array holds the supply.
@@ -72,7 +72,7 @@ function expected([tokens, [supply]]) {
   return lines.join('\n');
 }
 
-const three = (s) => s.replaceAll('100000.0', '1000.0');
+const three = fixedDisplay(3);
 export const resistance = {
   pageid: 12274,
   revision: 420454,
@@ -80,7 +80,7 @@ export const resistance = {
   realLists: true,
   inputs,
   expected: inputs.map(expected),
-  javascript: `${three(display.javascript)}
+  javascript: `${three.javascript}
 
 function circuit(input, supply) {
   const size = input.length;
@@ -140,7 +140,7 @@ function circuit(input, supply) {
   }
   return out;
 }`,
-  python: `${three(display.python)}
+  python: `${three.python}
 
 def circuit(tokens, battery):
     count = len(tokens)
@@ -191,7 +191,7 @@ def circuit(tokens, battery):
                     voltage[sub] = u*resistance[sub] / r
                 sub = child[node]
     return table`,
-  go: `${three(display.go)}
+  go: `${three.go}
 
 func circuit(postfix []float64, supply []float64) string {
     n := len(postfix)
@@ -252,7 +252,7 @@ func circuit(postfix []float64, supply []float64) string {
     }
     return result
 }`,
-  rust: `${three(display.rust)}
+  rust: `${three.rust}
 
 fn circuit(nodes: Vec<f64>, source: Vec<f64>) -> String {
     let count = nodes.len() as i64;

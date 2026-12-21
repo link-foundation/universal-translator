@@ -1,4 +1,4 @@
-import { display } from './matrix-output.mjs';
+import { fixedDisplay } from './matrix-output.mjs';
 
 // M = gamma + sum_{n>=2} mu(n) log(zeta(n))/n. For the oracle,
 // factor n and sum zeta directly, with an Euler-Maclaurin tail at 128.
@@ -37,7 +37,7 @@ function reference(limit) {
 }
 
 const limits = [48, 2, 6, 12];
-const precise = (code) => code.replaceAll('100000.0', '1000000000000.0');
+const precise = fixedDisplay(12);
 
 export const mertens = {
   pageid: 18212,
@@ -45,7 +45,7 @@ export const mertens = {
   name: 'mertens',
   inputs: limits.map((n) => [n]),
   expected: limits.map(reference),
-  javascript: `${precise(display.javascript)}
+  javascript: `${precise.javascript}
 
 function mertens(limit) {
     const mu = new Array(limit+1).fill(0.0);
@@ -94,7 +94,7 @@ function mertens(limit) {
     }
     return display([result], 1);
 }`,
-  python: `${precise(display.python)}
+  python: `${precise.python}
 
 def mertens(limit):
     mu = [0.0] * (limit + 1)
@@ -136,7 +136,7 @@ def mertens(limit):
                 odd -= 2.0
             total += 2.0*x*value*mu[n]/order
     return display([total], 1)`,
-  go: `${precise(display.go)}
+  go: `${precise.go}
 
 func mertens(limit int) string {
     mu := make([]float64, limit+1)
@@ -186,7 +186,7 @@ func mertens(limit int) string {
     }
     return display([]float64{total},1)
 }`,
-  rust: `${precise(display.rust)}
+  rust: `${precise.rust}
 
 fn mertens(limit: i64) -> String {
     let mut mu = vec![0.0; (limit + 1) as usize];

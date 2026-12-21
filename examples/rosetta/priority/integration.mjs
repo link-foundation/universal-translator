@@ -1,4 +1,4 @@
-import { display } from './matrix-output.mjs';
+import { fixedDisplay } from './matrix-output.mjs';
 
 // The identity has an exact midpoint sum. For the other functions
 // independently integrate each panel, using endpoint and midpoint weights.
@@ -31,7 +31,7 @@ const inputs = [
   [1, [2, -1, 7]],
   [2, [3, 3, 3]],
 ];
-const six = (text) => text.replaceAll('100000.0', '1000000.0');
+const six = fixedDisplay(6);
 
 // Evaluate each interior sample only once for all five rules. Compute
 // positions from the panel index to avoid a drifting right endpoint.
@@ -42,7 +42,7 @@ export const integration = {
   realLists: true,
   inputs,
   expected: inputs.map(reference),
-  javascript: `${six(display.javascript)}
+  javascript: `${six.javascript}
 
 function linear(x) {
     return x * 1.0;
@@ -79,7 +79,7 @@ function integrate(kind, limits) {
     if (kind===2) return quadrature(inverse,a,b,count);
     return quadrature(linear,a,b,count);
 }`,
-  python: `${six(display.python)}
+  python: `${six.python}
 
 def identity(t):
     return t*1.0
@@ -108,7 +108,7 @@ def integrate(choice, data):
     if choice == 1:
         return estimates(cube,data[0],data[1],data[2])
     return estimates(reciprocal,data[0],data[1],data[2])`,
-  go: `${six(display.go)}
+  go: `${six.go}
 
 func straight(x float64) float64 {
     return x*1.0
@@ -145,7 +145,7 @@ func integrate(code int, v []float64) string {
     }
     return sample(straight,v[0],v[1],v[2])
 }`,
-  rust: `${six(display.rust)}
+  rust: `${six.rust}
 
 fn line(t: f64) -> f64 {
     return 1.0*t;

@@ -1,4 +1,4 @@
-import { display } from './matrix-output.mjs';
+import { fixedDisplay } from './matrix-output.mjs';
 
 // Each input is read once in each scale. Keep the unnormalized value
 // in column one and put the normalized diagonal in the conversion table.
@@ -24,7 +24,7 @@ const values = [
   -2 * Math.PI,
 ];
 const turn = [360, 400, 6400, 2 * Math.PI];
-const precise = (code) => code.replaceAll('100000.0', '100000000.0');
+const precise = fixedDisplay(8);
 function table(x) {
   return turn
     .map((period) =>
@@ -42,7 +42,7 @@ export const angles = {
   realLists: true,
   inputs: values.map((angle) => [[angle]]),
   expected: values.map(table),
-  javascript: `${precise(display.javascript)}
+  javascript: `${precise.javascript}
 
 function normalized(angle, period) {
     let magnitude = angle;
@@ -68,7 +68,7 @@ function angles(data) {
     }
     return display(out,5);
 }`,
-  python: `${precise(display.python)}
+  python: `${precise.python}
 
 def fraction(angle, full):
     if angle < 0.0:
@@ -94,7 +94,7 @@ def angles(values):
             result[index] = target*part
         index += 1
     return display(result,5)`,
-  go: `${precise(display.go)}
+  go: `${precise.go}
 
 func reduce(x float64, limit float64) float64 {
     sign := 1.0
@@ -128,7 +128,7 @@ func angles(arg []float64) string {
     }
     return display(answer,5)
 }`,
-  rust: `${precise(display.rust)}
+  rust: `${precise.rust}
 
 fn turns(value: f64, unit: f64) -> f64 {
     let mut x = value;

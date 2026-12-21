@@ -1,4 +1,4 @@
-import { display, roots } from './matrix-output.mjs';
+import { fixedDisplay, roots } from './matrix-output.mjs';
 
 // Each step rotates by atan(10^-k). Stop below 10^-14, so the
 // last table entry always fits. Normalize the vector only once.
@@ -14,7 +14,7 @@ const radians = [
   0.125,
   -0.75,
 ];
-const precise = (code) => code.replaceAll('100000.0', '10000000000.0');
+const precise = fixedDisplay(10);
 export const cordic = {
   pageid: 18874,
   revision: 420793,
@@ -26,7 +26,7 @@ export const cordic = {
       ? '0.0000000000'
       : Math.cos(angle).toFixed(10)
   ),
-  javascript: `${precise(display.javascript)}
+  javascript: `${precise.javascript}
 
 ${roots.javascript}
 
@@ -59,7 +59,7 @@ function cosine(input, turns) {
   }
   return display([sign*x/root(x*x+y*y)], 1);
 }`,
-  python: `${precise(display.python)}
+  python: `${precise.python}
 
 ${roots.python}
 
@@ -88,7 +88,7 @@ def cosine(values, angles):
         scale = scale / 10.0
     c = x / square_root(x*x+y*y)
     return display([direction*c], 1)`,
-  go: `${precise(display.go)}
+  go: `${precise.go}
 
 ${roots.go}
 
@@ -118,7 +118,7 @@ func cosine(values []float64, angles []float64) string {
     v := polarity*horiz/sqrt(horiz*horiz+vert*vert)
     return display([]float64{v}, 1)
 }`,
-  rust: `${precise(display.rust)}
+  rust: `${precise.rust}
 
 ${roots.rust}
 

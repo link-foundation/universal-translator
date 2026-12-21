@@ -1,4 +1,4 @@
-import { display } from './matrix-output.mjs';
+import { fixedDisplay } from './matrix-output.mjs';
 
 // With u = y - 2, the parabolas satisfy x = 5u² - 3 and u = 3 - 5x².
 // Hence (x + u)(1 - 5(u - x)) = 0. Solve the two quadratics in x
@@ -11,9 +11,9 @@ const points = [
 ].map(([x, sign]) =>
   [x, sign === -1 ? 2 - x : 2.2 + x].map((v) => v.toFixed(9)).join(' ')
 );
-const precise = (code) => code.replaceAll('100000.0', '1000000000.0');
+const precise = fixedDisplay(9);
 const curve = {
-  javascript: `${precise(display.javascript)}
+  javascript: `${precise.javascript}
 
 function curve(a, b, c, t) {
     const s = 1.0-t;
@@ -29,7 +29,7 @@ function residual(t) {
 function point(t) {
     return display([curve(2.0, -8.0, 2.0, t), curve(1.0, 2.0, 3.0, t)], 2);
 }`,
-  python: `${precise(display.python)}
+  python: `${precise.python}
 
 def interpolate(x, y, t):
     return (1.0-t)*x + t*y
@@ -45,7 +45,7 @@ def point(t):
     x = bezier(2.0,-8.0,2.0,t)
     y = bezier(1.0,2.0,3.0,t)
     return display([x,y], 2)`,
-  go: `${precise(display.go)}
+  go: `${precise.go}
 
 func bezier(t float64, a float64, b float64, c float64) float64 {
     v := 1.0-t
@@ -60,7 +60,7 @@ func residual(t float64) float64 {
 func point(t float64) string {
     return display([]float64{bezier(t, 2.0, -8.0, 2.0), bezier(t, 1.0, 2.0, 3.0)}, 2)
 }`,
-  rust: `${precise(display.rust)}
+  rust: `${precise.rust}
 
 fn casteljau(a: f64, b: f64, c: f64, t: f64) -> f64 {
     let v = 1.0-t;

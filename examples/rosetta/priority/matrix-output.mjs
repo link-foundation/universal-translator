@@ -137,6 +137,17 @@ export const display = {
 }`,
 };
 
+// Use a floating literal for the decimal scale in all four source dialects.
+export function fixedDisplay(places) {
+  const scale = `1${'0'.repeat(places)}.0`;
+  return Object.fromEntries(
+    Object.entries(display).map(([profile, source]) => [
+      profile,
+      source.replaceAll('100000.0', scale),
+    ])
+  );
+}
+
 export function rows(matrix) {
   return matrix.map((row) => row.map((x) => x.toFixed(5)).join(' ')).join('\n');
 }

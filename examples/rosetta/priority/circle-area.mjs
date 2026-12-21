@@ -1,4 +1,4 @@
-import { display, roots } from './matrix-output.mjs';
+import { fixedDisplay, roots } from './matrix-output.mjs';
 
 // Center x, center y, radius. The first result comes from revision 417688.
 // Other answers follow from disk areas and the lens of two unit disks.
@@ -19,7 +19,7 @@ const disks = [
   0.2491045282, 1.4685857879, -0.8347049536, 1.3670667538, -0.6855727502,
   1.6465021616, 1.0593087096, 0.0152957411, 0.0638919221, 0.9771215985,
 ];
-const six = (source) => source.replaceAll('100000.0', '1000000.0');
+const six = fixedDisplay(6);
 
 // Split both semicircles at every intersection. On each interval the
 // midpoint decides whether the arc belongs to the boundary of the union.
@@ -52,7 +52,7 @@ export const circleArea = {
     4 * Math.PI,
     3 * Math.PI - 4 * Math.acos(0.75) + 1.5 * Math.sqrt(1.75),
   ].map((x) => x.toFixed(6)),
-  javascript: `${six(display.javascript)}
+  javascript: `${six.javascript}
 
 ${roots.javascript}
 
@@ -160,7 +160,7 @@ function area(data) {
   }
   return display([total],1);
 }`,
-  python: `${six(display.python)}
+  python: `${six.python}
 
 ${roots.python}
 
@@ -245,7 +245,7 @@ def area(discs):
                         direction = -direction
         i += 3
     return display([result],1)`,
-  go: `${six(display.go)}
+  go: `${six.go}
 
 ${roots.go}
 
@@ -353,7 +353,7 @@ func area(circles []float64) string {
     }
     return display([]float64{value},1)
 }`,
-  rust: `${six(display.rust)}
+  rust: `${six.rust}
 
 ${roots.rust}
 

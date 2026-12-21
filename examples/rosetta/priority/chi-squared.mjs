@@ -1,6 +1,6 @@
-import { display, roots } from './matrix-output.mjs';
+import { fixedDisplay, roots } from './matrix-output.mjs';
 
-const twelve = (code) => code.replaceAll('100000.0', '1000000000000.0');
+const twelve = fixedDisplay(12);
 
 // The density is singular for k=1. Substitute x=t² in the integral
 // before applying Simpson's rule, so even the first endpoint is finite.
@@ -63,7 +63,7 @@ export const chiSquared = {
   inputs,
   realLists: true,
   expected: inputs.map(reference),
-  javascript: `${twelve(display.javascript)}
+  javascript: `${twelve.javascript}
 ${roots.javascript}
 function density(k, x) {
     let factor = 0.5;
@@ -128,7 +128,7 @@ function evaluate(degrees, data) {
     const probability = cumulative(k,x);
     return display([x,d,probability,1.0-probability],4);
 }`,
-  python: `${twelve(display.python)}
+  python: `${twelve.python}
 ${roots.python}
 def distribution(df, value):
     if value == 0.0:
@@ -180,7 +180,7 @@ def evaluate(degrees, cells):
         return "0.000000000000 Infinity 0.000000000000 1.000000000000"
     pair = distribution(df, value)
     return display([value, pair[0], pair[1], 1.0-pair[1]], 4)`,
-  go: `${twelve(display.go)}
+  go: `${twelve.go}
 ${roots.go}
 func probabilities(degrees int, x float64) []float64 {
     half := x / 2.0
@@ -238,7 +238,7 @@ func evaluate(degrees int, observations []float64) string {
     pair := probabilities(df,x)
     return display([]float64{x,pair[0],pair[1],1.0-pair[1]},4)
 }`,
-  rust: `${twelve(display.rust)}
+  rust: `${twelve.rust}
 ${roots.rust}
 fn calculate(degrees: i64, point: f64) -> String {
     if point == 0.0 {
