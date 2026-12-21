@@ -777,48 +777,36 @@ impl EmitterDialect for Ada {
                 call.to_owned()
             });
         }
-        if matches!(
-            expression.kind.as_str(),
-            "ReadFile" | "ReadFileLines" | "WriteFile" | "AppendFile"
-        ) {
+        if let Some(spec) = crate::meta::io::OPERATIONS.get(expression.kind.as_str())
+            && (spec.filesystem || spec.stream)
+        {
+            let bytes = matches!(expression.kind.as_str(), "ReadFileBytes" | "WriteFileBytes");
             let values = expression
                 .nodes("arguments")
                 .into_iter()
-                .map(|arg| {
+                .enumerate()
+                .map(|(index, arg)| {
                     let value = e.expression(arg)?;
-                    Ok(if e.built_text {
+                    let parameter = &spec.parameters[index];
+                    let string = parameter != "size" && !(bytes && parameter == "contents");
+                    Ok(if e.built_text && string {
                         as_string(&value)
                     } else {
                         value
                     })
                 })
                 .collect::<Result<Vec<_>>>()?;
+            let prefix = if bytes { "" } else { "Common_Library." };
             let call = format!(
-                "Common_Library.{} ({})",
+                "{prefix}{} ({})",
                 expression.str("callee").unwrap_or_default(),
                 values.join(", ")
             );
-            return Ok(if e.built_text && expression.is("ReadFile") {
+            return Ok(if e.built_text && spec.result == "text" {
                 as_text(&call)
             } else {
                 call
             });
-        }
-        if matches!(expression.kind.as_str(), "ReadFileBytes" | "WriteFileBytes") {
-            let arguments = expression.nodes("arguments");
-            let file = arguments
-                .first()
-                .ok_or_else(|| GrammarError::new("Expected a file path"))?;
-            let path = e.expression(file)?;
-            let mut args = vec![if e.built_text { as_string(&path) } else { path }];
-            if let Some(contents) = arguments.get(1) {
-                args.push(e.expression(contents)?);
-            }
-            return Ok(format!(
-                "{} ({})",
-                expression.str("callee").unwrap_or_default(),
-                args.join(", ")
-            ));
         }
         if expression.is("ArrayLiteral") {
             let kind = expression.str("type").unwrap_or("array");

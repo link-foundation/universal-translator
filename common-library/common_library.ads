@@ -9,6 +9,18 @@ package Common_Library is
     function Read_File_Lines (Path : String) return Text_Array;
     procedure Write_File (Path, Contents : String);
     procedure Append_File (Path, Contents : String);
+    function Is_File (Path : String) return Boolean;
+    function Is_Directory (Path : String) return Boolean;
+    function Is_Symlink (Path : String) return Boolean;
+    function List_Directory (Path : String) return Text_Array;
+    function Real_Path (Path : String) return String;
+    function File_Size (Path : String) return Long_Long_Integer;
+    procedure Make_Directory (Path : String);
+    procedure Remove_Directory (Path : String);
+    procedure Remove_File (Path : String);
+    procedure Rename_Path (Path, Destination : String);
+    function Try_Truncate_File
+        (Path : String; Size : Long_Long_Integer) return Boolean;
     function Read_File_Bytes (Path : String) return Integer_Array;
     procedure Write_File_Bytes (Path : String; Values : Integer_Array);
     procedure Print_Line (Text : String);

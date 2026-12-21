@@ -7,7 +7,7 @@ import {
 
 const [
   rust,
-  targets = 'csharp,csharp@5,vb,kotlin,scala,scala@2.9,groovy,swift,python@2,python@3.5,python@3.12,python@3.13',
+  targets = 'ada,csharp,csharp@5,vb,kotlin,scala,scala@2.9,groovy,swift,python@2,python@3.5,python@3.12,python@3.13',
 ] = process.argv.slice(2);
 const source = `import { isFile, isDirectory, isSymlink, listDirectory, realPath, fileSize, makeDirectory, removeDirectory, removeFile, renamePath, tryTruncateFile, writeFile } from './common-library.mjs';
 const names = listDirectory("tree");

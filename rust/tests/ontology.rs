@@ -2908,6 +2908,7 @@ removeDirectory("docs");
     let meta = translator.to_meta(source, "javascript").unwrap();
     assert!(terms_of(&meta).contains("filesystem"));
     for language in [
+        "ada",
         "c",
         "swift",
         "swift@1",

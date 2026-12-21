@@ -140,6 +140,10 @@ C# uses `global::UniversalTranslator.CommonLibrary.FileSystem.FileSize`.
 C# and Kotlin check that the size fits the target's signed 32-bit integer.
 The shared I/O declarations mark these operations with `filesystem`.
 
+Ada uses qualified calls such as `Common_Library.File_Size`. GNAT reads
+directory entries as UTF-8 bytes and sorts them before returning a text array.
+Shortening a file calls POSIX `truncate` on 64-bit Linux.
+
 The C11 and C++17 libraries use POSIX paths and file descriptors. Java
 uses NIO.2 for symbolic link checks when available. On earlier Java
 releases it invokes `/usr/bin/test -L` with the absolute path as a separate

@@ -181,12 +181,7 @@ export function supportsTextFiles(target) {
 
 export function supportsFileAppend(target) {
   const { id } = splitVersion(target);
-  return (
-    id === 'ada' ||
-    id === 'lua' ||
-    supportsStreams(id) ||
-    supportsFilesystem(target)
-  );
+  return id === 'lua' || supportsStreams(id) || supportsFilesystem(target);
 }
 
 export function supportsFilesystem(target) {
@@ -194,6 +189,7 @@ export function supportsFilesystem(target) {
   return (
     supportsStreams(id) ||
     [
+      'ada',
       'javascript',
       'typescript',
       'python',
@@ -289,6 +285,7 @@ const libraryBindings = {
       'Common_Library.Read_File_Lines',
       'Common_Library.Write_File',
       'Common_Library.Append_File',
+      ...paths.map(({ name }) => `Common_Library.${spellName(name, 'ada')}`),
     ],
     pattern: /^with common_library$/iu,
   },

@@ -11,6 +11,7 @@ import {
   text,
   walk,
 } from '../../meta/tree.js';
+import { ioOperations } from '../../meta/io.js';
 import { offset } from '../arrays.js';
 import { SyntaxError } from '../lexer.js';
 import {
@@ -818,28 +819,23 @@ const textEmitter = (Base) =>
             : 'Common_Library.Read_Character';
         return this.builtText ? this.asText(call) : call;
       }
-      if (
-        ['ReadFile', 'ReadFileLines', 'WriteFile', 'AppendFile'].includes(
+      const spec = ioOperations.get(expression.kind);
+      if (spec?.filesystem || spec?.stream) {
+        const bytes = ['ReadFileBytes', 'WriteFileBytes'].includes(
           expression.kind
-        )
-      ) {
-        const values = expression.arguments.map((part) => {
+        );
+        const values = expression.arguments.map((part, index) => {
           const value = this.expression(part);
-          return this.builtText ? this.asString(value) : value;
+          const parameter = spec.parameters[index];
+          const string =
+            parameter !== 'size' && !(bytes && parameter === 'contents');
+          return this.builtText && string ? this.asString(value) : value;
         });
-        const call = `Common_Library.${expression.callee} (${values.join(', ')})`;
-        return this.builtText && expression.kind === 'ReadFile'
+        const prefix = bytes ? '' : 'Common_Library.';
+        const call = `${prefix}${expression.callee} (${values.join(', ')})`;
+        return this.builtText && spec.result === 'text'
           ? this.asText(call)
           : call;
-      }
-      if (['ReadFileBytes', 'WriteFileBytes'].includes(expression.kind)) {
-        const [file, contents] = expression.arguments;
-        const path = this.expression(file);
-        const args = [this.builtText ? this.asString(path) : path];
-        if (contents) {
-          args.push(this.expression(contents));
-        }
-        return `${expression.callee} (${args.join(', ')})`;
       }
       return undefined;
     }

@@ -1,5 +1,9 @@
+with Ada.Containers.Vectors;
+with Ada.Directories;
 with Ada.Streams.Stream_IO;
 with Ada.Text_IO; use Ada.Text_IO;
+with GNAT.Directory_Operations;
+with GNAT.OS_Lib;
 with Interfaces.C;
 
 package body Common_Library is
@@ -119,6 +123,101 @@ package body Common_Library is
         String'Write (Binary.Stream (File), Contents);
         Binary.Close (File);
     end Append_File;
+
+    function Is_File (Path : String) return Boolean is
+        (GNAT.OS_Lib.Is_Regular_File (Path));
+
+    function Is_Directory (Path : String) return Boolean is
+        (GNAT.OS_Lib.Is_Directory (Path));
+
+    function Is_Symlink (Path : String) return Boolean is
+        (GNAT.OS_Lib.Is_Symbolic_Link (Path));
+
+    function List_Directory (Path : String) return Text_Array is
+        use Ada.Strings.Unbounded;
+        package Dir renames GNAT.Directory_Operations;
+        package Names is new Ada.Containers.Vectors
+            (Natural, Unbounded_String);
+        package Ordering is new Names.Generic_Sorting;
+        Entries : Names.Vector;
+        Handle : Dir.Dir_Type;
+        Buffer : String (1 .. 4096);
+        Last : Natural;
+    begin
+        --  Read names directly, including dangling links. Lexicographic
+        --  byte order on valid UTF-8 is code point order.
+        Dir.Open (Handle, Path);
+        loop
+            Dir.Read (Handle, Buffer, Last);
+            exit when Last = 0;
+            if Last = Buffer'Last then
+                raise Name_Error;
+            end if;
+            if Buffer (1 .. Last) not in "." | ".." then
+                Entries.Append (To_Unbounded_String (Buffer (1 .. Last)));
+            end if;
+        end loop;
+        Dir.Close (Handle);
+        Ordering.Sort (Entries);
+        return Result : Text_Array (0 .. Long_Long_Integer (Entries.Last_Index)) do
+            for I in Result'Range loop
+                Result (I) := Entries.Element (Natural (I));
+            end loop;
+        end return;
+    exception
+        when others =>
+            if Dir.Is_Open (Handle) then
+                Dir.Close (Handle);
+            end if;
+            raise;
+    end List_Directory;
+
+    function Real_Path (Path : String) return String is
+        (GNAT.OS_Lib.Normalize_Pathname (Path, Resolve_Links => True));
+
+    function File_Size (Path : String) return Long_Long_Integer is
+        (Long_Long_Integer (Ada.Directories.Size (Path)));
+
+    procedure Make_Directory (Path : String) is
+    begin
+        if not Is_Directory (Path) then
+            Ada.Directories.Create_Directory (Path);
+        end if;
+    end Make_Directory;
+
+    procedure Remove_Directory (Path : String) is
+    begin
+        Ada.Directories.Delete_Directory (Path);
+    end Remove_Directory;
+
+    procedure Remove_File (Path : String) is
+        Success : Boolean;
+    begin
+        GNAT.OS_Lib.Delete_File (Path, Success);
+        if not Success then
+            raise Use_Error;
+        end if;
+    end Remove_File;
+
+    procedure Rename_Path (Path, Destination : String) is
+    begin
+        Ada.Directories.Rename (Path, Destination);
+    end Rename_Path;
+
+    function Try_Truncate_File
+        (Path : String; Size : Long_Long_Integer) return Boolean
+    is
+        use type Interfaces.C.int;
+        function Truncate (Name : Interfaces.C.char_array; Length : Interfaces.C.long)
+            return Interfaces.C.int
+            with Import, Convention => C, External_Name => "truncate";
+    begin
+        return Size >= 0 and then Is_File (Path) and then Size < File_Size (Path)
+            and then Truncate (Interfaces.C.To_C (Path), Interfaces.C.long (Size)) = 0;
+    exception
+        when Name_Error | Use_Error | Device_Error | Constraint_Error =>
+            return False;
+    end Try_Truncate_File;
 
     function Read_File_Bytes (Path : String) return Integer_Array is
         File : Binary.File_Type;

@@ -349,6 +349,7 @@ removeDirectory("docs");
   const meta = translator.toMeta(program, 'javascript');
   expect(termsOf(meta).has('filesystem')).toBe(true);
   for (const target of [
+    'ada',
     'c',
     'swift',
     'swift@1',
