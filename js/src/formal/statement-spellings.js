@@ -1,6 +1,7 @@
 import { wideArgument, variadicValue } from './wide-accumulators.js';
 import { callableType } from './callable-writer.js';
 import { isReal } from './numbers.js';
+import { luaIntegerText } from './text-building.js';
 
 export function mergeTexts(parts) {
   return parts.reduce((result, part) => {
@@ -83,13 +84,14 @@ export const printers = {
       ? `${newline ? 'puts' : 'print'}(${value})`
       : `${newline ? 'puts' : 'print'} ${value}`;
   },
-  lua: (emitter, { newline, single }) => {
+  lua: (emitter, { value, newline, single }) => {
+    const integer = luaIntegerText(emitter, value);
     if (!newline) {
-      return `io.write(${single()})`;
+      return `io.write(${integer ?? single()})`;
     }
     // Lua 5.1's print truncates strings at a NUL byte.
     return emitter.syntax.printLineWithIo
-      ? `io.write(tostring(${single()}), "\\n")`
+      ? `io.write(${integer ?? `tostring(${single()})`}, "\\n")`
       : `print(${single()})`;
   },
   php: (emitter, { lineParts }) =>

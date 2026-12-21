@@ -16,8 +16,9 @@ const RADIX_MARKER: &str = "Universal Translator integer radix operation:";
 const RANDOM_MARKER: &str = "Universal Translator bounded random operation:";
 const ROUNDING_MARKER: &str = "Universal Translator rounding operation:";
 const IO_MARKER: &str = "Universal Translator I/O operation:";
-const IO_HELPERS: [(&str, &str); 5] = [
+const IO_HELPERS: [(&str, &str); 6] = [
     ("PrintInteger", "ut_print_integer"),
+    ("IntegerText", "ut_integer_text"),
     ("ProcessArguments", "ut_process_arguments"),
     ("ReadLine", "ut_read_line"),
     ("ReadFileBytes", "ut_read_file_bytes"),
@@ -42,9 +43,8 @@ fn marker_for(kind: &str) -> &'static str {
         "TextUtf16Length" => UTF16_MARKER,
         "TextUtf8Length" | "TextUtf8Byte" => UTF8_MARKER,
         "DecodeFloat64LE" | "EncodeFloat64LE" => BINARY64_MARKER,
-        "ProcessArguments" | "PrintInteger" | "ReadLine" | "ReadFileBytes" | "WriteFileBytes" => {
-            IO_MARKER
-        }
+        "ProcessArguments" | "PrintInteger" | "IntegerText" | "ReadLine" | "ReadFileBytes"
+        | "WriteFileBytes" => IO_MARKER,
         _ => MARKER,
     }
 }
@@ -382,6 +382,9 @@ pub(super) fn recognize(mut program: Node) -> Node {
             if kind == "Truncate" && args.len() == 1 {
                 return node.with("callee", "Math.trunc");
             }
+            if kind == "IntegerText" && args.len() == 1 {
+                return node.with("callee", "tostring");
+            }
             if let Some(op) = operation(kind) {
                 if let Some(expression) = op.expression(args) {
                     return expression;
@@ -438,6 +441,19 @@ pub(super) fn prepare(emitter: &mut Emitter, program: &Node) -> Result<(), Gramm
         }
         if emitter.syntax.id == "gml" && integer_fragment(node) {
             used.insert("PrintInteger");
+        }
+        if emitter.syntax.print_line_with_io
+            && ((node.is("Print")
+                && node
+                    .node("value")
+                    .is_some_and(|value| value.str("type") == Some("integer")))
+                || (node.is("Interpolation")
+                    && node
+                        .nodes("parts")
+                        .iter()
+                        .any(|part| part.str("type") == Some("integer"))))
+        {
+            used.insert("IntegerText");
         }
         if let Some(operation) = operation(&node.kind)
             && native_cpp_length_receiver(emitter.id(), node).is_none()

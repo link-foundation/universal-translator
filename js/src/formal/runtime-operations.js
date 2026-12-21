@@ -24,6 +24,7 @@ const helpers = {
   ...runtimeOperations,
   Truncate: { native: 'ut_trunc' },
   PrintInteger: { native: 'ut_print_integer' },
+  IntegerText: { native: 'ut_integer_text' },
   ProcessArguments: { native: 'ut_process_arguments' },
   ReadLine: { native: 'ut_read_line' },
   ReadFileBytes: { native: 'ut_read_file_bytes' },
@@ -44,6 +45,7 @@ const markerFor = (kind) =>
   ({
     Truncate: roundingMarker,
     ProcessArguments: ioMarker,
+    IntegerText: ioMarker,
     ParseIntegerRadix: radixMarker,
     FormatIntegerRadix: radixMarker,
     RandomBelow: randomMarker,
@@ -380,6 +382,9 @@ function recognizeHelperCall(current, kind) {
   if (kind === 'Truncate' && current.arguments.length === 1) {
     return { ...current, callee: 'Math.trunc' };
   }
+  if (kind === 'IntegerText' && current.arguments.length === 1) {
+    return { ...current, callee: 'tostring' };
+  }
   if (ioOperations.get(kind)?.parameters.length === current.arguments.length) {
     return node(kind, {
       arguments: current.arguments,
@@ -474,6 +479,29 @@ function preparePathEncoding(emitter, current) {
   }
 }
 
+function printsInteger(current) {
+  return (
+    (current.kind === 'Print' && current.value.type === 'integer') ||
+    (current.kind === 'Interpolation' &&
+      current.parts.some((part) => part.type === 'integer'))
+  );
+}
+
+function integerOutput(syntax, current) {
+  if (syntax.printLineWithIo && printsInteger(current)) {
+    return 'IntegerText';
+  }
+  if (
+    syntax.id === 'gml' &&
+    current.kind === 'Print' &&
+    !current.newline &&
+    integerFragment(current.value)
+  ) {
+    return 'PrintInteger';
+  }
+  return undefined;
+}
+
 export function prepareRuntimeOperations(emitter, program) {
   const wrapper = emitter.syntax.integerDivision?.runtimeWrapper;
   const used = new Set();
@@ -482,16 +510,12 @@ export function prepareRuntimeOperations(emitter, program) {
   walk(program, (current) => {
     readsText ||= textReads.has(current.kind);
     preparePathEncoding(emitter, current);
+    const output = integerOutput(emitter.syntax, current);
+    if (output) {
+      used.add(output);
+    }
     if (needsDivisionWrapper(wrapper, current)) {
       used.add(wrapper);
-    }
-    if (
-      emitter.syntax.id === 'gml' &&
-      current.kind === 'Print' &&
-      !current.newline &&
-      integerFragment(current.value)
-    ) {
-      used.add('PrintInteger');
     }
     if (
       (runtimeOperations[current.kind] ||

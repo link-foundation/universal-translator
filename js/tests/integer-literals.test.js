@@ -72,6 +72,8 @@ it('preserves nested radix operations and checks the native adapter bodies', () 
   for (const target of [
     'ada',
     'pascal',
+    'lua',
+    'lua@5.1',
     'go',
     'python',
     'rust',
@@ -108,6 +110,21 @@ it('preserves nested radix operations and checks the native adapter bodies', () 
     'function numeral(text, base) { return ut_parse_integer_radix(text, base); }',
     'console.log(numeral("1fffffffffffff", 16));',
   ].join('\n');
+  const lua = translator.translate(wrapper, 'javascript', 'lua@5.1');
+  expect(lua).toContain('string.format("%.0f", value)');
+  expect(
+    meaningDifference(
+      translator.toMeta(wrapper, 'javascript'),
+      translator.toMeta(lua, 'lua@5.1')
+    )
+  ).toBe(undefined);
+  // Modified Lua remains valid code but must no longer normalize to the same operation.
+  expect(
+    meaningDifference(
+      translator.toMeta(wrapper, 'javascript'),
+      translator.toMeta(lua.replace('%.0f', '%.1f'), 'lua@5.1')
+    ) !== undefined
+  ).toBe(true);
   for (const target of ['csharp', 'csharp@5', 'kotlin']) {
     const written = translator.translate(wrapper, 'javascript', target);
     expect(written).toContain(

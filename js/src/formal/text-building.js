@@ -29,6 +29,14 @@ export function requiresConcatenation(syntax, parts) {
   });
 }
 
+// Lua 5.1's implicit conversion rounds large integers to 14 significant digits.
+export function luaIntegerText(emitter, value) {
+  if (value.type === 'integer' && emitter.syntax.printLineWithIo) {
+    return `${emitter.runtimeOperations.get('IntegerText')}(${emitter.expression(value)})`;
+  }
+  return undefined;
+}
+
 // A single field has no .. operator to coerce it. Booleans also require
 // explicit conversion even when adjacent fields are strings.
 export function luaConcatenation(emitter, parts) {
@@ -37,9 +45,12 @@ export function luaConcatenation(emitter, parts) {
       if (part.kind === 'Text') {
         return emitter.quote(part.value);
       }
-      return parts.length === 1 || part.type === 'boolean'
-        ? `tostring(${emitter.expression(part)})`
-        : emitter.expression(part, 6);
+      return (
+        luaIntegerText(emitter, part) ??
+        (parts.length === 1 || part.type === 'boolean'
+          ? `tostring(${emitter.expression(part)})`
+          : emitter.expression(part, 6))
+      );
     })
     .join(' .. ');
 }

@@ -96,6 +96,8 @@ fn nested_radix_operations_require_exact_adapters() {
     for target in [
         "ada",
         "pascal",
+        "lua",
+        "lua@5.1",
         "go",
         "python",
         "rust",
@@ -135,6 +137,17 @@ fn nested_radix_operations_require_exact_adapters() {
         helper("ParseIntegerRadix", "ut_parse_integer_radix")
     );
     let meta_wrapper = translator.to_meta(&wrapper, "javascript").unwrap();
+    let lua = translator
+        .translate(&wrapper, "javascript", "lua@5.1", Mode::default())
+        .unwrap();
+    assert!(lua.contains("string.format(\"%.0f\", value)"));
+    assert_eq!(
+        meaning_difference(&meta_wrapper, &translator.to_meta(&lua, "lua@5.1").unwrap()),
+        None
+    );
+    if let Ok(changed) = translator.to_meta(&lua.replace("%.0f", "%.1f"), "lua@5.1") {
+        assert!(meaning_difference(&meta_wrapper, &changed).is_some());
+    }
     for target in ["csharp", "csharp@5", "kotlin"] {
         let written = translator
             .from_meta(&meta_wrapper, target, Some("javascript"), Mode::default())

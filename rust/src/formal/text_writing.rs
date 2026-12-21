@@ -29,12 +29,20 @@ impl Emitter {
         Ok(out)
     }
 
+    // Lua 5.1's implicit conversion rounds large integers to 14 significant digits.
+    fn lua_integer_text(&mut self, value: &Node) -> Result<String> {
+        let call = Node::new("IntegerText").with("arguments", vec![value.clone()]);
+        super::runtime_operations::write(self, &call)
+    }
+
     pub(crate) fn joined(&mut self, parts: &[Node], separator: &str) -> Result<String> {
         let pieces = parts
             .iter()
             .map(|part| {
                 if part.is("Text") {
                     Ok(self.quote(part.str("value").unwrap_or_default()))
+                } else if self.syntax.print_line_with_io && part.str("type") == Some("integer") {
+                    self.lua_integer_text(part)
                 } else if self.syntax.id == "lua"
                     && (parts.len() == 1 || part.str("type") == Some("boolean"))
                 {
@@ -298,6 +306,10 @@ impl Emitter {
                 } else {
                     format!("{} {written}", pick("puts", "print"))
                 }
+            }
+            "lua" if self.syntax.print_line_with_io && value.str("type") == Some("integer") => {
+                let integer = self.lua_integer_text(value)?;
+                format!("io.write({integer}{})", pick(", \"\\n\"", ""))
             }
             // Lua 5.1's print truncates strings at a NUL byte.
             "lua" if newline && self.syntax.print_line_with_io => {
