@@ -64,6 +64,37 @@ const managedAndSwiftReaders = [
   'groovy',
 ];
 
+it('restores typed subprogram environments and rejects edited captures', () => {
+  const grammar = createGrammarTranslator();
+  const source = readFileSync(
+    new URL(
+      '../../examples/programs/callables/function-composition.js',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  const meta = grammar.toMeta(source, 'javascript');
+  for (const target of ['pascal', 'ada']) {
+    const written = grammar.fromMeta(meta, target);
+    expect(meaningDifference(meta, grammar.toMeta(written, target))).toBe(
+      undefined
+    );
+    for (const [needle, change] of [
+      ['ut_fn_env, 1)', 'ut_fn_env, 2)'],
+      ['ut_fn_env, 1)', 'ut_fn_env, 0)'],
+      ['Inner, ut_fn_cons', 'Inner(1), ut_fn_cons'],
+      ['Inner, ut_fn_cons', 'value, ut_fn_cons'],
+      ['ut_fn_nil))', 'outer))'],
+      ['ut_fn_node', 'other_node'],
+    ]) {
+      expect(written).toContain(needle);
+      expect(() =>
+        grammar.toMeta(written.replace(needle, change), target)
+      ).toThrow(/closure/u);
+    }
+  }
+});
+
 describe('callable values', () => {
   const grammar = createGrammarTranslator();
   const folder = new URL('../../examples/programs/callables/', import.meta.url);
@@ -134,7 +165,7 @@ describe('callable values', () => {
         /Invalid C closure/u
       );
     }
-    for (const target of ['pascal', 'fortran', 'ada', 'llvm']) {
+    for (const target of ['fortran', 'llvm']) {
       expect(
         grammar.unsupportedConcepts(source, 'javascript', target)[0].concept
       ).toBe('function-value');
@@ -388,28 +419,56 @@ describe('callback recognition', () => {
     }
   });
 
-  it('restores immutable C captures and refuses shared mutable state', () => {
+  it('restores immutable captures and refuses shared mutable state', () => {
     for (const source of [
       'function offset(n){return (v)=>n+v;} const foo=offset(3); console.log(foo(10));',
       'function offset(n){return (v)=>n+v;} const foo=offset(4000000000); console.log(foo(10));',
       'function same(f,a) { return x=>f(x)+a; } function inc(x){return x+1;} const fn=same(inc,7);console.log(fn(3));',
     ]) {
       const meta = grammar.toMeta(source, 'javascript');
-      const code = grammar.fromMeta(meta, 'c');
-      expect(code).toContain('ut_fn_box(');
-      expect(
-        meaningDifference(
-          meta,
-          grammar.toMeta(code.replaceAll('\n', '\r\n'), 'c')
-        )
-      ).toBe(undefined);
+      for (const target of ['c', 'ada', 'pascal']) {
+        const code = grammar.fromMeta(meta, target);
+        const id = source.startsWith('function same') ? 'a' : 'n';
+        expect(code).toContain(
+          target === 'c'
+            ? `ut_fn_box(${id})`
+            : `ut_fn_box${target === 'ada' ? ' ' : ''}(${id.toUpperCase()})`
+        );
+        expect(
+          meaningDifference(
+            meta,
+            grammar.toMeta(code.replaceAll('\n', '\r\n'), target)
+          )
+        ).toBe(undefined);
+      }
     }
     for (const source of [
       'function broken(n){const f=(v)=>v+n;n=9;return f;} const g=broken(4);console.log(g(9));',
       'function offset(utFnEnv){return (v)=>utFnEnv+v;} const g=offset(4);console.log(g(9));',
     ]) {
-      expect(() => grammar.translate(source, 'javascript', 'c')).toThrow(
-        /function-value/u
+      for (const target of ['c', 'ada', 'pascal']) {
+        if (target === 'pascal' && source.includes('utFnEnv')) {
+          expect(grammar.translate(source, 'javascript', target)).toContain(
+            'ut_fn_box(UtFnEnv)'
+          );
+        } else {
+          expect(() => grammar.translate(source, 'javascript', target)).toThrow(
+            /function-value/u
+          );
+        }
+      }
+    }
+  });
+
+  it('keeps printed closure markers as text', () => {
+    for (const [target, marker] of [
+      ['ada', '    -- Immutable unary integer closures.'],
+      ['pascal', '{ Immutable unary integer closures. }'],
+    ]) {
+      const meta = grammar.toMeta(`console.log("${marker}");`, 'javascript');
+      const written = grammar.fromMeta(meta, target);
+      expect(meaningDifference(meta, grammar.toMeta(written, target))).toBe(
+        undefined
       );
     }
   });

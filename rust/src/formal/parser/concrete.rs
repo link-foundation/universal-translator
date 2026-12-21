@@ -9,7 +9,14 @@ use crate::formal::{
 };
 use crate::meta::Node;
 
+#[derive(Default)]
+struct ClosureHandles;
+
 impl Parser {
+    pub(crate) fn has_closure_handles(&self) -> bool {
+        self.state.get::<ClosureHandles>().is_some()
+    }
+
     pub(crate) fn token_node(&mut self, mut node: Node, token: &super::Token) -> Node {
         if let Some((start, end)) = token.raw_span {
             node.origin = self.source.as_ref().map(|source| source.range(start, end));
@@ -71,6 +78,7 @@ pub(super) fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
     let range_library = stepped_range::prepare_source(source, syntax);
     let library = objpak_reader::prepare(source, syntax);
     let mut array_lengths = c_array_lengths::prepare_source(source, syntax);
+    let closures = crate::formal::subprogram_closures::prepare(source, syntax)?;
     if matches!(syntax.id, "c" | "objc") {
         crate::formal::c_array_storage::prepare(source, &mut array_lengths)?;
         if syntax.id == "c" {
@@ -81,6 +89,7 @@ pub(super) fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
         .definitions
         .iter()
         .chain(&array_lengths.definitions)
+        .chain(&closures.definitions)
         .chain(&sql_library.definitions)
         .chain(&real_library.definitions)
         .chain(&binary64.definitions)
@@ -92,6 +101,9 @@ pub(super) fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
     let masked = objpak_reader::mask_definitions(source, &definitions);
     let tokens = tokenize(&masked, syntax)?;
     let mut parser = Parser::new(tokens.clone(), syntax.clone()).with_source(source);
+    if !closures.bindings.is_empty() {
+        parser.state::<ClosureHandles>();
+    }
     if syntax.id == "bash" {
         crate::formal::dialects::set_random_draw_bindings(
             &mut parser,
@@ -170,6 +182,7 @@ pub(super) fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
         [
             (&library, "objpakLibrary"),
             (&array_lengths, "cArrayLengthLibrary"),
+            (&closures, "subprogramClosureLibrary"),
             (&sql_library, "sqlValueLibrary"),
             (&real_library, "realPrintingLibrary"),
             (&binary64, "binary64Library"),
@@ -179,5 +192,6 @@ pub(super) fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
         ],
     );
     let tree = c_array_lengths::read(tree, &array_lengths.bindings)?;
+    let tree = crate::formal::subprogram_closures::read(tree, &closures)?;
     Ok(tree.with("syntax", concrete))
 }

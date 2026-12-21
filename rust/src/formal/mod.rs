@@ -89,6 +89,7 @@ pub(crate) mod sqlite_recurrence;
 pub(crate) mod sqlite_stream;
 mod standard_error;
 mod stepped_range;
+mod subprogram_closures;
 pub(crate) mod text_building;
 pub(crate) mod text_repetition;
 mod text_writing;

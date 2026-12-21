@@ -114,6 +114,9 @@ export const keywordParser = (Base) =>
 
     // The meta type a language spells this way (Int64, Long, ...).
     typeOf(spelling) {
+      if (this.closureHandles && spelling?.toLowerCase() === 'ut_fn') {
+        return 'source:ut_fn';
+      }
       if (
         (this.syntax.id === 'pascal' &&
           ['ansistring', 'utf8string'].includes(spelling.toLowerCase())) ||

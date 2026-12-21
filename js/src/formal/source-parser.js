@@ -6,6 +6,10 @@ import {
 import { validateLoopControl } from '../meta/loop-control.js';
 import { tokenize } from './lexer.js';
 import { cArrayLengthSource, readCArrayLengths } from './c-array-lengths.js';
+import {
+  subprogramSource,
+  readSubprogramClosures,
+} from './subprogram-closures.js';
 import { objpakSource, objpakConcrete } from './objpak-reader.js';
 import { binary64Source, realPrintingSource } from './real-printing.js';
 import {
@@ -25,7 +29,8 @@ import { registerOrigins } from '../translation/source-origins.js';
 
 export function parseSource(source, syntax, LanguageParser) {
   const arrayLengths = cArrayLengthSource(source, syntax);
-  const textLibrary = textBuildingSource(arrayLengths.source, syntax);
+  const closures = subprogramSource(arrayLengths.source, syntax.id);
+  const textLibrary = textBuildingSource(closures.source, syntax);
   const runtimeOperations = runtimeOperationSource(textLibrary.source, syntax, [
     '',
     ...textLibrary.bindings,
@@ -45,6 +50,7 @@ export function parseSource(source, syntax, LanguageParser) {
       runtimeOperations.bindings.filter(isRandomRuntimeBinding)
     );
   }
+  parser.closureHandles = closures.definitions.length > 0;
   const tree = parser.program();
   if (
     completeDrawLanguages.has(syntax.id) &&
@@ -107,6 +113,7 @@ export function parseSource(source, syntax, LanguageParser) {
       ![
         ...library.definitions,
         ...arrayLengths.definitions,
+        ...closures.definitions,
         ...runtimeOperations.definitions,
         ...sqlLibrary.definitions,
         ...realLibrary.definitions,
@@ -118,10 +125,11 @@ export function parseSource(source, syntax, LanguageParser) {
       )
   );
   return {
-    ...readCArrayLengths(tree, arrayLengths),
+    ...readSubprogramClosures(readCArrayLengths(tree, arrayLengths), closures),
     syntax: [
       [library, undefined],
       [arrayLengths, 'cArrayLengthLibrary'],
+      [closures, 'subprogramClosureLibrary'],
       [sqlLibrary, 'sqlValueLibrary'],
       [realLibrary, 'realPrintingLibrary'],
       [binary64, 'binary64Library'],

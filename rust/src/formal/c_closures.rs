@@ -28,7 +28,7 @@ fn call(callee: &str, args: Vec<Node>, ty: &str) -> Node {
         .with("type", ty)
 }
 
-fn supported(program: &Node) -> bool {
+fn supported(program: &Node, target: &str) -> bool {
     let mut found = false;
     let mut valid = true;
     walk(program, |n| {
@@ -55,7 +55,10 @@ fn supported(program: &Node) -> bool {
         && valid
         && !names_of(program, |id| id.replace('-', "_"))
             .iter()
-            .any(|id| id.starts_with("ut_fn"))
+            .any(|id| {
+                id.starts_with("ut_fn")
+                    || (target != "c" && id.to_ascii_lowercase().starts_with("ut_fn"))
+            })
 }
 
 fn lift(item: &Node, functions: &mut Vec<Node>) -> Node {
@@ -119,8 +122,8 @@ fn types(mut item: Node, from: &str, to: &str) -> Node {
     item
 }
 
-pub(crate) fn lower(program: Node) -> Node {
-    if !supported(&program) {
+pub(crate) fn lower(program: Node, target: &str) -> Node {
+    if !supported(&program, target) {
         return program;
     }
     let mut functions = Vec::new();
@@ -143,7 +146,12 @@ pub(crate) fn lower(program: Node) -> Node {
         types(item, SIGNATURE, HANDLE)
     });
     functions.extend(result.node_list("functions"));
-    result.with("functions", functions).with("cClosures", true)
+    let flag = if target == "c" {
+        "cClosures"
+    } else {
+        "subprogramClosures"
+    };
+    result.with("functions", functions).with(flag, true)
 }
 
 pub(super) fn prelude(program: &Node, syntax: &Syntax) -> String {
@@ -185,6 +193,7 @@ fn read_slot(
     slots: &[&Node],
     used: &mut HashSet<usize>,
     parameter: &str,
+    spelling: fn(&str) -> String,
 ) -> Result<Node> {
     let args = item.nodes("arguments");
     let [env, index] = args.as_slice() else {
@@ -205,13 +214,19 @@ fn read_slot(
     } else {
         slot
     };
-    if !captured.is("Name") || captured.is_name(parameter) {
+    if !captured.is("Name")
+        || spelling(captured.str("name").ok_or_else(invalid)?) == spelling(parameter)
+    {
         return Err(invalid());
     }
     Ok(captured.clone())
 }
 
-fn read_lambda(args: &[&Node], evaluators: &mut HashMap<String, Node>) -> Result<Node> {
+fn read_lambda(
+    args: &[&Node],
+    evaluators: &mut HashMap<String, Node>,
+    spelling: fn(&str) -> String,
+) -> Result<Node> {
     let [reference, count, slots @ ..] = args else {
         return Err(invalid());
     };
@@ -242,7 +257,7 @@ fn read_lambda(args: &[&Node], evaluators: &mut HashMap<String, Node>) -> Result
     let mut used = HashSet::new();
     let body = rewrite_checked(statements[0].node("value").ok_or_else(invalid)?, |part| {
         if part.is("Call") && matches!(part.str("callee"), Some("ut_fn_value" | "ut_fn_at")) {
-            *part = read_slot(part, slots, &mut used, parameter)?;
+            *part = read_slot(part, slots, &mut used, parameter, spelling)?;
         }
         Ok(())
     })?;
@@ -285,6 +300,10 @@ pub(super) fn read(tree: Node, bindings: &[String]) -> Result<(Node, &[String])>
     let Some((_, rest)) = bindings.split_last().filter(|(id, _)| *id == "ut_fn") else {
         return Ok((tree, bindings));
     };
+    Ok((restore(tree, str::to_owned)?, rest))
+}
+
+pub(super) fn restore(tree: Node, spelling: fn(&str) -> String) -> Result<Node> {
     let decoded = rewrite_checked(&tree, decode)?;
     let mut evaluators = HashMap::new();
     let mut items = Vec::new();
@@ -307,16 +326,16 @@ pub(super) fn read(tree: Node, bindings: &[String]) -> Result<(Node, &[String])>
     }
     let result = rewrite_checked(&decoded.with("items", items), |item| {
         if item.is("Call") && item.str("callee") == Some("ut_fn_bind") {
-            *item = read_lambda(&item.nodes("arguments"), &mut evaluators)?;
+            *item = read_lambda(&item.nodes("arguments"), &mut evaluators, spelling)?;
         }
         Ok(())
     })?;
     if !evaluators.is_empty()
-        || names_of(&result, str::to_owned)
+        || names_of(&result, spelling)
             .iter()
             .any(|id| id.starts_with("ut_fn"))
     {
         return Err(invalid());
     }
-    Ok((result, rest))
+    Ok(result)
 }

@@ -14,7 +14,7 @@ const invalid = () => {
 };
 const header = (integer) => lines.join('\n').replaceAll('$INTEGER$', integer);
 
-function supported(program) {
+function supported(program, target) {
   let found = false;
   let valid = true;
   walk(program, (item) => {
@@ -39,7 +39,7 @@ function supported(program) {
     found &&
     valid &&
     ![...namesOf(program, (id) => id.replaceAll('-', '_'))].some((id) =>
-      id.startsWith('ut_fn')
+      (target === 'c' ? id : id.toLowerCase()).startsWith('ut_fn')
     )
   );
 }
@@ -98,8 +98,8 @@ function types(item, from, to) {
   return item;
 }
 
-export function lowerCClosures(program) {
-  if (!supported(program)) {
+export function lowerCClosures(program, target = 'c') {
+  if (!supported(program, target)) {
     return program;
   }
   const functions = [];
@@ -118,7 +118,7 @@ export function lowerCClosures(program) {
   return {
     ...result,
     functions: [...functions, ...result.functions],
-    cClosures: true,
+    ...(target === 'c' ? { cClosures: true } : { subprogramClosures: true }),
   };
 }
 
@@ -149,7 +149,7 @@ export function closureSource(source, syntax, start) {
   return invalid();
 }
 
-function readSlot(item, slots, used, parameter) {
+function readSlot(item, slots, used, parameter, spelling) {
   const [env, index] = item.arguments;
   if (
     item.arguments.length !== 2 ||
@@ -174,7 +174,7 @@ function readSlot(item, slots, used, parameter) {
     }
     slot = slot.arguments[0];
   }
-  if (slot.kind !== 'Name' || slot.name === parameter) {
+  if (slot.kind !== 'Name' || spelling(slot.name) === spelling(parameter)) {
     return invalid();
   }
   return slot;
@@ -198,7 +198,7 @@ function evaluatorBody(fn) {
   return { arg, value: statements[0].value };
 }
 
-function readLambda(args, evaluators) {
+function readLambda(args, evaluators, spelling) {
   const [ref, count, ...slots] = args;
   const fn = evaluators.get(ref?.name);
   if (
@@ -214,7 +214,7 @@ function readLambda(args, evaluators) {
   const used = new Set();
   const body = rewrite(value, (part) =>
     part.kind === 'Call' && ['ut_fn_value', 'ut_fn_at'].includes(part.callee)
-      ? readSlot(part, slots, used, arg.name)
+      ? readSlot(part, slots, used, arg.name, spelling)
       : part
   );
   if (used.size !== slots.length) {
@@ -223,7 +223,7 @@ function readLambda(args, evaluators) {
   return node('Lambda', { parameters: [arg.name], body });
 }
 
-export function readCClosures(tree) {
+export function readCClosures(tree, spelling = (id) => id) {
   const decoded = rewrite(tree, (item) => {
     if (item.kind === 'Call') {
       const args = item.arguments;
@@ -258,12 +258,12 @@ export function readCClosures(tree) {
   }
   const result = rewrite(decoded, (item) =>
     item.kind === 'Call' && item.callee === 'ut_fn_bind'
-      ? readLambda(item.arguments, evaluators)
+      ? readLambda(item.arguments, evaluators, spelling)
       : item
   );
   if (
     evaluators.size ||
-    [...namesOf(result, (id) => id)].some((id) => id.startsWith('ut_fn'))
+    [...namesOf(result, spelling)].some((id) => id.startsWith('ut_fn'))
   ) {
     return invalid();
   }

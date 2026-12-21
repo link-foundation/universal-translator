@@ -14,6 +14,7 @@ import {
 import { SyntaxError } from '../lexer.js';
 import { descendingRangeError, literalRangeBound } from '../stepped-range.js';
 import { buildsText } from '../text-building.js';
+import { subprogramPrelude } from '../subprogram-closures.js';
 import {
   declaredVariables,
   defaultValues,
@@ -601,6 +602,7 @@ const emitter = (Base) =>
         this.uses.has('text-sysutils') ? withSysUtils(program) : program
       );
       declareTypes(this, program, lines);
+      lines.push(...subprogramPrelude(program, 'pascal'));
       return lines;
     }
 

@@ -1837,6 +1837,8 @@ pub fn emit_program(program: &Node, language: &str) -> Result<String> {
     let (program, storage) = stored
         .as_ref()
         .map_or((program, ""), |(tree, header)| (tree, header.as_str()));
+    let typed = super::subprogram_closures::write(program);
+    let program = typed.as_ref().unwrap_or(program);
     let mut emitter = Emitter::new(syntax);
     if emitter.id() == "cpp"
         && emitter

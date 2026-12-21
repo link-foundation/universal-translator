@@ -127,6 +127,9 @@ impl Parser {
 
     /// The meta type a language spells this way (Int64, Long, ...).
     pub(crate) fn type_of(&self, spelling: &str) -> Option<&'static str> {
+        if spelling.eq_ignore_ascii_case("ut_fn") && self.has_closure_handles() {
+            return Some("source:ut_fn");
+        }
         if (self.syntax.id == "pascal"
             && (spelling.eq_ignore_ascii_case("ansistring")
                 || spelling.eq_ignore_ascii_case("utf8string")))

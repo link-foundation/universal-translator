@@ -617,7 +617,9 @@ function sequenceProgram(program, settings) {
 
 function adaptProgram(program, settings) {
   const original = adaptNativeCProgram(program, settings);
-  const native = settings.to === 'c' ? lowerCClosures(original) : original;
+  const native = ['c', 'ada', 'pascal'].includes(settings.to)
+    ? lowerCClosures(original, settings.to)
+    : original;
   if (['ada', 'pascal'].includes(settings.to)) {
     return localGrowth(native, settings.to);
   }

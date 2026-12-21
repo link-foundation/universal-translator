@@ -10,6 +10,7 @@ import {
   walk,
 } from '../meta/tree.js';
 import { closureSource, readCClosures, closurePrelude } from './c-closures.js';
+import { writeSubprogramClosures } from './subprogram-closures.js';
 import { widen } from './wide-accumulators.js';
 import { heapSource, readHeapArrays, storeCArrays } from './c-array-storage.js';
 import { bindingIs } from './runtime-operations.js';
@@ -830,7 +831,7 @@ export function prepareStorage(program, scalar, syntax) {
     files !== carried.program
   );
   return {
-    program: stored.program,
+    program: writeSubprogramClosures(stored.program),
     prelude: carried.prelude + stored.prelude + closurePrelude(program, scalar),
   };
 }

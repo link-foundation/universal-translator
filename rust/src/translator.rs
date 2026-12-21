@@ -738,8 +738,8 @@ impl Translator {
             apply_rules(sequenced, &self.context, &settings),
             &settings,
         );
-        let adapted = if settings.to == "c" {
-            crate::formal::c_closures::lower(adapted)
+        let adapted = if matches!(settings.to.as_str(), "c" | "ada" | "pascal") {
+            crate::formal::c_closures::lower(adapted, &settings.to)
         } else {
             adapted
         };

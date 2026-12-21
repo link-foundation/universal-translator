@@ -599,6 +599,9 @@ impl EmitterDialect for Pascal {
             }
         }
         lines.extend(crate::formal::callable_writer::pascal_declarations(e));
+        lines.extend(crate::formal::subprogram_closures::prelude(
+            program, "pascal",
+        ));
         lines
     }
 

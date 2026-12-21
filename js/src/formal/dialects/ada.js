@@ -2,6 +2,7 @@
 // subprograms and variables, and whose statements follow begin.
 
 import { renderLines } from '../../translation/emission-map.js';
+import { subprogramPrelude, unusedParameters } from '../subprogram-closures.js';
 import {
   add,
   block,
@@ -1098,6 +1099,7 @@ const statementEmitter = (Base) =>
       this.comments(item, 'comments');
       this.line(`${this.heading(item)} is`);
       this.depth += 1;
+      unusedParameters(this, item);
       this.variables(item.body);
       this.depth -= 1;
       this.line('begin');
@@ -1106,7 +1108,7 @@ const statementEmitter = (Base) =>
     }
   };
 
-function runtimePackages(uses, printsReal) {
+function runtimePackages(uses, printsReal, closures) {
   return [
     ...(printsReal ? ['Ada.Numerics.Big_Numbers.Big_Integers'] : []),
     ...(printsReal || uses.has('text-fixed') ? ['Ada.Strings.Fixed'] : []),
@@ -1115,7 +1117,7 @@ function runtimePackages(uses, printsReal) {
     ...(uses.has('ada-utf8-encoding')
       ? ['Ada.Strings.UTF_Encoding.Wide_Wide_Strings']
       : []),
-    ...(uses.has('ada-local-pool') ? ['System.Pool_Local'] : []),
+    ...(closures || uses.has('ada-local-pool') ? ['System.Pool_Local'] : []),
     ...(uses.has('ada-command-line') ? ['Ada.Command_Line'] : []),
     ...(uses.has('ada-discrete-random')
       ? ['Ada.Numerics.Discrete_Random']
@@ -1227,7 +1229,11 @@ const emitter = (Base) =>
       const units = this.importUnits(program);
       // The routine that writes a real names what it uses in full.
       const routine = this.realPrinterLines();
-      const needed = runtimePackages(this.uses, routine.length > 0);
+      const needed = runtimePackages(
+        this.uses,
+        routine.length > 0,
+        program.subprogramClosures
+      );
       for (const unit of needed.filter((unit) => !units.includes(unit))) {
         this.line(`with ${unit};`);
       }
@@ -1260,6 +1266,9 @@ const emitter = (Base) =>
         this.line();
       }
       this.vectorPackages();
+      for (const line of subprogramPrelude(program, 'ada')) {
+        this.line(line);
+      }
       if (routine.length) {
         for (const line of routine) {
           this.line(line && `    ${line}`);

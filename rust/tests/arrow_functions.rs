@@ -143,7 +143,31 @@ fn records_nested_signatures_captures_and_support_reasons() {
                 .contains("Invalid C closure")
         );
     }
-    for target in ["pascal", "fortran", "ada", "llvm"] {
+    for target in ["pascal", "ada"] {
+        let written = translate(source, "javascript", target);
+        assert_eq!(
+            meaning_difference(&meta, &translator.to_meta(&written, target).unwrap()),
+            None
+        );
+        for (needle, change) in [
+            ("ut_fn_env, 1)", "ut_fn_env, 2)"),
+            ("ut_fn_env, 1)", "ut_fn_env, 0)"),
+            ("Inner, ut_fn_cons", "Inner(1), ut_fn_cons"),
+            ("Inner, ut_fn_cons", "value, ut_fn_cons"),
+            ("ut_fn_nil))", "outer))"),
+            ("ut_fn_node", "other_node"),
+        ] {
+            assert!(written.contains(needle));
+            assert!(
+                translator
+                    .to_meta(&written.replacen(needle, change, 1), target)
+                    .unwrap_err()
+                    .to_string()
+                    .contains("closure")
+            );
+        }
+    }
+    for target in ["fortran", "llvm"] {
         let declines = translator
             .unsupported_concepts(source, "javascript", target, Options::default())
             .unwrap();
@@ -170,7 +194,7 @@ fn rejects_delayed_expressions_and_parameter_capture_in_c() {
 }
 
 #[test]
-fn restores_immutable_c_captures_and_refuses_shared_mutable_state() {
+fn restores_immutable_captures_and_refuses_shared_mutable_state() {
     let t = Translator::new();
     for source in [
         "function offset(n){return (v)=>n+v;} const foo=offset(3); console.log(foo(10));",
@@ -178,22 +202,56 @@ fn restores_immutable_c_captures_and_refuses_shared_mutable_state() {
         "function same(f,a) { return x=>f(x)+a; } function inc(x){return x+1;} const fn=same(inc,7);console.log(fn(3));",
     ] {
         let meta = t.to_meta(source, "javascript").unwrap();
-        let code = translate(source, "javascript", "c");
-        assert!(code.contains("ut_fn_box("));
-        assert_eq!(
-            meaning_difference(&meta, &t.to_meta(&code.replace('\n', "\r\n"), "c").unwrap()),
-            None
-        );
+        for target in ["c", "ada", "pascal"] {
+            let code = translate(source, "javascript", target);
+            let id = if source.starts_with("function same") {
+                "a"
+            } else {
+                "n"
+            };
+            let boxed = match target {
+                "ada" => format!("ut_fn_box ({})", id.to_uppercase()),
+                "pascal" => format!("ut_fn_box({})", id.to_uppercase()),
+                _ => format!("ut_fn_box({id})"),
+            };
+            assert!(code.contains(&boxed));
+            assert_eq!(
+                meaning_difference(
+                    &meta,
+                    &t.to_meta(&code.replace('\n', "\r\n"), target).unwrap()
+                ),
+                None
+            );
+        }
     }
     for source in [
         "function broken(n){const f=(v)=>v+n;n=9;return f;} const g=broken(4);console.log(g(9));",
         "function offset(utFnEnv){return (v)=>utFnEnv+v;} const g=offset(4);console.log(g(9));",
     ] {
-        assert!(
-            t.translate(source, "javascript", "c", Mode::default())
-                .unwrap_err()
-                .to_string()
-                .contains("function-value")
+        for target in ["c", "ada", "pascal"] {
+            let written = t.translate(source, "javascript", target, Mode::default());
+            if target == "pascal" && source.contains("utFnEnv") {
+                assert!(written.unwrap().contains("ut_fn_box(UtFnEnv)"));
+            } else {
+                assert!(written.unwrap_err().to_string().contains("function-value"));
+            }
+        }
+    }
+}
+
+#[test]
+fn keeps_printed_closure_markers_as_text() {
+    let translator = Translator::new();
+    for (target, marker) in [
+        ("ada", "    -- Immutable unary integer closures."),
+        ("pascal", "{ Immutable unary integer closures. }"),
+    ] {
+        let source = format!("console.log(\"{marker}\");");
+        let meta = translator.to_meta(&source, "javascript").unwrap();
+        let written = translate(&source, "javascript", target);
+        assert_eq!(
+            meaning_difference(&meta, &translator.to_meta(&written, target).unwrap()),
+            None
         );
     }
 }

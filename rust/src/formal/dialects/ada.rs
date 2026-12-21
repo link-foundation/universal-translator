@@ -1088,6 +1088,7 @@ impl EmitterDialect for Ada {
         let heading = heading(e, item);
         e.line(&format!("{heading} is"));
         e.depth += 1;
+        crate::formal::subprogram_closures::unused_parameters(e, item);
         variables(e, field(item, "body")?);
         e.depth -= 1;
         e.line("begin");
@@ -1432,7 +1433,7 @@ fn prelude(e: &mut Emitter, program: &Node) {
     if e.uses.contains("ada-utf8-encoding") {
         needed.push("Ada.Strings.UTF_Encoding.Wide_Wide_Strings");
     }
-    if e.uses.contains("ada-local-pool") {
+    if e.uses.contains("ada-local-pool") || program.flag("subprogramClosures") == Some(true) {
         needed.push("System.Pool_Local");
     }
     if e.uses.contains("ada-command-line") {
@@ -1478,6 +1479,9 @@ fn prelude(e: &mut Emitter, program: &Node) {
             ));
             e.line("");
         }
+    }
+    for line in crate::formal::subprogram_closures::prelude(program, "ada") {
+        e.line(&line);
     }
     if !routine.is_empty() {
         for line in &routine {
