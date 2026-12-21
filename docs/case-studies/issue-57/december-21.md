@@ -1025,3 +1025,67 @@ results are tracked separately in [run 50738765798](https://github.com/link-foun
 
 Run `bun test js/tests/{arrow-functions,visible-skips,workflow-reliability,ci-timeouts}.test.js`.
 [All 745 tests](data/2026-12-21/batch151-unit.log.gz) passed.
+
+## Four Bézier intersections and call evaluation order
+
+At revision b9c7d4bd the [Python to Go probe](data/2026-12-21/batch152-native-red.log.gz)
+failed for page 18723. [Lines 62–63 of the Go program](data/2026-12-21/batch152-go-red.txt.gz)
+converted an already real parameter in the body of `interpolate`.
+The fixed four inference passes updated the signature without propagating
+the change through the body. Run `bun test js/tests/real-numbers.test.js -t 'deep forwarding'`
+to reproduce [the smaller case](data/2026-12-21/batch152-red.log.gz).
+Commit 655434b9 iterates until the declarations and promoted locals
+stabilize, with a bound derived from the declarations to handle cyclic
+types. [Chains of four and nine calls](data/2026-12-21/batch152-green.log.gz)
+cover both declaration orders. [The related suite](data/2026-12-21/batch152-unit-types.log.gz)
+passed 758 tests.
+
+Commit 1b12d554 evaluates both parabolas with de Casteljau's algorithm.
+For an independent check let `u = y - 2`. The equations `x = 5u² - 3`
+and `u = 3 - 5x²` imply `(x+u)(1-5(u-x)) = 0`. Substituting each factor
+gives four roots `(1 ± √61)/10` and `(-1 ± √57)/10` for x. Bisection
+on page 18733 covers the full range, its halves and a range without
+roots. For page 18723 only the 0.1 and 0.9 seeds of eleven equally
+spaced starts converge within 1,000 steps under both 1e-8 tolerances.
+A looser step threshold at 0.5 illustrates why the residual must also
+be checked. Run `bun experiments/issue-57-session/priority-probes.mjs - 18733 18723`
+for [34 native comparisons](data/2026-12-21/batch152-native.log.gz).
+
+[C translation failed twice](data/2026-12-21/batch152-more-red.log.gz)
+because C permits evaluating the elements in either order. The
+[focused reproduction](data/2026-12-21/batch152-array-red.log.gz)
+points to `array-spellings.js`. Commit ed121984 sequences the calls before
+the array is passed, keeping literal siblings in their original slots.
+The inverse checks declaration, use, type and order. The
+[generated C](data/2026-12-21/batch152-ordered.c.gz) prints
+[1.25, 3 and 6](data/2026-12-21/batch152-order-native.log.gz).
+GCC lacked the Objective-C frontend here. [GCC for C](data/2026-12-21/batch152-final-c.log.gz)
+and [Clang for Objective-C](data/2026-12-21/batch152-final-objc.log.gz)
+passed. [693 tests](data/2026-12-21/batch152-array-unit.log.gz) passed
+across `real-numbers`, `evaluation-order` and `visible-skips`.
+[Read-back](data/2026-12-21/batch152-after.jsonl.gz) covered 524 partial
+tasks each in C, C++, Java, Ada and Pascal. The [inventory](data/2026-12-21/batch152-summary.log.gz)
+still fails with 636 absent and 524 partial contracts.
+
+### Hosted checks and reference programs
+
+[Run 50728927736](data/2026-12-21/manual-50728927736.log.gz) at
+32914930 reports the inventory and native failures on lines 275–276.
+Lines 25357–25358 and 55528–55529 show the same loop and file budgets
+investigated above. Line 187609 records the inventory failure.
+[Run 50738765798](data/2026-12-21/job-156575355835.log.gz) at
+26ff4f28 stopped before Rust compilation. Lines 756–764 list eight
+missing Ada and Pascal callback and closure programs. Reproduce with
+`bun examples/programs/write-translations.mjs --check`
+([before](data/2026-12-21/batch152-drift-red.log.gz),
+[after](data/2026-12-21/batch152-drift-green.log.gz)).
+Commit d6a10ba9 adds the eight generated files. The [shared golden tests](data/2026-12-21/batch152-golden.log.gz)
+and [GNAT and Free Pascal executions](data/2026-12-21/batch152-golden-native.log.gz)
+passed. [Run 50741321791](https://github.com/link-foundation/universal-translator/actions/runs/50741321791)
+checks the full hosted jobs.
+
+For the cancelled draft jobs the CLI lacked individual logs. The run
+archives still include the inventory results at [line 7085](data/2026-12-21/manual-50733885338.log.gz)
+and [line 7434](data/2026-12-21/manual-50738776912.log.gz).
+Lines 7448–7465 of the latter report 1,155 equivalent programs for each
+of twelve direct translation directions.

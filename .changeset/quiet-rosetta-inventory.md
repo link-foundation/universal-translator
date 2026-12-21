@@ -533,3 +533,5 @@ Preserve named scalar callbacks in Ada and Pascal, widen chained integer product
 Track ownership and length when C functions replace arrays. Check four random streams against independent BigInt results in Python, JavaScript, Go and Rust.
 
 Preserve immutable unary integer closures returned from Ada and Pascal functions. Check mixed captures, callback lifetime and native probe scheduling.
+
+Infer real parameters through deep calls and preserve call order in C and Objective-C real arrays. Check Bézier intersections, Steffensen convergence and Ada and Pascal callback output.

@@ -12,7 +12,8 @@ Objective: implement and verify every issue 57 requirement in PR 58 on
 - [x] [Verify named scalar callbacks, fifth powers, decimal CORDIC and checked Java array fills](../../docs/case-studies/issue-57/december-21.md#scalar-callbacks-fifth-powers-and-checked-java-arrays). Check 518 round trips in C, C++, Java, Pascal and Ada. Page 1917 still fails for Pascal and Ada.
 - [x] [Verify four random streams, BigInt counts, C result replacement and 522 round trips](../../docs/case-studies/issue-57/december-21.md#replacing-c-arrays-in-four-random-streams).
 - [x] [Verify escaping immutable integer closures on Ada and Pascal and diagnose two native timeouts](../../docs/case-studies/issue-57/december-21.md#returning-a-composed-function-in-ada-and-pascal).
-- [ ] Check the Rust and full native runs. Track 638 missing contracts separately from the 522 partial contracts.
+- [x] [Verify Bézier intersections, call order and the eight new callback reference programs](../../docs/case-studies/issue-57/december-21.md#four-bézier-intersections-and-call-evaluation-order).
+- [ ] Check the Rust and full native runs. Track 636 missing contracts separately from the 524 partial contracts.
 
 - [x] [Verify Ada I/O, parameterless calls and Ada and Pascal base conversions](../../docs/case-studies/issue-57/december-21.md#ada-files-bare-calls-and-signed-radix-conversions) in focused tests and native probes.
 - [ ] Verify hosted Rust, both native engines, draw ordering, array growth and function values on the remaining Ada cases.
