@@ -16,7 +16,9 @@ Objective: implement and verify every issue 57 requirement in PR 58 on
 - [x] [Verify argument handling and eleven path operations](../../docs/case-studies/issue-57/december-21.md#program-arguments-and-filesystem-operations). Compare 4,536 pairs, trace the .NET relative link failure and verify the bytes on five new native profiles.
 - [ ] Verify linked file operations on Scala, Groovy and the Rust engine in CI. Find a period Swift 1 compiler.
 - [x] [Verify JVM arguments and array ownership](../../docs/case-studies/issue-57/december-21.md#launcher-arguments-and-array-ownership). Check the shadowed Kotlin helper and the Groovy blank line. Recover 134 pairs and recheck all 4,536.
-- [ ] Verify the remaining 20 radix and callback pairs and check both engines on hosted runners.
+- [x] [Verify the remaining 20 radix and callback pairs](../../docs/case-studies/issue-57/december-21.md#radix-conversion-and-typed-callbacks) and compare all 4,536 pairs. Check C# and Kotlin natively.
+- [ ] Verify the new radix, launcher, array and callback tests on hosted Rust and both native matrices.
+- [ ] Check matrix thinning on the published data and boundaries, and verify leading powers using independent high precision bounds.
 
 ## December 20 continuation
 

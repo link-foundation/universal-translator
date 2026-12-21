@@ -507,3 +507,5 @@ Keep case-distinct bindings separate in Visual Basic, Ada, Pascal and Fortran. R
 Preserve command arguments on Swift and .NET. Translate symlinks, directory operations and byte counts in Swift, C#, Visual Basic, Kotlin, Scala and Groovy.
 
 Keep launcher arguments on Kotlin, Scala and Groovy. Grow locally owned arrays on those languages, C# and Visual Basic while preserving aliased arrays and user functions.
+
+Keep signed integer conversions through base 36 wide in C# and Kotlin. Read typed callbacks, closures and method references in C#, Kotlin, Scala and Groovy.

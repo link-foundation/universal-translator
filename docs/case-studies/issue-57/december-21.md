@@ -251,3 +251,51 @@ failures involve radix conversion and callbacks. The [inventory log](data/2026-1
 at e9ab72a9 still reports 1,160 incomplete tasks at lines 480–482 even
 though the twelve priority directions pass at lines 496–513. Generated
 programs cannot stand in for independent inputs.
+
+## Radix conversion and typed callbacks
+
+Of the previous 20 failures, six affected pages 1658 and 2221. Apply the
+integer literal tests from 21f6368d to 66441054 and run
+`bun test js/tests/integer-literals.test.js -t 'nested radix'`.
+The [first failure](data/2026-12-21/batch104-before.log.gz) at line 11
+shows a missing C# formatter. Adding the adapters exposed another
+[error at line 11](data/2026-12-21/batch104-width-before.log.gz).
+The function returning the parsed value still declared a 32-bit result.
+Both writers now propagate the wider scalar type through calls when a
+program parses a radix. Both readers accept the emitted literal suffix.
+
+[All 116 tests](data/2026-12-21/batch104-final.log.gz) passed.
+Run `bun experiments/issue-57-session/radix-native.mjs csharp csharp@5 kotlin`.
+The [native checks](data/2026-12-21/batch104-oracle.log.gz) compare
+210 results on each profile, including negative numbers and the safe
+integer boundaries in each base from 2 through 36. Both
+[1658](data/2026-12-21/batch104-native1658.log.gz) and
+[2221](data/2026-12-21/batch104-native2221.log.gz) passed on all three.
+
+For the other 14 failures, apply the arrow function tests from 96b4bbec to
+21f6368d and run `bun test js/tests/arrow-functions.test.js`.
+The [failure log](data/2026-12-21/batch105-before.log.gz) shows a
+parenthesized expression ending at a typed parameter on line 16,
+a declaration breaking at a comma on line 57 and an unrecognized
+`System.Func` on line 196. C# delegates with scalar arguments now
+carry a function signature. Kotlin and Scala readers recognize the
+function type and method reference syntax. Groovy can infer an erased
+closure's signature from its calls, and an unrelated method called
+`call` retains its receiver. Both engines have tests for malformed
+signatures and application-specific types.
+
+[All 18 callback pairs](data/2026-12-21/batch105-focus.log.gz)
+and [121 focused tests](data/2026-12-21/batch105-check-tests.log.gz)
+passed in the JavaScript engine. Native execution passed on C#, C# 5
+and Kotlin for [245](data/2026-12-21/batch105-native245.log.gz),
+[1917](data/2026-12-21/batch105-native1917.log.gz) and
+[10163](data/2026-12-21/batch105-native10163.log.gz).
+[Parity inventory](data/2026-12-21/batch105-check-inventory.log.gz)
+records 4,601 entries and 33 known gaps.
+
+Run `bun experiments/issue-57-session/priority-readback.mjs csharp csharp@5 kotlin scala scala@2.9 vb groovy swift swift@1`.
+At 96b4bbec the [4,536 generated round trips](data/2026-12-21/batch105-after.jsonl.gz)
+all preserved meaning in the JavaScript engine, up from 4,516 with
+[no losses](data/2026-12-21/batch105-delta.log.gz). The corpus still needs
+independent inputs for these profiles, native execution and Rust checks.
+The probe never counts a translation as an independent source.
