@@ -192,3 +192,52 @@ cover decimal output, loop scopes, NUL escaping, concatenation and coverage
 accounting. The [inventory](data/2026-12-21/batch270-inventory.log.gz)
 lines 1–17 still reports 594 absent and 566 incomplete contracts, each of
 the latter missing 40 textual profiles and both binary formats.
+
+## Priority budgets and decimal division
+
+[Run 50815762559](https://github.com/link-foundation/universal-translator/actions/runs/50815762559)
+finished on December 21 at 16:29 UTC. The [downloaded run](data/2026-12-21/manual-50815762559.log.gz)
+records a stream comparison warning on line 25639 and 607 absent and
+553 partial contracts on line 198782. The inventory failed and the final
+status propagated its failure. The archive uses the complete job files
+from the Actions ZIP since the CLI reached its request limit.
+
+[Run 50819985044](https://github.com/link-foundation/universal-translator/actions/runs/50819985044)
+on 232414da exposed three other failures.
+
+- [Priority 10](data/2026-12-21/job-156877397480.log.gz) lines 2267–2282
+  include 151 seconds for Strong and weak primes and 218 seconds for
+  Super-d numbers. The 1,380 second budget expired after 41 of 46 cases.
+- [Priority 12](data/2026-12-21/job-156877397502.log.gz) lines 2262–2290
+  include 237 seconds for Prime conspiracy. Both R translations of Long
+  primes printed seven of eight lines. The group reached 30 of 45 cases.
+- [Native streams](data/2026-12-21/job-156877398508.log.gz) lines 2512–2514
+  show Zig finishing page 9408 just before the 900 second limit.
+
+At 7ae3a79b the same priority commands run in 32 groups, with Zig's
+additional comparisons in a separate native job. No budget increased.
+[Workflow tests](data/2026-12-21/batch271-check.log.gz) and an [exact
+partition check](data/2026-12-21/batch271-shard.log.gz) verify the grouping.
+Hosted timing still needs verification.
+
+The original runner discarded process errors when a command printed
+anything. The elapsed time and missing final line suggest the 120 second
+child limit, though the original logs cannot prove the signal. A [failing
+fake compiler](data/2026-12-21/batch271d-before.log.gz) at line 11 exposes
+the lost status. After 98393263 [all eight tests](data/2026-12-21/batch271e-after.log.gz)
+passed with exit status, signals and process errors reported alongside
+both output streams.
+
+The [original R program](data/2026-12-21/batch271-long.R.log.gz) lines 47–53
+called two helpers per digit to handle signed remainder. All operands
+here are nonnegative. At b472187a the JavaScript example uses decimal
+long division so the [translated loop](data/2026-12-21/batch272-long.R.log.gz)
+uses native floor division. Python, Go and Rust still compute remainders.
+On the first five inputs the [before](data/2026-12-21/batch271-through8000.log.gz)
+and [after](data/2026-12-21/batch272-through8000.log.gz) output matched
+and elapsed time fell from 1.498 to 0.463 seconds locally.
+[All eight inputs through 64,000](data/2026-12-21/batch272-targets.log.gz)
+passed in R, Java, C and C++ in 23.7 seconds combined. See also the
+[31 priority checks](data/2026-12-21/batch272-native.log.gz), [29 semantic
+comparisons](data/2026-12-21/batch272-readback.err.gz) and [loop regression
+test](data/2026-12-21/batch272-regression.log.gz).

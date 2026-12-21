@@ -142,3 +142,6 @@
 
 - [x] [Verify both Lua editions](../../docs/case-studies/issue-57/december-21-controlled.md#lua-54-and-51) natively and through the JavaScript engine. Check that the other 73 inputs on all 566 pages reproduce exactly. The full gate still fails.
 - [ ] Investigate the two priority budgets, R output and the native stream job at 232414da. Verify hosted Rust, all task directions and native execution. Track 40 missing profiles and both binary formats on 566 partial pages, 594 absent contracts, four module gaps and 443 outstanding module translations.
+
+- [x] [Investigate priority budgets, R output and the stream job](../../docs/case-studies/issue-57/december-21-controlled.md#priority-budgets-and-decimal-division). Split the work, retain error details and verify page 12038 against the same eight observations.
+- [ ] Check the hosted runs and the two engines on the new groups. Extend the independent inputs to Ruby and PHP. Track 40 missing profiles and both binary formats on 566 partial pages, 594 absent contracts, four module gaps and 443 outstanding module translations.
