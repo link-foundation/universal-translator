@@ -1170,3 +1170,76 @@ partial programs found equivalent meanings in C#, Kotlin and Swift
 for every case. D retained 451. The [per-case results](data/2026-12-21/batch156-wide.jsonl.gz)
 identify missing shared operations for D. Native execution and the Rust
 engine require separate checks.
+
+## D standard input and files
+
+The [six failures](data/2026-12-21/batch157-red.log.gz) at lines 31,
+66, 107, 151, 184 and 199 came from missing argument, character and
+file operations. The two readers now require an import of the common
+library and its declared D spellings. D reads characters and lines
+through the same buffered input stream. File lines accept LF and CRLF
+and preserve other CR characters. The runtime validates UTF-8 before
+returning text and orders directory entries bytewise. Real path lookup
+and truncation use POSIX. Truncation checks the open descriptor, rejects
+nonregular files, and never creates or extends a file.
+
+Reproduce with `bun --smol test js/tests/{standard-input,objpak}.test.js`.
+[All 117 tests](data/2026-12-21/batch157-first.log.gz) passed after the
+change. For native checks, extract the Ubuntu 24.04 GDC 13 compiler and
+Phobos packages to a temporary directory, using the
+[signed archive](data/2026-12-21/batch157-gdc-verify.log.gz) and
+[package checksums](data/2026-12-21/batch157-gdc-packages.log.gz).
+Set `DC` to that compiler and supply its library and compiler paths.
+
+The [61 native probes](data/2026-12-21/batch157-dfiles.log.gz) found
+two additional gaps. Pages 1392, 7030, 12953 and 14324 allocated
+`new long[size]` for `string[]`. Pages 9984 and 18182 needed Unicode
+scalar iteration. The [small reproductions](data/2026-12-21/batch157-array-red.log.gz)
+check element types, initializers and Unicode. D now iterates over
+`dchar` scalars and initializes real arrays explicitly even for zero,
+since a default D double starts as NaN. The [six retries and page 14304](data/2026-12-21/batch157-dretry.log.gz),
+[four new golden programs](data/2026-12-21/batch157-golden-native.log.gz)
+and [845 JavaScript tests](data/2026-12-21/batch157-unit.log.gz) passed.
+
+## D array growth and function values
+
+The next [read-back scan](data/2026-12-21/batch158-after.err.gz) reached
+513 of 528. The [dynamic growth test](data/2026-12-21/batch158-red.log.gz)
+failed on line 11. When a fixed capacity cannot be proven, a local
+owned D slice can append a single value with `~= [value]`. Both
+readers check ownership before accepting this operation. The tests
+include aliased slices, multiple appended values and nonarrays.
+[All twelve affected tasks](data/2026-12-21/batch158-native.log.gz)
+passed under GDC and [743 JavaScript tests](data/2026-12-21/batch158-final-unit.log.gz)
+passed. The [next scan](data/2026-12-21/batch158-final.jsonl.gz)
+left only pages 245, 10163 and 1917.
+
+The [original programs](data/2026-12-21/batch159-before.log.gz) use
+parentheses inside a delegate type. The reader ended the declaration
+at that first list. Run `bun --smol test js/tests/arrow-functions.test.js`
+to exercise [five reproductions](data/2026-12-21/batch159-red.log.gz).
+The parsers now distinguish the type's argument list from a function's
+own parameters. A forwarding delegate calls a module function with
+a leading dot, so the wrapper's parameters cannot hide its target.
+Before restoring a named function reference, both readers check
+parameter order, types, target and return behavior. Closures over
+other delegates retain the captured values.
+
+[All three tasks](data/2026-12-21/batch159-native.log.gz) and
+[four callback examples](data/2026-12-21/batch159-golden-native.log.gz)
+passed with GDC. The [JavaScript regression tests](data/2026-12-21/batch159-final-unit.log.gz)
+passed 691 cases. The [golden comparison](data/2026-12-21/batch159-checked.log.gz)
+and [4,626 inventory entries](data/2026-12-21/batch159-parity-verified.log.gz)
+were checked after regeneration. Run
+`bun --smol experiments/issue-57-session/priority-readback.mjs d` to
+repeat the [528 equivalent round trips](data/2026-12-21/batch159-final.jsonl.gz).
+This measures JavaScript engine semantics. The native sample, Rust
+engine and independent D inputs are separate requirements.
+
+The hosted [26ff4f28 run](data/2026-12-21/manual-50738765798.log.gz)
+recorded the missing Ada and Pascal programs at lines 5001 and
+12663–12670. After regeneration, the [d6a10ba9 run](data/2026-12-21/manual-50741321791.log.gz)
+reported stale parity data at lines 1111, 7744 and 10205. At
+[a46911df](https://github.com/link-foundation/universal-translator/actions/runs/50742042817)
+the Bun and Rust translation jobs passed. The Rosetta inventory
+still failed independently.
