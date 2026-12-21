@@ -965,3 +965,63 @@ partial contracts in C, C++ and Java. Ada and Pascal each passed 521
 with page 1917 failing on a returned closure. [The inventory](data/2026-12-21/batch150-summary.log.gz)
 now reports 1,155 sources per priority profile, 633 populated, 522
 incomplete and 638 absent tasks. It correctly exits with code 1.
+
+## Returning a composed function in Ada and Pascal
+
+At 850cac2c the [draft checks](data/2026-12-21/pipeline-50736832348.log.gz)
+reported 1,155 inputs per priority language (lines 582–589). The inventory
+still failed at lines 781 and 794–810. The [preceding run](data/2026-12-21/pipeline-50733885338.log.gz)
+recorded 1,151 in each language before cancellation of some jobs on push.
+The four new inputs explain the difference. Neither count measures full
+acceptance.
+
+Run `bun experiments/issue-57-session/probe-rosetta-targets.mjs 1917 ada,pascal -`.
+Named callbacks could cross subprogram boundaries, but the result of
+composition needs two captured functions after its creator returns.
+[Both writers refused that type](data/2026-12-21/batch151-red.log.gz).
+In 26ff4f28, the two engines lift an immutable unary integer closure into
+a named evaluator with explicit captured values. Ada uses a local pool
+reclaimed with the enclosing program. Pascal uses indices into a managed
+array and copies the node before evaluating it so growing the array
+cannot invalidate a reference. Both readers validate the runtime,
+evaluator signature, binding order and capture slots. Tests mutate the
+reference, index, tail and expression and introduce an unbound evaluator.
+
+[GNAT's warning](data/2026-12-21/batch151-gnat-red.log.gz) at lines
+2–3 caught two helpers unused by a program that captures only functions.
+The Ada writer marks just the unused declarations. See the emitted
+[Ada](data/2026-12-21/batch151-ada.txt.gz) and
+[Pascal](data/2026-12-21/batch151-pascal.txt.gz).
+[Both native compilers](data/2026-12-21/batch151-native.log.gz)
+produced the expected 25, 17 and 36. Run
+`bun experiments/issue-57-session/scalar-callbacks.mjs -` to exercise
+[the five programs](data/2026-12-21/batch151-scalar.log.gz) including
+mixed captures and 80 additional allocations. The JavaScript engine
+[round-tripped all 522 partial tasks](data/2026-12-21/batch151-after.jsonl.gz)
+on C, C++, Java, Ada and Pascal. The [parity inventory](data/2026-12-21/batch151-parity-verified.log.gz)
+contains 4,614 entries and 33 known gaps. Hosted native and Rust
+results are tracked separately in [run 50738765798](https://github.com/link-foundation/universal-translator/actions/runs/50738765798).
+
+### Test registration and native job boundaries
+
+- In the [manual Bun job](data/2026-12-21/job-156557273099.log.gz),
+  lines 6237–6244 and 10358 report a wrapped test. The registration
+  scanner read the opening conditional of a multiline example as a
+  conditional around later tests. Reproduce on 850cac2c with
+  `bun test js/tests/visible-skips.test.js`. [The focused failure](data/2026-12-21/batch151-skip-red.log.gz)
+  moves with the example. Commit fea4f510 quotes its source lines
+  separately and preserves the conditional in the translated program.
+- In the [loop job](data/2026-12-21/job-156543269768.log.gz) .NET
+  finished by line 2231 and SQL reached lines 2346–2351. The 660 s
+  budget expired before the remaining probes. Commit 5bba5bbd splits
+  the native group after .NET, keeping the previous ordered entry point.
+- [Run 50727330859](data/2026-12-21/manual-50727330859.log.gz)
+  reported 714 s of 900 s in file I/O (lines 57180–57514). The next
+  [file job](data/2026-12-21/job-156543269731.log.gz) spent over seven
+  minutes on arrays (2208–2309) and reached the managed streams
+  (2311–2355) before exit 124 (2356–2357). Commit aafdf992 assigns
+  arrays and streams to separate jobs, retaining the probe order and
+  budgets. Both splits require a hosted rerun.
+
+Run `bun test js/tests/{arrow-functions,visible-skips,workflow-reliability,ci-timeouts}.test.js`.
+[All 745 tests](data/2026-12-21/batch151-unit.log.gz) passed.

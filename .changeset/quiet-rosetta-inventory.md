@@ -531,3 +531,5 @@ Check singular value decomposition and inverse interpolation in four languages. 
 Preserve named scalar callbacks in Ada and Pascal, widen chained integer products, support computed real array arguments in C and Objective-C, and recognize checked Java array fills. Compare decimal CORDIC and Euler's fifth powers in four languages.
 
 Track ownership and length when C functions replace arrays. Check four random streams against independent BigInt results in Python, JavaScript, Go and Rust.
+
+Preserve immutable unary integer closures returned from Ada and Pascal functions. Check mixed captures, callback lifetime and native probe scheduling.
