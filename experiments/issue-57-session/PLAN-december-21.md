@@ -66,3 +66,8 @@
 - [x] Verify [60 chi-squared rows and a plot](../../docs/case-studies/issue-57/december-21-more.md#chi-squared-distribution), reproduce fused arithmetic on Go, test both source paths and compare all 14,064 direct translations through JavaScript.
 - [ ] Verify the fixes on hosted Rust, the web build and both native jobs. Distinguish the strict gate from direct comparisons and measure remaining language gaps in bulk.
 - [ ] Keep all 539 partial and 621 absent tasks visible until both engines and every profile are covered. Page 7215 remains blocked.
+
+- [x] Reproduce the Go example drift, compare native output and check all generated files. Verify the browser build at d260acfb.
+- [x] Identify the first failing stage for all 539 partial programs in five controlled profiles. Test all 38 original failures in all 71 profiles and [recheck recursive equivalence](../../docs/case-studies/issue-57/december-21-more.md#controlled-language-expressions-and-array-growth).
+- [ ] Check the Rust implementation and native runs on hosted workers. Keep the 539 cases partial and 621 absent until the remaining work has independent evidence.
+- [ ] Compare the 33 module gaps with actual symbol locations, check explicit pairings and retain genuine omissions in the report. Continue filling missing programs and testing wider profiles.

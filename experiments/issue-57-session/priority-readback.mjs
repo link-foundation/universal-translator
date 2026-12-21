@@ -26,18 +26,40 @@ export function probeReadback(engine, source, target) {
   }
 }
 
-async function probe(targets) {
+async function selections(args) {
+  const targets = [];
+  const pages = new Set();
+  for (const arg of args) {
+    if (arg.startsWith('--pages=')) {
+      for (const page of arg.slice('--pages='.length).split(',')) {
+        if (!/^[1-9][0-9]*$/u.test(page)) {
+          throw new Error(`Expected numeric page ID, got ${page}`);
+        }
+        pages.add(Number(page));
+      }
+    } else if (arg === '--natural') {
+      const { naturalLanguageIds } = await import('../../js/src/index.js');
+      targets.push(...naturalLanguageIds());
+    } else {
+      targets.push(arg);
+    }
+  }
   const available = rosettaTargets.filter(
     (id) => !priorityLanguages.includes(id)
   );
   if (!targets.length) {
-    targets = available;
+    targets.push(...available);
   }
   for (const id of targets) {
     if (!available.includes(id)) {
       throw new Error(`Expected an additional profile, got ${id}`);
     }
   }
+  return { targets, pages };
+}
+
+async function probe(args) {
+  const { targets, pages } = await selections(args);
   const dir = new URL('../../examples/rosetta/', import.meta.url);
   const files = new Set(await readdir(dir));
   const engine = javascriptEngine();
@@ -46,7 +68,7 @@ async function probe(targets) {
   for (const task of await readCatalog()) {
     const { pageid, revision } = task;
     const file = `${pageid}.json`;
-    if (!files.has(file)) {
+    if ((pages.size && !pages.has(pageid)) || !files.has(file)) {
       continue;
     }
     const fixture = JSON.parse(await readFile(new URL(file, dir), 'utf8'));
@@ -67,6 +89,9 @@ async function probe(targets) {
       }
       console.log(JSON.stringify({ pageid, revision, target, ...result }));
     }
+  }
+  if (pages.size && count !== pages.size) {
+    throw new Error(`Found ${count} of ${pages.size} priority programs`);
   }
   if (!count) {
     throw new Error('No four-language drafts to check');

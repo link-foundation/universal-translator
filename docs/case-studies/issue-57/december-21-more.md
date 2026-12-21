@@ -320,3 +320,56 @@ bun scripts/check-rosetta.mjs directions
 recursive ontology checks on 1,172 programs each through the JavaScript
 engine. The inventory still has 633 populated, 539 partial and 621 missing
 tasks. Separate native and Rust verification remain necessary.
+
+## Controlled language expressions and array growth
+
+On December 21 the [session trace](https://github.com/link-foundation/universal-translator/pull/58#issuecomment-7907738024)
+recorded exits 137 on lines 32545 and 50871. The [download digest and times](data/2026-12-21/sessions175.json)
+identify the original 70,770,282 bytes. The signal alone does not establish
+why the process exited. The interrupted chi-squared changes belonged together
+and are now in the branch.
+
+At d260acfb the [Rust job](data/2026-12-21/job-156673886270.log.gz)
+stopped at lines 757–777 before compiling the translator. The
+[Bun job](data/2026-12-21/job-156673886278.log.gz) failed the same
+temperature example at lines 3579–3586. Reproduce the [drift](data/2026-12-21/batch175-red-generated.log.gz)
+with `bun examples/programs/write-translations.mjs --check`. The writer
+now rounds two products. Regenerating the Go file left its [four answers](data/2026-12-21/batch175-temperature.log.gz)
+unchanged. The [draft workflow](data/2026-12-21/checks-50770858443.log.gz)
+also reported the independent inventory failure at line 290. The earlier
+[manual run](data/2026-12-21/manual-50767749929.log.gz) records the Rust
+type error at lines 8175 and 30207 and the browser cycle at lines 13788–13803.
+
+For the 539 four-language drafts, compare the emitted text and the
+returned JavaScript to the recursive ontology at each leg.
+
+```sh
+bun experiments/issue-57-session/priority-readback.mjs english minimal-english french english-ace
+bun experiments/issue-57-session/priority-readback.mjs --pages=4709,7029,21051 --natural
+```
+
+1. [501 matched](data/2026-12-21/batch175-languages-readback.jsonl.gz) per
+   profile. Two programs folded distinct names together. A literal name
+   now survives normalization and agreement. Sixteen programs lost a text
+   conversion when joining a single value. A one-part interpolation now has
+   its own operation. Sixteen used array growth. The operation must appear
+   inside the profile's evaluation sentence to pass the [grammar check](data/2026-12-21/batch175-controlled-red.log.gz).
+2. [535 matched](data/2026-12-21/batch175-second-readback.jsonl.gz).
+   Four programs pass a function or call a returned function. Named
+   references, calls of expression results and expression closures now have
+   distinct templates. Zero arguments and zero parameters have explicit
+   forms. Statement closures remain unsupported. [All 539 matched](data/2026-12-21/batch175-third-readback.jsonl.gz)
+   on English, Minimal English, ACE, French and Russian.
+3. Replaying those 38 original failures on 71 profiles yielded
+   [2,638 of 2,698 matches](data/2026-12-21/batch175-natural-pages.log.gz).
+   Twenty profiles place the array before the index. On pages 4709, 7029
+   and 21051 the repeated delimiter turned `a[b[c]]` into `a[b][c]`.
+   Both writers now group an embedded index. The [minimal regression](data/2026-12-21/batch175-index-red.log.gz)
+   checks the exact tree of `documents[heads[0]]` across both word orders.
+
+The [repeat sweep](data/2026-12-21/batch175-natural-final.log.gz)
+matched 2,698 times. The [six focused suites](data/2026-12-21/batch175-updated-suites.log.gz)
+passed 898 tests, including the temperature example. These results cover
+the JavaScript reader and writer. They establish neither independent
+source coverage nor native behavior in additional profiles. Keep every
+draft in the incomplete inventory until both engines pass all requirements.
