@@ -401,6 +401,10 @@ pub(super) fn prepare(emitter: &mut Emitter, program: &Node) -> Result<(), Gramm
     {
         emitter.uses.insert("ada-utf8-encoding");
     }
+    if emitter.id() == "ada" && used.contains("TextCharacters") {
+        emitter.uses.insert("ada-utf8-encoding");
+        emitter.uses.insert("text_array");
+    }
     if emitter.id() == "ada" && used.contains("RandomBelow") {
         emitter.uses.insert("ada-discrete-random");
     }

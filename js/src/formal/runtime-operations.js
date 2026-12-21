@@ -341,6 +341,8 @@ const operationImports = [
   ['ada', 'TextLength', 'ada-utf8-encoding'],
   ['ada', 'TextItem', 'ada-utf8-encoding'],
   ['ada', 'TextSlice', 'ada-utf8-encoding'],
+  ['ada', 'TextCharacters', 'ada-utf8-encoding'],
+  ['ada', 'TextCharacters', 'text_array'],
   ['ada', 'RandomBelow', 'ada-discrete-random'],
   ['c', 'TextCharacters', 'common_library.h'],
   ['go', 'ParseIntegerRadix', 'strconv'],

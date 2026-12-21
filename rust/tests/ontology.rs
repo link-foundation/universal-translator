@@ -2354,7 +2354,7 @@ fn scalar_operations_respect_target_text_storage() {
         .translate(source, "python", "c", Mode::default())
         .expect_err("C cannot represent the literal");
     assert!(error.to_string().contains("NUL-terminated"), "{error}");
-    for target in ["c", "perl", "javascript@es5"] {
+    for target in ["ada", "c", "perl", "javascript@es5"] {
         let written = translator
             .translate(
                 &example("reverse-a-string"),
