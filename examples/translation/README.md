@@ -123,6 +123,12 @@ assembly runs with `gcc` on an ARM64 host, or with `ARM64_CC` and `ARM64_RUN`
 (`qemu-aarch64`) elsewhere. Set `LUA` to pick the Lua
 interpreter.
 
+Scala 3 fixtures run through `java` so empty arguments, quotes and flags
+reach the compiled entry point intact. The verifier looks for runtime jars
+in the distribution's `lib` directory next to `bin`. Set `SCALA_CLASSPATH`
+for a compiler wrapper or a nonstandard installation. Scala 2.9 fixtures
+still use the matching `scala-2.9` launcher.
+
 ## Rank natural-language referents
 
 `node examples/translation/dependent-meanings.mjs` ranks the possible

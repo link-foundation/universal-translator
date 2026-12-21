@@ -1,3 +1,4 @@
+import { realpathSync } from 'node:fs';
 import { delimiter, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { withRandomProgress } from './random-progress.mjs';
@@ -83,6 +84,17 @@ export function runGroovy(file, execution, { run, execute }) {
   );
 }
 
+function scalaClassPath(directory, run) {
+  // The Scala 3.3.4 launcher reparses arguments in a shell. Run the
+  // compiled class directly, including when a later run reuses it.
+  const runtime = process.env.SCALA_CLASSPATH;
+  if (runtime) {
+    return [directory, runtime].join(delimiter);
+  }
+  const compiler = realpathSync(run('sh', ['-c', 'command -v scalac']).trim());
+  return [directory, join(dirname(compiler), '..', 'lib', '*')].join(delimiter);
+}
+
 export function runScala(compiler, file, library, execution, { run, execute }) {
   const legacy = compiler === 'scalac-2.9';
   const tool = legacy ? 'scala-2.9' : 'scala';
@@ -91,8 +103,14 @@ export function runScala(compiler, file, library, execution, { run, execute }) {
   }
   const directory = dirname(file);
   run(compiler, ['-d', directory, file, ...library]);
-  const launch = (target) =>
-    execute(tool, ['-classpath', directory, ...target], execution);
+  const launch = legacy
+    ? (target) => execute(tool, ['-classpath', directory, ...target], execution)
+    : (target) =>
+        execute(
+          'java',
+          ['-cp', scalaClassPath(directory, run), ...target],
+          execution
+        );
   const fixture = execution?.randomDraws;
   if (!fixture) {
     return launch(['Main']);

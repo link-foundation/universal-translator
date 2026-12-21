@@ -1,6 +1,12 @@
 import { rejects } from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { describe, expect, it } from 'test-anywhere';
@@ -440,6 +446,36 @@ chmod +x "$2"
     process.env.PATH = path;
     rmSync(directory, { recursive: true, force: true });
   }
+});
+
+describe('Rosetta Code Scala argument handling', () => {
+  it('passes Scala 3 arguments literally to the compiled entry point', () => {
+    const home = mkdtempSync(join(tmpdir(), 'rosetta-scala-'));
+    const bin = join(home, 'bin');
+    const path = process.env.PATH;
+    try {
+      mkdirSync(bin);
+      const tool = (name, body) =>
+        writeFileSync(join(bin, name), `#!/bin/sh\n${body}\n`, { mode: 0o755 });
+      tool('scala', 'exit 1');
+      tool('scalac', 'touch "$2/Main.class"');
+      tool(
+        'java',
+        `[ "$1" = -cp ] && [ "$3" = Main ] || exit 1
+[ -f "\${2%%:*}/Main.class" ] || exit 1
+shift 3
+printf '%s\\n' "$@"`
+      );
+      process.env.PATH = `${bin}${delimiter}${path}`;
+      const args = ['one two', '', '🦊', '--', '-flag', "a'b"];
+      expect(observeProgram('', 'scala', { args }).stdout).toBe(
+        `${args.join('\n')}\n`
+      );
+    } finally {
+      process.env.PATH = path;
+      rmSync(home, { recursive: true, force: true });
+    }
+  });
 });
 
 describe('Rosetta Code language editions', () => {
