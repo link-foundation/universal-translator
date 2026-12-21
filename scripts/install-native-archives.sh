@@ -68,6 +68,12 @@ fetch "https://repo1.maven.org/maven2/org/apache/groovy/groovy-binary/4.0.24/gro
   groovy.zip dbff36835568bec2271876f70bfcca6deb80e1b179453cca934a502ea301bb80
 unzip -q "$tools/groovy.zip" -d "$tools"
 tar -xzf "$tools/scala.tar.gz" -C "$tools"
+# Groovy 4.0.24 cannot read JDK 25 bytecode when compiling CommonLibrary.
+# Use the same JDK for Groovy, javac and java in all native matrix groups.
+if [[ -x "${JAVA_HOME_21_X64:-}/bin/java" && -n "${JAVA_HOME_21_X64:-}" ]]; then
+  echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+  echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
+fi
 echo "GROOVY_HOME=$tools/groovy-4.0.24" >> "$GITHUB_ENV"
 {
   echo "$tools/scala3-3.3.4/bin"

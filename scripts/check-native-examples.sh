@@ -33,8 +33,26 @@ case "${1:-}" in
     bun experiments/issue-57-session/jvm-stack-maps.mjs
     bun experiments/issue-57-session/jvm-private-calls.mjs
     ;;
+  managed)
+    bun experiments/issue-57-session/native-runner-io.mjs kotlin
+    bun experiments/issue-57-session/string-length.mjs - kotlin,csharp,csharp@5,vb,scala,groovy
+    bun experiments/issue-57-session/priority-native.mjs scala 796 9573 9984 11717 14304 18182 2437 10451
+    bun experiments/issue-57-session/priority-native.mjs groovy 9573 10095 11717 14304 18182 9984
+    ;;
+  greetings)
+    if [[ "$NATIVE_TARGET_GROUP" == 'jvm-dotnet' ]]; then
+      bun scripts/check-rosetta.mjs probe-text 19 kotlin,csharp,vb,groovy,scala
+      bun scripts/check-rosetta.mjs probe-text 96 kotlin,csharp,vb,groovy,scala
+    else
+      targets=typescript,ruby,php,c,cpp,go,rust,java,swift,perl,r,bash,fortran,objc,arm64,gas,jvm,llvm,nasm,wat,pascal,ada,d,nim,zig,dart,julia,matlab
+      bun scripts/check-rosetta.mjs probe 19 "$targets"
+      bun scripts/check-rosetta.mjs probe 96 "$targets"
+      bun scripts/check-rosetta.mjs probe 19 sql
+      bun experiments/issue-57-session/sqlite-literal-output.mjs
+    fi
+    ;;
   *)
-    echo "Usage: $0 sources|binaries" >&2
+    echo "Usage: $0 sources|binaries|managed|greetings" >&2
     exit 2
     ;;
 esac

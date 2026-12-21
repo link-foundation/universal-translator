@@ -1070,6 +1070,11 @@ describe('native translation tool setup', () => {
     const workflow = readWorkflow('.github/workflows/release.yml');
     const job = getJobBlock(workflow, 'native-translation');
     const examples = readWorkflow('scripts/check-native-examples.sh');
+    expectOrdered(readWorkflow('scripts/install-native-archives.sh'), [
+      'JAVA_HOME=$JAVA_HOME_21_X64',
+      '$JAVA_HOME_21_X64/bin',
+      'GROOVY_HOME=$tools/groovy-',
+    ]);
 
     expectOrdered(job, [
       'name: Run every translation with its native toolchain',
@@ -1080,6 +1085,8 @@ describe('native translation tool setup', () => {
       'name: Run native verification for focused binary examples and experiments',
       'run-with-budget-warning.sh 240 "Native binary examples and experiments"',
       'bash scripts/check-native-examples.sh binaries',
+      'bash scripts/check-native-examples.sh managed',
+      'bash scripts/check-native-examples.sh greetings',
       'name: Run every common library translation with its native toolchain',
       'bun examples/programs/verify-native.mjs --require-all --common-library',
     ]);
@@ -1089,6 +1096,13 @@ describe('native translation tool setup', () => {
       'binaries)',
       'bun experiments/issue-16-wasm-binary.mjs',
       'bun experiments/issue-16-jvm-class.mjs',
+      'managed)',
+      'priority-native.mjs scala',
+      'priority-native.mjs groovy',
+      'greetings)',
+      'probe-text 19 kotlin,csharp,vb,groovy,scala',
+      'probe 96 "$targets"',
+      'sqlite-literal-output.mjs',
     ]);
   });
 });

@@ -657,10 +657,7 @@ jobs:
 
       - name: Verify native JVM and .NET program observations
         if: matrix.target-group == 'jvm-dotnet'
-        run: |
-          bun experiments/issue-57-session/native-runner-io.mjs kotlin
-          bun experiments/issue-57-session/string-length.mjs - kotlin,csharp,csharp@5,vb,scala,groovy
-          bun experiments/issue-57-session/priority-native.mjs scala 796 9573 9984 11717 14304 18182 2437 10451
+        run: bash scripts/check-native-examples.sh managed
 
       - name: Verify independent 100 doors square calculations
         env:
@@ -670,17 +667,7 @@ jobs:
       - name: Verify the Rosetta Code greeting and empty program
         env:
           NATIVE_TARGET_GROUP: ${{ matrix.target-group }}
-        run: |
-          if [[ "$NATIVE_TARGET_GROUP" == 'jvm-dotnet' ]]; then
-            bun scripts/check-rosetta.mjs probe-text 19 kotlin,csharp,vb,groovy,scala
-            bun scripts/check-rosetta.mjs probe-text 96 kotlin,csharp,vb,groovy,scala
-          else
-            targets=typescript,ruby,php,c,cpp,go,rust,java,swift,perl,r,bash,fortran,objc,arm64,gas,jvm,llvm,nasm,wat,pascal,ada,d,nim,zig,dart,julia,matlab
-            bun scripts/check-rosetta.mjs probe 19 "$targets"
-            bun scripts/check-rosetta.mjs probe 96 "$targets"
-            bun scripts/check-rosetta.mjs probe 19 sql
-            bun experiments/issue-57-session/sqlite-literal-output.mjs
-          fi
+        run: bash scripts/check-native-examples.sh greetings
 
       - name: Run every common library translation with its native toolchain
         env:
