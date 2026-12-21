@@ -1,3 +1,4 @@
+import { integration } from './integration.mjs';
 import { haversine } from './haversine.mjs';
 import { angles } from './angles.mjs';
 import { mertens } from './mertens.mjs';
@@ -973,6 +974,7 @@ export const functions = [
   steffensen,
   apery,
   mertens,
+  integration,
   haversine,
   angles,
   fibonacciMatrix,
