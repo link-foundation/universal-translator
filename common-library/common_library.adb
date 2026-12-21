@@ -1,4 +1,3 @@
-with Ada.Containers.Vectors;
 with Ada.Directories;
 with Ada.Streams.Stream_IO;
 with Ada.Text_IO; use Ada.Text_IO;
@@ -10,6 +9,38 @@ package body Common_Library is
     package Long_IO is new Integer_IO (Long_Long_Integer);
     package Binary renames Ada.Streams.Stream_IO;
     use type Ada.Streams.Stream_Element_Offset;
+
+    package body Growing_Arrays is
+        function Create (Initial : Items_Array) return Vector is
+        begin
+            return Result : Vector do
+                for Value of Initial loop
+                    Result.Append (Value);
+                end loop;
+            end return;
+        end Create;
+
+        function Count (Values : Vector) return Long_Long_Integer is
+          (Long_Long_Integer (Values.Length));
+
+        function Items (Values : Vector) return Items_Array is
+        begin
+            return Result : Items_Array (0 .. Count (Values) - 1) do
+                for I in Result'Range loop
+                    Result (I) := Values.Element (I);
+                end loop;
+            end return;
+        end Items;
+
+        --  Copy the element before a push can reallocate its own vector.
+        function Get (Values : Vector; Index : Position) return Item is
+          (Values.Element (Index));
+
+        procedure Push (Values : in out Vector; Value : Item) is
+        begin
+            Values.Append (Value);
+        end Push;
+    end Growing_Arrays;
 
     --  Share the same buffered descriptor when alternating character
     --  and line reads. A character is one complete UTF-8 sequence.
