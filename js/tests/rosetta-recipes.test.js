@@ -3,6 +3,7 @@ import { describe, expect, it } from 'test-anywhere';
 import { pairedFlags } from '../../examples/rosetta/priority/paired-flags.mjs';
 import { perlSource } from '../../examples/rosetta/priority/perl.mjs';
 import { phpSource } from '../../examples/rosetta/priority/php.mjs';
+import { rSource } from '../../examples/rosetta/priority/r.mjs';
 import { rubySource } from '../../examples/rosetta/priority/ruby.mjs';
 
 const name = ['name', 'total'];
@@ -148,5 +149,51 @@ describe('Perl priority inputs', () => {
     ]);
     assert.ok(code.includes('ut_scalar_compare("1", "01") == 0'));
     assert.ok(code.includes('(0 == 0)'));
+  });
+});
+
+describe('R priority inputs', () => {
+  it('distinguishes real literals from integers requiring exact decimal output', () => {
+    const code = rSource([
+      print(['number', '-2.5']),
+      print(['number', '10000000']),
+    ]);
+    assert.ok(
+      code.endsWith(
+        'cat(-2.5, "\\n", sep = "")\ncat(ut_integer_text(10000000), "\\n", sep = "")\n'
+      )
+    );
+  });
+
+  it('compares and writes text containing NUL through the byte-aware library', () => {
+    const rows = [
+      [0, 'declare', { name, value: ['read-character', {}] }],
+      [
+        0,
+        'if',
+        { condition: ['not-equal', { left: name, right: ['text', ''] }] },
+      ],
+      [1, 'print-line', { value: name }],
+    ];
+    const code = rSource(rows);
+    expect(code).toContain('ut_input_codes(left)');
+    expect(code).toContain('print_line(total)');
+    assert.ok(!code.includes('enc2utf8(left)'));
+  });
+
+  it('evaluates range controls before testing an empty interval', () => {
+    const rows = [
+      [
+        0,
+        'for-stepped',
+        { variable: name, start: zero, end: zero, step: ['number', '-1'] },
+      ],
+      [1, 'print-line', { value: name }],
+    ];
+    const code = rSource(rows);
+    expect(code).toContain(
+      'limit0 <- 0\nstride0 <- -1\nwhile (total > limit0) {'
+    );
+    expect(code).toContain('total <- total + stride0');
   });
 });

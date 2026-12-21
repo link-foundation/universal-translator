@@ -3,6 +3,7 @@
 import { createHash } from 'node:crypto';
 import { perlSource } from './perl.mjs';
 import { phpSource, phpProfiles } from './php.mjs';
+import { rSource } from './r.mjs';
 import { rubySource } from './ruby.mjs';
 import { luaProfiles, luaSource } from './lua.mjs';
 import { ecmaSource, ecmaProfiles } from './ecmascript.mjs';
@@ -108,6 +109,7 @@ export const recipeProfiles = [
   'ruby',
   ...phpProfiles,
   'perl',
+  'r',
 ];
 
 export function sentences(rows, id) {
@@ -137,6 +139,7 @@ export function expand(rows) {
     sources[id] = phpSource(rows, id);
   }
   sources.perl = perlSource(rows);
+  sources.r = rSource(rows);
   return { sources, sha256: digest(JSON.stringify(sources)) };
 }
 

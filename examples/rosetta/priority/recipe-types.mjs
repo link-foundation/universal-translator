@@ -30,6 +30,7 @@ export function recipeTypes(rows) {
       params.set(a.name[1], a.parameters?.[1] ?? []);
     }
   }
+  let readsText = false;
   const types = new WeakMap();
   const bindings = new Map();
   const forward = new Set();
@@ -66,7 +67,7 @@ export function recipeTypes(rows) {
       case 'literal-name':
         return bindings.get(binding([key, a]));
       case 'number':
-        return /^-?\d+$/u.test(a) ? 'integer' : undefined;
+        return /^-?\d+$/u.test(a) ? 'integer' : 'real';
       case 'add':
         return [types.get(a.left), types.get(a.right)].includes('text')
           ? 'text'
@@ -85,7 +86,13 @@ export function recipeTypes(rows) {
     }
   }
   function visit(term) {
-    const [, args] = term;
+    const [key, args] = term;
+    readsText ||= [
+      'read-character',
+      'read-line',
+      'read-file',
+      'read-file-lines',
+    ].includes(key);
     if (typeof args === 'object') {
       Object.values(args).forEach(visit);
     }
@@ -124,5 +131,5 @@ export function recipeTypes(rows) {
     previous = bindings.size;
     rows.forEach(statement);
   } while (previous !== bindings.size);
-  return { forward, typeOf: (term) => types.get(term) };
+  return { forward, readsText, typeOf: (term) => types.get(term) };
 }

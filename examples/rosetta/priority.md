@@ -118,6 +118,20 @@ python3 experiments/issue-57-session/controlled-python.py 1548 | bun experiments
 python3 experiments/issue-57-session/controlled-python.py | bun experiments/issue-57-session/probe-perl.mjs perl all
 ```
 
+## R inputs
+
+The [R port](priority/r.mjs) forces arguments in order and converts Python
+ranges into loops with an exclusive bound. This preserves empty ranges and
+uses double counters for large products. Decimal literals pass directly to
+`cat`. The integer helper keeps large counts in decimal notation. R stores
+text containing NUL as raw bytes, so programs that read text use the
+common library's byte-aware comparison and output routines.
+
+```sh
+python3 experiments/issue-57-session/controlled-python.py 955 5191 6131 | bun experiments/issue-57-session/probe-r.mjs r show
+python3 experiments/issue-57-session/controlled-python.py | bun experiments/issue-57-session/probe-r.mjs r all
+```
+
 ## Python editions
 
 Rebuild [edition edits](priority/python-editions.jsonl) when changing a
