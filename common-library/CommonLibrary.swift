@@ -98,3 +98,66 @@ func utProcessArguments(_ includeProgram: Bool) -> [String] {
     let args = CommandLine.arguments
     return includeProgram ? args : Array(args.dropFirst())
 }
+
+func utIsFile(_ path: String) -> Bool {
+    var info = stat()
+    return stat(path, &info) == 0 && (info.st_mode & mode_t(S_IFMT)) == mode_t(S_IFREG)
+}
+
+func utIsDirectory(_ path: String) -> Bool {
+    var info = stat()
+    return stat(path, &info) == 0 && (info.st_mode & mode_t(S_IFMT)) == mode_t(S_IFDIR)
+}
+
+func utIsSymlink(_ path: String) -> Bool {
+    var info = stat()
+    return lstat(path, &info) == 0 && (info.st_mode & mode_t(S_IFMT)) == mode_t(S_IFLNK)
+}
+
+func utListDirectory(_ path: String) -> [String] {
+    let names = try! FileManager.default.contentsOfDirectory(atPath: path)
+    return names.sorted { $0.utf8.lexicographicallyPrecedes($1.utf8) }
+}
+
+func utRealPath(_ path: String) -> String {
+    let resolved = realpath(path, nil)!
+    defer { free(resolved) }
+    return String(cString: resolved)
+}
+
+func utFileSize(_ path: String) -> Int {
+    var info = stat()
+    let status = stat(path, &info)
+    precondition(status == 0)
+    return Int(info.st_size)
+}
+
+func utMakeDirectory(_ path: String) {
+    let status = mkdir(path, 0o777)
+    precondition(status == 0 || (errno == EEXIST && utIsDirectory(path)))
+}
+
+func utRemoveDirectory(_ path: String) {
+    let status = rmdir(path)
+    precondition(status == 0)
+}
+
+func utRemoveFile(_ path: String) {
+    let status = unlink(path)
+    precondition(status == 0)
+}
+
+func utRenamePath(_ path: String, _ destination: String) {
+    let status = rename(path, destination)
+    precondition(status == 0)
+}
+
+func utTryTruncateFile(_ path: String, _ size: Int) -> Bool {
+    if size < 0 { return false }
+    let fd = open(path, O_WRONLY | O_NONBLOCK)
+    if fd < 0 { return false }
+    var info = stat()
+    let shortened = fstat(fd, &info) == 0 && (info.st_mode & mode_t(S_IFMT)) == mode_t(S_IFREG)
+        && size < info.st_size && ftruncate(fd, off_t(size)) == 0
+    return close(fd) == 0 && shortened
+}

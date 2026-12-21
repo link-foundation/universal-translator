@@ -1,5 +1,8 @@
 // Stream and file operations of the common library for Kotlin.
 
+import java.nio.file.Files
+import java.nio.file.StandardOpenOption
+
 fun printLine(text: String) {
     print(text + "\n")
 }
@@ -72,4 +75,58 @@ fun utWriteFileBytes(path: String, values: IntArray) {
         values[it].toByte()
     }
     java.io.File(path).writeBytes(data)
+}
+
+private fun utPath(path: String) = java.io.File(path).toPath()
+
+fun utIsFile(path: String): Boolean = Files.isRegularFile(utPath(path))
+fun utIsDirectory(path: String): Boolean = Files.isDirectory(utPath(path))
+fun utIsSymlink(path: String): Boolean = Files.isSymbolicLink(utPath(path))
+fun utRealPath(path: String): String = utPath(path).toRealPath().toString()
+fun utFileSize(path: String): Int = Math.toIntExact(Files.size(utPath(path)))
+
+fun utListDirectory(path: String): Array<String> {
+    val names = java.io.File(path).list() ?: throw java.io.IOException(path)
+    names.sortWith(Comparator { a, b ->
+        var i = 0
+        while (i < a.length && i < b.length) {
+            val x = a.codePointAt(i)
+            val y = b.codePointAt(i)
+            if (x != y) return@Comparator x - y
+            i += Character.charCount(x)
+        }
+        a.length - b.length
+    })
+    return names
+}
+
+fun utMakeDirectory(path: String) {
+    if (!utIsDirectory(path)) Files.createDirectory(utPath(path))
+}
+
+fun utRemoveDirectory(path: String) {
+    require(utIsDirectory(path) && !utIsSymlink(path))
+    Files.delete(utPath(path))
+}
+
+fun utRemoveFile(path: String) {
+    require(utIsSymlink(path) || !utIsDirectory(path))
+    Files.delete(utPath(path))
+}
+
+fun utRenamePath(path: String, destination: String) {
+    Files.move(utPath(path), utPath(destination))
+}
+
+fun utTryTruncateFile(path: String, size: Int): Boolean {
+    if (size < 0 || !utIsFile(path)) return false
+    return try {
+        Files.newByteChannel(utPath(path), StandardOpenOption.WRITE).use { channel ->
+            if (size >= channel.size()) return false
+            channel.truncate(size.toLong())
+        }
+        true
+    } catch (error: java.io.IOException) {
+        false
+    }
 }

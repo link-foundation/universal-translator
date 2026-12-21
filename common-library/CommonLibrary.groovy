@@ -1,4 +1,7 @@
 // Stream and file operations of the common library for Groovy.
+import java.nio.file.Files
+import java.nio.file.StandardOpenOption
+
 final class CommonLibrary {
     static void printLine(String text) { print(text + "\n") }
 
@@ -60,5 +63,60 @@ final class CommonLibrary {
             data[i] = values[i].byteValue()
         }
         new File(path).bytes = data
+    }
+
+    static boolean isFile(String path) { Files.isRegularFile(new File(path).toPath()) }
+    static boolean isDirectory(String path) { Files.isDirectory(new File(path).toPath()) }
+    static boolean isSymlink(String path) { Files.isSymbolicLink(new File(path).toPath()) }
+    static String realPath(String path) { new File(path).toPath().toRealPath().toString() }
+    static long fileSize(String path) { Files.size(new File(path).toPath()) }
+
+    static List<String> listDirectory(String path) {
+        String[] names = new File(path).list()
+        if (names == null) throw new IOException(path)
+        return names.toList().sort { String a, String b ->
+            int i = 0
+            while (i < a.length() && i < b.length()) {
+                int x = a.codePointAt(i)
+                int y = b.codePointAt(i)
+                if (x != y) return x - y
+                i += Character.charCount(x)
+            }
+            return a.length() - b.length()
+        }
+    }
+
+    static void makeDirectory(String path) {
+        if (!isDirectory(path)) Files.createDirectory(new File(path).toPath())
+    }
+
+    static void removeDirectory(String path) {
+        if (!isDirectory(path) || isSymlink(path)) throw new IOException(path)
+        Files.delete(new File(path).toPath())
+    }
+
+    static void removeFile(String path) {
+        if (isDirectory(path) && !isSymlink(path)) throw new IOException(path)
+        Files.delete(new File(path).toPath())
+    }
+
+    static void renamePath(String path, String destination) {
+        Files.move(new File(path).toPath(), new File(destination).toPath())
+    }
+
+    static boolean tryTruncateFile(String path, long size) {
+        if (size < 0 || !isFile(path)) return false
+        try {
+            def channel = Files.newByteChannel(new File(path).toPath(), StandardOpenOption.WRITE)
+            try {
+                if (size >= channel.size()) return false
+                channel.truncate(size)
+                return true
+            } finally {
+                channel.close()
+            }
+        } catch (IOException error) {
+            return false
+        }
     }
 }

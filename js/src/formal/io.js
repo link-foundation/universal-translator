@@ -57,7 +57,7 @@ export const csharpIoPrefix = 'global::UniversalTranslator.CommonLibrary.';
 export const csharpFileBytesPrefix = `${csharpIoPrefix}FileBytes.`;
 export const csharpInputPrefix = `${csharpIoPrefix}StandardInput.`;
 
-function streamName(kind, id) {
+function linkedName(kind, id) {
   if (id === 'csharp') {
     if (kind === 'ReadLine' || kind === 'ReadCharacter') {
       return csharpInputPrefix + kind;
@@ -65,7 +65,8 @@ function streamName(kind, id) {
     if (kind === 'ReadFileBytes' || kind === 'WriteFileBytes') {
       return csharpFileBytesPrefix + kind;
     }
-    return `${csharpIoPrefix}FileText.${kind}`;
+    const group = ioOperations.get(kind).filesystem ? 'FileSystem' : 'FileText';
+    return `${csharpIoPrefix}${group}.${kind}`;
   }
   if (qualifiedIo.has(id)) {
     return `CommonLibrary.${
@@ -98,10 +99,10 @@ export function linkedIoName(kind, id) {
     return linkedArguments.get(id);
   }
   const operation = ioOperations.get(kind);
-  if (operation?.stream && supportsStreams(id)) {
-    return streamName(kind, id);
+  if ((operation?.stream || operation?.filesystem) && supportsStreams(id)) {
+    return linkedName(kind, id);
   }
-  if (operation?.filesystem && (id === 'go' || id === 'php')) {
+  if (operation?.filesystem && id === 'php') {
     return `ut${kind}`;
   }
   if (id === 'php' && (kind === 'ReadFile' || kind === 'ReadLine')) {
@@ -184,20 +185,20 @@ export function supportsFileAppend(target) {
 export function supportsFilesystem(target) {
   const { id, version } = splitVersion(target);
   return (
-    (id !== 'python' || version !== '2') &&
-    [
-      'javascript',
-      'typescript',
-      'python',
-      'go',
-      'rust',
-      'ruby',
-      'c',
-      'cpp',
-      'php',
-      'perl',
-      'java',
-    ].includes(id)
+    supportsStreams(id) ||
+    ((id !== 'python' || version !== '2') &&
+      [
+        'javascript',
+        'typescript',
+        'python',
+        'rust',
+        'ruby',
+        'c',
+        'cpp',
+        'php',
+        'perl',
+        'java',
+      ].includes(id))
   );
 }
 

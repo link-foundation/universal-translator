@@ -2858,6 +2858,15 @@ removeDirectory("docs");
     assert!(terms_of(&meta).contains("filesystem"));
     for language in [
         "c",
+        "swift",
+        "swift@1",
+        "vb",
+        "csharp",
+        "csharp@5",
+        "kotlin",
+        "scala",
+        "scala@2.9",
+        "groovy",
         "cpp",
         "ruby",
         "java",

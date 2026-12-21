@@ -115,6 +115,10 @@ no extra line.
 Use camel case in JavaScript (including ES5), TypeScript and Java
 (`CommonLibrary.fileSize`). Python 3, Rust, C, C++, Ruby and Perl use
 snake case. Go and PHP prefix names with `ut` as in `utFileSize`.
+Swift and Kotlin use the same prefix. Scala and Groovy use
+`CommonLibrary.fileSize`, Visual Basic uses `CommonLibrary.FileSize` and
+C# uses `global::UniversalTranslator.CommonLibrary.FileSystem.FileSize`.
+C# and Kotlin check that the size fits the target's signed 32-bit integer.
 The shared I/O declarations mark these operations with `filesystem`.
 
 The C11 and C++17 libraries use POSIX paths and file descriptors. Java
@@ -136,7 +140,10 @@ argument, so a dangling link still counts.
 
 These examples assume accessible entries and no changes from another
 writer during a size or entry-type check. The [path examples](../examples/rosetta/priority.md#testing-paths)
-exercise the operations in temporary directories.
+exercise the operations in temporary directories. The
+[linked path check](../experiments/issue-57-session/linked-paths.mjs)
+combines relative links, a dangling link, a UTF-8 byte count and ordered
+names spanning both the basic and supplementary Unicode planes.
 
 ## Command-line arguments
 

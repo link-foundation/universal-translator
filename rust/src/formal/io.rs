@@ -43,12 +43,13 @@ pub(super) fn linked_io_name(kind: &str, id: &str) -> Option<String> {
         return linked_arguments(id).map(str::to_owned);
     }
     let operation = OPERATIONS.get(kind)?;
-    if operation.stream && supports_streams(id) {
+    if (operation.stream || operation.filesystem) && supports_streams(id) {
         return Some(match id {
             "csharp" => {
                 let class = match kind {
                     "ReadLine" | "ReadCharacter" => "StandardInput",
                     "ReadFileBytes" | "WriteFileBytes" => "FileBytes",
+                    _ if operation.filesystem => "FileSystem",
                     _ => "FileText",
                 };
                 format!("global::UniversalTranslator.CommonLibrary.{class}.{kind}")
@@ -61,9 +62,8 @@ pub(super) fn linked_io_name(kind: &str, id: &str) -> Option<String> {
             _ => format!("ut{kind}"),
         });
     }
-    ((operation.filesystem && matches!(id, "go" | "php"))
-        || (id == "php" && matches!(kind, "ReadLine" | "ReadFile")))
-    .then(|| format!("ut{kind}"))
+    (id == "php" && (operation.filesystem || matches!(kind, "ReadLine" | "ReadFile")))
+        .then(|| format!("ut{kind}"))
 }
 
 pub(crate) fn has_linked_io(id: &str) -> bool {
@@ -136,21 +136,21 @@ pub(crate) fn supports_file_append(target: &str) -> bool {
 
 pub(crate) fn supports_filesystem(target: &str) -> bool {
     let (id, version) = split_version(target);
-    (id != "python" || version != Some("2"))
-        && matches!(
-            id,
-            "javascript"
-                | "typescript"
-                | "python"
-                | "go"
-                | "rust"
-                | "ruby"
-                | "c"
-                | "cpp"
-                | "php"
-                | "perl"
-                | "java"
-        )
+    supports_streams(id)
+        || (id != "python" || version != Some("2"))
+            && matches!(
+                id,
+                "javascript"
+                    | "typescript"
+                    | "python"
+                    | "rust"
+                    | "ruby"
+                    | "c"
+                    | "cpp"
+                    | "php"
+                    | "perl"
+                    | "java"
+            )
 }
 
 pub(crate) fn supports_file_bytes(target: &str) -> bool {

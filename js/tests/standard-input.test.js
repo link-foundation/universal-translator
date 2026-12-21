@@ -345,6 +345,15 @@ removeDirectory("docs");
   expect(termsOf(meta).has('filesystem')).toBe(true);
   for (const target of [
     'c',
+    'swift',
+    'swift@1',
+    'vb',
+    'csharp',
+    'csharp@5',
+    'kotlin',
+    'scala',
+    'scala@2.9',
+    'groovy',
     'cpp',
     'ruby',
     'java',

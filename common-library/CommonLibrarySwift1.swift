@@ -1,6 +1,7 @@
 // Swift 1.2 free functions take positional arguments. Use the Darwin byte
 // streams so reading one line never consumes the next one.
 import Darwin
+import Foundation
 
 func utReadLine() -> String {
     var bytes: [CChar] = []
@@ -115,4 +116,69 @@ func utAppendFile(path: String, contents: String) {
 func utProcessArguments(includeProgram: Bool) -> [String] {
     let args = Process.arguments
     return includeProgram ? args : Array(dropFirst(args))
+}
+
+func utIsFile(path: String) -> Bool {
+    var info = stat()
+    return stat(path, &info) == 0 && (info.st_mode & mode_t(S_IFMT)) == mode_t(S_IFREG)
+}
+
+func utIsDirectory(path: String) -> Bool {
+    var info = stat()
+    return stat(path, &info) == 0 && (info.st_mode & mode_t(S_IFMT)) == mode_t(S_IFDIR)
+}
+
+func utIsSymlink(path: String) -> Bool {
+    var info = stat()
+    return lstat(path, &info) == 0 && (info.st_mode & mode_t(S_IFMT)) == mode_t(S_IFLNK)
+}
+
+func utListDirectory(path: String) -> [String] {
+    let manager = NSFileManager.defaultManager()
+    let names = manager.contentsOfDirectoryAtPath(path, error: nil) as! [String]
+    return sorted(names) { lexicographicalCompare($0.utf8, $1.utf8) }
+}
+
+func utRealPath(path: String) -> String {
+    let resolved = realpath(path, nil)
+    let value = String.fromCString(resolved)!
+    free(resolved)
+    return value
+}
+
+func utFileSize(path: String) -> Int {
+    var info = stat()
+    let status = stat(path, &info)
+    precondition(status == 0)
+    return Int(info.st_size)
+}
+
+func utMakeDirectory(path: String) {
+    let status = mkdir(path, 0o777)
+    precondition(status == 0 || (errno == EEXIST && utIsDirectory(path)))
+}
+
+func utRemoveDirectory(path: String) {
+    let status = rmdir(path)
+    precondition(status == 0)
+}
+
+func utRemoveFile(path: String) {
+    let status = unlink(path)
+    precondition(status == 0)
+}
+
+func utRenamePath(path: String, destination: String) {
+    let status = rename(path, destination)
+    precondition(status == 0)
+}
+
+func utTryTruncateFile(path: String, size: Int) -> Bool {
+    if size < 0 { return false }
+    let fd = open(path, O_WRONLY | O_NONBLOCK)
+    if fd < 0 { return false }
+    var info = stat()
+    let shortened = fstat(fd, &info) == 0 && (info.st_mode & mode_t(S_IFMT)) == mode_t(S_IFREG)
+        && size < info.st_size && ftruncate(fd, off_t(size)) == 0
+    return close(fd) == 0 && shortened
 }

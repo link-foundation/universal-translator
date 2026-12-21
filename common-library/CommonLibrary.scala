@@ -58,4 +58,63 @@ object CommonLibrary {
         }
         java.nio.file.Files.write(new java.io.File(path).toPath, data)
     }
+
+    import java.nio.file.{Files, StandardOpenOption}
+
+    private def entry(path: String) = new java.io.File(path).toPath
+
+    def isFile(path: String): Boolean = Files.isRegularFile(entry(path))
+    def isDirectory(path: String): Boolean = Files.isDirectory(entry(path))
+    def isSymlink(path: String): Boolean = Files.isSymbolicLink(entry(path))
+    def realPath(path: String): String = entry(path).toRealPath().toString
+    def fileSize(path: String): Long = Files.size(entry(path))
+
+    private def scalarOrder(a: String, b: String): Boolean = {
+        var i = 0
+        while (i < a.length && i < b.length) {
+            val x = a.codePointAt(i)
+            val y = b.codePointAt(i)
+            if (x != y) return x < y
+            i += java.lang.Character.charCount(x)
+        }
+        a.length < b.length
+    }
+
+    def listDirectory(path: String): Array[String] = {
+        val names = new java.io.File(path).list()
+        if (names == null) throw new java.io.IOException(path)
+        names.sortWith(scalarOrder)
+    }
+
+    def makeDirectory(path: String): Unit = {
+        if (!isDirectory(path)) Files.createDirectory(entry(path))
+    }
+
+    def removeDirectory(path: String): Unit = {
+        require(isDirectory(path) && !isSymlink(path))
+        Files.delete(entry(path))
+    }
+
+    def removeFile(path: String): Unit = {
+        require(isSymlink(path) || !isDirectory(path))
+        Files.delete(entry(path))
+    }
+
+    def renamePath(path: String, destination: String): Unit = {
+        Files.move(entry(path), entry(destination))
+    }
+
+    def tryTruncateFile(path: String, size: Long): Boolean = {
+        if (size < 0 || !isFile(path)) return false
+        try {
+            val channel = Files.newByteChannel(entry(path), StandardOpenOption.WRITE)
+            try {
+                if (size >= channel.size()) return false
+                channel.truncate(size)
+                true
+            } finally channel.close()
+        } catch {
+            case _: java.io.IOException => false
+        }
+    }
 }

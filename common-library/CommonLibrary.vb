@@ -1,4 +1,6 @@
 ' Stream and file operations of the common library for Visual Basic .NET.
+Imports System.IO
+
 Module CommonLibrary
     Sub PrintLine(text As String)
         Console.Write(text & vbLf)
@@ -81,4 +83,97 @@ Module CommonLibrary
         Next
         System.IO.File.WriteAllBytes(path, data)
     End Sub
+
+    Function IsFile(path As String) As Boolean
+        If Not File.Exists(path) Then Return False
+        Dim target = File.ResolveLinkTarget(System.IO.Path.GetFullPath(path), True)
+        Return target Is Nothing OrElse File.Exists(target.FullName)
+    End Function
+
+    Function IsDirectory(path As String) As Boolean
+        Return Directory.Exists(path)
+    End Function
+
+    Function IsSymlink(path As String) As Boolean
+        Return New FileInfo(path).LinkTarget IsNot Nothing
+    End Function
+
+    Private Function CompareNames(a As String, b As String) As Integer
+        Dim i As Integer = 0
+        While i < a.Length AndAlso i < b.Length
+            Dim x = Char.ConvertToUtf32(a, i)
+            Dim y = Char.ConvertToUtf32(b, i)
+            If x <> y Then Return x - y
+            i += If(x > 65535, 2, 1)
+        End While
+        Return a.Length - b.Length
+    End Function
+
+    Function ListDirectory(path As String) As String()
+        Dim names = Array.ConvertAll(Directory.GetFileSystemEntries(path), Function(name) System.IO.Path.GetFileName(name))
+        Array.Sort(names, AddressOf CompareNames)
+        Return names
+    End Function
+
+    Function RealPath(filename As String) As String
+        Dim root = Path.GetPathRoot(filename)
+        Dim current = If(String.IsNullOrEmpty(root), Directory.GetCurrentDirectory(), root)
+        For Each part As String In filename.Substring(root.Length).Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+            If part.Length = 0 Then Continue For
+            Dim candidate = Path.GetFullPath(Path.Combine(current, part))
+            Dim entry As FileSystemInfo
+            If Directory.Exists(candidate) Then
+                entry = New DirectoryInfo(candidate)
+            Else
+                entry = New FileInfo(candidate)
+            End If
+            If Not entry.Exists Then Throw New FileNotFoundException(candidate)
+            current = If(entry.ResolveLinkTarget(True), entry).FullName
+        Next
+        If Not Directory.Exists(current) AndAlso Not IsFile(current) Then Throw New FileNotFoundException(current)
+        Return current
+    End Function
+
+    Function FileSize(path As String) As Long
+        Return New FileInfo(RealPath(path)).Length
+    End Function
+
+    Sub MakeDirectory(filename As String)
+        If Directory.Exists(filename) Then Return
+        If Not Directory.Exists(Path.GetDirectoryName(Path.GetFullPath(filename))) Then Throw New DirectoryNotFoundException(filename)
+        Directory.CreateDirectory(filename)
+    End Sub
+
+    Sub RemoveDirectory(path As String)
+        If IsSymlink(path) Then Throw New IOException(path)
+        Directory.Delete(path)
+    End Sub
+
+    Sub RemoveFile(path As String)
+        If Not File.Exists(path) AndAlso Not IsSymlink(path) Then Throw New FileNotFoundException(path)
+        File.Delete(path)
+    End Sub
+
+    Sub RenamePath(path As String, destination As String)
+        If Directory.Exists(path) Then
+            Directory.Move(path, destination)
+        Else
+            File.Move(path, destination)
+        End If
+    End Sub
+
+    Function TryTruncateFile(path As String, size As Long) As Boolean
+        Try
+            If size < 0 OrElse Not IsFile(path) Then Return False
+            Using stream = File.Open(path, FileMode.Open, FileAccess.Write)
+                If size >= stream.Length Then Return False
+                stream.SetLength(size)
+            End Using
+            Return True
+        Catch ex As IOException
+            Return False
+        Catch ex As UnauthorizedAccessException
+            Return False
+        End Try
+    End Function
 End Module

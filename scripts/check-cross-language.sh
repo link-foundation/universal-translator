@@ -399,6 +399,7 @@ if [[ "$phase" == all || "$phase" == file-io || "$phase" == file-io-binaries ]];
 fi
 
 if [[ "$phase" == all || "$phase" == file-io || "$phase" == rosetta || "$phase" == rosetta-file-io ]]; then
+  bun experiments/issue-57-session/linked-paths.mjs "$translator"
   for page in 403 7581; do
     bun experiments/issue-57-session/probe-rosetta-targets.mjs "$page" csharp,csharp@5,vb,swift "$translator"
   done
