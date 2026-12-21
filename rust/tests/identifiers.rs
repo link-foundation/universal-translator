@@ -257,6 +257,28 @@ fn separates_case_symbols_and_literal_escape_names() {
 }
 
 #[test]
+fn protects_case_and_underscore_insensitive_nim_spellings() {
+    use universal_translator::check_equivalence;
+    let translator = Translator::new();
+    let source = "let dog = 1; let Dog = 2; let DOG = 4; let Δ = 8; let δ = 16; let utid000394 = 32; let dogCount = 64; let dogcount = 128; console.log(dog + Dog + DOG + Δ + δ + utid000394); console.log(dogCount + dogcount);";
+    let check = |translation: Option<&str>| {
+        check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (translation, "nim"),
+            Options::default(),
+        )
+        .unwrap()
+    };
+    let report = check(None);
+    assert!(report.equivalent, "{:?}", report.differences);
+    assert!(report.translation.contains("utid_000394 + utid_0003b4"));
+    assert!(!report.translation.contains("let utid000394 ="));
+    let changed = report.translation.replace("utid_0003b4 +", "utid_000394 +");
+    assert!(!check(Some(&changed)).equivalent);
+}
+
+#[test]
 fn distinguishes_scalar_bindings_in_ascii_dart_identifiers() {
     use universal_translator::check_equivalence;
     let source = "let Δ = 1; let δ = 7; let D = 3; let d = 2; console.log(Δ + δ + D + d);";

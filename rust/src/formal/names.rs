@@ -454,14 +454,14 @@ pub(super) fn machine_symbol(identifier: &str, spelled: String) -> String {
     if spelled.is_ascii() && !spelled.starts_with("utid_") && neutral_name(&spelled) == identifier {
         return spelled;
     }
-    encoded_symbol(identifier)
+    encoded_symbol(identifier, 1)
 }
 
-pub(super) fn encoded_symbol(identifier: &str) -> String {
+pub(super) fn encoded_symbol(identifier: &str, width: usize) -> String {
     use std::fmt::Write;
     let mut symbol = "utid".to_owned();
     for letter in identifier.chars() {
-        write!(symbol, "_{:x}", letter as u32).expect("write to string");
+        write!(symbol, "_{:0width$x}", letter as u32).expect("write to string");
     }
     symbol
 }

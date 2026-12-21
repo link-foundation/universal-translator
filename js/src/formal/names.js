@@ -46,8 +46,8 @@ export function machineSymbol(identifier, spelled) {
   return encodedSymbol(identifier);
 }
 
-export function encodedSymbol(identifier) {
-  return `utid_${[...identifier].map((c) => c.codePointAt(0).toString(16)).join('_')}`;
+export function encodedSymbol(identifier, width = 1) {
+  return `utid_${[...identifier].map((c) => c.codePointAt(0).toString(16).padStart(width, '0')).join('_')}`;
 }
 
 export function readMachineSymbol(symbol) {

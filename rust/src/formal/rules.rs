@@ -1278,7 +1278,7 @@ fn escaped_binding(name: &str, language: &str, role: Role) -> bool {
 }
 
 fn folded_bindings(language: &str) -> bool {
-    matches!(language, "vb" | "ada" | "pascal" | "fortran")
+    matches!(language, "vb" | "ada" | "pascal" | "fortran" | "nim")
 }
 
 /// Keep distinct names such as dog/Dog and mathematical symbols such as Δ.
@@ -1664,6 +1664,14 @@ pub fn copy_reassigned_parameters(mut program: Node, settings: &Settings) -> Nod
 // A target can merge two otherwise reversible spellings, such as dogCount
 // and dogcount. Compare names after applying the target's reserved words.
 fn spell_folded_bindings(program: Node, syntax: &Syntax) -> Node {
+    // Nim ignores underscores. Fixed-width scalar codes keep adjacent
+    // digits unambiguous even when a compiler drops the separators.
+    let nim = syntax.id == "nim";
+    let fold = |name: &str| {
+        let lower = name.to_lowercase();
+        if nim { lower.replace('_', "") } else { lower }
+    };
+    let (prefix, width) = if nim { ("utid", 6) } else { ("utid_", 1) };
     let functions: HashSet<_> = program
         .nodes("functions")
         .iter()
@@ -1680,7 +1688,7 @@ fn spell_folded_bindings(program: Node, syntax: &Syntax) -> Node {
         };
         let spelled = spell_name(&id, syntax.naming_convention(role));
         let name = avoid_reserved(ascii_name(spelled, syntax.id, false), syntax.id);
-        let key = name.to_lowercase();
+        let key = fold(&name);
         if !used.insert(key.clone()) {
             collisions.insert(key);
         }
@@ -1688,13 +1696,13 @@ fn spell_folded_bindings(program: Node, syntax: &Syntax) -> Node {
     }
     rename_declared(program, |id, _| {
         let name = &names[id];
-        let key = name.to_lowercase();
-        if key.starts_with("utid_")
+        let key = fold(name);
+        if key.starts_with(prefix)
             || collisions.contains(&key)
             || (!id.is_ascii() && id.chars().count() == 1)
             || (id.is_ascii() && neutral_name(&restore_reserved(name, syntax.id)) != id)
         {
-            super::names::encoded_symbol(id)
+            super::names::encoded_symbol(id, width)
         } else {
             name.clone()
         }

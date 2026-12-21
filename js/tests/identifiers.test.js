@@ -251,6 +251,27 @@ describe('case-sensitive declarations', () => {
       ).toBe(false);
     });
   }
+  it('protects case and underscore-insensitive Nim spellings', () => {
+    const input = {
+      source:
+        'let dog = 1; let Dog = 2; let DOG = 4; let Δ = 8; let δ = 16; let utid000394 = 32; let dogCount = 64; let dogcount = 128; console.log(dog + Dog + DOG + Δ + δ + utid000394); console.log(dogCount + dogcount);',
+      from: 'javascript',
+      to: 'nim',
+    };
+    const report = checkEquivalence(translator, input);
+    expect(report.equivalent).toBe(true);
+    expect(report.translation).toContain('utid_000394 + utid_0003b4');
+    expect(report.translation).not.toContain('let utid000394 =');
+    const changed = report.translation.replace(
+      'utid_0003b4 +',
+      'utid_000394 +'
+    );
+    expect(
+      checkEquivalence(translator, { ...input, translation: changed })
+        .equivalent
+    ).toBe(false);
+  });
+
   it('keeps distinct scalar bindings in ASCII Dart identifiers', () => {
     const input = {
       source:

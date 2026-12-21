@@ -943,7 +943,7 @@ function escapedBinding(identifier, language, role) {
     : language === 'python' && stem === 'range';
 }
 
-const foldedBindings = new Set(['vb', 'ada', 'pascal', 'fortran']);
+const foldedBindings = new Set(['vb', 'ada', 'pascal', 'fortran', 'nim']);
 
 // Fold naming conventions only where a spelling identifies one binding.
 // Keep distinct names such as dog/Dog and mathematical symbols such as Δ.
@@ -1348,6 +1348,14 @@ export function copyReassignedParameters(program, { to }) {
 // A target can merge two otherwise reversible spellings, such as dogCount
 // and dogcount. Compare names after applying the target's reserved words.
 function spellFoldedBindings(program, syntax) {
+  // Nim ignores underscores. Fixed-width scalar codes keep adjacent
+  // digits unambiguous even when a compiler drops the separators.
+  const nim = syntax.id === 'nim';
+  const fold = nim
+    ? (name) => name.toLowerCase().replaceAll('_', '')
+    : (name) => name.toLowerCase();
+  const prefix = nim ? 'utid' : 'utid_';
+  const width = nim ? 6 : 1;
   const functions = new Set(program.functions.map((item) => item.name));
   const names = new Map();
   const used = new Set();
@@ -1359,7 +1367,7 @@ function spellFoldedBindings(program, syntax) {
       asciiName(spelled, syntax.id, syntax),
       syntax.id
     );
-    const key = name.toLowerCase();
+    const key = fold(name);
     if (used.has(key)) {
       collisions.add(key);
     }
@@ -1368,13 +1376,13 @@ function spellFoldedBindings(program, syntax) {
   }
   return renameDeclared(program, (id) => {
     const name = names.get(id);
-    const key = name.toLowerCase();
-    return key.startsWith('utid_') ||
+    const key = fold(name);
+    return key.startsWith(prefix) ||
       collisions.has(key) ||
       /^[^\p{ASCII}]$/u.test(id) ||
       (/^\p{ASCII}+$/u.test(id) &&
         neutralName(restoreReserved(name, syntax.id)) !== id)
-      ? encodedSymbol(id)
+      ? encodedSymbol(id, width)
       : name;
   });
 }
