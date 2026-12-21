@@ -2554,6 +2554,7 @@ fn standard_input_preserves_order_independently_of_file_support() {
             target,
             "php"
                 | "php@5"
+                | "python@2"
                 | "javascript@es5"
                 | "c"
                 | "cpp"
