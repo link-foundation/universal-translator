@@ -532,3 +532,23 @@ it('keeps ordinary calls and application types separate from callbacks', () => {
     expect(() => grammar.toMeta(text, lang)).toThrow();
   }
 });
+
+it('reads parameterless Ada functions as calls and respects shadowing', () => {
+  const declaration = 'function value() { return 73; }';
+  for (const body of [
+    'console.log(value());',
+    'function echo(value) { return value; } console.log(echo(value()));',
+  ]) {
+    const source = `${declaration} ${body}`;
+    const meta = translator.toMeta(source, 'javascript');
+    const ada = translator.translate(source, 'javascript', 'ada');
+    expect(meaningDifference(meta, translator.toMeta(ada, 'ada'))).toBe(
+      undefined
+    );
+  }
+  const callback = translator.toMeta(
+    `${declaration} const f = value; console.log(f());`,
+    'javascript'
+  );
+  expect(callback.main.statements[0].value.kind).toBe('FunctionReference');
+});

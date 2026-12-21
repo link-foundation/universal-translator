@@ -184,6 +184,8 @@ struct Types {
     owners: Vec<Owner>,
     bindings: Vec<Binding>,
     typed: HashMap<Identity, Slot>,
+    implicit_calls: bool,
+    calls: HashSet<Identity>,
     references: HashSet<Identity>,
     invocations: HashMap<Identity, Option<Slot>>,
     lambdas: HashMap<Identity, OwnerId>,
@@ -443,6 +445,17 @@ impl Types {
                 {
                     let binding = &self.bindings[found];
                     if binding.named {
+                        // Only a named function can be called implicitly in Ada.
+                        if self.implicit_calls
+                            && expression.is("Name")
+                            && let Some(Shape::Callable(parameters, result)) =
+                                self.shape(binding.slot)
+                            && parameters.is_empty()
+                        {
+                            let result = *result;
+                            self.calls.insert(expression);
+                            return result;
+                        }
                         self.references.insert(expression);
                     }
                     return binding.slot;
@@ -726,6 +739,12 @@ impl Types {
         };
         current.remove("localFunction");
         let slot = self.typed.get(&identity).copied();
+        if self.calls.contains(&identity) {
+            current.kind = "Call".into();
+            let name = current.remove("name").unwrap();
+            current.set("callee", name);
+            current.set("arguments", Vec::<Node>::new());
+        }
         if self.references.contains(&identity) {
             current.kind = "FunctionReference".into();
         }
@@ -826,7 +845,7 @@ fn each_node(value: &Value, visit: &mut impl FnMut(&Node)) {
     }
 }
 
-pub(crate) fn infer_callables(program: Node) -> Node {
+pub(crate) fn infer_callables(program: Node, implicit_calls: bool) -> Node {
     let names: HashSet<_> = program
         .nodes("functions")
         .iter()
@@ -872,7 +891,10 @@ pub(crate) fn infer_callables(program: Node) -> Node {
         }
         item
     });
-    let mut types = Types::default();
+    let mut types = Types {
+        implicit_calls,
+        ..Types::default()
+    };
     types.prepare(&prepared);
     types.annotate(&prepared)
 }

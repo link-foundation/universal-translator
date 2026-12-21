@@ -214,7 +214,9 @@ function* children(node) {
 }
 
 class CallableTypes {
-  constructor() {
+  constructor(implicitCalls) {
+    this.implicitCalls = implicitCalls;
+    this.calls = new WeakSet();
     this.types = new WeakMap();
     this.references = new WeakSet();
     this.invocations = new WeakMap();
@@ -321,16 +323,30 @@ class CallableTypes {
     return fromType(expression.type);
   }
 
+  name(expression, scope) {
+    const found = this.lookup(scope, expression.name);
+    if (found?.named) {
+      // Ada invokes a parameterless function by its bare name.
+      // Resolve the binding first so a local value can hide it.
+      const shape = root(found.type).shape;
+      if (
+        this.implicitCalls &&
+        expression.kind === 'Name' &&
+        shape?.parameters?.length === 0
+      ) {
+        this.calls.add(expression);
+        return shape.result;
+      }
+      this.references.add(expression);
+    }
+    return found?.type ?? fromType(expression.type);
+  }
+
   expression(expression, scope) {
     switch (expression.kind) {
       case 'Name':
-      case 'FunctionReference': {
-        const found = this.lookup(scope, expression.name);
-        if (found?.named) {
-          this.references.add(expression);
-        }
-        return found?.type ?? fromType(expression.type);
-      }
+      case 'FunctionReference':
+        return this.name(expression, scope);
       case 'Lambda':
       case 'BlockLambda':
         return this.lambda(expression, scope);
@@ -519,6 +535,9 @@ class CallableTypes {
     delete current.localFunction;
     const value = this.types.get(original);
     const type = value && spelling(value);
+    if (this.calls.has(original)) {
+      return node('Call', { callee: current.name, arguments: [] });
+    }
     if (this.references.has(original)) {
       return { ...current, kind: 'FunctionReference', type };
     }
@@ -565,6 +584,10 @@ class CallableTypes {
           : {}),
       };
     }
+    return this.typedFunction(current, value, type);
+  }
+
+  typedFunction(current, value, type) {
     if (current.kind === 'Function' && value) {
       const { parameters, result } = root(value).shape;
       if (
@@ -579,12 +602,13 @@ class CallableTypes {
           returnType: current.returnType ?? spelling(result),
         };
       }
+      return current;
     }
     return type?.startsWith('function<') ? { ...current, type } : current;
   }
 }
 
-export function inferCallables(program) {
+export function inferCallables(program, implicitCalls = false) {
   const names = new Set(program.functions.map((item) => item.name));
   let needed = false;
   walk(program, (item) => {
@@ -626,7 +650,7 @@ export function inferCallables(program) {
           ),
         }
   );
-  const types = new CallableTypes();
+  const types = new CallableTypes(implicitCalls);
   types.prepare(prepared);
   // Rewrite with the original identity available for the inferred slots.
   const annotate = (value) => {

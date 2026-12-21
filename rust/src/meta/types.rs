@@ -1013,7 +1013,7 @@ pub fn infer_types(mut program: Node) -> Node {
     let member_language: Option<Rc<str>> = program
         .remove("memberLanguage")
         .and_then(|value| value.as_str().map(Rc::from));
-    let program = infer_callables(program);
+    let program = infer_callables(program, member_language.as_deref() == Some("ada"));
     let mut signatures: Signatures = program
         .nodes("functions")
         .iter()

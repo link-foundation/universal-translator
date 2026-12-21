@@ -599,7 +599,7 @@ function returnType(signature, returns) {
 }
 
 export function inferTypes({ nativeByteText, memberLanguage, ...input }) {
-  const program = inferCallables(input);
+  const program = inferCallables(input, memberLanguage === 'ada');
   const signatures = new Map(
     program.functions.map((item) => [
       item.name,

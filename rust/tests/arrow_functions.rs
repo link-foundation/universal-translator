@@ -571,3 +571,29 @@ fn separates_ordinary_methods_and_application_types_from_callbacks() {
         assert!(translator.to_meta(text, lang).is_err());
     }
 }
+
+#[test]
+fn reads_parameterless_ada_functions_as_calls_and_respects_shadowing() {
+    let translator = Translator::new();
+    let declaration = "function value() { return 73; }";
+    for body in [
+        "console.log(value());",
+        "function echo(value) { return value; } console.log(echo(value()));",
+    ] {
+        let source = format!("{declaration} {body}");
+        let meta = translator.to_meta(&source, "javascript").unwrap();
+        let ada = translate(&source, "javascript", "ada");
+        assert_eq!(
+            meaning_difference(&meta, &translator.to_meta(&ada, "ada").unwrap()),
+            None
+        );
+    }
+    let source = format!("{declaration} const f = value; console.log(f());");
+    let callback = translator.to_meta(&source, "javascript").unwrap();
+    assert!(
+        callback.node("main").unwrap().nodes("statements")[0]
+            .node("value")
+            .unwrap()
+            .is("FunctionReference")
+    );
+}
