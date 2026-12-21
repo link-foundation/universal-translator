@@ -7,7 +7,7 @@ import { SyntaxError } from './lexer.js';
 import { block, name, node, number, text, walk } from '../meta/tree.js';
 import { conditionalValue } from './function-forms.js';
 import { sourceType } from './type-metadata.js';
-import { offset } from './arrays.js';
+import { cRealElements, offset } from './arrays.js';
 import { isCppStringVector } from './cpp-library.js';
 
 // Languages whose array literals are written between braces.
@@ -193,6 +193,15 @@ function readCNumericArray(parser) {
   const { line } = parser.peek();
   parser.position += 5 + words.length;
   const elements = parser.elementList('}');
+  if (castType === 'double') {
+    if (!cRealElements(elements)) {
+      throw new SyntaxError(
+        'C compound arrays require independent real elements',
+        line
+      );
+    }
+    return node('ArrayLiteral', { elements, type: 'array<real>' });
+  }
   if (
     !elements.length ||
     elements.some(
@@ -204,9 +213,6 @@ function readCNumericArray(parser) {
       'C compound arrays require nonempty numeric literals',
       line
     );
-  }
-  if (castType === 'double') {
-    return node('ArrayLiteral', { elements, type: 'array<real>' });
   }
   return node('ArrayLiteral', {
     elements: elements.map(({ value }) => {

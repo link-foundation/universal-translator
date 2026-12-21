@@ -24,6 +24,25 @@ import {
 
 export { offset };
 
+// C leaves the order of initializer expressions unspecified. A function
+// call can be interleaved with constants, but not with another computation.
+export function cRealElements(elements) {
+  const computed = elements.filter((part) => part.kind !== 'Number');
+  let valid = elements.length > 0;
+  for (const element of elements) {
+    walk(element, (part) => {
+      if (part.kind === 'Number') {
+        valid &&= Number.isFinite(Number(part.value));
+      } else if (part.kind === 'Call') {
+        valid &&= computed.length === 1;
+      } else {
+        valid &&= ['Name', 'Index', 'Binary', 'Unary'].includes(part.kind);
+      }
+    });
+  }
+  return valid;
+}
+
 // The index of the first element: 0, or 1 in Lua, Julia, R, Fortran and
 // MATLAB.
 export const arrayBase = (syntax) => syntax.arrayBase ?? 0;

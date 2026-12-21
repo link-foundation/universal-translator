@@ -113,6 +113,38 @@ fn reads_c_family_array_declarators_with_a_separate_count() {
 }
 
 #[test]
+fn preserves_computed_real_elements_in_c_compound_arrays() {
+    let source = "function first(xs) { return xs[0]; } function twice(x) { return x * 2.0; } console.log(first([twice(1.25) + 0.5]));";
+    let translator = Translator::new();
+    let original = translator.to_meta(source, "javascript").unwrap();
+    for language in ["c", "objc"] {
+        let written = translate(source, "javascript", language);
+        assert!(
+            written.contains("first((double[]){twice(1.25) + 0.5}"),
+            "{written}"
+        );
+        assert!(same_meaning(
+            &original,
+            &translator.to_meta(&written, language).unwrap()
+        ));
+        assert!(
+            translator
+                .to_meta(&written.replace("(double[])", "(int[])"), language)
+                .unwrap_err()
+                .to_string()
+                .contains("C compound arrays")
+        );
+        assert!(
+            translator
+                .to_meta(&written.replace("{twice", "{twice(2.0), twice"), language)
+                .unwrap_err()
+                .to_string()
+                .contains("independent real elements")
+        );
+    }
+}
+
+#[test]
 fn round_trips_numeric_array_parameters_with_explicit_c_counts() {
     let translator = Translator::new();
     let source = include_str!("../../examples/programs/collections/numeric-array-counts.js");

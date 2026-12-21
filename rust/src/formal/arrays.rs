@@ -14,6 +14,28 @@ use crate::meta::{GrammarError, Node, block, essence, name, number, rewrite, tex
 
 pub use crate::meta::tree::offset;
 
+// C leaves the initializer order unspecified. A call may appear alongside
+// constants, but must not be reordered with another computation.
+pub(crate) fn c_real_elements<'a>(elements: impl Iterator<Item = &'a Node>) -> bool {
+    let mut count = 0;
+    let mut computed = 0;
+    let mut calls = false;
+    let mut valid = true;
+    for element in elements {
+        count += 1;
+        if !element.is("Number") {
+            computed += 1;
+        }
+        walk(element, |part| match part.kind.as_str() {
+            "Number" => valid &= part.number("value").is_some_and(f64::is_finite),
+            "Call" => calls = true,
+            "Name" | "Index" | "Binary" | "Unary" => {}
+            _ => valid = false,
+        });
+    }
+    valid && count > 0 && (!calls || computed == 1)
+}
+
 /// The index of the first element: 0, or 1 in Lua, Julia, R, Fortran and
 /// MATLAB.
 pub fn array_base(syntax: &Syntax) -> i64 {

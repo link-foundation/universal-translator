@@ -229,6 +229,30 @@ it('reads C-family array declarators with a separate count', () => {
   }
 });
 
+it('preserves computed real elements in C compound arrays', () => {
+  const source =
+    'function first(xs) { return xs[0]; } function twice(x) { return x * 2.0; } console.log(first([twice(1.25) + 0.5]));';
+  const original = translator.toMeta(source, 'javascript');
+  for (const language of ['c', 'objc']) {
+    const written = translate(source, 'javascript', language);
+    assert.match(written, /first\(\(double\[\]\)\{twice\(1\.25\) \+ 0\.5\}/u);
+    assert.ok(sameMeaning(original, translator.toMeta(written, language)));
+    assert.throws(
+      () =>
+        translator.toMeta(written.replace('(double[])', '(int[])'), language),
+      /C compound arrays/u
+    );
+    assert.throws(
+      () =>
+        translator.toMeta(
+          written.replace('{twice', '{twice(2.0), twice'),
+          language
+        ),
+      /independent real elements/u
+    );
+  }
+});
+
 it('round-trips numeric array parameters with explicit counts in C and Objective-C', () => {
   const source = readFileSync(
     new URL(

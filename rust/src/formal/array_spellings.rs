@@ -8,7 +8,7 @@
 //! Small C arrays expose their length through sizeof. The storage and
 //! length passes carry counts for heap buffers and array parameters.
 
-use super::arrays::offset;
+use super::arrays::{c_real_elements, offset};
 use super::dialects::rust::array_text;
 use super::emitter::{Emitter, Result, field};
 use super::numbers::{real_number_text, real_value};
@@ -345,7 +345,19 @@ impl Emitter {
                 }
                 return Ok(format!("(const char *[]){}", self.expression(argument)?));
             }
-            let element_type = self.type_name(if real { "real" } else { "integer" });
+            if real {
+                if !c_real_elements(elements.iter().copied())
+                    || elements
+                        .iter()
+                        .any(|e| !e.is("Number") && e.str("type") != Some("real"))
+                {
+                    return Err(GrammarError::new(
+                        "C compound arrays require independent real elements",
+                    ));
+                }
+                return Ok(format!("(double[]){}", self.expression(argument)?));
+            }
+            let element_type = self.type_name("integer");
             let bounds = if element_type == "long long" {
                 -crate::meta::tree::MAX_SAFE_INTEGER..=crate::meta::tree::MAX_SAFE_INTEGER
             } else {
@@ -354,14 +366,10 @@ impl Emitter {
             if elements.is_empty()
                 || elements.iter().any(|element| {
                     !element.is("Number")
+                        || element.str("type") != Some("integer")
                         || element
                             .number("value")
-                            .is_none_or(|value| !value.is_finite())
-                        || (!real
-                            && (element.str("type") != Some("integer")
-                                || element.number("value").is_none_or(|value| {
-                                    value.fract() != 0.0 || !bounds.contains(&value)
-                                })))
+                            .is_none_or(|value| value.fract() != 0.0 || !bounds.contains(&value))
                 })
             {
                 return Err(GrammarError::new(

@@ -9,7 +9,7 @@
 // length passes carry counts for heap buffers and array parameters.
 
 import { realText, realValue } from './numbers.js';
-import { offset } from './arrays.js';
+import { cRealElements, offset } from './arrays.js';
 
 const realArray = 'array<real>';
 const sharedNumber = new Set([
@@ -461,24 +461,31 @@ function cCompoundLiteral(emitter, value) {
     }
     return `(const char *[])${emitter.expression(value)}`;
   }
-  const real = value.type === realArray;
+  if (value.type === realArray) {
+    if (
+      !cRealElements(value.elements) ||
+      value.elements.some(
+        (part) => part.kind !== 'Number' && part.type !== 'real'
+      )
+    ) {
+      throw new Error('C compound arrays require independent real elements');
+    }
+    return `(double[])${emitter.expression(value)}`;
+  }
   const wide = emitter.type('integer') === 'long long';
   if (
     !value.elements.length ||
     value.elements.some(
       (element) =>
         element.kind !== 'Number' ||
-        !Number.isFinite(Number(element.value)) ||
-        (!real &&
-          (element.type !== 'integer' ||
-            !Number.isSafeInteger(element.value) ||
-            (!wide &&
-              (element.value < -2147483648 || element.value > 2147483647))))
+        element.type !== 'integer' ||
+        !Number.isSafeInteger(element.value) ||
+        (!wide && (element.value < -2147483648 || element.value > 2147483647))
     )
   ) {
     throw new Error('C compound arrays require nonempty numeric literals');
   }
-  return `(${real ? 'double' : emitter.type('integer')}[])${emitter.expression(value)}`;
+  return `(${emitter.type('integer')}[])${emitter.expression(value)}`;
 }
 
 export const withArrays = (Base) =>

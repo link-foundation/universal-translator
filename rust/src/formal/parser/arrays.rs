@@ -5,7 +5,7 @@
 
 use super::types::source_type;
 use super::{Parsed, Parser};
-use crate::formal::arrays::offset;
+use crate::formal::arrays::{c_real_elements, offset};
 use crate::formal::dialects::rocq_not_equal;
 use crate::formal::lexer::TokenType;
 use crate::meta::GrammarError;
@@ -649,6 +649,16 @@ impl Parser {
         let line = self.peek(0).line;
         self.position += if wide { 7 } else { 6 };
         let mut elements = self.element_list("}")?;
+        let array = Node::new("ArrayLiteral");
+        if real {
+            if !c_real_elements(elements.iter()) {
+                return Err(GrammarError::syntax(
+                    "C compound arrays require independent real elements",
+                    line,
+                ));
+            }
+            return Ok(array.with("type", "array<real>").with("elements", elements));
+        }
         if elements.is_empty()
             || elements.iter().any(|element| {
                 !element.is("Number")
@@ -662,25 +672,20 @@ impl Parser {
                 line,
             ));
         }
-        let mut array = Node::new("ArrayLiteral");
-        if real {
-            array = array.with("type", "array<real>");
+        let bounds = if wide {
+            -crate::meta::tree::MAX_SAFE_INTEGER..=crate::meta::tree::MAX_SAFE_INTEGER
         } else {
-            let bounds = if wide {
-                -crate::meta::tree::MAX_SAFE_INTEGER..=crate::meta::tree::MAX_SAFE_INTEGER
-            } else {
-                f64::from(i32::MIN)..=f64::from(i32::MAX)
-            };
-            for element in &mut elements {
-                let converted = element.number("value").unwrap_or_default().trunc();
-                if !bounds.contains(&converted) {
-                    return Err(GrammarError::syntax(
-                        "C compound array element is outside int range",
-                        line,
-                    ));
-                }
-                *element = number(converted + 0.0);
+            f64::from(i32::MIN)..=f64::from(i32::MAX)
+        };
+        for element in &mut elements {
+            let converted = element.number("value").unwrap_or_default().trunc();
+            if !bounds.contains(&converted) {
+                return Err(GrammarError::syntax(
+                    "C compound array element is outside int range",
+                    line,
+                ));
             }
+            *element = number(converted + 0.0);
         }
         Ok(array.with("elements", elements))
     }
