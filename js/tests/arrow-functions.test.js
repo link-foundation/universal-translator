@@ -703,3 +703,58 @@ it('reads parameterless Ada functions as calls and respects shadowing', () => {
   );
   expect(callback.main.statements[0].value.kind).toBe('FunctionReference');
 });
+
+describe('stateful closures with independent storage', () => {
+  const functions = `function seed(period) {return [0.0, 0.0];}
+function step(memory, value) {return [memory[0] + value, memory[1] + 1.0];}
+`;
+  const factory = `function build(period) {
+  let memory = seed(period);
+  return (value) => {
+    memory = step(memory, value);
+    return memory[0];
+  };
+}
+`;
+  const source = `${functions}${factory}const stream = build(3);
+const other = build(1);
+const next = stream(2.5);
+const middle = other(1.0);
+const last = stream(3.25);
+console.log(next); console.log(middle); console.log(last);`;
+  const explicit = `${functions}function build(period) {return seed(period);}
+let stream = build(3);
+let other = build(1);
+stream = step(stream, 2.5);
+const next = stream[0];
+other = step(other, 1.0);
+const middle = other[0];
+stream = step(stream, 3.25);
+const last = stream[0];
+console.log(next); console.log(middle); console.log(last);`;
+
+  it('threads separate state through interleaved calls', () => {
+    const meta = translator.toMeta(source, 'javascript');
+    expect(
+      meaningDifference(meta, translator.toMeta(explicit, 'javascript'))
+    ).toBeUndefined();
+    const written = translator.fromMeta(meta, 'rust');
+    expect(
+      meaningDifference(meta, translator.toMeta(written, 'rust'))
+    ).toBeUndefined();
+  });
+
+  for (const use of [
+    'const copy = stream;',
+    'stream = other;',
+    'const nested = other(stream(1.0));',
+    'const plus = stream(2.0) + 1;',
+    'const leak = build;',
+  ]) {
+    it(`rejects unverified stateful closure use ${use}`, () => {
+      expect(() =>
+        translator.toMeta(`${source}\n${use}`, 'javascript')
+      ).toThrow(/stateful/u);
+    });
+  }
+});

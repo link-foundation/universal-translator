@@ -762,3 +762,58 @@ fn reads_parameterless_ada_functions_as_calls_and_respects_shadowing() {
             .is("FunctionReference")
     );
 }
+
+#[test]
+fn threads_independent_state_and_rejects_escaping_handles() {
+    let t = Translator::new();
+    let source = r#"function seed(period) {return [0.0, 0.0];}
+function step(memory, value) {return [memory[0] + value, memory[1] + 1.0];}
+function build(period) {
+  let memory = seed(period);
+  return (value) => {
+    memory = step(memory, value);
+    return memory[0];
+  };
+}
+const stream = build(3);
+const other = build(1);
+const next = stream(2.5);
+const middle = other(1.0);
+const last = stream(3.25);
+console.log(next); console.log(middle); console.log(last);"#;
+    let flat = r#"function seed(period) {return [0.0, 0.0];}
+function step(memory, value) {return [memory[0] + value, memory[1] + 1.0];}
+function build(period) {return seed(period);}
+let stream = build(3);
+let other = build(1);
+stream = step(stream, 2.5);
+const next = stream[0];
+other = step(other, 1.0);
+const middle = other[0];
+stream = step(stream, 3.25);
+const last = stream[0];
+console.log(next); console.log(middle); console.log(last);"#;
+    let meta = t.to_meta(source, "javascript").unwrap();
+    assert_eq!(
+        meaning_difference(&meta, &t.to_meta(flat, "javascript").unwrap()),
+        None
+    );
+    let written = t
+        .translate(source, "javascript", "rust", Mode::default())
+        .unwrap();
+    assert_eq!(
+        meaning_difference(&meta, &t.to_meta(&written, "rust").unwrap()),
+        None
+    );
+    for usage in [
+        "const copy = stream;",
+        "stream = other;",
+        "const nested = other(stream(1.0));",
+        "const plus = stream(2.0) + 1;",
+        "const leak = build;",
+    ] {
+        let input = format!("{source}\n{usage}");
+        let error = t.to_meta(&input, "javascript").unwrap_err();
+        assert!(error.to_string().contains("stateful"), "{error}");
+    }
+}
