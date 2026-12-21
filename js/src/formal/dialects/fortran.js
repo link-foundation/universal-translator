@@ -1,7 +1,7 @@
 // Fortran (free form, Fortran 2018): a main program whose variables are
 // declared before its statements, and procedures after `contains`.
 
-import { renderLines } from '../../translation/emission-map.js';
+import { mappedText, renderLines } from '../../translation/emission-map.js';
 import { updateBeforeContinue } from '../../meta/loop-control.js';
 import { runtimeOperation } from '../../meta/runtime-operations.js';
 import {
@@ -98,6 +98,10 @@ function readErrorImport(parser, scope) {
   return true;
 }
 
+function isArrayShape(parser) {
+  return parser.is('(') && parser.is(':', 1) && parser.is(')', 2);
+}
+
 function readDeclaration(parser, scope) {
   const {
     types,
@@ -115,11 +119,14 @@ function readDeclaration(parser, scope) {
   }
   const byteCharacter =
     head === 'character' && assumedLengthCharacter.test(modifiers);
-  const arrayType = { integer: 'array', real: 'array<real>' }[head];
+  const arrayType = {
+    integer: 'array',
+    real: 'array<real>',
+    character: 'array<text>',
+  }[head];
   do {
     const binding = parser.expectName().toLowerCase();
-    const shapeSuffix =
-      arrayType && parser.is('(') && parser.is(':', 1) && parser.is(')', 2);
+    const shapeSuffix = arrayType && isArrayShape(parser);
     if (shapeSuffix) {
       parser.position += 3;
     }
@@ -136,13 +143,13 @@ function readDeclaration(parser, scope) {
     if (head === 'intrinsic') {
       intrinsics.add(binding);
     }
-    if (byteCharacter) {
+    if (byteCharacter && bindingType === 'text') {
       byteText.add(binding);
     }
   } while (parser.accept(','));
 }
 
-function readNumericIndex(parser) {
+function readArrayIndex(parser) {
   const token = parser.peek();
   const binding = token.value.toLowerCase();
   if (
@@ -621,7 +628,7 @@ const statements = (Base) =>
 
     // mod(a, b) is the remainder, and logical constants are dotted words.
     primary() {
-      const expression = readTextIntrinsic(this) ?? readNumericIndex(this);
+      const expression = readTextIntrinsic(this) ?? readArrayIndex(this);
       if (expression) {
         return expression;
       }
@@ -825,6 +832,7 @@ const declaredTypes = {
   // An array is allocated by its first assignment.
   array: 'integer(8), allocatable, dimension(:)',
   'array<real>': 'real(8), allocatable, dimension(:)',
+  'array<text>': 'character(len=:), allocatable, dimension(:)',
 };
 
 function parameterType(type) {
@@ -835,9 +843,57 @@ function parameterType(type) {
       return 'integer(8), dimension(:)';
     case 'array<real>':
       return 'real(8), dimension(:)';
+    case 'array<text>':
+      return 'character(len=*), dimension(:)';
     default:
       return `${declaredTypes[type]}, value`;
   }
+}
+
+// Free-form Fortran 2018 limits a physical line to 132 characters.
+// Only break between tokens. Two consecutive apostrophes inside a
+// literal toggle the quote state twice without exposing a break point.
+const encoding = new globalThis.TextEncoder();
+
+function wrapFortran(line) {
+  const parts = [];
+  let start = 0;
+  let prefix = '';
+  let lastSpace = -1;
+  let quote = '';
+  const bytes = encoding.encode(line);
+  if (bytes.length <= 132 || /^\s*[!#]/u.test(line)) {
+    return [line];
+  }
+  const decoder = new globalThis.TextDecoder();
+  const slice = (end) => decoder.decode(bytes.subarray(start, end));
+  for (let i = 0; i < bytes.length; i++) {
+    const ch = String.fromCharCode(bytes[i]);
+    if (quote) {
+      if (ch === quote) {
+        quote = '';
+      }
+    } else if (ch === "'" || ch === '"') {
+      quote = ch;
+    } else if (ch === '!') {
+      break;
+    } else if (ch === ' ' && i > start && bytes[i - 1] !== 32) {
+      lastSpace = i;
+    }
+    if (prefix.length + i - start >= 130 && lastSpace > start) {
+      parts.push(`${prefix}${slice(lastSpace)} &`);
+      start = lastSpace + 1;
+      prefix = '    & ';
+    }
+  }
+  parts.push(prefix + slice(bytes.length));
+  return parts;
+}
+
+function physicalLines(line) {
+  return line
+    .split('\n')
+    .flatMap((text) => wrapFortran(text).map((part) => mappedText(part, line)));
 }
 
 // Statements: if, do, print, call and the result variable of functions.
@@ -1111,7 +1167,7 @@ const emitter = (Base) =>
       }
       this.depth -= 1;
       this.line('end program main');
-      return renderLines(this, this.lines);
+      return renderLines(this, this.lines.flatMap(physicalLines));
     }
   };
 

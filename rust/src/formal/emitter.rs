@@ -1372,10 +1372,9 @@ impl Emitter {
     /// variable, its type and the array filled in.
     pub(crate) fn for_each_loop(&mut self, statement: &Node) -> Result<()> {
         if self.syntax.id == "objc"
-            && matches!(
-                statement.node("array").and_then(|a| a.str("type")),
-                Some("set<text>" | "array<text>")
-            )
+            && statement
+                .node("array")
+                .is_some_and(|a| super::objpak_objc::collection(self, a))
         {
             return super::objpak_objc::for_each(self, statement);
         }

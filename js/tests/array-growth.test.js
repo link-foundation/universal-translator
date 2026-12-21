@@ -5,6 +5,52 @@ import { createTranslator } from '../src/index.js';
 
 const translator = createTranslator();
 
+it('wraps long Fortran arrays and conditions outside quoted text', () => {
+  const values = Array(36).fill(`"a b'c"`).join(', ');
+  const condition = Array.from({ length: 16 }, (_, i) => `n === ${i}`).join(
+    ' || '
+  );
+  const source = `function pick(labels, n) { if (${condition}) { return labels[n]; } return "?"; } console.log(pick([${values}], 1));`;
+  const meta = translator.toMeta(source, 'javascript');
+  const written = translator.fromMeta(meta, 'fortran');
+  for (const line of written.split('\n')) {
+    expect(
+      new globalThis.TextEncoder().encode(line).length
+    ).toBeLessThanOrEqual(132);
+  }
+  expect(written).toContain("'a b''c'");
+  expect(
+    meaningDifference(meta, translator.toMeta(written, 'fortran'))
+  ).toBeUndefined();
+});
+
+it('separates Objective-C argument collections from local text arrays', () => {
+  const source =
+    'const args = process.argv.slice(2); const labels=["A","B"];console.log(args[0]); console.log(labels[0]);';
+  const meta = translator.toMeta(source, 'javascript');
+  const written = translator.fromMeta(meta, 'objc');
+  expect(written).toContain('[[args at:0] str]');
+  expect(written).toContain('labels[0]');
+  expect(
+    meaningDifference(meta, translator.toMeta(written, 'objc'))
+  ).toBeUndefined();
+});
+
+for (const target of ['objc', 'fortran']) {
+  it(`round trips ${target} character arrays passed to a function`, () => {
+    const source =
+      'function pick(items, i) { return items[i]; } console.log(pick(["A", "B"], 1));';
+    const meta = translator.toMeta(source, 'javascript');
+    const written = translator.fromMeta(meta, target);
+    expect(written).toContain(
+      target === 'objc' ? '(const char *[])' : 'character(len=*), dimension(:)'
+    );
+    expect(
+      meaningDifference(meta, translator.toMeta(written, target))
+    ).toBeUndefined();
+  });
+}
+
 for (const values of ['["a", "b"]', 'new Array(2).fill("")']) {
   it(`keeps Zig text array size and element type for ${values}`, () => {
     const source = `const labels = ${values}; console.log(labels.length); console.log(labels[0]);`;

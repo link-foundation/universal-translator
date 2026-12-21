@@ -578,7 +578,7 @@ impl Parser {
         let cast_type = self.value(1);
         let cpp_char = self.syntax.id == "cpp" && cast_type == "char";
         let text_tokens = ["(", "const", "char", "*", "[", "]", ")", "{"];
-        if self.syntax.id == "c"
+        if matches!(self.syntax.id, "c" | "objc")
             && text_tokens
                 .iter()
                 .enumerate()

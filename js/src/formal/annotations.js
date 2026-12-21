@@ -114,7 +114,7 @@ function takeParameter(syntax, words) {
     words.at(-1) === ']'
   ) {
     const type = words.slice(0, -3).join(' ');
-    if (syntax.id === 'c' && type === 'const char *') {
+    if (['c', 'objc'].includes(syntax.id) && type === 'const char *') {
       return { name: words.at(-3), type: 'array<text>' };
     }
     if (/^(?:const )?(?:int|long long|double)(?: const)?$/u.test(type)) {

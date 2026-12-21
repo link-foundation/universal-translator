@@ -312,6 +312,18 @@ impl IntoIterator for SourceLines {
 }
 
 impl SourceLines {
+    /// Each physical continuation line inherits its logical line's origins.
+    pub(crate) fn flat_map_text(&self, change: impl Fn(&str) -> Vec<String>) -> Self {
+        let mut lines = Self::default();
+        for (text, origins) in self.text.iter().zip(&self.origins) {
+            for part in change(text) {
+                lines.text.push(part);
+                lines.origins.push(origins.clone());
+            }
+        }
+        lines
+    }
+
     pub(crate) fn map_text(mut self, change: impl Fn(String) -> String) -> Self {
         self.text = self.text.into_iter().map(change).collect();
         self

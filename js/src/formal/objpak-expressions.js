@@ -115,11 +115,11 @@ const expressions = {
       : undefined;
   },
   Length: (writer, expression) =>
-    writer.syntax.id === 'objc' && expression.array.type === 'array<text>'
+    writer.isObjpakCollection(expression.array)
       ? `[${writer.expression(expression.array)} size]`
       : undefined,
   Index: (writer, expression) =>
-    writer.syntax.id === 'objc' && expression.array.type === 'array<text>'
+    writer.isObjpakCollection(expression.array)
       ? `[[${writer.expression(expression.array)} at:${writer.expression(expression.index)}] str]`
       : undefined,
 };

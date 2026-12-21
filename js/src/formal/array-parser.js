@@ -152,7 +152,7 @@ function cArrayInitializer(declaration, length, line) {
 function readCCompoundArray(parser) {
   const tokens = ['(', 'const', 'char', '*', '[', ']', ')', '{'];
   if (
-    parser.syntax.id === 'c' &&
+    ['c', 'objc'].includes(parser.syntax.id) &&
     tokens.every((token, i) => parser.is(token, i))
   ) {
     const { line } = parser.peek();

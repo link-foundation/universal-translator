@@ -9,6 +9,17 @@ pub(crate) struct State {
     pub count: String,
     pub values: String,
     pub text_objects: HashSet<String>,
+    pub collections: HashSet<String>,
+}
+
+// Process arguments use OrdCltn. Array parameters and literals use C storage.
+pub(crate) fn collection(e: &mut Emitter, value: &Node) -> bool {
+    value.is("ProcessArguments")
+        || value.str("type") == Some("set<text>")
+        || value.is("Name")
+            && e.state::<State>()
+                .collections
+                .contains(value.str("name").unwrap_or_default())
 }
 
 pub(crate) fn expression(e: &mut Emitter, value: &Node, parent: f64) -> Result<String> {
@@ -23,16 +34,14 @@ pub(crate) fn expression(e: &mut Emitter, value: &Node, parent: f64) -> Result<S
                 e.variable(value.str("name").unwrap_or_default())
             ))
         }
-        "Length" if value.node("array").and_then(|a| a.str("type")) == Some("array<text>") => {
+        "Length" if value.node("array").is_some_and(|a| collection(e, a)) => {
             Ok(format!("[{} size]", e.expression(field(value, "array")?)?))
         }
-        "Index" if value.node("array").and_then(|a| a.str("type")) == Some("array<text>") => {
-            Ok(format!(
-                "[[{} at:{}] str]",
-                e.expression(field(value, "array")?)?,
-                e.expression(field(value, "index")?)?
-            ))
-        }
+        "Index" if value.node("array").is_some_and(|a| collection(e, a)) => Ok(format!(
+            "[[{} at:{}] str]",
+            e.expression(field(value, "array")?)?,
+            e.expression(field(value, "index")?)?
+        )),
         _ => e.base_expression_in(value, parent),
     }
 }

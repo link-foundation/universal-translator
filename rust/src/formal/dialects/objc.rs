@@ -127,6 +127,29 @@ impl Parser {
 }
 
 impl EmitterDialect for ObjectiveC {
+    fn body(&self, e: &mut Emitter, block: &Node) -> Result<()> {
+        let previous = e.state::<objpak_objc::State>().collections.clone();
+        let result = e.base_body(block);
+        e.state::<objpak_objc::State>().collections = previous;
+        result
+    }
+    fn statement(&self, e: &mut Emitter, statement: &Node) -> Result<()> {
+        e.base_statement(statement)?;
+        if statement.is("Declaration") {
+            let name = statement.str("name").unwrap_or_default();
+            if statement
+                .node("value")
+                .is_some_and(|v| objpak_objc::collection(e, v))
+            {
+                e.state::<objpak_objc::State>()
+                    .collections
+                    .insert(name.into());
+            } else {
+                e.state::<objpak_objc::State>().collections.remove(name);
+            }
+        }
+        Ok(())
+    }
     fn expression_in(&self, e: &mut Emitter, value: &Node, parent: f64) -> Result<String> {
         objpak_objc::expression(e, value, parent)
     }

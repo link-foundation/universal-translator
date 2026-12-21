@@ -1,6 +1,63 @@
 use universal_translator::{Mode, Translator};
 
 #[test]
+fn wraps_fortran_expressions_outside_quoted_text() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    let values = [r#""a b'c""#; 36].join(", ");
+    let condition = (0..16)
+        .map(|i| format!("n === {i}"))
+        .collect::<Vec<_>>()
+        .join(" || ");
+    let source = format!(
+        r#"function pick(labels, n) {{ if ({condition}) {{ return labels[n]; }} return "?"; }} console.log(pick([{values}], 1));"#
+    );
+    let meta = translator.to_meta(&source, "javascript").unwrap();
+    let written = translator
+        .translate(&source, "javascript", "fortran", Mode::default())
+        .unwrap();
+    assert!(written.lines().all(|line| line.len() <= 132), "{written}");
+    assert!(written.contains("'a b''c'"), "{written}");
+    let read = translator.to_meta(&written, "fortran").unwrap();
+    assert_eq!(meaning_difference(&meta, &read), None, "{written}");
+}
+
+#[test]
+fn separates_objc_argument_collections_from_local_text_arrays() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    let source = r#"const args = process.argv.slice(2); const labels=["A","B"];console.log(args[0]); console.log(labels[0]);"#;
+    let meta = translator.to_meta(source, "javascript").unwrap();
+    let written = translator
+        .translate(source, "javascript", "objc", Mode::default())
+        .unwrap();
+    assert!(written.contains("[[args at:0] str]"), "{written}");
+    assert!(written.contains("labels[0]"), "{written}");
+    let read = translator.to_meta(&written, "objc").unwrap();
+    assert_eq!(meaning_difference(&meta, &read), None, "{written}");
+}
+
+#[test]
+fn passes_character_arrays_to_a_function() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    let source =
+        r#"function pick(items, i) { return items[i]; } console.log(pick(["A", "B"], 1));"#;
+    let expected = translator.to_meta(source, "javascript").unwrap();
+    for (target, marker) in [
+        ("objc", "(const char *[])"),
+        ("fortran", "character(len=*), dimension(:)"),
+    ] {
+        let written = translator
+            .translate(source, "javascript", target, Mode::default())
+            .unwrap();
+        assert!(written.contains(marker), "{written}");
+        let read = translator.to_meta(&written, target).unwrap();
+        assert_eq!(meaning_difference(&expected, &read), None, "{written}");
+    }
+}
+
+#[test]
 fn zig_preserves_text_array_size_and_element_type() {
     use universal_translator::translator::meaning_difference;
     let translator = Translator::new();

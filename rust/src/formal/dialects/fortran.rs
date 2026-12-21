@@ -46,7 +46,7 @@ struct Result_ {
 #[derive(Default)]
 struct TextScope {
     integer: HashSet<String>,
-    numeric_arrays: HashSet<String>,
+    arrays: HashSet<String>,
     byte_text: HashSet<String>,
     default_integers: HashSet<String>,
     intrinsics: HashSet<String>,
@@ -125,10 +125,7 @@ impl ParserDialect for Fortran {
         let lower = token.value.to_ascii_lowercase();
         if token.kind == TokenType::Name
             && p.is_at("(", 1)
-            && p.state::<Result_>()
-                .text_scope
-                .numeric_arrays
-                .contains(&lower)
+            && p.state::<Result_>().text_scope.arrays.contains(&lower)
         {
             p.position += 2;
             let index = offset(p.expression()?, -1);
@@ -800,6 +797,7 @@ fn declaration(
     let array_type = match kind {
         Some("integer") => Some("array"),
         Some("real") => Some("array<real>"),
+        Some("text") => Some("array<text>"),
         _ => None,
     };
     loop {
@@ -818,7 +816,7 @@ fn declaration(
         if let Some(kind) = kind {
             types.insert(binding.clone(), kind);
             if kind.starts_with("array") {
-                scope.numeric_arrays.insert(binding.clone());
+                scope.arrays.insert(binding.clone());
             }
         }
         if kind == Some("integer") {
@@ -830,7 +828,7 @@ fn declaration(
         if head == "intrinsic" {
             scope.intrinsics.insert(binding.clone());
         }
-        if byte_character {
+        if byte_character && kind == Some("text") {
             scope.byte_text.insert(binding);
         }
         if !p.accept(",") {
@@ -923,8 +921,44 @@ fn declared_type(kind: &str) -> &'static str {
         // An array is allocated by its first assignment.
         "array" => "integer(8), allocatable, dimension(:)",
         "array<real>" => "real(8), allocatable, dimension(:)",
+        "array<text>" => "character(len=:), allocatable, dimension(:)",
         _ => "integer(8)",
     }
+}
+
+// Keep free-form Fortran 2018 statements within 132 columns. Spaces
+// between tokens are safe break points. A doubled quote inside a literal
+// toggles the quote state twice without exposing an internal space.
+fn wrap_fortran(line: &str) -> Vec<String> {
+    if line.len() <= 132 || line.trim_start().starts_with(['!', '#']) {
+        return vec![line.to_owned()];
+    }
+    let mut parts = Vec::new();
+    let mut start = 0;
+    let mut prefix = "";
+    let mut last_space = 0;
+    let mut quote = None;
+    for (i, ch) in line.bytes().enumerate() {
+        if let Some(delimiter) = quote {
+            if ch == delimiter {
+                quote = None;
+            }
+        } else {
+            match ch {
+                b'\'' | b'"' => quote = Some(ch),
+                b'!' => break,
+                b' ' if i > start && line.as_bytes()[i - 1] != b' ' => last_space = i,
+                _ => {}
+            }
+        }
+        if prefix.len() + i - start >= 130 && last_space > start {
+            parts.push(format!("{prefix}{} &", &line[start..last_space]));
+            start = last_space + 1;
+            prefix = "    & ";
+        }
+    }
+    parts.push(format!("{prefix}{}", &line[start..]));
+    parts
 }
 
 impl EmitterDialect for Fortran {
@@ -1189,6 +1223,7 @@ impl EmitterDialect for Fortran {
                 "text" => "character(len=*), intent(in)".into(),
                 "array" => "integer(8), dimension(:)".into(),
                 "array<real>" => "real(8), dimension(:)".into(),
+                "array<text>" => "character(len=*), dimension(:)".into(),
                 kind => format!("{}, value", declared_type(kind)),
             };
             e.line(&format!("{parameter_kind} :: {parameter_name}"));
@@ -1283,7 +1318,9 @@ impl EmitterDialect for Fortran {
         }
         e.depth -= 1;
         e.line("end program main");
-        Ok(e.lines.render(e.syntax.id))
+        Ok(e.lines
+            .flat_map_text(|line| line.split('\n').flat_map(wrap_fortran).collect())
+            .render(e.syntax.id))
     }
 }
 
