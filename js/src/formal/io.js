@@ -148,6 +148,7 @@ export function supportsCharacterInput(target) {
       'nim',
       'julia',
       'dart',
+      'zig',
       'pascal',
       'javascript',
       'typescript',
@@ -206,6 +207,7 @@ export function supportsTextFiles(target) {
       'nim',
       'julia',
       'dart',
+      'zig',
       'php',
       'perl',
       'java',
@@ -231,6 +233,7 @@ export function supportsFilesystem(target) {
       'nim',
       'julia',
       'dart',
+      'zig',
       'pascal',
       'javascript',
       'typescript',
@@ -338,11 +341,9 @@ function commonImport(id) {
 
 const libraryBindings = {
   zig: {
-    names: [
-      'common_library.readLine',
-      'common_library.readFileBytes',
-      'common_library.writeFileBytes',
-    ],
+    names: commonImport('zig')
+      .names.filter((name) => name !== 'processArguments')
+      .map((name) => `common_library.${name}`),
     pattern:
       /^const common_library = @ import [(] common_library[.]zig [)] ;$/u,
   },

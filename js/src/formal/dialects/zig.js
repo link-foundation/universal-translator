@@ -287,6 +287,9 @@ const headParser = (Base) =>
         words.push(this.next().value);
       }
       const spelled = words.join('');
+      if (spelled === '[]const[]constu8' || spelled === '[][]constu8') {
+        return 'array<text>';
+      }
       const found = Object.entries(this.syntax.types).find(
         ([, written]) => written.replace(/\s+/g, '') === spelled
       );
@@ -830,8 +833,15 @@ const emitter = (Base) =>
       walk(program, (current) => {
         this.writes ||= current.kind === 'Print';
         this.allocates ||= current.kind === 'NewArray';
-        this.reads ||=
-          current.kind === 'ReadLine' || current.kind === 'ReadFileBytes';
+        this.reads ||= [
+          'ReadLine',
+          'ReadCharacter',
+          'ReadFile',
+          'ReadFileBytes',
+          'ReadFileLines',
+          'RealPath',
+          'ListDirectory',
+        ].includes(current.kind);
       });
       return super.program(program);
     }

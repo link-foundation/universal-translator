@@ -1474,6 +1474,7 @@ fn whole_text_file_io_is_independent_of_reading_lines() {
         "nim",
         "julia",
         "dart",
+        "zig",
         "go",
         "php",
         "php@5",
@@ -2499,6 +2500,7 @@ fn character_input_is_distinct_from_line_input() {
         "nim",
         "julia",
         "dart",
+        "zig",
         "go",
         "rust",
         "ruby",
@@ -2607,6 +2609,7 @@ fn standard_input_preserves_order_independently_of_file_support() {
                 | "nim"
                 | "julia"
                 | "dart"
+                | "zig"
                 | "go"
                 | "perl"
                 | "csharp"
@@ -2894,6 +2897,7 @@ appendFile("history.txt", "last");
         "nim",
         "julia",
         "dart",
+        "zig",
         "go",
         "rust",
         "javascript@es5",
@@ -2967,6 +2971,7 @@ removeDirectory("docs");
         "nim",
         "julia",
         "dart",
+        "zig",
         "c",
         "swift",
         "swift@1",

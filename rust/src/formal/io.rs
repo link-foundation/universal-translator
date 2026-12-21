@@ -94,6 +94,7 @@ pub(crate) fn supports_character_input(target: &str) -> bool {
                 | "nim"
                 | "julia"
                 | "dart"
+                | "zig"
                 | "pascal"
                 | "javascript"
                 | "typescript"
@@ -150,6 +151,7 @@ pub(crate) fn supports_text_files(target: &str) -> bool {
                 | "nim"
                 | "julia"
                 | "dart"
+                | "zig"
                 | "php"
                 | "perl"
                 | "java"
@@ -172,6 +174,7 @@ pub(crate) fn supports_filesystem(target: &str) -> bool {
                 | "nim"
                 | "julia"
                 | "dart"
+                | "zig"
                 | "pascal"
                 | "javascript"
                 | "typescript"
@@ -534,16 +537,6 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
         Regex::new(r#"^#\s*include\s+"common_library\.hpp"$"#).expect("C++ library import")
     });
     let bindings = match language {
-        "zig" => {
-            return matches!(
-                callee,
-                "common_library.readLine"
-                    | "common_library.readFileBytes"
-                    | "common_library.writeFileBytes"
-            ) && imports
-                .iter()
-                .any(|line| line == "const common_library = @ import ( common_library.zig ) ;");
-        }
         "bash" | "matlab" => {
             let library = if language == "bash" {
                 BASH_LIBRARY
@@ -670,16 +663,24 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
                 ))
                 && imports.iter().any(|line| CPP.is_match(line));
         }
-        "d" | "nim" | "dart" => {
+        "d" | "nim" | "dart" | "zig" => {
             use super::languages::Convention;
             use super::names::spell_name;
-            let binding = if language == "dart" {
-                r#"import "common_library.dart""#
-            } else {
-                "import common_library"
+            let (binding, callee) = match language {
+                "dart" => (r#"import "common_library.dart""#, callee),
+                "zig" => {
+                    let Some(name) = callee.strip_prefix("common_library.") else {
+                        return false;
+                    };
+                    (
+                        "const common_library = @ import ( common_library.zig ) ;",
+                        name,
+                    )
+                }
+                _ => ("import common_library", callee),
             };
             return imports.iter().any(|line| line == binding)
-                && (callee == "processArguments"
+                && ((language != "zig" && callee == "processArguments")
                     || OPERATIONS.iter().any(|(kind, spec)| {
                         (spec.stream || spec.filesystem)
                             && linked_io_name(kind, language)

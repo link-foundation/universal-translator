@@ -247,6 +247,7 @@ impl Emitter {
             ("array<text>", "scala") => "Array[String]",
             ("array<text>", "dart" | "groovy") => "List<String>",
             ("array<text>", "nim") => "seq[string]",
+            ("array<text>", "zig") => "[]const []const u8",
             ("array<text>", "vb") => "String()",
             ("array<text>", "pascal") => "array of UTF8String",
             ("array<text>", "swift") => "[String]",

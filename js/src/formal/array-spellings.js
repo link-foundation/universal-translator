@@ -256,6 +256,7 @@ const textArrayTypes = {
   pascal: 'array of UTF8String',
   swift: '[String]',
   dart: 'List<String>',
+  zig: '[]const []const u8',
 };
 
 function arrayType(emitter, meta) {

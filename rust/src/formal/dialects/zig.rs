@@ -244,6 +244,9 @@ impl ParserDialect for Zig {
             words.push(p.next()?.value);
         }
         let spelled = words.concat();
+        if matches!(spelled.as_str(), "[]const[]constu8" | "[][]constu8") {
+            return Ok(Some("array<text>".to_owned()));
+        }
         if let Some(types) = p.syntax.types {
             let found = [
                 ("integer", types.integer),
@@ -964,7 +967,16 @@ impl EmitterDialect for Zig {
         walk(program, |current| {
             writes |= current.is("Print");
             allocates |= current.is("NewArray");
-            reads |= current.is("ReadLine") || current.is("ReadFileBytes");
+            reads |= matches!(
+                current.kind.as_str(),
+                "ReadLine"
+                    | "ReadCharacter"
+                    | "ReadFile"
+                    | "ReadFileBytes"
+                    | "ReadFileLines"
+                    | "RealPath"
+                    | "ListDirectory"
+            );
         });
         e.state::<Writing>().writes = writes;
         e.state::<Writing>().allocates = allocates;
