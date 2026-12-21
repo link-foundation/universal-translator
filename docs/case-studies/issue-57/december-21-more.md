@@ -624,3 +624,55 @@ Compare [three failures](data/2026-12-21/batch187-red.log.gz) with
 [nine passes](data/2026-12-21/batch187-green.log.gz). The independent
 [inventory](data/2026-12-21/batch188c-inventory.log.gz) still fails on
 544 incomplete and 616 absent tasks.
+
+## Nim streams, bindings and closures
+
+At `969a5051` the newly emitted reverse-string programs were present, but
+the [Rust job](data/2026-12-21/job-156727722564.log.gz) stopped at line
+824 on a stale parity shard. The [Bun run](data/2026-12-21/checks-50786827915.log.gz)
+failed the repository and regeneration assertions at lines 16237 and 18727. The [local failure](data/2026-12-21/batch189-parity-red.log.gz)
+reproduces with `node scripts/build-parity-inventory.mjs --check`. Run
+without `--check` after updating the examples and then verify again.
+The [latest inventory comparison](data/2026-12-21/batch190d-parity-check.log.gz)
+covers 4,610 entries and still reports four genuine gaps.
+For comparison, the [earlier Java failures](data/2026-12-21/manual-50776549730.log.gz)
+appear at lines 127683–127684 and the [missing example and JDK failures](data/2026-12-21/manual-50782831107.log.gz)
+at lines 11426, 12598 and 14384.
+
+Run `bun experiments/issue-57-session/priority-readback.mjs nim` to emit
+each JavaScript priority program, compare its meaning, translate back and
+compare again. There were 470 matches after fixing quotes. The remaining
+74 failures fell into three groups.
+
+1. Text iteration needed Unicode scalars and the file and process
+   operations needed Nim runtime bindings. Compare [seven failing tests](data/2026-12-21/batch189-unit-red.log.gz)
+   with [216 passing tests](data/2026-12-21/batch189b-unit.log.gz) including
+   the two inventory suites. All [66 additional programs](data/2026-12-21/batch189-native.log.gz)
+   matched their expected observations over 257 native executions in Nim
+   1.6.14. Run `bun experiments/issue-57-session/linked-paths.mjs - nim`
+   for [link behavior](data/2026-12-21/batch189-links.log.gz) in temporary
+   directories. The [four shared examples](data/2026-12-21/batch189-native-gold.log.gz)
+   also matched their native outputs.
+2. [Eight programs](data/2026-12-21/batch189a-readback.jsonl.gz) still
+   failed. Pages 1658 and 2221 needed signed radix conversions. Pages 6667
+   and 7361 needed distinct symbols under Nim's identifier comparison.
+   Fixed-width hex codes keep the boundaries between Unicode scalars even
+   when a compiler ignores underscores. The tests include an escaped
+   prefix supplied by the program and deliberately change one use.
+   Compare the [radix](data/2026-12-21/batch190-radix-native.log.gz)
+   and [identifier](data/2026-12-21/batch190-ids-native.log.gz) outputs.
+3. Pages 245, 796, 1917 and 10163 used callbacks. Reading procedure types
+   alone [still lost the closure body](data/2026-12-21/batch190-arrows-native.log.gz).
+   The lexer treated every newline inside parentheses as whitespace,
+   including the one following `{.closure.} =`. Preserve indentation while
+   reading the body and restore the surrounding call's bracket depth at
+   the closing parenthesis. Compare [four failures](data/2026-12-21/batch190b-arrows-red.log.gz)
+   with [four native matches](data/2026-12-21/batch190b-arrows-native.log.gz).
+
+Run `bun test js/tests/{arrow-functions,identifiers,integer-literals,sync,parity-inventory,requirements}.test.js`
+for the [127 focused tests](data/2026-12-21/batch190d-sync.log.gz). Repeat the
+last eight native checks with `bun experiments/issue-57-session/priority-native.mjs nim 245 796 1658 1917 2221 6667 7361 10163`.
+All [544 JavaScript round trips](data/2026-12-21/batch190d-readback.jsonl.gz)
+matched. The count measures the JavaScript engine reading its own Nim
+output. Independent Nim sources, the Rust engine and other targets still
+require separate verification.

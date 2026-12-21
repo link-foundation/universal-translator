@@ -567,3 +567,5 @@ Iterate Unicode scalars in Groovy and check all six affected native examples on 
 Read Ada and Visual Basic array parameters in their function scope. Support scalar iteration and real division assignment in Visual Basic. Check Chebyshev coefficients and adjusted p-values in four languages.
 
 Read Julia and Nim expressions with quoted arguments, preserve escaped and raw Nim patterns and compare Welch probabilities and multidimensional deconvolution across four languages.
+
+Preserve Nim callback indentation and distinct identifiers. Add stream, file, Unicode and radix operations to both translators.

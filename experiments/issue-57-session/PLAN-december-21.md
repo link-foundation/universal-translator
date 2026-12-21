@@ -91,3 +91,6 @@
 - [x] Compare a bulk read-back sweep of 544 partial programs with Julia and Nim after repairing interpolation. Compile and compare all 23 additional Nim programs. Track 633 populated, 544 incomplete and 616 absent tasks.
 - [x] Reproduce the three missing reverse-string examples and inherited JDK mismatch in the 1f5f69c3 checks. Test both JDK branches and compare all three native outputs.
 - [ ] Verify hosted Rust and Bun checks, the Java traversal and native comparisons. Check the runtime needs of the remaining 74 Nim programs. Continue the task and self-translation work without relaxing the inventory.
+
+- [x] Reproduce the stale parity failure, check all 4,610 entries and retain the four genuine gaps. Recheck all [544 Nim round trips](../../docs/case-studies/issue-57/december-21-more.md#nim-streams-bindings-and-closures) and run the 74 repaired programs with Nim.
+- [ ] Verify on the hosted Rust, Bun and native checks. Continue filling 616 absent tasks and testing the 544 partial programs against wider targets. The 443 incomplete module translations and the full inventory gate remain open.
