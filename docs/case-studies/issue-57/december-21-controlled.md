@@ -241,3 +241,52 @@ passed in R, Java, C and C++ in 23.7 seconds combined. See also the
 [31 priority checks](data/2026-12-21/batch272-native.log.gz), [29 semantic
 comparisons](data/2026-12-21/batch272-readback.err.gz) and [loop regression
 test](data/2026-12-21/batch272-regression.log.gz).
+
+## Ruby and PHP
+
+At c49fe07e the [Ruby replay](data/2026-12-21/batch276-ruby.log.gz)
+passed 566 native and 566 JavaScript readbacks. The [first run](data/2026-12-21/batch274-ruby.log.gz)
+found 27 unresolved conversions to float and 21 stepped ranges the
+reader could not interpret. The independent examples now promote the
+numerator by multiplying by 1.0, snapshot dynamic strides and preserve
+the exclusive endpoint on the descending path. See the [recipe tests](data/2026-12-21/batch276-tests.log.gz)
+and [regeneration check](data/2026-12-21/batch276-check.log.gz).
+
+The [initial PHP readings](data/2026-12-21/batch277-php.log.gz) failed
+on 42 empty subscripts and two directory helper references. The example
+now calls the actual PHP library function. Both engines read an empty
+subscript on the left of an ordinary PHP assignment as an append.
+The [append regression](data/2026-12-21/batch277-before.log.gz) failed
+at line 11 and [all 86 array tests](data/2026-12-21/batch279-tests.log.gz) passed
+after 8473b4da. At 33d5b261 the PHP 5 writer uses call_user_func
+for returned callables. [Page 1917](data/2026-12-21/batch278-legacy.log.gz)
+failed on line 1 of the log because a second argument list was illegal.
+The [callback test](data/2026-12-21/batch279-after.log.gz) also exposed
+the R return parser consuming empty parameter lists in JavaScript.
+[All 103 tests](data/2026-12-21/batch279b-after.log.gz) then passed. Both
+generated versions of pages 1917 and 8307 [ran successfully](data/2026-12-21/batch279-targets.log.gz).
+
+[Five modern](data/2026-12-21/batch277b-php.log.gz) and [eleven legacy](data/2026-12-21/batch278-legacy.log.gz)
+native examples exhausted the default 128 MiB. A bounded experiment
+filled 250,000 integer cells with zero and assigned one to each. Peak
+allocated bytes before and after the loop were [6 MiB in modern PHP
+and 23.5 then 35 MiB in PHP 5](data/2026-12-21/batch279-memory.log.gz).
+The largest example uses 7,750,001 flags. Commit 4275ad0e pins
+finite CLI limits for each edition. The independent PHP 5 recipe also
+packs two flags per word for [26 local sieves](data/2026-12-21/batch281-changed.log.gz).
+The [tests](data/2026-12-21/batch282-tests.log.gz) reject packing
+buffers that escape or store other values. All [22 generated targets](data/2026-12-21/batch280-targets.log.gz)
+and [44 independent observations](data/2026-12-21/batch281-php.log.gz) passed
+on the eleven pages. The [complete PHP replay](data/2026-12-21/batch281b-php.log.gz)
+passed 2,264 observations on PHP 8.6.0 and 5.6.33, including readback
+through the JavaScript engine. Use the [profile commands](../../../examples/rosetta/priority.md#php-inputs)
+to repeat the probes.
+
+At db2b4979 [regeneration](data/2026-12-21/batch282-check.log.gz)
+checked 44,148 sources. [Earlier sources](data/2026-12-21/batch282-preserve.log.gz)
+reproduced exactly. The [inventory](data/2026-12-21/batch282-inventory.log.gz)
+still fails. Each of the 566 partial pages lacks 37 textual profiles
+and both binary formats. Another 594 contracts are absent. These local
+observations do not establish equivalence under the Rust engine. The
+canceled [b5d826c7 draft run](https://github.com/link-foundation/universal-translator/actions/runs/50841534910)
+had [no job log](data/2026-12-21/checks-50841534910.err.gz).

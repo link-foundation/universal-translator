@@ -145,3 +145,6 @@
 
 - [x] [Investigate priority budgets, R output and the stream job](../../docs/case-studies/issue-57/december-21-controlled.md#priority-budgets-and-decimal-division). Split the work, retain error details and verify page 12038 against the same eight observations.
 - [ ] Check the hosted runs and the two engines on the new groups. Extend the independent inputs to Ruby and PHP. Track 40 missing profiles and both binary formats on 566 partial pages, 594 absent contracts, four module gaps and 443 outstanding module translations.
+
+- [x] [Verify Ruby and PHP](../../docs/case-studies/issue-57/december-21-controlled.md#ruby-and-php) on all 566 pages. Reproduce the append, closure and memory failures, then verify both PHP editions and the regenerated fixtures.
+- [ ] Verify hosted Rust and Bun and inspect the new groups. Extend independent inputs to Perl and R. Track 37 missing profiles and both binary formats on 566 partial pages, 594 absent contracts, four module gaps and 443 outstanding module translations.
