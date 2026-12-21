@@ -698,3 +698,41 @@ it('reads multiline Visual Basic strings and literal joins without losing empty 
   );
   expect(() => translate(shadow, 'vb', 'javascript')).toThrow();
 });
+
+describe('explicit text conversions', () => {
+  for (const [from, source] of [
+    [
+      'javascript',
+      'const p=7; let list=""; list+=String(p); console.log(list);',
+    ],
+    [
+      'typescript',
+      'const p=7; let list=""; list+=String(p); console.log(list);',
+    ],
+    ['python', 'p=7\nlist=""\nlist+=str(p)\nprint(list)\n'],
+  ]) {
+    it(`round trips a ${from} text conversion in a compound assignment`, () => {
+      const to = 'javascript';
+      const translation = translate(source, from, to);
+      expect(translation).toContain('list = `${list}${p}`');
+      expect(
+        checkEquivalence(translator, { source, from, to, translation })
+          .differences
+      ).toEqual([]);
+    });
+  }
+  it('converts an isolated integer to text before comparison', () => {
+    const source =
+      'const p=7; const text=String(p); console.log(text === "7");';
+    expect(translate(source, 'javascript', 'javascript')).toContain(
+      'text = `${p}`'
+    );
+  });
+  it('preserves shadowed conversions in printing and joins', () => {
+    const source =
+      'function String(n){ return n+1; } console.log(String(3)); console.log("t"+String(3));';
+    expect(
+      translate(source, 'javascript', 'javascript').split('string(3)').length
+    ).toBe(3);
+  });
+});

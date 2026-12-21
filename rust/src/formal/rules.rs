@@ -823,8 +823,7 @@ pub fn drop_text_conversions(program: Node, settings: &Settings) -> Node {
     let Some(root) = conversions.first().and_then(|name| name.split('.').next()) else {
         return program;
     };
-    let concatenated = syntax.text_join_concatenation || syntax.id == "lua";
-    if concatenated && super::names::declared_names(&program).contains(root) {
+    if super::names::declared_names(&program).contains(root) {
         return program;
     }
     let is_conversion = |value: &Node| -> bool {
@@ -906,9 +905,6 @@ pub fn drop_text_conversions(program: Node, settings: &Settings) -> Node {
     });
     // Printing and joins already consume their conversions. Any remaining
     // conversion is a single field, including inside comparisons and calls.
-    if !concatenated {
-        return joined_text;
-    }
     rewrite(joined_text, |value| {
         if is_conversion(&value) {
             Node::new("Interpolation").with("parts", value.node_list("arguments"))

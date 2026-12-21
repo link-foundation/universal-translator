@@ -572,11 +572,9 @@ function recognizeRealPrinting(program, settings) {
 export function dropTextConversions(program, { from } = {}) {
   const syntax = from && languageSyntax(from);
   const conversions = syntax?.textConversions;
-  const concatenated =
-    syntax?.textJoin === 'concatenation' || syntax?.id === 'lua';
   if (
     !conversions?.length ||
-    (concatenated && declaredNames(program).has(conversions[0].split('.')[0]))
+    declaredNames(program).has(conversions[0].split('.')[0])
   ) {
     return program;
   }
@@ -633,13 +631,11 @@ export function dropTextConversions(program, { from } = {}) {
   });
   // Printing and joins already consume their conversions. Any remaining
   // conversion is a single field, including inside comparisons and calls.
-  return concatenated
-    ? rewrite(joinedText, (value) =>
-        isConversion(value)
-          ? node('Interpolation', { parts: value.arguments })
-          : value
-      )
-    : joinedText;
+  return rewrite(joinedText, (value) =>
+    isConversion(value)
+      ? node('Interpolation', { parts: value.arguments })
+      : value
+  );
 }
 
 export { declareOnFirstAssignment };

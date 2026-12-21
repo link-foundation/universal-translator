@@ -768,3 +768,40 @@ console.log("a\n\nb");"#
     let shadow = vb_main("Dim vbLf As String = \" \"\nConsole.WriteLine(\"a\" & vbLf & \"b\")");
     assert!(translate(&shadow, "vb", "javascript", Mode::default()).is_err());
 }
+
+#[test]
+fn round_trips_text_conversions_in_compound_assignment() {
+    for (from, source) in [
+        (
+            "javascript",
+            r#"const p=7; let list=""; list+=String(p); console.log(list);"#,
+        ),
+        (
+            "typescript",
+            r#"const p=7; let list=""; list+=String(p); console.log(list);"#,
+        ),
+        ("python", "p=7\nlist=\"\"\nlist+=str(p)\nprint(list)\n"),
+    ] {
+        let output = translate(source, from, "javascript", Mode::default()).unwrap();
+        assert!(output.contains("list = `${list}${p}`"), "{output}");
+        let check = check_equivalence(
+            &Translator::new(),
+            (source, from),
+            (Some(&output), "javascript"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(check.equivalent, "{:?}", check.differences);
+    }
+}
+
+#[test]
+fn preserves_single_text_fields_and_shadowed_conversion_calls() {
+    let source = r#"const p=7; const text=String(p); console.log(text === "7");"#;
+    let output = written(source, "javascript");
+    assert!(output.contains("text = `${p}`"), "{output}");
+    let shadowed =
+        r#"function String(n){ return n+1; } console.log(String(3)); console.log("t"+String(3));"#;
+    let output = written(shadowed, "javascript");
+    assert_eq!(output.matches("string(3)").count(), 2, "{output}");
+}

@@ -77,11 +77,11 @@ function observe(prefix, low, high, start, end, rank) {
         const p=generate();
         if (i<=prefix) {
             if (i>1) list+=" ";
-            list=\`\${list}\${p}\`;
+            list+=String(p);
         }
         if (p>=low && p<=high) {
             if (interval!=="") interval+=" ";
-            interval=\`\${interval}\${p}\`;
+            interval+=String(p);
         }
         if (p>=start && p<=end) count++;
         last=p;
@@ -123,11 +123,11 @@ def observe(first, a, b, c, d, length):
         if pos<first:
             if pos>0:
                 beginning+=" "
-            beginning=f"{beginning}{value}"
+            beginning+=str(value)
         if value>=a and value<=b:
             if selected!="":
                 selected+=" "
-            selected=f"{selected}{value}"
+            selected+=str(value)
         if value>=c and value<=d:
             matches+=1
         final=value
