@@ -17,6 +17,7 @@ const textFile = source
   .replace('readLine', 'readFile');
 const fileMeta = translator.toMeta(textFile, 'javascript');
 const fileTargets = new Set([
+  'python@2',
   'php',
   'php@5',
   'javascript@es5',

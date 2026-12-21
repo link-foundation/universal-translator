@@ -51,9 +51,7 @@ export const pathFunctions = paths.map((spec) => spellName(spec.name, 'snake'));
 
 export function supportsIo(target) {
   const { id, version } = splitVersion(target);
-  return (
-    (id === 'lua' || targets.has(id)) && version !== 'es5' && version !== '2'
-  );
+  return (id === 'lua' || targets.has(id)) && version !== 'es5';
 }
 
 export const csharpIoPrefix = 'global::UniversalTranslator.CommonLibrary.';
@@ -145,7 +143,6 @@ export function supportsStandardInput(target) {
   return (
     supportsIo(target) ||
     target === 'javascript@es5' ||
-    target === 'python@2' ||
     supportsLinkedIo(target) ||
     [
       'php',
@@ -186,22 +183,21 @@ export function supportsFileAppend(target) {
 }
 
 export function supportsFilesystem(target) {
-  const { id, version } = splitVersion(target);
+  const { id } = splitVersion(target);
   return (
     supportsStreams(id) ||
-    ((id !== 'python' || version !== '2') &&
-      [
-        'javascript',
-        'typescript',
-        'python',
-        'rust',
-        'ruby',
-        'c',
-        'cpp',
-        'php',
-        'perl',
-        'java',
-      ].includes(id))
+    [
+      'javascript',
+      'typescript',
+      'python',
+      'rust',
+      'ruby',
+      'c',
+      'cpp',
+      'php',
+      'perl',
+      'java',
+    ].includes(id)
   );
 }
 

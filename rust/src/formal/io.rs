@@ -27,7 +27,7 @@ pub(crate) fn supports(target: &str) -> bool {
                 | "lua"
                 | "go"
         ))
-        && !matches!(version, Some("es5" | "2"))
+        && version != Some("es5")
 }
 
 fn supports_streams(id: &str) -> bool {
@@ -96,7 +96,7 @@ pub(crate) fn supports_character_input(target: &str) -> bool {
 
 pub(crate) fn supports_standard_input(target: &str) -> bool {
     supports(target)
-        || matches!(target, "python@2" | "javascript@es5")
+        || target == "javascript@es5"
         || supports_linked_io(target)
         || matches!(
             split_version(target).0,
@@ -135,22 +135,21 @@ pub(crate) fn supports_file_append(target: &str) -> bool {
 }
 
 pub(crate) fn supports_filesystem(target: &str) -> bool {
-    let (id, version) = split_version(target);
+    let (id, _) = split_version(target);
     supports_streams(id)
-        || (id != "python" || version != Some("2"))
-            && matches!(
-                id,
-                "javascript"
-                    | "typescript"
-                    | "python"
-                    | "rust"
-                    | "ruby"
-                    | "c"
-                    | "cpp"
-                    | "php"
-                    | "perl"
-                    | "java"
-            )
+        || matches!(
+            id,
+            "javascript"
+                | "typescript"
+                | "python"
+                | "rust"
+                | "ruby"
+                | "c"
+                | "cpp"
+                | "php"
+                | "perl"
+                | "java"
+        )
 }
 
 pub(crate) fn supports_file_bytes(target: &str) -> bool {

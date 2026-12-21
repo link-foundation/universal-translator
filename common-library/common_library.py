@@ -1,5 +1,6 @@
 """Common-library operations for Python."""
 
+import errno
 import os
 import socket
 import stat
@@ -76,12 +77,23 @@ def queue_peek(values):
 queue_size = len
 
 
+def _native_text(data):
+    # Validate both editions. Generated Python 2 literals and scalar operations
+    # use UTF-8 bytes, while Python 3 uses Unicode strings.
+    decoded = data.decode("utf-8")
+    return data if sys.version_info[0] == 2 else decoded
+
+
+def _utf8_bytes(text):
+    return text if isinstance(text, bytes) else text.encode("utf-8")
+
+
 def _line_text(line):
     if line.endswith(b"\r\n"):
         line = line[:-2]
     elif line.endswith(b"\n"):
         line = line[:-1]
-    return line.decode("utf-8")
+    return _native_text(line)
 
 
 def read_character():
@@ -93,19 +105,17 @@ def read_character():
     lead = ord(first)
     extra = 0 if lead < 128 else 1 if lead < 224 else 2 if lead < 240 else 3
     data = first + stream.read(extra)
-    return data if sys.version_info[0] == 2 else data.decode("utf-8")
+    return _native_text(data)
 
 
 def read_line():
-    if sys.version_info[0] == 2:
-        # Python 2 text literals and scalar operations use UTF-8 bytes.
-        return _line_text(sys.stdin.readline()).encode("utf-8")
-    return _line_text(sys.stdin.buffer.readline())
+    stream = sys.stdin if sys.version_info[0] == 2 else sys.stdin.buffer
+    return _line_text(stream.readline())
 
 
 def read_file(path):
     with open(path, "rb") as file:
-        return file.read().decode("utf-8")
+        return _native_text(file.read())
 
 
 def read_file_lines(path):
@@ -115,12 +125,12 @@ def read_file_lines(path):
 
 def write_file(path, contents):
     with open(path, "wb") as file:
-        file.write(contents.encode("utf-8"))
+        file.write(_utf8_bytes(contents))
 
 
 def append_file(path, contents):
     with open(path, "ab") as file:
-        file.write(contents.encode("utf-8"))
+        file.write(_utf8_bytes(contents))
 
 
 def is_file(path):
@@ -136,12 +146,17 @@ def is_symlink(path):
 
 
 def list_directory(path):
-    return [name.decode("utf-8") for name in sorted(os.listdir(os.fsencode(path)))]
+    directory = _utf8_bytes(path) if sys.version_info[0] == 2 else os.fsencode(path)
+    return [_native_text(name) for name in sorted(os.listdir(directory))]
 
 
 def real_path(path):
-    # Python 2.7 uses the byte I/O helpers but has no pathlib. Python 3.5
-    # always resolves strictly and does not accept a strict argument.
+    if sys.version_info[0] == 2:
+        # realpath alone accepts dangling symlinks and missing components.
+        path = _utf8_bytes(path)
+        os.stat(path)
+        return _native_text(os.path.realpath(path))
+    # Python 3.5 always resolves strictly and does not accept a strict argument.
     from pathlib import Path
     target = Path(path)
     resolved = target.resolve() if sys.version_info < (3, 6) else target.resolve(strict=True)
@@ -155,8 +170,8 @@ def file_size(path):
 def make_directory(path):
     try:
         os.mkdir(path)
-    except FileExistsError:
-        if not is_directory(path):
+    except OSError as error:
+        if error.errno != errno.EEXIST or not is_directory(path):
             raise
 
 
@@ -182,7 +197,7 @@ def try_truncate_file(path, size):
                 return False
             output.truncate(size)
             return True
-    except OSError:
+    except (IOError, OSError):
         return False
 
 
