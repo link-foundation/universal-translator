@@ -4,6 +4,7 @@ import {
   validateLiteralConstants,
 } from './constant-writes.js';
 import { validateLoopControl } from '../meta/loop-control.js';
+import { validateDAppends } from './c-array-growth.js';
 import { tokenize } from './lexer.js';
 import { cArrayLengthSource, readCArrayLengths } from './c-array-lengths.js';
 import {
@@ -105,6 +106,7 @@ export function parseSource(source, syntax, LanguageParser) {
     tree.steppedRangeBindings = rangeLibrary.bindings;
   }
   registerOrigins(tree, locations, source);
+  validateDAppends(tree, syntax.id, tokens);
   validateLoopControl(tree);
   validateConstantWrites(tree, syntax.id);
   validateLiteralConstants(tree, parser.literalConstants, tokens);

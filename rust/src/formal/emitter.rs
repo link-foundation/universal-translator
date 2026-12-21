@@ -1105,6 +1105,10 @@ impl Emitter {
         let identifier = statement.str("name").unwrap_or_default();
         let target = self.variable(identifier);
         let original = field(statement, "value")?;
+        if self.id() == "d" && statement.str("operator") == Some("~=") {
+            let value = self.expression(original)?;
+            return Ok(format!("{target} ~= [{value}]{}", self.terminator()));
+        }
         let converted = with_real_operands(original, &self.syntax);
         let value = converted.as_ref().unwrap_or(original);
         let compound = value.str("operator").and_then(compound_operator);

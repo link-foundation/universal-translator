@@ -13,6 +13,8 @@ import {
 } from '../meta/tree.js';
 import { writeVectors } from './ada-vectors.js';
 import { namesOf } from './real-printing.js';
+import { SyntaxError } from '../translation/source-syntax.js';
+import { sourceOrigin } from '../translation/source-origins.js';
 
 export const usesFixedAppendStorage = (language) =>
   [
@@ -422,7 +424,7 @@ function growableLocals(body, parameters, producers, reading, target) {
       appended.add(id);
       if (
         (!reading && elementType(n.array.type) !== n.value.type) ||
-        (!['ada', 'pascal'].includes(target) &&
+        (!['ada', 'pascal', 'd'].includes(target) &&
           namesOf(n.value, (s) => s).has(id))
       ) {
         excluded.add(id);
@@ -432,6 +434,31 @@ function growableLocals(body, parameters, producers, reading, target) {
   return new Set(
     [...appended].filter((id) => local.has(id) && !excluded.has(id))
   );
+}
+
+// A D slice can move on concatenation. An alias still has its original
+// length, so only lift a single addition to an independently owned array.
+export function validateDAppends(tree, language, tokens) {
+  if (language !== 'd' || !tokens.some((token) => token.value === '~=')) {
+    return;
+  }
+  const functions = tree.items.filter((item) => item.kind === 'Function');
+  const producers = new Set(functions.filter(ownedResult).map((fn) => fn.name));
+  const fragment = block(tree.items.filter((item) => item.kind !== 'Function'));
+  for (const { body, parameters = [] } of [...functions, { body: fragment }]) {
+    if (!body) {
+      continue;
+    }
+    const locals = growableLocals(body, parameters, producers, true, 'd');
+    walk(body, (n) => {
+      if (n.kind === 'ArrayAppend' && !locals.has(n.array.name)) {
+        throw new SyntaxError(
+          'D append requires an owned local array',
+          sourceOrigin(n)?.lines[0]
+        );
+      }
+    });
+  }
 }
 
 // Only the statement a = appendValue(a, item) may change the logical
@@ -494,6 +521,13 @@ function writeLinkedGrowth(body, locals, helper) {
       return { ...n, mutable: true };
     }
     if (n.kind === 'ArrayAppend' && locals.has(n.array.name)) {
+      if (helper === '~=') {
+        return node('Assignment', {
+          name: n.array.name,
+          operator: helper,
+          value: n.value,
+        });
+      }
       if (helper === 'System.Insert') {
         const end = node('Call', {
           callee: 'System.Length',
@@ -549,7 +583,7 @@ export function localGrowth(program, target, reading = false) {
   if (
     !helper &&
     target !== 'java' &&
-    (reading || !['c', 'ada'].includes(target))
+    (reading || !['c', 'ada', 'd'].includes(target))
   ) {
     return program;
   }
@@ -592,8 +626,8 @@ export function localGrowth(program, target, reading = false) {
     if (target === 'ada' && locals.size) {
       return writeVectors(body, locals);
     }
-    if (helper && locals.size) {
-      return writeLinkedGrowth(body, locals, helper);
+    if ((helper || target === 'd') && locals.size) {
+      return writeLinkedGrowth(body, locals, helper ?? '~=');
     }
     if (target === 'java' && locals.size) {
       return writeJavaGrowth(body, locals);

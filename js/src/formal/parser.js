@@ -349,6 +349,9 @@ class BaseParser {
   }
 
   assignmentFollows() {
+    if (this.syntax.id === 'd' && this.is('~=', 1)) {
+      return true;
+    }
     return [...assignmentSymbols, this.syntax.assignment].some(
       (symbol) => symbol && this.is(symbol, 1)
     );
@@ -1119,6 +1122,18 @@ class BaseParser {
       (written === this.syntax.assignment ? '=' : written);
     const value = stepOperators[written] ? number(1) : this.expression();
     this.endStatement();
+    if (this.syntax.id === 'd' && written === '~=') {
+      if (value.kind !== 'ArrayLiteral' || value.elements.length !== 1) {
+        throw new SyntaxError(
+          'Expected a singleton array after ~=',
+          this.peek().line
+        );
+      }
+      return node('ArrayAppend', {
+        array: name(variable),
+        value: value.elements[0],
+      });
+    }
     return node('Assignment', { name: variable, operator, value });
   }
 

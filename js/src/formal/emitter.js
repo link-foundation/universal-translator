@@ -891,10 +891,13 @@ class BaseEmitter {
     );
   }
 
-  // The meta language only knows `x = value`; `x = x + 1` is written back
-  // as `x += 1` in every language that has compound assignment.
-  assignment({ name: identifier, value: original }) {
+  // Recover compound assignments such as `x += 1` from `x = x + 1`.
+  assignment({ name: identifier, value: original, operator }) {
     const target = this.variable(identifier);
+    // Only the D owned-array lowering produces this assignment operator.
+    if (operator === '~=') {
+      return `${target} ~= [${this.expression(original)}]${this.terminator()}`;
+    }
     const value =
       original.kind === 'Binary'
         ? withRealOperands(original, this.syntax)

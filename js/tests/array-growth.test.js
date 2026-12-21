@@ -284,6 +284,36 @@ it('keeps user-defined Kotlin append functions as calls', () => {
   ).toBe(false);
 });
 
+it('grows only owned D arrays with a singleton concatenation', () => {
+  for (const source of [
+    dynamic,
+    'const a = [1, 2]; if (true) a.push(a[0] + a[1]); console.log(a[2]);',
+    'const labels = ["first"]; const numbers = [1.5]; if (true) { labels.push("🐝"); numbers.push(2.75); } console.log(labels[1]); console.log(numbers[1]);',
+  ]) {
+    const meta = translator.toMeta(source, 'javascript');
+    const output = translator.fromMeta(meta, 'd');
+    expect(output).toContain(' ~= [');
+    expect(
+      meaningDifference(meta, translator.toMeta(output, 'd'))
+    ).toBeUndefined();
+    expect(() =>
+      translator.toMeta(output.replace('~= [', '~= [0, '), 'd')
+    ).toThrow();
+  }
+  for (const body of ['long[] a = [1]; auto b = a;', 'long a = 0;']) {
+    expect(() =>
+      translator.toMeta(`void main() { ${body} a ~= [2]; }`, 'd')
+    ).toThrow();
+  }
+  expect(() =>
+    translator.translate(
+      'const a = [1]; const b = a; if (true) a.push(2); console.log(b.length);',
+      'javascript',
+      'd'
+    )
+  ).toThrow('array-growth');
+});
+
 it('appends only at the end of owned Pascal arrays', () => {
   for (const source of [
     dynamic,

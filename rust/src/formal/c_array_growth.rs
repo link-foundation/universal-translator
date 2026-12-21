@@ -453,7 +453,7 @@ fn growable_locals(
             && let Some(value) = n.node("value")
         {
             if (!reading && value.str("type") != element_type(array))
-                || (!matches!(target, "ada" | "pascal")
+                || (!matches!(target, "ada" | "pascal" | "d")
                     && names_of(value, str::to_owned).contains(&id))
             {
                 excluded.insert(id.clone());
@@ -463,6 +463,50 @@ fn growable_locals(
     });
     appended.retain(|id| local.contains(id) && !excluded.contains(id));
     appended
+}
+
+// A D slice can move on concatenation. An alias still has its original
+// length, so only lift a single addition to an independently owned array.
+pub(crate) fn validate_d_appends(tree: &Node) -> Result<(), crate::meta::GrammarError> {
+    let (functions, fragment): (Vec<_>, Vec<_>) = tree
+        .nodes("items")
+        .into_iter()
+        .partition(|item| item.is("Function"));
+    let producers = functions
+        .iter()
+        .filter(|f| owned_result(f, false, None))
+        .filter_map(|f| f.str("name"))
+        .collect();
+    let fragment = block(fragment.into_iter().cloned().collect());
+    let bodies = functions
+        .iter()
+        .filter_map(|f| Some((f.node("body")?, f.nodes("parameters"))));
+    for (body, parameters) in bodies.chain(std::iter::once((&fragment, Vec::new()))) {
+        let locals = growable_locals(body, parameters, &producers, true, "d");
+        let mut invalid = None;
+        walk(body, |n| {
+            if n.is("ArrayAppend")
+                && !n
+                    .node("array")
+                    .and_then(|a| a.str("name"))
+                    .is_some_and(|id| locals.contains(id))
+            {
+                invalid = Some(
+                    n.origin
+                        .as_ref()
+                        .and_then(|origin| origin.lines.first().copied())
+                        .unwrap_or_default(),
+                );
+            }
+        });
+        if let Some(line) = invalid {
+            return Err(crate::meta::GrammarError::syntax(
+                "D append requires an owned local array",
+                line,
+            ));
+        }
+    }
+    Ok(())
 }
 
 fn linked_append(target: &str) -> Option<&'static str> {
@@ -529,6 +573,12 @@ fn write_linked_growth(body: &Node, locals: &HashSet<String>, helper: &str) -> N
             && let Some(id) = array.str("name").filter(|id| locals.contains(*id))
             && let Some(value) = n.node("value")
         {
+            if helper == "~=" {
+                return Node::new("Assignment")
+                    .with("name", id)
+                    .with("operator", helper)
+                    .with("value", value.clone());
+            }
             if helper == "System.Insert" {
                 let end = Node::new("Call")
                     .with("library", "standard")
@@ -584,7 +634,7 @@ fn shadows_append(program: &Node, target: &str, helper: &str) -> bool {
 
 pub(crate) fn local_growth(program: Node, target: &str, reading: bool) -> Node {
     let helper = linked_append(target);
-    if helper.is_none() && target != "java" && (reading || !matches!(target, "c" | "ada")) {
+    if helper.is_none() && target != "java" && (reading || !matches!(target, "c" | "ada" | "d")) {
         return program;
     }
     let mut needed = false;
@@ -628,7 +678,7 @@ pub(crate) fn local_growth(program: Node, target: &str, reading: bool) -> Node {
         if target == "ada" {
             return super::ada_vectors::write_vectors(body, &locals);
         }
-        if let Some(helper) = helper {
+        if let Some(helper) = helper.or_else(|| (target == "d").then_some("~=")) {
             return write_linked_growth(body, &locals, helper);
         }
         if target == "java" {

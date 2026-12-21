@@ -111,6 +111,9 @@ pub(super) fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
         );
     }
     let mut tree = parser.program()?;
+    if syntax.id == "d" && tokens.iter().any(|token| token.value == "~=") {
+        crate::formal::c_array_growth::validate_d_appends(&tree)?;
+    }
     constant_writes::validate_literals(&tree, &parser.literal_constants, &tokens)?;
     if crate::formal::runtime_operations::requires_complete_draws(syntax.id) {
         let draws = runtime_operations

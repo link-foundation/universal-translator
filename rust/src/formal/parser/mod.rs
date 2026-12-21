@@ -188,6 +188,9 @@ impl Parser {
     // ---- token helpers ----
 
     fn assignment_follows(&self) -> bool {
+        if self.syntax.id == "d" && self.is_at("~=", 1) {
+            return true;
+        }
         ASSIGNMENT_SYMBOLS
             .iter()
             .copied()
@@ -1290,6 +1293,18 @@ impl Parser {
             None => (written, self.expression()?),
         };
         self.end_statement()?;
+        if self.syntax.id == "d" && operator == "~=" {
+            let elements = value.nodes("elements");
+            if !value.is("ArrayLiteral") || elements.len() != 1 {
+                return Err(GrammarError::syntax(
+                    "Expected a singleton array after ~=",
+                    self.current().line,
+                ));
+            }
+            return Ok(Node::new("ArrayAppend")
+                .with("array", name(&variable))
+                .with("value", elements[0].clone()));
+        }
         Ok(assignment(variable, &operator, value))
     }
 

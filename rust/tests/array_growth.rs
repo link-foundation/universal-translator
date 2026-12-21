@@ -290,6 +290,42 @@ fn keeps_user_defined_kotlin_append_functions_as_calls() {
 }
 
 #[test]
+fn grows_only_owned_d_arrays_with_a_singleton_concatenation() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    for source in [
+        DYNAMIC,
+        "const a = [1, 2]; if (true) a.push(a[0] + a[1]); console.log(a[2]);",
+        r#"const labels = ["first"]; const numbers = [1.5]; if (true) { labels.push("🐝"); numbers.push(2.75); } console.log(labels[1]); console.log(numbers[1]);"#,
+    ] {
+        let meta = translator.to_meta(source, "javascript").unwrap();
+        let output = translator
+            .translate(source, "javascript", "d", Mode::default())
+            .unwrap();
+        assert!(output.contains(" ~= ["), "{output}");
+        let read = translator.to_meta(&output, "d").unwrap();
+        assert_eq!(meaning_difference(&meta, &read), None, "{output}");
+        assert!(
+            translator
+                .to_meta(&output.replacen("~= [", "~= [0, ", 1), "d")
+                .is_err()
+        );
+    }
+    for body in ["long[] a = [1]; auto b = a;", "long a = 0;"] {
+        assert!(
+            translator
+                .to_meta(&format!("void main() {{ {body} a ~= [2]; }}"), "d")
+                .is_err()
+        );
+    }
+    let alias = "const a = [1]; const b = a; if (true) a.push(2); console.log(b.length);";
+    let err = translator
+        .translate(alias, "javascript", "d", Mode::default())
+        .unwrap_err();
+    assert!(err.to_string().contains("array-growth"), "{err}");
+}
+
+#[test]
 fn appends_only_at_the_end_of_owned_pascal_arrays() {
     use universal_translator::translator::meaning_difference;
     let translator = Translator::new();

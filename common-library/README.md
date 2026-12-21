@@ -97,6 +97,11 @@ On Unix, the path operations use `BaseUnix` and libc `realpath`. Directory
 entries are sorted by UTF-8 bytes and exclude `.` and `..`. Truncation checks
 that the open descriptor is a regular file and only shrinks it.
 
+D shares the standard input buffer between `readCharacter` and `readLine`.
+Its `readFile`, `readFileLines`, `writeFile` and `appendFile` use UTF-8 bytes.
+`processArguments(false)` skips the executable name. The D implementation
+uses POSIX `realpath` and `ftruncate` for canonical paths and shrinking files.
+
 Go and PHP use `utReadFile` (PHP has a built-in `readfile`). C, C++ and Perl
 use `read_file`, Java uses `CommonLibrary.readFile` and ES5 calls
 `utCommon.readFile`. C represents U+0000 internally with a byte unavailable
@@ -139,6 +144,10 @@ immediately. A series of single additions copies a quadratic number of
 elements. The translators preallocate storage for supported fixed counts.
 They recognize the dynamic operation only when the caller assigns the
 result back to the same unaliased local.
+
+D appends a single element with `values ~= [item]`. It can reuse the backing
+storage or move it. Both engines require an owned local for this operation
+because a second slice would keep its old length.
 
 ## Filesystem operations
 

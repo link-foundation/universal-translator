@@ -1021,7 +1021,7 @@ pub static LANGUAGES: [Syntax; 32] = [
         quotes: C_QUOTES,
         interpolation: &[],
         declarations: &["auto", "immutable"],
-        symbols: &["~"],
+        symbols: &["~=", "~"],
         function_keyword: None,
         operators: Operators {
             concatenate: Some("~"),

@@ -587,7 +587,7 @@ export const languages = {
     blockComment: ['/*', '*/'],
     quotes: ['"'],
     declarations: ['auto', 'immutable'],
-    symbols: ['~'],
+    symbols: ['~=', '~'],
     operators: { ...braceOperators, concatenate: '~' },
     // writeln and write print their arguments one after another.
     printCalls: { line: ['writeln'], text: ['write'], adjacent: true },
