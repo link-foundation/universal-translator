@@ -352,6 +352,11 @@ impl ParserDialect for Zig {
 
     fn postfix(&self, p: &mut Parser) -> Parsed {
         let value = p.base_postfix()?;
+        if value.str("callee") == Some("common_library.appendValue")
+            && p.state::<RangeState>().numeric_library
+        {
+            return Ok(value.with("zigAppend", true));
+        }
         if value.is("Call")
             && value.str("callee") == Some("std.unicode.utf8CountCodepoints")
             && value.flag("catchUnreachable") != Some(true)
@@ -390,11 +395,12 @@ impl ParserDialect for Zig {
             && p.is_at(".", 1)
             && matches!(p.value(2), "makeNumbers" | "copyNumbers")
             && p.is_at("(", 3)
-            && matches!(p.value(4), "i64" | "f64")
+            && (matches!(p.value(4), "i64" | "f64")
+                || (p.is_at("[", 4) && p.is_at("]", 5) && p.is_at("const", 6) && p.is_at("u8", 7)))
             && p.state::<RangeState>().numeric_library
         {
             let copy = p.is_at("copyNumbers", 2);
-            p.position += 5;
+            p.position += if p.is_at("[", 4) { 8 } else { 5 };
             p.expect(",")?;
             if copy {
                 p.expect("&")?;
@@ -813,15 +819,17 @@ fn stored_array(e: &mut Emitter, value: &Node, element: &str) -> Result<String> 
 fn array_declaration(e: &mut Emitter, statement: &Node) -> Result<String> {
     let name = statement.str("name").unwrap_or_default();
     let value = field(statement, "value")?;
-    let element = if statement.str("type") == Some("array<real>") {
-        "f64"
-    } else {
-        "i64"
+    let element = match statement.str("type") {
+        Some("array<real>") => "f64",
+        Some("array<text>") => "[]const u8",
+        _ => "i64",
     };
     if let Some(scope) = e.state::<Writing>().scopes.last_mut() {
         scope.insert(name.to_owned());
     }
-    if (e.state::<Writing>().return_element.is_some() || !e.state::<Writing>().writable.is_empty())
+    if (e.state::<Writing>().return_element.is_some()
+        || !e.state::<Writing>().writable.is_empty()
+        || e.state::<Writing>().grows)
         && (value.is("NewArray") || value.is("ArrayLiteral"))
     {
         let keyword = if statement.flag("mutable") == Some(true) {
@@ -872,6 +880,7 @@ struct Writing {
     reads: bool,
     uses_arena: bool,
     writable: HashSet<String>,
+    grows: bool,
     return_element: Option<&'static str>,
     scopes: Vec<HashSet<String>>,
 }
@@ -1135,8 +1144,10 @@ impl EmitterDialect for Zig {
     fn program(&self, e: &mut Emitter, program: &Node) -> Result<String> {
         let (mut writes, mut allocates, mut reads) = (false, false, false);
         let mut scalars = false;
+        let mut grows = false;
         walk(program, |current| {
             scalars |= current.is("TextCharacters");
+            grows |= current.str("callee") == Some("common_library.appendValue");
             writes |= current.is("Print");
             allocates |= current.is("NewArray");
             reads |= matches!(
@@ -1154,7 +1165,9 @@ impl EmitterDialect for Zig {
         e.state::<Writing>().allocates = allocates;
         e.state::<Writing>().reads = reads;
         let writable = writable_slices(program);
+        e.state::<Writing>().grows = grows;
         e.state::<Writing>().uses_arena = scalars
+            || grows
             || !writable.is_empty()
             || program
                 .nodes("functions")

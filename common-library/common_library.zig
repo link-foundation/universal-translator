@@ -58,6 +58,33 @@ pub fn copyNumbers(comptime T: type, values: []const T) []T {
     return input.allocator().dupe(T, values) catch @panic("cannot copy array");
 }
 
+// A returned slice carries its length but does not expose spare capacity.
+// Keep the full arena allocation by backing address for owned slices. The
+// translator rejects growth through aliases and during traversal.
+fn Spare(comptime T: type) type {
+    return struct {
+        var buffers: std.AutoHashMapUnmanaged(usize, []T) = .empty;
+    };
+}
+
+pub fn appendValue(values: anytype, value: std.meta.Elem(@TypeOf(values))) @TypeOf(values) {
+    const T = std.meta.Elem(@TypeOf(values));
+    if (T != i64 and T != f64 and T != []const u8) @compileError("unsupported array element");
+    const arena = input.allocator();
+    const buffers = &Spare(T).buffers;
+    const previous = if (values.len == 0) null else buffers.get(@intFromPtr(values.ptr));
+    const storage = previous orelse blk: {
+        const next = arena.alloc(T, @max(8, values.len * 2)) catch @panic("cannot grow array");
+        @memcpy(next[0..values.len], values);
+        buffers.put(arena, @intFromPtr(next.ptr), next) catch @panic("cannot track array");
+        break :blk next;
+    };
+    storage[values.len] = value;
+    const length = values.len + 1;
+    if (length == storage.len) _ = buffers.remove(@intFromPtr(storage.ptr));
+    return storage[0..length];
+}
+
 // Own one stable UTF-8 buffer and slice it at scalar boundaries.
 pub fn scalarCharacters(text: []const u8) []const []const u8 {
     const arena = input.allocator();
@@ -71,6 +98,7 @@ pub fn scalarCharacters(text: []const u8) []const []const u8 {
 
 pub fn releaseInput() void {
     arguments = &.{};
+    inline for (.{ i64, f64, []const u8 }) |T| Spare(T).buffers = .empty;
     input.deinit();
     input = std.heap.ArenaAllocator.init(std.heap.page_allocator);
 }

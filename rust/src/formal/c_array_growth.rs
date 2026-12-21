@@ -448,7 +448,8 @@ fn growable_locals(
                     excluded.insert(alias);
                 }
                 let inferred = reading && n.str("type").is_none();
-                if ((element_type(n).is_some() || inferred) && value.is("ArrayLiteral"))
+                if ((element_type(n).is_some() || inferred)
+                    && (value.is("ArrayLiteral") || (target == "zig" && value.is("NewArray"))))
                     || ((n.str("type") == Some("array") || inferred) && produces(value))
                 {
                     local.insert(id.to_owned());
@@ -461,7 +462,7 @@ fn growable_locals(
             && let Some(value) = n.node("value")
         {
             if (!reading && value.str("type") != element_type(array))
-                || (!matches!(target, "ada" | "pascal" | "d")
+                || (!matches!(target, "ada" | "pascal" | "d" | "zig")
                     && names_of(value, str::to_owned).contains(&id))
             {
                 excluded.insert(id.clone());
@@ -520,6 +521,7 @@ pub(crate) fn validate_d_appends(tree: &Node) -> Result<(), crate::meta::Grammar
 fn linked_append(target: &str) -> Option<&'static str> {
     match target {
         "pascal" => Some("System.Insert"),
+        "zig" => Some("common_library.appendValue"),
         "csharp" => Some("global::UniversalTranslator.CommonLibrary.Arrays.AppendValue"),
         "vb" => Some("CommonLibrary.AppendValue"),
         "kotlin" => Some("utAppendValue"),
@@ -560,6 +562,7 @@ fn read_growth(body: &Node, helper: Option<&str>) -> Node {
             && let Some(call) = n
                 .node("value")
                 .filter(|v| v.is("Call") && v.str("callee") == Some(helper))
+            && (Some(helper) != linked_append("zig") || call.flag("zigAppend") == Some(true))
             && let [array, value] = call.nodes("arguments").as_slice()
             && array.is_name(id)
         {

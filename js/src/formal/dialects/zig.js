@@ -582,10 +582,11 @@ function readStoredArray(reader) {
     reader.is('.', 1) &&
     ['makeNumbers', 'copyNumbers'].includes(reader.peek(2).value) &&
     reader.is('(', 3) &&
-    ['i64', 'f64'].includes(reader.peek(4).value)
+    (['i64', 'f64'].includes(reader.peek(4).value) ||
+      ['[', ']', 'const', 'u8'].every((token, i) => reader.is(token, i + 4)))
   ) {
     const copy = reader.is('copyNumbers', 2);
-    reader.position += 5;
+    reader.position += reader.is('[', 4) ? 8 : 5;
     reader.expect(',');
     if (copy) {
       reader.expect('&');
@@ -687,6 +688,12 @@ const parser = (Base) =>
 
     postfix() {
       const value = super.postfix();
+      if (
+        this.numericLibrary &&
+        value.callee === 'common_library.appendValue'
+      ) {
+        return { ...value, zigAppend: true };
+      }
       if (
         value.kind === 'Call' &&
         value.callee === 'std.unicode.utf8CountCodepoints' &&
@@ -845,10 +852,13 @@ const statementEmitter = (Base) =>
     // values is allocated, freed when the function ends and filled.
     arrayDeclaration(statement) {
       const { name, value } = statement;
-      const element = statement.type === 'array<real>' ? 'f64' : 'i64';
+      const element =
+        statement.type === 'array<text>'
+          ? '[]const u8'
+          : (sliceElements.get(statement.type) ?? 'i64');
       this.scopes.at(-1).add(name);
       if (
-        (this.returnElement || this.writable.size > 0) &&
+        (this.returnElement || this.writable.size > 0 || this.grows) &&
         ['NewArray', 'ArrayLiteral'].includes(value.kind)
       ) {
         return `${statement.mutable ? 'var' : 'const'} ${name} = ${this.storedArray(value, element)};`;
@@ -973,11 +983,13 @@ const emitter = (Base) =>
       this.allocates = false;
       this.reads = false;
       this.writable = writableSlices(program);
+      this.grows = false;
       this.usesArena =
         this.writable.size > 0 ||
         program.functions.some((fn) => sliceElements.has(fn.returnType));
       walk(program, (current) => {
-        this.usesArena ||= current.kind === 'TextCharacters';
+        this.grows ||= current.callee === 'common_library.appendValue';
+        this.usesArena ||= current.kind === 'TextCharacters' || this.grows;
         this.writes ||= current.kind === 'Print';
         this.allocates ||= current.kind === 'NewArray';
         this.reads ||= [

@@ -391,9 +391,10 @@ const elementTypes = new Map([
 ]);
 const elementType = (type) => elementTypes.get(type);
 
-const ownsArray = (n, producers, reading) =>
+const ownsArray = (n, producers, reading, target) =>
   ((elementType(n.type) || (reading && !n.type)) &&
-    n.value?.kind === 'ArrayLiteral') ||
+    (n.value?.kind === 'ArrayLiteral' ||
+      (target === 'zig' && n.value?.kind === 'NewArray'))) ||
   ((n.type === 'array' || (reading && !n.type)) &&
     n.value?.kind === 'Call' &&
     producers.has(n.value.callee));
@@ -413,7 +414,7 @@ function growableLocals(body, parameters, producers, reading, target) {
       if (n.value?.kind === 'Name') {
         excluded.add(n.value.name);
       }
-      if (ownsArray(n, producers, reading)) {
+      if (ownsArray(n, producers, reading, target)) {
         local.add(n.name);
       }
     }
@@ -422,7 +423,7 @@ function growableLocals(body, parameters, producers, reading, target) {
       appended.add(id);
       if (
         (!reading && elementType(n.array.type) !== n.value.type) ||
-        (!['ada', 'pascal', 'd'].includes(target) &&
+        (!['ada', 'pascal', 'd', 'zig'].includes(target) &&
           namesOf(n.value, (s) => s).has(id))
       ) {
         excluded.add(id);
@@ -463,6 +464,7 @@ export function validateDAppends(tree, language, tokens) {
 // length. Other uses return an independent array and must stay as calls.
 export const linkedAppend = new Map([
   ['pascal', 'System.Insert'],
+  ['zig', 'common_library.appendValue'],
   ['csharp', 'global::UniversalTranslator.CommonLibrary.Arrays.AppendValue'],
   ['vb', 'CommonLibrary.AppendValue'],
   ['kotlin', 'utAppendValue'],
@@ -503,6 +505,7 @@ function readGrowth(body, helper) {
       n.operator === '=' &&
       n.value.kind === 'Call' &&
       n.value.callee === helper &&
+      (helper !== linkedAppend.get('zig') || n.value.zigAppend) &&
       n.value.arguments.length === 2 &&
       named(n.value.arguments[0], n.name)
     ) {

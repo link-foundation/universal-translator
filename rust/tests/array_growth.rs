@@ -1,6 +1,48 @@
 use universal_translator::{Mode, Translator};
 
 #[test]
+fn zig_grows_only_owned_slices() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    for source in [
+        "const a = [1]; if (true) a.push(a[0] + 1); console.log(a[1]);",
+        "const a = []; a.push(2.5); console.log(a[0]);",
+        r#"const a = ["text"]; a.push("hello"); console.log(a[1]);"#,
+        "const a = new Array(2).fill(0); a.push(7); console.log(a[2]);",
+        "function make() { const a = []; a.push(3); return a; } const xs = make(); xs.push(7); console.log(xs[1]);",
+    ] {
+        let expected = translator.to_meta(source, "javascript").unwrap();
+        let written = translator
+            .translate(source, "javascript", "zig", Mode::default())
+            .unwrap();
+        assert!(written.contains("common_library.appendValue("), "{written}");
+        assert!(
+            written.contains("defer common_library.releaseInput();"),
+            "{written}"
+        );
+        assert_eq!(
+            meaning_difference(&expected, &translator.to_meta(&written, "zig").unwrap()),
+            None,
+            "{written}"
+        );
+    }
+    let alias = "const a = [1]; const b = a; a.push(2); console.log(b.length);";
+    assert!(
+        translator
+            .translate(alias, "javascript", "zig", Mode::default())
+            .unwrap_err()
+            .to_string()
+            .contains("array-growth")
+    );
+    let foreign = "const common_library = @import(\"unrelated.zig\");\npub fn main() void { var a = .{1}; a = common_library.appendValue(a, 2); }";
+    let meta = translator.to_meta(foreign, "zig").unwrap();
+    assert!(
+        !universal_translator::meta::ontology::terms_of(&meta).contains("array-growth"),
+        "{meta}"
+    );
+}
+
+#[test]
 fn empty_list_element_from_append() {
     use universal_translator::translator::meaning_difference;
     let translator = Translator::new();

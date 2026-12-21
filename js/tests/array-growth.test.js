@@ -5,6 +5,37 @@ import { createTranslator } from '../src/index.js';
 
 const translator = createTranslator();
 
+for (const source of [
+  'const a = [1]; if (true) a.push(a[0] + 1); console.log(a[1]);',
+  'const a = []; a.push(2.5); console.log(a[0]);',
+  'const a = ["text"]; a.push("hello"); console.log(a[1]);',
+  'const a = new Array(2).fill(0); a.push(7); console.log(a[2]);',
+  'function make() { const a = []; a.push(3); return a; } const xs = make(); xs.push(7); console.log(xs[1]);',
+]) {
+  it(`round trips an owned Zig slice in ${source.slice(0, 40)}`, () => {
+    const expected = translator.toMeta(source, 'javascript');
+    const written = translator.fromMeta(expected, 'zig');
+    expect(written).toContain('common_library.appendValue(');
+    expect(written).toContain('defer common_library.releaseInput();');
+    expect(
+      meaningDifference(expected, translator.toMeta(written, 'zig'))
+    ).toBeUndefined();
+  });
+}
+
+it('does not resize an aliased Zig slice or raise a foreign append helper', () => {
+  const source =
+    'const a = [1]; const b = a; a.push(2); console.log(b.length);';
+  expect(() =>
+    translator.fromMeta(translator.toMeta(source, 'javascript'), 'zig')
+  ).toThrow('array-growth');
+  const foreign =
+    'const common_library = @import("unrelated.zig");\npub fn main() void { var a = .{1}; a = common_library.appendValue(a, 2); }';
+  expect(termsOf(translator.toMeta(foreign, 'zig')).has('array-growth')).toBe(
+    false
+  );
+});
+
 for (const [value, type] of [
   ['"hello"', 'String'],
   ['1.25', 'double'],
