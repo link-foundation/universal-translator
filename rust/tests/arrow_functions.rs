@@ -75,6 +75,7 @@ fn reads_callable_examples_back_in_each_supported_callable_reader() {
             "java",
             "cpp",
             "d",
+            "nim",
             "vb",
             "swift",
             "swift@1",
@@ -342,6 +343,7 @@ console.log(twice(square, 3));";
         "php",
         "ada",
         "pascal",
+        "nim",
         "vb",
         "swift",
         "swift@1",
@@ -386,7 +388,7 @@ const values = {array}; console.log(run(values));"
             functions[1].nodes("parameters")[0].str("type"),
             Some(callback.as_str())
         );
-        for target in ["go", "rust", "python"] {
+        for target in ["go", "rust", "python", "nim"] {
             let code = translate(&source, "javascript", target);
             let back = translator.to_meta(&code, target).unwrap();
             assert_eq!(meaning_difference(&meta, &back), None, "{target}");
@@ -405,7 +407,7 @@ if (testBoth(utCallback0, utCallback0, half, 1.5)) { console.log(17); }";
     for function in &meta.nodes("functions")[..2] {
         assert_eq!(function.nodes("parameters")[0].str("type"), Some("real"));
     }
-    for target in ["pascal", "ada", "go", "rust", "c"] {
+    for target in ["pascal", "ada", "go", "rust", "c", "nim"] {
         let code = translate(source, "javascript", target);
         if target == "pascal" {
             assert!(code.contains("type UtCallback0_ = function"));
@@ -436,6 +438,7 @@ fn scalar_callback_boundaries() {
             "php",
             "ada",
             "pascal",
+            "nim",
             "vb",
             "swift",
             "swift@1",

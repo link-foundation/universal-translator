@@ -332,7 +332,7 @@ class Lexer {
     this.line = source.slice(0, this.index).split('\n').length;
     this.lineStart = true;
     this.indentation = [0];
-    this.rBlockDepths = [];
+    this.blockDepths = [];
     this.depth = 0; // open brackets; newlines inside them are not significant
     this.symbols = [...(syntax.symbols ?? []), ...symbols];
     this.readers = [
@@ -1028,21 +1028,41 @@ class Lexer {
         sourceLocator(this.source)(this.index, this.index + character.length)
       );
     }
-    // Newlines inside parentheses and brackets do not end a statement.
-    // Braces delimit blocks, so their contents keep line structure.
-    if (this.syntax.id === 'r' && symbol === '{') {
-      this.rBlockDepths.push(this.depth);
-      this.depth = 0;
-    } else if (this.syntax.id === 'r' && symbol === '}') {
-      this.depth = this.rBlockDepths.pop() ?? 0;
-    } else if (symbol === '(' || symbol === '[') {
-      this.depth += 1;
-    } else if ((symbol === ')' || symbol === ']') && this.depth > 0) {
-      this.depth -= 1;
-    }
+    this.trackDepth(symbol);
     this.push('symbol', symbol);
     this.index += symbol.length;
     return true;
+  }
+
+  startsClosureBody(symbol) {
+    return (
+      symbol === '=' &&
+      this.depth > 0 &&
+      ['}', '.', 'closure', '.', '{'].every(
+        (value, i) => this.tokens.at(-1 - i)?.value === value
+      )
+    );
+  }
+
+  // Keep the newlines in R blocks and Nim closure bodies even when
+  // the block is inside a call. Restore the surrounding depth on exit.
+  trackDepth(symbol) {
+    const nim = this.syntax.id === 'nim';
+    if (nim && this.startsClosureBody(symbol)) {
+      this.blockDepths.push(this.depth - 1);
+      this.depth = 0;
+    } else if (nim && symbol === ')' && this.depth === 0) {
+      this.depth = this.blockDepths.pop() ?? 0;
+    } else if (this.syntax.id === 'r' && symbol === '{') {
+      this.blockDepths.push(this.depth);
+      this.depth = 0;
+    } else if (this.syntax.id === 'r' && symbol === '}') {
+      this.depth = this.blockDepths.pop() ?? 0;
+    } else if (['(', '['].includes(symbol)) {
+      this.depth += 1;
+    } else if ([')', ']'].includes(symbol) && this.depth > 0) {
+      this.depth -= 1;
+    }
   }
 }
 

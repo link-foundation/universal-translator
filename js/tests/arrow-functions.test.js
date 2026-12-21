@@ -117,6 +117,7 @@ describe('callable values', () => {
         'java',
         'cpp',
         'd',
+        'nim',
         ...managedAndSwiftReaders,
       ]) {
         const translated = grammar.fromMeta(meta, language);
@@ -280,6 +281,7 @@ console.log(twice(square, 3));`;
     'php',
     'ada',
     'pascal',
+    'nim',
     ...managedAndSwiftReaders,
   ]) {
     it(`reads a nested callback invocation through ${language}`, () => {
@@ -314,7 +316,7 @@ describe('scalar callback boundaries', () => {
       expect(meta.functions[1].parameters[0].type).toBe(
         `function<${type};${type}>`
       );
-      for (const target of ['go', 'rust', 'python']) {
+      for (const target of ['go', 'rust', 'python', 'nim']) {
         const code = grammar.fromMeta(meta, target);
         expect(meaningDifference(meta, grammar.toMeta(code, target))).toBe(
           undefined
@@ -334,7 +336,7 @@ describe('scalar callback boundaries', () => {
     for (const fn of meta.functions.slice(0, 2)) {
       expect(fn.parameters[0].type).toBe('real');
     }
-    for (const target of ['pascal', 'ada', 'go', 'rust', 'c']) {
+    for (const target of ['pascal', 'ada', 'go', 'rust', 'c', 'nim']) {
       const code = grammar.fromMeta(meta, target);
       if (target === 'pascal') {
         expect(code).toContain('type UtCallback0_ = function');
@@ -373,6 +375,7 @@ describe('scalar callback boundaries', () => {
         'php',
         'ada',
         'pascal',
+        'nim',
         ...managedAndSwiftReaders,
       ]) {
         const code = grammar.fromMeta(meta, language);

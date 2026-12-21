@@ -980,7 +980,39 @@ function startsClosure(parser) {
   );
 }
 
+function startsNimProc(parser) {
+  return parser.syntax.id === 'nim' && parser.is('(') && parser.is('proc', 1);
+}
+
+function nimSignature(parser) {
+  parser.expect('(');
+  parser.expect('proc');
+  const parameters = parser.parameterList();
+  const result = parser.accept(':') ? parser.typeExpression() : 'nothing';
+  for (const token of ['{', '.', 'closure', '.', '}']) {
+    parser.expect(token);
+  }
+  return { parameters, result };
+}
+
+function goLambda(parser) {
+  const filled = goFilledArray(parser);
+  if (filled) {
+    return filled;
+  }
+  parser.next();
+  const parameters = parser.parameterList();
+  const result = parser.is('{') ? undefined : parser.typeExpression();
+  return parser.lambdaBlock(parameters, result);
+}
+
 function prefixLambda(parser) {
+  if (startsNimProc(parser)) {
+    const { parameters, result } = nimSignature(parser);
+    const closure = parser.lambdaBlock(parameters, result);
+    parser.expect(')');
+    return closure;
+  }
   if (startsClosure(parser)) {
     parser.next();
     const result = parser.lambdaBlock(parser.parameterList());
@@ -993,14 +1025,7 @@ function prefixLambda(parser) {
     return invokedConditional(parser);
   }
   if (parser.syntax.id === 'go' && parser.is('func')) {
-    const filled = goFilledArray(parser);
-    if (filled) {
-      return filled;
-    }
-    parser.next();
-    const parameters = parser.parameterList();
-    const result = parser.is('{') ? undefined : parser.typeExpression();
-    return parser.lambdaBlock(parameters, result);
+    return goLambda(parser);
   }
   if (parser.syntax.id === 'rust' && parser.is('if')) {
     return conditionalValue(
@@ -1119,6 +1144,14 @@ function callbackPrefix(parser) {
 }
 
 function callbackType(parser) {
+  if (startsNimProc(parser)) {
+    const { parameters, result } = nimSignature(parser);
+    parser.expect(')');
+    return functionType(
+      parameters.map(({ type }) => type ?? 'unknown'),
+      result ?? 'unknown'
+    );
+  }
   const prefix = callbackPrefix(parser);
   if (!prefix?.every((token, i) => parser.is(token, i))) {
     return undefined;

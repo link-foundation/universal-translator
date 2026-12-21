@@ -55,6 +55,12 @@ impl Parser {
     }
 
     pub(super) fn lambda_expression(&mut self) -> Parsed<Option<Node>> {
+        if self.starts_nim_proc() {
+            let (parameters, result) = self.nim_signature()?;
+            let closure = self.lambda_block(&parameters, result)?;
+            self.expect(")")?;
+            return Ok(Some(closure));
+        }
         if self.syntax.id == "rust" && (self.is("|") || self.is("||")) {
             return self.rust_closure().map(Some);
         }
@@ -359,21 +365,47 @@ impl Parser {
             .with("body", body)
     }
 
+    fn starts_nim_proc(&self) -> bool {
+        self.syntax.id == "nim" && self.is("(") && self.is_at("proc", 1)
+    }
+
+    fn nim_signature(&mut self) -> Parsed<(Vec<Node>, Option<String>)> {
+        self.expect("(")?;
+        self.expect("proc")?;
+        let parameters = self.parameter_list()?;
+        let result = if self.accept(":") {
+            self.type_expression()?
+        } else {
+            Some("nothing".to_owned())
+        };
+        for token in ["{", ".", "closure", ".", "}"] {
+            self.expect(token)?;
+        }
+        Ok((parameters, result))
+    }
+
     pub(crate) fn reads_callable_type(&self) -> bool {
-        self.syntax.id == "typescript"
-            && self
-                .closing_parenthesis(0)
-                .is_some_and(|offset| self.is_at("=>", offset + 1))
+        self.starts_nim_proc()
+            || (self.syntax.id == "typescript"
+                && self
+                    .closing_parenthesis(0)
+                    .is_some_and(|offset| self.is_at("=>", offset + 1)))
     }
 
     pub(crate) fn callable_type(&mut self) -> Parsed<String> {
-        let parameters = self
-            .parameter_list()?
+        let (parameters, result) = if self.starts_nim_proc() {
+            let signature = self.nim_signature()?;
+            self.expect(")")?;
+            signature
+        } else {
+            let parameters = self.parameter_list()?;
+            self.expect("=>")?;
+            (parameters, self.type_expression()?)
+        };
+        let parameters = parameters
             .iter()
             .map(|parameter| parameter.str("type").unwrap_or("unknown").to_owned())
             .collect::<Vec<_>>();
-        self.expect("=>")?;
-        let result = self.type_expression()?;
         Ok(function_type(
             &parameters,
             result.as_deref().unwrap_or("unknown"),
