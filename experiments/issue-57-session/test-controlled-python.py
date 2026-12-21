@@ -29,5 +29,27 @@ class SentenceTests(unittest.TestCase):
                 Sentences().program(source)
 
 
+class EditionTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.ports = runpy.run_path(str(Path(__file__).with_name("build-python-editions.py")))
+
+    def test_utf8_positions_and_nested_quoted_argument(self):
+        edits, source = self.ports["port"]("""print(f'λ{length("é")}λ', 1_000)\n""", False)
+        self.assertEqual(len(edits), 2)
+        self.assertEqual(source, 'print(("λ" + str(length("é")) + "λ"), 1000)\n')
+
+    def test_unknown_helpers_and_unsupported_conversions_fail_closed(self):
+        for source in (
+            "def ut_scalar_length(text): return 1",
+            "print(f'{42!r}')",
+            "print(f'{42:06}')",
+            "def display(line: inferred()): print(line)",
+            "print(42, end='!')",
+        ):
+            with self.subTest(source=source), self.assertRaises(self.ports["READER"]["Unsupported"]):
+                self.ports["editions"](source)
+
+
 if __name__ == "__main__":
     unittest.main()

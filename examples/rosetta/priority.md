@@ -32,6 +32,33 @@ Both engines compare meaning and execute the JavaScript results against the
 page's runs. A matching digest verifies reproducibility alone. Each task
 still needs the remaining formal profiles and both binary formats.
 
+## Python editions
+
+Rebuild [edition edits](priority/python-editions.jsonl) when changing a
+priority page. Use Python 3.12 or later for generation. To run all native
+checks, put `python2.7`, `python3.5`, `python3.12` and `python3.13` on PATH.
+
+```sh
+python3 experiments/issue-57-session/build-python-editions.py
+python3 experiments/issue-57-session/build-python-editions.py --check
+bun experiments/issue-57-session/probe-python-editions.mjs all
+```
+
+Python 3.12 and 3.13 run the original Python program. For Python 3.5 the
+builder replaces formatted literals with concatenations and removes digit
+separators. For 2.7 it also makes captured state explicit, uses byte-string
+helpers for Unicode operations and spells identifiers in ASCII. Page 7361
+therefore exercises an escaped name on 2.7. Its original Unicode name
+remains in the three Python 3 programs. The edits address UTF-8 bytes in
+the preceding version. Checks pin the revision and the source of each
+step. No JavaScript program, expected result or translator output is used
+to build them.
+
+The probe checks each interpreter's version and behavior and compares
+the meaning and output of the translation into JavaScript. Append page
+numbers to check a subset. The priority jobs also check the reverse
+direction and run both translation engines.
+
 ## Programs
 
 | Page                | Required behavior and input choices                                                                                                                                                         |

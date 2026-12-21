@@ -4,6 +4,11 @@ import {
   controlledFile,
   verifiedInput,
 } from '../examples/rosetta/priority/controlled.mjs';
+import {
+  attachEditions,
+  editionFile,
+  pythonEditions,
+} from '../examples/rosetta/priority/python-editions.mjs';
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { appendFile, readdir, readFile } from 'node:fs/promises';
@@ -221,6 +226,8 @@ async function loadContracts(tasks) {
   }
   const recipes = await readFile(controlledFile, 'utf8');
   attachControlled(tests, recipes.trimEnd().split('\n'));
+  const editions = await readFile(editionFile, 'utf8');
+  attachEditions(tests, editions.trimEnd().split('\n'));
   return tests;
 }
 
@@ -1145,14 +1152,11 @@ export function priorityGroups(remaining, contracts, profiles = []) {
           'javascript@es5',
           'php',
           'perl',
-          'python@2',
-          'python@3.5',
-          'python@3.12',
-          'python@3.13',
+          ...pythonEditions,
           'lua',
           'lua@5.1',
           'r',
-        ]
+        ].filter((id) => !targets.includes(id))
       : [];
     // Exercise wider readers and writers even where native compilation
     // needs a separate toolchain. Never count them as independent sources.
@@ -1194,7 +1198,10 @@ async function probeGroup(mode, tasks, contracts, args) {
       remainingTasks(tasks, contracts, integers),
       args[1]
     );
-    for (const group of priorityGroups(remaining, contracts, natural)) {
+    for (const group of priorityGroups(remaining, contracts, [
+      ...natural,
+      ...pythonEditions,
+    ])) {
       if (!group.tasks.length) {
         continue;
       }
@@ -1209,7 +1216,7 @@ async function probeGroup(mode, tasks, contracts, args) {
         args[0],
         group.formats.length
           ? `Rosetta Code native probes outside integer groups${scope}`
-          : `Rosetta Code four-language drafts with ${natural.size} controlled inputs, ${group.generatedTargets.length} additional native profiles and ${group.readbackTargets.length} readback profiles${scope}`,
+          : `Rosetta Code four-language drafts with ${natural.size} controlled inputs, ${pythonEditions.length} Python editions, ${group.generatedTargets.length} additional native profiles and ${group.readbackTargets.length} readback profiles${scope}`,
         group.targets,
         group
       );

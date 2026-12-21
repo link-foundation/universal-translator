@@ -5,6 +5,11 @@ import {
   expand,
   verifiedInput,
 } from '../../examples/rosetta/priority/controlled.mjs';
+import {
+  attachEditions,
+  editionInputs,
+  pythonEditions,
+} from '../../examples/rosetta/priority/python-editions.mjs';
 import { naturalLanguageIds } from '../src/natural/catalog.js';
 import { probeReadback } from '../../experiments/issue-57-session/priority-readback.mjs';
 import { readdir, readFile } from 'node:fs/promises';
@@ -47,7 +52,7 @@ const contract = {
   binaries: { wasm: ['YQ=='] },
 };
 
-describe('controlled priority inputs', () => {
+function priorityFixture() {
   const profiles = naturalLanguageIds();
   const rows = [[0, 'print-line', { value: ['number', '42'] }]];
   const python = 'print(42)';
@@ -72,6 +77,103 @@ describe('controlled priority inputs', () => {
     ]);
   const line = JSON.stringify(recipe);
 
+  return { profiles, recipe, python, make, line };
+}
+
+describe('Python edition priority inputs', () => {
+  const { profiles, recipe, python, make, line } = priorityFixture();
+  const unchanged = {
+    pageid: first.pageid,
+    revision: first.revision,
+    pythonSha256: recipe.pythonSha256,
+    sha35: recipe.pythonSha256,
+    sha27: recipe.pythonSha256,
+    py35: [],
+    py27: [],
+  };
+  const edition = JSON.stringify(unchanged);
+
+  it('checks independent Python editions once alongside controlled inputs', () => {
+    const fixtures = make();
+    attachControlled(fixtures, [line]);
+    attachEditions(fixtures, [edition]);
+    const combined = [...profiles, ...pythonEditions];
+    const group = priorityGroups([first], fixtures, combined)[1];
+    expect(group.problems).toEqual([]);
+    expect(group.targets).toEqual([...priorityLanguages, ...combined]);
+    for (const id of pythonEditions) {
+      expect(group.generatedTargets.includes(id)).toBe(false);
+      expect(fixtures.get(1).sources[id]).toBe(python);
+    }
+    expect(inventoryProblems([first], fixtures)[0].problems).toEqual([
+      'missing independent source coverage (44/122 non-reference language identifiers)',
+      'missing wasm source fixtures',
+      'missing jvm-class source fixtures',
+    ]);
+  });
+
+  it('applies byte offsets to the previous Python edition', () => {
+    const current = 'print("α",1_000)';
+    const old = 'print("α",1000)';
+    const legacy = 'print "α",1000';
+    const digest = (text) => createHash('sha256').update(text).digest('hex');
+    const test = make().get(1);
+    test.sources.python = current;
+    expect(
+      editionInputs(test, {
+        ...unchanged,
+        pythonSha256: digest(current),
+        py35: [[11, 16, '1000']],
+        sha35: digest(old),
+        py27: [
+          [5, 6, ' '],
+          [15, 16, ''],
+        ],
+        sha27: digest(legacy),
+      })
+    ).toEqual({
+      'python@3.13': current,
+      'python@3.12': current,
+      'python@3.5': old,
+      'python@2': legacy,
+    });
+  });
+
+  it('rejects missing, duplicate, stale and invalid edition edits', () => {
+    assert.throws(() => attachEditions(make(), []), /Missing Python/u);
+    assert.throws(
+      () => attachEditions(make(), [edition, edition]),
+      /Duplicate/u
+    );
+    for (const patch of [
+      { pageid: 3 },
+      { revision: 0 },
+      { pythonSha256: '' },
+      { sha35: '' },
+      { sha27: '' },
+      { py35: [[-1, 0, '']] },
+      {
+        py27: [
+          [0, 3, ''],
+          [2, 4, ''],
+        ],
+      },
+      { py27: [[0, 20, '']] },
+    ]) {
+      assert.throws(
+        () =>
+          attachEditions(make(), [JSON.stringify({ ...unchanged, ...patch })]),
+        /unexpected|Stale|Invalid/u
+      );
+    }
+    const duplicate = make();
+    duplicate.get(1).sources['python@2'] = python;
+    assert.throws(() => attachEditions(duplicate, [edition]), /Duplicate/u);
+  });
+});
+
+describe('controlled priority inputs', () => {
+  const { profiles, recipe, make, line } = priorityFixture();
   it('requires independently spelled inputs, with binary and other coverage still outstanding', () => {
     const fixtures = make();
     const test = fixtures.get(1);

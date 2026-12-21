@@ -335,6 +335,7 @@ if [[ "$phase" == all || "$phase" == controlled || "$phase" == controlled-tasks 
   bun experiments/issue-57-session/build-controlled-tasks.mjs --check
   python3 experiments/issue-57-session/test-controlled-python.py
   bun experiments/issue-57-session/build-controlled-priority.mjs --check
+  python3 experiments/issue-57-session/build-python-editions.py --check
   bun experiments/issue-57-session/swift-1.mjs --check "$translator"
   bun experiments/issue-57-session/verify-controlled-tasks.mjs "$translator" 1173 1175 5330
 fi
