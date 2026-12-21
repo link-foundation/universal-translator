@@ -1244,3 +1244,30 @@ it('resets zero-filled Pascal arrays on each loop iteration', () => {
   assert.match(written, /Used := nil; SetLength\(Used, 3\);/u);
   readBack(source, 'pascal');
 });
+
+it('allocates real matrix results in the consuming C caller', () => {
+  const source =
+    'function square(a, n) { const result = new Array(n*n).fill(0.0); result[0] = a[0]; return result; } function get(a, i) { return a[a.length-i]; } function run(data, width) { return get(square(data,width),width); } console.log(run([1.5],1));';
+  const { translation, equivalent } = checkEquivalence(translator, {
+    source,
+    from: 'javascript',
+    to: 'c',
+  });
+  assert.match(translation, /void square\(double a\[\]/u);
+  assert.match(translation, /ut_heap_real\(ut_out_square,/u);
+  assert.ok(equivalent);
+  for (const edit of [
+    translation.replace('return get(ut_out_square', 'return get(data'),
+    translation.replace('width * width', 'width * 2'),
+  ]) {
+    assert.notEqual(edit, translation);
+    let parsed;
+    try {
+      parsed = translator.toMeta(edit, 'c');
+    } catch (error) {
+      assert.match(error.message, /array/u);
+      continue;
+    }
+    assert.ok(!sameMeaning(translator.toMeta(source, 'javascript'), parsed));
+  }
+});

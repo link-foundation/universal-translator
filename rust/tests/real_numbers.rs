@@ -1176,3 +1176,24 @@ fn resets_zero_filled_pascal_arrays_on_each_loop_iteration() {
     );
     read_back(source, "pascal");
 }
+
+#[test]
+fn allocates_real_matrix_results_in_the_consuming_c_caller() {
+    let source = "function square(a, n) { const result = new Array(n*n).fill(0.0); result[0] = a[0]; return result; } function get(a, i) { return a[a.length-i]; } function run(data, width) { return get(square(data,width),width); } console.log(run([1.5],1));";
+    let t = Translator::new();
+    let output = translate(source, "javascript", "c");
+    assert!(output.contains("void square(double a[]"), "{output}");
+    assert!(output.contains("ut_heap_real(ut_out_square,"), "{output}");
+    let expected = t.to_meta(source, "javascript").unwrap();
+    assert!(same_meaning(&expected, &t.to_meta(&output, "c").unwrap()));
+    for edit in [
+        output.replace("return get(ut_out_square", "return get(data"),
+        output.replacen("width * width", "width * 2", 1),
+    ] {
+        assert_ne!(edit, output);
+        match t.to_meta(&edit, "c") {
+            Ok(parsed) => assert!(!same_meaning(&expected, &parsed)),
+            Err(error) => assert!(error.to_string().contains("array"), "{error}"),
+        }
+    }
+}

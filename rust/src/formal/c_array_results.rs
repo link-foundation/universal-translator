@@ -1,6 +1,6 @@
 //! Allocate a returned array in the consuming C caller, then pass it to
 //! the producer as the last parameter. Recognize only the verified inverse
-//! with a single direct call and a size determined by the input arrays.
+//! with a single direct call and a size determined by the arguments.
 use super::{real_printing::names_of, versions::split_version};
 use crate::meta::{Node, Settings, block, name, number, rewrite, walk};
 
@@ -12,18 +12,21 @@ fn array(id: &str) -> Node {
     name(id).with("type", "array")
 }
 
-fn parameter(id: &str) -> Node {
-    Node::new("Parameter")
-        .with("name", id)
-        .with("type", "array")
+fn numeric_array(kind: &str) -> bool {
+    matches!(kind, "array" | "array<real>")
+}
+
+fn parameter(id: &str, kind: &str) -> Node {
+    Node::new("Parameter").with("name", id).with("type", kind)
 }
 
 fn forwarded(call: &Node, params: &[Node]) -> bool {
     let args = call.nodes("arguments");
     args.len() == params.len()
-        && params.iter().zip(args).all(|(p, a)| {
-            p.str("type") == Some("array") && p.str("name").is_some_and(|id| a.is_name(id))
-        })
+        && params
+            .iter()
+            .zip(args)
+            .all(|(p, a)| p.str("name").is_some_and(|id| a.is_name(id)))
 }
 
 fn single_use(program: &Node, producer: &Node, body: &Node, binding: &str) -> bool {
@@ -50,42 +53,50 @@ fn single_use(program: &Node, producer: &Node, body: &Node, binding: &str) -> bo
     uses == 1 && valid
 }
 
-fn has_offset(length: &Node) -> bool {
-    length.is("Binary")
-        && length.str("operator") == Some("add")
-        && length.node("right").is_some_and(|v| {
-            v.is("Number")
-                && v.number("value").is_some_and(|n| {
-                    n.fract() == 0.0 && (0.0..=crate::meta::tree::MAX_SAFE_INTEGER).contains(&n)
-                })
+// Move only pure size expressions that depend on the caller's arguments.
+fn moved_bound(bound: &Node, from: &[Node], to: &[Node]) -> Option<Node> {
+    if bound.is("Binary") && matches!(bound.str("operator"), Some("add" | "multiply")) {
+        return Some(
+            bound
+                .clone()
+                .with("left", moved_bound(bound.node("left")?, from, to)?)
+                .with("right", moved_bound(bound.node("right")?, from, to)?),
+        );
+    }
+    if bound.is("Number")
+        && bound.number("value").is_some_and(|n| {
+            n.fract() == 0.0 && (0.0..=crate::meta::tree::MAX_SAFE_INTEGER).contains(&n)
         })
+    {
+        return Some(bound.clone());
+    }
+    let input = if bound.is("Length") {
+        bound.node("array")?
+    } else {
+        bound
+    };
+    let i = from
+        .iter()
+        .position(|p| p.str("name").is_some_and(|id| input.is_name(id)))?;
+    let id = to.get(i)?.str("name")?;
+    let kind = to[i].str("type")?;
+    if bound.is("Length") {
+        numeric_array(kind).then(|| bound.clone().with("array", name(id).with("type", kind)))
+    } else {
+        (kind == "integer").then(|| bound.clone().with("name", id))
+    }
 }
 
 fn move_storage(declaration: &Node, binding: &str, from: &[Node], to: &[Node]) -> Option<Node> {
     let value = declaration.node("value")?;
     if !declaration.is("Declaration")
-        || declaration.str("type") != Some("array")
+        || !numeric_array(declaration.str("type")?)
         || !value.is("NewArray")
         || !value.node("fill")?.is_number(0.0)
     {
         return None;
     }
-    let length = value.node("length")?;
-    let plus = has_offset(length);
-    let base = if plus { length.node("left")? } else { length };
-    if !base.is("Length") {
-        return None;
-    }
-    let input = base.node("array")?;
-    let i = from
-        .iter()
-        .position(|p| p.str("name").is_some_and(|id| input.is_name(id)))?;
-    let moved = base.clone().with("array", array(to.get(i)?.str("name")?));
-    let bound = if plus {
-        length.clone().with("left", moved)
-    } else {
-        moved
-    };
+    let bound = moved_bound(value.node("length")?, from, to)?;
     Some(
         declaration
             .clone()
@@ -96,7 +107,7 @@ fn move_storage(declaration: &Node, binding: &str, from: &[Node], to: &[Node]) -
     )
 }
 
-fn consumer(wrapper: &Node) -> Option<&Node> {
+fn consumer(wrapper: &Node) -> Option<(&Node, usize)> {
     if !matches!(
         wrapper.str("returnType"),
         Some("integer" | "real" | "text" | "boolean")
@@ -110,15 +121,13 @@ fn consumer(wrapper: &Node) -> Option<&Node> {
     }
     let params = wrapper.nodes("parameters");
     let args = expression.nodes("arguments");
-    let (_, others) = args.split_last()?;
-    others
-        .iter()
-        .all(|arg| {
-            params
-                .iter()
-                .any(|p| p.str("name").is_some_and(|id| arg.is_name(id)))
-        })
-        .then_some(expression)
+    let mut positions = args.iter().enumerate().filter(|(_, arg)| {
+        !params
+            .iter()
+            .any(|p| p.str("name").is_some_and(|id| arg.is_name(id)))
+    });
+    let (index, _) = positions.next()?;
+    positions.next().is_none().then_some((expression, index))
 }
 
 fn body(fn_: &Node, statements: Vec<Node>) -> Option<Node> {
@@ -128,14 +137,18 @@ fn body(fn_: &Node, statements: Vec<Node>) -> Option<Node> {
     ))
 }
 
-fn consume(expression: &Node, value: Node) -> Option<Node> {
+fn consume(expression: &Node, index: usize, value: Node) -> Option<Node> {
     let mut args = expression.node_list("arguments");
-    *args.last_mut()? = value;
+    *args.get_mut(index)? = value;
     Some(Node::new("Return").with("value", expression.clone().with("arguments", args)))
 }
 
-fn arrays(params: &[Node], wrapper: &[Node]) -> bool {
-    params.len() == wrapper.len() && params.iter().all(|p| p.str("type") == Some("array"))
+fn compatible(params: &[Node], wrapper: &[Node]) -> bool {
+    params.len() == wrapper.len()
+        && params.iter().zip(wrapper).all(|(p, q)| {
+            matches!(p.str("type"), Some("array" | "array<real>" | "integer"))
+                && p.str("type") == q.str("type")
+        })
 }
 
 fn lower(
@@ -143,13 +156,15 @@ fn lower(
     wrapper: &Node,
     producer: &Node,
     expression: &Node,
+    index: usize,
     call: &Node,
 ) -> Option<(Node, Node)> {
     let mut params = producer.node_list("parameters");
     let inputs = wrapper.node_list("parameters");
-    if producer.str("returnType") != Some("array")
+    let kind = producer.str("returnType")?;
+    if !numeric_array(kind)
         || wrapper.node("body")?.nodes("statements").len() != 1
-        || !arrays(&params, &inputs)
+        || !compatible(&params, &inputs)
         || !forwarded(call, &inputs)
     {
         return None;
@@ -160,7 +175,8 @@ fn lower(
     };
     let binding = declaration.str("name")?;
     let id = temporary(producer)?;
-    if !returned.is("Return")
+    if declaration.str("type") != Some(kind)
+        || !returned.is("Return")
         || !returned.node("value")?.is_name(binding)
         || names_of(program, str::to_owned).contains(&id)
         || !single_use(program, producer, &block(rest.to_vec()), binding)
@@ -168,9 +184,9 @@ fn lower(
         return None;
     }
     let storage = move_storage(declaration, &id, &params, &inputs)?;
-    params.push(parameter(binding));
+    params.push(parameter(binding, kind));
     let mut args = call.node_list("arguments");
-    args.push(array(&id));
+    args.push(name(&id).with("type", kind));
     let write = Node::new("Evaluate").with(
         "expression",
         call.clone().with("type", "nothing").with("arguments", args),
@@ -181,7 +197,11 @@ fn lower(
             .with("returnType", "nothing"),
         body(
             wrapper,
-            vec![storage, write, consume(expression, array(&id))?],
+            vec![
+                storage,
+                write,
+                consume(expression, index, name(&id).with("type", kind))?,
+            ],
         )?,
     ))
 }
@@ -191,6 +211,7 @@ fn raise(
     wrapper: &Node,
     producer: &Node,
     expression: &Node,
+    index: usize,
     call: &Node,
 ) -> Option<(Node, Node)> {
     let statements = wrapper.node("body")?.nodes("statements");
@@ -201,18 +222,20 @@ fn raise(
     let mut params = producer.node_list("parameters");
     let output = params.pop()?;
     let binding = output.str("name")?;
+    let kind = output.str("type")?;
     let mut inputs = wrapper.node_list("parameters");
     if producer.str("returnType") != Some("nothing")
-        || output.str("type") != Some("array")
+        || !numeric_array(kind)
+        || storage.str("type") != Some(kind)
         || storage.str("name") != Some(id.as_str())
-        || !expression.nodes("arguments").last()?.is_name(&id)
-        || !arrays(&params, &inputs)
+        || !expression.nodes("arguments").get(index)?.is_name(&id)
+        || !compatible(&params, &inputs)
         || !single_use(program, producer, producer.node("body")?, binding)
     {
         return None;
     }
     let declaration = move_storage(storage, binding, &inputs, &params)?;
-    inputs.push(parameter(&id));
+    inputs.push(parameter(&id, kind));
     if !forwarded(call, &inputs) {
         return None;
     }
@@ -221,12 +244,12 @@ fn raise(
     let value = call.clone().with("arguments", args);
     let mut restored = vec![declaration];
     restored.extend(producer.node("body")?.node_list("statements"));
-    restored.push(Node::new("Return").with("value", array(binding)));
+    restored.push(Node::new("Return").with("value", name(binding).with("type", kind)));
     Some((
         body(producer, restored)?
             .with("parameters", params)
-            .with("returnType", "array"),
-        body(wrapper, vec![consume(expression, value)?])?,
+            .with("returnType", kind),
+        body(wrapper, vec![consume(expression, index, value)?])?,
     ))
 }
 
@@ -454,13 +477,13 @@ fn adapt(program: Node, reading: bool) -> Node {
     let mut functions = program.node_list("functions");
     for i in 0..functions.len() {
         let wrapper = &functions[i];
-        let Some(expression) = consumer(wrapper) else {
+        let Some((expression, index)) = consumer(wrapper) else {
             continue;
         };
         let call = if reading {
             evaluation(wrapper)
         } else {
-            expression.nodes("arguments").last().copied()
+            expression.nodes("arguments").get(index).copied()
         };
         let Some(call) = call.filter(|c| c.is("Call")) else {
             continue;
@@ -476,7 +499,7 @@ fn adapt(program: Node, reading: bool) -> Node {
         }
         let convert = if reading { raise } else { lower };
         if let Some((producer, consumer)) =
-            convert(&program, wrapper, &functions[j], expression, call)
+            convert(&program, wrapper, &functions[j], expression, index, call)
         {
             functions[j] = producer;
             functions[i] = consumer;
