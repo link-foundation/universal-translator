@@ -1,5 +1,4 @@
 with Ada.Streams.Stream_IO;
-with Ada.Strings.Unbounded;
 with Ada.Text_IO; use Ada.Text_IO;
 with Interfaces.C;
 
@@ -8,11 +7,36 @@ package body Common_Library is
     package Binary renames Ada.Streams.Stream_IO;
     use type Ada.Streams.Stream_Element_Offset;
 
+    --  Share the same buffered descriptor when alternating character
+    --  and line reads. A character is one complete UTF-8 sequence.
+    function Get_Byte return Interfaces.C.int
+        with Import, Convention => C, External_Name => "getchar";
+
+    function Read_Character return String is
+        use type Interfaces.C.int;
+        Byte : Interfaces.C.int := Get_Byte;
+        Width : constant Positive :=
+            (if Byte < 128 then 1 elsif Byte < 224 then 2
+             elsif Byte < 240 then 3 else 4);
+    begin
+        if Byte < 0 then
+            return "";
+        end if;
+        return Result : String (1 .. Width) do
+            Result (1) := Character'Val (Byte);
+            for I in 2 .. Width loop
+                Byte := Get_Byte;
+                if Byte < 0 then
+                    raise End_Error;
+                end if;
+                Result (I) := Character'Val (Byte);
+            end loop;
+        end return;
+    end Read_Character;
+
     function Read_Line return String is
         use Ada.Strings.Unbounded;
         use type Interfaces.C.int;
-        function Get_Byte return Interfaces.C.int
-            with Import, Convention => C, External_Name => "getchar";
         Result : Unbounded_String;
         Byte : Interfaces.C.int;
     begin
@@ -28,6 +52,73 @@ package body Common_Library is
         end if;
         return To_String (Result);
     end Read_Line;
+
+    --  Stream attributes preserve the exact bytes, including embedded
+    --  zeroes, a byte order mark and an unterminated final line.
+    function Read_File (Path : String) return String is
+        File : Binary.File_Type;
+    begin
+        Binary.Open (File, Binary.In_File, Path);
+        return Result : String (1 .. Natural (Binary.Size (File))) do
+            String'Read (Binary.Stream (File), Result);
+            Binary.Close (File);
+        end return;
+    end Read_File;
+
+    function Read_File_Lines (Path : String) return Text_Array is
+        use Ada.Strings.Unbounded;
+        Data : constant String := Read_File (Path);
+        Start : Positive := Data'First;
+        Count, Position : Long_Long_Integer := 0;
+    begin
+        for C of Data loop
+            if C = ASCII.LF then
+                Count := Count + 1;
+            end if;
+        end loop;
+        if Data'Length > 0 and then Data (Data'Last) /= ASCII.LF then
+            Count := Count + 1;
+        end if;
+        return Lines : Text_Array (0 .. Count - 1) do
+            for I in Data'Range loop
+                if Data (I) = ASCII.LF then
+                    declare
+                        Last : constant Natural :=
+                            (if I > Start and then Data (I - 1) = ASCII.CR
+                             then I - 2 else I - 1);
+                    begin
+                        Lines (Position) := To_Unbounded_String (Data (Start .. Last));
+                    end;
+                    Position := Position + 1;
+                    Start := I + 1;
+                end if;
+            end loop;
+            if Start <= Data'Last then
+                Lines (Position) := To_Unbounded_String (Data (Start .. Data'Last));
+            end if;
+        end return;
+    end Read_File_Lines;
+
+    procedure Write_File (Path, Contents : String) is
+        File : Binary.File_Type;
+    begin
+        Binary.Create (File, Binary.Out_File, Path);
+        String'Write (Binary.Stream (File), Contents);
+        Binary.Close (File);
+    end Write_File;
+
+    procedure Append_File (Path, Contents : String) is
+        File : Binary.File_Type;
+    begin
+        begin
+            Binary.Open (File, Binary.Append_File, Path);
+        exception
+            when Name_Error =>
+                Binary.Create (File, Binary.Append_File, Path);
+        end;
+        String'Write (Binary.Stream (File), Contents);
+        Binary.Close (File);
+    end Append_File;
 
     function Read_File_Bytes (Path : String) return Integer_Array is
         File : Binary.File_Type;

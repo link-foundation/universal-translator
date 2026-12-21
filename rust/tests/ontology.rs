@@ -1456,6 +1456,7 @@ fn whole_text_file_io_is_independent_of_reading_lines() {
         .to_meta(&example("read-a-file-line-by-line"), "javascript")
         .unwrap();
     for language in [
+        "ada",
         "go",
         "php",
         "php@5",
@@ -2459,6 +2460,7 @@ fn character_input_is_distinct_from_line_input() {
         "typescript",
         "python",
         "python@2",
+        "ada",
         "go",
         "rust",
         "ruby",
@@ -2560,6 +2562,7 @@ fn standard_input_preserves_order_independently_of_file_support() {
                 | "cpp"
                 | "java"
                 | "java@1.4"
+                | "ada"
                 | "go"
                 | "perl"
                 | "csharp"
@@ -2841,6 +2844,7 @@ appendFile("history.txt", "last");
     assert!(terms_of(&meta).contains("file-append"));
     for language in [
         "python",
+        "ada",
         "go",
         "rust",
         "javascript@es5",

@@ -54,24 +54,6 @@ fn accept_gnat_output(p: &mut Parser) -> Option<(&'static str, bool)> {
     }
 }
 
-fn literal_output_only(program: &Node) -> bool {
-    let Some(main) = program.node("main") else {
-        return false;
-    };
-    let statements = main.nodes("statements");
-    program.nodes("functions").is_empty()
-        && program.nodes("definitions").is_empty()
-        && program.texts("libraryImports").is_empty()
-        && statements
-            .iter()
-            .any(|item| item.is("Print") && item.flag("newline") == Some(false))
-        && statements.iter().all(|item| {
-            matches!(item.kind.as_str(), "Comment" | "Blank")
-                || (matches!(item.kind.as_str(), "Print" | "PrintError")
-                    && item.node("value").is_some_and(|value| value.is("Text")))
-        })
-}
-
 /// The output procedures of Ada.Text_IO and of an Integer_IO instance.
 fn is_output(word: &str) -> bool {
     ["put", "put_line", "new_line"]
@@ -747,6 +729,7 @@ impl EmitterDialect for Ada {
     }
 
     fn interpolation(&self, e: &mut Emitter, parts: &[Node]) -> Result<String> {
+        e.uses.insert("unbounded-use");
         let mut values = Vec::new();
         if parts.len() < 2 {
             values.push(as_text("\"\""));
@@ -782,12 +765,43 @@ impl EmitterDialect for Ada {
         if expression.is("ProcessArguments") {
             return crate::formal::runtime_operations::write(e, expression);
         }
-        if expression.is("ReadLine") {
-            let call = "Common_Library.Read_Line";
+        if expression.is("ReadLine") || expression.is("ReadCharacter") {
+            let call = if expression.is("ReadLine") {
+                "Common_Library.Read_Line"
+            } else {
+                "Common_Library.Read_Character"
+            };
             return Ok(if e.built_text {
                 as_text(call)
             } else {
                 call.to_owned()
+            });
+        }
+        if matches!(
+            expression.kind.as_str(),
+            "ReadFile" | "ReadFileLines" | "WriteFile" | "AppendFile"
+        ) {
+            let values = expression
+                .nodes("arguments")
+                .into_iter()
+                .map(|arg| {
+                    let value = e.expression(arg)?;
+                    Ok(if e.built_text {
+                        as_string(&value)
+                    } else {
+                        value
+                    })
+                })
+                .collect::<Result<Vec<_>>>()?;
+            let call = format!(
+                "Common_Library.{} ({})",
+                expression.str("callee").unwrap_or_default(),
+                values.join(", ")
+            );
+            return Ok(if e.built_text && expression.is("ReadFile") {
+                as_text(&call)
+            } else {
+                call
             });
         }
         if matches!(expression.kind.as_str(), "ReadFileBytes" | "WriteFileBytes") {
@@ -873,12 +887,14 @@ impl EmitterDialect for Ada {
                 e.expression(value)?
             ));
         }
-        if e.uses.contains("gnat_stdout") {
-            let call = if newline { "Put_Line" } else { "Put" };
-            let value = e.quote(value.str("value").unwrap_or_default());
-            return Ok(format!(
-                "GNAT.IO.{call} (GNAT.IO.Standard_Output, {value});"
-            ));
+        if !newline
+            && !value.is("Interpolation")
+            && (value.is("Text") || value.str("type") == Some("text"))
+        {
+            e.uses.insert("gnat_io");
+            let item = e.expression(value)?;
+            let text = if e.built_text { as_string(&item) } else { item };
+            return Ok(format!("GNAT.IO.Put (GNAT.IO.Standard_Output, {text});"));
         }
         let parts = if value.is("Interpolation") {
             value.node_list("parts")
@@ -1040,11 +1056,6 @@ impl EmitterDialect for Ada {
                 e.uses.insert("ada-library-use");
             }
         });
-        // Ada.Text_IO may terminate an open line at program exit.
-        if literal_output_only(program) {
-            e.uses.insert("gnat_io");
-            e.uses.insert("gnat_stdout");
-        }
         e.depth = 1;
         let functions = program.node_list("functions");
         let mut announced: Vec<String> = later_calls(&functions)
@@ -1250,13 +1261,16 @@ fn variables(e: &mut Emitter, body: &Node) -> usize {
         .filter(|(_, kind)| !is_array_type(kind))
         .collect();
     for (variable, kind) in &variables {
-        let written = e.type_name(kind);
+        let written = routine_type(e, kind);
         e.line(&format!("{variable} : {written};"));
     }
     variables.len()
 }
 
 fn routine_type(e: &mut Emitter, kind: &str) -> String {
+    if kind == "text" && e.built_text {
+        e.uses.insert("unbounded-use");
+    }
     match kind {
         "array<text>" => {
             e.uses.insert("text_array");
@@ -1309,10 +1323,16 @@ fn prelude(e: &mut Emitter, program: &Node) {
         units.push("Ada.Strings.Unbounded".to_owned());
     }
     units.extend(program.texts("libraryImports"));
+    // A linked Text_Array may only need fully qualified conversions.
+    let linked = units.iter().any(|unit| unit == "Common_Library");
     for unit in &units {
-        if unit == "Common_Library"
-            && !e.uses.contains("ada-library-use")
-            && !e.uses.contains("array")
+        if (unit == "Ada.Strings.Unbounded"
+            && !e.uses.contains("unbounded-use")
+            && (linked || !e.uses.contains("text_array")))
+            || (unit == "Common_Library"
+                && !e.uses.contains("ada-library-use")
+                && !e.uses.contains("text_array")
+                && !e.uses.contains("array"))
         {
             e.line(&format!("with {unit};"));
         } else {
@@ -1362,7 +1382,7 @@ fn prelude(e: &mut Emitter, program: &Node) {
         e.line("    package Long_IO is new Integer_IO (Long_Long_Integer); use Long_IO;");
         e.line("");
     }
-    if e.uses.contains("array") && !units.iter().any(|unit| unit == "Common_Library") {
+    if e.uses.contains("array") && !linked {
         e.line(
             "    type Integer_Array is array (Long_Long_Integer range <>) of Long_Long_Integer;",
         );
@@ -1372,7 +1392,7 @@ fn prelude(e: &mut Emitter, program: &Node) {
         e.line("    type Real_Array is array (Long_Long_Integer range <>) of Long_Float;");
         e.line("");
     }
-    if e.uses.contains("text_array") {
+    if e.uses.contains("text_array") && !linked {
         e.line("    type Text_Array is array (Long_Long_Integer range <>) of Unbounded_String;");
         e.line("");
     }

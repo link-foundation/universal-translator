@@ -81,7 +81,8 @@ pub(crate) fn supports_character_input(target: &str) -> bool {
         || super::machine_io::supports(id)
         || matches!(
             id,
-            "javascript"
+            "ada"
+                | "javascript"
                 | "typescript"
                 | "python"
                 | "rust"
@@ -126,12 +127,12 @@ pub(crate) fn supports_text_files(target: &str) -> bool {
     supports(target)
         || target == "javascript@es5"
         || supports_streams(id)
-        || matches!(id, "c" | "cpp" | "php" | "perl" | "java")
+        || matches!(id, "ada" | "c" | "cpp" | "php" | "perl" | "java")
 }
 
 pub(crate) fn supports_file_append(target: &str) -> bool {
     let (id, _) = split_version(target);
-    id == "lua" || supports_streams(id) || supports_filesystem(target)
+    matches!(id, "ada" | "lua") || supports_streams(id) || supports_filesystem(target)
 }
 
 pub(crate) fn supports_filesystem(target: &str) -> bool {
@@ -523,10 +524,17 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
                 && imports.iter().any(|line| PHP.is_match(line));
         }
         "ada" => {
-            return matches!(callee, "Read_File_Bytes" | "Write_File_Bytes")
-                && imports
-                    .iter()
-                    .any(|line| line.eq_ignore_ascii_case("with common_library"));
+            return matches!(
+                callee,
+                "Read_File_Bytes"
+                    | "Write_File_Bytes"
+                    | "Common_Library.Read_File"
+                    | "Common_Library.Read_File_Lines"
+                    | "Common_Library.Write_File"
+                    | "Common_Library.Append_File"
+            ) && imports
+                .iter()
+                .any(|line| line.eq_ignore_ascii_case("with common_library"));
         }
         "fortran" => {
             return matches!(callee, "read_file_bytes" | "write_file_bytes" | "read_line")

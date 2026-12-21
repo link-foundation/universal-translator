@@ -126,6 +126,7 @@ export function supportsCharacterInput(target) {
     supportsStreams(id) ||
     [
       ...machineTargetIds,
+      'ada',
       'javascript',
       'typescript',
       'python',
@@ -174,13 +175,18 @@ export function supportsTextFiles(target) {
     supportsIo(target) ||
     target === 'javascript@es5' ||
     supportsStreams(id) ||
-    ['c', 'cpp', 'php', 'perl', 'java'].includes(id)
+    ['ada', 'c', 'cpp', 'php', 'perl', 'java'].includes(id)
   );
 }
 
 export function supportsFileAppend(target) {
   const { id } = splitVersion(target);
-  return id === 'lua' || supportsStreams(id) || supportsFilesystem(target);
+  return (
+    id === 'ada' ||
+    id === 'lua' ||
+    supportsStreams(id) ||
+    supportsFilesystem(target)
+  );
 }
 
 export function supportsFilesystem(target) {
@@ -276,7 +282,14 @@ const libraryBindings = {
       /^const common_library = @ import [(] common_library[.]zig [)] ;$/u,
   },
   ada: {
-    names: ['Read_File_Bytes', 'Write_File_Bytes'],
+    names: [
+      'Read_File_Bytes',
+      'Write_File_Bytes',
+      'Common_Library.Read_File',
+      'Common_Library.Read_File_Lines',
+      'Common_Library.Write_File',
+      'Common_Library.Append_File',
+    ],
     pattern: /^with common_library$/iu,
   },
   c: {

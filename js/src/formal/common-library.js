@@ -322,10 +322,17 @@ export function recognizeCommonLibrary(program, { from } = {}) {
     if (
       id === 'ada' &&
       current.kind === 'Name' &&
-      current.name.toLowerCase() === 'common_library.read_line' &&
+      ['common_library.read_line', 'common_library.read_character'].includes(
+        current.name.toLowerCase()
+      ) &&
       program.imports.includes('with common_library')
     ) {
-      return node('ReadLine', { arguments: [], sourceMember: current.name });
+      return node(
+        current.name.toLowerCase().endsWith('read_line')
+          ? 'ReadLine'
+          : 'ReadCharacter',
+        { arguments: [], sourceMember: current.name }
+      );
     }
     const collection = imported && recognizeCollection(current, mayRead);
     const io =

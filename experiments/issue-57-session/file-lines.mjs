@@ -5,8 +5,10 @@ import {
   verifyPair,
 } from '../../scripts/check-rosetta.mjs';
 
-const [rust, targets = 'go,c,cpp,php,php@5,perl,java,java@1.4,javascript@es5'] =
-  process.argv.slice(2);
+const [
+  rust,
+  targets = 'ada,go,c,cpp,php,php@5,perl,java,java@1.4,javascript@es5',
+] = process.argv.slice(2);
 const source = `import { readFileLines } from './common-library.mjs';
 const first = readFileLines("first.txt");
 const second = readFileLines("second.txt");

@@ -34,6 +34,7 @@ const fileTargets = new Set([
   'vb',
   'swift',
   'swift@1',
+  'ada',
   'go',
   'perl',
 ]);
@@ -200,6 +201,7 @@ describe('reading a single Unicode scalar', () => {
     'typescript',
     'python',
     'python@2',
+    'ada',
     'go',
     'rust',
     'ruby',
@@ -248,6 +250,7 @@ describe('reading a single Unicode scalar', () => {
 });
 
 for (const target of [
+  'ada',
   'go',
   'c',
   'cpp',
@@ -294,6 +297,7 @@ appendFile("history.txt", "last");
   expect(termsOf(meta).has('file-append')).toBe(true);
   for (const target of [
     'python',
+    'ada',
     'go',
     'rust',
     'javascript@es5',

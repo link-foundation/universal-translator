@@ -80,22 +80,6 @@ function readGnatOutput(parser) {
   });
 }
 
-function literalOutputOnly(program) {
-  const statements = program.main.statements.filter(
-    ({ kind }) => kind !== 'Comment' && kind !== 'Blank'
-  );
-  return (
-    !program.functions.length &&
-    !program.definitions?.length &&
-    !program.libraryImports?.length &&
-    statements.some(({ kind, newline }) => kind === 'Print' && !newline) &&
-    statements.every(
-      ({ kind, value }) =>
-        (kind === 'Print' || kind === 'PrintError') && value.kind === 'Text'
-    )
-  );
-}
-
 // for I in T range First .. Last loop: the meta loop stops before its end.
 function parseAdaFor(parser) {
   const variable = parser.expectName();
@@ -647,10 +631,9 @@ const outputEmitter = (Base) =>
       return last ? `${written} New_Line;` : written;
     }
 
-    print({ value, newline }) {
+    rawOutput(value) {
       // GNAT.IO writes the integer without Ada.Text_IO closing the line at exit.
       if (
-        !newline &&
         value.kind === 'Number' &&
         Number.isInteger(value.value) &&
         value.value >= -2147483648 &&
@@ -659,10 +642,23 @@ const outputEmitter = (Base) =>
         this.uses.add('gnat_io');
         return `GNAT.IO.Put (GNAT.IO.Standard_Output, ${this.expression(value)});`;
       }
-      if (this.rawTextOutput) {
+      if (
+        value.kind !== 'Interpolation' &&
+        (value.kind === 'Text' || value.type === 'text')
+      ) {
         this.uses.add('gnat_io');
-        const call = newline ? 'Put_Line' : 'Put';
-        return `GNAT.IO.${call} (GNAT.IO.Standard_Output, ${this.quote(value.value)});`;
+        const item = this.expression(value);
+        return `GNAT.IO.Put (GNAT.IO.Standard_Output, ${this.builtText ? this.asString(item) : item});`;
+      }
+      return undefined;
+    }
+
+    print({ value, newline }) {
+      if (!newline) {
+        const raw = this.rawOutput(value);
+        if (raw) {
+          return raw;
+        }
       }
       const parts = value.kind === 'Interpolation' ? value.parts : [value];
       if (newline && parts.length === 1 && parts[0].kind === 'Text') {
@@ -769,9 +765,11 @@ const textEmitter = (Base) =>
     }
 
     type(type) {
-      return this.builtText && type === 'text'
-        ? 'Unbounded_String'
-        : super.type(type);
+      if (this.builtText && type === 'text') {
+        this.uses.add('unbounded-use');
+        return 'Unbounded_String';
+      }
+      return super.type(type);
     }
 
     asText(value) {
@@ -783,6 +781,7 @@ const textEmitter = (Base) =>
     }
 
     interpolation(parts) {
+      this.uses.add('unbounded-use');
       const values = parts.map((part) => {
         if (part.type === 'text' || part.kind === 'Text') {
           return this.expression(part);
@@ -808,15 +807,30 @@ const textEmitter = (Base) =>
       return `(${values.join(` ${this.syntax.operators.concatenate} `)})`;
     }
 
-    // Ada writes a space between a subprogram and its arguments, and calls
-    // a subprogram without parameters by its name alone.
-    expression(expression, parent = 0) {
-      if (expression.kind === 'ProcessArguments') {
-        return writeRuntimeOperation(this, expression);
-      }
-      if (expression.kind === 'ReadLine') {
-        const call = 'Common_Library.Read_Line';
+    fileOrStream(expression) {
+      if (
+        expression.kind === 'ReadLine' ||
+        expression.kind === 'ReadCharacter'
+      ) {
+        const call =
+          expression.kind === 'ReadLine'
+            ? 'Common_Library.Read_Line'
+            : 'Common_Library.Read_Character';
         return this.builtText ? this.asText(call) : call;
+      }
+      if (
+        ['ReadFile', 'ReadFileLines', 'WriteFile', 'AppendFile'].includes(
+          expression.kind
+        )
+      ) {
+        const values = expression.arguments.map((part) => {
+          const value = this.expression(part);
+          return this.builtText ? this.asString(value) : value;
+        });
+        const call = `Common_Library.${expression.callee} (${values.join(', ')})`;
+        return this.builtText && expression.kind === 'ReadFile'
+          ? this.asText(call)
+          : call;
       }
       if (['ReadFileBytes', 'WriteFileBytes'].includes(expression.kind)) {
         const [file, contents] = expression.arguments;
@@ -826,6 +840,19 @@ const textEmitter = (Base) =>
           args.push(this.expression(contents));
         }
         return `${expression.callee} (${args.join(', ')})`;
+      }
+      return undefined;
+    }
+
+    // Ada writes a space between a subprogram and its arguments, and calls
+    // a subprogram without parameters by its name alone.
+    expression(expression, parent = 0) {
+      if (expression.kind === 'ProcessArguments') {
+        return writeRuntimeOperation(this, expression);
+      }
+      const call = this.fileOrStream(expression);
+      if (call) {
+        return call;
       }
       if (this.builtText && expression.kind === 'Text') {
         return this.asText(this.quote(expression.value));
@@ -1036,8 +1063,6 @@ const emitter = (Base) =>
     // an earlier one calls them, then the variables of the main procedure.
     program(program) {
       this.nameRealPrinter(program);
-      // Ada.Text_IO may terminate an open line at program exit.
-      this.rawTextOutput = literalOutputOnly(program);
       this.builtText = buildsText(program);
       this.poolPrefix = poolPrefix(program);
       walk(program, ({ kind, type, library }) => {
@@ -1097,11 +1122,17 @@ const emitter = (Base) =>
         ...(this.builtText ? ['Ada.Strings.Unbounded'] : []),
         ...(program.libraryImports ?? []),
       ];
+      // A linked Text_Array may only need fully qualified conversions.
+      const linked = units.includes('Common_Library');
       for (const unit of units) {
         const qualified =
-          unit === 'Common_Library' &&
-          !this.uses.has('ada-library-use') &&
-          !this.uses.has('array');
+          (unit === 'Ada.Strings.Unbounded' &&
+            !this.uses.has('unbounded-use') &&
+            (linked || !this.uses.has('text_array'))) ||
+          (unit === 'Common_Library' &&
+            !this.uses.has('ada-library-use') &&
+            !this.uses.has('text_array') &&
+            !this.uses.has('array'));
         this.line(qualified ? `with ${unit};` : `with ${unit}; use ${unit};`);
       }
       return units;
@@ -1138,7 +1169,7 @@ const emitter = (Base) =>
         );
         this.line();
       }
-      if (this.uses.has('text_array')) {
+      if (this.uses.has('text_array') && !units.includes('Common_Library')) {
         this.line(
           '    type Text_Array is array (Long_Long_Integer range <>) of Unbounded_String;'
         );

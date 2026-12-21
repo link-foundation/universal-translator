@@ -79,6 +79,13 @@ Use the same naming convention in each language.
 | Scala and Groovy | `CommonLibrary.readFile(path)`                                      | `CommonLibrary.readCharacter()`                                           |
 | Kotlin and Swift | `utReadFile(path)`                                                  | `utReadCharacter()`                                                       |
 
+Ada uses `Common_Library.Read_File`, `Read_File_Lines`, `Write_File` and
+`Append_File`. The library owns the `Text_Array` type for line sequences.
+`Common_Library.Read_Character` and `Read_Line` share a buffered input
+stream. A scalar read consumes one UTF-8 sequence and returns an empty
+string at EOF. The Ada writer uses `GNAT.IO.Put` to preserve an unterminated
+final fragment when copying characters.
+
 Go and PHP use `utReadFile` (PHP has a built-in `readfile`). C, C++ and Perl
 use `read_file`, Java uses `CommonLibrary.readFile` and ES5 calls
 `utCommon.readFile`. C represents U+0000 internally with a byte unavailable
