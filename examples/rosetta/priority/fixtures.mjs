@@ -1,5 +1,5 @@
 import { lucky } from './lucky.mjs';
-import { literals } from './literals.mjs';
+import { literals, floatingLiterals } from './literals.mjs';
 import { callbacks, callbackFixture } from './callbacks.mjs';
 import { binaryTasks, binaryFixture } from './binary-codecs.mjs';
 import { samplingTasks, samplingFixture } from './sampling.mjs';
@@ -13,7 +13,7 @@ import { options, optionFixture } from './options.mjs';
 
 // Generation and verification must exercise the same sets of examples.
 export const fixtureGroups = [
-  [[...callbacks, literals], callbackFixture],
+  [[...callbacks, literals, floatingLiterals], callbackFixture],
   [binaryTasks, binaryFixture],
   [functions, functionFixture],
   [samplingTasks, samplingFixture],
