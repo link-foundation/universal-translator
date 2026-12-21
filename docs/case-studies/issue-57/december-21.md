@@ -1306,3 +1306,67 @@ growable slice and can read its current length on every append.
 [GDC printed 10](data/2026-12-21/batch160-slice.log.gz). Both tests
 check the successful D translation and keep the negative checks
 for fixed storage.
+
+## Real columns and disk unions
+
+Five more pinned tasks now have independent programs in Python,
+JavaScript, Rust and Go. Rebuild the [fixtures](data/2026-12-21/batch165-rebuild.log.gz)
+with `node experiments/issue-57-session/build-priority.mjs --check 800 8946 12288 12274 12768`.
+Run `bun --smol experiments/issue-57-session/priority-probes.mjs - 800 8946 12288 12274 12768`
+to execute the originals and all twelve directed translations through
+the JavaScript engine. The [shard test](data/2026-12-21/batch165-shards.log.gz)
+checks membership separately.
+
+- [File output](data/2026-12-21/batch161-native.log.gz) checks two runs
+  with independently selected significant digits in each column, including
+  the requested three and five. Trailing zero removal, three-digit
+  exponents, rounding across a power of ten, negative signs and replacing
+  existing files all affect the observed bytes.
+- [Circle union](data/2026-12-21/batch162-native.log.gz) gives 21.565037
+  for the supplied 25 disks. Split the upper and lower boundaries at
+  intersections and integrate the exposed arcs. This avoids dependence
+  on grid spacing. Testing arc midpoints against all disks takes cubic
+  time overall, with linear scratch space. Near tangency the distances
+  are sensitive to floating point rounding. The inverse tangent uses
+  angle reduction and twelve Taylor terms with truncation bounded by
+  `8 tan(π/16)^25 / 25`. Eight additional checks include overlapping,
+  duplicate, disjoint, tangent and zero-area disks.
+- [Network reduction](data/2026-12-21/batch163-native.log.gz) accepts
+  positive decimal edge resistances. It eliminates internal vertices by
+  star-mesh conversion. Both grids, the Wheatstone bridge, the
+  ten-resistor network, parallel edges, identical terminals, an open
+  circuit and a balanced bridge test connectivity and conductance.
+- [Postfix reduction](data/2026-12-21/batch164-native.log.gz) encodes
+  series as 0 and parallel as −1 among positive resistances. A recursive
+  reference divides current through parallel branches and checks the
+  stack programs. Current is volts divided by ohms, following the
+  example. [All 19 rows agree after whitespace normalization](data/2026-12-21/batch164-reference.log.gz)
+  and both network representations give 10 ohms at the terminals.
+  The original [brace](data/2026-12-21/batch163-original-lint.log.gz)
+  and [template](data/2026-12-21/batch164-original-lint.log.gz)
+  findings were corrected before verification.
+- [Pisano periods](data/2026-12-21/batch165-retry-native.log.gz) use
+  the least common multiple of the prime-power periods. For an independent
+  check, iterate the invertible recurrence directly on the original modulus
+  until the initial pair returns, bounded by the number of possible pairs.
+  The [227 calls](data/2026-12-21/batch165-retry-build.log.gz) cover the
+  squares of the six primes below 15, all 41 primes below 180 and every
+  modulus from 1 through 180.
+
+### Hosted verification and remaining inventory
+
+The [earlier complete run](data/2026-12-21/manual-50742042817.log.gz)
+failed inventory at lines 193635–193834. Both native matrices passed.
+The [next run](data/2026-12-21/manual-50747714227.log.gz) includes the
+D assertion failures in Rust and Bun near lines 13274 and 15278.
+After the assertion fix, [the draft at da53e414](data/2026-12-21/checks-50750757721.log.gz)
+passed Bun and twelve directions on 1,162 contracts at lines 821–838.
+The inventory failure at lines 608–807 propagated to pipeline status
+at line 21774. The [hosted Rust tests and parity check](https://github.com/link-foundation/universal-translator/actions/runs/50750743803/job/156607489674)
+passed at the same commit.
+
+With these five additional inputs the [strict inventory](data/2026-12-21/batch165-inventory.log.gz)
+reports 1,167 per priority language. There are 633 populated, 534
+incomplete, 626 absent and zero stale contracts. Neither a populated
+contract nor the four-language probe certifies native behavior in all
+profiles and both binary formats.

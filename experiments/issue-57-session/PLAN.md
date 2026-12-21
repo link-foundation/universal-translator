@@ -5,46 +5,7 @@ Objective: implement and verify every issue 57 requirement in PR 58 on
 
 ## December 21 continuation
 
-- [x] [Verify Pascal files, paths, arrays and Unicode scalar iteration](../../docs/case-studies/issue-57/december-21.md#pascal-paths-arrays-and-repeated-allocation). Both Ada and Pascal pass 494 of 511 partial tasks on JavaScript read-back.
-- [x] [Verify Pascal growth, Cholesky and pivoted LU, C results and hosted Rust import ordering](../../docs/case-studies/issue-57/december-21.md#pascal-append-and-two-matrix-decompositions). Check the 29 stale Pascal integer searches.
-- [x] [Verify Ada vector growth and Householder QR](../../docs/case-studies/issue-57/december-21.md#ada-vector-storage-and-householder-qr). Confirm the Pascal fixture repair and 1,146 inputs per priority profile in the hosted draft.
-- [x] [Check SVD, Thiele interpolation, Ruby and PHP bindings and the file stream job](../../docs/case-studies/issue-57/december-21.md#singular-vectors-inverse-interpolation-and-cli-package-sources).
-- [x] [Verify named scalar callbacks, fifth powers, decimal CORDIC and checked Java array fills](../../docs/case-studies/issue-57/december-21.md#scalar-callbacks-fifth-powers-and-checked-java-arrays). Check 518 round trips in C, C++, Java, Pascal and Ada. Page 1917 still fails for Pascal and Ada.
-- [x] [Verify four random streams, BigInt counts, C result replacement and 522 round trips](../../docs/case-studies/issue-57/december-21.md#replacing-c-arrays-in-four-random-streams).
-- [x] [Verify escaping immutable integer closures on Ada and Pascal and diagnose two native timeouts](../../docs/case-studies/issue-57/december-21.md#returning-a-composed-function-in-ada-and-pascal).
-- [x] [Verify Bézier intersections, call order and the eight new callback reference programs](../../docs/case-studies/issue-57/december-21.md#four-bézier-intersections-and-call-evaluation-order).
-- [x] [Verify four numerical tasks, copied Rust iterators and the eight parity entries](../../docs/case-studies/issue-57/december-21.md#apéry-and-meisselmertens-constants).
-- [x] [Check D streams, files, arrays and delegate round trips](../../docs/case-studies/issue-57/december-21.md#d-standard-input-and-files) on all 528 partial cases in JavaScript and compile the affected programs with GDC.
-- [x] [Verify floating point counters, callback inference, numerical integration and nested Go slice fills](../../docs/case-studies/issue-57/december-21.md#real-counters-and-callbacks). Reproduce the stale D assertion in both engines.
-- [ ] Verify hosted Rust, both native runs, 631 missing contracts and 529 partial contracts.
-
-- [x] [Verify Ada I/O, parameterless calls and Ada and Pascal base conversions](../../docs/case-studies/issue-57/december-21.md#ada-files-bare-calls-and-signed-radix-conversions) in focused tests and native probes.
-- [ ] Verify hosted Rust, both native engines, draw ordering, array growth and function values on the remaining Ada cases.
-
-- [x] [Verify three new tasks](../../docs/case-studies/issue-57/december-21.md#autograms-prime-pairs-and-lucky-numbers), both independent sieves and 1,144 inputs per priority language.
-- [x] Recover Ada text arrays, controls, scalar sequences and arguments. Check GNAT memory reclamation, Ada and Pascal name preservation and all 511 Ada read-backs.
-- [x] Reproduce the Scala launcher failure in the hosted job. Check both argument fixtures on Scala 3.3.4 and preserve Scala 2.9.
-- [ ] Verify these changes on hosted Rust and both native matrices. Tackle the 84 outstanding Ada round trips and the 649 absent tasks.
-
-- [x] [Compare five more tasks](../../docs/case-studies/issue-57/december-21.md) across the four priority languages and seven extra targets. Check all 400,000 Blum integers independently and reproduce the Rust overflow.
-- [x] Reproduce the path and scope failures. Verify outer bindings and local filenames. Measure all twelve CI group sizes and test the complete partition.
-- [x] Verify the Rust scope regression, ES5 output, task durations and two-engine execution on hosted runners.
-- [x] Measure all 4,536 round trips on nine additional profiles. Compare the first failed stage and verify native stream boundaries on five profiles.
-- [x] Correct the quoted expressions and multiline strings in Visual Basic and Swift. Recheck all affected pairs and compare native behavior.
-- [x] Preserve case-distinct names and read generated callbacks in Swift and Visual Basic. Check read-back and native output separately.
-- [x] Verify signed integer conversions through base 36 on eight profiles and execute boundary checks on Swift and Visual Basic.
-- [ ] Verify case preservation in Ada and Pascal, native radix conversions on the other five installed CI targets and Rust equivalence on all eight.
-- [x] [Verify argument handling and eleven path operations](../../docs/case-studies/issue-57/december-21.md#program-arguments-and-filesystem-operations). Compare 4,536 pairs, trace the .NET relative link failure and verify the bytes on five new native profiles.
-- [ ] Verify linked file operations on Scala, Groovy and the Rust engine in CI. Find a period Swift 1 compiler.
-- [x] [Verify JVM arguments and array ownership](../../docs/case-studies/issue-57/december-21.md#launcher-arguments-and-array-ownership). Check the shadowed Kotlin helper and the Groovy blank line. Recover 134 pairs and recheck all 4,536.
-- [x] [Verify the remaining 20 radix and callback pairs](../../docs/case-studies/issue-57/december-21.md#radix-conversion-and-typed-callbacks) and compare all 4,536 pairs. Check C# and Kotlin natively.
-- [ ] Verify the new radix, launcher, array and callback tests on hosted Rust and both native matrices.
-- [x] [Compare every small raster and eleven leading powers](../../docs/case-studies/issue-57/december-21.md#thinning-typed-formatting-and-leading-powers). Reproduce the Go formatting failure and verify the imported single-argument conversion.
-- [ ] Verify the formatting tests on hosted Rust and check all 1,139 inputs on hosted runners.
-- [x] Compare Fibonacci matrix powers through 2^64 with independent high precision bounds and verify the four sources and seven additional native targets.
-- [x] Reproduce the 49 file and directory failures in Python 2, verify text and path semantics on all four Python editions, and measure all 2,028 round trips again.
-- [x] [Distinguish a consistent rename from an incorrect launcher argument](../../docs/case-studies/issue-57/december-21.md#fibonacci-powers-and-python-editions) and rerun the JavaScript test.
-- [ ] Run the Python edition checks on hosted Rust and JavaScript. Keep the missing independent sources and tasks visible in the inventory.
+See [current verification and remaining work](PLAN-december-21.md).
 
 ## December 20 continuation
 
