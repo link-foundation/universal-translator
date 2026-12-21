@@ -8,6 +8,16 @@ final class CommonLibrary {
 
     static void endLine() { print("\n") }
 
+    static String readCharacter() {
+        int lead = System.in.read()
+        if (lead == -1) return ""
+        int width = lead < 128 ? 1 : lead < 224 ? 2 : lead < 240 ? 3 : 4
+        byte[] bytes = new byte[width]
+        bytes[0] = (byte) lead
+        new DataInputStream(System.in).readFully(bytes, 1, width - 1)
+        return new String(bytes, "UTF-8")
+    }
+
     static String readLine() {
         def line = new ByteArrayOutputStream()
         while (true) {
@@ -19,6 +29,24 @@ final class CommonLibrary {
             }
             line.write(c)
         }
+    }
+
+    static String readFile(String path) {
+        return new String(new File(path).bytes, "UTF-8")
+    }
+
+    static List<String> readFileLines(String path) {
+        def lines = readFile(path).split("\\r?\\n", -1).toList()
+        if (lines.last() == "") lines.remove(lines.size() - 1)
+        return lines
+    }
+
+    static void writeFile(String path, String contents) {
+        new File(path).bytes = contents.getBytes("UTF-8")
+    }
+
+    static void appendFile(String path, String contents) {
+        new File(path).append(contents.getBytes("UTF-8"))
     }
 
     static List<Long> readFileBytes(String path) {

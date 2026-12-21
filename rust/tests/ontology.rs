@@ -1463,6 +1463,15 @@ fn whole_text_file_io_is_independent_of_reading_lines() {
         "c",
         "java",
         "java@1.4",
+        "csharp",
+        "csharp@5",
+        "kotlin",
+        "scala",
+        "scala@2.9",
+        "groovy",
+        "vb",
+        "swift",
+        "swift@1",
         "perl",
         "javascript@es5",
     ] {
@@ -2411,6 +2420,15 @@ fn character_input_is_distinct_from_line_input() {
         "cpp",
         "java",
         "java@1.4",
+        "csharp",
+        "csharp@5",
+        "kotlin",
+        "scala",
+        "scala@2.9",
+        "groovy",
+        "vb",
+        "swift",
+        "swift@1",
         "php",
         "php@5",
         "perl",
@@ -2488,7 +2506,24 @@ fn standard_input_preserves_order_independently_of_file_support() {
             translator.from_meta(&file_meta, target, Some("javascript"), Mode::default());
         if matches!(
             target,
-            "php" | "php@5" | "javascript@es5" | "c" | "cpp" | "java" | "java@1.4" | "go" | "perl"
+            "php"
+                | "php@5"
+                | "javascript@es5"
+                | "c"
+                | "cpp"
+                | "java"
+                | "java@1.4"
+                | "go"
+                | "perl"
+                | "csharp"
+                | "csharp@5"
+                | "kotlin"
+                | "scala"
+                | "scala@2.9"
+                | "groovy"
+                | "vb"
+                | "swift"
+                | "swift@1"
         ) {
             let recovered = translator.to_meta(&file_result.unwrap(), target).unwrap();
             assert!(terms_of(&recovered).contains("file-io"), "{target}");
@@ -2772,6 +2807,15 @@ appendFile("history.txt", "last");
         "perl",
         "java",
         "java@1.4",
+        "csharp",
+        "csharp@5",
+        "kotlin",
+        "scala",
+        "scala@2.9",
+        "groovy",
+        "vb",
+        "swift",
+        "swift@1",
         "english",
     ] {
         let written = translator

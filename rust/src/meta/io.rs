@@ -12,7 +12,7 @@ pub(crate) struct Operation {
     pub borrows: Option<Vec<usize>>,
     pub rust_type: Option<String>,
     #[serde(default)]
-    pub go_linked: bool,
+    pub stream: bool,
     #[serde(default)]
     pub filesystem: bool,
 }

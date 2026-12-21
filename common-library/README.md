@@ -66,6 +66,19 @@ uses valid UTF-8. Use the byte operations below for arbitrary binary data.
 The operation allocates storage for the file and does not require memory
 mapping. Use a stream instead when the file may exceed available memory.
 
+The linked libraries use the following bindings for all four operations.
+The shared operation registry marks them with the same `stream` flag as
+character, line and byte input. Replace `ReadFile` in the C# example with
+`ReadFileLines`, `WriteFile` or `AppendFile` for the other three operations.
+Use the same naming convention in each language.
+
+| Target           | Whole file                                                          | One Unicode scalar                                                        |
+| ---------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| C#               | `global::UniversalTranslator.CommonLibrary.FileText.ReadFile(path)` | `global::UniversalTranslator.CommonLibrary.StandardInput.ReadCharacter()` |
+| Visual Basic     | `CommonLibrary.ReadFile(path)`                                      | `CommonLibrary.ReadCharacter()`                                           |
+| Scala and Groovy | `CommonLibrary.readFile(path)`                                      | `CommonLibrary.readCharacter()`                                           |
+| Kotlin and Swift | `utReadFile(path)`                                                  | `utReadCharacter()`                                                       |
+
 Go and PHP use `utReadFile` (PHP has a built-in `readfile`). C, C++ and Perl
 use `read_file`, Java uses `CommonLibrary.readFile` and ES5 calls
 `utCommon.readFile`. C represents U+0000 internally with a byte unavailable

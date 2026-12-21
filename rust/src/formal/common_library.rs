@@ -608,40 +608,9 @@ pub fn spell_common_library(program: Node, settings: &Settings) -> Node {
         }
         match operation(&current) {
             Some(spelling) => {
-                let go_linked = settings.to == "go"
-                    && crate::meta::io::OPERATIONS
-                        .get(&current.kind)
-                        .is_some_and(|spec| spec.go_linked);
-                if go_linked
-                    || (settings.to == "php"
-                        && crate::meta::io::OPERATIONS
-                            .get(&current.kind)
-                            .is_some_and(|spec| spec.filesystem))
-                    || (matches!(settings.to.as_str(), "kotlin" | "swift")
-                        && matches!(
-                            current.kind.as_str(),
-                            "ReadLine" | "ReadFileBytes" | "WriteFileBytes"
-                        ))
-                {
-                    let callee = format!("ut{}", current.kind);
-                    return current.with("callee", callee);
-                }
-                if current.is("ReadFile") && settings.to == "php" {
-                    return current.with("callee", "utReadFile");
-                }
-                if current.is("ReadLine") && settings.to == "php" {
-                    return current.with("callee", "utReadLine");
-                }
-                let prefix = if current.is("ReadLine") && settings.to == "csharp" {
-                    super::io::CSHARP_INPUT_PREFIX
-                } else if settings.to == "csharp"
-                    && matches!(current.kind.as_str(), "ReadFileBytes" | "WriteFileBytes")
-                {
-                    super::io::CSHARP_FILE_BYTES_PREFIX
-                } else {
-                    prefix
-                };
-                current.with("callee", format!("{prefix}{spelling}"))
+                let callee = super::io::linked_io_name(&current.kind, &settings.to)
+                    .unwrap_or_else(|| format!("{prefix}{spelling}"));
+                current.with("callee", callee)
             }
             None => current,
         }

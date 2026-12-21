@@ -1,7 +1,6 @@
 import {
-  csharpFileBytesPrefix,
-  csharpInputPrefix,
-  goLinkedIo,
+  csharpIoPrefix,
+  linkedIoNames,
   pathOperations,
 } from '../../js/src/formal/io.js';
 // These runners resolve the common-library module next to the executable
@@ -33,27 +32,37 @@ const javaCall = new RegExp(
   `\\bCommonLibrary\\.(?:processArguments|setProcessArguments|readCharacter|readLine|readFileLines|appendFile|readWideFileBytes|(?:read|write)File(?:Bytes)?|${[...pathOperations.keys()].join('|')})\\s*\\(`,
   'u'
 );
-const goCall = new RegExp(`\\b(?:${[...goLinkedIo].join('|')})\\s*\\(`, 'u');
-const goDeclaration = new RegExp(`\\bfunc\\s+${goCall.source}`, 'u');
+function linkedCalls(id) {
+  const names = linkedIoNames(id).map((name) => name.replaceAll('.', '\\.'));
+  return new RegExp(
+    `\\b(?:${names.join('|')})\\s*\\(`,
+    id === 'vb' ? 'iu' : 'u'
+  );
+}
+
+const packageCalls = new Map(
+  ['go', 'kotlin', 'swift'].map((id) => {
+    const call = linkedCalls(id);
+    const keyword = id === 'kotlin' ? 'fun' : 'func';
+    return [
+      id,
+      {
+        call,
+        declaration: new RegExp(`\\b${keyword}\\s+${call.source}`, 'u'),
+      },
+    ];
+  })
+);
+const qualifiedCalls = new Map(
+  ['vb', 'scala'].map((id) => [id, linkedCalls(id)])
+);
 
 function usesLinkedIo(base, source) {
-  if (base === 'go') {
-    return goCall.test(source) && !goDeclaration.test(source);
+  const patterns = packageCalls.get(base);
+  if (patterns) {
+    return patterns.call.test(source) && !patterns.declaration.test(source);
   }
-  if (['swift', 'kotlin'].includes(base)) {
-    return (
-      /\but(?:ReadLine|ReadFileBytes|WriteFileBytes)\s*\(/u.test(source) &&
-      !/\b(?:func|fun)\s+ut(?:ReadLine|ReadFileBytes|WriteFileBytes)\s*\(/u.test(
-        source
-      )
-    );
-  }
-  return (
-    ['vb', 'scala'].includes(base) &&
-    /\bCommonLibrary\.(?:readLine|readFileBytes|writeFileBytes)\s*\(/iu.test(
-      source
-    )
-  );
+  return qualifiedCalls.get(base)?.test(source) ?? false;
 }
 
 const libraryImports = {
@@ -66,9 +75,7 @@ const libraryImports = {
 
 export function usesContractLibrary(base, source) {
   const usesCsharpLibrary =
-    base === 'csharp' &&
-    (source.includes(csharpFileBytesPrefix) ||
-      source.includes(csharpInputPrefix));
+    base === 'csharp' && source.includes(csharpIoPrefix);
   return (
     usesLinkedIo(base, source) ||
     libraryImports[base]?.test(source) ||

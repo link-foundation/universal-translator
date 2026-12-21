@@ -13,10 +13,8 @@ import { collectionOperations } from '../meta/collections.js';
 import { ioOperations } from '../meta/io.js';
 import { commonLibraryMember } from '../meta/ontology.js';
 import {
-  csharpFileBytesPrefix,
   bashLibrary,
   matlabLibrary,
-  csharpInputPrefix,
   hasLinkedIo,
   linkedIoName,
   pathFunctions,
@@ -491,16 +489,5 @@ export function spellCommonLibrary(program, { to, target }) {
 }
 
 function libraryCallee(kind, target, access, spelling) {
-  if (kind === 'ReadLine' && target === 'php') {
-    return 'utReadLine';
-  }
-  if (target === 'csharp') {
-    if (kind === 'ReadLine') {
-      return csharpInputPrefix + spelling;
-    }
-    if (kind === 'ReadFileBytes' || kind === 'WriteFileBytes') {
-      return csharpFileBytesPrefix + spelling;
-    }
-  }
   return linkedIoName(kind, target) ?? (access.prefix ?? '') + spelling;
 }

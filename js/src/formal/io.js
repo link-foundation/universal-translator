@@ -37,9 +37,6 @@ export const pathOperations = new Map(
 );
 export const pathFunctions = paths.map((spec) => spellName(spec.name, 'snake'));
 
-export const csharpFileBytesPrefix =
-  'global::UniversalTranslator.CommonLibrary.FileBytes.';
-
 export function supportsIo(target) {
   const { id, version } = splitVersion(target);
   return (
@@ -47,8 +44,27 @@ export function supportsIo(target) {
   );
 }
 
-export const csharpInputPrefix =
-  'global::UniversalTranslator.CommonLibrary.StandardInput.';
+export const csharpIoPrefix = 'global::UniversalTranslator.CommonLibrary.';
+export const csharpFileBytesPrefix = `${csharpIoPrefix}FileBytes.`;
+export const csharpInputPrefix = `${csharpIoPrefix}StandardInput.`;
+
+function streamName(kind, id) {
+  if (id === 'csharp') {
+    if (kind === 'ReadLine' || kind === 'ReadCharacter') {
+      return csharpInputPrefix + kind;
+    }
+    if (kind === 'ReadFileBytes' || kind === 'WriteFileBytes') {
+      return csharpFileBytesPrefix + kind;
+    }
+    return `${csharpIoPrefix}FileText.${kind}`;
+  }
+  if (qualifiedIo.has(id)) {
+    return `CommonLibrary.${
+      id === 'vb' ? kind : spellName(ioOperations.get(kind).name, 'camel')
+    }`;
+  }
+  return `ut${kind}`;
+}
 
 const packageIo = new Set(['go', 'kotlin', 'swift']);
 const prefixedIo = new Set([...packageIo, 'php']);
@@ -63,45 +79,50 @@ function supportsLinkedIo(target) {
   return hasLinkedIo(id) || id === 'perl';
 }
 
-export const goLinkedIo = new Set(
-  [...ioOperations]
-    .filter(([, spec]) => spec.goLinked)
-    .map(([kind]) => `ut${kind}`)
-);
+function supportsStreams(id) {
+  return id === 'csharp' || hasLinkedIo(id);
+}
 
+// Use one operation registry for the writer, reader and native runner.
 export function linkedIoName(kind, id) {
-  if (id === 'go') {
-    return ioOperations.get(kind)?.goLinked ? `ut${kind}` : undefined;
+  const operation = ioOperations.get(kind);
+  if (operation?.stream && supportsStreams(id)) {
+    return streamName(kind, id);
   }
-  if (
-    id === 'php' &&
-    (kind === 'ReadFile' || ioOperations.get(kind)?.filesystem)
-  ) {
+  if (operation?.filesystem && (id === 'go' || id === 'php')) {
     return `ut${kind}`;
   }
-  if (
-    packageIo.has(id) &&
-    ['ReadLine', 'ReadFileBytes', 'WriteFileBytes'].includes(kind)
-  ) {
+  if (id === 'php' && (kind === 'ReadFile' || kind === 'ReadLine')) {
     return `ut${kind}`;
   }
 }
 
+export function linkedIoNames(id) {
+  return [...ioOperations.keys()]
+    .map((kind) => linkedIoName(kind, id))
+    .filter(Boolean);
+}
+
+export const goLinkedIo = new Set(linkedIoNames('go'));
+
 export function supportsCharacterInput(target) {
-  return [
-    ...machineTargetIds,
-    'javascript',
-    'typescript',
-    'python',
-    'go',
-    'rust',
-    'ruby',
-    'c',
-    'cpp',
-    'java',
-    'php',
-    'perl',
-  ].includes(splitVersion(target).id);
+  const { id } = splitVersion(target);
+  return (
+    supportsStreams(id) ||
+    [
+      ...machineTargetIds,
+      'javascript',
+      'typescript',
+      'python',
+      'rust',
+      'ruby',
+      'c',
+      'cpp',
+      'java',
+      'php',
+      'perl',
+    ].includes(id)
+  );
 }
 
 export function supportsStandardInput(target) {
@@ -134,15 +155,18 @@ export function supportsStandardInput(target) {
 }
 
 export function supportsTextFiles(target) {
+  const { id } = splitVersion(target);
   return (
     supportsIo(target) ||
     target === 'javascript@es5' ||
-    ['c', 'cpp', 'php', 'perl', 'java'].includes(splitVersion(target).id)
+    supportsStreams(id) ||
+    ['c', 'cpp', 'php', 'perl', 'java'].includes(id)
   );
 }
 
 export function supportsFileAppend(target) {
-  return splitVersion(target).id === 'lua' || supportsFilesystem(target);
+  const { id } = splitVersion(target);
+  return id === 'lua' || supportsStreams(id) || supportsFilesystem(target);
 }
 
 export function supportsFilesystem(target) {
@@ -361,30 +385,15 @@ function importsOperation(program, language, callee) {
   });
 }
 
-function importedOperation(program, id, callee, callLoadedLibrary) {
+function importedOperation(program, id, callee, callLoadedLibrary, kind) {
   if (callLoadedLibrary) {
     return loadedOperation(id, callee);
   }
-  if (id === 'go') {
-    return goLinkedIo.has(callee);
-  }
-  if (packageIo.has(id)) {
-    return /^ut(?:ReadLine|ReadFileBytes|WriteFileBytes)$/u.test(callee);
-  }
-  if (qualifiedIo.has(id)) {
+  if (supportsStreams(id)) {
     return (
-      !program.imports.some((line) => /\bCommonLibrary\b/u.test(line)) &&
-      (id === 'vb'
-        ? /^CommonLibrary\.(?:ReadLine|ReadFileBytes|WriteFileBytes)$/u
-        : /^CommonLibrary\.(?:readLine|readFileBytes|writeFileBytes)$/u
-      ).test(callee)
-    );
-  }
-  if (id === 'csharp') {
-    return (
-      callee === `${csharpInputPrefix}ReadLine` ||
-      callee === `${csharpFileBytesPrefix}ReadFileBytes` ||
-      callee === `${csharpFileBytesPrefix}WriteFileBytes`
+      (!qualifiedIo.has(id) ||
+        !program.imports.some((line) => /\bCommonLibrary\b/u.test(line))) &&
+      callee === linkedIoName(kind, id)
     );
   }
   return importsOperation(program, id, callee);
@@ -561,7 +570,13 @@ export function recognizeIo(
   if (
     (!spec && !argumentsCall) ||
     !commonLibraryMember(operation) ||
-    !importedOperation(program, id, current.callee, callLoadedLibrary)
+    !importedOperation(
+      program,
+      id,
+      current.callee,
+      callLoadedLibrary,
+      spec?.kind
+    )
   ) {
     return undefined;
   }

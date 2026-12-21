@@ -9,8 +9,6 @@ use crate::meta::callables::function_signature;
 use crate::meta::io::OPERATIONS;
 use crate::meta::{GrammarError, Node, Settings, rewrite, walk};
 
-pub(crate) const CSHARP_FILE_BYTES_PREFIX: &str =
-    "global::UniversalTranslator.CommonLibrary.FileBytes.";
 pub(crate) const MATLAB_LIBRARY: &str =
     "source(fullfile(fileparts(mfilename('fullpath')),'common_library.m'));";
 
@@ -32,8 +30,38 @@ pub(crate) fn supports(target: &str) -> bool {
         && !matches!(version, Some("es5" | "2"))
 }
 
-pub(crate) const CSHARP_INPUT_PREFIX: &str =
-    "global::UniversalTranslator.CommonLibrary.StandardInput.";
+fn supports_streams(id: &str) -> bool {
+    id == "csharp" || has_linked_io(id)
+}
+
+// Readers and writers must recognize exactly the same qualified names.
+pub(super) fn linked_io_name(kind: &str, id: &str) -> Option<String> {
+    use super::languages::Convention;
+    use super::names::spell_name;
+
+    let operation = OPERATIONS.get(kind)?;
+    if operation.stream && supports_streams(id) {
+        return Some(match id {
+            "csharp" => {
+                let class = match kind {
+                    "ReadLine" | "ReadCharacter" => "StandardInput",
+                    "ReadFileBytes" | "WriteFileBytes" => "FileBytes",
+                    _ => "FileText",
+                };
+                format!("global::UniversalTranslator.CommonLibrary.{class}.{kind}")
+            }
+            "vb" => format!("CommonLibrary.{kind}"),
+            "scala" | "groovy" => format!(
+                "CommonLibrary.{}",
+                spell_name(&operation.name, Convention::Camel)
+            ),
+            _ => format!("ut{kind}"),
+        });
+    }
+    ((operation.filesystem && matches!(id, "go" | "php"))
+        || (id == "php" && matches!(kind, "ReadLine" | "ReadFile")))
+    .then(|| format!("ut{kind}"))
+}
 
 pub(crate) fn has_linked_io(id: &str) -> bool {
     matches!(id, "go" | "kotlin" | "swift" | "vb" | "scala" | "groovy")
@@ -46,13 +74,13 @@ fn supports_linked_io(target: &str) -> bool {
 
 pub(crate) fn supports_character_input(target: &str) -> bool {
     let (id, _) = split_version(target);
-    super::machine_io::supports(id)
+    supports_streams(id)
+        || super::machine_io::supports(id)
         || matches!(
             id,
             "javascript"
                 | "typescript"
                 | "python"
-                | "go"
                 | "rust"
                 | "ruby"
                 | "c"
@@ -91,16 +119,16 @@ pub(crate) fn supports_standard_input(target: &str) -> bool {
 }
 
 pub(crate) fn supports_text_files(target: &str) -> bool {
+    let (id, _) = split_version(target);
     supports(target)
         || target == "javascript@es5"
-        || matches!(
-            split_version(target).0,
-            "c" | "cpp" | "php" | "perl" | "java"
-        )
+        || supports_streams(id)
+        || matches!(id, "c" | "cpp" | "php" | "perl" | "java")
 }
 
 pub(crate) fn supports_file_append(target: &str) -> bool {
-    split_version(target).0 == "lua" || supports_filesystem(target)
+    let (id, _) = split_version(target);
+    id == "lua" || supports_streams(id) || supports_filesystem(target)
 }
 
 pub(crate) fn supports_filesystem(target: &str) -> bool {
@@ -569,32 +597,13 @@ pub(crate) fn recognize(
                     )
                 )
         }
-        ("go", _) => spec.is_some_and(|(kind, io)| {
-            io.go_linked && callee.strip_prefix("ut") == Some(kind.as_str())
-        }),
-        ("kotlin" | "swift", _) => matches!(
-            callee,
-            "utReadLine" | "utReadFileBytes" | "utWriteFileBytes"
-        ),
-        ("vb" | "scala" | "groovy", _) => {
+        (id, _) if supports_streams(id) => {
             static BINDING: LazyLock<Regex> =
                 LazyLock::new(|| Regex::new(r"\bCommonLibrary\b").expect("linked library binding"));
-            !imports.iter().any(|line| BINDING.is_match(line))
-                && match (language, callee.strip_prefix("CommonLibrary.")) {
-                    ("vb", Some(name)) => {
-                        matches!(name, "ReadLine" | "ReadFileBytes" | "WriteFileBytes")
-                    }
-                    (_, Some(name)) => {
-                        matches!(name, "readLine" | "readFileBytes" | "writeFileBytes")
-                    }
-                    _ => false,
-                }
+            (!matches!(id, "vb" | "scala" | "groovy")
+                || !imports.iter().any(|line| BINDING.is_match(line)))
+                && spec.is_some_and(|(kind, _)| linked_io_name(kind, id).as_deref() == Some(callee))
         }
-        ("csharp", _) if callee.strip_prefix(CSHARP_INPUT_PREFIX) == Some("ReadLine") => true,
-        ("csharp", _) => matches!(
-            callee.strip_prefix(CSHARP_FILE_BYTES_PREFIX),
-            Some("ReadFileBytes" | "WriteFileBytes")
-        ),
         ("lua", true) => matches!(
             callee,
             "common_library.read_line"

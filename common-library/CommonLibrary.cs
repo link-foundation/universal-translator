@@ -1,4 +1,4 @@
-// Standard-output operations of the common library for C#.
+// Stream and file operations of the common library for C#.
 static class CommonLibrary
 {
     public static void PrintLine(string text)
@@ -26,6 +26,18 @@ namespace UniversalTranslator.CommonLibrary
 {
     static class StandardInput
     {
+        public static string ReadCharacter()
+        {
+            int value = System.Console.In.Read();
+            if (value == -1) return "";
+            char first = (char)value;
+            if (!char.IsHighSurrogate(first)) return first.ToString();
+            int next = System.Console.In.Read();
+            if (next == -1 || !char.IsLowSurrogate((char)next))
+                throw new System.IO.InvalidDataException("Incomplete Unicode scalar");
+            return new string(new[] { first, (char)next });
+        }
+
         public static string ReadLine()
         {
             var line = new System.Text.StringBuilder();
@@ -39,6 +51,34 @@ namespace UniversalTranslator.CommonLibrary
                 line.Length--;
             }
             return line.ToString();
+        }
+    }
+
+    static class FileText
+    {
+        // A leading U+FEFF is part of the text. Do not detect or add a BOM.
+        static readonly System.Text.Encoding Utf8 = new System.Text.UTF8Encoding(false);
+
+        public static string ReadFile(string path)
+        {
+            return Utf8.GetString(System.IO.File.ReadAllBytes(path));
+        }
+
+        public static string[] ReadFileLines(string path)
+        {
+            string[] lines = System.Text.RegularExpressions.Regex.Split(ReadFile(path), @"\r?\n");
+            if (lines[lines.Length - 1] == "") System.Array.Resize(ref lines, lines.Length - 1);
+            return lines;
+        }
+
+        public static void WriteFile(string path, string contents)
+        {
+            System.IO.File.WriteAllText(path, contents, Utf8);
+        }
+
+        public static void AppendFile(string path, string contents)
+        {
+            System.IO.File.AppendAllText(path, contents, Utf8);
         }
     }
 

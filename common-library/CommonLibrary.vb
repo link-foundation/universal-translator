@@ -16,6 +16,18 @@ Module CommonLibrary
         Console.Write(vbLf)
     End Sub
 
+    Function ReadCharacter() As String
+        Dim value As Integer = Console.Read()
+        If value = -1 Then Return ""
+        Dim first As Char = ChrW(value)
+        If Not Char.IsHighSurrogate(first) Then Return first.ToString()
+        Dim second As Integer = Console.Read()
+        If second = -1 OrElse Not Char.IsLowSurrogate(ChrW(second)) Then
+            Throw New System.IO.InvalidDataException("Incomplete Unicode scalar")
+        End If
+        Return first & ChrW(second)
+    End Function
+
     Function ReadLine() As String
         Dim text As New System.Text.StringBuilder()
         Do
@@ -28,6 +40,26 @@ Module CommonLibrary
             text.Append(ChrW(c))
         Loop
     End Function
+
+    Private ReadOnly Utf8 As New System.Text.UTF8Encoding(False)
+
+    Function ReadFile(path As String) As String
+        Return Utf8.GetString(System.IO.File.ReadAllBytes(path))
+    End Function
+
+    Function ReadFileLines(path As String) As String()
+        Dim lines = System.Text.RegularExpressions.Regex.Split(ReadFile(path), "\r?\n")
+        If lines(lines.Length - 1) = "" Then Array.Resize(lines, lines.Length - 1)
+        Return lines
+    End Function
+
+    Sub WriteFile(path As String, contents As String)
+        System.IO.File.WriteAllText(path, contents, Utf8)
+    End Sub
+
+    Sub AppendFile(path As String, contents As String)
+        System.IO.File.AppendAllText(path, contents, Utf8)
+    End Sub
 
     Function ReadFileBytes(path As String) As Long()
         Return Array.ConvertAll(System.IO.File.ReadAllBytes(path), Function(b) CLng(b))
