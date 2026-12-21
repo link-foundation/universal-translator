@@ -1,3 +1,4 @@
+import { svd } from './svd.mjs';
 import { qr } from './qr.mjs';
 import { lu } from './lu.mjs';
 import { cholesky } from './cholesky.mjs';
@@ -949,6 +950,7 @@ export const functions = [
   cholesky,
   lu,
   qr,
+  svd,
   fibonacciMatrix,
   leadingPowers,
   thinning,
