@@ -984,3 +984,43 @@ fn binds_literal_keywords_by_name_even_without_defaults() {
         assert!(t.to_meta(&source, "python").is_err(), "{source}");
     }
 }
+
+#[test]
+fn binds_destructured_fields_in_signature_order_and_fills_only_absent_keys() {
+    let definition = "function combine({left, right = 9}) {return left - right;}\n";
+    let source = format!(
+        "{definition}console.log(combine({{right: 0, left: 3}}));\nconsole.log(combine({{left: 5}}));"
+    );
+    let result = translate(&source, "javascript", "python");
+    assert!(result.contains("combine(3, 0)"));
+    assert!(result.contains("combine(5, 9)"));
+    let t = Translator::new();
+    for usage in [
+        "combine({right: 4})",
+        "combine({left: 1, left: 2})",
+        "combine({right: first(), left: last()})",
+        "combine({left: 1, extra: 4})",
+        "const alias = combine",
+    ] {
+        let source = format!("{definition}{usage};");
+        assert!(t.to_meta(&source, "javascript").is_err(), "{source}");
+    }
+}
+
+#[test]
+fn rejects_escaping_captured_or_incomplete_typed_records() {
+    let definition = "struct Pair { x: i64, y: i64 }\nfn combine(p: Pair) -> i64";
+    let invocation = r#"fn main() {println!("{}", combine(Pair {y: 2, x: 5}));}"#;
+    let source = format!("{definition} {{return p.x - p.y;}}\n{invocation}");
+    assert!(translate(&source, "rust", "python").contains("combine(5, 2)"));
+    let t = Translator::new();
+    for invalid in [
+        source.replace("p.x", "p.z"),
+        source.replace("return", "let alias = p; return"),
+        source.replace("return", "let x = 1; return"),
+        source.replace("y: 2, ", ""),
+        source.replace("Pair {y", "Other {y"),
+    ] {
+        assert!(t.to_meta(&invalid, "rust").is_err(), "{invalid}");
+    }
+}

@@ -101,6 +101,7 @@ pub(super) fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
     let masked = objpak_reader::mask_definitions(source, &definitions);
     let tokens = tokenize(&masked, syntax)?;
     let normalized = crate::formal::rectangular_arrays::flatten(&tokens, syntax.id)?;
+    let normalized = crate::formal::named_parameters::lower(normalized, syntax.id)?;
     let normalized = crate::formal::closure_lists::lower(normalized, syntax.id)?;
     let normalized = crate::formal::stateful_closures::thread_state(normalized, syntax.id)?;
     let mut parser = Parser::new(normalized, syntax.clone()).with_source(source);

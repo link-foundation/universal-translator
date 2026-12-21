@@ -1,0 +1,32 @@
+{
+  "javascript": {
+    "start": "function $fn ( {",
+    "field": "$field",
+    "separator": ",",
+    "end": "} ) {",
+    "head": "function $fn (",
+    "parameter": "$field",
+    "body": ") {",
+    "call": "$fn ( {"
+  },
+  "go": {
+    "start": "type $type struct {",
+    "field": "$field int",
+    "separator": ";",
+    "end": "} @nl func $fn ( $object $type ) int {",
+    "head": "func $fn (",
+    "parameter": "$field int",
+    "body": ") int {",
+    "call": "$fn ( $type {"
+  },
+  "rust": {
+    "start": "struct $type {",
+    "field": "$field : i64",
+    "separator": ",",
+    "end": "} @nl fn $fn ( $object : $type ) -> i64 {",
+    "head": "fn $fn (",
+    "parameter": "$field : i64",
+    "body": ") -> i64 {",
+    "call": "$fn ( $type {"
+  }
+}

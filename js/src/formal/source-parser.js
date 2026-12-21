@@ -9,6 +9,7 @@ import { validateDReferences } from './callbacks.js';
 import { tokenize } from './lexer.js';
 import { validateRestCalls } from './variadic.js';
 import { validateResults } from './function-results.js';
+import { lowerNamedParameters } from './named-parameters.js';
 import { lowerClosureLists } from './closure-lists.js';
 import { threadState } from './stateful-closures.js';
 import { flattenRectangles } from './rectangular-arrays.js';
@@ -48,12 +49,13 @@ export function parseSource(source, syntax, LanguageParser) {
   const rangeLibrary = rangeRuntimeSource(binary64.source, syntax);
   const library = objpakSource(rangeLibrary.source, syntax.id, syntax);
   const tokens = tokenize(library.source, syntax);
+  const named = lowerNamedParameters(
+    flattenRectangles(tokens, syntax.id),
+    syntax.id
+  );
   const { parser, locations } = concreteParser(
     new LanguageParser(
-      threadState(
-        lowerClosureLists(flattenRectangles(tokens, syntax.id), syntax.id),
-        syntax.id
-      ),
+      threadState(lowerClosureLists(named, syntax.id), syntax.id),
       syntax
     ),
     source

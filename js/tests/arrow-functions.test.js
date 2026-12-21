@@ -912,3 +912,42 @@ it('binds literal keywords by parameter name even without defaults', () => {
     ).toThrow();
   }
 });
+
+it('binds destructured fields in signature order and fills only absent keys', () => {
+  const definition =
+    'function combine({left, right = 9}) {return left - right;}\n';
+  const source = `${definition}console.log(combine({right: 0, left: 3}));\nconsole.log(combine({left: 5}));`;
+  const result = translator.translate(source, 'javascript', 'python');
+  expect(result).toContain('combine(3, 0)');
+  expect(result).toContain('combine(5, 9)');
+  for (const use of [
+    'combine({right: 4})',
+    'combine({left: 1, left: 2})',
+    'combine({right: first(), left: last()})',
+    'combine({left: 1, extra: 4})',
+    'const alias = combine',
+  ]) {
+    expect(() =>
+      translator.toMeta(`${definition}${use};`, 'javascript')
+    ).toThrow();
+  }
+});
+
+it('rejects escaping, captured or incomplete typed records', () => {
+  const definition =
+    'struct Pair { x: i64, y: i64 }\nfn combine(p: Pair) -> i64';
+  const invocation = 'fn main() {println!("{}", combine(Pair {y: 2, x: 5}));}';
+  const source = `${definition} {return p.x - p.y;}\n${invocation}`;
+  expect(translator.translate(source, 'rust', 'python')).toContain(
+    'combine(5, 2)'
+  );
+  for (const invalid of [
+    source.replace('p.x', 'p.z'),
+    source.replace('return', 'let alias = p; return'),
+    source.replace('return', 'let x = 1; return'),
+    source.replace('y: 2, ', ''),
+    source.replace('Pair {y', 'Other {y'),
+  ]) {
+    expect(() => translator.toMeta(invalid, 'rust')).toThrow();
+  }
+});
