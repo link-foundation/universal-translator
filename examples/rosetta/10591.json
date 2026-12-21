@@ -1,0 +1,82 @@
+{
+  "revision": 420002,
+  "scope": "priority",
+  "source": "import { readFileBytes, writeFileBytes } from \"./common-library.mjs\";\n\nconst source = readFileBytes(\"machine.txt\");\nconst input = readFileBytes(\"input.bin\");\nconst memory = [];\nlet sign = 1;\nlet number = 0;\nlet digits = 0;\nfor (let i = 0; i <= source.length; i++) {\n  let token = 32;\n  if (i < source.length) {\n    token = source[i];\n  }\n  if (token >= 48 && token <= 57) {\n    number = number * 10 + token - 48;\n    digits++;\n  } else if (token === 45) {\n    sign = -1;\n  } else if (digits > 0) {\n    memory.push(sign * number);\n    number = 0;\n    sign = 1;\n    digits = 0;\n  }\n}\nlet pc = 0;\nlet pos = 0;\nconst output = [];\nwhile (pc >= 0 && pc + 2 < memory.length) {\n  const a = memory[pc];\n  const b = memory[pc + 1];\n  const c = memory[pc + 2];\n  pc += 3;\n  if (a === -1) {\n    memory[b] = -1;\n    if (pos < input.length) {\n      memory[b] = input[pos];\n      pos++;\n    }\n  } else if (b === -1) {\n    output.push(memory[a]);\n  } else {\n    memory[b] -= memory[a];\n    if (memory[b] <= 0) {\n      pc = c;\n    }\n  }\n}\nwriteFileBytes(\"output.bin\", output);\n",
+  "sources": {
+    "python": "from common_library import read_file_bytes, write_file_bytes\n\ncode = read_file_bytes(\"machine.txt\")\ndata = read_file_bytes(\"input.bin\")\nwords = []\np = 0\nwhile p < len(code):\n    if code[p] <= 32:\n        p += 1\n    else:\n        factor = 1\n        if code[p] == 45:\n            factor = -1\n            p += 1\n        elif code[p] == 43:\n            p += 1\n        value = 0\n        while p < len(code) and code[p] > 32:\n            value = value * 10 + factor * (code[p] - 48)\n            p += 1\n        words.append(value)\noutput = []\nip = 0\ncursor = 0\nwhile ip >= 0 and ip + 2 < len(words):\n    source = words[ip]\n    dest = words[ip + 1]\n    branch = words[ip + 2]\n    ip += 3\n    if source == -1:\n        ch = -1\n        if cursor < len(data):\n            ch = data[cursor]\n            cursor += 1\n        words[dest] = ch\n    elif dest == -1:\n        output.append(words[source])\n    else:\n        difference = words[dest] - words[source]\n        words[dest] = difference\n        if difference <= 0:\n            ip = branch\nwrite_file_bytes(\"output.bin\", output)\n",
+    "go": "package main\n\nfunc main() {\n    program := utReadFileBytes(\"machine.txt\")\n    stream := utReadFileBytes(\"input.bin\")\n    mem := []int{}\n    start := 0\n    for end := 0; end <= len(program); end++ {\n        if end == len(program) || program[end] <= 32 {\n            if start < end {\n                scale := 1\n                sum := 0\n                for k := end - 1; k >= start; k-- {\n                    digit := program[k]\n                    if digit == 45 {\n                        sum = -sum\n                    } else if digit != 43 {\n                        sum += (digit - 48) * scale\n                        scale *= 10\n                    }\n                }\n                mem = append(mem, sum)\n            }\n            start = end + 1\n        }\n    }\n    out := []int{}\n    pc := 0\n    offset := 0\n    for pc >= 0 && pc + 2 < len(mem) {\n        a := mem[pc]\n        b := mem[pc + 1]\n        jump := mem[pc + 2]\n        next := pc + 3\n        if a == -1 {\n            if offset == len(stream) {\n                mem[b] = -1\n            } else {\n                mem[b] = stream[offset]\n                offset++\n            }\n        } else if b == -1 {\n            out = append(out, mem[a])\n        } else {\n            mem[b] = mem[b] - mem[a]\n            if mem[b] < 1 {\n                next = jump\n            }\n        }\n        pc = next\n    }\n    utWriteFileBytes(\"output.bin\", out)\n}\n",
+    "rust": "mod common_library;\nuse common_library::{read_file_bytes, write_file_bytes};\n\nfn main() {\n    let source = read_file_bytes(\"machine.txt\");\n    let input = read_file_bytes(\"input.bin\");\n    let mut ram: Vec<i64> = vec![];\n    let mut pos = 0;\n    let size = source.len() as i64;\n    while pos < size {\n        let first = source[pos as usize];\n        pos += 1;\n        if first > 32 {\n            let mut value = 0;\n            if first >= 48 {\n                value = first - 48;\n            }\n            while pos < size && source[pos as usize] >= 48 {\n                value = 10 * value + source[pos as usize] - 48;\n                pos += 1;\n            }\n            if first == 45 {\n                value = 0 - value;\n            }\n            ram.push(value);\n        }\n    }\n    let mut output: Vec<i64> = vec![];\n    let mut ip: i64 = 0;\n    let mut used = 0;\n    while ip >= 0 && ip + 2 < ram.len() as i64 {\n        let a = ram[ip as usize];\n        let b = ram[(ip + 1) as usize];\n        let c = ram[(ip + 2) as usize];\n        ip += 3;\n        if a == -1 {\n            let mut byte: i64 = -1;\n            if used < input.len() as i64 {\n                byte = input[used as usize];\n                used += 1;\n            }\n            ram[b as usize] = byte;\n        } else if b == -1 {\n            output.push(ram[a as usize]);\n        } else {\n            let x = ram[a as usize];\n            ram[b as usize] -= x;\n            if ram[b as usize] <= 0 {\n                ip = c;\n            }\n        }\n    }\n    write_file_bytes(\"output.bin\", &output);\n}\n"
+  },
+  "runs": [
+    {
+      "files": {
+        "machine.txt": "15 17 -1 17 -1 -1 16 1 -1 16 3 -1 15 15 0 0 -1 72 101 108 108 111 44 32 119 111 114 108 100 33 10 0",
+        "input.bin": {
+          "base64": ""
+        }
+      },
+      "written": {
+        "output.bin": {
+          "base64": "SGVsbG8sIHdvcmxkIQo="
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "machine.txt": "\t-1 15 -42\r\n16 15 -7\n17\t15 9  15 -1 -33\n18 18 0\n0 -1 +1 0\n",
+        "input.bin": {
+          "base64": ""
+        }
+      },
+      "written": {
+        "output.bin": {
+          "base64": ""
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "machine.txt": "\t-1 15 -42\r\n16 15 -7\n17\t15 9  15 -1 -33\n18 18 0\n0 -1 +1 0\n",
+        "input.bin": {
+          "base64": "AEGA/wA="
+        }
+      },
+      "written": {
+        "output.bin": {
+          "base64": "AEGA/wA="
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "machine.txt": "9 10 6 9 -1 0 10 10 -1 63 12",
+        "input.bin": {
+          "base64": ""
+        }
+      },
+      "written": {
+        "output.bin": {
+          "base64": ""
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "machine.txt": "9 10 -1 10 -1 -1 10 10 -1 12 75",
+        "input.bin": {
+          "base64": ""
+        }
+      },
+      "written": {
+        "output.bin": {
+          "base64": "Pw=="
+        }
+      },
+      "stdout": ""
+    }
+  ]
+}

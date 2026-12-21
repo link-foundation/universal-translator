@@ -1,3 +1,4 @@
+import { subleq } from './subleq.mjs';
 import { includeFile } from './include-file.mjs';
 import { unescapeText } from './unescape.mjs';
 import { byteStrings } from './byte-strings.mjs';
@@ -182,6 +183,7 @@ write_file_bytes("input.bin", data)`,
 };
 
 export const binaryTasks = [
+  subleq,
   bitStreams,
   encode,
   decode,
