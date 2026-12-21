@@ -1,4 +1,9 @@
 #!/usr/bin/env node
+import {
+  attachControlled,
+  controlledFile,
+  verifiedInput,
+} from '../examples/rosetta/priority/controlled.mjs';
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { appendFile, readdir, readFile } from 'node:fs/promises';
@@ -214,6 +219,8 @@ async function loadContracts(tasks) {
       JSON.parse(await readFile(new URL(file, directory), 'utf8'))
     );
   }
+  const recipes = await readFile(controlledFile, 'utf8');
+  attachControlled(tests, recipes.trimEnd().split('\n'));
   return tests;
 }
 
@@ -241,7 +248,7 @@ function fixtureCounts(tasks, contracts) {
         fixture?.revision === revision &&
         (binaryFormats.includes(id)
           ? validBinary(fixture, id)
-          : isString(sourceFor(fixture, id)))
+          : verifiedInput(fixture, id) || isString(sourceFor(fixture, id)))
       );
     }).length;
     if (!groups.has(count)) {
@@ -724,6 +731,20 @@ function taskObserver(runs, runProgram, verbose) {
   };
 }
 
+// Different controlled profiles frequently read back to the same executable.
+// The fixture includes stdin, argv, random draws, file inputs and output paths.
+// Share only an exact observation within this task, never a comparison.
+function controlledObserver(observe) {
+  const results = new Map();
+  return (code, target, fixture) => {
+    const key = JSON.stringify([target, code, fixture]);
+    if (!results.has(key)) {
+      results.set(key, observe(code, target, fixture));
+    }
+    return results.get(key);
+  };
+}
+
 function verifyOutput(
   test,
   target,
@@ -810,16 +831,24 @@ export function verifyContract(
   // independently supplied sources can exercise verifySource.
   const executionTargets = new Set([...targets, ...generatedTargets]);
   const outputs = [...new Set([...executionTargets, ...readbackTargets])];
+  const controlled = controlledObserver(observe);
   for (const original of engines) {
     const engine = prepareChecked(original, test, outputs, direct);
     if (direct) {
       verifyDirect(test, targets, engine, check, observe);
     }
     for (const target of outputs) {
-      verifyOutput(test, target, engine, check, observe, {
-        execute: executionTargets.has(target),
-        independent: targets.includes(target),
-      });
+      verifyOutput(
+        test,
+        target,
+        engine,
+        check,
+        natural.has(target) ? controlled : observe,
+        {
+          execute: executionTargets.has(target),
+          independent: targets.includes(target),
+        }
+      );
     }
   }
 }
@@ -1087,18 +1116,21 @@ export function remainingTasks(tasks, contracts, integers) {
 // Keep the full set of binary and source requirements on existing cases.
 // Explicit four-language drafts must still run their independent references,
 // all directed pairs and both engines before the other inputs are available.
-export function priorityGroups(remaining, contracts) {
+export function priorityGroups(remaining, contracts, profiles = []) {
   return [false, true].map((draft) => {
     const tasks = remaining.filter(
       ({ pageid }) => (contracts.get(pageid)?.scope === 'priority') === draft
     );
     const formats = draft ? [] : binaryFormats;
+    const targets = draft
+      ? [...priorityLanguages, ...profiles]
+      : priorityLanguages;
     const problems = tasks.flatMap((task) => {
       const fixture = contracts.get(task.pageid);
       const issues = inputProblems(
         fixture,
         task,
-        draft ? priorityLanguages : rosettaTargets,
+        draft ? targets : rosettaTargets,
         formats
       );
       return issues.length ? [{ ...task, problems: issues }] : [];
@@ -1142,7 +1174,14 @@ export function priorityGroups(remaining, contracts) {
           'pascal',
         ]
       : [];
-    return { tasks, formats, problems, generatedTargets, readbackTargets };
+    return {
+      tasks,
+      formats,
+      targets,
+      problems,
+      generatedTargets,
+      readbackTargets,
+    };
   });
 }
 
@@ -1155,7 +1194,7 @@ async function probeGroup(mode, tasks, contracts, args) {
       remainingTasks(tasks, contracts, integers),
       args[1]
     );
-    for (const group of priorityGroups(remaining, contracts)) {
+    for (const group of priorityGroups(remaining, contracts, natural)) {
       if (!group.tasks.length) {
         continue;
       }
@@ -1170,8 +1209,8 @@ async function probeGroup(mode, tasks, contracts, args) {
         args[0],
         group.formats.length
           ? `Rosetta Code native probes outside integer groups${scope}`
-          : `Rosetta Code four-language drafts with ${group.generatedTargets.length} additional native profiles and ${group.readbackTargets.length} readback profiles${scope}`,
-        priorityLanguages,
+          : `Rosetta Code four-language drafts with ${natural.size} controlled inputs, ${group.generatedTargets.length} additional native profiles and ${group.readbackTargets.length} readback profiles${scope}`,
+        group.targets,
         group
       );
     }

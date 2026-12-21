@@ -1291,10 +1291,9 @@ languages are case-sensitive and allow this character at the start of a name.
   letter or underscore and can also contain Unicode decimal digits after it.
 
 Each file declares `"scope": "priority"` so that `probe-priority` runs the
-four independent programs and translates each directly to the other three
-languages using each engine. This scope affects only the supplemental native
-probe. The full inventory reports both files as incomplete until the other
-119 textual profiles and both binary inputs are present. Case-insensitive
+four programs, all twelve directed translations and the [controlled inputs](priority.md)
+with each engine. The full inventory reports both files as incomplete until the other
+48 textual profiles and both binary inputs are present. Case-insensitive
 languages need an independent one-dog observation for the first task, and
 languages limited to ASCII need their identifier restrictions recorded for
 the second. The three-dog observation cannot stand in for either requirement.

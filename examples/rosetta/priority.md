@@ -4,6 +4,36 @@ See the [generation and verification commands](README.md#four-language-functions
 Each row records the behavior checked by programs in Python, JavaScript, Rust and Go.
 The full inventory still counts every priority-only task as incomplete.
 
+## Controlled inputs
+
+After adding or editing any priority page, rebuild the [sentence recipes](priority/controlled.jsonl)
+and review their changes alongside the Python source. Run from the repository root
+with Python 3.12 or later and Bun.
+
+```sh
+bun experiments/issue-57-session/build-controlled-priority.mjs
+bun experiments/issue-57-session/build-controlled-priority.mjs --check
+python3 experiments/issue-57-session/controlled-python.py 439 | bun experiments/issue-57-session/probe-controlled-priority.mjs english show
+python3 experiments/issue-57-session/controlled-python.py 439 | bun experiments/issue-57-session/probe-controlled-priority.mjs all both
+```
+
+The fixture builder reads the independently written Python program with Python's
+`ast` module. It chooses templates and fills their slots using each controlled
+profile's vocabulary. It never calls a production translator or consults the
+JavaScript reference to write the sentences. The examples share algorithms with
+their Python inputs. Review the assumptions behind private local names, integer
+division, rectangular arrays and explicit closure state when adding new idioms.
+The builder rejects unsupported syntax. A revision and two digests pin the
+Python input and the complete ordered set of rendered texts for each page.
+
+The priority jobs read the independent sentences, translate the JavaScript
+program into each controlled language and read those sentences back too.
+Both engines compare meaning and execute the JavaScript results against the
+page's runs. A matching digest verifies reproducibility alone. Each task
+still needs the remaining formal profiles and both binary formats.
+
+## Programs
+
 | Page                | Required behavior and input choices                                                                                                                                                         |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [657](657.json)     | Return a boolean by trial division. Print 1 or 0 for each result, including negative inputs, zero, one, two, squares of primes and a product of distinct primes.                            |

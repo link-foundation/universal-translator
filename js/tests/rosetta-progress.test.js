@@ -1,4 +1,11 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import {
+  attachControlled,
+  expand,
+  verifiedInput,
+} from '../../examples/rosetta/priority/controlled.mjs';
+import { naturalLanguageIds } from '../src/natural/catalog.js';
 import { probeReadback } from '../../experiments/issue-57-session/priority-readback.mjs';
 import { readdir, readFile } from 'node:fs/promises';
 import { readCatalog } from '../../scripts/rosetta-catalog.mjs';
@@ -39,6 +46,122 @@ const contract = {
   runs: [{ stdout: 'ok' }],
   binaries: { wasm: ['YQ=='] },
 };
+
+describe('controlled priority inputs', () => {
+  const profiles = naturalLanguageIds();
+  const rows = [[0, 'print-line', { value: ['number', '42'] }]];
+  const python = 'print(42)';
+  const recipe = {
+    pageid: first.pageid,
+    revision: first.revision,
+    pythonSha256: createHash('sha256').update(python).digest('hex'),
+    rows,
+    sha256: expand(rows).sha256,
+  };
+  const make = () =>
+    new Map([
+      [
+        first.pageid,
+        {
+          ...contract,
+          scope: 'priority',
+          binaries: undefined,
+          sources: { ...contract.sources, python },
+        },
+      ],
+    ]);
+  const line = JSON.stringify(recipe);
+
+  it('requires independently spelled inputs, with binary and other coverage still outstanding', () => {
+    const fixtures = make();
+    const test = fixtures.get(1);
+    expect(priorityGroups([first], fixtures, profiles)[1].problems.length).toBe(
+      1
+    );
+    attachControlled(fixtures, [line]);
+    expect(verifiedInput(test, 'english')).toBe(false);
+    const group = priorityGroups([first], fixtures, profiles)[1];
+    expect(group.problems).toEqual([]);
+    expect(group.targets).toEqual([...priorityLanguages, ...profiles]);
+    expect(verifiedInput(test, 'english')).toBe(true);
+    expect(verifiedInput(test, 'python')).toBe(false);
+    expect(test.sources.english).toBe('Write 42 and end the line.\n');
+    expect(test.sources.french).not.toBe(test.sources.english);
+    expect(inventoryProblems([first], fixtures)[0].problems).toEqual([
+      'missing independent source coverage (48/122 non-reference language identifiers)',
+      'missing wasm source fixtures',
+      'missing jvm-class source fixtures',
+    ]);
+  });
+
+  it('rejects missing, duplicate, stale and altered controlled recipes', () => {
+    assert.throws(() => attachControlled(make(), []), /Missing controlled/u);
+    assert.throws(() => attachControlled(make(), [line, line]), /Duplicate/u);
+    for (const patch of [
+      { pageid: 3 },
+      { revision: 0 },
+      { pythonSha256: '' },
+    ]) {
+      assert.throws(
+        () =>
+          attachControlled(make(), [JSON.stringify({ ...recipe, ...patch })]),
+        /unexpected|Stale/u
+      );
+    }
+    const fixtures = make();
+    attachControlled(fixtures, [JSON.stringify({ ...recipe, sha256: 'bad' })]);
+    assert.throws(
+      () => inventoryProblems([first], fixtures),
+      /Changed controlled/u
+    );
+    assert.throws(() => expand([]), /Empty/u);
+    assert.throws(() => expand([[0, 'print-line', {}]]), /Missing/u);
+    assert.throws(() => expand([[0, 'return', { extra: 1 }]]), /Unused/u);
+    const duplicate = make();
+    duplicate.get(1).sources.english = 'already present';
+    assert.throws(
+      () => attachControlled(duplicate, [line]),
+      /Duplicate english/u
+    );
+  });
+
+  it('shares execution only for identical controlled readbacks with the same input', () => {
+    const observed = [];
+    const comparisons = [];
+    const errors = [];
+    const engine = {
+      name: 'mock',
+      translate: (_, from, to) => (to === 'javascript' ? 'readback' : to),
+      assertMeaning: (...args) => comparisons.push(args),
+    };
+    verifyContract(
+      {
+        ...contract,
+        sources: { english: 'first', french: 'second' },
+        runs: ['a', 'b'].map((input) => ({ input, stdout: input })),
+      },
+      first,
+      [engine],
+      (err) => errors.push(err),
+      ['english', 'french'],
+      {
+        formats: [],
+        observe(code, target, fixture) {
+          observed.push([code, target, fixture.input]);
+          return { stdout: fixture.input, files: [] };
+        },
+      }
+    );
+    expect(errors).toEqual([]);
+    expect(comparisons.length).toBe(6);
+    expect(observed).toEqual([
+      ['js', 'javascript', 'a'],
+      ['js', 'javascript', 'b'],
+      ['readback', 'javascript', 'a'],
+      ['readback', 'javascript', 'b'],
+    ]);
+  });
+});
 
 describe('Rosetta language progress', () => {
   it('counts unique pinned tasks, distinguishing candidate observations from exact output', () => {
