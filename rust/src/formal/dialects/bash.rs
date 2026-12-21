@@ -27,17 +27,18 @@ const REPLY: &str = "REPLY";
 const BYTE_REPLY: &str = "REPLY_BYTES";
 
 /// The statements whose values may use REPLY, and the fields that hold them.
-const STATEMENT_KINDS: [&str; 8] = [
+const STATEMENT_KINDS: [&str; 9] = [
     "Print",
     "Return",
     "Declaration",
     "Assignment",
+    "IndexAssignment",
     "Evaluate",
     "If",
     "While",
     "CountingLoop",
 ];
-const VALUE_FIELDS: [&str; 5] = ["value", "expression", "condition", "start", "end"];
+const VALUE_FIELDS: [&str; 6] = ["index", "value", "expression", "condition", "start", "end"];
 
 fn ansi_escape(code: char) -> char {
     match code {
@@ -97,6 +98,11 @@ fn restore(expression: &Node, values: &mut Replies) -> Node {
                 if let Some(part) = expression.node(key) {
                     restored.set(key, restore(part, values));
                 }
+            }
+        }
+        "Index" => {
+            if let Some(index) = expression.node("index") {
+                restored.set("index", restore(index, values));
             }
         }
         "Unary" => {
@@ -1021,6 +1027,10 @@ fn lift(e: &mut Emitter, expression: &Node) -> Result<Node> {
                 lifted.set(key, part);
             }
         }
+        "Index" => {
+            let index = lift(e, field(expression, "index")?)?;
+            lifted.set("index", index);
+        }
         "Unary" => {
             let operand = lift(e, field(expression, "operand")?)?;
             lifted.set("operand", operand);
@@ -1216,8 +1226,9 @@ impl EmitterDialect for Bash {
             }
             // The index is one word: a[i+1]=value.
             "IndexAssignment" => {
+                let index = lift(e, field(statement, "index")?)?;
                 let value = lift(e, field(statement, "value")?)?;
-                let index = e.expression(field(statement, "index")?)?.replace(' ', "");
+                let index = e.expression(&index)?.replace(' ', "");
                 let written = word_of(e, &value, true)?;
                 let name = statement.str("name").unwrap_or_default();
                 e.line(&format!("{name}[{index}]={written}"));

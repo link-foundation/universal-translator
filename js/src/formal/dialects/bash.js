@@ -42,12 +42,20 @@ const statementKinds = new Set([
   'Return',
   'Declaration',
   'Assignment',
+  'IndexAssignment',
   'Evaluate',
   'If',
   'While',
   'CountingLoop',
 ]);
-const valueFields = ['value', 'expression', 'condition', 'start', 'end'];
+const valueFields = [
+  'index',
+  'value',
+  'expression',
+  'condition',
+  'start',
+  'end',
+];
 const lengthForLocale = new Map([
   ['C', 'TextUtf8Length'],
   ['C.UTF-8', 'TextLength'],
@@ -173,6 +181,11 @@ function restore(expression, values) {
           left: restore(expression.left, values),
           right: restore(expression.right, values),
         },
+        expression
+      );
+    case 'Index':
+      return inheritOrigin(
+        { ...expression, index: restore(expression.index, values) },
         expression
       );
     case 'Unary':
@@ -1054,13 +1067,7 @@ const commandEmitter = (Base) =>
         case 'ReadFileBytes':
         case 'WriteFileBytes':
         case 'Call': {
-          const values = expression.arguments.map((part) => this.lift(part));
-          this.run({ ...expression, arguments: values });
-          this.pending = node('Name', {
-            name: expression.kind === 'ReadFileBytes' ? byteReply : reply,
-            ...(expression.kind === 'ReadFileBytes' ? { type: 'array' } : {}),
-          });
-          return this.pending;
+          return this.liftCall(expression);
         }
         case 'Binary':
           return {
@@ -1068,6 +1075,8 @@ const commandEmitter = (Base) =>
             left: this.lift(expression.left),
             right: this.lift(expression.right),
           };
+        case 'Index':
+          return { ...expression, index: this.lift(expression.index) };
         case 'Unary':
           return { ...expression, operand: this.lift(expression.operand) };
         case 'Interpolation':
@@ -1078,6 +1087,17 @@ const commandEmitter = (Base) =>
         default:
           return expression;
       }
+    }
+
+    liftCall(expression) {
+      const values = expression.arguments.map((part) => this.lift(part));
+      this.run({ ...expression, arguments: values });
+      const bytes = expression.kind === 'ReadFileBytes';
+      this.pending = node('Name', {
+        name: bytes ? byteReply : reply,
+        ...(bytes ? { type: 'array' } : {}),
+      });
+      return this.pending;
     }
 
     // A command line. A value in REPLY that this command does not read is
@@ -1126,6 +1146,9 @@ const statementEmitter = (Base) =>
         case 'IndexAssignment':
           return super.statement({
             ...statement,
+            ...(statement.kind === 'IndexAssignment'
+              ? { index: this.lift(statement.index) }
+              : {}),
             value: this.lift(statement.value),
           });
         case 'Return':

@@ -588,3 +588,23 @@ fn reads_qualified_type_in_widened_cpp_range_loop() {
     assert!(written.contains("for (std::int64_t byte : data)"));
     equivalent(&translator, &tree, "cpp");
 }
+
+#[test]
+fn restores_bash_calls_in_subscripts_and_assigned_values_in_order() {
+    use universal_translator::{Mode, Translator, translator::meaning_difference};
+    let translator = Translator::new();
+    for assignment in [
+        "a[1] = Math.floor(n / 2)",
+        "a[Math.floor(n / 5)] = 3",
+        "a[Math.floor(n / 5)] = Math.floor(n / 2) + a[Math.floor(n / 7)]",
+    ] {
+        let source = format!("const a = [4, 5]; const n = 6; {assignment}; console.log(a[1]);");
+        let expected = translator.to_meta(&source, "javascript").unwrap();
+        let written = translator
+            .translate(&source, "javascript", "bash", Mode::default())
+            .unwrap();
+        assert!(!written.contains("ut_integer_floor_divide$"), "{written}");
+        let read = translator.to_meta(&written, "bash").unwrap();
+        assert_eq!(meaning_difference(&expected, &read), None, "{written}");
+    }
+}

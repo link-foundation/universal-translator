@@ -5,6 +5,24 @@ import { meaningDifference, walk } from '../src/meta/tree.js';
 import { checkEquivalence } from '../src/translation/equivalence.js';
 
 const translator = createTranslator();
+
+it('restores Bash calls in array indices and assigned values in order', () => {
+  for (const assignment of [
+    'a[1] = Math.floor(n / 2)',
+    'a[Math.floor(n / 5)] = 3',
+    'a[Math.floor(n / 5)] = Math.floor(n / 2) + a[Math.floor(n / 7)]',
+  ]) {
+    const source = `const a = [4, 5]; const n = 6; ${assignment}; console.log(a[1]);`;
+    const meta = translator.toMeta(source, 'javascript');
+    const written = translator.fromMeta(meta, 'bash');
+    assert.doesNotMatch(written, /ut_integer_floor_divide\$/u);
+    assert.equal(
+      meaningDifference(meta, translator.toMeta(written, 'bash')),
+      undefined,
+      written
+    );
+  }
+});
 const floor = 'print(-7 // 3)\nprint(-7 % 3)\n';
 const trunc =
   'int main(void) { printf("%d\\n", -7 / 3); printf("%d\\n", -7 % 3); return 0; }';
