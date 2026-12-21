@@ -97,6 +97,13 @@ On Unix, the path operations use `BaseUnix` and libc `realpath`. Directory
 entries are sorted by UTF-8 bytes and exclude `.` and `..`. Truncation checks
 that the open descriptor is a regular file and only shrinks it.
 
+Dart reads UTF-8 characters and lines from the same byte stream and preserves
+the initial byte order mark. The generated `main` registers its `List<String>`
+before reading arguments. `processArguments(true)` includes the script path.
+Directory entries sort by Unicode scalar value. `tryTruncateFile` checks the
+file type before opening the path in append mode and only shrinks a file.
+This assumes another process does not replace the path during the operation.
+
 Julia reads UTF-8 characters and lines from the same standard input stream.
 `read_file` and `read_file_lines` reject invalid UTF-8. `process_arguments(true)`
 includes `PROGRAM_FILE` before the user arguments. `rename_path` preserves

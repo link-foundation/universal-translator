@@ -38,6 +38,7 @@ const argumentTargets = new Set([
   'd',
   'nim',
   'julia',
+  'dart',
   ...targets,
   'objc',
   'c',
@@ -146,6 +147,7 @@ export function supportsCharacterInput(target) {
       'd',
       'nim',
       'julia',
+      'dart',
       'pascal',
       'javascript',
       'typescript',
@@ -203,6 +205,7 @@ export function supportsTextFiles(target) {
       'd',
       'nim',
       'julia',
+      'dart',
       'php',
       'perl',
       'java',
@@ -227,6 +230,7 @@ export function supportsFilesystem(target) {
       'd',
       'nim',
       'julia',
+      'dart',
       'pascal',
       'javascript',
       'typescript',
@@ -300,6 +304,7 @@ export const libraryArguments = (id, includeProgram = false) =>
     'd',
     'nim',
     'julia',
+    'dart',
     'java',
     'php',
     'perl',
@@ -439,7 +444,7 @@ const libraryBindings = {
   nim: commonImport('nim'),
   d: commonImport('d'),
   dart: {
-    names: ['readFileBytes', 'writeFileBytes', 'readLine'],
+    names: commonImport('dart').names,
     pattern: /^import "common_library\.dart"$/u,
   },
 };
@@ -492,7 +497,7 @@ function importedOperation(program, id, callee, callLoadedLibrary, kind) {
   return importsOperation(program, id, callee);
 }
 
-function matchesEntry(item, setup, jvm) {
+function matchesEntry(item, setup, singleVector) {
   const statement = item.body?.statements[0];
   if (statement?.kind !== 'Evaluate') {
     return false;
@@ -502,7 +507,7 @@ function matchesEntry(item, setup, jvm) {
   return (
     first.callee === setup &&
     first.arguments.length === item.parameters.length &&
-    (jvm
+    (singleVector
       ? item.parameters.length === 1 && arg.type === 'array<text>'
       : item.parameters.length === 2 &&
         arg.type === 'integer' &&
@@ -542,6 +547,9 @@ function shadowsLauncher(item) {
 const registeredJvmArguments = new Set(['kotlin', 'scala', 'groovy']);
 
 function argumentHelpers(id, jvm) {
+  if (id === 'dart') {
+    return ['utSetProcessArguments', 'processArguments'];
+  }
   if (id === 'kotlin') {
     return ['utSetProcessArguments', linkedArguments.get(id)];
   }
@@ -601,7 +609,7 @@ export function raiseArgumentCalls(source, id) {
       return;
     }
     entries++;
-    valid = matchesEntry(item, setup, jvm);
+    valid = matchesEntry(item, setup, jvm || id === 'dart');
   });
   if (entries !== 1 || !valid || shadowed || registrations !== 1 || !reads) {
     return source;
@@ -697,10 +705,12 @@ function ioName(id, current, operation) {
   return operation;
 }
 
-// JVM launchers above require verified registration before a read.
+// JVM and Dart launchers above require verified registration before a read.
 function directArguments(id) {
   return (
-    !registeredJvmArguments.has(id) && (libraryArguments(id) || id === 'rocq')
+    id !== 'dart' &&
+    !registeredJvmArguments.has(id) &&
+    (libraryArguments(id) || id === 'rocq')
   );
 }
 

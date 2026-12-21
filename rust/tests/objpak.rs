@@ -465,6 +465,7 @@ fn argument_helpers_keep_program_name_inclusion_and_native_bindings_distinct() {
         "d",
         "nim",
         "julia",
+        "dart",
         "c",
         "cpp",
         "java",
@@ -509,7 +510,16 @@ fn argument_helpers_require_the_real_entry_parameters() {
     let source = t
         .to_meta("const words = process.argv.slice(2);", "javascript")
         .unwrap();
-    for target in ["c", "cpp", "java", "kotlin", "scala", "scala@2.9", "groovy"] {
+    for target in [
+        "dart",
+        "c",
+        "cpp",
+        "java",
+        "kotlin",
+        "scala",
+        "scala@2.9",
+        "groovy",
+    ] {
         let program = t
             .from_meta(&source, target, Some("javascript"), Mode::default())
             .unwrap();

@@ -26,7 +26,7 @@ pub(crate) fn prepare(e: &mut Emitter, program: &Node) {
     });
     if matches!(
         e.syntax.id,
-        "objc" | "c" | "cpp" | "java" | "kotlin" | "scala" | "groovy"
+        "objc" | "c" | "cpp" | "java" | "kotlin" | "scala" | "groovy" | "dart"
     ) {
         let mut count = "utNativeCount".to_owned();
         while used.contains(&count) {
@@ -56,7 +56,7 @@ pub(crate) fn prepare(e: &mut Emitter, program: &Node) {
 pub(super) fn argument_main(e: &mut Emitter, program: &Node) -> Result<bool> {
     if !matches!(
         e.syntax.id,
-        "c" | "cpp" | "java" | "kotlin" | "scala" | "groovy"
+        "c" | "cpp" | "java" | "kotlin" | "scala" | "groovy" | "dart"
     ) {
         return Ok(false);
     }
@@ -74,7 +74,10 @@ pub(super) fn argument_main(e: &mut Emitter, program: &Node) -> Result<bool> {
         e.body(field(program, "main")?)?;
         return Ok(true);
     }
-    if e.syntax.id == "kotlin" {
+    if e.syntax.id == "dart" {
+        e.open_block(&format!("void main(List<String> {args})"));
+        e.line(&format!("utSetProcessArguments({args});"));
+    } else if e.syntax.id == "kotlin" {
         e.open_block(&format!("fun main({args}: Array<String>)"));
         e.line(&format!("utSetProcessArguments({args})"));
     } else if e.syntax.id == "scala" {

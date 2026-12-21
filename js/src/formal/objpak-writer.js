@@ -82,7 +82,7 @@ export const withObjpakWriter = (Base) =>
     main(program) {
       if (
         this.objpakHasArguments &&
-        ['java', 'c', 'cpp', 'scala', 'groovy', 'kotlin'].includes(
+        ['java', 'c', 'cpp', 'scala', 'groovy', 'kotlin', 'dart'].includes(
           this.syntax.id
         )
       ) {
@@ -97,7 +97,10 @@ export const withObjpakWriter = (Base) =>
           this.body(program.main);
           return;
         }
-        if (this.syntax.id === 'kotlin') {
+        if (this.syntax.id === 'dart') {
+          this.openBlock(`void main(List<String> ${args})`);
+          this.line(`utSetProcessArguments(${args});`);
+        } else if (this.syntax.id === 'kotlin') {
           this.openBlock(`fun main(${args}: Array<String>)`);
           this.line(`utSetProcessArguments(${args})`);
         } else if (this.syntax.id === 'scala') {

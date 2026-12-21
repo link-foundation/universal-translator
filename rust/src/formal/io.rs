@@ -93,6 +93,7 @@ pub(crate) fn supports_character_input(target: &str) -> bool {
                 | "d"
                 | "nim"
                 | "julia"
+                | "dart"
                 | "pascal"
                 | "javascript"
                 | "typescript"
@@ -141,7 +142,17 @@ pub(crate) fn supports_text_files(target: &str) -> bool {
         || supports_streams(id)
         || matches!(
             id,
-            "r" | "ada" | "pascal" | "c" | "cpp" | "d" | "nim" | "julia" | "php" | "perl" | "java"
+            "r" | "ada"
+                | "pascal"
+                | "c"
+                | "cpp"
+                | "d"
+                | "nim"
+                | "julia"
+                | "dart"
+                | "php"
+                | "perl"
+                | "java"
         )
 }
 
@@ -160,6 +171,7 @@ pub(crate) fn supports_filesystem(target: &str) -> bool {
                 | "d"
                 | "nim"
                 | "julia"
+                | "dart"
                 | "pascal"
                 | "javascript"
                 | "typescript"
@@ -235,6 +247,7 @@ pub(crate) fn supports_arguments(target: &str) -> bool {
                 | "d"
                 | "nim"
                 | "julia"
+                | "dart"
                 | "java"
                 | "php"
                 | "perl"
@@ -261,6 +274,7 @@ pub(crate) fn library_arguments(id: &str, include_program: bool) -> bool {
                 | "d"
                 | "nim"
                 | "julia"
+                | "dart"
                 | "java"
                 | "perl"
                 | "php"
@@ -285,12 +299,13 @@ fn imports_file_buffer(imports: &[String], language: &str) -> bool {
 
 pub(crate) const BASH_LIBRARY: &str = r#"source "$(dirname "$0")/common_library.sh""#;
 
-fn matches_entry(entry: &Node, setup: &str, jvm: bool) -> bool {
+fn matches_entry(entry: &Node, setup: &str, single_vector: bool) -> bool {
     let parameters = entry.nodes("parameters");
     let valid = match parameters.as_slice() {
-        [arg] => jvm && arg.str("type") == Some("array<text>"),
+        [arg] => single_vector && arg.str("type") == Some("array<text>"),
         [count, vector] => {
-            !jvm && count.str("type") == Some("integer")
+            !single_vector
+                && count.str("type") == Some("integer")
                 && vector
                     .str("type")
                     .is_some_and(|ty| ty.replace(' ', "") == "source:char**")
@@ -319,7 +334,14 @@ fn matches_entry(entry: &Node, setup: &str, jvm: bool) -> bool {
 // forwarded unmodified to the linked library and there is no second setter.
 pub(super) fn raise_argument_calls(source: Node, language: &str) -> Node {
     let jvm = matches!(language, "java" | "kotlin" | "scala" | "groovy");
-    let (setup, read) = if language == "kotlin" {
+    let (setup, read) = if language == "dart" {
+        if !source.nodes("items").iter().any(|item| {
+            item.is("Import") && item.str("text") == Some(r#"import "common_library.dart""#)
+        }) {
+            return source;
+        }
+        ("utSetProcessArguments", "processArguments")
+    } else if language == "kotlin" {
         ("utSetProcessArguments", "utProcessArguments")
     } else if jvm {
         (
@@ -406,7 +428,7 @@ pub(super) fn raise_argument_calls(source: Node, language: &str) -> Node {
                     .is_some_and(|name| [setup, read].contains(&name));
                 if node.str("name") == Some("main") {
                     entries += 1;
-                    valid = matches_entry(node, setup, jvm);
+                    valid = matches_entry(node, setup, jvm || language == "dart");
                 }
             }
         });
@@ -646,10 +668,15 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
                 ))
                 && imports.iter().any(|line| CPP.is_match(line));
         }
-        "d" | "nim" => {
+        "d" | "nim" | "dart" => {
             use super::languages::Convention;
             use super::names::spell_name;
-            return imports.iter().any(|line| line == "import common_library")
+            let binding = if language == "dart" {
+                r#"import "common_library.dart""#
+            } else {
+                "import common_library"
+            };
+            return imports.iter().any(|line| line == binding)
                 && (callee == "processArguments"
                     || OPERATIONS.iter().any(|(kind, spec)| {
                         (spec.stream || spec.filesystem)
@@ -657,12 +684,6 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
                                 .unwrap_or_else(|| spell_name(&spec.name, Convention::Camel))
                                 == callee
                     }));
-        }
-        "dart" => {
-            return matches!(callee, "readFileBytes" | "writeFileBytes" | "readLine")
-                && imports
-                    .iter()
-                    .any(|line| line == r#"import "common_library.dart""#);
         }
         "lean" => {
             return callee.starts_with("CommonLibrary.")
@@ -739,8 +760,8 @@ pub(crate) fn recognize(
         operation
     };
     let spec = OPERATIONS.iter().find(|(_, spec)| spec.name == operation);
-    // JVM reads require a verified launch registration above.
-    let arguments_call = !matches!(language, "kotlin" | "scala" | "groovy")
+    // JVM and Dart reads require a verified launch registration above.
+    let arguments_call = !matches!(language, "kotlin" | "scala" | "groovy" | "dart")
         && (library_arguments(language, false) || language == "rocq")
         && operation == "process-arguments";
     let imported = match (language, call_loaded_library) {

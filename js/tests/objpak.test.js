@@ -379,6 +379,7 @@ it('preserves program-name inclusion and keeps native bindings distinct', () => 
     'd',
     'nim',
     'julia',
+    'dart',
     'c',
     'cpp',
     'java',
@@ -416,6 +417,7 @@ for (const utNativeCount of utNativeArgs) {
 it('requires the real entry parameters when raising argument helpers', () => {
   const source = 'const words = process.argv.slice(2);';
   for (const language of [
+    'dart',
     'c',
     'cpp',
     'java',
