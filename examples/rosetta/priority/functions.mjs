@@ -1,3 +1,4 @@
+import { fibonacciMatrix } from './fibonacci-matrix.mjs';
 import { leadingPowers } from './leading-powers.mjs';
 import { thinning } from './thinning.mjs';
 import { blum } from './blum.mjs';
@@ -935,6 +936,7 @@ export const functions = [
   ...primePartitions,
   ...primeNeighbors,
   legendre,
+  fibonacciMatrix,
   leadingPowers,
   thinning,
   blum,
