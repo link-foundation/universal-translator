@@ -74,6 +74,7 @@ fn reads_callable_examples_back_in_each_supported_callable_reader() {
             "ruby",
             "java",
             "cpp",
+            "d",
             "vb",
             "swift",
             "swift@1",
@@ -434,6 +435,26 @@ fn scalar_callback_boundaries() {
             .translate(source, "javascript", "c", Mode::default())
             .is_err()
     );
+}
+
+#[test]
+fn checks_d_forwarding_delegates() {
+    let translator = Translator::new();
+    let source = "function add(x, y) { return x + y; } function combine(f, x, y) { return f(x, y); } console.log(combine(add, 8, 7));";
+    let code = translate(source, "javascript", "d");
+    let expected = translator.to_meta(source, "javascript").unwrap();
+    let actual = translator.to_meta(&code, "d").unwrap();
+    assert_eq!(meaning_difference(&expected, &actual), None);
+    for (needle, bad) in [
+        ("return .add", ".add"),
+        ("return .add", "return .other"),
+        ("arg0, arg1", "arg1, arg0"),
+        ("long arg0", "double arg0"),
+        ("long arg1", "long arg0"),
+    ] {
+        assert!(code.contains(needle));
+        assert!(translator.to_meta(&code.replace(needle, bad), "d").is_err());
+    }
 }
 
 #[test]

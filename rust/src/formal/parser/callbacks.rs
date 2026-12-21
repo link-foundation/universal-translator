@@ -4,6 +4,13 @@ use super::{Parsed, Parser, TokenType};
 use crate::meta::{GrammarError, Node, callables::function_type, name, rewrite, walk};
 use std::collections::{HashMap, HashSet};
 
+struct DReference {
+    target: String,
+    params: Vec<Node>,
+    returns: bool,
+    line: usize,
+}
+
 impl Parser {
     fn php_bindings(&mut self) -> Parsed<Vec<String>> {
         let mut ids = Vec::new();
@@ -76,6 +83,7 @@ impl Parser {
 
     pub(super) fn callback_primary(&mut self) -> Parsed<Option<Node>> {
         match self.syntax.id {
+            "d" if self.is("delegate") => self.d_delegate().map(Some),
             "java" => self.java_reference(),
             "kotlin" if self.is("::") && self.kind(1) == TokenType::Name => {
                 self.position += 1;
@@ -565,6 +573,57 @@ impl Parser {
         ))
     }
 
+    // The leading dot selects a module function, even if a parameter
+    // shadows it. Leave calls to captured or local values in the lambda.
+    fn d_delegate(&mut self) -> Parsed {
+        self.expect("delegate")?;
+        let line = self.current().line;
+        let params = self.parameter_list()?;
+        if !self.is("{") || !self.is_at(".", if self.is_at("return", 1) { 2 } else { 1 }) {
+            return self.lambda_block(&params, None);
+        }
+        self.expect("{")?;
+        let returns = self.accept("return");
+        let target = self.forwarding_target(&params)?;
+        self.state::<Vec<DReference>>().push(DReference {
+            target: target.clone(),
+            params,
+            returns,
+            line,
+        });
+        Ok(Node::new("FunctionReference").with("name", target))
+    }
+
+    pub(super) fn validate_d_references(&self, tree: &Node) -> Parsed<()> {
+        let Some(references) = self.state.get::<Vec<DReference>>() else {
+            return Ok(());
+        };
+        let items = tree.nodes("items");
+        for reference in references {
+            let valid = items
+                .iter()
+                .find(|f| f.is("Function") && f.str("name") == Some(reference.target.as_str()))
+                .is_some_and(|f| {
+                    let params = f.nodes("parameters");
+                    let mut names = HashSet::new();
+                    (f.str("returnType") != Some("nothing")) == reference.returns
+                        && params.len() == reference.params.len()
+                        && reference.params.iter().zip(params).all(|(p, q)| {
+                            names.insert(p.str("name"))
+                                && p.str("type").is_some()
+                                && p.str("type") == q.str("type")
+                        })
+                });
+            if !valid {
+                return Err(GrammarError::syntax(
+                    "Mismatched D delegate target",
+                    reference.line,
+                ));
+            }
+        }
+        Ok(())
+    }
+
     fn java_reference(&mut self) -> Parsed<Option<Node>> {
         if self.class_depth == 0 || !self.is("new") || !generated_name(self.value(1), "Callable$") {
             return Ok(None);
@@ -581,18 +640,7 @@ impl Parser {
             self.expect("return")?;
         }
         let owner = self.expect_name()?;
-        self.expect(".")?;
-        let target = self.expect_name()?;
-        self.expect("(")?;
-        for (i, param) in method.parameters.iter().enumerate() {
-            if i > 0 {
-                self.expect(",")?;
-            }
-            self.expect(param.str("name").unwrap_or_default())?;
-        }
-        self.expect(")")?;
-        self.expect(";")?;
-        self.expect("}")?;
+        let target = self.forwarding_target(&method.parameters)?;
         self.expect("}")?;
         Ok(Some(
             Node::new("JavaCallback")
@@ -601,6 +649,22 @@ impl Parser {
                 .with("owner", owner)
                 .with("signature", method.signature),
         ))
+    }
+
+    fn forwarding_target(&mut self, parameters: &[Node]) -> Parsed<String> {
+        self.expect(".")?;
+        let target = self.expect_name()?;
+        self.expect("(")?;
+        for (i, param) in parameters.iter().enumerate() {
+            if i > 0 {
+                self.expect(",")?;
+            }
+            self.expect(param.str("name").unwrap_or_default())?;
+        }
+        self.expect(")")?;
+        self.expect(";")?;
+        self.expect("}")?;
+        Ok(target)
     }
 }
 

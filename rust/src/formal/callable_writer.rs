@@ -241,7 +241,7 @@ pub(super) fn function_reference(e: &mut Emitter, expression: &Node) -> String {
                     "new {signature}() {{ public {returns} invoke({typed}) {{ {prefix}Main.{name}({args}); }} }}"
                 )
             } else {
-                format!("delegate ({typed}) {{ {prefix}{name}({args}); }}")
+                format!("delegate ({typed}) {{ {prefix}.{name}({args}); }}")
             }
         }
         "kotlin" => format!("::{name}"),

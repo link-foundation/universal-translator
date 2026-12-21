@@ -116,6 +116,7 @@ describe('callable values', () => {
         'ruby',
         'java',
         'cpp',
+        'd',
         ...managedAndSwiftReaders,
       ]) {
         const translated = grammar.fromMeta(meta, language);
@@ -499,10 +500,28 @@ describe('callback recognition', () => {
       ).toThrow();
     }
   });
+});
+
+describe('forwarding methods', () => {
+  const grammar = createGrammarTranslator();
+  const source =
+    'function add(x, y) { return x + y; } function combine(f, x, y) { return f(x, y); } console.log(combine(add, 8, 7));';
+  const meta = grammar.toMeta(source, 'javascript');
+  it('checks forwarding arguments, target and return in D delegates', () => {
+    const code = grammar.fromMeta(meta, 'd');
+    expect(meaningDifference(meta, grammar.toMeta(code, 'd'))).toBe(undefined);
+    for (const [needle, bad] of [
+      ['return .add', '.add'],
+      ['return .add', 'return .other'],
+      ['arg0, arg1', 'arg1, arg0'],
+      ['long arg0', 'double arg0'],
+      ['long arg1', 'long arg0'],
+    ]) {
+      expect(code).toContain(needle);
+      expect(() => grammar.toMeta(code.replace(needle, bad), 'd')).toThrow();
+    }
+  });
   it('rejects altered Java forwarding methods', () => {
-    const source =
-      'function add(x, y) { return x + y; } function combine(f, x, y) { return f(x, y); } console.log(combine(add, 8, 7));';
-    const meta = grammar.toMeta(source, 'javascript');
     const code = grammar.fromMeta(meta, 'java');
     const call = 'Main.add(arg0, arg1)';
     expect(code).toContain(call);

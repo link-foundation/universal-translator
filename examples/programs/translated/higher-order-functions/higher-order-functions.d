@@ -9,7 +9,7 @@ long applyTwice(long delegate(long) callback, long value) {
 }
 
 void main() {
-    long delegate(long) operation = delegate (long arg0) { return double_(arg0); };
+    long delegate(long) operation = delegate (long arg0) { return .double_(arg0); };
     writeln(applyTwice(operation, 7));
     writeln(applyTwice(delegate (long value) {
         return value + 3;

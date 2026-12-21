@@ -120,7 +120,7 @@ function writeDelegate(emitter, expression) {
   const { parameters, result } = functionSignature(expression.type);
   const args = parameters.map((_, i) => `arg${i}`);
   const typed = parameters.map((type, i) => `${emitter.type(type)} ${args[i]}`);
-  const owner = emitter.id === 'java' ? 'Main.' : '';
+  const owner = emitter.id === 'java' ? 'Main.' : '.';
   const call = `${result === 'nothing' ? '' : 'return '}${owner}${name}(${args.join(', ')});`;
   return emitter.id === 'java'
     ? `new ${emitter.type(expression.type)}() { public ${emitter.type(result)} invoke(${typed.join(', ')}) { ${call} } }`

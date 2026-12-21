@@ -3,17 +3,15 @@
 use regex::Regex;
 use std::sync::OnceLock;
 
-fn cpp_callback(signature: &str) -> Option<String> {
-    fn scalar(word: &str) -> Option<&'static str> {
-        match word {
-            "int" => Some("integer"),
-            "bool" => Some("boolean"),
-            "double" => Some("real"),
-            "std :: string" => Some("text"),
-            _ => None,
-        }
-    }
-    let (result, list) = signature.split_once(" (")?;
+fn scalar_callback(signature: &str, id: &str) -> Option<String> {
+    let scalar = |word: &str| match (id, word) {
+        (_, "int") | ("d", "long") => Some("integer"),
+        (_, "bool") => Some("boolean"),
+        (_, "double") => Some("real"),
+        ("cpp", "std :: string") | ("d", "string") => Some("text"),
+        _ => None,
+    };
+    let (result, list) = signature.split_once(if id == "d" { " delegate (" } else { " (" })?;
     let returns = if result == "void" {
         "nothing"
     } else {
@@ -34,6 +32,14 @@ fn cpp_callback(signature: &str) -> Option<String> {
 // Only map complete C# delegates whose type arguments are all scalar.
 pub(super) fn prefix_type(id: &str, spelling: &str) -> Option<String> {
     use crate::meta::callables::function_type;
+    if id == "d"
+        && spelling.contains(" delegate (")
+        && let Some(signature) = spelling.strip_suffix(" )")
+    {
+        return Some(
+            scalar_callback(signature, id).unwrap_or_else(|| format!("source:{spelling}")),
+        );
+    }
     if id == "groovy" && spelling == "groovy . lang . Closure" {
         return None;
     }
@@ -72,7 +78,9 @@ pub fn source_type(spelling: &str) -> Option<String> {
         .strip_prefix("std :: function < ")
         .and_then(|s| s.strip_suffix(" ) >"))
     {
-        return Some(cpp_callback(signature).unwrap_or_else(|| format!("source:{spelling}")));
+        return Some(
+            scalar_callback(signature, "cpp").unwrap_or_else(|| format!("source:{spelling}")),
+        );
     }
     // Recognize shared borrows before removing qualifiers so a mutable
     // borrow cannot be mistaken for a vector passed by value.

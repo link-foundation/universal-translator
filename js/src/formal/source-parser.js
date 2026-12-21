@@ -5,6 +5,7 @@ import {
 } from './constant-writes.js';
 import { validateLoopControl } from '../meta/loop-control.js';
 import { validateDAppends } from './c-array-growth.js';
+import { validateDReferences } from './callbacks.js';
 import { tokenize } from './lexer.js';
 import { cArrayLengthSource, readCArrayLengths } from './c-array-lengths.js';
 import {
@@ -53,6 +54,7 @@ export function parseSource(source, syntax, LanguageParser) {
   }
   parser.closureHandles = closures.definitions.length > 0;
   const tree = parser.program();
+  validateDReferences(tree, parser);
   if (
     completeDrawLanguages.has(syntax.id) &&
     runtimeOperations.bindings.length

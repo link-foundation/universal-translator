@@ -13,18 +13,25 @@ const callbackScalars = new Map([
   ['std :: string', 'text'],
 ]);
 
-function cppCallbackType(words) {
-  const signature = words.slice('std :: function < '.length, -' ) >'.length);
-  const [returns, list, extra] = signature.split(' (');
+const dScalars = new Map([
+  ['int', 'integer'],
+  ['long', 'integer'],
+  ['bool', 'boolean'],
+  ['double', 'real'],
+  ['string', 'text'],
+]);
+
+function scalarCallback(signature, separator, scalars) {
+  const [returns, list, extra] = signature.split(separator);
   if (list === undefined || extra !== undefined) {
     return undefined;
   }
-  const result = returns === 'void' ? 'nothing' : callbackScalars.get(returns);
+  const result = returns === 'void' ? 'nothing' : scalars.get(returns);
   const types = list
     ? list
         .trim()
         .split(' , ')
-        .map((t) => callbackScalars.get(t))
+        .map((t) => scalars.get(t))
     : [];
   return result && types.every(Boolean)
     ? functionType(types, result)
@@ -45,6 +52,16 @@ const sharedArrays = new Map([
 // In Groovy the erased Closure type leaves the signature to inference.
 // Only accept complete standard delegate signatures with scalar arguments.
 export function prefixType(id, spelling) {
+  if (
+    id === 'd' &&
+    spelling.includes(' delegate (') &&
+    spelling.endsWith(' )')
+  ) {
+    return (
+      scalarCallback(spelling.slice(0, -2), ' delegate (', dScalars) ??
+      `source:${spelling}`
+    );
+  }
   if (id === 'groovy' && spelling === 'groovy . lang . Closure') {
     return undefined;
   }
@@ -72,7 +89,13 @@ export function prefixType(id, spelling) {
 // Map a source type spelling to a meta type.
 export function sourceType(spelling) {
   if (spelling.startsWith('std :: function < ') && spelling.endsWith(' ) >')) {
-    return cppCallbackType(spelling) ?? `source:${spelling}`;
+    const signature = spelling.slice(
+      'std :: function < '.length,
+      -' ) >'.length
+    );
+    return (
+      scalarCallback(signature, ' (', callbackScalars) ?? `source:${spelling}`
+    );
   }
   if (spelling.trimStart().startsWith('&')) {
     const borrow = sharedArrays.get(spelling.replace(/\s+/gu, ''));

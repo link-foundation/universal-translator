@@ -687,8 +687,10 @@ class BaseParser {
       this.expect(this.syntax.functionKeyword);
       return { functionName: this.expectName() };
     }
-    // The result type of a C++ function may itself have a parameter list.
-    const head = this.syntax.id === 'cpp' ? typeHeadLength(this) : 0;
+    // Both std::function and D delegate results have a parameter list.
+    const head = ['cpp', 'd'].includes(this.syntax.id)
+      ? typeHeadLength(this)
+      : 0;
     const words = [];
     while (words.length < head || !this.is('(')) {
       words.push(this.next().value);

@@ -109,6 +109,9 @@ function jvmReference(parser, id) {
 
 export function callbackPrimary(parser) {
   const { id } = parser.syntax;
+  if (id === 'd' && parser.accept('delegate')) {
+    return dDelegate(parser);
+  }
   if (['scala', 'groovy', 'kotlin'].includes(id)) {
     return jvmReference(parser, id);
   }
@@ -481,6 +484,39 @@ export function javaInterface(parser) {
   return node('JavaCallbackInterface', { type, signature });
 }
 
+// A leading dot selects a module function even when a parameter shadows
+// its name. Ordinary closures may instead call a local or captured value.
+function dDelegate(parser) {
+  const line = parser.peek().line;
+  const params = parser.parameterList();
+  if (!parser.is('{') || !parser.is('.', parser.is('return', 1) ? 2 : 1)) {
+    return parser.lambdaBlock(params);
+  }
+  parser.expect('{');
+  const returns = Boolean(parser.accept('return'));
+  const names = params.map((p) => p.name);
+  const target = forwardingTarget(parser, names);
+  (parser.dReferences ??= []).push({ target, params, returns, line });
+  return node('FunctionReference', { name: target });
+}
+
+export function validateDReferences(tree, parser) {
+  for (const { target, params, returns, line } of parser.dReferences ?? []) {
+    const fn = tree.items.find(
+      (item) => item.kind === 'Function' && item.name === target
+    );
+    if (
+      !fn ||
+      (fn.returnType !== 'nothing') !== returns ||
+      fn.parameters.length !== params.length ||
+      new Set(params.map((p) => p.name)).size !== params.length ||
+      params.some((p, i) => !p.type || p.type !== fn.parameters[i].type)
+    ) {
+      throw new SyntaxError('Mismatched D delegate target', line);
+    }
+  }
+}
+
 function javaReference(parser) {
   if (
     !parser.classDepth ||
@@ -501,6 +537,12 @@ function javaReference(parser) {
     parser.expect('return');
   }
   const owner = parser.expectName();
+  const target = forwardingTarget(parser, names);
+  parser.expect('}');
+  return node('JavaCallback', { name: target, type, signature, owner });
+}
+
+function forwardingTarget(parser, names) {
   parser.expect('.');
   const target = parser.expectName();
   parser.expect('(');
@@ -513,8 +555,7 @@ function javaReference(parser) {
   parser.expect(')');
   parser.expect(';');
   parser.expect('}');
-  parser.expect('}');
-  return node('JavaCallback', { name: target, type, signature, owner });
+  return target;
 }
 
 function methodSignature(item) {

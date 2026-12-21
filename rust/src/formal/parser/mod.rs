@@ -681,8 +681,8 @@ impl Parser {
             self.expect(keyword)?;
             self.expect_name()?
         } else {
-            // A std::function result has parentheses inside the return type.
-            let mut words = if self.syntax.id == "cpp" {
+            // Both std::function and D delegate results have a parameter list.
+            let mut words = if matches!(self.syntax.id, "cpp" | "d") {
                 (0..self.type_head_length())
                     .map(|_| self.next_value())
                     .collect::<Parsed<Vec<_>>>()?
