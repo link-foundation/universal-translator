@@ -585,3 +585,5 @@ Preserve Bash array assignments with nested calls, distinguish Objective-C text 
 Read independent rectangular rows in JavaScript, Python, Go and Rust. Verify runtime dimensions and prime categories. Execute generated Lua and R programs and report fourteen additional round trips separately from native results.
 
 Read stateful numeric closures in JavaScript, Python, Go and Rust. Preserve numeric array results and verify independent running deviations and moving averages.
+
+Read zero-argument generators with isolated state. Exercise prime ranges and differences between two streams of powers.

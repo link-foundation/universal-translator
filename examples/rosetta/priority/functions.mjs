@@ -3,6 +3,7 @@ import { biorhythms } from './biorhythms.mjs';
 import { multiBasePrimes } from './multi-base-primes.mjs';
 import { primeCategories } from './prime-categories.mjs';
 import { cumulativeDeviation, movingAverage } from './running-statistics.mjs';
+import { exponential, extensiblePrimes } from './generators.mjs';
 import { chowla } from './chowla.mjs';
 import { factorSubstrings } from './factor-substrings.mjs';
 import { metallicRatios } from './metallic-ratios.mjs';
@@ -1006,6 +1007,8 @@ export const functions = [
   primeCategories,
   cumulativeDeviation,
   movingAverage,
+  exponential,
+  extensiblePrimes,
   chowla,
   factorSubstrings,
   metallicRatios,
