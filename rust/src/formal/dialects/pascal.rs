@@ -19,6 +19,7 @@ struct PascalScope {
     loop_overrides: HashMap<String, String>,
     has_imports: bool,
     type_aliases: HashMap<String, String>,
+    real_arrays: HashSet<String>,
 }
 
 /// Pascal binds "and" like "*" and "or" like "+", above the comparisons, so
@@ -166,6 +167,22 @@ impl ParserDialect for Pascal {
             return Ok(output);
         }
         let mut expression = Parser::called(p.expression()?);
+        if expression
+            .str("callee")
+            .is_some_and(|id| id.eq_ignore_ascii_case("setlength"))
+        {
+            let mut args = expression.node_list("arguments");
+            if let Some(array) = args.first_mut()
+                && array.is("Name")
+                && let Some(id) = array.str("name")
+                && p.state::<PascalScope>()
+                    .real_arrays
+                    .contains(&id.to_lowercase())
+            {
+                array.set("type", "array<real>");
+                expression.set("arguments", args);
+            }
+        }
         if let Some(spelling) = expression.str("callee").and_then(|callee| {
             p.state::<PascalScope>()
                 .loop_overrides
@@ -324,6 +341,19 @@ fn skip_variables(p: &mut Parser) {
         .any(|word| p.is(word))
         && p.kind(0) != TokenType::End
     {
+        // SetLength does not carry the element type of its zero fill.
+        if p.kind(0) == TokenType::Name && p.is_at(":", 1) {
+            let kind = p.value(2).to_lowercase();
+            if (p.is_at("array", 2) && p.is_at("of", 3) && p.is_at("double", 4))
+                || p.state::<PascalScope>()
+                    .type_aliases
+                    .get(&kind)
+                    .is_some_and(|t| t == "array<real>")
+            {
+                let id = p.value(0).to_lowercase();
+                p.state::<PascalScope>().real_arrays.insert(id);
+            }
+        }
         p.position += 1;
     }
 }
@@ -473,6 +503,7 @@ fn routine(p: &mut Parser) -> Parsed<Option<Node>> {
         p.accept(";");
         return Ok(None);
     }
+    let outer = std::mem::take(&mut p.state::<PascalScope>().real_arrays);
     while p.is("var") {
         skip_variables(p);
     }
@@ -480,6 +511,7 @@ fn routine(p: &mut Parser) -> Parsed<Option<Node>> {
     let body = block(p.statements_until(&|p| p.is("end"))?);
     p.expect("end")?;
     p.accept(";");
+    p.state::<PascalScope>().real_arrays = outer;
     let body = if is_function {
         function_body(body, &name, return_type.as_deref(), &p.tokens)
     } else {

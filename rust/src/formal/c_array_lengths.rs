@@ -146,7 +146,7 @@ impl Borrowed {
             .collect();
         let owned = items
             .into_iter()
-            .filter(|f| f.node("body").is_some() && f.str("returnType") == Some("array"))
+            .filter(|f| f.node("body").is_some() && numeric(f.str("returnType")))
             .filter_map(|f| f.str("name"))
             .filter(|id| !results.contains(*id))
             .map(str::to_owned)
@@ -573,7 +573,7 @@ fn prepare_buffers(body: &Node, owner: &Node, parameters: &str) -> Result<Node> 
                 managed.insert(name.to_owned());
             } else if value.is("ArrayLiteral")
                 || value.is("NewArray")
-                || (item.str("type") == Some("array") && value.is("Call"))
+                || (numeric(item.str("type")) && value.is("Call"))
             {
                 local.insert(name.to_owned());
             }

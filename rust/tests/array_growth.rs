@@ -1,6 +1,48 @@
 use universal_translator::{Mode, Translator};
 
 #[test]
+fn returns_filled_arrays_with_the_declared_element_type() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    for target in [
+        "ada",
+        "pascal",
+        "vb",
+        "cpp",
+        "lua",
+        "lua@5.1",
+        "javascript@es5",
+        "c",
+    ] {
+        for fill in ["0.0", "3"] {
+            let source = format!(
+                "function makeRow(n) {{ return new Array(n + 2).fill({fill}); }} const data = makeRow(5); console.log(data[0]);"
+            );
+            let expected = translator.to_meta(&source, "javascript").unwrap();
+            let written = translator
+                .translate(&source, "javascript", target, Mode::default())
+                .unwrap();
+            let read = translator.to_meta(&written, target).unwrap();
+            assert_eq!(meaning_difference(&expected, &read), None, "{written}");
+        }
+    }
+}
+
+#[test]
+fn forwards_real_c_buffers_without_shadowing_parameters() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    let source = "function seed(utarrayresult1) { return new Array(utarrayresult1 + 1).fill(0.0); } function again(n) { return seed(n); } let data = again(3); data[0] = 2.5; data = again(4); console.log(data[0]);";
+    let expected = translator.to_meta(source, "javascript").unwrap();
+    let written = translator
+        .translate(source, "javascript", "c", Mode::default())
+        .unwrap();
+    assert!(written.contains("utarrayresult2"), "{written}");
+    let read = translator.to_meta(&written, "c").unwrap();
+    assert_eq!(meaning_difference(&expected, &read), None, "{written}");
+}
+
+#[test]
 fn wraps_fortran_expressions_outside_quoted_text() {
     use universal_translator::translator::meaning_difference;
     let translator = Translator::new();

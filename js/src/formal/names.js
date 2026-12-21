@@ -6,7 +6,7 @@
 
 import { mapOrigins } from '../translation/source-origins.js';
 import { declaredNames, neutralName } from '../meta/names.js';
-import { rewrite } from '../meta/tree.js';
+import { rewrite, walk } from '../meta/tree.js';
 
 export { declaredNames, nameWords, neutralName } from '../meta/names.js';
 
@@ -339,4 +339,23 @@ export function asciiName(spelled, language, syntax) {
   return [...spelled]
     .map((letter) => (letter < '\x80' ? letter : latinLetter(letter)))
     .join('');
+}
+
+export function forEachNamePart(program, visit) {
+  walk(program, (current) => {
+    // Parameters can be plain records or lambda names, so walking child
+    // nodes alone misses a shadowed constructor and a reused counter.
+    for (const parameter of current.parameters ?? []) {
+      const id = typeof parameter === 'string' ? parameter : parameter.name;
+      if (id) {
+        visit(id);
+      }
+    }
+    for (const field of ['name', 'variable', 'callee']) {
+      const value = current[field];
+      if (typeof value === 'string') {
+        value.split('.').forEach(visit);
+      }
+    }
+  });
 }

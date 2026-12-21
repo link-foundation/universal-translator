@@ -72,7 +72,7 @@ function ownedResults(functions, borrowed) {
   return new Set(
     functions
       .filter(
-        (fn) => fn.body && fn.returnType === 'array' && !borrowed.has(fn.name)
+        (fn) => fn.body && numeric(fn.returnType) && !borrowed.has(fn.name)
       )
       .map((fn) => fn.name)
   );
@@ -310,7 +310,7 @@ function prepareBuffers(body, parameters) {
         managed.add(item.name);
       } else if (
         ['ArrayLiteral', 'NewArray'].includes(item.value?.kind) ||
-        (item.type === 'array' && item.value?.kind === 'Call')
+        (numeric(item.type) && item.value?.kind === 'Call')
       ) {
         local.add(item.name);
       }

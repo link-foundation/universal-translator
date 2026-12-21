@@ -5,6 +5,39 @@ import { createTranslator } from '../src/index.js';
 
 const translator = createTranslator();
 
+for (const target of [
+  'ada',
+  'pascal',
+  'vb',
+  'cpp',
+  'lua',
+  'lua@5.1',
+  'javascript@es5',
+  'c',
+]) {
+  for (const fill of ['0.0', '3']) {
+    it(`round trips a returned ${target} array initialized with ${fill}`, () => {
+      const source = `function makeRow(n) { return new Array(n + 2).fill(${fill}); } const data = makeRow(5); console.log(data[0]);`;
+      const expected = translator.toMeta(source, 'javascript');
+      const written = translator.fromMeta(expected, target);
+      expect(
+        meaningDifference(expected, translator.toMeta(written, target))
+      ).toBeUndefined();
+    });
+  }
+}
+
+it('forwards a real C buffer and avoids array result name collisions', () => {
+  const source =
+    'function seed(utarrayresult1) { return new Array(utarrayresult1 + 1).fill(0.0); } function again(n) { return seed(n); } let data = again(3); data[0] = 2.5; data = again(4); console.log(data[0]);';
+  const expected = translator.toMeta(source, 'javascript');
+  const written = translator.fromMeta(expected, 'c');
+  expect(written).toContain('utarrayresult2');
+  expect(
+    meaningDifference(expected, translator.toMeta(written, 'c'))
+  ).toBeUndefined();
+});
+
 it('wraps long Fortran arrays and conditions outside quoted text', () => {
   const values = Array(36).fill(`"a b'c"`).join(', ');
   const condition = Array.from({ length: 16 }, (_, i) => `n === ${i}`).join(

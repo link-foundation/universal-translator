@@ -287,9 +287,10 @@ fn write_body(
                     .with("expression", call(format!("{prefix}_borrow"), args));
                 return Ok(());
             }
-            if let Some((_, suffix)) = TYPED
-                .into_iter()
-                .find(|(kind, _)| item.str("type") == Some(*kind))
+            if item.flag("growing") == Some(true)
+                && let Some((_, suffix)) = TYPED
+                    .into_iter()
+                    .find(|(kind, _)| item.str("type") == Some(*kind))
             {
                 let mut args = vec![name(item.str("name").ok_or_else(invalid)?)];
                 args.extend(value.node_list("elements"));
@@ -310,6 +311,14 @@ fn write_body(
             return Ok(());
         }
         if producer && item.is("Return") {
+            // Forward an owned result directly without copying or freeing it here.
+            if item
+                .node("value")
+                .and_then(|v| v.str("callee"))
+                .is_some_and(|id| producers.owned.contains(id))
+            {
+                return Ok(());
+            }
             let value = returned(
                 item.node("value").ok_or_else(invalid)?,
                 prefix,
@@ -384,7 +393,9 @@ pub(super) fn store(
         .nodes("functions")
         .into_iter()
         .filter(|f| {
-            syntax.id == "c" && f.node("body").is_some() && f.str("returnType") == Some("array")
+            syntax.id == "c"
+                && f.node("body").is_some()
+                && matches!(f.str("returnType"), Some("array" | "array<real>"))
         })
         .filter_map(|f| f.str("name"))
         .collect();
@@ -405,6 +416,16 @@ pub(super) fn store(
     };
     if !needed && !growth {
         return Ok((!bytes.is_empty()).then(|| (program.clone(), bytes)));
+    }
+    let produces = |kind| {
+        program.nodes("functions").iter().any(|f| {
+            f.str("name").is_some_and(|id| producers.owned.contains(id))
+                && f.str("returnType") == Some(kind)
+        })
+    };
+    let real_results = produces("array<real>");
+    if real_results && (growth || produces("array")) {
+        return Err(GrammarError::new("Mixed C array result element types"));
     }
     let used = names_of(program, str::to_owned);
     let mut prefix = BASE.to_owned();
@@ -448,7 +469,13 @@ pub(super) fn store(
         header.push('\n');
         header.push_str(&result_routine(
             &prefix,
-            if wide { "long long" } else { "int" },
+            if real_results {
+                "double"
+            } else if wide {
+                "long long"
+            } else {
+                "int"
+            },
         ));
     }
     if replacing {
@@ -493,7 +520,7 @@ pub(super) fn prepare(source: &str, library: &mut LibrarySource) -> Result<()> {
         header = header.replace('\n', "\r\n");
     }
     let mut binding = prefix.clone();
-    for integer in ["int", "long long"] {
+    for integer in ["int", "long long", "double"] {
         let mut extension = format!("\n{}", result_routine(&prefix, integer));
         if tail.contains("\r\n") {
             extension = extension.replace('\n', "\r\n");
@@ -503,6 +530,9 @@ pub(super) fn prepare(source: &str, library: &mut LibrarySource) -> Result<()> {
             .is_some_and(|s| s.starts_with(&extension))
         {
             header.push_str(&extension);
+            if integer == "double" {
+                binding.push_str("-real");
+            }
             binding.push_str("-results");
             for (template, marker) in [
                 (&REPLACEMENT, "-replace"),
@@ -580,6 +610,7 @@ fn restore_result(
 }
 
 struct Storage {
+    result_kind: &'static str,
     found: bool,
     growth: bool,
     typed: bool,
@@ -613,6 +644,14 @@ fn read_body(
             locals.insert(id.to_owned());
         }
         if producer && item.is("Return") {
+            // Forward an owned result directly without copying or freeing it here.
+            if item
+                .node("value")
+                .and_then(|v| v.str("callee"))
+                .is_some_and(|id| producers.owned.contains(id))
+            {
+                return Ok(());
+            }
             let value = restore_result(
                 item.node("value").ok_or_else(invalid)?,
                 &base,
@@ -736,7 +775,7 @@ fn read_body(
                 locals.insert(id.to_owned());
                 *item = Node::new("Declaration")
                     .with("name", id.to_owned())
-                    .with("type", "array")
+                    .with("type", state.result_kind)
                     .with("value", initial);
                 return Ok(());
             }
@@ -783,6 +822,8 @@ fn read_body(
         };
         let fill = if kind == "array<text>" {
             text("")
+        } else if kind == "array<real>" {
+            number(0.0).with("type", "real")
         } else {
             number(0.0)
         };
@@ -841,6 +882,12 @@ pub(super) fn read(tree: Node, bindings: &[String]) -> Result<(Node, &[String])>
     let prefix = prefix.strip_suffix("-replace").unwrap_or(prefix);
     let owned = prefix.ends_with("-results");
     let prefix = prefix.strip_suffix("-results").unwrap_or(prefix);
+    let result_kind = if prefix.ends_with("-real") {
+        "array<real>"
+    } else {
+        "array"
+    };
+    let prefix = prefix.strip_suffix("-real").unwrap_or(prefix);
     let result_type = format!("source:{prefix}_result");
     let producers: HashSet<_> = tree
         .nodes("items")
@@ -853,6 +900,7 @@ pub(super) fn read(tree: Node, bindings: &[String]) -> Result<(Node, &[String])>
     }
     let producers = Producers::new(producers, tree.nodes("items"));
     let mut state = Storage {
+        result_kind,
         found: owned,
         growth,
         typed,
@@ -877,7 +925,7 @@ pub(super) fn read(tree: Node, bindings: &[String]) -> Result<(Node, &[String])>
                     )?,
                 );
                 if producer {
-                    function.set("returnType", "array");
+                    function.set("returnType", state.result_kind);
                 }
                 function
             } else {

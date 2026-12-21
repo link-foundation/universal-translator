@@ -5,6 +5,7 @@
 
 mod ada_vectors;
 pub(crate) mod array_growth;
+mod array_returns;
 pub mod array_spellings;
 pub mod arrays;
 pub(crate) mod c_array_growth;

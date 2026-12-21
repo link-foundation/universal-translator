@@ -202,6 +202,7 @@ const statements = (Base) =>
         return builtin;
       }
       const expression = this.called(this.expression());
+      retainArrayType(this, expression);
       const spelling = this.pascalLoopOverrides.get(
         expression.callee?.toLowerCase()
       );
@@ -289,6 +290,40 @@ const statements = (Base) =>
     }
   };
 
+function retainArrayType(parser, expression) {
+  if (
+    expression.callee?.toLowerCase() === 'setlength' &&
+    expression.arguments[0]?.kind === 'Name' &&
+    parser.realArrays.has(expression.arguments[0].name.toLowerCase())
+  ) {
+    expression.arguments[0].type = 'array<real>';
+  }
+}
+
+function skipVariables(parser) {
+  parser.next();
+  while (
+    !['begin', 'function', 'procedure', 'var'].some((word) =>
+      parser.is(word)
+    ) &&
+    parser.peek().type !== 'end'
+  ) {
+    // SetLength does not carry the element type of its zero fill.
+    if (
+      parser.peek().type === 'name' &&
+      parser.is(':', 1) &&
+      ((parser.is('array', 2) &&
+        parser.is('of', 3) &&
+        parser.is('double', 4)) ||
+        parser.typeAliases.get(parser.peek(2).value.toLowerCase()) ===
+          'array<real>')
+    ) {
+      parser.realArrays.add(parser.peek().value.toLowerCase());
+    }
+    parser.next();
+  }
+}
+
 function readTypeAlias(parser) {
   const alias = parser.expectName().toLowerCase();
   parser.expect('=');
@@ -302,6 +337,7 @@ function readTypeAlias(parser) {
 const parser = (Base) =>
   class PascalParser extends statements(keywordParser(Base)) {
     typeAliases = new Map();
+    realArrays = new Set();
 
     primary() {
       return this.accept('@')
@@ -371,7 +407,7 @@ const parser = (Base) =>
             items.push(routine);
           }
         } else if (this.is('var')) {
-          this.skipVariables();
+          skipVariables(this);
         } else if (this.accept('begin')) {
           items.push(...this.statementsUntil(() => this.is('end')));
           this.expect('end');
@@ -382,19 +418,6 @@ const parser = (Base) =>
         }
       }
       return node('SourceProgram', { language: this.syntax.id, items });
-    }
-
-    // Variables are declared again by their first assignment.
-    skipVariables() {
-      this.next();
-      while (
-        !['begin', 'function', 'procedure', 'var'].some((word) =>
-          this.is(word)
-        ) &&
-        this.peek().type !== 'end'
-      ) {
-        this.next();
-      }
     }
 
     // function Name(A, B: Int64; C: String): Int64; ... begin ... end;
@@ -435,13 +458,16 @@ const parser = (Base) =>
         this.accept(';');
         return undefined;
       }
+      const outer = this.realArrays;
+      this.realArrays = new Set();
       while (this.is('var')) {
-        this.skipVariables();
+        skipVariables(this);
       }
       this.expect('begin');
       const body = this.statementsUntil(() => this.is('end'));
       this.expect('end');
       this.accept(';');
+      this.realArrays = outer;
       return node('Function', {
         name,
         parameters,

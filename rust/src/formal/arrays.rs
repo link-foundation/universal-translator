@@ -6,8 +6,9 @@
 use crate::meta::ontology::library_spellings;
 use std::collections::{HashMap, HashSet};
 
+use super::array_returns::{lower_array_returns, raise_array_returns};
 use super::languages::{ArrayFill, Convention, Syntax, language_syntax};
-use super::names::spell_name;
+use super::names::{for_each_name_part, spell_name};
 use super::wide_accumulators::java_index_operand;
 use crate::meta::Settings;
 use crate::meta::for_each::{fresh_name, used_names};
@@ -214,7 +215,17 @@ fn construct(language: &str, expression: &Node) -> Option<Node> {
                 Node::new("Assignment")
                     .with("name", made_arguments[0].str("name").unwrap_or_default())
                     .with("operator", "=")
-                    .with("value", new_array(argument(made, 1), number(0.0)))
+                    .with(
+                        "value",
+                        new_array(
+                            argument(made, 1),
+                            if made_arguments[0].str("type") == Some("array<real>") {
+                                number(0.0).with("type", "real")
+                            } else {
+                                number(0.0)
+                            },
+                        ),
+                    )
             })
         }
         "matlab" => (call(expression, "repmat", Some(3)) && arguments[1].is_number(1.0))
@@ -734,21 +745,6 @@ fn sparse_fill(declaration: Option<&Node>, loop_: &Node) -> Option<Node> {
     )
 }
 
-fn for_each_name_part(program: &Node, mut visit: impl FnMut(&str)) {
-    walk(program, |node| {
-        // Function parameters are visited as nodes, lambda names as text.
-        for parameter in node.texts("parameters") {
-            visit(&parameter);
-        }
-        for value in ["name", "variable", "callee"]
-            .into_iter()
-            .filter_map(|field| node.str(field))
-        {
-            value.split('.').for_each(&mut visit);
-        }
-    });
-}
-
 fn fresh_es5_fill_counter(program: &Node) -> String {
     let mut used = HashSet::new();
     for_each_name_part(program, |part| {
@@ -811,7 +807,7 @@ pub fn raise_array_fills(program: Node, settings: &Settings) -> Node {
     } else {
         HashSet::new()
     };
-    rewrite(program, |mut current| {
+    let raised = rewrite(program, |mut current| {
         if !current.is("Block") {
             return current;
         }
@@ -829,7 +825,8 @@ pub fn raise_array_fills(program: Node, settings: &Settings) -> Node {
         }
         current.set("statements", statements);
         current
-    })
+    });
+    raise_array_returns(raised, settings)
 }
 
 fn call_free(expression: &Node) -> bool {
@@ -849,6 +846,7 @@ pub fn expand_array_fills(mut program: Node, settings: &Settings) -> Node {
     if settings.to == "bash" && crate::meta::real_reductions::plan(&program).is_some() {
         return program;
     }
+    program = lower_array_returns(program, settings);
     let Some(style) = language_syntax(&settings.target)
         .ok()
         .and_then(|syntax| syntax.array_fill)

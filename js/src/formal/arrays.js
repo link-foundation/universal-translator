@@ -1,3 +1,4 @@
+import { lowerArrayReturns, raiseArrayReturns } from './array-returns.js';
 import { planReduction } from '../meta/real-reductions.js';
 // Arrays of integers in the meta language (see meta.js): the rules that read
 // each language's array spellings into ArrayLiteral, NewArray, Index and
@@ -6,7 +7,7 @@ import { planReduction } from '../meta/real-reductions.js';
 
 import { languageSyntax } from './languages.js';
 import { javaIndexOperand } from './wide-accumulators.js';
-import { declaredNames, spellName } from './names.js';
+import { declaredNames, spellName, forEachNamePart } from './names.js';
 import { librarySpellings } from '../meta/ontology.js';
 import { overloadedLength } from '../meta/library-members.js';
 import { freshName, usedNames } from '../meta/for-each.js';
@@ -236,7 +237,10 @@ const constructors = {
           operator: '=',
           value: node('NewArray', {
             length: made.arguments[1],
-            fill: number(0),
+            fill:
+              made.arguments[0].type === 'array<real>'
+                ? { ...number(0), type: 'real' }
+                : number(0),
           }),
         })
       : undefined;
@@ -724,25 +728,6 @@ function sparseFill(declaration, loop) {
   };
 }
 
-function forEachNamePart(program, visit) {
-  walk(program, (current) => {
-    // Parameters can be plain records or lambda names, so walking child
-    // nodes alone misses a shadowed constructor and a reused counter.
-    for (const parameter of current.parameters ?? []) {
-      const id = typeof parameter === 'string' ? parameter : parameter.name;
-      if (id) {
-        visit(id);
-      }
-    }
-    for (const field of ['name', 'variable', 'callee']) {
-      const value = current[field];
-      if (typeof value === 'string') {
-        value.split('.').forEach(visit);
-      }
-    }
-  });
-}
-
 function freshEs5FillCounter(program) {
   const used = new Set();
   forEachNamePart(program, (part) => used.add(spellName(part, 'camel')));
@@ -802,7 +787,7 @@ export function raiseArrayFills(program, { from } = {}) {
   const java = from?.split('@')[0] === 'java';
   const counters =
     from?.split('@')[0] === 'javascript' ? privateFillCounters(program) : null;
-  return rewrite(program, (current) => {
+  const raised = rewrite(program, (current) => {
     if (current.kind !== 'Block') {
       return current;
     }
@@ -821,6 +806,10 @@ export function raiseArrayFills(program, { from } = {}) {
     }
     return { ...current, statements };
   });
+  return raiseArrayReturns(
+    raised,
+    from === 'javascript@es5' ? from : from?.split('@')[0]
+  );
 }
 
 const callFree = (expression) => {
@@ -862,6 +851,10 @@ export function expandArrayFills(program, { to, target = to }) {
   if (to === 'bash' && planReduction(program)) {
     return program;
   }
+  program = lowerArrayReturns(
+    program,
+    target === 'javascript@es5' ? target : to
+  );
   const style = languageSyntax(target).arrayFill;
   if (!style) {
     return program;

@@ -9,7 +9,7 @@ use std::sync::OnceLock;
 
 use super::languages::{Convention, Role};
 pub use crate::meta::names::{declared_names, name_words, neutral_name};
-use crate::meta::{Node, rewrite};
+use crate::meta::{Node, rewrite, walk};
 
 fn capitalize(word: &str) -> String {
     let mut characters = word.chars();
@@ -491,4 +491,19 @@ pub(super) fn read_machine_symbol(symbol: &str) -> String {
         return name;
     }
     neutral_name(symbol)
+}
+
+pub(super) fn for_each_name_part(program: &Node, mut visit: impl FnMut(&str)) {
+    walk(program, |node| {
+        // Function parameters are visited as nodes, lambda names as text.
+        for parameter in node.texts("parameters") {
+            visit(&parameter);
+        }
+        for value in ["name", "variable", "callee"]
+            .into_iter()
+            .filter_map(|field| node.str(field))
+        {
+            value.split('.').for_each(&mut visit);
+        }
+    });
 }
