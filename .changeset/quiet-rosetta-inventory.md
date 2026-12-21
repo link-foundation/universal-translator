@@ -561,3 +561,5 @@ Track split modules and shared library entry points. Translate static text table
 Resolve Scala array subscripts in function scope, iterate Unicode scalars and allow owned arrays to grow before traversal.
 
 Check three-body trajectories and velocities in Python, JavaScript, Rust and Go.
+
+Iterate Unicode scalars in Groovy and check all six affected native examples on Java 21.

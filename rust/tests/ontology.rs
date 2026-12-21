@@ -2378,6 +2378,7 @@ fn scalar_operations_respect_target_text_storage() {
         "javascript@es5",
         "scala",
         "scala@2.9",
+        "groovy",
     ] {
         let written = translator
             .translate(

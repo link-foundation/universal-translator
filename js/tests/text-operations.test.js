@@ -186,6 +186,7 @@ describe('Unicode scalar sequences', () => {
     'javascript@es5',
     'scala',
     'scala@2.9',
+    'groovy',
   ]) {
     it(`round-trips an owned scalar sequence in ${target}`, () => {
       const source = read('reverse-a-string');
