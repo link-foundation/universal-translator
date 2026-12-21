@@ -95,3 +95,73 @@ Apply the tests from dbef7dc0 to its parent and run
 [Three tests failed](data/2026-12-21/batch96-first.log.gz). With both readers updated, [278 focused Bun tests passed](data/2026-12-21/batch96-tests-final.log.gz) and the [parity inventory](data/2026-12-21/batch96-check.log.gz) matched. Rust compilation and the corresponding Rust tests still require a hosted run.
 
 Run `bun experiments/issue-57-session/priority-readback.mjs vb swift swift@1` on the same 504 tasks per profile. Compared with [the stream changes](data/2026-12-21/batch95-after.jsonl.gz), [the new pass](data/2026-12-21/batch96-after.jsonl.gz) and [repeat](data/2026-12-21/batch96-confirm.jsonl.gz) agreed byte for byte. Visual Basic rose from 339 to 467, Swift and Swift 1 from 459 to 482 each. All 174 changed pairs recovered semantic equivalence. Native Visual Basic and current Swift also matched the JavaScript engine's expected observations on [250](data/2026-12-21/batch96-250-native.log.gz), [402](data/2026-12-21/batch96-402-native.log.gz), [634](data/2026-12-21/batch96-634-native.log.gz) and [955](data/2026-12-21/batch96-955-native.log.gz).
+
+## Identifier case, callable types and integer bases
+
+At 00:48 UTC the [run for 8833bdd4](data/2026-12-21/pipeline-50701698280.log.gz)
+recorded 5,174 passing Bun tests at line 21033. The task inventory on line 482
+still lacked 1,160 complete contracts. It was the only failed job listed
+at line 21349.
+
+### Names in case-insensitive languages
+
+The [generated programs](data/2026-12-21/batch97-samples.log.gz) for 6667 and
+7361 lost the distinction between differently cased bindings. A single
+case-insensitive lookup could now select a different variable. Both writers
+reuse the reversible hex encoding for names that would change under folding.
+They also protect the encoding prefix. Imported programs must reserve that
+prefix. Long encoded names can exceed compiler limits, such as Fortran's
+63-character limit.
+
+Apply the identifier tests from cb4f2a6a to 8833bdd4 and run
+`bun test js/tests/identifiers.test.js -t 'separates case'`.
+[Four cases failed](data/2026-12-21/batch97-red.log.gz). With the change,
+[63 tests passed](data/2026-12-21/batch97-final.log.gz). Of the same 2,016
+[original](data/2026-12-21/batch97-before.jsonl.gz) and
+[repeated](data/2026-12-21/batch97-after.jsonl.gz) round trips, only those
+two tasks changed in each language. Visual Basic recovered 469 of 504,
+Ada 368, Pascal 411 and Fortran 405. Visual Basic and Fortran executed
+[6667](data/2026-12-21/batch97-6667-after.log.gz) and
+[7361](data/2026-12-21/batch97-7361-after.log.gz) locally. Ada and Pascal
+still require the hosted toolchains.
+
+### Swift closures and Visual Basic delegates
+
+The readers stopped at the comma after a Swift escaping callback or
+the dot in a qualified Visual Basic delegate type. Reproduce by running
+`bun test js/tests/arrow-functions.test.js` with the new tests on 928ecde5.
+The [first run](data/2026-12-21/batch98-red.log.gz) shows ten failures.
+The readers now recover the parameter and return types. They check a
+referenced function against its delegate signature and only unwrap
+`Invoke` on a known delegate. [105 tests passed](data/2026-12-21/batch98-final.log.gz),
+including the tests for unrelated members and malformed signatures.
+
+The [new measurements](data/2026-12-21/batch98-after.jsonl.gz) recovered
+472 of 504 Visual Basic cases and 485 each for Swift and Swift 1.
+The [nine changes](data/2026-12-21/batch98-delta.log.gz) across 1,512
+pairs correspond to the [245](data/2026-12-21/batch98-245-confirm.log.gz),
+[1917](data/2026-12-21/batch98-1917-confirm.log.gz) and
+[10163](data/2026-12-21/batch98-10163-confirm.log.gz) native checks on
+Visual Basic and current Swift.
+
+### Signed integer bases
+
+Run `bun test js/tests/integer-literals.test.js` with the tests from
+f4fce9a0 on fb14d329. [Line 14](data/2026-12-21/batch99-first.log.gz)
+shows the missing formatter. Both [2221](data/2026-12-21/batch99-2221-red.log.gz)
+and [1658](data/2026-12-21/batch99-1658-red.log.gz) failed to emit on eight
+profiles. Swift, Swift 1, Visual Basic, Scala, Scala 2.9, Groovy, Dart and D
+now share the two engines' runtime definitions. Parsers check each ASCII digit
+and test for overflow before multiplying. The formatter rejects values outside
+the safe integer range. [All 16 pairs](data/2026-12-21/batch99-readback.log.gz)
+round-tripped. [46 focused tests](data/2026-12-21/batch99-final.log.gz)
+passed and the [parity audit](data/2026-12-21/batch99-check.log.gz) checked
+4,595 entries with 33 known gaps.
+
+Run `bun experiments/issue-57-session/radix-native.mjs vb swift`.
+An independent BigInt calculation checks both signs, the safe limit and
+the first overflowing magnitude for bases 2 through 36. [All 210 results
+per target matched](data/2026-12-21/batch99-bounds.log.gz). The arithmetic
+CI phase exercises five additional profiles. Swift 1 has only a semantic
+comparison here. These read-back measurements add no independent source
+programs to the inventory.

@@ -10,7 +10,9 @@ Objective: implement and verify every issue 57 requirement in PR 58 on
 - [ ] Verify the Rust scope regression, ES5 output, task durations and two-engine execution on hosted runners.
 - [x] Measure all 4,536 round trips on nine additional profiles. Compare the first failed stage and verify native stream boundaries on five profiles.
 - [x] Correct the quoted expressions and multiline strings in Visual Basic and Swift. Recheck all affected pairs and compare native behavior.
-- [ ] Preserve case-distinct names and read generated callbacks in Swift and Visual Basic. Check read-back and native output separately.
+- [x] Preserve case-distinct names and read generated callbacks in Swift and Visual Basic. Check read-back and native output separately.
+- [x] Verify signed integer conversions through base 36 on eight profiles and execute boundary checks on Swift and Visual Basic.
+- [ ] Verify case preservation in Ada and Pascal, native radix conversions on the other five installed CI targets and Rust equivalence on all eight.
 - [ ] Verify linked file operations on Scala, Groovy and the Rust engine in CI. Find a period Swift 1 compiler.
 
 ## December 20 continuation
