@@ -31,16 +31,13 @@ fn empty_rust_vec(value: &Node) -> bool {
 
 pub(super) fn recognize(program: Node, settings: &Settings) -> Node {
     let language = split_version(&settings.from).0;
-    if matches!(language, "kotlin" | "dart") {
-        return super::c_array_growth::raise_inferred(program);
-    }
-    let program = if language == "java" {
-        super::c_array_growth::local_growth(program, language, true)
-    } else {
-        program
-    };
     if super::c_array_growth::uses_fixed_append_storage(language) {
-        return super::c_array_growth::bounded_growth(program, true);
+        let local = super::c_array_growth::local_growth(program, language, true);
+        return if matches!(language, "kotlin" | "dart" | "vb") {
+            super::c_array_growth::raise_inferred(local)
+        } else {
+            super::c_array_growth::bounded_growth(local, true)
+        };
     }
     let Some(method) = method(language) else {
         return program;

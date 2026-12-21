@@ -34,6 +34,8 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-core ]]; the
   for page in 245 1917 10163; do
     bun experiments/issue-57-session/probe-rosetta-targets.mjs "$page" vb,swift "$translator"
   done
+  bun experiments/issue-57-session/probe-rosetta-targets.mjs 10451 vb "$translator"
+  bun experiments/issue-57-session/probe-rosetta-targets.mjs 722 csharp,csharp@5,vb,kotlin "$translator"
   for page in 9625 10230 10451; do
     bun experiments/issue-57-session/probe-rosetta-targets.mjs "$page" csharp,csharp@5,kotlin "$translator"
   done

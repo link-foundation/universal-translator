@@ -14,6 +14,24 @@ object CommonLibrary {
         result
     }
 
+    def appendValue(values: Array[Long], item: Long): Array[Long] = {
+        val result = java.util.Arrays.copyOf(values, values.length + 1)
+        result(values.length) = item
+        result
+    }
+
+    def appendValue(values: Array[Double], item: Double): Array[Double] = {
+        val result = java.util.Arrays.copyOf(values, values.length + 1)
+        result(values.length) = item
+        result
+    }
+
+    def appendValue(values: Array[String], item: String): Array[String] = {
+        val result = java.util.Arrays.copyOf(values, values.length + 1)
+        result(values.length) = item
+        result
+    }
+
     def printLine(text: String): Unit = print(text + "\n")
 
     def writeText(text: String): Unit = print(text)

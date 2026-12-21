@@ -1,3 +1,4 @@
+import { linkedAppend } from '../../js/src/formal/c-array-growth.js';
 import {
   csharpIoPrefix,
   linkedIoNames,
@@ -33,7 +34,10 @@ const javaCall = new RegExp(
   'u'
 );
 function linkedCalls(id) {
-  const names = linkedIoNames(id).map((name) => name.replaceAll('.', '\\.'));
+  const names = [
+    ...linkedIoNames(id),
+    ...(linkedAppend.has(id) ? [linkedAppend.get(id)] : []),
+  ].map((name) => name.replaceAll('.', '\\.'));
   return new RegExp(
     `\\b(?:${names.join('|')})\\s*\\(`,
     id === 'vb' ? 'iu' : 'u'

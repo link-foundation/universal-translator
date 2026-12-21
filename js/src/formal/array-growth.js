@@ -163,10 +163,9 @@ export function recognizeArrayGrowth(program, { from } = {}) {
   const language = from && splitVersion(from).id;
   if (usesFixedAppendStorage(language)) {
     // Kotlin and Dart declarations can omit both types before inference.
-    const raised =
-      language === 'java' ? localGrowth(program, 'java', true) : program;
+    const raised = localGrowth(program, language, true);
     return boundedGrowth(raised, true, {
-      untyped: ['kotlin', 'dart'].includes(language),
+      untyped: ['kotlin', 'dart', 'vb'].includes(language),
     });
   }
   const method = language && methodOf(language);

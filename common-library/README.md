@@ -110,6 +110,18 @@ ends one line. Remove the CR of a CRLF pair, keep a bare final CR and
 preserve blank lines. An empty file yields no lines and a final LF adds
 no extra line.
 
+## Appending to a local array
+
+For data-dependent additions to a local integer, text or real array,
+C# uses `global::UniversalTranslator.CommonLibrary.Arrays.AppendValue`,
+Visual Basic uses `CommonLibrary.AppendValue`, Kotlin uses `utAppendValue`
+and Scala and Groovy use `CommonLibrary.appendValue`. Each call returns
+a fresh array or list with one more element. Its length is available
+immediately. A series of single additions copies a quadratic number of
+elements. The translators preallocate storage for supported fixed counts.
+They recognize the dynamic operation only when the caller assigns the
+result back to the same unaliased local.
+
 ## Filesystem operations
 
 Use camel case in JavaScript (including ES5), TypeScript and Java

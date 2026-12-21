@@ -141,3 +141,8 @@ fun utTryTruncateFile(path: String, size: Int): Boolean {
         false
     }
 }
+
+fun utAppendValue(values: IntArray, item: Int) = values + item
+fun utAppendValue(values: LongArray, item: Long) = values + item
+fun utAppendValue(values: DoubleArray, item: Double) = values + item
+fun utAppendValue(values: Array<String>, item: String) = values + item

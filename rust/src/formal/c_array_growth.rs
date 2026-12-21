@@ -296,7 +296,7 @@ fn raise(statements: &[Node], untyped: bool) -> Option<(usize, Vec<Node>)> {
 pub(crate) fn uses_fixed_append_storage(language: &str) -> bool {
     matches!(
         language,
-        "c" | "java" | "csharp" | "kotlin" | "scala" | "groovy" | "dart" | "d"
+        "c" | "java" | "vb" | "csharp" | "kotlin" | "scala" | "groovy" | "dart" | "d"
     )
 }
 
@@ -348,14 +348,14 @@ fn adapt(program: Node, reading: bool, untyped: bool) -> Node {
 
 // An append can invalidate every pointer to the old allocation. Accept
 // only independent results, never a borrowed parameter or an alias of it.
-fn owned_result(function: &Node, reading: bool) -> bool {
+fn owned_result(function: &Node, reading: bool, helper: Option<&str>) -> bool {
     let Some(body) = function
         .node("body")
         .filter(|_| function.str("returnType") == Some("array"))
     else {
         return false;
     };
-    let candidate = reading.then(|| read_java_growth(body));
+    let candidate = reading.then(|| read_growth(body, helper));
     let body = candidate.as_ref().unwrap_or(body);
     let mut forbidden: HashSet<_> = function
         .nodes("parameters")
@@ -438,8 +438,9 @@ fn growable_locals(
                 if let Some(alias) = binding(value) {
                     excluded.insert(alias);
                 }
-                if (element_type(n).is_some() && value.is("ArrayLiteral"))
-                    || (n.str("type") == Some("array") && produces(value))
+                let inferred = reading && n.str("type").is_none();
+                if ((element_type(n).is_some() || inferred) && value.is("ArrayLiteral"))
+                    || ((n.str("type") == Some("array") || inferred) && produces(value))
                 {
                     local.insert(id.to_owned());
                 }
@@ -462,30 +463,116 @@ fn growable_locals(
     appended
 }
 
+fn linked_append(target: &str) -> Option<&'static str> {
+    match target {
+        "csharp" => Some("global::UniversalTranslator.CommonLibrary.Arrays.AppendValue"),
+        "vb" => Some("CommonLibrary.AppendValue"),
+        "kotlin" => Some("utAppendValue"),
+        "scala" | "groovy" => Some("CommonLibrary.appendValue"),
+        _ => None,
+    }
+}
+
+// Only the statement a = appendValue(a, item) may change the logical
+// length. Other uses return an independent array and must stay as calls.
+fn read_growth(body: &Node, helper: Option<&str>) -> Node {
+    let Some(helper) = helper else {
+        return read_java_growth(body);
+    };
+    rewrite(body.clone(), |n| {
+        if n.is("Assignment")
+            && n.str("operator") == Some("=")
+            && let Some(id) = n.str("name")
+            && let Some(call) = n
+                .node("value")
+                .filter(|v| v.is("Call") && v.str("callee") == Some(helper))
+            && let [array, value] = call.nodes("arguments").as_slice()
+            && array.is_name(id)
+        {
+            return Node::new("ArrayAppend")
+                .with("array", (*array).clone())
+                .with("value", (*value).clone());
+        }
+        n
+    })
+}
+
+fn write_linked_growth(body: &Node, locals: &HashSet<String>, helper: &str) -> Node {
+    rewrite(body.clone(), |n| {
+        if n.is("Declaration") && n.str("name").is_some_and(|id| locals.contains(id)) {
+            return n.with("mutable", true);
+        }
+        if n.is("ArrayAppend")
+            && let Some(array) = n.node("array")
+            && let Some(id) = array.str("name").filter(|id| locals.contains(*id))
+            && let Some(value) = n.node("value")
+        {
+            let append = Node::new("Call")
+                .with("callee", helper)
+                .with("arguments", vec![array.clone(), value.clone()])
+                .with("type", array.str("type").unwrap_or("array"));
+            return Node::new("Assignment")
+                .with("name", id)
+                .with("operator", "=")
+                .with("value", append);
+        }
+        n
+    })
+}
+
+fn shadows_append(program: &Node, target: &str, helper: &str) -> bool {
+    if target == "csharp" {
+        return false; // Fully qualified from the global namespace.
+    }
+    let binding = helper.split('.').next().unwrap_or_default();
+    let matches = |id: &str| {
+        if target == "vb" {
+            id.eq_ignore_ascii_case(binding)
+        } else {
+            id == binding
+        }
+    };
+    let mut shadowed = program.texts("imports").iter().any(|text| {
+        text.split(|c: char| !c.is_ascii_alphanumeric() && c != '_')
+            .any(matches)
+            || text.ends_with(".*")
+    });
+    walk(program, |n| {
+        shadowed |= (!n.is("Name") && n.str("name").is_some_and(matches))
+            || n.str("variable").is_some_and(matches)
+            || n.nodes("parameters")
+                .iter()
+                .any(|p| p.str("name").is_some_and(matches))
+            || (n.is("Lambda") && n.texts("parameters").iter().any(|p| matches(p)));
+    });
+    shadowed
+}
+
 pub(crate) fn local_growth(program: Node, target: &str, reading: bool) -> Node {
-    if !matches!(target, "c" | "java") {
+    let helper = linked_append(target);
+    if helper.is_none() && target != "java" && (reading || target != "c") {
         return program;
     }
     let mut needed = false;
     walk(&program, |n| {
         needed |= if reading {
-            n.str("callee") == Some(JAVA_COPY)
+            n.str("callee") == Some(helper.unwrap_or(JAVA_COPY))
         } else {
             n.is("ArrayAppend")
         }
     });
-    if !needed {
+    if !needed || helper.is_some_and(|h| shadows_append(&program, target, h)) {
         return program;
     }
     let producers: HashSet<_> = program
         .nodes("functions")
         .into_iter()
-        .filter(|f| owned_result(f, reading))
+        .filter(|f| owned_result(f, reading, helper))
         .filter_map(|f| f.str("name"))
         .collect();
     let adapt = |body: &Node, parameters: Vec<&Node>| {
         if reading {
-            let candidate = read_java_growth(body);
+            let candidate = read_growth(body, helper);
             let locals = growable_locals(&candidate, parameters, &producers, true);
             let mut valid = true;
             walk(&candidate, |n| {
@@ -503,6 +590,9 @@ pub(crate) fn local_growth(program: Node, target: &str, reading: bool) -> Node {
         let locals = growable_locals(body, parameters, &producers, false);
         if locals.is_empty() {
             return body.clone();
+        }
+        if let Some(helper) = helper {
+            return write_linked_growth(body, &locals, helper);
         }
         if target == "java" {
             return write_java_growth(body, &locals);

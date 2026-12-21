@@ -18,6 +18,12 @@ Module CommonLibrary
         Console.Write(vbLf)
     End Sub
 
+    Function AppendValue(Of T)(values As T(), item As T) As T()
+        Array.Resize(values, values.Length + 1)
+        values(values.Length - 1) = item
+        Return values
+    End Function
+
     Function ProcessArguments(includeProgram As Boolean) As String()
         Dim args = System.Environment.GetCommandLineArgs()
         If includeProgram Then Return args

@@ -26,6 +26,16 @@ namespace UniversalTranslator.CommonLibrary
 {
     using System;
     using System.IO;
+    static class Arrays
+    {
+        public static T[] AppendValue<T>(T[] values, T item)
+        {
+            Array.Resize(ref values, values.Length + 1);
+            values[values.Length - 1] = item;
+            return values;
+        }
+    }
+
     static class CommandLine
     {
         public static string[] ProcessArguments(bool includeProgram)

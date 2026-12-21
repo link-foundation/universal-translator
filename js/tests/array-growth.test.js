@@ -238,3 +238,48 @@ it('resizes text, real and integer arrays together without changing element type
     }
   }
 });
+
+it('matches only owned arrays rebound to the linked append result', () => {
+  const sources = [
+    dynamic,
+    'const labels = ["first"]; const numbers = [1.5]; if (true) { labels.push("🐝"); numbers.push(2.75); } console.log(labels[1]); console.log(numbers[1]);',
+  ];
+  for (const to of [
+    'csharp',
+    'csharp@5',
+    'vb',
+    'scala',
+    'scala@2.9',
+    'kotlin',
+    'groovy',
+  ]) {
+    for (const source of sources) {
+      const meta = translator.toMeta(source, 'javascript');
+      const output = translator.fromMeta(meta, to);
+      expect(output).toMatch(/appendValue\(/iu);
+      expect(
+        meaningDifference(meta, translator.toMeta(output, to))
+      ).toBeUndefined();
+      const changed = output.replace(/(appendValue\()\w+,/iu, '$1other,');
+      expect(changed).not.toEqual(output);
+      expect(
+        meaningDifference(meta, translator.toMeta(changed, to))
+      ).not.toBeUndefined();
+    }
+    expect(() =>
+      translator.translate(
+        'const a = [1]; const b = a; if (true) a.push(2); console.log(b.length);',
+        'javascript',
+        to
+      )
+    ).toThrow('array-growth');
+  }
+});
+
+it('keeps user-defined Kotlin append functions as calls', () => {
+  const program =
+    'fun utAppendValue(xs: IntArray, item: Int): IntArray { return xs }\nfun main() { var a = intArrayOf(1)\n a = utAppendValue(a, 2)\n println(a.size) }';
+  expect(
+    termsOf(translator.toMeta(program, 'kotlin')).has('array-growth')
+  ).toBe(false);
+});

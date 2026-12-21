@@ -232,3 +232,59 @@ fn resizes_text_real_and_integer_arrays_without_changing_element_types() {
         }
     }
 }
+
+#[test]
+fn matches_only_owned_arrays_rebound_to_the_linked_append_result() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    let sources = [
+        DYNAMIC,
+        r#"const labels = ["first"]; const numbers = [1.5]; if (true) { labels.push("🐝"); numbers.push(2.75); } console.log(labels[1]); console.log(numbers[1]);"#,
+    ];
+    for target in [
+        "csharp",
+        "csharp@5",
+        "vb",
+        "scala",
+        "scala@2.9",
+        "kotlin",
+        "groovy",
+    ] {
+        for source in sources {
+            let meta = translator.to_meta(source, "javascript").unwrap();
+            let output = translator
+                .translate(source, "javascript", target, Mode::default())
+                .unwrap();
+            let marker = if source == DYNAMIC {
+                "Value(a,"
+            } else {
+                "Value(labels,"
+            };
+            assert!(output.contains(marker), "{output}");
+            let read = translator.to_meta(&output, target).unwrap();
+            assert_eq!(meaning_difference(&meta, &read), None, "{output}");
+            let changed = output.replacen(marker, "Value(other,", 1);
+            let broken = translator.to_meta(&changed, target).unwrap();
+            assert!(meaning_difference(&meta, &broken).is_some());
+        }
+        let alias = "const a = [1]; const b = a; if (true) a.push(2); console.log(b.length);";
+        let err = translator
+            .translate(alias, "javascript", target, Mode::default())
+            .unwrap_err();
+        assert!(err.to_string().contains("array-growth"), "{err}");
+    }
+}
+
+#[test]
+fn keeps_user_defined_kotlin_append_functions_as_calls() {
+    let source = "fun utAppendValue(xs: IntArray, item: Int): IntArray { return xs }\nfun main() { var a = intArrayOf(1)\n a = utAppendValue(a, 2)\n println(a.size) }";
+    let tree = Translator::new().to_meta(source, "kotlin").unwrap();
+    assert!(
+        !tree
+            .node("main")
+            .unwrap()
+            .nodes("statements")
+            .iter()
+            .any(|s| s.is("ArrayAppend"))
+    );
+}

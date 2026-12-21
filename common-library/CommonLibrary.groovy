@@ -17,6 +17,12 @@ final class CommonLibrary {
         return result
     }
 
+    static List appendValue(List values, Object item) {
+        List result = new ArrayList(values)
+        result.add(item)
+        return result
+    }
+
     static void printLine(String text) { print(text + "\n") }
 
     static void writeText(String text) { print(text) }

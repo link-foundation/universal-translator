@@ -14,9 +14,17 @@ import {
 import { namesOf } from './real-printing.js';
 
 export const usesFixedAppendStorage = (language) =>
-  ['c', 'java', 'csharp', 'kotlin', 'scala', 'groovy', 'dart', 'd'].includes(
-    language
-  );
+  [
+    'c',
+    'java',
+    'csharp',
+    'vb',
+    'kotlin',
+    'scala',
+    'groovy',
+    'dart',
+    'd',
+  ].includes(language);
 
 const integer = (value) => ({ ...value, type: 'integer' });
 const literal = (n) => integer(number(n));
@@ -382,9 +390,10 @@ const elementTypes = new Map([
 ]);
 const elementType = (type) => elementTypes.get(type);
 
-const ownsArray = (n, producers) =>
-  (elementType(n.type) && n.value?.kind === 'ArrayLiteral') ||
-  (n.type === 'array' &&
+const ownsArray = (n, producers, reading) =>
+  ((elementType(n.type) || (reading && !n.type)) &&
+    n.value?.kind === 'ArrayLiteral') ||
+  ((n.type === 'array' || (reading && !n.type)) &&
     n.value?.kind === 'Call' &&
     producers.has(n.value.callee));
 
@@ -403,7 +412,7 @@ function growableLocals(body, parameters, producers, reading) {
       if (n.value?.kind === 'Name') {
         excluded.add(n.value.name);
       }
-      if (ownsArray(n, producers)) {
+      if (ownsArray(n, producers, reading)) {
         local.add(n.name);
       }
     }
@@ -423,28 +432,102 @@ function growableLocals(body, parameters, producers, reading) {
   );
 }
 
+// Only the statement a = appendValue(a, item) may change the logical
+// length. Other uses return an independent array and must stay as calls.
+export const linkedAppend = new Map([
+  ['csharp', 'global::UniversalTranslator.CommonLibrary.Arrays.AppendValue'],
+  ['vb', 'CommonLibrary.AppendValue'],
+  ['kotlin', 'utAppendValue'],
+  ['scala', 'CommonLibrary.appendValue'],
+  ['groovy', 'CommonLibrary.appendValue'],
+]);
+
+function readGrowth(body, helper) {
+  if (!helper) {
+    return readJavaGrowth(body);
+  }
+  return rewrite(body, (n) => {
+    if (
+      n.kind === 'Assignment' &&
+      n.operator === '=' &&
+      n.value.kind === 'Call' &&
+      n.value.callee === helper &&
+      n.value.arguments.length === 2 &&
+      named(n.value.arguments[0], n.name)
+    ) {
+      const [array, value] = n.value.arguments;
+      return node('ArrayAppend', { array, value });
+    }
+    return n;
+  });
+}
+
+function writeLinkedGrowth(body, locals, helper) {
+  return rewrite(body, (n) => {
+    if (n.kind === 'Declaration' && locals.has(n.name)) {
+      return { ...n, mutable: true };
+    }
+    if (n.kind === 'ArrayAppend' && locals.has(n.array.name)) {
+      return node('Assignment', {
+        name: n.array.name,
+        operator: '=',
+        value: node('Call', {
+          callee: helper,
+          arguments: [n.array, n.value],
+          type: n.array.type,
+        }),
+      });
+    }
+    return n;
+  });
+}
+
+function shadowsAppend(program, target, helper) {
+  if (target === 'csharp') {
+    return false; // Fully qualified from the global namespace.
+  }
+  const [binding] = helper.split('.');
+  const matches = (id) =>
+    target === 'vb'
+      ? id?.toLowerCase?.() === binding.toLowerCase()
+      : id === binding;
+  let shadowed = program.imports?.some(
+    (text) => text.split(/[^a-zA-Z0-9_]+/u).some(matches) || text.endsWith('.*')
+  );
+  walk(program, (n) => {
+    shadowed ||=
+      (n.kind !== 'Name' && matches(n.name)) ||
+      matches(n.variable) ||
+      n.parameters?.some((p) => matches(p.name ?? p));
+  });
+  return shadowed;
+}
+
 export function localGrowth(program, target, reading = false) {
-  if (!['c', 'java'].includes(target)) {
+  const helper = linkedAppend.get(target);
+  if (!helper && target !== 'java' && (reading || target !== 'c')) {
     return program;
   }
   let needed = false;
   walk(program, (n) => {
-    needed ||= reading ? n.callee === javaCopy : n.kind === 'ArrayAppend';
+    needed ||= reading
+      ? n.callee === (helper ?? javaCopy)
+      : n.kind === 'ArrayAppend';
   });
-  if (!needed) {
+  if (!needed || (helper && shadowsAppend(program, target, helper))) {
     return program;
   }
   const producers = new Set(
     program.functions
       .filter((f) =>
         ownedResult(
-          reading && f.body ? { ...f, body: readJavaGrowth(f.body) } : f
+          reading && f.body ? { ...f, body: readGrowth(f.body, helper) } : f
         )
       )
       .map((f) => f.name)
   );
   function adapt(body, parameters = []) {
-    const candidate = reading ? readJavaGrowth(body) : body;
+    const candidate = reading ? readGrowth(body, helper) : body;
     const locals = growableLocals(candidate, parameters, producers, reading);
     if (reading) {
       let valid = true;
@@ -454,6 +537,9 @@ export function localGrowth(program, target, reading = false) {
         }
       });
       return valid ? candidate : body;
+    }
+    if (helper && locals.size) {
+      return writeLinkedGrowth(body, locals, helper);
     }
     if (target === 'java' && locals.size) {
       return writeJavaGrowth(body, locals);
