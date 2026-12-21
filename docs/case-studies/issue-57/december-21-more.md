@@ -227,3 +227,96 @@ UT_LES_MISERABLES="$PWD/135-0.txt" bun --smol experiments/issue-57-session/prior
 The local probes exercise the JavaScript engine. The two new tasks
 bring each priority language to 1,171 inputs. They still require the
 other profiles and binary formats.
+
+## Browser chunks and R argument types
+
+The [earlier manual workflow](data/2026-12-21/manual-50765747460.log.gz)
+at `71576906` reached the native build after the fragment comparison
+failed. At lines 8179–8205 Rust rejected the call to
+`computed_product` in `wide_accumulators.rs:264`. The same
+[compiler diagnostic](data/2026-12-21/job-156663293901.log.gz)
+appears at line 11639 on `aa81376a`. The argument list owns references
+to nodes. Iterating over a borrow of the list added another reference.
+Consuming that temporary list gives the predicate exactly one reference.
+
+The R comment fix made the layout matcher consult the formal runtime
+registry. This created a dependency from source records back into the
+formal writer via layout. The [web build](data/2026-12-21/checks-50767766357.log.gz)
+reported a circular chunk at line 560 and treated the warning as a failure
+at line 573. The [Bun test](data/2026-12-21/checks-50767766594.log.gz)
+caught the same cycle at line 16768. Grouping layout with its emission
+map separately lets both depend on low-level records and the runtime.
+The graph test reproduces the [original cycle](data/2026-12-21/batch174-chunk-red.log.gz)
+and [passes after regrouping](data/2026-12-21/batch174-chunk-green.log.gz).
+The warning and size limits are unchanged.
+
+```sh
+bun test js/tests/universal-app-chunks.test.js
+```
+
+## Chi-squared distribution
+
+[Page 18204](../../../examples/rosetta/18204.json) exercises the density,
+lower cumulative probability and upper tail at each integer from 0 to 10
+for one through five degrees of freedom. The four programs use a positive
+series for the incomplete gamma function on the tested interval.
+The independent reference integrates after substituting x = t². That
+removes the singularity at the first endpoint for one degree of freedom.
+R's density, cumulative and upper-tail functions and its uncorrected
+Pearson test [agree on all 60 rows](data/2026-12-21/batch174-statistics.log.gz)
+within 5 × 10⁻¹³ for finite numbers and agree on both infinite values.
+
+| Statistic | Upper tail for three degrees of freedom |
+| --------: | --------------------------------------: |
+|         1 |                          0.801251956901 |
+|         2 |                          0.572406704471 |
+|         4 |                          0.261464129949 |
+|         8 |                          0.046011705689 |
+|        16 |                          0.001133984290 |
+|        32 |                          0.000000523347 |
+
+The flight table has 325 on-time and 75 delayed flights. Each row has
+100 observations, giving expected values of 81.25 and 18.75. Its Pearson
+statistic is 4.512820512821, with three degrees of freedom and an
+upper-tail probability of 0.211149573681. Additional tables cover unequal
+row totals and an exact zero.
+
+![Density curves and the point mass for zero degrees of freedom](rosetta-chi-squared.png)
+
+```sh
+node experiments/issue-57-session/build-priority.mjs --check 18204
+bun --smol experiments/issue-57-session/priority-probes.mjs - 18204
+jq -r '.runs[0].stdout' examples/rosetta/18204.json | Rscript --vanilla experiments/issue-57-session/verify-chi-squared.R
+node experiments/issue-57-session/render-chi-squared.mjs > chi-squared.html
+```
+
+### Preserving the zero statistic in Go
+
+The final table pairs (1, 1) and (2, 2). In the Rust solution,
+`1 - 3 × (1 / 3)` yields zero after binary64 rounding. The translated Go
+program [printed a finite density](data/2026-12-21/batch174-native.log.gz)
+at line 61. The [arm64 assembly](data/2026-12-21/batch174-assembly.log.gz)
+at lines 532–533 shows fused multiply-subtract instructions. The residual
+was small enough for the statistic to print as zero while the density
+was about 2.93 × 10¹⁵.
+
+[Go permits fusion across statements](https://go.dev/ref/spec#Floating-point_operators).
+Explicit conversion to `float64` forces the product to round. Both writers
+now use that conversion for real multiplication, including updates formerly
+written with `*=`. Both readers remove the redundant conversion only
+for a real product and an unshadowed name. Integer arithmetic retains
+its original type. The [new assembly](data/2026-12-21/batch174-assemblyafter.log.gz)
+uses separate multiplies at lines 528 and 530. Compare the
+[regression before the fix](data/2026-12-21/batch174-go-red.log.gz) with the
+[98 passing tests](data/2026-12-21/batch174c-go-unit.log.gz) and
+[17 native checks](data/2026-12-21/batch174c-native.log.gz).
+
+```sh
+bun test js/tests/real-numbers.test.js -t 'rounds Go real'
+bun scripts/check-rosetta.mjs directions
+```
+
+[All twelve directions](data/2026-12-21/batch174c-directions.log.gz) passed
+recursive ontology checks on 1,172 programs each through the JavaScript
+engine. The inventory still has 633 populated, 539 partial and 621 missing
+tasks. Separate native and Rust verification remain necessary.

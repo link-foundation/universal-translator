@@ -551,3 +551,5 @@ Translate R ranges, eager arguments, vector growth, file operations and signed r
 Keep R loop counters and intermediate products wide enough for fifth powers and computed remainders.
 
 Keep generated runtime headings out of source comment maps. Verify English coin questions and word counts in four languages.
+
+Round binary64 products before subsequent Go arithmetic and preserve browser bundle boundaries. Verify the chi-squared distribution in four languages.

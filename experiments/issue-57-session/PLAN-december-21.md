@@ -61,3 +61,8 @@
 - [x] Check 15 English coin questions and seven small word-frequency files, then use an independent count of the complete requested book. Record [results](../../docs/case-studies/issue-57/december-21-more.md#word-frequency).
 - [ ] Inspect hosted Rust and Bun results, including the refreshed fragments, and recheck all 1,171 sources per priority language. Track 538 partial and 622 absent tasks separately.
 - [ ] Exercise the chi-squared density, cumulative probability, flight delays and the plot on page 18204. Compare answers against independent statistical routines.
+
+- [x] Reconcile the compiler error in both Rust jobs, inspect [the browser dependency cycle](../../docs/case-studies/issue-57/december-21-more.md#browser-chunks-and-r-argument-types) and prove the chunk test fails before and passes after regrouping.
+- [x] Verify [60 chi-squared rows and a plot](../../docs/case-studies/issue-57/december-21-more.md#chi-squared-distribution), reproduce fused arithmetic on Go, test both source paths and compare all 14,064 direct translations through JavaScript.
+- [ ] Verify the fixes on hosted Rust, the web build and both native jobs. Distinguish the strict gate from direct comparisons and measure remaining language gaps in bulk.
+- [ ] Keep all 539 partial and 621 absent tasks visible until both engines and every profile are covered. Page 7215 remains blocked.
