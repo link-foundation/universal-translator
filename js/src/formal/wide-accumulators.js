@@ -121,11 +121,44 @@ function mark(body, names) {
   );
 }
 
+// A loop can feed a scaled term back through a temporary, as in
+// next = b * current + previous, previous = current, current = next.
+// Track the original product until its temporary is overwritten.
+function scaledFeedback(body) {
+  const sums = new Map();
+  for (const { kind, name, value } of body?.statements ?? []) {
+    if (!['Declaration', 'Assignment'].includes(kind)) {
+      continue;
+    }
+    const sum = value?.kind === 'Name' ? sums.get(value.name) : value;
+    sums.delete(name);
+    if (
+      sum?.type !== 'integer' ||
+      !['add', 'subtract'].includes(sum.operator)
+    ) {
+      continue;
+    }
+    if (
+      kind === 'Assignment' &&
+      [sum.left, sum.right].some(
+        (term) => term.operator === 'multiply' && multiplied(term, name)
+      )
+    ) {
+      return true;
+    }
+    sums.set(name, sum);
+  }
+  return false;
+}
+
 // A local positional fold can exceed int without a large literal or
 // return value. Text parsers have their own caller and index analysis.
 function localFold(program) {
   let found = false;
   function detect(item) {
+    if (['CountingLoop', 'While', 'ForEach'].includes(item.kind)) {
+      found ||= scaledFeedback(item.body);
+    }
     if (
       !['Assignment', 'IndexAssignment'].includes(item.kind) ||
       item.value?.type !== 'integer' ||

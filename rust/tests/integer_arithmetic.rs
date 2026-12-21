@@ -488,6 +488,29 @@ fn widens_self_addition_across_calls_with_small_literals() {
 }
 
 #[test]
+fn widens_a_scaled_recurrence_carried_through_a_temporary() {
+    let source = "function lucas(b) { let a = 1; let c = 1; for (let i = 2; i < 15; i++) { const next = b * c + a; a = c; c = next; } return c; } console.log(lucas(9));";
+    let t = Translator::new();
+    for (to, expected) in [
+        ("r", "lucas(9)"),
+        ("c", "long long lucas"),
+        ("objc", "long long lucas"),
+        ("cpp", "std::int64_t lucas"),
+        ("java", "long lucas"),
+        ("java@1.4", "long lucas"),
+    ] {
+        let result =
+            check_equivalence(&t, (source, "javascript"), (None, to), Options::default()).unwrap();
+        assert!(
+            result.translation.contains(expected),
+            "{}",
+            result.translation
+        );
+        assert!(result.equivalent, "{:?}", result.differences);
+    }
+}
+
+#[test]
 fn widens_products_before_taking_a_computed_remainder() {
     let source = "function reduce(q) { const divisor = q * q; let value = divisor - 1; value = value * q % divisor; return value; } console.log(reduce(2000));";
     let t = Translator::new();

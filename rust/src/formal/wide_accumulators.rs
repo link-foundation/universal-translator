@@ -4,7 +4,7 @@
 
 use super::languages::Syntax;
 use crate::meta::{GrammarError, Node, rewrite, walk};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 fn width(id: &str) -> Option<&'static str> {
     match id {
@@ -147,11 +147,52 @@ fn mark(body: &Node, names: &HashSet<String>) -> Node {
     })
 }
 
+// A scaled term can flow back through a temporary in the same loop.
+// Forget a temporary as soon as its value is replaced.
+fn scaled_feedback(body: &Node) -> bool {
+    let mut sums = HashMap::new();
+    for statement in body.nodes("statements") {
+        if !matches!(statement.kind.as_str(), "Declaration" | "Assignment") {
+            continue;
+        }
+        let Some(name) = statement.str("name") else {
+            continue;
+        };
+        let sum = statement.node("value").and_then(|value| {
+            if value.is("Name") {
+                sums.get(value.str("name")?).copied()
+            } else {
+                Some(value)
+            }
+        });
+        sums.remove(name);
+        let Some(sum) = sum else { continue };
+        if sum.str("type") != Some("integer")
+            || !matches!(sum.str("operator"), Some("add" | "subtract"))
+        {
+            continue;
+        }
+        if statement.is("Assignment")
+            && ["left", "right"]
+                .iter()
+                .filter_map(|side| sum.node(side))
+                .any(|term| term.str("operator") == Some("multiply") && multiplied(term, name))
+        {
+            return true;
+        }
+        sums.insert(name, sum);
+    }
+    false
+}
+
 // A local positional fold may overflow even though all literals fit.
 // Text parsers have separate caller and index analysis.
 fn local_fold(program: &Node) -> bool {
     let mut found = false;
     let mut detect = |item: &Node| {
+        if matches!(item.kind.as_str(), "CountingLoop" | "While" | "ForEach") {
+            found |= item.node("body").is_some_and(scaled_feedback);
+        }
         if (item.is("Assignment") || item.is("IndexAssignment"))
             && let (Some(value), Some(name)) = (item.node("value"), item.str("name"))
             && value.str("type") == Some("integer")

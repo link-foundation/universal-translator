@@ -448,6 +448,27 @@ it('widens self-addition across calls even when all literals fit in 32 bits', ()
   }
 });
 
+it('widens a scaled recurrence carried through a temporary', () => {
+  const source =
+    'function lucas(b) { let a = 1; let c = 1; for (let i = 2; i < 15; i++) { const next = b * c + a; a = c; c = next; } return c; } console.log(lucas(9));';
+  for (const [to, expected] of [
+    ['r', 'lucas(9)'],
+    ['c', 'long long lucas'],
+    ['objc', 'long long lucas'],
+    ['cpp', 'std::int64_t lucas'],
+    ['java', 'long lucas'],
+    ['java@1.4', 'long lucas'],
+  ]) {
+    const result = checkEquivalence(translator, {
+      source,
+      from: 'javascript',
+      to,
+    });
+    assert.ok(result.translation.includes(expected), result.translation);
+    assert.ok(result.equivalent, result.translation);
+  }
+});
+
 it('widens products before taking a computed remainder', () => {
   const source =
     'function reduce(q) { const divisor = q * q; let value = divisor - 1; value = value * q % divisor; return value; } console.log(reduce(2000));';
