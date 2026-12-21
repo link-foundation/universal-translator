@@ -24,7 +24,7 @@ use crate::meta::{MAX_SAFE_INTEGER, Node, Value, add, binary, block, name, numbe
 
 const ARRAY_KEYS: [&str; 4] = ["array", "new-array", "element", "length"];
 
-const STATEMENT_KEYS: [&str; 22] = [
+const STATEMENT_KEYS: [&str; 23] = [
     "question-query",
     "question-deferred-query",
     "question-type",
@@ -36,6 +36,7 @@ const STATEMENT_KEYS: [&str; 22] = [
     "print-error",
     "print-line",
     "print",
+    "array-append",
     "set-element",
     "declare",
     "assign",
@@ -146,8 +147,8 @@ impl<'a> SentenceReader<'a> {
                 .split(self.language.name_joiner.as_str())
                 .map(|part| {
                     let folded = part.to_lowercase();
-                    if let Some(literal) = folded.strip_prefix(LITERAL_NAME_PREFIX) {
-                        return literal.to_owned();
+                    if folded.starts_with(LITERAL_NAME_PREFIX) {
+                        return part[LITERAL_NAME_PREFIX.len()..].to_owned();
                     }
                     self.language
                         .reverse_lexicon
@@ -685,6 +686,9 @@ fn collection_node(key: &str, mut slots: Captured) -> Option<Node> {
         "objpak-string-set" => Node::new("SetLiteral")
             .with("elements", Vec::<Node>::new())
             .with("order", "objpak-string"),
+        "format-text" => {
+            Node::new("Interpolation").with("parts", vec![expression_slot(&mut slots, "value")?])
+        }
         "set-insert" => Node::new("SetInsert")
             .with("collection", expression_slot(&mut slots, "collection")?)
             .with("value", expression_slot(&mut slots, "value")?),
@@ -801,6 +805,9 @@ fn statement_from_sentence(key: &str, mut slots: Captured) -> Option<Node> {
                         .map(|amount| binary(operator, name(variable), amount)),
                 )
         }
+        "array-append" => Node::new("ArrayAppend")
+            .with_opt("array", value("array"))
+            .with_opt("value", value("value")),
         "set-element" => Node::new("IndexAssignment")
             .with("name", name_slot(&mut slots, "name"))
             .with_opt("index", expression_slot(&mut slots, "index"))

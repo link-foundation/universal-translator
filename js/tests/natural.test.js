@@ -366,3 +366,29 @@ describe('natural sentence slots', () => {
     ]);
   });
 });
+
+function checkNaturalMeaning(source) {
+  const expected = translator.toMeta(source, 'javascript');
+  for (const language of naturalLanguageIds()) {
+    const written = translator.translate(source, 'javascript', language);
+    expect(
+      meaningDifference(expected, translator.toMeta(written, language))
+    ).toBe(undefined);
+  }
+}
+
+it('preserves case in distinct literal names', () => {
+  checkNaturalMeaning(
+    'const dog = 1; const Dog = 2; const DOG = 4; const Δ = 3; console.log(dog + Dog + DOG + Δ);'
+  );
+});
+
+it('keeps a single interpolation as a conversion to text', () => {
+  checkNaturalMeaning('let n = 2; const text = `${n + 3}`; console.log(text);');
+});
+
+it('expresses array growth as a statement', () => {
+  checkNaturalMeaning(
+    'const data = []; data.push(1 + 2); data.push(data[0]); console.log(data.length);'
+  );
+});

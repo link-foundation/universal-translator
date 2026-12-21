@@ -29,7 +29,7 @@ pub fn write_name(neutral: &str, language: &Language) -> String {
             let localized = language.lexicon.get(word).map_or(word, String::as_str);
             let folded = localized.to_lowercase();
             let resolved = language.reverse_lexicon.get(&folded).unwrap_or(&folded);
-            if *resolved != word.to_lowercase() || folded.starts_with(LITERAL_NAME_PREFIX) {
+            if resolved != word || folded.starts_with(LITERAL_NAME_PREFIX) {
                 format!("{LITERAL_NAME_PREFIX}{word}")
             } else {
                 localized.to_owned()
@@ -367,6 +367,10 @@ pub fn write_expression(
 ) -> Result<Vec<Token>, String> {
     let level = level_of(expression);
     let tokens = match expression.kind.as_str() {
+        "Interpolation" if expression.nodes("parts").len() == 1 => {
+            let value = write_expression(expression.nodes("parts")[0], language, 0)?;
+            fill(language, "format-text", &Slots::from([("value", value)]))?
+        }
         "Interpolation" => {
             let mut parts = expression
                 .nodes("parts")
@@ -562,6 +566,20 @@ impl Writer<'_> {
                     ("value", self.expression(statement.node("value"))?),
                 ]);
                 self.sentence(depth, "set-element", &slots, false)
+            }
+            "ArrayAppend" => {
+                let array = write_expression(
+                    child(statement, "array")?,
+                    self.language,
+                    level_index("primary"),
+                )?;
+                let value = self.expression(statement.node("value"))?;
+                self.sentence(
+                    depth,
+                    "array-append",
+                    &Slots::from([("array", array), ("value", value)]),
+                    false,
+                )
             }
             "Print" | "PrintError" => {
                 let key = match (

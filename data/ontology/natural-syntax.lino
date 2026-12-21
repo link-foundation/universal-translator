@@ -136,6 +136,14 @@ natural-syntax:
       means: SetLiteral
       required: no
       captures:
+    format-text:
+      means: Interpolation
+      required: no
+      captures: (value: expression)
+    array-append:
+      means: ArrayAppend
+      required: no
+      captures: (array: primary-expression) (value: expression)
     set-insert:
       means: SetInsert
       required: no

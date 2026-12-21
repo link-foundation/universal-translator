@@ -279,6 +279,9 @@ function compile(description) {
   };
   delete language.grammarBindings;
   language.templates = {
+    'array-append': [
+      technicalSyntax(language, 'array-append', ['array', 'value']),
+    ],
     ...collectionTemplates(language),
     ...derivedQueryTemplates(language),
     ...evaluationTemplates(language),

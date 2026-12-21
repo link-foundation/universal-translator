@@ -315,7 +315,7 @@ defineSupportGroup(
 defineSupportGroup('grammar', grammarLanguageIds);
 defineSupportGroup(
   'writer-array-growth',
-  (target) => !supportsArrayGrowth(target)
+  (target) => !isNaturalLanguage(target) && !supportsArrayGrowth(target)
 );
 defineSupportGroup(
   'writer-collections',

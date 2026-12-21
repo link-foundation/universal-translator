@@ -39,8 +39,7 @@ export function writeName(neutral, language) {
       : word;
     const folded = localized.toLowerCase();
     const resolved = language.reverseLexicon.get(folded) ?? folded;
-    return resolved !== word.toLowerCase() ||
-      folded.startsWith(literalNamePrefix)
+    return resolved !== word || folded.startsWith(literalNamePrefix)
       ? literalNamePrefix + word
       : localized;
   });
@@ -302,7 +301,12 @@ function querySlots(expression, language) {
 export function writeExpression(expression, language, minimum = 0) {
   const level = levelOf(expression);
   let tokens;
-  if (expression.kind === 'Interpolation') {
+  if (expression.kind === 'Interpolation' && expression.parts.length === 1) {
+    // A one-part join still converts its operand to text.
+    tokens = fill(language, 'format-text', {
+      value: writeExpression(expression.parts[0], language),
+    });
+  } else if (expression.kind === 'Interpolation') {
     tokens = expression.parts
       .map((part) => writeExpression(part, language, level + 1))
       .reduce((left, right) => fill(language, 'join', { left, right }));
@@ -417,6 +421,11 @@ class Writer {
       case 'Assignment':
       case 'IndexAssignment':
         return this.binding(statement, depth);
+      case 'ArrayAppend':
+        return this.sentence(depth, 'array-append', {
+          array: operand(statement.array, this.language),
+          value: this.expression(statement.value),
+        });
       case 'Print':
       case 'PrintError':
         return this.printing(statement, depth);

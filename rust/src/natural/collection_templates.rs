@@ -3,7 +3,8 @@ use super::catalog::Language;
 use crate::meta::io::OPERATIONS;
 use crate::meta::{Node, number};
 
-const KEYS: [&str; 11] = [
+const KEYS: [&str; 12] = [
+    "format-text",
     "process-arguments",
     "objpak-string-set",
     "set-insert",
@@ -24,6 +25,8 @@ pub(super) fn keys() -> impl Iterator<Item = &'static str> {
 
 pub(super) fn derive(language: &mut Language) {
     for (key, slots) in [
+        ("array-append", vec!["array", "value"]),
+        ("format-text", vec!["value"]),
         ("process-arguments", vec!["includeProgram"]),
         ("objpak-string-set", vec![]),
         ("set-insert", vec!["collection", "value"]),

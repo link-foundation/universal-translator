@@ -73,7 +73,7 @@ export class SentenceReader {
       .map((part) => {
         const folded = part.toLowerCase();
         return folded.startsWith(literalNamePrefix)
-          ? folded.slice(literalNamePrefix.length)
+          ? part.slice(literalNamePrefix.length)
           : (this.language.reverseLexicon.get(folded) ?? folded);
       })
       .join('-');
@@ -455,6 +455,7 @@ const statementKeys = [
   'print-error',
   'print-line',
   'print',
+  'array-append',
   'set-element',
   'declare',
   'assign',
@@ -539,6 +540,8 @@ function statementFromSentence({ key, slots }) {
           right: slots.value,
         }),
       });
+    case 'array-append':
+      return node('ArrayAppend', slots);
     case 'set-element':
       return node('IndexAssignment', {
         name: slots.name,

@@ -372,3 +372,26 @@ fn distinguishes_a_neutral_name_from_another_names_localized_spelling() {
         );
     }
 }
+
+#[test]
+fn literal_names_single_interpolation_and_array_growth() {
+    let translator = Translator::new();
+    for source in [
+        "const dog = 1; const Dog = 2; const DOG = 4; const Δ = 3; console.log(dog + Dog + DOG + Δ);",
+        "let n = 2; const text = `${n + 3}`; console.log(text);",
+        "const data = []; data.push(1 + 2); data.push(data[0]); console.log(data.length);",
+    ] {
+        let expected = translator.to_meta(source, "javascript").unwrap();
+        for language in natural_language_ids() {
+            let written = translator
+                .translate(source, "javascript", language, Mode::default())
+                .unwrap();
+            let read = translator.to_meta(&written, language).unwrap();
+            assert_eq!(
+                meaning_difference(&expected, &read),
+                None,
+                "{language}: {written}"
+            );
+        }
+    }
+}

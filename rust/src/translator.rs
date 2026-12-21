@@ -1196,7 +1196,9 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
             ("writer-record", without_records),
             (
                 "writer-array-growth",
-                missing(crate::formal::array_growth::supports),
+                missing(|id| {
+                    natural::is_natural_language(id) || crate::formal::array_growth::supports(id)
+                }),
             ),
             ("writer-collections", without_collections),
             (

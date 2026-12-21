@@ -11,6 +11,7 @@ export const collectionKeys = [
   ...ioByName.keys(),
   'process-arguments',
   'objpak-string-set',
+  'format-text',
   'set-insert',
   'prefix-update',
   'postfix-update',
@@ -27,6 +28,7 @@ const slots = {
   ),
   'process-arguments': ['includeProgram'],
   'objpak-string-set': [],
+  'format-text': ['value'],
   'set-insert': ['collection', 'value'],
   'prefix-update': ['operand', 'delta'],
   'postfix-update': ['operand', 'delta'],
@@ -97,6 +99,8 @@ export function collectionNode(key, values) {
         : undefined;
     case 'objpak-string-set':
       return node('SetLiteral', { elements: [], order: 'objpak-string' });
+    case 'format-text':
+      return node('Interpolation', { parts: [values.value] });
     case 'set-insert':
       return node('SetInsert', values);
     default:
