@@ -1,3 +1,4 @@
+import { cholesky } from './cholesky.mjs';
 import { tetraprimes } from './tetraprimes.mjs';
 import { autogram } from './autogram.mjs';
 import { fibonacciMatrix } from './fibonacci-matrix.mjs';
@@ -221,7 +222,7 @@ import { path, q, figure, stern } from './sequences.mjs';
 import { variableReset } from './variable-reset.mjs';
 // Functions are written separately. Only the test cases and stdout driver
 // are shared, so the four readers see native collection and call syntax.
-function sample(value, language, textLists) {
+function sample(value, language, textLists, reals) {
   if (textLists && Array.isArray(value)) {
     const cells = value.map((s) => JSON.stringify(s));
     if (language === 'rust') {
@@ -237,12 +238,14 @@ function sample(value, language, textLists) {
   if (!Array.isArray(value)) {
     return String(value);
   }
-  const numbers = value.join(', ');
+  const numbers = value
+    .map((n) => (reals && Number.isInteger(n) ? n.toFixed(1) : String(n)))
+    .join(', ');
   if (language === 'rust') {
     return `vec![${numbers}]`;
   }
   if (language === 'go') {
-    return `[]int{${numbers}}`;
+    return `[]${reals ? 'float64' : 'int'}{${numbers}}`;
   }
   return `[${numbers}]`;
 }
@@ -260,7 +263,8 @@ export function functionFixture(task) {
             language,
             Array.isArray(task.textLists)
               ? task.textLists.includes(index)
-              : task.textLists
+              : task.textLists,
+            task.realLists
           )
         )
         .join(', ');
@@ -940,6 +944,7 @@ export const functions = [
   ...primePartitions,
   ...primeNeighbors,
   legendre,
+  cholesky,
   fibonacciMatrix,
   leadingPowers,
   thinning,
