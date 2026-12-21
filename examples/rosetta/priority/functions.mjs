@@ -1,3 +1,4 @@
+import { resistanceNetwork } from './resistance-network.mjs';
 import { circleArea } from './circle-area.mjs';
 import { integration } from './integration.mjs';
 import { haversine } from './haversine.mjs';
@@ -975,6 +976,7 @@ export const functions = [
   steffensen,
   apery,
   mertens,
+  resistanceNetwork,
   circleArea,
   integration,
   haversine,
