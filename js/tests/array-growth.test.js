@@ -5,6 +5,18 @@ import { createTranslator } from '../src/index.js';
 
 const translator = createTranslator();
 
+for (const values of ['["a", "b"]', 'new Array(2).fill("")']) {
+  it(`keeps Zig text array size and element type for ${values}`, () => {
+    const source = `const labels = ${values}; console.log(labels.length); console.log(labels[0]);`;
+    const expected = translator.toMeta(source, 'javascript');
+    const written = translator.fromMeta(expected, 'zig');
+    expect(written).toContain('[]const u8');
+    expect(
+      meaningDifference(expected, translator.toMeta(written, 'zig'))
+    ).toBeUndefined();
+  });
+}
+
 for (const source of [
   'const a = [1]; if (true) a.push(a[0] + 1); console.log(a[1]);',
   'const a = []; a.push(2.5); console.log(a[0]);',

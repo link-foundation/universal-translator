@@ -270,7 +270,12 @@ impl ParserDialect for Zig {
             words.push(p.next()?.value);
         }
         let spelled = words.concat();
-        if matches!(spelled.as_str(), "[]const[]constu8" | "[][]constu8") {
+        if spelled == "[]const[]constu8"
+            || spelled
+                .strip_prefix('[')
+                .and_then(|rest| rest.strip_suffix("][]constu8"))
+                .is_some_and(|len| len.bytes().all(|b| b.is_ascii_digit()))
+        {
             return Ok(Some("array<text>".to_owned()));
         }
         if let Some(types) = p.syntax.types {
@@ -570,7 +575,11 @@ fn allocation(p: &mut Parser) -> Parsed {
     p.position += 1;
     let variable = p.expect_name()?;
     p.position += 9;
-    p.expect_name()?;
+    let kind = match p.type_expression()?.as_deref() {
+        Some("text") => "array<text>",
+        Some("real") => "array<real>",
+        _ => "array",
+    };
     p.expect(",")?;
     let length = p.expression()?;
     for word in [")", "catch", "unreachable"] {
@@ -596,7 +605,7 @@ fn allocation(p: &mut Parser) -> Parsed {
     }
     Ok(Node::new("Declaration")
         .with("name", variable)
-        .with("type", "array")
+        .with("type", kind)
         .with(
             "value",
             Node::new("NewArray")

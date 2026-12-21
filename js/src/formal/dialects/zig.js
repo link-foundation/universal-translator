@@ -399,7 +399,10 @@ const headParser = (Base) =>
         words.push(this.next().value);
       }
       const spelled = words.join('');
-      if (spelled === '[]const[]constu8' || spelled === '[][]constu8') {
+      if (
+        spelled === '[]const[]constu8' ||
+        /^\[\d*\]\[\]constu8$/u.test(spelled)
+      ) {
         return 'array<text>';
       }
       const found = Object.entries(this.syntax.types).find(
@@ -684,7 +687,7 @@ const parser = (Base) =>
       this.next();
       const variable = this.expectName();
       this.position += 9;
-      this.expectName();
+      const element = this.typeExpression();
       this.expect(',');
       const length = this.expression();
       for (const word of [')', 'catch', 'unreachable']) {
@@ -710,7 +713,12 @@ const parser = (Base) =>
       }
       return node('Declaration', {
         name: variable,
-        type: 'array',
+        type:
+          element === 'text'
+            ? 'array<text>'
+            : element === 'real'
+              ? 'array<real>'
+              : 'array',
         value: node('NewArray', { length, fill }),
       });
     }

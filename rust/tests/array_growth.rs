@@ -1,6 +1,26 @@
 use universal_translator::{Mode, Translator};
 
 #[test]
+fn zig_preserves_text_array_size_and_element_type() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    for values in [r#"["a", "b"]"#, r#"new Array(2).fill("")"#] {
+        let source =
+            format!("const labels = {values}; console.log(labels.length); console.log(labels[0]);");
+        let expected = translator.to_meta(&source, "javascript").unwrap();
+        let written = translator
+            .translate(&source, "javascript", "zig", Mode::default())
+            .unwrap();
+        assert!(written.contains("[]const u8"), "{written}");
+        assert_eq!(
+            meaning_difference(&expected, &translator.to_meta(&written, "zig").unwrap()),
+            None,
+            "{written}"
+        );
+    }
+}
+
+#[test]
 fn zig_grows_only_owned_slices() {
     use universal_translator::translator::meaning_difference;
     let translator = Translator::new();
