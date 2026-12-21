@@ -125,7 +125,7 @@ impl Parser {
         let spelling = words.join(" ");
         let mut parameter = Node::new("Parameter")
             .with("name", name)
-            .with_opt("type", source_type(&spelling));
+            .with_opt("type", super::types::prefix_type(self.syntax.id, &spelling));
         if self.syntax.id == "cpp"
             && (words
                 .iter()

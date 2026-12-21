@@ -52,6 +52,18 @@ describe('static methods', () => {
   });
 });
 
+const managedAndSwiftReaders = [
+  'vb',
+  'swift',
+  'swift@1',
+  'csharp',
+  'csharp@5',
+  'kotlin',
+  'scala',
+  'scala@2.9',
+  'groovy',
+];
+
 describe('callable values', () => {
   const grammar = createGrammarTranslator();
   const folder = new URL('../../examples/programs/callables/', import.meta.url);
@@ -73,9 +85,7 @@ describe('callable values', () => {
         'ruby',
         'java',
         'cpp',
-        'vb',
-        'swift',
-        'swift@1',
+        ...managedAndSwiftReaders,
       ]) {
         const translated = grammar.fromMeta(meta, language);
         expect([
@@ -236,9 +246,7 @@ console.log(twice(square, 3));`;
     'perl',
     'ruby',
     'php',
-    'vb',
-    'swift',
-    'swift@1',
+    ...managedAndSwiftReaders,
   ]) {
     it(`reads a nested callback invocation through ${language}`, () => {
       const meta = grammar.toMeta(source, 'javascript');
@@ -279,9 +287,7 @@ describe('scalar callback boundaries', () => {
         'perl',
         'ruby',
         'php',
-        'vb',
-        'swift',
-        'swift@1',
+        ...managedAndSwiftReaders,
       ]) {
         const code = grammar.fromMeta(meta, language);
         expect(meaningDifference(meta, grammar.toMeta(code, language))).toBe(
@@ -498,4 +504,31 @@ End Module`;
       )
     ).toThrow();
   });
+});
+
+it('keeps ordinary calls and application types separate from callbacks', () => {
+  const grammar = createGrammarTranslator();
+  const groovy = grammar.toMeta(
+    'void run(groovy.lang.Closure f){ f.call(); other.call() }\nvoid ping(){println("ping")}\nrun(this.&ping)',
+    'groovy'
+  );
+  const [closure, other] = groovy.functions[0].body.statements;
+  expect(closure.expression.kind).toBe('Invoke');
+  expect(other.expression.callee).toBe('other.call');
+  const custom = grammar.toMeta(
+    'class Program { static int Apply(System.Func<int,Widget> f){return 0;} }',
+    'csharp'
+  );
+  expect(custom.functions[0].parameters[0].type).toBe(
+    'source:System . Func < int , Widget >'
+  );
+  for (const [lang, text] of [
+    ['kotlin', 'fun call(f: (Int,) -> Int): Int { return f(1) }'],
+    [
+      'scala',
+      'object Main { def call(f: (Long,) => Long): Long = { return f(1) }}',
+    ],
+  ]) {
+    expect(() => grammar.toMeta(text, lang)).toThrow();
+  }
 });

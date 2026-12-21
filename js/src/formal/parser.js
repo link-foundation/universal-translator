@@ -1,4 +1,9 @@
-import { bodyParameters, callbackPrimary, sigiled } from './callbacks.js';
+import {
+  bodyParameters,
+  callbackPrimary,
+  qualifiedCallbackType,
+  sigiled,
+} from './callbacks.js';
 import { readLookup } from './sqlite-lookup.js';
 import { readReduction } from './real-reductions.js';
 // Recursive-descent parser driven by the language descriptions in
@@ -43,7 +48,7 @@ import { withObjpakParser } from './objpak-reader.js';
 import { withQueryParser } from './query-parser.js';
 import { parseSource } from './source-parser.js';
 import { parseTextLiteral, rawTemplate } from './parse-text-literal.js';
-import { sourceType } from './type-metadata.js';
+import { prefixType, sourceType } from './type-metadata.js';
 import {
   cppDirectInitializer,
   cppListInitializer,
@@ -688,7 +693,9 @@ class BaseParser {
     const functionName = words.pop();
     return {
       functionName,
-      returnType: words.length ? sourceType(words.join(' ')) : undefined,
+      returnType: words.length
+        ? prefixType(this.syntax.id, words.join(' '))
+        : undefined,
     };
   }
 
@@ -951,6 +958,7 @@ class BaseParser {
       (typeWords.has(this.peek().value) ||
         this.peek(1).type === 'name' ||
         this.is('<', 1) ||
+        qualifiedCallbackType(this) ||
         (this.syntax.id === 'java' && this.is('[', 1) && this.is(']', 2)))
     );
   }
@@ -962,7 +970,7 @@ class BaseParser {
     const fixedArray = isCppFixedArray(this);
     const words = Array.from({ length: head }, () => this.next().value);
     const variable = words.pop();
-    const type = sourceType(words.join(' '));
+    const type = prefixType(this.syntax.id, words.join(' '));
     let value;
     if (directString) {
       value = readCppStringInitializer(this);

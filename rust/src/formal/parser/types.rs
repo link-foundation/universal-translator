@@ -30,6 +30,40 @@ fn cpp_callback(signature: &str) -> Option<String> {
     Some(crate::meta::callables::function_type(&params, returns))
 }
 
+// An erased Groovy Closure gets its signature from calls and references.
+// Only map complete C# delegates whose type arguments are all scalar.
+pub(super) fn prefix_type(id: &str, spelling: &str) -> Option<String> {
+    use crate::meta::callables::function_type;
+    if id == "groovy" && spelling == "groovy . lang . Closure" {
+        return None;
+    }
+    if id == "csharp" {
+        if spelling == "System . Action" {
+            return Some(function_type(&[], "nothing"));
+        }
+        if let Some((kind, args)) = spelling
+            .strip_suffix(" >")
+            .and_then(|s| s.split_once(" < "))
+            && matches!(kind, "System . Func" | "System . Action")
+            && args
+                .split(" , ")
+                .all(|w| matches!(w, "int" | "long" | "bool" | "string" | "double"))
+        {
+            let mut params = args
+                .split(" , ")
+                .map(source_type)
+                .collect::<Option<Vec<_>>>()?;
+            let result = if kind == "System . Func" {
+                params.pop()?
+            } else {
+                "nothing".to_owned()
+            };
+            return Some(function_type(&params, &result));
+        }
+    }
+    source_type(spelling)
+}
+
 /// Map a source type spelling to a meta type: integer, text, boolean,
 /// nothing, `source:<spelling>` for other types, or `None` when the source
 /// leaves the type to inference.

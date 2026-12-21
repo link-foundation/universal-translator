@@ -22,6 +22,21 @@ impl Parser {
         if self.syntax.id == "rust" {
             return self.owned_closure();
         }
+        if self.syntax.id == "groovy" && self.accept("{") {
+            let mut parameters = Vec::new();
+            if !self.is("->") {
+                loop {
+                    parameters.push(Node::new("Parameter").with("name", self.expect_name()?));
+                    if !self.accept(",") {
+                        break;
+                    }
+                }
+            }
+            self.expect("->")?;
+            let body = block(self.items(&|p| p.is("}"))?);
+            self.expect("}")?;
+            return Ok(Some(Self::lambda_body(&parameters, body, None)));
+        }
         if self.syntax.id == "swift" && self.is_at("(", 1) && self.accept("{") {
             let parameters = self.parameter_list()?;
             self.expect("->")?;
@@ -68,7 +83,10 @@ impl Parser {
                     .with("body", self.expression()?),
             ));
         }
-        if self.reads_arrows() && self.is("function") && self.is_at("(", 1) {
+        if (self.reads_arrows() && self.is("function")
+            || self.syntax.id == "kotlin" && self.is("fun"))
+            && self.is_at("(", 1)
+        {
             self.position += 1;
             let parameters = self.parameter_list()?;
             let result = if self.accept(":") {
@@ -83,7 +101,7 @@ impl Parser {
             .filter(|closing| self.is_at("=>", closing + 1));
         let plain = self.kind(0) == TokenType::Name && self.is_at("=>", 1);
         if !(self.reads_arrows() && (closing.is_some() || plain)
-            || self.syntax.id == "csharp" && closing == Some(1))
+            || matches!(self.syntax.id, "csharp" | "scala") && closing.is_some())
         {
             return Ok(None);
         }
@@ -449,7 +467,7 @@ impl Parser {
             "rust" => &["std", "::", "rc", "::", "Rc", "<", "dyn", "Fn", "("],
             "go" => &["func", "("],
             "swift" if self.is("@") => &["@", "escaping", "("],
-            "swift" => &["("],
+            "swift" | "kotlin" | "scala" => &["("],
             _ => return None,
         };
         if !prefix
@@ -466,6 +484,10 @@ impl Parser {
                     ("rust", "i64" | "f64" | "bool")
                         | ("go", "int" | "float64" | "bool")
                         | ("swift", "Int" | "Double" | "Bool" | "String")
+                        | (
+                            "kotlin" | "scala",
+                            "Int" | "Long" | "Double" | "Boolean" | "String"
+                        )
                 )
         };
         let mut i = prefix.len();
@@ -488,12 +510,20 @@ impl Parser {
         }
         i += 1;
         if self.syntax.id != "go" {
-            if !self.is_at("->", i) {
+            let arrow = if self.syntax.id == "scala" {
+                "=>"
+            } else {
+                "->"
+            };
+            if !self.is_at(arrow, i) {
                 return None;
             }
             i += 1;
         }
-        let result = if scalar(i) || (self.syntax.id == "swift" && self.is_at("Void", i)) {
+        let result = if scalar(i)
+            || (self.syntax.id == "swift" && self.is_at("Void", i))
+            || (matches!(self.syntax.id, "kotlin" | "scala") && self.is_at("Unit", i))
+        {
             i += 1;
             super::source_type(self.value(i - 1))?
         } else if rust && self.is_at("(", i) && self.is_at(")", i + 1) {

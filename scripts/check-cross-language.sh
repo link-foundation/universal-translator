@@ -32,7 +32,7 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-core ]]; the
     bun experiments/issue-57-session/probe-rosetta-targets.mjs "$page" vb,ada,pascal,fortran "$translator"
   done
   for page in 245 1917 10163; do
-    bun experiments/issue-57-session/probe-rosetta-targets.mjs "$page" vb,swift "$translator"
+    bun experiments/issue-57-session/probe-rosetta-targets.mjs "$page" vb,csharp,csharp@5,kotlin,scala,scala@2.9,groovy,swift "$translator"
   done
   bun experiments/issue-57-session/probe-rosetta-targets.mjs 10451 vb "$translator"
   bun experiments/issue-57-session/probe-rosetta-targets.mjs 722 csharp,csharp@5,vb,kotlin "$translator"

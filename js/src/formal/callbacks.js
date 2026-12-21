@@ -67,8 +67,51 @@ export function bodyParameters(body, parameters) {
     : parameters;
 }
 
+export function qualifiedCallbackType(parser) {
+  switch (parser.syntax.id) {
+    case 'groovy':
+      return ['groovy', '.', 'lang', '.', 'Closure'].every((part, i) =>
+        parser.is(part, i)
+      );
+    case 'csharp':
+      return (
+        parser.is('System') &&
+        parser.is('.', 1) &&
+        (parser.is('Func', 2) || parser.is('Action', 2))
+      );
+    default:
+      return false;
+  }
+}
+
+function jvmReference(parser, id) {
+  if (id === 'kotlin' && parser.is('::') && parser.peek(1).type === 'name') {
+    parser.next();
+    return node('FunctionReference', { name: parser.next().value });
+  }
+  if (id === 'scala' && parser.peek().type === 'name' && parser.is('_', 1)) {
+    const method = parser.next().value;
+    parser.next();
+    return node('FunctionReference', { name: method });
+  }
+  if (
+    id === 'groovy' &&
+    parser.is('this') &&
+    parser.is('.', 1) &&
+    parser.is('&', 2) &&
+    parser.peek(3).type === 'name'
+  ) {
+    parser.position += 3;
+    return node('FunctionReference', { name: parser.next().value });
+  }
+  return undefined;
+}
+
 export function callbackPrimary(parser) {
   const { id } = parser.syntax;
+  if (['scala', 'groovy', 'kotlin'].includes(id)) {
+    return jvmReference(parser, id);
+  }
   if (id === 'java') {
     return javaReference(parser);
   }
@@ -85,6 +128,10 @@ export function callbackPrimary(parser) {
   if (id === 'ruby') {
     return rubyMethod(parser);
   }
+  return sigiledInvocation(parser, id);
+}
+
+function sigiledInvocation(parser, id) {
   const arrow = id === 'perl' && parser.is('->', 1) && parser.is('(', 2);
   if (
     (arrow || (id === 'php' && parser.is('(', 1))) &&
@@ -296,7 +343,7 @@ export function readCallbacks(program, id) {
   if (id === 'php') {
     return phpCallbacks(program);
   }
-  if (!['ruby', 'java', 'vb'].includes(id)) {
+  if (!['ruby', 'java', 'vb', 'groovy'].includes(id)) {
     return program;
   }
   const functions = new Map(program.functions.map((item) => [item.name, item]));
@@ -319,7 +366,12 @@ export function readCallbacks(program, id) {
   if (!factories.size && ![...receivers.values()].some((ids) => ids.size)) {
     return program;
   }
-  const suffix = { ruby: '.call', java: '.invoke', vb: '.Invoke' }[id];
+  const suffix = {
+    ruby: '.call',
+    groovy: '.call',
+    java: '.invoke',
+    vb: '.Invoke',
+  }[id];
   return rewrite(program, (part) => {
     if (part.kind === 'Function') {
       part.body = raiseInvocations(

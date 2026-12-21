@@ -77,6 +77,12 @@ fn reads_callable_examples_back_in_each_supported_callable_reader() {
             "vb",
             "swift",
             "swift@1",
+            "csharp",
+            "csharp@5",
+            "kotlin",
+            "scala",
+            "scala@2.9",
+            "groovy",
         ] {
             let translated = translator
                 .from_meta(&meta, language, Some("javascript"), Mode::default())
@@ -268,7 +274,22 @@ console.log(twice(square, 3));";
     let translator = Translator::new();
     let meta = translator.to_meta(source, "javascript").unwrap();
     for language in [
-        "go", "rust", "c", "java", "perl", "ruby", "php", "vb", "swift", "swift@1",
+        "go",
+        "rust",
+        "c",
+        "java",
+        "perl",
+        "ruby",
+        "php",
+        "vb",
+        "swift",
+        "swift@1",
+        "csharp",
+        "csharp@5",
+        "kotlin",
+        "scala",
+        "scala@2.9",
+        "groovy",
     ] {
         let code = translate(source, "javascript", language);
         let back = translator.to_meta(&code, language).unwrap();
@@ -291,7 +312,23 @@ fn scalar_callback_boundaries() {
     ] {
         let meta = translator.to_meta(source, "javascript").unwrap();
         for language in [
-            "go", "rust", "cpp", "c", "java", "perl", "ruby", "php", "vb", "swift", "swift@1",
+            "go",
+            "rust",
+            "cpp",
+            "c",
+            "java",
+            "perl",
+            "ruby",
+            "php",
+            "vb",
+            "swift",
+            "swift@1",
+            "csharp",
+            "csharp@5",
+            "kotlin",
+            "scala",
+            "scala@2.9",
+            "groovy",
         ] {
             let code = translate(source, "javascript", language);
             let back = translator.to_meta(&code, language).unwrap();
@@ -499,4 +536,38 @@ End Module"
             )
             .is_err()
     );
+}
+
+#[test]
+fn separates_ordinary_methods_and_application_types_from_callbacks() {
+    let translator = Translator::new();
+    let groovy = translator.to_meta("void run(groovy.lang.Closure f){ f.call(); other.call() }\nvoid ping(){println(\"ping\")}\nrun(this.&ping)", "groovy").unwrap();
+    let body = groovy.nodes("functions")[0]
+        .node("body")
+        .unwrap()
+        .nodes("statements");
+    assert!(body[0].node("expression").unwrap().is("Invoke"));
+    assert_eq!(
+        body[1].node("expression").unwrap().str("callee"),
+        Some("other.call")
+    );
+    let custom = translator
+        .to_meta(
+            "class Program { static int Apply(System.Func<int,Widget> f){return 0;} }",
+            "csharp",
+        )
+        .unwrap();
+    assert_eq!(
+        custom.nodes("functions")[0].nodes("parameters")[0].str("type"),
+        Some("source:System . Func < int , Widget >")
+    );
+    for (lang, text) in [
+        ("kotlin", "fun call(f: (Int,) -> Int): Int { return f(1) }"),
+        (
+            "scala",
+            "object Main { def call(f: (Long,) => Long): Long = { return f(1) }}",
+        ),
+    ] {
+        assert!(translator.to_meta(text, lang).is_err());
+    }
 }

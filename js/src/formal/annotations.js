@@ -2,7 +2,7 @@
 import { javaInterface } from './callbacks.js';
 import { functionType } from '../meta/callables.js';
 import { node, walk } from '../meta/tree.js';
-import { sourceType } from './type-metadata.js';
+import { prefixType, sourceType } from './type-metadata.js';
 import { SyntaxError, tokenize } from './lexer.js';
 import {
   cppFirstArgumentIsExpression,
@@ -122,7 +122,7 @@ function takeParameter(syntax, words) {
     words[3] === '[' &&
     words[4] === ']';
   const name = charPointerArray ? words.splice(2, 3, '*')[0] : words.pop();
-  return { name, type: sourceType(words.join(' ')) };
+  return { name, type: prefixType(syntax.id, words.join(' ')) };
 }
 
 // Array declarators in C parameter lists describe pointers. In particular,

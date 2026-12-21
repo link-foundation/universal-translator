@@ -419,7 +419,11 @@ function arrowExpression(parser, jsArrow) {
   const closing = parser.closingParenthesis(0);
   const wrapped = closing !== undefined && parser.is('=>', closing + 1);
   const plain = parser.peek().type === 'name' && parser.is('=>', 1);
-  if (jsArrow && parser.is('function') && parser.is('(', 1)) {
+  if (
+    ((jsArrow && parser.is('function')) ||
+      (parser.syntax.id === 'kotlin' && parser.is('fun'))) &&
+    parser.is('(', 1)
+  ) {
     parser.next();
     const parameters = parser.parameterList();
     const returnType = parser.accept(':') ? parser.typeExpression() : undefined;
@@ -427,7 +431,7 @@ function arrowExpression(parser, jsArrow) {
   }
   if (
     (jsArrow && (wrapped || plain)) ||
-    (parser.syntax.id === 'csharp' && wrapped && closing === 1)
+    (['csharp', 'scala'].includes(parser.syntax.id) && wrapped)
   ) {
     return parser.arrowLambda(wrapped, jsArrow);
   }
@@ -885,7 +889,24 @@ function ownedClosure(parser) {
   return closure;
 }
 
+function groovyLambda(parser) {
+  parser.expect('{');
+  const parameters = [];
+  if (!parser.is('->')) {
+    do {
+      parameters.push({ name: parser.expectName() });
+    } while (parser.accept(','));
+  }
+  parser.expect('->');
+  const body = block(parser.items(() => parser.is('}')));
+  parser.expect('}');
+  return parser.lambdaBlock(parameters, undefined, body);
+}
+
 function scriptLambda(parser) {
+  if (parser.syntax.id === 'groovy' && parser.is('{')) {
+    return groovyLambda(parser);
+  }
   if (parser.syntax.id === 'swift' && parser.is('(', 1) && parser.accept('{')) {
     const parameters = parser.parameterList();
     parser.expect('->');
@@ -1024,6 +1045,8 @@ const callbackScalars = {
   go: ['int', 'float64', 'bool'],
   rust: ['i64', 'f64', 'bool'],
   swift: ['Int', 'Double', 'Bool', 'String'],
+  scala: ['Long', 'Int', 'Double', 'Boolean', 'String'],
+  kotlin: ['Long', 'Int', 'Double', 'Boolean', 'String'],
 };
 
 function callbackPrefix(parser) {
@@ -1032,6 +1055,9 @@ function callbackPrefix(parser) {
       return ['std', '::', 'rc', '::', 'Rc', '<', 'dyn', 'Fn', '('];
     case 'go':
       return ['func', '('];
+    case 'kotlin':
+    case 'scala':
+      return ['('];
     case 'swift':
       return parser.is('@') ? ['@', 'escaping', '('] : ['('];
     default:
@@ -1071,16 +1097,21 @@ function callbackType(parser) {
   return callbackResult(parser, args, index, scalar);
 }
 
+const callbackUnits = { swift: 'Void', scala: 'Unit', kotlin: 'Unit' };
+
 // Go omits the result of a procedure, Rust writes the unit type.
 function callbackResult(parser, args, position, scalar) {
   const { id } = parser.syntax;
   const rust = id === 'rust';
   let index = position;
-  if (id !== 'go' && !parser.is('->', index++)) {
+  if (id !== 'go' && !parser.is(id === 'scala' ? '=>' : '->', index++)) {
     return undefined;
   }
   let result;
-  if (scalar(index) || (id === 'swift' && parser.is('Void', index))) {
+  if (
+    scalar(index) ||
+    (callbackUnits[id] && parser.is(callbackUnits[id], index))
+  ) {
     result = sourceType(parser.peek(index++).value);
   } else if (rust && parser.is('(', index) && parser.is(')', index + 1)) {
     result = 'nothing';

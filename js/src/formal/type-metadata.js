@@ -42,6 +42,33 @@ const sharedArrays = new Map([
   ['&Vec<f64>', 'array<real>'],
 ]);
 
+// In Groovy the erased Closure type leaves the signature to inference.
+// Only accept complete standard delegate signatures with scalar arguments.
+export function prefixType(id, spelling) {
+  if (id === 'groovy' && spelling === 'groovy . lang . Closure') {
+    return undefined;
+  }
+  if (id === 'csharp') {
+    if (spelling === 'System . Action') {
+      return functionType([], 'nothing');
+    }
+    const match = /^System \. (Func|Action) < (.+) >$/u.exec(spelling);
+    if (match) {
+      const words = match[2].split(' , ');
+      if (
+        words.every((word) =>
+          ['int', 'long', 'string', 'double', 'bool'].includes(word)
+        )
+      ) {
+        const types = words.map(sourceType);
+        const result = match[1] === 'Func' ? types.pop() : 'nothing';
+        return functionType(types, result);
+      }
+    }
+  }
+  return sourceType(spelling);
+}
+
 // Map a source type spelling to a meta type.
 export function sourceType(spelling) {
   if (spelling.startsWith('std :: function < ') && spelling.endsWith(' ) >')) {

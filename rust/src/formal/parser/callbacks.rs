@@ -56,9 +56,49 @@ impl Parser {
         Ok(result)
     }
 
+    pub(super) fn qualified_callback_type(&self) -> bool {
+        match self.syntax.id {
+            "groovy" => {
+                self.is("groovy")
+                    && self.is_at(".", 1)
+                    && self.is_at("lang", 2)
+                    && self.is_at(".", 3)
+                    && self.is_at("Closure", 4)
+            }
+            "csharp" => {
+                self.is("System")
+                    && self.is_at(".", 1)
+                    && matches!(self.value(2), "Func" | "Action")
+            }
+            _ => false,
+        }
+    }
+
     pub(super) fn callback_primary(&mut self) -> Parsed<Option<Node>> {
         match self.syntax.id {
             "java" => self.java_reference(),
+            "kotlin" if self.is("::") && self.kind(1) == TokenType::Name => {
+                self.position += 1;
+                Ok(Some(
+                    Node::new("FunctionReference").with("name", self.next_value()?),
+                ))
+            }
+            "scala" if self.kind(0) == TokenType::Name && self.is_at("_", 1) => {
+                let method = self.next_value()?;
+                self.position += 1;
+                Ok(Some(Node::new("FunctionReference").with("name", method)))
+            }
+            "groovy"
+                if self.is("this")
+                    && self.is_at(".", 1)
+                    && self.is_at("&", 2)
+                    && self.kind(3) == TokenType::Name =>
+            {
+                self.position += 3;
+                Ok(Some(
+                    Node::new("FunctionReference").with("name", self.next_value()?),
+                ))
+            }
             "perl"
                 if self.is("\\")
                     && self.is_at("&", 1)
@@ -371,7 +411,7 @@ fn raise_invocations(
 pub(crate) fn read_callbacks(program: Node, language: Option<&str>) -> Node {
     let suffix = match language {
         Some("php") => return php_callbacks(program),
-        Some("ruby") => ".call",
+        Some("ruby" | "groovy") => ".call",
         Some("java") => ".invoke",
         Some("vb") => ".Invoke",
         _ => return program,

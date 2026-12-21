@@ -688,7 +688,7 @@ impl Parser {
             };
             let last = words.pop().unwrap_or_default();
             if !words.is_empty() {
-                return_type = source_type(&words.join(" "));
+                return_type = types::prefix_type(self.syntax.id, &words.join(" "));
             }
             last
         };
@@ -1077,6 +1077,7 @@ impl Parser {
             && (TYPE_WORDS.contains(&self.value(0))
                 || self.kind(1) == TokenType::Name
                 || self.is_at("<", 1)
+                || self.qualified_callback_type()
                 || (self.syntax.id == "java" && self.is_at("[", 1) && self.is_at("]", 2)))
     }
 
@@ -1090,7 +1091,7 @@ impl Parser {
             .collect::<Parsed<Vec<_>>>()?;
         let variable = words.pop().unwrap_or_default();
         let spelling = words.join(" ");
-        let kind = source_type(&spelling);
+        let kind = types::prefix_type(self.syntax.id, &spelling);
         let cpp_template = cpp_template::is_cpp_template_declaration(self.syntax.id, &words);
         let value = if direct_string {
             Some(self.read_cpp_string_initializer()?)
