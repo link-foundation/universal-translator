@@ -82,6 +82,14 @@ it('preserves nested radix operations and checks the native adapter bodies', () 
     'java@1.4',
     'ruby',
     'perl',
+    'vb',
+    'swift',
+    'swift@1',
+    'scala',
+    'scala@2.9',
+    'groovy',
+    'dart',
+    'd',
     'php',
   ]) {
     const written = translator.fromMeta(meta, target, { from: 'javascript' });

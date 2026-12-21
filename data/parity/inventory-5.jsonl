@@ -448,7 +448,7 @@
 {"id":"rule-set:data/runtime/php-functions.json","kind":"rule-set","files":{"shared":[{"path":"data/runtime/php-functions.json","sha256":"354a5dcd5edd74821c93a0f7347d92622b389d5d80145349e1ccfb1f1fa5454f"}]}}
 {"id":"rule-set:data/runtime/real-printing.json","kind":"rule-set","files":{"shared":[{"path":"data/runtime/real-printing.json","sha256":"8863af7973b539c2c48a000a6c33f45ca41fe750fca00ad2b7f6c209e5229543"}]}}
 {"id":"rule-set:data/runtime/rocq-reals.json","kind":"rule-set","files":{"shared":[{"path":"data/runtime/rocq-reals.json","sha256":"1a001fbb122f6081a87d4f6fa074d7242d56a252d563e5dcb928282fbe7656f3"}]}}
-{"id":"rule-set:data/runtime/runtime-operations.json","kind":"rule-set","files":{"shared":[{"path":"data/runtime/runtime-operations.json","sha256":"90407b253904aa220de25b2537101a9e408f4356b04649e57036cd99567e68a7"}]}}
+{"id":"rule-set:data/runtime/runtime-operations.json","kind":"rule-set","files":{"shared":[{"path":"data/runtime/runtime-operations.json","sha256":"ae8359022df421e9ca1f5b46945d0c6f058f8521b6b1c33d6a62a1fec213666b"}]}}
 {"id":"rule-set:data/runtime/sql-between.json","kind":"rule-set","files":{"shared":[{"path":"data/runtime/sql-between.json","sha256":"cc83d08c5161cd898596990448083734232abb43b0311dc96ab5469d62090970"}]}}
 {"id":"rule-set:data/runtime/sql-in.json","kind":"rule-set","files":{"shared":[{"path":"data/runtime/sql-in.json","sha256":"cabf17905226b1dfb1ca8548610fd74f78f07fe58e2f58a37c7ecac01bb4ee00"}]}}
 {"id":"rule-set:data/runtime/sql-values.json","kind":"rule-set","files":{"shared":[{"path":"data/runtime/sql-values.json","sha256":"630f5b85c80bf1c934c36f93f69a259f62c2264829f41f7de97982a6e274fba7"}]}}

@@ -106,6 +106,14 @@ fn nested_radix_operations_require_exact_adapters() {
         "java@1.4",
         "ruby",
         "perl",
+        "vb",
+        "swift",
+        "swift@1",
+        "scala",
+        "scala@2.9",
+        "groovy",
+        "dart",
+        "d",
         "php",
     ] {
         let written = translator
