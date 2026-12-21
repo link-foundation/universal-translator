@@ -4,6 +4,87 @@ import { readFileSync } from 'node:fs';
 // operation can be inlined into the definition of twice.
 export const callbacks = [
   {
+    pageid: 1219,
+    revision: 418131,
+    stdout: '11\n12\n13\n7\n1\n4\n9\n16\n',
+    javascript: `function display(...values) {
+  let pos = 0;
+  while (pos < values.length) {
+    console.log(values[pos]);
+    pos++;
+  }
+}
+display(11, 12, 13);
+display();
+display(7);
+const squares = [];
+let n = 1;
+while (n <= 4) {
+  squares.push(n * n);
+  n++;
+}
+display(...squares);
+`,
+    python: `def display(*values):
+    pos = 0
+    while pos < len(values):
+        print(values[pos])
+        pos += 1
+display(11, 12, 13)
+display()
+display(7)
+squares = []
+n = 1
+while n <= 4:
+    squares.append(n * n)
+    n += 1
+display(*squares)
+`,
+    go: `package main
+import "fmt"
+
+func display(values ...int) {
+    pos := 0
+    for pos < len(values) {
+        fmt.Println(values[pos])
+        pos++
+    }
+}
+func main() {
+    display(11, 12, 13)
+    display()
+    display(7)
+    squares := []int{}
+    n := 1
+    for n <= 4 {
+        squares = append(squares, n * n)
+        n++
+    }
+    display(squares...)
+}
+`,
+    rust: `fn display(values: Vec<i64>) {
+    let mut pos = 0;
+    while pos < values.len() as i64 {
+        println!("{}", values[pos as usize]);
+        pos += 1;
+    }
+}
+fn main() {
+    display(vec![11, 12, 13]);
+    display(vec![]);
+    display(vec![7]);
+    let mut squares: Vec<i64> = Vec::new();
+    let mut n = 1;
+    while n <= 4 {
+        squares.push(n * n);
+        n += 1;
+    }
+    display(squares);
+}
+`,
+  },
+  {
     pageid: 7921,
     revision: 418106,
     stdout: '12\n6\n5\n-7\n',
