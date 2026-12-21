@@ -18,6 +18,8 @@ use super::catalog::{Language, natural_language};
 use super::levels::{Associativity, LEVELS, level_index, operator_of_template};
 use super::lines::{note_pattern, sentence_lines};
 use super::tokens::{Kind, LITERAL_NAME_PREFIX, Token};
+use crate::formal::function_scope::capture_range_bounds;
+use crate::formal::rules::raise_counting_loops;
 use crate::meta::for_each::raise_for_each;
 use crate::meta::question_keys::{QUESTION_ASPECTS, answer_key};
 use crate::meta::{MAX_SAFE_INTEGER, Node, Value, add, binary, block, name, number};
@@ -1255,7 +1257,9 @@ pub fn read_natural_with(source: &str, language: &Language) -> Result<Node, Stri
         } else {
             crate::meta::loop_control::validate(&program, false)
                 .map_err(|error| error.to_string())?;
-            Ok(raise_for_each(program))
+            // Raise only stable counters, then evaluate changing bounds once.
+            let loops = raise_for_each(raise_counting_loops(program));
+            Ok(capture_range_bounds(loops, ""))
         }
     })
 }

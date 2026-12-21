@@ -10,6 +10,8 @@ import { absoluteValue } from '../meta/library-members.js';
 
 import { add, block, name, node, number, walk } from '../meta/tree.js';
 import { validateLoopControl } from '../meta/loop-control.js';
+import { captureRangeBounds } from '../formal/function-scope.js';
+import { raiseCountingLoops } from '../formal/rules.js';
 import { raiseForEach } from '../meta/for-each.js';
 import { naturalLanguage } from './catalog.js';
 import { literalNamePrefix, tokenize } from './tokens.js';
@@ -836,5 +838,7 @@ export function readNatural(source, id, language = naturalLanguage(id)) {
   }
   const program = new ProgramReader(language).read(source);
   validateLoopControl(program);
-  return raiseForEach(program);
+  // A range evaluates its bounds once. Match the same stable counters
+  // as the formal readers before testing for traversal over elements.
+  return captureRangeBounds(raiseForEach(raiseCountingLoops(program)));
 }

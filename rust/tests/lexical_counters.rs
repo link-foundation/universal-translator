@@ -521,3 +521,22 @@ console.log(encode(11) + decode([3, 4]));
     assert!(out.translation.contains("var size: i64"));
     assert!(out.translation.contains("const size: i64"));
 }
+
+#[test]
+fn normalizes_controlled_counting_loops_and_freezes_changing_range_bounds() {
+    let translator = Translator::new();
+    for source in [
+        "Create pos with value 0.\nWhile pos falls below 3, repeat this:\n  Write pos and end the line.\n  Increase pos by 1.",
+        "Create values with value the list (3).\nFor each pos from 0 to item 0 of values minus 1, repeat this:\n  Write pos and end the line.\n  Change item 0 of values to 1.",
+        "Create pos with value 0.\nWhile pos falls below 3, repeat this:\n  Increase pos by 1.\nWrite pos and end the line.",
+    ] {
+        let out = check_equivalence(
+            &translator,
+            (source, "english"),
+            (None, "javascript"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(out.equivalent, "{source} {:?}", out.differences);
+    }
+}

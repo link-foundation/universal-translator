@@ -365,7 +365,7 @@ fn capture_bound(
     reference
 }
 
-pub(super) fn capture_range_bounds(program: Node, language: &str) -> Node {
+pub(crate) fn capture_range_bounds(program: Node, language: &str) -> Node {
     let length_methods = if language == "rust" {
         crate::meta::ontology::library_spellings("library-array-length", "method", Some(language))
     } else {
@@ -389,7 +389,13 @@ pub(super) fn capture_range_bounds(program: Node, language: &str) -> Node {
         let mut statements = Vec::new();
         for mut statement in item.node_list("statements") {
             if changing_range(&statement, &length_methods) {
-                for (field, base) in [("start", "range_start"), ("end", "range_end")] {
+                // Natural input already uses neutral names.
+                let bounds = if language.is_empty() {
+                    [("start", "range-start"), ("end", "range-end")]
+                } else {
+                    [("start", "range_start"), ("end", "range_end")]
+                };
+                for (field, base) in bounds {
                     if let Some(value) = statement.node(field) {
                         let captured = capture_bound(value, base, &mut used, &mut statements);
                         statement.set(field, captured);

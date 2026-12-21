@@ -418,3 +418,23 @@ console.log(encode(11) + decode([3, 4]));
   expect(written).toContain('var size: i64');
   expect(written).toContain('const size: i64');
 });
+
+it('normalizes controlled counting loops and freezes changing range bounds', () => {
+  for (const [source, stdout] of [
+    [
+      'Create pos with value 0.\nWhile pos falls below 3, repeat this:\n  Write pos and end the line.\n  Increase pos by 1.',
+      '0\n1\n2\n',
+    ],
+    [
+      'Create values with value the list (3).\nFor each pos from 0 to item 0 of values minus 1, repeat this:\n  Write pos and end the line.\n  Change item 0 of values to 1.',
+      '0\n1\n2\n',
+    ],
+    [
+      'Create pos with value 0.\nWhile pos falls below 3, repeat this:\n  Increase pos by 1.\nWrite pos and end the line.',
+      '3\n',
+    ],
+  ]) {
+    const out = checkedTranslation(engine, source, 'english', 'javascript');
+    assertBehavior(observeProgram, out, 'javascript', [{ stdout }]);
+  }
+});

@@ -301,10 +301,13 @@ export function captureRangeBounds(program, { from } = {}) {
     if (value.kind === 'Number') {
       return value;
     }
-    let id = base;
+    // Natural sentences already use neutral names and skip the formal
+    // name conversion after this rule.
+    const stem = from ? base : neutralName(base);
+    let id = stem;
     let suffix = 2;
     while (used.has(neutralName(id))) {
-      id = `${base}${suffix++}`;
+      id = `${stem}${suffix++}`;
     }
     used.add(neutralName(id));
     statements.push(
