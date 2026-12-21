@@ -235,8 +235,13 @@ function storedCallbacks(body, functions, factories) {
 function methodReceivers(program, functions, factories) {
   const receivers = new Map();
   const scopes = [...program.functions, { name: '', body: program.main }];
-  for (const { name: id, body } of scopes) {
+  for (const { name: id, body, parameters } of scopes) {
     const locals = storedCallbacks(body, functions, factories);
+    for (const parameter of parameters ?? []) {
+      if (parameter.type?.startsWith('function<')) {
+        locals.add(parameter.name);
+      }
+    }
     receivers.set(id, locals);
   }
   for (const { name: id, body } of scopes) {
@@ -260,7 +265,12 @@ function methodReceivers(program, functions, factories) {
 
 function raiseInvocations(body, suffix, ids, factories) {
   return rewrite(body, (item) => {
-    if (item.kind !== 'Call' || !item.callee.endsWith(suffix)) {
+    if (
+      item.kind !== 'Call' ||
+      !(suffix === '.Invoke'
+        ? /\.invoke$/iu.test(item.callee)
+        : item.callee.endsWith(suffix))
+    ) {
       return item;
     }
     const target = item.callee.slice(0, -suffix.length);
@@ -286,7 +296,7 @@ export function readCallbacks(program, id) {
   if (id === 'php') {
     return phpCallbacks(program);
   }
-  if (id !== 'ruby' && id !== 'java') {
+  if (!['ruby', 'java', 'vb'].includes(id)) {
     return program;
   }
   const functions = new Map(program.functions.map((item) => [item.name, item]));
@@ -309,7 +319,7 @@ export function readCallbacks(program, id) {
   if (!factories.size && ![...receivers.values()].some((ids) => ids.size)) {
     return program;
   }
-  const suffix = id === 'ruby' ? '.call' : '.invoke';
+  const suffix = { ruby: '.call', java: '.invoke', vb: '.Invoke' }[id];
   return rewrite(program, (part) => {
     if (part.kind === 'Function') {
       part.body = raiseInvocations(

@@ -73,6 +73,9 @@ describe('callable values', () => {
         'ruby',
         'java',
         'cpp',
+        'vb',
+        'swift',
+        'swift@1',
       ]) {
         const translated = grammar.fromMeta(meta, language);
         expect([
@@ -225,7 +228,18 @@ describe('named function arguments', () => {
   const source = `function square(n) { return n * n; }
 function twice(f, x) { return f(f(x)); }
 console.log(twice(square, 3));`;
-  for (const language of ['go', 'rust', 'c', 'java', 'perl', 'ruby', 'php']) {
+  for (const language of [
+    'go',
+    'rust',
+    'c',
+    'java',
+    'perl',
+    'ruby',
+    'php',
+    'vb',
+    'swift',
+    'swift@1',
+  ]) {
     it(`reads a nested callback invocation through ${language}`, () => {
       const meta = grammar.toMeta(source, 'javascript');
       const code = grammar.fromMeta(meta, language);
@@ -265,6 +279,9 @@ describe('scalar callback boundaries', () => {
         'perl',
         'ruby',
         'php',
+        'vb',
+        'swift',
+        'swift@1',
       ]) {
         const code = grammar.fromMeta(meta, language);
         expect(meaningDifference(meta, grammar.toMeta(code, language))).toBe(
@@ -442,4 +459,43 @@ it('leaves Rust update blocks inside call arguments to the update reader', () =>
   expect(
     meaningDifference(updates, grammar.toMeta(code, 'rust'))
   ).toBeUndefined();
+});
+
+describe('typed delegate signatures', () => {
+  const grammar = createGrammarTranslator();
+  it('distinguishes a delegate parameter from an unrelated Invoke method', () => {
+    const source = `Module Program
+Sub Run(f As System.Action)
+  f.invoke()
+  other.Invoke()
+End Sub
+End Module`;
+    const body = grammar.toMeta(source, 'vb').functions[0].body;
+    expect(body.statements[0].expression.kind).toBe('Invoke');
+    expect(body.statements[1].expression.callee).toBe('other.Invoke');
+  });
+
+  it('rejects mismatched references and malformed delegate argument lists', () => {
+    for (const type of [
+      'System.Action',
+      'System.Func(Of Long, )',
+      'System.Func(Of Widget)',
+    ]) {
+      const source = `Module Program
+Function One() As Long
+  Return 1
+End Function
+Sub Main()
+  Dim f = CType(AddressOf One, ${type})
+End Sub
+End Module`;
+      expect(() => grammar.toMeta(source, 'vb')).toThrow();
+    }
+    expect(() =>
+      grammar.toMeta(
+        'func call(_ f: @escaping (Int,) -> Int) -> Int { return f(1) }',
+        'swift'
+      )
+    ).toThrow();
+  });
 });

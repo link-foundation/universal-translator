@@ -8,12 +8,59 @@ use crate::formal::emitter::{Emitter, Result, field, spaced_after};
 use crate::formal::lexer::{InterpolationStyle, TokenType};
 use crate::formal::parser::{Parsed, Parser};
 use crate::formal::stepped_range::literal_range_bound;
-use crate::meta::{GrammarError, Node, add, block, number, text};
+use crate::meta::{GrammarError, Node, add, block, callables::function_type, number, text};
 
 pub(crate) struct VisualBasic;
 
 /// Words before a procedure that do not change what it means.
 const MODIFIERS: [&str; 4] = ["private", "public", "shared", "friend"];
+
+// Func places its result last. Action has no result and permits zero inputs.
+fn delegate_type(p: &mut Parser) -> Parsed<String> {
+    p.expect("system")?;
+    p.expect(".")?;
+    let action = p.accept("action");
+    if !action {
+        p.expect("func")?;
+    } else if !p.is("(") {
+        return Ok(function_type(&[], "nothing"));
+    }
+    p.expect("(")?;
+    p.expect("of")?;
+    let mut args = Vec::new();
+    loop {
+        let spelling = p.expect_name()?;
+        let kind = if spelling.eq_ignore_ascii_case("double") {
+            Some("real")
+        } else {
+            p.type_of(&spelling)
+        };
+        let Some(scalar @ ("integer" | "text" | "real" | "boolean")) = kind else {
+            return Err(GrammarError::syntax(
+                "Expected a scalar delegate type",
+                p.current().line,
+            ));
+        };
+        args.push(scalar.to_owned());
+        if !p.accept(",") {
+            break;
+        }
+    }
+    p.expect(")")?;
+    let result = if action {
+        "nothing".to_owned()
+    } else {
+        args.pop().unwrap()
+    };
+    Ok(function_type(&args, &result))
+}
+
+fn declared_type(p: &mut Parser, array_after_name: bool) -> Parsed<Option<String>> {
+    if !array_after_name && p.is("system") && p.is_at(".", 1) {
+        return delegate_type(p).map(Some);
+    }
+    Ok(read_type(p, array_after_name)?.map(str::to_owned))
+}
 
 fn read_type(p: &mut Parser, array_after_name: bool) -> Parsed<Option<&'static str>> {
     let spelling = p.expect_name()?;
@@ -52,6 +99,25 @@ impl ParserDialect for VisualBasic {
     // The writer joins literal lines with the built-in vbLf. A local
     // declaration or a parameter can hide that case-insensitive name.
     fn primary(&self, p: &mut Parser) -> Parsed {
+        if p.is("ctype") && p.is_at("(", 1) && p.is_at("addressof", 2) {
+            let line = p.current().line;
+            p.position += 3;
+            let name = p.expect_name()?;
+            p.expect(",")?;
+            let kind = delegate_type(p)?;
+            p.expect(")")?;
+            p.state::<Reading>()
+                .references
+                .push((name.clone(), kind.clone(), line));
+            return Ok(Node::new("FunctionReference")
+                .with("name", name)
+                .with("type", kind));
+        }
+        if (p.is("function") || p.is("sub")) && p.is_at("(", 1) {
+            let kind = p.next()?.value.to_ascii_lowercase();
+            let (parameters, result) = signature(p, &kind)?;
+            return Ok(Parser::lambda_body(&parameters, until(p, &kind)?, result));
+        }
         if p.kind(0) != TokenType::Text
             || p.peek(0).style != InterpolationStyle::Plain
             || !p.is_at("&", 1)
@@ -112,6 +178,24 @@ impl ParserDialect for VisualBasic {
         p.expect("end")?;
         p.expect(container)?;
         p.gather_comments(&mut items);
+        for (name, kind, line) in &p.state::<Reading>().references {
+            let found = items
+                .iter()
+                .find(|f| f.is("Function") && f.str("name") == Some(name.as_str()));
+            if !found.is_some_and(|f| {
+                let args = f
+                    .nodes("parameters")
+                    .iter()
+                    .map(|arg| arg.str("type").unwrap_or_default().to_owned())
+                    .collect::<Vec<_>>();
+                function_type(&args, f.str("returnType").unwrap_or_default()) == *kind
+            }) {
+                return Err(GrammarError::syntax(
+                    "Expected a matching Visual Basic delegate signature",
+                    *line,
+                ));
+            }
+        }
         Ok(Node::new("SourceProgram")
             .with("language", p.syntax.id)
             .with("items", items))
@@ -163,6 +247,7 @@ impl ParserDialect for VisualBasic {
 /// What the reader remembers: whether Imports System.Console came first.
 #[derive(Default)]
 struct Reading {
+    references: Vec<(String, String, usize)>,
     console_imported: bool,
     lf_shadowed: Option<bool>,
     loop_kind: Option<&'static str>,
@@ -268,11 +353,12 @@ fn dim(p: &mut Parser) -> Parsed {
             )
             .with("mutable", true));
     }
-    let kind = if p.accept("as") {
-        read_type(p, false)?
+    let declared = if p.accept("as") {
+        declared_type(p, false)?
     } else {
-        Some("integer")
+        Some("integer".to_owned())
     };
+    let kind = declared.as_deref();
     let value = if p.accept("=") {
         Some(p.expression()?)
     } else {
@@ -360,6 +446,15 @@ fn procedure(p: &mut Parser) -> Parsed {
     }
     let kind = p.next()?.value.to_ascii_lowercase();
     let name = p.expect_name()?;
+    let (parameters, return_type) = signature(p, &kind)?;
+    Ok(Node::new("Function")
+        .with("name", name)
+        .with("parameters", parameters)
+        .with_opt("returnType", return_type)
+        .with("body", until(p, &kind)?))
+}
+
+fn signature(p: &mut Parser, kind: &str) -> Parsed<(Vec<Node>, Option<String>)> {
     let mut parameters = Vec::new();
     p.expect("(")?;
     while !p.accept(")") {
@@ -373,20 +468,16 @@ fn procedure(p: &mut Parser) -> Parsed {
         parameters.push(
             Node::new("Parameter")
                 .with("name", parameter)
-                .with_opt("type", read_type(p, array_after_name)?),
+                .with_opt("type", declared_type(p, array_after_name)?),
         );
         p.accept(",");
     }
     let return_type = if kind == "function" && p.accept("as") {
-        read_type(p, false)?
+        declared_type(p, false)?
     } else {
-        Some("nothing")
+        Some("nothing".to_owned())
     };
-    Ok(Node::new("Function")
-        .with("name", name)
-        .with("parameters", parameters)
-        .with_opt("returnType", return_type)
-        .with("body", until(p, &kind)?))
+    Ok((parameters, return_type))
 }
 
 // ---- writing ----

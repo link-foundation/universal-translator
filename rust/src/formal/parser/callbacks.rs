@@ -289,6 +289,19 @@ impl CallbackMethods<'_> {
             .iter()
             .map(|(id, body)| ((*id).to_owned(), self.stored(body)))
             .collect();
+        for (id, method) in &self.functions {
+            if let Some(locals) = receivers.get_mut(*id) {
+                for parameter in method.nodes("parameters") {
+                    if parameter
+                        .str("type")
+                        .is_some_and(|t| t.starts_with("function<"))
+                        && let Some(name) = parameter.str("name")
+                    {
+                        locals.insert(name.to_owned());
+                    }
+                }
+            }
+        }
         for (scope, body) in scopes {
             walk(body, |part| {
                 if part.is("Call")
@@ -324,7 +337,14 @@ fn raise_invocations(
 ) -> Node {
     rewrite(body.clone(), |item| {
         if item.is("Call")
-            && let Some(target) = item.str("callee").and_then(|s| s.strip_suffix(suffix))
+            && let Some(target) = item.str("callee").and_then(|s| {
+                if suffix == ".Invoke" {
+                    let (receiver, method) = s.rsplit_once('.')?;
+                    method.eq_ignore_ascii_case("invoke").then_some(receiver)
+                } else {
+                    s.strip_suffix(suffix)
+                }
+            })
         {
             if ids.contains(target) {
                 return Node::new("Invoke")
@@ -353,6 +373,7 @@ pub(crate) fn read_callbacks(program: Node, language: Option<&str>) -> Node {
         Some("php") => return php_callbacks(program),
         Some("ruby") => ".call",
         Some("java") => ".invoke",
+        Some("vb") => ".Invoke",
         _ => return program,
     };
     let mut methods = CallbackMethods {

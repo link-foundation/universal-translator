@@ -1,6 +1,7 @@
 // Visual Basic .NET: a module whose functions and subs end with End
 // Function and End Sub, and whose Sub Main is the entry point.
 
+import { functionType } from '../../meta/callables.js';
 import { renderLines } from '../../translation/emission-map.js';
 import { add, block, node, number, text } from '../../meta/tree.js';
 import { defaultValues, keywordParser } from './shared.js';
@@ -22,7 +23,40 @@ const multiplicative = ['multiply', 'divide', 'realDivide', 'remainder'];
 const consoleCallees = { writeline: 'WriteLine', write: 'Write' };
 const consoleNames = Object.keys(consoleCallees);
 
+// Func places its result last. Action has no result and permits zero inputs.
+function delegateType(parser) {
+  parser.expect('system');
+  parser.expect('.');
+  const action = parser.accept('action');
+  if (!action) {
+    parser.expect('func');
+  } else if (!parser.is('(')) {
+    return functionType([], 'nothing');
+  }
+  parser.expect('(');
+  parser.expect('of');
+  const args = [];
+  do {
+    const spelling = parser.expectName();
+    const type =
+      spelling.toLowerCase() === 'double' ? 'real' : parser.typeOf(spelling);
+    if (!['integer', 'text', 'real', 'boolean'].includes(type)) {
+      throw new SyntaxError(
+        'Expected a scalar delegate type',
+        parser.peek().line
+      );
+    }
+    args.push(type);
+  } while (parser.accept(','));
+  parser.expect(')');
+  const result = action ? 'nothing' : args.pop();
+  return functionType(args, result);
+}
+
 function readType(parser, arrayAfterName = false) {
+  if (!arrayAfterName && parser.is('system') && parser.is('.', 1)) {
+    return delegateType(parser);
+  }
   const spelling = parser.expectName();
   const real = spelling.toLowerCase() === 'double';
   const suffix = parser.accept('(');
@@ -248,6 +282,26 @@ const parser = (Base) =>
     // The writer joins literal lines with the built-in vbLf. A local
     // declaration or a parameter can hide that case-insensitive name.
     primary() {
+      if (this.is('ctype') && this.is('(', 1) && this.is('addressof', 2)) {
+        const { line } = this.peek();
+        this.position += 3;
+        const name = this.expectName();
+        this.expect(',');
+        const type = delegateType(this);
+        this.expect(')');
+        this.delegateReferences ??= [];
+        this.delegateReferences.push({ name, type, line });
+        return node('FunctionReference', { name, type });
+      }
+      if ((this.is('function') || this.is('sub')) && this.is('(', 1)) {
+        const kind = this.next().value.toLowerCase();
+        const { parameters, returnType } = this.vbSignature(kind);
+        return this.lambdaBlock(parameters, returnType, this.until(kind));
+      }
+      return this.literalLines();
+    }
+
+    literalLines() {
       if (
         this.peek().type !== 'text' ||
         this.peek().style !== 'plain' ||
@@ -305,6 +359,23 @@ const parser = (Base) =>
       this.expect('end');
       this.expect(container);
       this.gatherComments(items);
+      for (const { name, type, line } of this.delegateReferences ?? []) {
+        const fn = items.find(
+          (item) => item.kind === 'Function' && item.name === name
+        );
+        if (
+          !fn ||
+          functionType(
+            fn.parameters.map((arg) => arg.type),
+            fn.returnType
+          ) !== type
+        ) {
+          throw new SyntaxError(
+            'Expected a matching Visual Basic delegate signature',
+            line
+          );
+        }
+      }
       return node('SourceProgram', { language: this.syntax.id, items });
     }
 
@@ -316,6 +387,14 @@ const parser = (Base) =>
       }
       const kind = this.next().value.toLowerCase();
       const name = this.expectName();
+      return node('Function', {
+        name,
+        ...this.vbSignature(kind),
+        body: this.until(kind),
+      });
+    }
+
+    vbSignature(kind) {
       const parameters = [];
       this.expect('(');
       while (!this.accept(')')) {
@@ -334,12 +413,7 @@ const parser = (Base) =>
       }
       const returnType =
         kind === 'function' && this.accept('as') ? readType(this) : 'nothing';
-      return node('Function', {
-        name,
-        parameters,
-        returnType,
-        body: this.until(kind),
-      });
+      return { parameters, returnType };
     }
   };
 

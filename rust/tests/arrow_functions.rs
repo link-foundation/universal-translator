@@ -74,6 +74,9 @@ fn reads_callable_examples_back_in_each_supported_callable_reader() {
             "ruby",
             "java",
             "cpp",
+            "vb",
+            "swift",
+            "swift@1",
         ] {
             let translated = translator
                 .from_meta(&meta, language, Some("javascript"), Mode::default())
@@ -264,7 +267,9 @@ function twice(f, x) { return f(f(x)); }
 console.log(twice(square, 3));";
     let translator = Translator::new();
     let meta = translator.to_meta(source, "javascript").unwrap();
-    for language in ["go", "rust", "c", "java", "perl", "ruby", "php"] {
+    for language in [
+        "go", "rust", "c", "java", "perl", "ruby", "php", "vb", "swift", "swift@1",
+    ] {
         let code = translate(source, "javascript", language);
         let back = translator.to_meta(&code, language).unwrap();
         assert_eq!(meaning_difference(&meta, &back), None, "{language}");
@@ -285,7 +290,9 @@ fn scalar_callback_boundaries() {
         "function add(x, y) { return x + y; } function combine(f, x, y) { return f(x, y); } console.log(combine(add, 8, 7));",
     ] {
         let meta = translator.to_meta(source, "javascript").unwrap();
-        for language in ["go", "rust", "cpp", "c", "java", "perl", "ruby", "php"] {
+        for language in [
+            "go", "rust", "cpp", "c", "java", "perl", "ruby", "php", "vb", "swift", "swift@1",
+        ] {
             let code = translate(source, "javascript", language);
             let back = translator.to_meta(&code, language).unwrap();
             assert_eq!(meaning_difference(&meta, &back), None, "{language}");
@@ -442,4 +449,54 @@ fn rust_update_blocks_in_call_arguments_are_not_owned_closures() {
         .unwrap();
     let recovered = translator.to_meta(&code, "rust").unwrap();
     assert!(meaning_difference(&updates, &recovered).is_none());
+}
+
+#[test]
+fn distinguishes_visual_basic_delegate_parameters_from_unrelated_methods() {
+    let source = "Module Program
+Sub Run(f As System.Action)
+  f.invoke()
+  other.Invoke()
+End Sub
+End Module";
+    let program = Translator::new().to_meta(source, "vb").unwrap();
+    let body = program.nodes("functions")[0]
+        .node("body")
+        .unwrap()
+        .nodes("statements");
+    assert!(body[0].node("expression").unwrap().is("Invoke"));
+    assert_eq!(
+        body[1].node("expression").unwrap().str("callee"),
+        Some("other.Invoke")
+    );
+}
+
+#[test]
+fn rejects_malformed_delegate_signatures() {
+    let translator = Translator::new();
+    for kind in [
+        "System.Action",
+        "System.Func(Of Long, )",
+        "System.Func(Of Widget)",
+    ] {
+        let source = format!(
+            "Module Program
+Function One() As Long
+  Return 1
+End Function
+Sub Main()
+  Dim f = CType(AddressOf One, {kind})
+End Sub
+End Module"
+        );
+        assert!(translator.to_meta(&source, "vb").is_err());
+    }
+    assert!(
+        translator
+            .to_meta(
+                "func call(_ f: @escaping (Int,) -> Int) -> Int { return f(1) }",
+                "swift"
+            )
+            .is_err()
+    );
 }

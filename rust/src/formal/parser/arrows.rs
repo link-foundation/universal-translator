@@ -22,6 +22,15 @@ impl Parser {
         if self.syntax.id == "rust" {
             return self.owned_closure();
         }
+        if self.syntax.id == "swift" && self.is_at("(", 1) && self.accept("{") {
+            let parameters = self.parameter_list()?;
+            self.expect("->")?;
+            let result = super::source_type(&self.expect_name()?);
+            self.expect("in")?;
+            let body = block(self.items(&|p| p.is("}"))?);
+            self.expect("}")?;
+            return Ok(Some(Self::lambda_body(&parameters, body, result)));
+        }
         if self.syntax.id == "ruby" && self.accept("->") {
             let parameters = self.parameter_list()?;
             self.expect("{")?;
@@ -252,7 +261,7 @@ impl Parser {
         ))
     }
 
-    fn lambda_body(parameters: &[Node], body: Node, result: Option<String>) -> Node {
+    pub(crate) fn lambda_body(parameters: &[Node], body: Node, result: Option<String>) -> Node {
         if let [statement] = body.nodes("statements").as_slice()
             && statement.is("Return")
             && let Some(value) = statement.node("value")
@@ -439,6 +448,8 @@ impl Parser {
         let prefix: &[&str] = match self.syntax.id {
             "rust" => &["std", "::", "rc", "::", "Rc", "<", "dyn", "Fn", "("],
             "go" => &["func", "("],
+            "swift" if self.is("@") => &["@", "escaping", "("],
+            "swift" => &["("],
             _ => return None,
         };
         if !prefix
@@ -451,8 +462,10 @@ impl Parser {
         let scalar = |i| {
             self.kind(i) == TokenType::Name
                 && matches!(
-                    (rust, self.value(i)),
-                    (true, "i64" | "f64" | "bool") | (false, "int" | "float64" | "bool")
+                    (self.syntax.id, self.value(i)),
+                    ("rust", "i64" | "f64" | "bool")
+                        | ("go", "int" | "float64" | "bool")
+                        | ("swift", "Int" | "Double" | "Bool" | "String")
                 )
         };
         let mut i = prefix.len();
@@ -474,19 +487,19 @@ impl Parser {
             return None;
         }
         i += 1;
-        if rust {
+        if self.syntax.id != "go" {
             if !self.is_at("->", i) {
                 return None;
             }
             i += 1;
         }
-        let result = if scalar(i) {
+        let result = if scalar(i) || (self.syntax.id == "swift" && self.is_at("Void", i)) {
             i += 1;
             super::source_type(self.value(i - 1))?
         } else if rust && self.is_at("(", i) && self.is_at(")", i + 1) {
             i += 2;
             "nothing".to_owned()
-        } else if !rust
+        } else if self.syntax.id == "go"
             && [",", ")", "{", "="]
                 .iter()
                 .any(|token| self.is_at(token, i))

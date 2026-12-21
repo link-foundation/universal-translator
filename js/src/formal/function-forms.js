@@ -146,8 +146,7 @@ export const withFunctionForms = (Base) =>
         : lambda('Lambda', parameters, result.value);
     }
 
-    lambdaBlock(formals, returnType) {
-      const body = this.block();
+    lambdaBlock(formals, returnType, body = this.block()) {
       const parameters = bodyParameters(body, formals);
       const [statement] = body.statements;
       return body.statements.length === 1 &&
@@ -887,6 +886,15 @@ function ownedClosure(parser) {
 }
 
 function scriptLambda(parser) {
+  if (parser.syntax.id === 'swift' && parser.is('(', 1) && parser.accept('{')) {
+    const parameters = parser.parameterList();
+    parser.expect('->');
+    const result = sourceType(parser.expectName());
+    parser.expect('in');
+    const body = block(parser.items(() => parser.is('}')));
+    parser.expect('}');
+    return parser.lambdaBlock(parameters, result, body);
+  }
   if (parser.syntax.id === 'ruby' && parser.accept('->')) {
     const params = parser.parameterList();
     parser.expect('{');
@@ -1012,19 +1020,32 @@ function rustClosureBlock(parser, parameters, result) {
 
 // Native callback types have a parenthesized argument list of their own.
 // Recognize the scalar forms without consuming the outer parameter separator.
-function callbackType(parser) {
-  const rust = parser.syntax.id === 'rust';
-  if (!rust && parser.syntax.id !== 'go') {
-    return undefined;
+const callbackScalars = {
+  go: ['int', 'float64', 'bool'],
+  rust: ['i64', 'f64', 'bool'],
+  swift: ['Int', 'Double', 'Bool', 'String'],
+};
+
+function callbackPrefix(parser) {
+  switch (parser.syntax.id) {
+    case 'rust':
+      return ['std', '::', 'rc', '::', 'Rc', '<', 'dyn', 'Fn', '('];
+    case 'go':
+      return ['func', '('];
+    case 'swift':
+      return parser.is('@') ? ['@', 'escaping', '('] : ['('];
+    default:
+      return undefined;
   }
-  const prefix = rust
-    ? ['std', '::', 'rc', '::', 'Rc', '<', 'dyn', 'Fn', '(']
-    : ['func', '('];
-  if (!prefix.every((token, i) => parser.is(token, i))) {
+}
+
+function callbackType(parser) {
+  const prefix = callbackPrefix(parser);
+  if (!prefix?.every((token, i) => parser.is(token, i))) {
     return undefined;
   }
   const scalar = (index) => {
-    const types = rust ? ['i64', 'f64', 'bool'] : ['int', 'float64', 'bool'];
+    const types = callbackScalars[parser.syntax.id];
     return (
       parser.peek(index).type === 'name' &&
       types.includes(parser.peek(index).value)
@@ -1047,23 +1068,25 @@ function callbackType(parser) {
   if (!parser.is(')', index++)) {
     return undefined;
   }
-  return callbackResult(parser, args, index, scalar, rust);
+  return callbackResult(parser, args, index, scalar);
 }
 
 // Go omits the result of a procedure, Rust writes the unit type.
-function callbackResult(parser, args, position, scalar, rust) {
+function callbackResult(parser, args, position, scalar) {
+  const { id } = parser.syntax;
+  const rust = id === 'rust';
   let index = position;
-  if (rust && !parser.is('->', index++)) {
+  if (id !== 'go' && !parser.is('->', index++)) {
     return undefined;
   }
   let result;
-  if (scalar(index)) {
+  if (scalar(index) || (id === 'swift' && parser.is('Void', index))) {
     result = sourceType(parser.peek(index++).value);
   } else if (rust && parser.is('(', index) && parser.is(')', index + 1)) {
     result = 'nothing';
     index += 2;
   } else if (
-    !rust &&
+    id === 'go' &&
     [',', ')', '{', '='].some((token) => parser.is(token, index))
   ) {
     result = 'nothing';

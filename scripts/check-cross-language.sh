@@ -28,6 +28,12 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-core ]]; the
   bun experiments/issue-57-session/python-text-slices.mjs "$translator"
   bun experiments/issue-57-session/text-array-arguments.mjs "$translator"
   bun experiments/issue-57-session/linked-streams.mjs "$translator"
+  for page in 6667 7361; do
+    bun experiments/issue-57-session/probe-rosetta-targets.mjs "$page" vb,ada,pascal,fortran "$translator"
+  done
+  for page in 245 1917 10163; do
+    bun experiments/issue-57-session/probe-rosetta-targets.mjs "$page" vb,swift "$translator"
+  done
   for page in 9625 10230 10451; do
     bun experiments/issue-57-session/probe-rosetta-targets.mjs "$page" csharp,csharp@5,kotlin "$translator"
   done
