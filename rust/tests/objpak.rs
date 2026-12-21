@@ -466,6 +466,7 @@ fn argument_helpers_keep_program_name_inclusion_and_native_bindings_distinct() {
         "nim",
         "julia",
         "dart",
+        "zig",
         "c",
         "cpp",
         "java",
@@ -512,6 +513,7 @@ fn argument_helpers_require_the_real_entry_parameters() {
         .unwrap();
     for target in [
         "dart",
+        "zig",
         "c",
         "cpp",
         "java",

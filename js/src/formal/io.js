@@ -39,6 +39,7 @@ const argumentTargets = new Set([
   'nim',
   'julia',
   'dart',
+  'zig',
   ...targets,
   'objc',
   'c',
@@ -308,6 +309,7 @@ export const libraryArguments = (id, includeProgram = false) =>
     'nim',
     'julia',
     'dart',
+    'zig',
     'java',
     'php',
     'perl',
@@ -505,11 +507,15 @@ function matchesEntry(item, setup, singleVector) {
   }
   const first = statement.expression;
   const [arg, vector] = item.parameters;
+  const zig = setup === 'common_library.setProcessArguments';
   return (
     first.callee === setup &&
     first.arguments.length === item.parameters.length &&
-    (singleVector
-      ? item.parameters.length === 1 && arg.type === 'array<text>'
+    (singleVector || zig
+      ? item.parameters.length === 1 &&
+        (zig
+          ? arg.type?.replaceAll(' ', '') === 'source:std.process.Init'
+          : arg.type === 'array<text>')
       : item.parameters.length === 2 &&
         arg.type === 'integer' &&
         vector.type?.replaceAll(' ', '') === 'source:char**') &&
@@ -548,6 +554,12 @@ function shadowsLauncher(item) {
 const registeredJvmArguments = new Set(['kotlin', 'scala', 'groovy']);
 
 function argumentHelpers(id, jvm) {
+  if (id === 'zig') {
+    return [
+      'common_library.setProcessArguments',
+      'common_library.processArguments',
+    ];
+  }
   if (id === 'dart') {
     return ['utSetProcessArguments', 'processArguments'];
   }
@@ -706,10 +718,11 @@ function ioName(id, current, operation) {
   return operation;
 }
 
-// JVM and Dart launchers above require verified registration before a read.
+// JVM, Dart and Zig launchers above require verified registration before a read.
 function directArguments(id) {
   return (
     id !== 'dart' &&
+    id !== 'zig' &&
     !registeredJvmArguments.has(id) &&
     (libraryArguments(id) || id === 'rocq')
   );

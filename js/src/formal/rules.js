@@ -267,7 +267,7 @@ function cEntryParameters(entry) {
 // body of `main` becomes the program's main block.
 export function findEntryPoint(source, { from } = {}) {
   const id = from ? splitVersion(from).id : source.language;
-  if (['c', 'cpp', 'scala', 'kotlin', 'groovy', 'dart'].includes(id)) {
+  if (['c', 'cpp', 'scala', 'kotlin', 'groovy', 'dart', 'zig'].includes(id)) {
     source = raiseArgumentCalls(source, id);
   }
   const items = id === 'cpp' ? markCppFileItems(source.items) : source.items;

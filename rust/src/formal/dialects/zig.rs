@@ -218,12 +218,6 @@ impl ParserDialect for Zig {
         p.accept("->");
         let return_type = p.type_expression()?;
         let body = p.block()?;
-        // main receives the process only to open the writer.
-        let parameters = if name == "main" {
-            Vec::new()
-        } else {
-            parameters
-        };
         Ok(Node::new("Function")
             .with("name", name)
             .with("parameters", parameters)
@@ -987,12 +981,22 @@ impl EmitterDialect for Zig {
     fn main(&self, e: &mut Emitter, program: &Node) -> Result<()> {
         e.comments(program, "mainComments");
         let writes = e.state::<Writing>().writes;
-        e.open_block(if writes {
-            "pub fn main(init: std.process.Init) void"
+        let state = e.state::<crate::formal::objpak_objc::State>();
+        let arguments = state.arguments;
+        let init = if arguments {
+            state.values.clone()
         } else {
-            "pub fn main() void"
-        });
-        if e.state::<Writing>().reads {
+            "init".to_owned()
+        };
+        if writes || arguments {
+            e.open_block(&format!("pub fn main({init}: std.process.Init) void"));
+        } else {
+            e.open_block("pub fn main() void");
+        }
+        if arguments {
+            e.line(&format!("common_library.setProcessArguments({init});"));
+        }
+        if arguments || e.state::<Writing>().reads {
             e.line("defer common_library.releaseInput();");
         }
         if e.built_text {
@@ -1000,7 +1004,7 @@ impl EmitterDialect for Zig {
         }
         if writes {
             for line in WRITER_SETUP {
-                e.line(line);
+                e.line(&line.replace("init.io", &format!("{init}.io")));
             }
             e.line("");
         }
@@ -1016,6 +1020,7 @@ impl EmitterDialect for Zig {
         } = *e.state::<Writing>();
         let mut lines = Vec::new();
         if writes
+            || e.state::<crate::formal::objpak_objc::State>().arguments
             || allocates
             || e.built_text
             || e.runtime_operations.iter().any(|(kind, _)| {

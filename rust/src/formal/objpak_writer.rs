@@ -26,7 +26,7 @@ pub(crate) fn prepare(e: &mut Emitter, program: &Node) {
     });
     if matches!(
         e.syntax.id,
-        "objc" | "c" | "cpp" | "java" | "kotlin" | "scala" | "groovy" | "dart"
+        "objc" | "c" | "cpp" | "java" | "kotlin" | "scala" | "groovy" | "dart" | "zig"
     ) {
         let mut count = "utNativeCount".to_owned();
         while used.contains(&count) {

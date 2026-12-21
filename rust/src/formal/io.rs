@@ -251,6 +251,7 @@ pub(crate) fn supports_arguments(target: &str) -> bool {
                 | "nim"
                 | "julia"
                 | "dart"
+                | "zig"
                 | "java"
                 | "php"
                 | "perl"
@@ -278,6 +279,7 @@ pub(crate) fn library_arguments(id: &str, include_program: bool) -> bool {
                 | "nim"
                 | "julia"
                 | "dart"
+                | "zig"
                 | "java"
                 | "perl"
                 | "php"
@@ -300,14 +302,20 @@ fn imports_file_buffer(imports: &[String], language: &str) -> bool {
     imports.iter().any(|line| pattern.is_match(line))
 }
 
+const ZIG_LIBRARY: &str = "const common_library = @ import ( common_library.zig ) ;";
+const ZIG_SETUP: &str = "common_library.setProcessArguments";
 pub(crate) const BASH_LIBRARY: &str = r#"source "$(dirname "$0")/common_library.sh""#;
 
 fn matches_entry(entry: &Node, setup: &str, single_vector: bool) -> bool {
     let parameters = entry.nodes("parameters");
     let valid = match parameters.as_slice() {
+        [arg] if setup == ZIG_SETUP => arg
+            .str("type")
+            .is_some_and(|ty| ty.replace(' ', "") == "source:std.process.Init"),
         [arg] => single_vector && arg.str("type") == Some("array<text>"),
         [count, vector] => {
             !single_vector
+                && setup != ZIG_SETUP
                 && count.str("type") == Some("integer")
                 && vector
                     .str("type")
@@ -337,7 +345,16 @@ fn matches_entry(entry: &Node, setup: &str, single_vector: bool) -> bool {
 // forwarded unmodified to the linked library and there is no second setter.
 pub(super) fn raise_argument_calls(source: Node, language: &str) -> Node {
     let jvm = matches!(language, "java" | "kotlin" | "scala" | "groovy");
-    let (setup, read) = if language == "dart" {
+    let (setup, read) = if language == "zig" {
+        if !source
+            .nodes("items")
+            .iter()
+            .any(|item| item.is("Import") && item.str("text") == Some(ZIG_LIBRARY))
+        {
+            return source;
+        }
+        (ZIG_SETUP, "common_library.processArguments")
+    } else if language == "dart" {
         if !source.nodes("items").iter().any(|item| {
             item.is("Import") && item.str("text") == Some(r#"import "common_library.dart""#)
         }) {
@@ -672,10 +689,7 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
                     let Some(name) = callee.strip_prefix("common_library.") else {
                         return false;
                     };
-                    (
-                        "const common_library = @ import ( common_library.zig ) ;",
-                        name,
-                    )
+                    (ZIG_LIBRARY, name)
                 }
                 _ => ("import common_library", callee),
             };
@@ -764,7 +778,7 @@ pub(crate) fn recognize(
     };
     let spec = OPERATIONS.iter().find(|(_, spec)| spec.name == operation);
     // JVM and Dart reads require a verified launch registration above.
-    let arguments_call = !matches!(language, "kotlin" | "scala" | "groovy" | "dart")
+    let arguments_call = !matches!(language, "kotlin" | "scala" | "groovy" | "dart" | "zig")
         && (library_arguments(language, false) || language == "rocq")
         && operation == "process-arguments";
     let imported = match (language, call_loaded_library) {

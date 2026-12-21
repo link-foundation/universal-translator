@@ -266,8 +266,7 @@ const headParser = (Base) =>
       const body = this.block();
       return node('Function', {
         name: functionName,
-        // main receives the process only to open the writer.
-        parameters: functionName === 'main' ? [] : parameters,
+        parameters,
         returnType,
         body,
       });
@@ -848,19 +847,25 @@ const emitter = (Base) =>
 
     main(program) {
       this.comments(program, 'mainComments');
+      const init = this.objpakHasArguments ? this.objpakNativeArgs : 'init';
       this.openBlock(
-        this.writes
-          ? 'pub fn main(init: std.process.Init) void'
+        this.writes || this.objpakHasArguments
+          ? `pub fn main(${init}: std.process.Init) void`
           : 'pub fn main() void'
       );
-      if (this.reads) {
+      if (this.objpakHasArguments) {
+        this.line(`common_library.setProcessArguments(${init});`);
+      }
+      if (this.reads || this.objpakHasArguments) {
         this.line('defer common_library.releaseInput();');
       }
       if (this.builtText) {
         this.line(`defer ${this.textBuilder}_arena.deinit();`);
       }
       if (this.writes) {
-        writerSetup.forEach((line) => this.line(line));
+        writerSetup.forEach((line) =>
+          this.line(line.replace('init.io', `${init}.io`))
+        );
         this.line();
       }
       this.body(program.main);
@@ -871,6 +876,7 @@ const emitter = (Base) =>
       // Printing, allocation, scalar counting and bounded draws use std.
       const lines =
         this.writes ||
+        this.objpakHasArguments ||
         this.allocates ||
         this.builtText ||
         this.runtimeOperations.has('TextLength') ||

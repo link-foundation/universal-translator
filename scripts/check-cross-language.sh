@@ -445,6 +445,7 @@ if [[ "$phase" == all || "$phase" == file-io || "$phase" == rosetta || "$phase" 
   bun experiments/issue-57-session/character-input.mjs "$translator" zig
   bun experiments/issue-57-session/linked-streams.mjs "$translator" zig
   bun experiments/issue-57-session/linked-paths.mjs "$translator" zig
+  bun experiments/issue-57-session/probe-rosetta-targets.mjs 252,326,403,475,476,477,478,479,7581,7993,8307 zig "$translator"
 fi
 
 if [[ "$phase" == all || "$phase" == portable ]]; then

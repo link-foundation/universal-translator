@@ -408,7 +408,7 @@ fn entry_point(source: Node, language: Option<&str>) -> Node {
         .map(str::to_owned);
     let language = language.as_deref();
     let source = match language {
-        Some(id @ ("c" | "cpp" | "kotlin" | "scala" | "groovy" | "dart")) => {
+        Some(id @ ("c" | "cpp" | "kotlin" | "scala" | "groovy" | "dart" | "zig")) => {
             super::io::raise_argument_calls(source, id)
         }
         _ => source,

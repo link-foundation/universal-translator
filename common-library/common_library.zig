@@ -32,7 +32,22 @@ var input = std.heap.ArenaAllocator.init(std.heap.page_allocator);
 var unread: []const u8 = "";
 var buffer_in: [4096]u8 = undefined;
 
+var arguments: []const []const u8 = &.{};
+
+pub fn setProcessArguments(init: std.process.Init) void {
+    const arena = input.allocator();
+    const raw = init.minimal.args.toSlice(arena) catch @panic("cannot read arguments");
+    const values = arena.alloc([]const u8, raw.len) catch @panic("cannot allocate arguments");
+    for (raw, values) |value, *arg| arg.* = value;
+    arguments = values;
+}
+
+pub fn processArguments(include_program: bool) []const []const u8 {
+    return if (include_program or arguments.len == 0) arguments else arguments[1..];
+}
+
 pub fn releaseInput() void {
+    arguments = &.{};
     input.deinit();
     input = std.heap.ArenaAllocator.init(std.heap.page_allocator);
 }
