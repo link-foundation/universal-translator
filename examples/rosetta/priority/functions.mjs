@@ -1,3 +1,4 @@
+import { qr } from './qr.mjs';
 import { lu } from './lu.mjs';
 import { cholesky } from './cholesky.mjs';
 import { tetraprimes } from './tetraprimes.mjs';
@@ -947,6 +948,7 @@ export const functions = [
   legendre,
   cholesky,
   lu,
+  qr,
   fibonacciMatrix,
   leadingPowers,
   thinning,

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { display, rows } from './matrix-output.mjs';
+import { display, roots, rows } from './matrix-output.mjs';
 
 // Check the rounded reference factors independently by multiplying L by
 // its transpose. Positive diagonal and triangularity select a unique root.
@@ -75,15 +75,7 @@ export const cholesky = {
   expected: cases.map(expected),
   javascript: `${display.javascript}
 
-function root(x) {
-  let v = x + 1.0;
-  let next = (v + x / v) / 2.0;
-  while (next < v) {
-    v = next;
-    next = (v + x / v) / 2.0;
-  }
-  return v;
-}
+${roots.javascript}
 
 function cholesky(a, n) {
   const lower = new Array(n * n).fill(0.0);
@@ -108,14 +100,7 @@ function factor(matrix, n) {
 }`,
   python: `${display.python}
 
-def square_root(x):
-    y = 1.0 + x
-    while y > x / y:
-        step = 0.5 * (y + x / y)
-        if step >= y:
-            return y
-        y = step
-    return y
+${roots.python}
 
 def lower_factor(matrix, size):
     result = [0.0] * (size * size)
@@ -135,15 +120,7 @@ def factor(values, n):
     return display(lower_factor(values, n), n)`,
   go: `${display.go}
 
-func sqrt(x float64) float64 {
-    z := x + 1.0
-    y := 0.5 * (z + x / z)
-    for y < z {
-        z = y
-        y = 0.5 * (z + x / z)
-    }
-    return z
-}
+${roots.go}
 
 func cholesky(entries []float64, n int) []float64 {
     triangle := make([]float64, n*n)
@@ -170,15 +147,7 @@ func factor(a []float64, n int) string {
 }`,
   rust: `${display.rust}
 
-fn positive_root(value: f64) -> f64 {
-    let mut high = value + 1.0;
-    let mut guess = (high + value / high) * 0.5;
-    while guess < high {
-        high = guess;
-        guess = (high + value / high) * 0.5;
-    }
-    return high;
-}
+${roots.rust}
 
 fn lower(a: Vec<f64>, width: i64) -> Vec<f64> {
     let mut l = vec![0.0; (width * width) as usize];

@@ -140,3 +140,42 @@ export const display = {
 export function rows(matrix) {
   return matrix.map((row) => row.map((x) => x.toFixed(5)).join(' ')).join('\n');
 }
+
+// Newton iteration for a strictly positive squared norm or pivot.
+export const roots = {
+  javascript: `function root(x) {
+  let v = x + 1.0;
+  let next = (v + x / v) / 2.0;
+  while (next < v) {
+    v = next;
+    next = (v + x / v) / 2.0;
+  }
+  return v;
+}`,
+  python: `def square_root(x):
+    y = 1.0 + x
+    while y > x / y:
+        step = 0.5 * (y + x / y)
+        if step >= y:
+            return y
+        y = step
+    return y`,
+  go: `func sqrt(x float64) float64 {
+    z := x + 1.0
+    y := 0.5 * (z + x / z)
+    for y < z {
+        z = y
+        y = 0.5 * (z + x / z)
+    }
+    return z
+}`,
+  rust: `fn positive_root(value: f64) -> f64 {
+    let mut high = value + 1.0;
+    let mut guess = (high + value / high) * 0.5;
+    while guess < high {
+        high = guess;
+        guess = (high + value / high) * 0.5;
+    }
+    return high;
+}`,
+};
