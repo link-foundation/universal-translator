@@ -1,3 +1,4 @@
+import { angles } from './angles.mjs';
 import { mertens } from './mertens.mjs';
 import { apery } from './apery.mjs';
 import { intersections, steffensen } from './parabolas.mjs';
@@ -971,6 +972,7 @@ export const functions = [
   steffensen,
   apery,
   mertens,
+  angles,
   fibonacciMatrix,
   leadingPowers,
   thinning,
