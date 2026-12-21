@@ -467,7 +467,9 @@ impl Parser {
         let mut nested = 0;
         for token in &self.tokens[self.position.min(self.tokens.len() - 1)..] {
             match (token.kind, token.value.as_str()) {
-                (TokenType::End | TokenType::Newline, _) | (TokenType::Symbol, "{") => break,
+                (TokenType::End | TokenType::Newline, _) => break,
+                // A nested call such as Perl scalar(@{$items}) is part of the header.
+                (TokenType::Symbol, "{") if nested == 0 => break,
                 (TokenType::Symbol, ")") if parenthesized && nested == 0 => break,
                 (TokenType::Symbol, ";") if nested == 0 => return true,
                 (TokenType::Symbol, "(") => nested += 1,

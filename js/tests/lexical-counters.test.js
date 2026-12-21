@@ -438,3 +438,18 @@ it('normalizes controlled counting loops and freezes changing range bounds', () 
     assertBehavior(observeProgram, out, 'javascript', [{ stdout }]);
   }
 });
+
+it('distinguishes a Perl dereference in a loop initializer from the body', () => {
+  const source = String.raw`my $items = [5, 8, 13];
+for (my $i = scalar(@{$items}) - 1; $i > -1; $i--) {
+  print($items->[$i] . "\n");
+}
+for my $value (@{$items}) {
+  print($value . "\n");
+}
+`;
+  const js = checkedTranslation(engine, source, 'perl', 'javascript');
+  assertBehavior(observeProgram, js, 'javascript', [
+    { stdout: '13\n8\n5\n5\n8\n13\n' },
+  ]);
+});

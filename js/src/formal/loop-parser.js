@@ -756,9 +756,11 @@ const withRanges = (Base) =>
           return false;
         }
         if (token.type === 'symbol') {
+          // A nested expression can itself contain braces, for example
+          // scalar(@{$items}) in a Perl counter initializer.
           if (
-            token.value === '{' ||
-            (parenthesized && token.value === ')' && nested === 0)
+            nested === 0 &&
+            (token.value === '{' || (parenthesized && token.value === ')'))
           ) {
             return false;
           }

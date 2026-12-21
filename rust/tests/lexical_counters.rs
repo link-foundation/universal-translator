@@ -540,3 +540,24 @@ fn normalizes_controlled_counting_loops_and_freezes_changing_range_bounds() {
         assert!(out.equivalent, "{source} {:?}", out.differences);
     }
 }
+
+#[test]
+fn distinguishes_perl_dereferences_from_the_loop_body() {
+    let source = r#"my $items = [5, 8, 13];
+for (my $i = scalar(@{$items}) - 1; $i > -1; $i--) {
+  print($items->[$i] . "\n");
+}
+for my $value (@{$items}) {
+  print($value . "\n");
+}
+"#;
+    let out = check_equivalence(
+        &Translator::new(),
+        (source, "perl"),
+        (None, "javascript"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(out.equivalent, "{:?}", out.differences);
+    assert!(out.translation.contains("items.length"));
+}
