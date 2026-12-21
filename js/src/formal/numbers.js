@@ -131,8 +131,6 @@ const casts = {
   dart: '{}.toDouble()',
 };
 
-// Languages with one type for all numbers write 2.0 as 2.
-const oneNumberType = new Set(['javascript', 'typescript']);
 // Languages that never mix integers and reals in one operation.
 const strict = new Set([
   'go',
@@ -352,10 +350,9 @@ export const withReals = (Base) =>
     number(expression, parent) {
       const { value } = expression;
       const negativeZero = Object.is(value, -0);
-      if (
-        expression.type !== 'real' ||
-        (oneNumberType.has(this.syntax.id) && !negativeZero)
-      ) {
+      // Even with a single number type, dropping .0 can turn a real
+      // while loop into an integer range when the program is read back.
+      if (expression.type !== 'real') {
         return super.number(expression, parent);
       }
       let written = realText(value);

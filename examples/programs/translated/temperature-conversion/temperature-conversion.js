@@ -1,10 +1,10 @@
 // Convert temperatures between Celsius and Fahrenheit
 function toFahrenheit(celsius) {
-    return celsius * 9 / 5 + 32;
+    return celsius * 9.0 / 5.0 + 32.0;
 }
 
 function toCelsius(fahrenheit) {
-    return (fahrenheit - 32) * 5 / 9;
+    return (fahrenheit - 32.0) * 5.0 / 9.0;
 }
 
 console.log(toFahrenheit(37.5));

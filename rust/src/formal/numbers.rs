@@ -148,11 +148,6 @@ fn cast(id: &str) -> Option<&'static str> {
     })
 }
 
-/// Languages with one type for all numbers write 2.0 as 2.
-fn one_number_type(id: &str) -> bool {
-    matches!(id, "javascript" | "typescript")
-}
-
 /// Languages that never mix integers and reals in one operation.
 fn strict(id: &str) -> bool {
     matches!(
@@ -406,11 +401,8 @@ impl Emitter {
         if !expression.is("Number") || expression.str("type") != Some("real") {
             return None;
         }
-        let value = expression.number("value").unwrap_or(0.0);
-        let negative_zero = value == 0.0 && value.is_sign_negative();
-        if one_number_type(self.syntax.id) && !negative_zero {
-            return None;
-        }
+        // Even with a single number type, dropping .0 can turn a real
+        // while loop into an integer range on read-back.
         let mut written = real_number_text(expression);
         if self.syntax.id == "rocq" {
             return Some(Ok(match written.strip_prefix('-') {

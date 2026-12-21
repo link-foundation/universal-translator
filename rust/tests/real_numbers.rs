@@ -69,7 +69,14 @@ fn keeps_real_counters_and_bounds_out_of_integer_ranges() {
         if source.contains("<=") {
             assert!(translate(source, "javascript", "python").contains("while i <= limit:"));
         }
-        for target in ["python", "rust", "go"] {
+        for target in [
+            "python",
+            "rust",
+            "go",
+            "javascript",
+            "javascript@es5",
+            "typescript",
+        ] {
             read_back(source, target);
         }
     }

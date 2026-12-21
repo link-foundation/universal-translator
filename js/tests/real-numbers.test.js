@@ -33,7 +33,14 @@ describe('real numbers', () => {
           /while i <= limit:/u
         );
       }
-      for (const target of ['python', 'rust', 'go']) {
+      for (const target of [
+        'python',
+        'rust',
+        'go',
+        'javascript',
+        'javascript@es5',
+        'typescript',
+      ]) {
         const output = translate(source, 'javascript', target);
         assert.ok(
           sameMeaning(original, translator.toMeta(output, target)),
