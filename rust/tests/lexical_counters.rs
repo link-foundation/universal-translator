@@ -50,6 +50,29 @@ for (let j = 0; j < 2; j++) {
 }
 
 #[test]
+fn recovers_an_independent_nested_counter_in_zig() {
+    let source = "for (let i = 0; i < 2; i++) {
+  console.log(i);
+}
+for (let j = 0; j < 1; j++) {
+  if (j === 0) {
+    for (let i = 3; i < 5; i++) {
+      console.log(i);
+    }
+  }
+}
+";
+    let out = check_equivalence(
+        &Translator::new(),
+        (source, "javascript"),
+        (None, "zig"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(out.equivalent, "{:?}", out.differences);
+}
+
+#[test]
 fn preserves_outer_bindings_and_avoids_existing_names() {
     let result = round_trip(
         "let iCounter = 9;

@@ -48,6 +48,25 @@ for (let j = 0; j < 2; j++) {
   );
 });
 
+it('recovers a counter reused by an independent nested loop in Zig', () => {
+  const source = `for (let i = 0; i < 2; i++) {
+  console.log(i);
+}
+for (let j = 0; j < 1; j++) {
+  if (j === 0) {
+    for (let i = 3; i < 5; i++) {
+      console.log(i);
+    }
+  }
+}
+`;
+  const zig = checkedTranslation(engine, source, 'javascript', 'zig');
+  const back = checkedTranslation(engine, zig, 'zig', 'javascript');
+  assertBehavior(observeProgram, back, 'javascript', [
+    { stdout: '0\n1\n3\n4\n' },
+  ]);
+});
+
 it('preserves shadowed outer variables and avoids collisions with user identifiers', () => {
   roundTrip(
     `let iCounter = 9;

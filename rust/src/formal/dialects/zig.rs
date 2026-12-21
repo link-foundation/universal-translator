@@ -97,18 +97,44 @@ fn is_setting(statement: &Node) -> bool {
     statement.is("Assignment") || statement.is("Declaration")
 }
 
+/// Nested counting loops bind their own counter. Their bounds and the
+/// surrounding conditions can still read an outer counter.
+fn reads_counter(statement: &Node, variable: &str) -> bool {
+    let uses = |key| {
+        statement
+            .node(key)
+            .is_some_and(|node| mentions(node, variable))
+    };
+    let nested = |key| {
+        statement
+            .node(key)
+            .is_some_and(|node| reads_counter(node, variable))
+    };
+    match statement.kind.as_str() {
+        "Block" => read_later(statement.nodes("statements"), variable),
+        "If" => uses("condition") || nested("then") || nested("otherwise"),
+        "While" => uses("condition") || uses("update") || nested("body"),
+        "CountingLoop" => {
+            uses("start")
+                || uses("end")
+                || (statement.str("variable") != Some(variable) && nested("body"))
+        }
+        _ => mentions(statement, variable),
+    }
+}
+
 /// Whether the statements read the variable before they set it again.
-fn read_later(statements: &[Node], variable: &str) -> bool {
+fn read_later<'a>(statements: impl IntoIterator<Item = &'a Node>, variable: &str) -> bool {
     for statement in statements {
         let value = statement.node("value").cloned().unwrap_or(number(0.0));
         if is_setting(statement)
             && statement.str("name") == Some(variable)
-            && statement.str("operator") != Some("+=")
+            && statement.str("operator").unwrap_or("=") == "="
             && !mentions(&value, variable)
         {
             return false;
         }
-        if mentions(statement, variable) {
+        if reads_counter(statement, variable) {
             return true;
         }
     }

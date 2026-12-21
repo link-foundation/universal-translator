@@ -140,18 +140,48 @@ function mentions(statement, variable) {
   return found;
 }
 
+// Nested blocks have already been joined. A counting loop binds its own
+// index, but its bounds and the surrounding conditions can read an outer one.
+function readsCounter(statement, variable) {
+  switch (statement.kind) {
+    case 'Block':
+      return readLater(statement.statements, variable);
+    case 'If':
+      return (
+        mentions(statement.condition, variable) ||
+        readsCounter(statement.then, variable) ||
+        (statement.otherwise && readsCounter(statement.otherwise, variable))
+      );
+    case 'While':
+      return (
+        mentions(statement.condition, variable) ||
+        mentions(statement.update, variable) ||
+        readsCounter(statement.body, variable)
+      );
+    case 'CountingLoop':
+      return (
+        mentions(statement.start, variable) ||
+        mentions(statement.end, variable) ||
+        (statement.variable !== variable &&
+          readsCounter(statement.body, variable))
+      );
+    default:
+      return mentions(statement, variable);
+  }
+}
+
 // Whether the statements read the variable before they set it again.
 function readLater(statements, variable) {
   for (const statement of statements) {
     if (
       ['Assignment', 'Declaration'].includes(statement.kind) &&
       statement.name === variable &&
-      statement.operator !== '+=' &&
+      (statement.operator ?? '=') === '=' &&
       !mentions(statement.value ?? number(0), variable)
     ) {
       return false;
     }
-    if (mentions(statement, variable)) {
+    if (readsCounter(statement, variable)) {
       return true;
     }
   }
