@@ -660,6 +660,7 @@ jobs:
         run: |
           bun experiments/issue-57-session/native-runner-io.mjs kotlin
           bun experiments/issue-57-session/string-length.mjs - kotlin,csharp,csharp@5,vb,scala,groovy
+          bun experiments/issue-57-session/priority-native.mjs scala 796 9573 9984 11717 14304 18182 2437 10451
 
       - name: Verify independent 100 doors square calculations
         env:

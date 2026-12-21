@@ -25,6 +25,15 @@ import {
 
 export { offset };
 
+// Languages that index with parentheses, like a call: a(i).
+export const parenthesesIndex = new Set([
+  'scala',
+  'matlab',
+  'fortran',
+  'vb',
+  'ada',
+]);
+
 // C leaves the order of initializer expressions unspecified. A function
 // call can be interleaved with constants, but not with another computation.
 export function cRealElements(elements) {
@@ -256,25 +265,28 @@ function arrayBinding(current, returningArrays) {
 
 // A fragment may index an array it does not declare. Preserve that evidence
 // for overloaded length expressions while leaving declared values to typing.
-function arrayNames(program, fixedArrays, language) {
-  const returningArrays = new Set(
-    program.functions
-      .filter((item) => item.returnType?.startsWith('array'))
-      .map((item) => item.name)
-  );
+function arrayNames(scope, fixedArrays, language, returningArrays) {
   const known = new Set();
   const indexed = new Set();
   const bindings = new Set();
   // C++ string and vector parameters both support indexing and size().
   // Parameter records lack a node kind here, so walk cannot collect them.
   if (language === 'cpp') {
-    for (const fn of program.functions) {
+    for (const fn of scope.functions) {
       for (const parameter of fn.parameters) {
         bindings.add(parameter.name);
       }
     }
   }
-  walk(program, (current) => {
+  if (language === 'scala') {
+    for (const parameter of scope.parameters ?? []) {
+      bindings.add(parameter.name);
+      if (parameter.type?.startsWith('array')) {
+        known.add(parameter.name);
+      }
+    }
+  }
+  walk(scope, (current) => {
     if (current.cppFixedArray) {
       fixedArrays.add(current.name);
     }
@@ -497,42 +509,65 @@ export function recognizeArrays(program, { from } = {}) {
           : current;
       })
     : program;
+  const returningArrays = new Set(
+    program.functions
+      .filter((item) => item.returnType?.startsWith('array'))
+      .map((item) => item.name)
+  );
   const fixedArrays = new Set();
-  const arrays = arrayNames(constructed, fixedArrays, syntax.id);
   const functions = new Set(program.functions.map((item) => item.name));
   const base = arrayBase(syntax);
-  return rewrite(constructed, (current) => {
-    const typed = realArrayOperands(current, syntax.family ?? syntax.id);
-    if (typed) {
-      return typed;
-    }
-    // Scala indexes with an Int: a(i.toInt).
-    if (current.kind === 'Name' && current.name.endsWith('.toInt')) {
-      return name(current.name.slice(0, -'.toInt'.length));
-    }
-    if (current.kind === 'Method' && current.name === 'toInt') {
-      return current.receiver;
-    }
-    const recognized =
-      fixedArrayCall(current, fixedArrays) ??
-      lengthOf(current, arrays, functions, syntax.family ?? syntax.id) ??
-      sizeOfLength(current);
-    if (recognized) {
-      return recognized;
-    }
-    if (
-      current.kind === 'Call' &&
-      arrays.known.has(current.callee) &&
-      !functions.has(current.callee) &&
-      current.arguments.length === 1
-    ) {
-      return node('Index', {
-        array: name(current.callee),
-        index: offset(current.arguments[0], -base),
-      });
-    }
-    return preserveLength(current, goLength);
-  });
+  // A Scala callback in one function may share a name with an array in
+  // another. Resolve subscripts before recognizing array fill loops.
+  const scan = (scope) => {
+    const arrays = arrayNames(scope, fixedArrays, syntax.id, returningArrays);
+    const subscripts = parenthesesIndex.has(syntax.id)
+      ? arrays.known
+      : new Set();
+    return rewrite(scope, (current) => {
+      const typed = realArrayOperands(current, syntax.family ?? syntax.id);
+      if (typed) {
+        return typed;
+      }
+      // Scala indexes with an Int: a(i.toInt).
+      if (current.kind === 'Name' && current.name.endsWith('.toInt')) {
+        return name(current.name.slice(0, -'.toInt'.length));
+      }
+      if (current.kind === 'Method' && current.name === 'toInt') {
+        return current.receiver;
+      }
+      const recognized =
+        fixedArrayCall(current, fixedArrays) ??
+        lengthOf(current, arrays, functions, syntax.family ?? syntax.id) ??
+        sizeOfLength(current);
+      if (recognized) {
+        return recognized;
+      }
+      if (
+        current.kind === 'Call' &&
+        subscripts.has(current.callee) &&
+        !functions.has(current.callee) &&
+        current.arguments.length === 1
+      ) {
+        return node('Index', {
+          array: name(current.callee),
+          index: offset(current.arguments[0], -base),
+        });
+      }
+      return preserveLength(current, goLength);
+    });
+  };
+  if (syntax.id !== 'scala') {
+    return scan(constructed);
+  }
+  return inheritOrigin(
+    {
+      ...constructed,
+      functions: constructed.functions.map(scan),
+      main: constructed.main && scan(constructed.main),
+    },
+    constructed
+  );
 }
 
 // ---------------------------------------------------------------------------

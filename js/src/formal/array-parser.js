@@ -7,7 +7,7 @@ import { SyntaxError } from './lexer.js';
 import { block, name, node, number, text, walk } from '../meta/tree.js';
 import { conditionalValue } from './function-forms.js';
 import { sourceType } from './type-metadata.js';
-import { cRealElements, offset } from './arrays.js';
+import { cRealElements, offset, parenthesesIndex } from './arrays.js';
 import { isCppStringVector } from './cpp-library.js';
 
 // Languages whose array literals are written between braces.
@@ -20,8 +20,6 @@ const braceLiterals = new Set([
   'lua',
   'vb',
 ]);
-// Languages that index with parentheses, like a call: a(i).
-const parenthesesIndex = new Set(['scala', 'matlab', 'fortran', 'vb', 'ada']);
 // Type words a C cast may name: (int) value.
 const castTypes = new Set(['int', 'long', 'size_t']);
 

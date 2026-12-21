@@ -5,7 +5,7 @@
 
 use super::types::source_type;
 use super::{Parsed, Parser};
-use crate::formal::arrays::{c_real_elements, offset};
+use crate::formal::arrays::{PARENTHESES_INDEX, c_real_elements, offset};
 use crate::formal::dialects::rocq_not_equal;
 use crate::formal::lexer::TokenType;
 use crate::meta::GrammarError;
@@ -13,8 +13,6 @@ use crate::meta::{Node, binary, block, name, number, text, walk};
 
 /// Languages whose array literals are written between braces.
 const BRACE_LITERALS: [&str; 7] = ["c", "objc", "cpp", "csharp", "java", "lua", "vb"];
-/// Languages that index with parentheses, like a call: a(i).
-const PARENTHESES_INDEX: [&str; 5] = ["scala", "matlab", "fortran", "vb", "ada"];
 /// Type words a C cast may name: (int) value.
 const CAST_TYPES: [&str; 3] = ["int", "long", "size_t"];
 

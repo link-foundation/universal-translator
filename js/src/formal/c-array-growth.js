@@ -375,7 +375,13 @@ function excludeReferences(n, excluded, producers) {
     excluded.add(n.variable);
   }
   if (n.kind === 'ForEach' && n.array?.kind === 'Name') {
-    excluded.add(n.array.name);
+    // A replacement array is safe before iteration. Growing the array
+    // being traversed could change which elements the loop visits.
+    walk(n.body, (item) => {
+      if (item.kind === 'ArrayAppend' && named(item.array, n.array.name)) {
+        excluded.add(n.array.name);
+      }
+    });
   }
   if (n.kind === 'Call' && elementType(n.type) && !producers.has(n.callee)) {
     for (const arg of n.arguments) {

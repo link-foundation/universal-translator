@@ -423,8 +423,16 @@ fn growable_locals(
         }
         if n.is("ForEach")
             && let Some(id) = n.node("array").and_then(binding)
+            && let Some(loop_body) = n.node("body")
         {
-            excluded.insert(id);
+            // Rebinding during traversal could change which elements it visits.
+            walk(loop_body, |item| {
+                if item.is("ArrayAppend")
+                    && item.node("array").and_then(binding).as_ref() == Some(&id)
+                {
+                    excluded.insert(id.clone());
+                }
+            });
         }
         if n.is("Call") && element_type(n).is_some() && !produces(n) {
             excluded.extend(n.nodes("arguments").into_iter().filter_map(binding));

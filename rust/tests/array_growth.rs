@@ -318,6 +318,53 @@ fn resizes_text_real_and_integer_arrays_without_changing_element_types() {
 }
 
 #[test]
+fn distinguishes_scala_array_parameters_from_callbacks_of_the_same_name() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    for source in [
+        "function first(data) { return data[0]; } function twice(x) { return 2.0*x; } function run(data, x) { return data(x); } console.log(run(twice, first([1.5])));",
+        "function first(data) { return data[0]; } function twice(x) { return 2.0*x; } function run(data, x) { return data(x); } const data = [1.5]; console.log(run(twice, first(data)));",
+        "function first(data) { return data[0]; } console.log(first([1.5]));",
+        "const a = [1]; const b = []; b.push(a[0]); b.push(5); console.log(b[0]);",
+    ] {
+        let expected = translator.to_meta(source, "javascript").unwrap();
+        for target in ["scala", "scala@2.9"] {
+            let output = translator
+                .translate(source, "javascript", target, Mode::default())
+                .unwrap();
+            assert_eq!(
+                meaning_difference(&expected, &translator.to_meta(&output, target).unwrap()),
+                None,
+                "{output}"
+            );
+        }
+    }
+}
+
+#[test]
+fn allows_iteration_after_growth_but_rejects_appending_during_iteration() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    let source = "const a = [1]; if (true) { a.push(2); } for (const x of a) { console.log(x); }";
+    let expected = translator.to_meta(source, "javascript").unwrap();
+    let during = source.replace("console.log(x);", "if (x === 1) { a.push(3); }");
+    for target in ["scala", "scala@2.9", "kotlin", "csharp", "java", "groovy"] {
+        let output = translator
+            .translate(source, "javascript", target, Mode::default())
+            .unwrap();
+        assert_eq!(
+            meaning_difference(&expected, &translator.to_meta(&output, target).unwrap()),
+            None,
+            "{output}"
+        );
+        let error = translator
+            .translate(&during, "javascript", target, Mode::default())
+            .unwrap_err();
+        assert!(error.to_string().contains("array-growth"), "{error}");
+    }
+}
+
+#[test]
 fn matches_only_owned_arrays_rebound_to_the_linked_append_result() {
     use universal_translator::translator::meaning_difference;
     let translator = Translator::new();

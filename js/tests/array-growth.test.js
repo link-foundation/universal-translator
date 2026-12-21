@@ -310,6 +310,49 @@ it('resizes text, real and integer arrays together without changing element type
   }
 });
 
+it('distinguishes Scala array parameters from callbacks of the same name', () => {
+  for (const source of [
+    'function first(data) { return data[0]; } function twice(x) { return 2.0*x; } function run(data, x) { return data(x); } console.log(run(twice, first([1.5])));',
+    'function first(data) { return data[0]; } function twice(x) { return 2.0*x; } function run(data, x) { return data(x); } const data = [1.5]; console.log(run(twice, first(data)));',
+    'function first(data) { return data[0]; } console.log(first([1.5]));',
+    'const a = [1]; const b = []; b.push(a[0]); b.push(5); console.log(b[0]);',
+  ]) {
+    const expected = translator.toMeta(source, 'javascript');
+    for (const target of ['scala', 'scala@2.9']) {
+      const output = translator.fromMeta(expected, target);
+      expect(
+        meaningDifference(expected, translator.toMeta(output, target))
+      ).toBeUndefined();
+    }
+  }
+});
+
+it('allows iteration after growth but rejects appending during iteration', () => {
+  const source =
+    'const a = [1]; if (true) { a.push(2); } for (const x of a) { console.log(x); }';
+  const expected = translator.toMeta(source, 'javascript');
+  const during = source.replace(
+    'console.log(x);',
+    'if (x === 1) { a.push(3); }'
+  );
+  for (const target of [
+    'scala',
+    'scala@2.9',
+    'kotlin',
+    'csharp',
+    'java',
+    'groovy',
+  ]) {
+    const output = translator.fromMeta(expected, target);
+    expect(
+      meaningDifference(expected, translator.toMeta(output, target))
+    ).toBeUndefined();
+    expect(() => translator.translate(during, 'javascript', target)).toThrow(
+      'array-growth'
+    );
+  }
+});
+
 it('matches only owned arrays rebound to the linked append result', () => {
   const sources = [
     dynamic,

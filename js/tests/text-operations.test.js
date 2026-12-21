@@ -177,7 +177,16 @@ console.log(new TextEncoder().encode(text).length);
 });
 
 describe('Unicode scalar sequences', () => {
-  for (const target of ['ada', 'pascal', 'c', 'd', 'perl', 'javascript@es5']) {
+  for (const target of [
+    'ada',
+    'pascal',
+    'c',
+    'd',
+    'perl',
+    'javascript@es5',
+    'scala',
+    'scala@2.9',
+  ]) {
     it(`round-trips an owned scalar sequence in ${target}`, () => {
       const source = read('reverse-a-string');
       const output = translator.translate(source, 'javascript', target);

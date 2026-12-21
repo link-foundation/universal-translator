@@ -15,6 +15,9 @@ use crate::meta::{GrammarError, Node, block, essence, name, number, rewrite, tex
 
 pub use crate::meta::tree::offset;
 
+/// Languages that index with parentheses, like a call: a(i).
+pub(crate) const PARENTHESES_INDEX: [&str; 5] = ["scala", "matlab", "fortran", "vb", "ada"];
+
 // Keep both operands outside the loop, including in an argument list where
 // introducing a preceding statement could change evaluation order.
 pub(crate) fn go_fill_function(element: &str) -> String {
@@ -224,19 +227,25 @@ impl ArrayNames {
 
 /// A fragment may index an array it does not declare. Preserve that evidence
 /// for overloaded length expressions while leaving declared values to typing.
-fn array_names(program: &Node, fixed_arrays: &mut HashSet<String>) -> ArrayNames {
-    let returning_arrays: HashSet<_> = program
-        .nodes("functions")
-        .iter()
-        .filter(|item| {
-            item.str("returnType")
-                .is_some_and(|kind| kind.starts_with("array"))
-        })
-        .filter_map(|item| item.str("name"))
-        .collect();
+fn array_names(
+    scope: &Node,
+    fixed_arrays: &mut HashSet<String>,
+    returning_arrays: &HashSet<String>,
+) -> ArrayNames {
     let mut names = ArrayNames::default();
     let mut indexed = HashSet::new();
-    walk(program, |current| {
+    for parameter in scope.nodes("parameters") {
+        names
+            .bindings
+            .extend(parameter.str("name").map(str::to_owned));
+        if parameter
+            .str("type")
+            .is_some_and(|kind| kind.starts_with("array"))
+        {
+            names.known.extend(parameter.str("name").map(str::to_owned));
+        }
+    }
+    walk(scope, |current| {
         if current.is("Declaration") && current.flag("cppFixedArray") == Some(true) {
             fixed_arrays.extend(current.str("name").map(str::to_owned));
         }
@@ -460,77 +469,105 @@ pub fn recognize_arrays(program: Node, settings: &Settings) -> Node {
             current
         }
     });
-    let mut fixed_arrays = HashSet::new();
-    let arrays = array_names(&constructed, &mut fixed_arrays);
     let base = array_base(&syntax);
-    rewrite(constructed, |mut current| {
-        if current.is("ArrayLiteral") {
-            let mut real = false;
-            let values = current
-                .node_list("elements")
-                .into_iter()
-                .map(|value| {
-                    if let Some(operand) = real_array_operand(&value, language) {
-                        real = true;
-                        operand
-                    } else {
-                        value
-                    }
-                })
-                .collect::<Vec<_>>();
-            if real {
-                return current.with("elements", values).with("type", "array<real>");
+    let returning_arrays: HashSet<_> = constructed
+        .nodes("functions")
+        .iter()
+        .filter(|item| {
+            item.str("returnType")
+                .is_some_and(|kind| kind.starts_with("array"))
+        })
+        .filter_map(|item| item.str("name").map(str::to_owned))
+        .collect();
+    let scan = |scope: Node| {
+        let mut fixed_arrays = HashSet::new();
+        let arrays = array_names(&scope, &mut fixed_arrays, &returning_arrays);
+        rewrite(scope, |mut current| {
+            if current.is("ArrayLiteral") {
+                let mut real = false;
+                let values = current
+                    .node_list("elements")
+                    .into_iter()
+                    .map(|value| {
+                        if let Some(operand) = real_array_operand(&value, language) {
+                            real = true;
+                            operand
+                        } else {
+                            value
+                        }
+                    })
+                    .collect::<Vec<_>>();
+                if real {
+                    return current.with("elements", values).with("type", "array<real>");
+                }
+                return current;
             }
-            return current;
-        }
-        let field = match current.kind.as_str() {
-            "NewArray" => Some("fill"),
-            "IndexAssignment" => Some("value"),
-            _ => None,
-        };
-        if let Some(field) = field
-            && let Some(operand) = current
-                .node(field)
-                .and_then(|value| real_array_operand(value, language))
-        {
-            current.set(field, operand);
-            if field == "fill" {
-                current.set("type", "array<real>");
+            let field = match current.kind.as_str() {
+                "NewArray" => Some("fill"),
+                "IndexAssignment" => Some("value"),
+                _ => None,
+            };
+            if let Some(field) = field
+                && let Some(operand) = current
+                    .node(field)
+                    .and_then(|value| real_array_operand(value, language))
+            {
+                current.set(field, operand);
+                if field == "fill" {
+                    current.set("type", "array<real>");
+                }
+                return current;
             }
-            return current;
-        }
-        // Scala indexes with an Int: a(i.toInt).
-        if current.is("Name")
-            && let Some(owner) = current
-                .str("name")
-                .and_then(|name| name.strip_suffix(".toInt"))
-        {
-            return name(owner);
-        }
-        if current.is("Method") && current.str("name") == Some("toInt") {
-            return current.node("receiver").cloned().unwrap_or(current);
-        }
-        if let Some(recognized) = fixed_array_call(&current, &fixed_arrays)
-            .or_else(|| length_of(&current, &arrays, &functions, language))
-            .or_else(|| size_of_length(&current))
-        {
-            return recognized;
-        }
-        let callee = current.str("callee").unwrap_or_default();
-        if go_length && current.is("Call") && callee == "len" {
-            return current.with("sourceMember", "len");
-        }
-        if current.is("Call")
-            && arrays.known.contains(callee)
-            && !functions.contains(callee)
-            && current.nodes("arguments").len() == 1
-        {
-            return Node::new("Index")
-                .with("array", name(callee))
-                .with("index", offset(argument(&current, 0), -base));
-        }
-        current
-    })
+            // Scala indexes with an Int: a(i.toInt).
+            if current.is("Name")
+                && let Some(owner) = current
+                    .str("name")
+                    .and_then(|name| name.strip_suffix(".toInt"))
+            {
+                return name(owner);
+            }
+            if current.is("Method") && current.str("name") == Some("toInt") {
+                return current.node("receiver").cloned().unwrap_or(current);
+            }
+            if let Some(recognized) = fixed_array_call(&current, &fixed_arrays)
+                .or_else(|| length_of(&current, &arrays, &functions, language))
+                .or_else(|| size_of_length(&current))
+            {
+                return recognized;
+            }
+            let callee = current.str("callee").unwrap_or_default();
+            if go_length && current.is("Call") && callee == "len" {
+                return current.with("sourceMember", "len");
+            }
+            if current.is("Call")
+                && PARENTHESES_INDEX.contains(&syntax.id)
+                && arrays.known.contains(callee)
+                && !functions.contains(callee)
+                && current.nodes("arguments").len() == 1
+            {
+                return Node::new("Index")
+                    .with("array", name(callee))
+                    .with("index", offset(argument(&current, 0), -base));
+            }
+            current
+        })
+    };
+    if syntax.id != "scala" {
+        return scan(constructed);
+    }
+    // A callback in one Scala function may share a name with an array
+    // in another. Subscripts must be recognized before array fill loops.
+    let functions = constructed
+        .node_list("functions")
+        .into_iter()
+        .map(scan)
+        .collect::<Vec<_>>();
+    let main = constructed.node("main").cloned().map(scan);
+    let mut program = constructed.with("functions", functions);
+    if let Some(main) = main {
+        program.set("main", main);
+    }
+    program
 }
 
 // ---------------------------------------------------------------------------
