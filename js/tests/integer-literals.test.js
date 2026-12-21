@@ -98,6 +98,7 @@ it('preserves nested radix operations and checks the native adapter bodies', () 
     'groovy',
     'dart',
     'd',
+    'nim',
     'php',
   ]) {
     const written = translator.fromMeta(meta, target, { from: 'javascript' });

@@ -122,6 +122,7 @@ fn nested_radix_operations_require_exact_adapters() {
         "groovy",
         "dart",
         "d",
+        "nim",
         "php",
     ] {
         let written = translator
