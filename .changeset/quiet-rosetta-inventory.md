@@ -519,3 +519,5 @@ Translate Unicode scalar arrays in C, Perl and ES5. Check Sørensen–Dice ranki
 Preserve Ada text arrays, ASCII controls, Unicode scalar iteration and command-line arguments. Reclaim dynamic and large Ada arrays on block exit. Pass Scala fixture arguments directly to Java. Check autograms, tetraprime neighbors and both lucky sieves in four languages.
 
 Read and write UTF-8 files, handle directory entries and recognize parameterless calls in Ada. Parse and format signed integers in bases 2 through 36 in Ada and Pascal.
+
+Preserve isolated random draws in Ada and Pascal expressions. Support Pascal UTF-8 character input, files, paths, argument lists, scalar iteration and dynamic array results. Reset zero-filled arrays inside loops.

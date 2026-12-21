@@ -625,3 +625,76 @@ Lines 6152–6154 and [manual CI](data/2026-12-21/pipeline-50718784076.log.gz)
 lines 6884–6886 report Prettier on this file. That failure prevented the
 hosted language suites from running. The [local check](data/2026-12-21/batch126-doc-red.log.gz)
 reproduced it. Include the case study in formatting verification before pushing.
+
+## Random draws, character input and Ada output
+
+At a0fae21e [the full run](data/2026-12-21/manual-50721002101.log.gz)
+failed the Ada real output check at line 5929. Lines 16364–16367 list four
+Bun failures. Lines 17145–17146 identify the two missing Ada file examples.
+[Draft CI](data/2026-12-21/pipeline-50721013587.log.gz) lines 12629–12657
+show the literal between two real numbers going through GNAT.IO.Put.
+Regenerate the samples and run `bun examples/programs/write-translations.mjs --check`.
+The [native file observations](data/2026-12-21/batch127-file-observations.log.gz)
+preserve BOMs, blank lines, Unicode and NUL. The [real printing tests](data/2026-12-21/batch128-real-tests.log.gz)
+passed. At 0f44df17 Bun passed on both workflows, but the
+[Rust job](data/2026-12-21/job-156520064390.log.gz) lines 12957–12964
+showed two more failures for positions.adb. Rust emitted GNAT.IO before
+the other imports. Commit cb019a4a aligns import order and includes both
+texts in failure messages. Run `cargo test -j 1 --test real_printing` in CI.
+
+For 551b57af, run `bun test js/tests/random-control.test.js`.
+[Line 11](data/2026-12-21/batch127-red.log.gz) rejected a single draw
+inside arithmetic. Inspect its siblings and evaluation order before
+allowing it. Keep ambiguous order and short-circuiting unsupported.
+[Eight tests passed](data/2026-12-21/batch127-final.log.gz).
+The [native comparison](data/2026-12-21/batch127-native.log.gz)
+passed nine Ada pages. On AArch64 line 8 shows the missing GCC
+atomic helper. Link the replay object with the library path from
+`gcc -print-libgcc-file-name`. [Seven Pascal programs](data/2026-12-21/batch127-pascal-link.log.gz)
+then linked. The [other two](data/2026-12-21/batch128-guess.log.gz)
+needed character input and escaped carriage returns. Run
+`bun experiments/issue-57-session/character-input.mjs - pascal`
+to [mix characters and lines](data/2026-12-21/batch128-char-native.log.gz)
+across the buffer boundary. Pages 6102 and 6114 [passed](data/2026-12-21/batch128-guess-green.log.gz)
+after the literal fix.
+
+## Pascal paths, arrays and repeated allocation
+
+| Stage                                                            | Pascal round trips out of 511 | Independent check                                                      |
+| ---------------------------------------------------------------- | ----------------------------: | ---------------------------------------------------------------------- |
+| [Character input](data/2026-12-21/batch128-after.jsonl.gz)       |                           434 | [158 input tests](data/2026-12-21/batch128-input-green.log.gz)         |
+| [Files and line arrays](data/2026-12-21/batch129-after.jsonl.gz) |                           467 | [Long lines and embedded bytes](data/2026-12-21/batch129-lines.log.gz) |
+| [Arguments and paths](data/2026-12-21/batch130-after.jsonl.gz)   |                           482 | [17 native programs](data/2026-12-21/batch130-raw.log.gz)              |
+| [Named array results](data/2026-12-21/batch131-after.jsonl.gz)   |                           491 | [Nine native programs](data/2026-12-21/batch131-second.log.gz)         |
+| [Scalar sequences](data/2026-12-21/batch133-after.jsonl.gz)      |                           494 | [Five native programs](data/2026-12-21/batch133-native.log.gz)         |
+
+Use `bun experiments/issue-57-session/priority-readback.mjs ada,pascal`
+to compare each generated program's recovered ontology. [Ada](data/2026-12-21/batch127-after.jsonl.gz)
+also reached 494. Both have 14 array growth and three function value
+failures. These counts measure JavaScript engine read-back only.
+[Draft inventory](data/2026-12-21/pipeline-50723098614.log.gz) lines
+295–296 still report 633 populated, 511 incomplete and 649 absent tasks.
+
+- Run `bun test js/tests/standard-input.test.js` for file operations and
+  process arguments. Open arrays of short strings truncated long lines.
+  Use UTF8String elements. Page 475 lost a filename with an accent.
+  Compile `experiments/issue-57-session/pascal-literal-bytes.pas` with and
+  without `-dRaw`. [Lines 2 and 6](data/2026-12-21/batch130-literal.log.gz)
+  show the duplicate encoding and the original bytes. RawByteString
+  keeps filesystem names and file contents intact.
+- Run `bun test js/tests/real-numbers.test.js -t Pascal`.
+  [Line 11](data/2026-12-21/batch131-red.log.gz) shows the anonymous
+  function result failed to parse. Declare aliases before forward
+  declarations. [Lines 1, 4 and 9](data/2026-12-21/batch131-native.log.gz)
+  then exposed length recognition and open parameters used for mutation.
+  Track array producers and retain a dynamic array for mutable parameters.
+- Run `bun test js/tests/text-operations.test.js -t 'owned scalar sequence'`.
+  Pascal now [reverses Unicode scalars](data/2026-12-21/batch132-reverse.log.gz)
+  including combining characters. For the native regression run
+  `bun experiments/issue-57-session/probe-rosetta-targets.mjs 9984,14304,18182 pascal`.
+  [Line 5](data/2026-12-21/batch132-first.log.gz) scored the first matching
+  title 6/35. Each iteration reused the previous flags because Pascal
+  hoists the array declaration and SetLength preserves existing entries.
+  Clear the array before allocating it. Both readers fold the reset only
+  when SetLength immediately targets the same variable. [119 focused tests](data/2026-12-21/batch133-tests.log.gz)
+  passed and page 18182 matched the expected rankings.
