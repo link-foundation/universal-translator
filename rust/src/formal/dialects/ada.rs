@@ -712,6 +712,9 @@ impl EmitterDialect for Ada {
     /// Ada writes a space between a subprogram and its arguments, and calls
     /// a subprogram without parameters by its name alone.
     fn expression_in(&self, e: &mut Emitter, expression: &Node, parent: f64) -> Result<String> {
+        if expression.is("ProcessArguments") {
+            return crate::formal::runtime_operations::write(e, expression);
+        }
         if expression.is("ReadLine") {
             let call = "Common_Library.Read_Line";
             return Ok(if e.built_text {
@@ -1225,6 +1228,9 @@ fn prelude(e: &mut Emitter, program: &Node) {
     }
     if e.uses.contains("ada-utf8-encoding") {
         needed.push("Ada.Strings.UTF_Encoding.Wide_Wide_Strings");
+    }
+    if e.uses.contains("ada-command-line") {
+        needed.push("Ada.Command_Line");
     }
     if e.uses.contains("ada-discrete-random") {
         needed.push("Ada.Numerics.Discrete_Random");

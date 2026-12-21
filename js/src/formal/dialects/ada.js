@@ -16,6 +16,7 @@ import { SyntaxError } from '../lexer.js';
 import {
   prepareRuntimeOperations,
   runtimeOperationDefinitions,
+  writeRuntimeOperation,
 } from '../runtime-operations.js';
 import { adaControls, buildsText } from '../text-building.js';
 import { isReal, realValue } from '../numbers.js';
@@ -727,6 +728,9 @@ const textEmitter = (Base) =>
     // Ada writes a space between a subprogram and its arguments, and calls
     // a subprogram without parameters by its name alone.
     expression(expression, parent = 0) {
+      if (expression.kind === 'ProcessArguments') {
+        return writeRuntimeOperation(this, expression);
+      }
       if (expression.kind === 'ReadLine') {
         const call = 'Common_Library.Read_Line';
         return this.builtText ? this.asText(call) : call;
@@ -935,6 +939,7 @@ function runtimePackages(uses, printsReal) {
     ...(uses.has('ada-utf8-encoding')
       ? ['Ada.Strings.UTF_Encoding.Wide_Wide_Strings']
       : []),
+    ...(uses.has('ada-command-line') ? ['Ada.Command_Line'] : []),
     ...(uses.has('ada-discrete-random')
       ? ['Ada.Numerics.Discrete_Random']
       : []),

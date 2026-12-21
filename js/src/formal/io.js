@@ -31,6 +31,7 @@ const linkedArguments = new Map([
 ]);
 const argumentTargets = new Set([
   ...linkedArguments.keys(),
+  'ada',
   ...targets,
   'objc',
   'c',

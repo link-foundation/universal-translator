@@ -202,7 +202,10 @@ fn linked_arguments(id: &str) -> Option<&'static str> {
 pub(crate) fn supports_arguments(target: &str) -> bool {
     let (id, _) = split_version(target);
     linked_arguments(id).is_some()
-        || matches!(id, "objc" | "go" | "c" | "cpp" | "java" | "php" | "perl")
+        || matches!(
+            id,
+            "ada" | "objc" | "go" | "c" | "cpp" | "java" | "php" | "perl"
+        )
         || (id != "lua" && supports(id))
 }
 

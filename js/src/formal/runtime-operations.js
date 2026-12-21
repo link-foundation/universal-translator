@@ -24,6 +24,7 @@ const helpers = {
   ...runtimeOperations,
   Truncate: { native: 'ut_trunc' },
   PrintInteger: { native: 'ut_print_integer' },
+  ProcessArguments: { native: 'ut_process_arguments' },
   ReadLine: { native: 'ut_read_line' },
   ReadFileBytes: { native: 'ut_read_file_bytes' },
   WriteFileBytes: { native: 'ut_write_file_bytes' },
@@ -42,6 +43,7 @@ const markerSuffix = (syntax) => (syntax.id === 'rocq' ? ' *)' : '');
 const markerFor = (kind) =>
   ({
     Truncate: roundingMarker,
+    ProcessArguments: ioMarker,
     ParseIntegerRadix: radixMarker,
     FormatIntegerRadix: radixMarker,
     RandomBelow: randomMarker,
@@ -301,22 +303,31 @@ export function recognizeRuntimeHelpers(program) {
     }
     const kind =
       current.kind === 'Call' && bindings.get(bindingName(current.callee));
-    if (kind === 'Truncate' && current.arguments.length === 1) {
-      return { ...current, callee: 'Math.trunc' };
-    }
-    if (
-      kind &&
-      ioOperations.get(kind)?.parameters.length === current.arguments.length
-    ) {
-      return node(kind, {
-        arguments: current.arguments,
-        sourceMember: current.callee,
-      });
-    }
-    return kind
-      ? (runtimeOperation(kind, current.arguments) ?? current)
-      : current;
+    return kind ? recognizeHelperCall(current, kind) : current;
   });
+}
+
+function recognizeHelperCall(current, kind) {
+  if (
+    kind === 'ProcessArguments' &&
+    current.arguments.length === 1 &&
+    current.arguments[0].kind === 'Boolean'
+  ) {
+    return node(kind, {
+      includeProgram: current.arguments[0].value,
+      sourceMember: current.callee,
+    });
+  }
+  if (kind === 'Truncate' && current.arguments.length === 1) {
+    return { ...current, callee: 'Math.trunc' };
+  }
+  if (ioOperations.get(kind)?.parameters.length === current.arguments.length) {
+    return node(kind, {
+      arguments: current.arguments,
+      sourceMember: current.callee,
+    });
+  }
+  return runtimeOperation(kind, current.arguments) ?? current;
 }
 
 function nativeCppLengthReceiver(target, expression) {
@@ -343,6 +354,8 @@ const operationImports = [
   ['ada', 'TextSlice', 'ada-utf8-encoding'],
   ['ada', 'TextCharacters', 'ada-utf8-encoding'],
   ['ada', 'TextCharacters', 'text_array'],
+  ['ada', 'ProcessArguments', 'ada-command-line'],
+  ['ada', 'ProcessArguments', 'text_array'],
   ['ada', 'RandomBelow', 'ada-discrete-random'],
   ['c', 'TextCharacters', 'common_library.h'],
   ['go', 'ParseIntegerRadix', 'strconv'],
@@ -423,7 +436,7 @@ export function prepareRuntimeOperations(emitter, program) {
     }
     if (
       (runtimeOperations[current.kind] ||
-        (emitter.syntax.id === 'gml' && helpers[current.kind])) &&
+        (helpers[current.kind] && runtimeBody(emitter.id, current.kind))) &&
       !nativeCppLengthReceiver(emitter.id, current) &&
       !(emitter.id === 'rocq' && current.kind === 'RandomBelow')
     ) {
@@ -505,6 +518,17 @@ export function runtimeOperationDefinitions(emitter) {
   return lines;
 }
 
+function runtimeBinding(emitter, expression) {
+  const binding = emitter.runtimeOperations?.get(expression.kind);
+  if (
+    !binding ||
+    !supportsRuntimeOperation(expression.kind, runtimeTarget(emitter.syntax))
+  ) {
+    throw new Error(`Cannot write ${expression.kind} in ${emitter.syntax.id}`);
+  }
+  return binding;
+}
+
 export function writeRuntimeOperation(emitter, expression) {
   const sizeReceiver = nativeCppLengthReceiver(emitter.id, expression);
   if (sizeReceiver) {
@@ -513,12 +537,9 @@ export function writeRuntimeOperation(emitter, expression) {
       ? `std::wstring_convert<std::codecvt_utf8<char32_t>, char32_t>().from_bytes(${text}.data(), ${text}.data() + ${text}.size()).size()`
       : `${text}.size()`;
   }
-  const binding = emitter.runtimeOperations?.get(expression.kind);
-  if (
-    !binding ||
-    !supportsRuntimeOperation(expression.kind, runtimeTarget(emitter.syntax))
-  ) {
-    throw new Error(`Cannot write ${expression.kind} in ${emitter.syntax.id}`);
+  const binding = runtimeBinding(emitter, expression);
+  if (expression.kind === 'ProcessArguments') {
+    return `${binding} (${expression.includeProgram ? 'True' : 'False'})`;
   }
   // The ontology requires a positive int literal. Random.nextInt cannot
   // accept the long suffix of other literals in a widened Java program.

@@ -16,8 +16,9 @@ const RADIX_MARKER: &str = "Universal Translator integer radix operation:";
 const RANDOM_MARKER: &str = "Universal Translator bounded random operation:";
 const ROUNDING_MARKER: &str = "Universal Translator rounding operation:";
 const IO_MARKER: &str = "Universal Translator I/O operation:";
-const IO_HELPERS: [(&str, &str); 4] = [
+const IO_HELPERS: [(&str, &str); 5] = [
     ("PrintInteger", "ut_print_integer"),
+    ("ProcessArguments", "ut_process_arguments"),
     ("ReadLine", "ut_read_line"),
     ("ReadFileBytes", "ut_read_file_bytes"),
     ("WriteFileBytes", "ut_write_file_bytes"),
@@ -41,7 +42,9 @@ fn marker_for(kind: &str) -> &'static str {
         "TextUtf16Length" => UTF16_MARKER,
         "TextUtf8Length" | "TextUtf8Byte" => UTF8_MARKER,
         "DecodeFloat64LE" | "EncodeFloat64LE" => BINARY64_MARKER,
-        "PrintInteger" | "ReadLine" | "ReadFileBytes" | "WriteFileBytes" => IO_MARKER,
+        "ProcessArguments" | "PrintInteger" | "ReadLine" | "ReadFileBytes" | "WriteFileBytes" => {
+            IO_MARKER
+        }
         _ => MARKER,
     }
 }
@@ -298,6 +301,15 @@ pub(super) fn recognize(mut program: Node) -> Node {
             }
         {
             let args = node.node_list("arguments");
+            if kind == "ProcessArguments"
+                && let [flag] = args.as_slice()
+                && flag.is("Boolean")
+                && let Some(include) = flag.flag("value")
+            {
+                return Node::new(kind)
+                    .with("includeProgram", include)
+                    .with("sourceMember", binding);
+            }
             if kind == "Truncate" && args.len() == 1 {
                 return node.with("callee", "Math.trunc");
             }
@@ -363,8 +375,8 @@ pub(super) fn prepare(emitter: &mut Emitter, program: &Node) -> Result<(), Gramm
             && !(emitter.id() == "rocq" && node.is("RandomBelow"))
         {
             used.insert(operation.kind);
-        } else if emitter.syntax.id == "gml"
-            && let Some(&(kind, _)) = IO_HELPERS.iter().find(|(kind, _)| node.is(kind))
+        } else if let Some(&(kind, _)) = IO_HELPERS.iter().find(|(kind, _)| node.is(kind))
+            && runtime_body(emitter.id(), kind).is_some()
         {
             used.insert(kind);
         }
@@ -403,6 +415,10 @@ pub(super) fn prepare(emitter: &mut Emitter, program: &Node) -> Result<(), Gramm
     }
     if emitter.id() == "ada" && used.contains("TextCharacters") {
         emitter.uses.insert("ada-utf8-encoding");
+        emitter.uses.insert("text_array");
+    }
+    if emitter.id() == "ada" && used.contains("ProcessArguments") {
+        emitter.uses.insert("ada-command-line");
         emitter.uses.insert("text_array");
     }
     if emitter.id() == "ada" && used.contains("RandomBelow") {
@@ -501,6 +517,14 @@ pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, 
                 expression.kind, emitter.syntax.id
             ))
         })?;
+    if expression.is("ProcessArguments") {
+        let include = if expression.flag("includeProgram") == Some(true) {
+            "True"
+        } else {
+            "False"
+        };
+        return Ok(format!("{binding} ({include})"));
+    }
     // RandomBelow has a positive int literal even in a widened program.
     if emitter.id() == "java" && expression.is("RandomBelow") {
         let bound = expression.nodes("arguments")[0]
