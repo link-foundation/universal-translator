@@ -459,7 +459,10 @@ fn argument_offsets_require_numbers_and_unshadowed_modules() {
 #[test]
 fn argument_helpers_keep_program_name_inclusion_and_native_bindings_distinct() {
     let t = Translator::new();
-    for target in ["c", "cpp", "java", "java@1.4", "php", "php@5", "perl"] {
+    for target in [
+        "c", "cpp", "java", "java@1.4", "php", "php@5", "csharp", "csharp@5", "swift", "swift@1",
+        "vb", "perl",
+    ] {
         for offset in [1, 2] {
             let source = format!(
                 "const utNativeArgs = process.argv.slice({offset});\nfor (const utNativeCount of utNativeArgs) {{\n  console.log(utNativeCount);\n}}"

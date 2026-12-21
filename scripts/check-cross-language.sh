@@ -399,6 +399,9 @@ if [[ "$phase" == all || "$phase" == file-io || "$phase" == file-io-binaries ]];
 fi
 
 if [[ "$phase" == all || "$phase" == file-io || "$phase" == rosetta || "$phase" == rosetta-file-io ]]; then
+  for page in 403 7581; do
+    bun experiments/issue-57-session/probe-rosetta-targets.mjs "$page" csharp,csharp@5,vb,swift "$translator"
+  done
   bun experiments/issue-57-session/standard-input.mjs "$translator" lean,rocq,matlab,gml,zig --stream-only
   ROSETTA_FILE_IO_GROUP=extended bun experiments/issue-57-session/verify-file-input-output.mjs "$translator"
   (

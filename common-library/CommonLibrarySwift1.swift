@@ -111,3 +111,8 @@ func utAppendFile(path: String, contents: String) {
     let closed = fclose(file)
     precondition(closed == 0)
 }
+
+func utProcessArguments(includeProgram: Bool) -> [String] {
+    let args = Process.arguments
+    return includeProgram ? args : Array(dropFirst(args))
+}

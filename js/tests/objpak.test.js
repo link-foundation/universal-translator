@@ -380,6 +380,11 @@ it('preserves program-name inclusion and keeps native bindings distinct', () => 
     'java@1.4',
     'php',
     'php@5',
+    'csharp',
+    'csharp@5',
+    'swift',
+    'swift@1',
+    'vb',
     'perl',
   ]) {
     for (const offset of [1, 2]) {

@@ -16,6 +16,14 @@ Module CommonLibrary
         Console.Write(vbLf)
     End Sub
 
+    Function ProcessArguments(includeProgram As Boolean) As String()
+        Dim args = System.Environment.GetCommandLineArgs()
+        If includeProgram Then Return args
+        Dim values(args.Length - 2) As String
+        Array.Copy(args, 1, values, 0, values.Length)
+        Return values
+    End Function
+
     Function ReadCharacter() As String
         Dim value As Integer = Console.Read()
         If value = -1 Then Return ""

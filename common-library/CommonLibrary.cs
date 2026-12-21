@@ -24,6 +24,18 @@ static class CommonLibrary
 
 namespace UniversalTranslator.CommonLibrary
 {
+    static class CommandLine
+    {
+        public static string[] ProcessArguments(bool includeProgram)
+        {
+            string[] args = System.Environment.GetCommandLineArgs();
+            if (includeProgram) return args;
+            string[] values = new string[args.Length - 1];
+            System.Array.Copy(args, 1, values, 0, values.Length);
+            return values;
+        }
+    }
+
     static class StandardInput
     {
         public static string ReadCharacter()

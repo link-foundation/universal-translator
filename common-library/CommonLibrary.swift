@@ -93,3 +93,8 @@ func utAppendFile(_ path: String, _ contents: String) {
     let closed = fclose(file)
     precondition(written == bytes.count && closed == 0)
 }
+
+func utProcessArguments(_ includeProgram: Bool) -> [String] {
+    let args = CommandLine.arguments
+    return includeProgram ? args : Array(args.dropFirst())
+}

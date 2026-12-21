@@ -39,6 +39,9 @@ pub(super) fn linked_io_name(kind: &str, id: &str) -> Option<String> {
     use super::languages::Convention;
     use super::names::spell_name;
 
+    if kind == "ProcessArguments" {
+        return linked_arguments(id).map(str::to_owned);
+    }
     let operation = OPERATIONS.get(kind)?;
     if operation.stream && supports_streams(id) {
         return Some(match id {
@@ -187,9 +190,19 @@ pub(crate) fn supports_file_bytes(target: &str) -> bool {
         )
 }
 
+fn linked_arguments(id: &str) -> Option<&'static str> {
+    match id {
+        "swift" => Some("utProcessArguments"),
+        "vb" => Some("CommonLibrary.ProcessArguments"),
+        "csharp" => Some("global::UniversalTranslator.CommonLibrary.CommandLine.ProcessArguments"),
+        _ => None,
+    }
+}
+
 pub(crate) fn supports_arguments(target: &str) -> bool {
     let (id, _) = split_version(target);
-    matches!(id, "objc" | "go" | "c" | "cpp" | "java" | "php" | "perl")
+    linked_arguments(id).is_some()
+        || matches!(id, "objc" | "go" | "c" | "cpp" | "java" | "php" | "perl")
         || (id != "lua" && supports(id))
 }
 
@@ -199,10 +212,12 @@ pub(crate) fn supports_system_library(target: &str) -> bool {
 }
 
 pub(crate) fn library_arguments(id: &str, include_program: bool) -> bool {
-    matches!(
-        id,
-        "typescript" | "ruby" | "lean" | "c" | "cpp" | "java" | "perl" | "php"
-    ) || (!include_program && matches!(id, "python" | "rust"))
+    linked_arguments(id).is_some()
+        || matches!(
+            id,
+            "typescript" | "ruby" | "lean" | "c" | "cpp" | "java" | "perl" | "php"
+        )
+        || (!include_program && matches!(id, "python" | "rust"))
 }
 
 fn imports_file_buffer(imports: &[String], language: &str) -> bool {
@@ -602,7 +617,13 @@ pub(crate) fn recognize(
                 LazyLock::new(|| Regex::new(r"\bCommonLibrary\b").expect("linked library binding"));
             (!matches!(id, "vb" | "scala" | "groovy")
                 || !imports.iter().any(|line| BINDING.is_match(line)))
-                && spec.is_some_and(|(kind, _)| linked_io_name(kind, id).as_deref() == Some(callee))
+                && if arguments_call {
+                    linked_arguments(id) == Some(callee)
+                } else {
+                    spec.is_some_and(|(kind, _)| {
+                        linked_io_name(kind, id).as_deref() == Some(callee)
+                    })
+                }
         }
         ("lua", true) => matches!(
             callee,

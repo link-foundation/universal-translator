@@ -18,7 +18,16 @@ const targets = new Set([
   'rocq',
   ...machineTargetIds,
 ]);
+const linkedArguments = new Map([
+  ['swift', 'utProcessArguments'],
+  ['vb', 'CommonLibrary.ProcessArguments'],
+  [
+    'csharp',
+    'global::UniversalTranslator.CommonLibrary.CommandLine.ProcessArguments',
+  ],
+]);
 const argumentTargets = new Set([
+  ...linkedArguments.keys(),
   ...targets,
   'objc',
   'c',
@@ -85,6 +94,9 @@ function supportsStreams(id) {
 
 // Use one operation registry for the writer, reader and native runner.
 export function linkedIoName(kind, id) {
+  if (kind === 'ProcessArguments') {
+    return linkedArguments.get(id);
+  }
   const operation = ioOperations.get(kind);
   if (operation?.stream && supportsStreams(id)) {
     return streamName(kind, id);
@@ -98,7 +110,7 @@ export function linkedIoName(kind, id) {
 }
 
 export function linkedIoNames(id) {
-  return [...ioOperations.keys()]
+  return [...ioOperations.keys(), 'ProcessArguments']
     .map((kind) => linkedIoName(kind, id))
     .filter(Boolean);
 }
@@ -235,6 +247,7 @@ export function supportsSystemLibrary(target) {
 }
 
 export const libraryArguments = (id, includeProgram = false) =>
+  linkedArguments.has(id) ||
   ['typescript', 'ruby', 'lean', 'c', 'cpp', 'java', 'php', 'perl'].includes(
     id
   ) ||
@@ -575,7 +588,7 @@ export function recognizeIo(
       id,
       current.callee,
       callLoadedLibrary,
-      spec?.kind
+      argumentsCall ? 'ProcessArguments' : spec?.kind
     )
   ) {
     return undefined;

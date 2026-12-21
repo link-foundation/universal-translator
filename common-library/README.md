@@ -144,6 +144,10 @@ exercise the operations in temporary directories.
 Pass false to skip the launcher name and true to keep it. Each argument
 stays a single string, including an empty string or a value with spaces.
 
+- C# reads `global::UniversalTranslator.CommonLibrary.CommandLine.ProcessArguments(false)`
+  and Visual Basic uses `CommonLibrary.ProcessArguments(False)`. Both use
+  the .NET runtime's argument vector. Swift uses `utProcessArguments(false)`.
+  Pass true to include the path supplied by the launcher.
 - C and C++ initialize the library with `ut_set_process_arguments(argc, argv)`
   at entry and call `process_arguments(include_program)` to read the list.
   C provides a managed `ut_file_lines` buffer and C++ a vector of strings.
