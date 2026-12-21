@@ -371,6 +371,7 @@ function checkNaturalMeaning(source) {
   const expected = translator.toMeta(source, 'javascript');
   for (const language of naturalLanguageIds()) {
     const written = translator.translate(source, 'javascript', language);
+    expect(checkText(written, language)).toEqual([]);
     expect(
       meaningDifference(expected, translator.toMeta(written, language))
     ).toBe(undefined);
@@ -390,5 +391,29 @@ it('keeps a single interpolation as a conversion to text', () => {
 it('expresses array growth as a statement', () => {
   checkNaturalMeaning(
     'const data = []; data.push(1 + 2); data.push(data[0]); console.log(data.length);'
+  );
+});
+
+it('reads function references, nested calls and captured names in expressions', () => {
+  for (const source of [
+    'function compose(f, g) { return (x) => f(g(x)); } function inc(x) { return x + 1; } console.log(compose(inc, inc)(4));',
+    'const add = (x, y) => x + y; const get = () => add(3, 5); console.log(get());',
+    'function ping() { console.log(2); } function act(f) { f(); } act(ping);',
+  ]) {
+    checkNaturalMeaning(source);
+  }
+});
+
+it('refuses statement closures that a single expression cannot describe', () => {
+  const source =
+    'function twice(f) { f(); f(); } twice(() => { console.log(1); console.log(2); });';
+  expect(() => translator.translate(source, 'javascript', 'english')).toThrow(
+    /statement-closure/u
+  );
+});
+
+it('groups nested subscripts in both index word orders', () => {
+  checkNaturalMeaning(
+    'const heads = [0]; const documents = [3]; console.log(documents[heads[0]]);'
   );
 });

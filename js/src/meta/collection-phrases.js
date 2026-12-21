@@ -11,6 +11,11 @@ export const collectionKeys = [
   ...ioByName.keys(),
   'process-arguments',
   'objpak-string-set',
+  'function-reference',
+  'invoke',
+  'invoke-without-arguments',
+  'lambda',
+  'lambda-without-parameters',
   'format-text',
   'set-insert',
   'prefix-update',
@@ -28,6 +33,11 @@ const slots = {
   ),
   'process-arguments': ['includeProgram'],
   'objpak-string-set': [],
+  'function-reference': ['name'],
+  invoke: ['target', 'arguments'],
+  'invoke-without-arguments': ['target'],
+  lambda: ['parameters', 'body'],
+  'lambda-without-parameters': ['body'],
   'format-text': ['value'],
   'set-insert': ['collection', 'value'],
   'prefix-update': ['operand', 'delta'],
@@ -99,6 +109,27 @@ export function collectionNode(key, values) {
         : undefined;
     case 'objpak-string-set':
       return node('SetLiteral', { elements: [], order: 'objpak-string' });
+    default:
+      return valueNode(key, values);
+  }
+}
+
+function valueNode(key, values) {
+  switch (key) {
+    case 'function-reference':
+      return node('FunctionReference', values);
+    case 'invoke':
+    case 'invoke-without-arguments':
+      return node('Invoke', {
+        target: values.target,
+        arguments: values.arguments ?? [],
+      });
+    case 'lambda':
+    case 'lambda-without-parameters':
+      return node('Lambda', {
+        parameters: values.parameters ?? [],
+        body: values.body,
+      });
     case 'format-text':
       return node('Interpolation', { parts: [values.value] });
     case 'set-insert':

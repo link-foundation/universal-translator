@@ -136,6 +136,26 @@ natural-syntax:
       means: SetLiteral
       required: no
       captures:
+    function-reference:
+      means: FunctionReference
+      required: no
+      captures: (name: word)
+    invoke:
+      means: Invoke
+      required: no
+      captures: (target: expression) (arguments: expressions)
+    invoke-without-arguments:
+      means: Invoke
+      required: no
+      captures: (target: expression)
+    lambda:
+      means: Lambda
+      required: no
+      captures: (parameters: parameters) (body: expression)
+    lambda-without-parameters:
+      means: Lambda
+      required: no
+      captures: (body: expression)
     format-text:
       means: Interpolation
       required: no

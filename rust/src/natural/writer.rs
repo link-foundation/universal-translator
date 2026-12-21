@@ -154,7 +154,14 @@ fn binary_slots<'a>(
 /// Tokens of an expression written where only a primary fits (an index, an
 /// array or the length and fill of a new array).
 fn operand(expression: &Node, key: &str, language: &Language) -> Result<Vec<Token>, String> {
-    write_expression(child(expression, key)?, language, level_index("primary"))
+    // With the array before the index, a[b[c]] otherwise reads as a[b][c].
+    let value = child(expression, key)?;
+    let tokens = write_expression(value, language, level_index("primary"))?;
+    Ok(if value.kind == "Index" {
+        parenthesize(tokens)
+    } else {
+        tokens
+    })
 }
 
 fn query_slots(expression: &Node, language: &Language) -> Result<Slots<'static>, String> {
@@ -301,6 +308,52 @@ fn primary(expression: &Node, language: &Language) -> Result<Vec<Token>, String>
                 )?,
             )]),
         ),
+        "FunctionReference" => fill(
+            language,
+            "function-reference",
+            &Slots::from([(
+                "name",
+                vec![word(write_name(
+                    expression.str("name").unwrap_or_default(),
+                    language,
+                ))],
+            )]),
+        ),
+        "Invoke" => {
+            let target = write_expression(child(expression, "target")?, language, 0)?;
+            let arguments = expression.nodes("arguments");
+            let key = if arguments.is_empty() {
+                "invoke-without-arguments"
+            } else {
+                "invoke"
+            };
+            fill(
+                language,
+                key,
+                &Slots::from([
+                    ("target", target),
+                    ("arguments", separated(arguments, language)?),
+                ]),
+            )
+        }
+        "Lambda" => {
+            let body = write_expression(child(expression, "body")?, language, 0)?;
+            let parameters = expression.texts("parameters");
+            let key = if parameters.is_empty() {
+                "lambda-without-parameters"
+            } else {
+                "lambda"
+            };
+            let names = parameters
+                .iter()
+                .map(|name| vec![word(write_name(name, language))])
+                .collect();
+            fill(
+                language,
+                key,
+                &Slots::from([("parameters", list(language, names)), ("body", body)]),
+            )
+        }
         "Call" => write_call(expression, language),
         "AbsoluteValue" => write_call(
             &Node::new("Call")

@@ -643,6 +643,29 @@ fn collection_node(key: &str, mut slots: Captured) -> Option<Node> {
         return Some(Node::new(kind).with("arguments", arguments));
     }
     Some(match key {
+        "function-reference" => {
+            Node::new("FunctionReference").with("name", slots.remove("name").and_then(Slot::name)?)
+        }
+        "invoke" | "invoke-without-arguments" => {
+            let arguments = match slots.remove("arguments") {
+                Some(Slot::Arguments(values)) => values,
+                None if key == "invoke-without-arguments" => Vec::new(),
+                _ => return None,
+            };
+            Node::new("Invoke")
+                .with("target", expression_slot(&mut slots, "target")?)
+                .with("arguments", arguments)
+        }
+        "lambda" | "lambda-without-parameters" => {
+            let parameters = match slots.remove("parameters") {
+                Some(Slot::Names(names)) => names,
+                None if key == "lambda-without-parameters" => Vec::new(),
+                _ => return None,
+            };
+            Node::new("Lambda")
+                .with("parameters", parameters)
+                .with("body", expression_slot(&mut slots, "body")?)
+        }
         "sql-null" => Node::new("Null"),
         "sql-truth" => {
             Node::new("SqlTruth").with("operand", expression_slot(&mut slots, "operand")?)

@@ -246,6 +246,7 @@ function resolve(descriptions, id, seen = new Set()) {
 function evaluationTemplates(language) {
   return Object.fromEntries(
     [
+      ['array-append', 'array-append', ['array', 'value']],
       ['break-loop', '__break_loop__', []],
       ['continue-loop', '__continue_loop__', []],
       ['print-error', '__stderr__', ['value']],
@@ -279,9 +280,6 @@ function compile(description) {
   };
   delete language.grammarBindings;
   language.templates = {
-    'array-append': [
-      technicalSyntax(language, 'array-append', ['array', 'value']),
-    ],
     ...collectionTemplates(language),
     ...derivedQueryTemplates(language),
     ...evaluationTemplates(language),

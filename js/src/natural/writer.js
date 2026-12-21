@@ -119,8 +119,11 @@ function binarySlots(expression, language, level) {
 
 // Tokens of an expression written where only a primary fits (an index, an
 // array or the length and fill of a new array).
-const operand = (expression, language) =>
-  writeExpression(expression, language, levelIndex.primary);
+function operand(expression, language) {
+  // With the array before the index, a[b[c]] otherwise reads as a[b][c].
+  const tokens = writeExpression(expression, language, levelIndex.primary);
+  return expression.kind === 'Index' ? parenthesize(tokens) : tokens;
+}
 
 // Expressions separated by the list separator, as call arguments are.
 function separated(expressions, language) {
@@ -256,6 +259,40 @@ function primary(expression, language) {
       ];
     case 'Call':
       return writeCall(expression, language);
+    default:
+      return structuredExpression(expression, language);
+  }
+}
+
+function structuredExpression(expression, language) {
+  switch (expression.kind) {
+    case 'FunctionReference':
+      return fill(language, 'function-reference', {
+        name: [word(writeName(expression.name, language))],
+      });
+    case 'Invoke':
+      return fill(
+        language,
+        expression.arguments.length ? 'invoke' : 'invoke-without-arguments',
+        {
+          target: writeExpression(expression.target, language),
+          arguments: separated(expression.arguments, language),
+        }
+      );
+    case 'Lambda':
+      return fill(
+        language,
+        expression.parameters.length ? 'lambda' : 'lambda-without-parameters',
+        {
+          parameters: list(
+            language,
+            expression.parameters.map((name) => [
+              word(writeName(name, language)),
+            ])
+          ),
+          body: writeExpression(expression.body, language),
+        }
+      );
     // An empty array is a new array of no zeros: no template lists nothing.
     case 'ArrayLiteral':
       return expression.elements.length

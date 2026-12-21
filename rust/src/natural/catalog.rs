@@ -746,6 +746,11 @@ fn contextual_template(key: &str) -> bool {
 /// Use the profile's evaluation sentence when it has no dedicated wording.
 fn derive_evaluation_templates(language: &mut Language) {
     for (key, name, captures) in [
+        (
+            "array-append",
+            "array-append",
+            ["array", "value"].as_slice(),
+        ),
         ("break-loop", "__break_loop__", [].as_slice()),
         ("continue-loop", "__continue_loop__", [].as_slice()),
         ("print-error", "__stderr__", ["value"].as_slice()),

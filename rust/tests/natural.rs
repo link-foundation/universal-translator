@@ -380,12 +380,15 @@ fn literal_names_single_interpolation_and_array_growth() {
         "const dog = 1; const Dog = 2; const DOG = 4; const Δ = 3; console.log(dog + Dog + DOG + Δ);",
         "let n = 2; const text = `${n + 3}`; console.log(text);",
         "const data = []; data.push(1 + 2); data.push(data[0]); console.log(data.length);",
+        "const heads = [0]; const documents = [3]; console.log(documents[heads[0]]);",
     ] {
         let expected = translator.to_meta(source, "javascript").unwrap();
         for language in natural_language_ids() {
             let written = translator
                 .translate(source, "javascript", language, Mode::default())
                 .unwrap();
+            let problems = check_text(&written, language).unwrap();
+            assert!(problems.is_empty(), "{language}: {problems:?}");
             let read = translator.to_meta(&written, language).unwrap();
             assert_eq!(
                 meaning_difference(&expected, &read),
@@ -394,4 +397,35 @@ fn literal_names_single_interpolation_and_array_growth() {
             );
         }
     }
+}
+
+#[test]
+fn function_references_nested_calls_and_captured_names() {
+    let translator = Translator::new();
+    for source in [
+        "function compose(f, g) { return (x) => f(g(x)); } function inc(x) { return x + 1; } console.log(compose(inc, inc)(4));",
+        "const add = (x, y) => x + y; const get = () => add(3, 5); console.log(get());",
+        "function ping() { console.log(2); } function act(f) { f(); } act(ping);",
+    ] {
+        let expected = translator.to_meta(source, "javascript").unwrap();
+        for language in natural_language_ids() {
+            let written = translator
+                .translate(source, "javascript", language, Mode::default())
+                .unwrap();
+            let problems = check_text(&written, language).unwrap();
+            assert!(problems.is_empty(), "{language}: {problems:?}");
+            let read = translator.to_meta(&written, language).unwrap();
+            assert_eq!(
+                meaning_difference(&expected, &read),
+                None,
+                "{language}: {written}"
+            );
+        }
+    }
+    let source =
+        "function twice(f) { f(); f(); } twice(() => { console.log(1); console.log(2); });";
+    let err = translator
+        .translate(source, "javascript", "english", Mode::default())
+        .unwrap_err();
+    assert!(err.to_string().contains("statement-closure"), "{err}");
 }

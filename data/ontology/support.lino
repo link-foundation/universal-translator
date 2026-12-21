@@ -160,8 +160,6 @@ support:
     objc: 'The Objective-C writer represents text as a NUL-terminated string'
     r: 'R character vectors cannot contain embedded NUL'
     bash: 'Bash variables cannot contain embedded NUL'
-  callable-expression:
-    writer-natural: 'The natural language writer has no wording for function values or indirect calls'
   function-value:
     machine: 'The machine writers have no indirect calls or closure environments'
     c: 'Function pointers need an explicit environment record to carry lexical captures'
@@ -183,6 +181,7 @@ support:
     lean: 'The writer uses mutable do-block locals and does not create shared references for closures'
     rocq: 'The writer represents assignment as a fresh binding in its output-effect model'
   statement-closure:
+    writer-natural: 'The natural language writer requires a single expression for the body of a lambda'
     python: 'A lambda only permits an expression and the writer does not lift a statement body into a nested def'
     scala: 'The writer has no local return lowering for a statement lambda'
     matlab: 'An anonymous function handle only permits an expression'
