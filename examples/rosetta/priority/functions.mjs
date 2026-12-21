@@ -1,3 +1,4 @@
+import { autogram } from './autogram.mjs';
 import { fibonacciMatrix } from './fibonacci-matrix.mjs';
 import { leadingPowers } from './leading-powers.mjs';
 import { thinning } from './thinning.mjs';
@@ -797,6 +798,7 @@ export const functions = [
   ...symbolOrders,
   ...textIndexes,
   ...tokenGroups,
+  autogram,
   ...englishScales,
   ...wordScans,
   ...pokerHands,
