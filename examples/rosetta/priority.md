@@ -371,7 +371,7 @@ direction and run both translation engines.
 | [10055](10055.json) | List the first 20 emirps and those from 7700 through 8000, then find the ten-thousandth.                                                                                                    |
 | [18173](18173.json) | List the first 50 Honaker primes and their one-based positions, comparing the decimal digit sums of each prime and its index.                                                               |
 | [18397](18397.json) | Show the first 30 consecutive prime pairs with identical digit counts and the total through each power of ten from one thousand to ten million.                                             |
-| [12038](12038.json) | List long primes through 500 and count them through each doubling to 64,000. Check the halfway remainder in the decimal expansion of each reciprocal.                                       |
+| [12038](12038.json) | List long primes through 500 and count them through each doubling to 64,000. Check the halfway remainder using decimal long division and compare with three remainder-based sources.        |
 | [13749](13749.json) | List Wilson order and prime pairs by increasing prime and decreasing order from 11 to 1, followed by the total, for primes below 18 and 11,000.                                             |
 | [18410](18410.json) | Find the largest prime anagram group below each power of ten from 1000 to one million. Compare counts and extrema with sorted digit groups.                                                 |
 | [18063](18063.json) | Expand Pritchard wheels through 150. Check smaller limits including prime squares and partial wheels.                                                                                       |

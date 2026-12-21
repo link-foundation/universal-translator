@@ -173,7 +173,8 @@ const longPrimes = {
       let r = 10 % n;
       let digits = 1;
       while (r !== 1 && r !== n - 1) {
-        r = (r * 10) % n;
+        r = r * 10;
+        r = r - Math.floor(r / n) * n;
         digits += 1;
       }
       if (r === n - 1 && 2 * digits === n - 1) {

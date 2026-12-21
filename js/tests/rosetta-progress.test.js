@@ -878,6 +878,20 @@ it('runs each full dictionary once outside the scalar checks', async () => {
 
 describe('independent programs and expected observations', () => {
   const engine = javascriptEngine();
+
+  it('avoids a nested R helper call for each decimal digit on page 12038', async () => {
+    const { source } = JSON.parse(
+      await readFile(
+        new URL('../../examples/rosetta/12038.json', import.meta.url),
+        'utf8'
+      )
+    );
+    const r = engine.translate(source, 'javascript', 'r');
+    const cycle = r.match(/while \(r != 1 .*?\{([^}]+)\}/u);
+    assert.ok(cycle);
+    assert.ok(!cycle[1].includes('ut_integer_remainder('));
+    assert.ok(cycle[1].includes('%/%'));
+  });
   const generated = new Map();
   for (const [pages, build] of fixtureGroups) {
     for (const page of pages) {
