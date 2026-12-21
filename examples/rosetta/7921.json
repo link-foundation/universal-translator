@@ -1,0 +1,16 @@
+{
+  "revision": 418106,
+  "scope": "priority",
+  "source": "function sumDifference(left, right) {\n  return [left + right, left - right];\n}\nconst [total, delta] = sumDifference(9, 3);\nconsole.log(total);\nconsole.log(delta);\nconst [secondTotal, secondDelta] = sumDifference(-1, 6);\nconsole.log(secondTotal);\nconsole.log(secondDelta);\n",
+  "sources": {
+    "python": "def sum_difference(left, right):\n    return left + right, left - right\ntotal, delta = sum_difference(9, 3)\nprint(total)\nprint(delta)\nsecond_total, second_delta = sum_difference(-1, 6)\nprint(second_total)\nprint(second_delta)\n",
+    "go": "package main\nimport \"fmt\"\n\nfunc sumDifference(left int, right int) (int, int) {\n    return left + right, left - right\n}\nfunc main() {\n    total, delta := sumDifference(9, 3)\n    fmt.Println(total)\n    fmt.Println(delta)\n    secondTotal, secondDelta := sumDifference(-1, 6)\n    fmt.Println(secondTotal)\n    fmt.Println(secondDelta)\n}\n",
+    "rust": "fn sum_difference(left: i64, right: i64) -> (i64, i64) {\n    return (left + right, left - right);\n}\nfn main() {\n    let (total, delta) = sum_difference(9, 3);\n    println!(\"{}\", total);\n    println!(\"{}\", delta);\n    let (second_total, second_delta) = sum_difference(-1, 6);\n    println!(\"{}\", second_total);\n    println!(\"{}\", second_delta);\n}\n"
+  },
+  "runs": [
+    {
+      "input": "",
+      "stdout": "12\n6\n5\n-7\n"
+    }
+  ]
+}

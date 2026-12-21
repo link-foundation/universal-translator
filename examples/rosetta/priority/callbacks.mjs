@@ -4,6 +4,57 @@ import { readFileSync } from 'node:fs';
 // operation can be inlined into the definition of twice.
 export const callbacks = [
   {
+    pageid: 7921,
+    revision: 418106,
+    stdout: '12\n6\n5\n-7\n',
+    javascript: `function sumDifference(left, right) {
+  return [left + right, left - right];
+}
+const [total, delta] = sumDifference(9, 3);
+console.log(total);
+console.log(delta);
+const [secondTotal, secondDelta] = sumDifference(-1, 6);
+console.log(secondTotal);
+console.log(secondDelta);
+`,
+    python: `def sum_difference(left, right):
+    return left + right, left - right
+total, delta = sum_difference(9, 3)
+print(total)
+print(delta)
+second_total, second_delta = sum_difference(-1, 6)
+print(second_total)
+print(second_delta)
+`,
+    go: `package main
+import "fmt"
+
+func sumDifference(left int, right int) (int, int) {
+    return left + right, left - right
+}
+func main() {
+    total, delta := sumDifference(9, 3)
+    fmt.Println(total)
+    fmt.Println(delta)
+    secondTotal, secondDelta := sumDifference(-1, 6)
+    fmt.Println(secondTotal)
+    fmt.Println(secondDelta)
+}
+`,
+    rust: `fn sum_difference(left: i64, right: i64) -> (i64, i64) {
+    return (left + right, left - right);
+}
+fn main() {
+    let (total, delta) = sum_difference(9, 3);
+    println!("{}", total);
+    println!("{}", delta);
+    let (second_total, second_delta) = sum_difference(-1, 6);
+    println!("{}", second_total);
+    println!("{}", second_delta);
+}
+`,
+  },
+  {
     pageid: 7434,
     revision: 419821,
     stdout: '7\n10\n16\n',
