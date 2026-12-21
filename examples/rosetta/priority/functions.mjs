@@ -1,3 +1,4 @@
+import { chiSquared } from './chi-squared.mjs';
 import { coinProblems } from './coin-problems.mjs';
 import { ramanujan } from './ramanujan.mjs';
 import { integerRoots } from './integer-roots.mjs';
@@ -981,6 +982,7 @@ export const functions = [
   steffensen,
   apery,
   mertens,
+  chiSquared,
   coinProblems,
   ramanujan,
   integerRoots,
