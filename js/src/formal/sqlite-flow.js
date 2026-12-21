@@ -6,6 +6,7 @@ import {
   liftIntegerFlow,
 } from '../meta/sqlite-flow.js';
 import { integerExpression } from '../meta/sql-recurrence.js';
+import { node } from '../meta/tree.js';
 import { asciiLowercase } from '../meta/names.js';
 
 const column = (key) => `v_${key.replaceAll('-', '_')}`;
@@ -20,6 +21,8 @@ export function writeIntegerFlow({ names, steps }, render, quote) {
     item.kind === 'Interpolation'
       ? `printf('${'%s'.repeat(item.parts.length)}', ${item.parts.map(part).join(', ')})`
       : part(item);
+  const guard = (test) =>
+    test.kind === 'Boolean' ? Number(test.value) : render(test, column);
   const columns = names.map(column);
   const lines = [
     `WITH RECURSIVE ut_run(${[...fields, ...columns].join(', ')}) AS (`,
@@ -27,7 +30,7 @@ export function writeIntegerFlow({ names, steps }, render, quote) {
   ];
   for (const [index, row] of steps.entries()) {
     const next = row.guard
-      ? `CASE WHEN ${render(row.guard, column)} THEN ${index + 1} ELSE ${row.next} END`
+      ? `CASE WHEN ${guard(row.guard)} THEN ${index + 1} ELSE ${row.next} END`
       : row.next;
     const result = row.value && !row.key ? output(row.value) : 'NULL';
     const updates = names.map((key) =>
@@ -76,7 +79,13 @@ function transition(parser, index, scope, fail) {
   let guard;
   if (parser.accept('case')) {
     consume(parser, 'WHEN');
-    guard = flowGuard(parser.expression(), scope, fail);
+    const test = parser.expression();
+    guard =
+      test.kind === 'Number' &&
+      test.type !== 'real' &&
+      [0, 1].includes(test.value)
+        ? node('Boolean', { value: test.value === 1 })
+        : flowGuard(test, scope, fail);
     consume(parser, `THEN ${index + 1} ELSE`);
   }
   const next = destination(parser, fail);

@@ -2,6 +2,7 @@
 use super::lexer::TokenType;
 use super::parser::{Parsed, Parser};
 use super::sqlite_recurrence::write_integer_value;
+use crate::meta::Node;
 use crate::meta::sqlite_flow::{
     FLOW_BINDING_LIMIT, FLOW_LIMIT, Flow, Step, guard as flow_guard, output,
 };
@@ -14,7 +15,7 @@ fn column(key: &str) -> String {
 }
 
 pub(super) fn write(flow: &Flow, quote: impl Fn(&str) -> String) -> String {
-    let part = |item: &crate::meta::Node| {
+    let part = |item: &Node| {
         if item.is("Text") {
             quote(item.str("value").expect("checked SQLite text"))
         } else {
@@ -35,7 +36,11 @@ pub(super) fn write(flow: &Flow, quote: impl Fn(&str) -> String) -> String {
         let next = if let Some(test) = &step.guard {
             format!(
                 "CASE WHEN {} THEN {} ELSE {} END",
-                write_integer_value(test, column),
+                if test.is("Boolean") {
+                    u8::from(test.flag("value").expect("checked SQLite guard")).to_string()
+                } else {
+                    write_integer_value(test, column)
+                },
                 index + 1,
                 step.next
             )
@@ -102,7 +107,15 @@ fn transition(
     consume(parser, "ALL SELECT ut_tick + 1 ,")?;
     let guard = if parser.accept("case") {
         consume(parser, "WHEN")?;
-        let test = flow_guard(&parser.expression()?, scope, fail, true)?;
+        let expr = parser.expression()?;
+        let test = if expr.is("Number")
+            && expr.str("type") != Some("real")
+            && let Some(n @ (0.0 | 1.0)) = expr.number("value")
+        {
+            Node::new("Boolean").with("value", n == 1.0)
+        } else {
+            flow_guard(&expr, scope, fail, true)?
+        };
         consume(parser, &format!("THEN {} ELSE", index + 1))?;
         Some(test)
     } else {

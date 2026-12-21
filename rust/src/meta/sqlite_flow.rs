@@ -51,6 +51,9 @@ pub(crate) fn guard(
 }
 
 pub(crate) fn evaluate_guard(test: &Node, values: &BTreeMap<&str, f64>) -> Option<bool> {
+    if test.is("Boolean") {
+        return test.flag("value");
+    }
     if let Some(op @ ("and" | "or")) = test.str("operator") {
         let left = evaluate_guard(test.node("left")?, values)?;
         let right = evaluate_guard(test.node("right")?, values)?;
@@ -193,8 +196,15 @@ fn stable_end(steps: &[Step]) -> Option<()> {
 }
 
 type Scope<'a> = BTreeMap<&'a str, &'a str>;
+struct LoopFrame<'a> {
+    start: usize,
+    key: Option<&'a str>,
+    exits: Vec<usize>,
+}
+
 #[derive(Default)]
 struct Builder<'a> {
+    loops: Vec<LoopFrame<'a>>,
     plan: Flow,
     counters: BTreeSet<&'a str>,
 }
@@ -238,6 +248,30 @@ impl<'a> Builder<'a> {
             guard: None,
         });
     }
+    // A continue executes the counting loop's increment before its test.
+    fn back_edge(&mut self, start: usize, key: Option<&str>) {
+        self.plan.steps.push(Step {
+            next: start,
+            key: key.map(str::to_owned),
+            value: key.map(|id| binary("add", name(id), number(1.0))),
+            guard: None,
+        });
+    }
+    fn jump(&mut self, action: &str) -> Option<()> {
+        let frame = self.loops.last_mut()?;
+        match action {
+            "continue" => {
+                let (start, key) = (frame.start, frame.key);
+                self.back_edge(start, key);
+            }
+            "break" => {
+                frame.exits.push(self.plan.steps.len());
+                self.plan.steps.push(Step::default());
+            }
+            _ => return None,
+        }
+        Some(())
+    }
     fn control(&mut self, item: &'a Node, mut scope: Scope<'a>, depth: usize) -> Option<()> {
         let counted = item.is("CountingLoop");
         let guard = if counted {
@@ -257,13 +291,25 @@ impl<'a> Builder<'a> {
             if !item.is("If") && item.node("otherwise").is_some() {
                 return None;
             }
-            guard(item.node("condition")?, &scope, &fail, false).ok()?
+            let test = item.node("condition")?;
+            if test.is("Boolean") {
+                Node::new("Boolean").with("value", test.flag("value")?)
+            } else {
+                guard(test, &scope, &fail, false).ok()?
+            }
         };
         let start = self.plan.steps.len();
         self.plan.steps.push(Step {
             guard: Some(guard),
             ..Step::default()
         });
+        if is_loop(item) {
+            self.loops.push(LoopFrame {
+                start,
+                key: item.str("variable").filter(|_| counted),
+                exits: Vec::new(),
+            });
+        }
         self.visit(
             item.node(if item.is("If") { "then" } else { "body" })?,
             scope.clone(),
@@ -295,13 +341,13 @@ impl<'a> Builder<'a> {
             stable_end(&self.plan.steps[start..])?;
             let key = item.str("variable")?;
             self.counters.remove(key);
-            self.add(Some(key), binary("add", name(key), number(1.0)));
-            self.plan.steps.last_mut()?.next = start;
-        } else if is_loop(item) {
-            self.plan.steps.push(Step {
-                next: start,
-                ..Step::default()
-            });
+        }
+        if is_loop(item) {
+            let frame = self.loops.pop()?;
+            self.back_edge(start, frame.key);
+            for exit in frame.exits {
+                self.plan.steps[exit].next = self.plan.steps.len();
+            }
         }
         self.plan.steps[start].next = self.plan.steps.len();
         Some(())
@@ -316,6 +362,7 @@ impl<'a> Builder<'a> {
             }
             match item.kind.as_str() {
                 "While" | "CountingLoop" | "If" => self.control(item, scope.clone(), depth)?,
+                "LoopControl" => self.jump(item.str("action")?)?,
                 "Print" if item.flag("newline") != Some(false) => {
                     self.add(
                         None,
@@ -374,6 +421,7 @@ pub(crate) fn plan(program: &Node) -> Option<Flow> {
 #[derive(Clone, Default)]
 struct Bindings<'a> {
     declared: BTreeSet<String>,
+    loop_targets: Option<(usize, usize)>,
     types: Option<&'a BTreeMap<String, String>>,
     returns: bool,
 }
@@ -407,8 +455,9 @@ impl Flow {
             return None;
         }
         let last = &self.steps[next - 1];
-        if last.value.is_none() && last.guard.is_none() && last.next > next {
-            if last.next > end || next <= start + 2 {
+        // A jump past the enclosing block can be a break, never an else.
+        if last.value.is_none() && last.guard.is_none() && last.next > next && last.next <= end {
+            if next <= start + 2 {
                 return None;
             }
             return Some(
@@ -430,7 +479,9 @@ impl Flow {
                 self.read(start + 1, next, &mut bindings.clone(), depth + 1)?,
             ));
         }
-        let body = self.read(start + 1, next - 1, &mut bindings.clone(), depth + 1)?;
+        let mut nested = bindings.clone();
+        nested.loop_targets = Some((start, next));
+        let body = self.read(start + 1, next - 1, &mut nested, depth + 1)?;
         if let Some(key) = &last.key {
             bindings.declared.remove(key);
             let initial = items.pop()?;
@@ -474,6 +525,18 @@ impl Flow {
                     step.next
                 };
                 items.push(item);
+                continue;
+            }
+            if let Some((start, exit)) = bindings.loop_targets
+                && (step.next == start || (step.next == exit && step.value.is_none()))
+            {
+                let action = if step.next == start {
+                    "continue"
+                } else {
+                    "break"
+                };
+                items.push(Node::new("LoopControl").with("action", action));
+                index += 1;
                 continue;
             }
             let returning = bindings.returns && step.key.is_none();

@@ -43,6 +43,9 @@ export function flowGuard(expr, scope, invalid, sql = true) {
 }
 
 export function evaluateGuard(test, evaluate) {
+  if (test.kind === 'Boolean') {
+    return test.value;
+  }
   if (['and', 'or'].includes(test.operator)) {
     const left = evaluateGuard(test.left, evaluate);
     const right = evaluateGuard(test.right, evaluate);
@@ -148,6 +151,7 @@ function compile(statements) {
   const names = new Set();
   const steps = [];
   const counters = new Set();
+  const loops = [];
   function declare(scope, key) {
     // A previous sibling can leave a value in this column. The initializer
     // dominates all reads in the new scope. Reject overlapping lifetimes.
@@ -170,6 +174,26 @@ function compile(statements) {
     requireFlow(steps.length < flowLimit);
     steps.push({ next: steps.length + 1, ...row });
   }
+  // A continue executes the same increment as the normal end of a
+  // counting loop. A break skips it and exits the innermost loop.
+  function backEdge({ start, key }) {
+    if (key) {
+      add({ key, value: binary('add', name(key), number(1)), next: start });
+    } else {
+      add({ next: start });
+    }
+  }
+  function jump(action) {
+    const frame = loops.at(-1);
+    requireFlow(frame);
+    if (action === 'continue') {
+      backEdge(frame);
+    } else {
+      requireFlow(action === 'break');
+      frame.exits.push(steps.length);
+      add({});
+    }
+  }
   function control(item, scope, depth) {
     const counted = item.kind === 'CountingLoop';
     let test;
@@ -186,10 +210,16 @@ function compile(statements) {
       test = binary('less', name(key), end);
     } else {
       requireFlow(!item.otherwise || item.kind === 'If');
-      test = flowGuard(item.condition, scope, fail, false);
+      test =
+        item.condition.kind === 'Boolean'
+          ? node('Boolean', { value: item.condition.value })
+          : flowGuard(item.condition, scope, fail, false);
     }
     const start = steps.length;
     add({ guard: test });
+    if (loop(item)) {
+      loops.push({ start, key: counted ? key : undefined, exits: [] });
+    }
     visit((item.body ?? item.then).statements, new Map(scope), depth + 1);
     requireFlow(steps.length > start + 1);
     if (item.otherwise) {
@@ -210,9 +240,13 @@ function compile(statements) {
     if (counted) {
       counters.delete(key);
       requireStableEnd(steps, start);
-      add({ key, value: binary('add', name(key), number(1)), next: start });
-    } else if (loop(item)) {
-      add({ next: start });
+    }
+    if (loop(item)) {
+      const frame = loops.pop();
+      backEdge(frame);
+      for (const exit of frame.exits) {
+        steps[exit].next = steps.length;
+      }
     }
     steps[start].next = steps.length;
   }
@@ -221,6 +255,8 @@ function compile(statements) {
     for (const item of items) {
       if (loop(item) || item.kind === 'If') {
         control(item, scope, depth);
+      } else if (item.kind === 'LoopControl') {
+        jump(item.action);
       } else if (item.kind === 'Print' && item.newline !== false) {
         add({ value: flowOutput(item.value, scope, fail, false) });
       } else if (['Declaration', 'Assignment'].includes(item.kind)) {
@@ -267,8 +303,9 @@ function recoverControl(rows, start, end, lifted, read) {
   const { guard, next } = rows[start];
   requireFlow(next > start + 1 && next <= end);
   const last = rows[next - 1];
-  if (!last.value && !last.guard && last.next > next) {
-    requireFlow(last.next <= end && next > start + 2);
+  // A jump past the enclosing block can be a break, never an else.
+  if (!last.value && !last.guard && last.next > next && last.next <= end) {
+    requireFlow(next > start + 2);
     return node('If', {
       condition: guard,
       then: read(start + 1, next - 1),
@@ -278,7 +315,7 @@ function recoverControl(rows, start, end, lifted, read) {
   if (last.next !== start) {
     return node('If', { condition: guard, then: read(start + 1, next) });
   }
-  const body = read(start + 1, next - 1);
+  const body = read(start + 1, next - 1, { start, exit: next });
   if (!last.key) {
     return node('While', { condition: guard, body });
   }
@@ -292,24 +329,40 @@ function recoverControl(rows, start, end, lifted, read) {
   });
 }
 
+function readLoopJump(targets, { next, value }) {
+  if (targets && next === targets.start) {
+    return node('LoopControl', { action: 'continue' });
+  }
+  if (targets && next === targets.exit && !value) {
+    return node('LoopControl', { action: 'break' });
+  }
+  return undefined;
+}
+
 // Infer block boundaries from the SQL successors. Recompilation checks
 // dominance, the complete control graph and the precise counter increment.
 export function readFlowBlock(plan, types = new Map(), returns = false) {
   const { steps } = plan;
-  function read(start, end, depth = 0, declared = new Set()) {
+  function read(start, end, depth = 0, declared = new Set(), targets) {
     requireFlow(depth <= 16);
     const items = [];
     for (let i = start; i < end; ) {
       const { key, value, guard, next } = steps[i];
       if (guard) {
-        const control = recoverControl(steps, i, end, items, (a, b) =>
-          read(a, b, depth + 1, new Set(declared))
+        const control = recoverControl(steps, i, end, items, (a, b, inner) =>
+          read(a, b, depth + 1, new Set(declared), inner ?? targets)
         );
         if (control.kind === 'CountingLoop') {
           declared.delete(control.variable);
         }
         items.push(control);
         i = control.otherwise ? steps[next - 1].next : next;
+        continue;
+      }
+      const jump = readLoopJump(targets, steps[i]);
+      if (jump) {
+        items.push(jump);
+        i++;
         continue;
       }
       requireFlow(value && next === (returns && !key ? steps.length : i + 1));

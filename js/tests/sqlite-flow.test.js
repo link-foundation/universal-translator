@@ -17,6 +17,33 @@ const check = (source, translation) =>
     translation,
   });
 describe('SQLite integer control flow', () => {
+  it('resumes at the innermost test or counted increment and validates exits', () => {
+    const source = `for (let outer = 0; outer < 3; outer++) {
+  if (outer === 1) { continue; }
+  let n = 0;
+  while (true) {
+    n++;
+    if (n === 1) { continue; }
+    if (n === 3) { break; }
+    console.log(outer + n);
+  }
+}`;
+    const result = check(source);
+    assert.ok(result.equivalent, JSON.stringify(result.differences));
+    const sql = result.translation;
+    const js = translator.translate(sql, 'sql', 'javascript');
+    assert.match(js, /continue;/u);
+    assert.match(js, /break;/u);
+    const jump = 'ut_tick + 1, 1, NULL, (v_outer + 1)';
+    assert.ok(sql.includes(jump));
+    const changed = sql.replace(jump, 'ut_tick + 1, 1, NULL, (v_outer + 2)');
+    assert.throws(() => translator.translate(changed, 'sql', 'javascript'));
+    assert.throws(() =>
+      check('let n = 0; while (true) { continue; } console.log(n);')
+    );
+  });
+});
+describe('SQLite integer control flow bounds', () => {
   it('round trips 128 integer steps but rejects a 129th step', () => {
     const source = `let x = 1;\n${'x = x + 1;\n'.repeat(126)}console.log(x);`;
     const result = check(source);
@@ -90,6 +117,8 @@ console.log(n);`;
       assert.match(result.translation, /WITH RECURSIVE ut_run/u);
     });
   }
+});
+describe('SQLite integer control flow recovery', () => {
   it('keeps post-tests, multiword bindings and boolean guard grouping', () => {
     const report = check(postTest.source);
     assert.ok(report.equivalent, JSON.stringify(report.differences));
@@ -700,7 +729,11 @@ console.log(total);`;
   const sql = report.translation;
   assert.equal(observePortableOutput(translator.toMeta(sql, 'sql')), '12\n');
   assert.match(sql, /ut_tick \+ 1, 10, NULL/u);
-  for (const jump of [5, 6, 12, 96]) {
+  // The actual loop exit is valid SQL for a different program.
+  const exit = sql.replace('1, 10, NULL', '1, 12, NULL');
+  assert.match(translator.translate(exit, 'sql', 'javascript'), /break;/u);
+  assert.equal(check(source, exit).equivalent, false);
+  for (const jump of [5, 6, 13, 96]) {
     assert.throws(() =>
       check(source, sql.replace('1, 10, NULL', `1, ${jump}, NULL`))
     );

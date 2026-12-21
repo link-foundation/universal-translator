@@ -1174,6 +1174,52 @@ fn sqlite_checks_late_arithmetic_in_bounded_loops() {
 }
 
 #[test]
+fn sqlite_integer_flow_validates_nested_exits_and_counted_increments() {
+    let source = "for (let outer = 0; outer < 3; outer++) {
+  if (outer === 1) { continue; }
+  let n = 0;
+  while (true) {
+    n++;
+    if (n === 1) { continue; }
+    if (n === 3) { break; }
+    console.log(outer + n);
+  }
+}";
+    let translator = Translator::new();
+    let result = check_equivalence(
+        &translator,
+        (source, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    let sql = result.translation;
+    let js = translator
+        .translate(&sql, "sql", "javascript", Mode::default())
+        .unwrap();
+    assert!(js.contains("continue;") && js.contains("break;"));
+    let jump = "ut_tick + 1, 1, NULL, (v_outer + 1)";
+    assert!(sql.contains(jump));
+    let changed = sql.replacen(jump, "ut_tick + 1, 1, NULL, (v_outer + 2)", 1);
+    assert!(
+        translator
+            .translate(&changed, "sql", "javascript", Mode::default())
+            .is_err()
+    );
+    assert!(
+        translator
+            .translate(
+                "let n = 0; while (true) { continue; } console.log(n);",
+                "javascript",
+                "sql",
+                Mode::default()
+            )
+            .is_err()
+    );
+}
+
+#[test]
 fn sqlite_integer_flow_preserves_order_and_checks_control_edges() {
     let translator = Translator::new();
     for fixture in [
@@ -1833,7 +1879,23 @@ console.log(total);"#;
     assert!(result.equivalent, "{:?}", result.differences);
     let sql = result.translation;
     assert!(sql.contains("ut_tick + 1, 10, NULL"));
-    for jump in [5, 6, 12, 96] {
+    // The actual loop exit is valid SQL for a different program.
+    let exit = sql.replacen("1, 10, NULL", "1, 12, NULL", 1);
+    assert!(
+        translator
+            .translate(&exit, "sql", "javascript", Mode::default())
+            .unwrap()
+            .contains("break;")
+    );
+    let changed = check_equivalence(
+        &translator,
+        (source, "javascript"),
+        (Some(&exit), "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(!changed.equivalent);
+    for jump in [5, 6, 13, 96] {
         let changed = sql.replacen("1, 10, NULL", &format!("1, {jump}, NULL"), 1);
         assert!(
             translator
