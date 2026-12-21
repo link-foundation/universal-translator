@@ -429,9 +429,9 @@ it('assigns every noninteger page to exactly one active CI shard', async () => {
   const groups = [...matrix.matchAll(/- group: rosetta-priority-(\d+)/gu)].map(
     (match) => match[1]
   );
-  expect(groups).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9']);
-  expect(script).toContain('rosetta-priority-[123456789])');
-  expect(script).toContain('probe-priority "$translator" "${phase##*-}/9"');
+  expect(groups).toEqual(Array.from({ length: 12 }, (_, i) => String(i + 1)));
+  expect(script).toContain('rosetta-priority-[1-9]|rosetta-priority-1[0-2])');
+  expect(script).toContain('probe-priority "$translator" "${phase##*-}/12"');
   const { tasks: integers } =
     await import('../../examples/rosetta/integer-search/tasks.mjs');
   const files = await readdir(

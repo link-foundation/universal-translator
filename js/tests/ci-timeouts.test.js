@@ -360,15 +360,7 @@ const MAX_BUDGET_SHARE_PERCENT = 70;
 
 const crossLanguageGroups = [
   'rosetta-core',
-  'rosetta-priority-1',
-  'rosetta-priority-2',
-  'rosetta-priority-3',
-  'rosetta-priority-4',
-  'rosetta-priority-5',
-  'rosetta-priority-6',
-  'rosetta-priority-7',
-  'rosetta-priority-8',
-  'rosetta-priority-9',
+  ...Array.from({ length: 12 }, (_, i) => `rosetta-priority-${i + 1}`),
   'rosetta-vectors',
   'rosetta-algebra',
   'rosetta-text-scalars',
