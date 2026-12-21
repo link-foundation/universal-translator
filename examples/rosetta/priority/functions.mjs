@@ -1,3 +1,4 @@
+import { lu } from './lu.mjs';
 import { cholesky } from './cholesky.mjs';
 import { tetraprimes } from './tetraprimes.mjs';
 import { autogram } from './autogram.mjs';
@@ -945,6 +946,7 @@ export const functions = [
   ...primeNeighbors,
   legendre,
   cholesky,
+  lu,
   fibonacciMatrix,
   leadingPowers,
   thinning,
