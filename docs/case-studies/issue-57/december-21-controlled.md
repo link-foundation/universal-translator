@@ -159,3 +159,36 @@ scalar order, integer quotients and ES5 array initialization.
 The [inventory](data/2026-12-21/batch265-inventory.log.gz) still fails
 with 42 other textual profiles and both binary formats missing per partial
 contract. Both engines still require hosted verification.
+
+## Lua 5.4 and 5.1
+
+At 92e8a970 the [independent Lua inputs](../../../examples/rosetta/priority.md#lua-inputs)
+use the same Python syntax trees as the controlled and ECMAScript examples.
+[The initial comparison](data/2026-12-21/batch267-lua.log.gz) lines 1–22
+rejected nonliteral stepped ranges. For variable limits or strides the
+writer now captures the controls and advances a counter. On page 14351,
+two consecutive sieve loops at the same nesting level initially shared
+generated names. [Readback](data/2026-12-21/batch269-readback.log.gz)
+lines 1–2 shows that translating the legal Lua shadowing produced duplicate
+JavaScript constants. The independent inputs give each loop its own bounds
+and strides. This does not establish support for arbitrary Lua shadowing.
+
+[Native execution](data/2026-12-21/batch267c-native.log.gz) also exposed
+missing local development headers, string additions, forward calls on page
+1975 and decimal formatting differences. After setting the include paths and
+tracking strings through local assignments, calls and arrays, [two 5.1
+failures](data/2026-12-21/batch268-native.log.gz) remained. Page 3847
+printed signed zero in rational results. Page 18712 used scientific
+notation for the long integers. The writer now selects exact integer
+formatting for those fields. [Four focused cases](data/2026-12-21/batch269b-lua.log.gz)
+and [2,264 observations](data/2026-12-21/batch269c-lua.log.gz) passed.
+These comprise native execution and JavaScript translation for each
+program in each edition. The Rust reader needs separate verification.
+
+[Regeneration](data/2026-12-21/batch270-rebuild.log.gz) covers 42,450
+inputs. [Removing the two new profiles before hashing](data/2026-12-21/batch270-preserve.log.gz)
+reproduced the previous digests on all 566 pages. The [14 focused tests](data/2026-12-21/batch270b-tests.log.gz)
+cover decimal output, loop scopes, NUL escaping, concatenation and coverage
+accounting. The [inventory](data/2026-12-21/batch270-inventory.log.gz)
+lines 1–17 still reports 594 absent and 566 incomplete contracts, each of
+the latter missing 40 textual profiles and both binary formats.

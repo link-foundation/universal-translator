@@ -139,3 +139,6 @@
 
 - [x] [Verify ES5 and TypeScript](../../docs/case-studies/issue-57/december-21-controlled.md#es5-and-typescript). Exercise 566 programs per profile, reproduce the native ordering error, retest the changed page and compare every controlled output against the previous revision.
 - [ ] Verify Lua 5.4 and 5.1 on both sides of translation, including stepped loops, exact integer output, recursion and string operations. Track the 42 missing profiles and both binary formats on 566 partial pages, 594 absent tasks, hosted results and whole-module translation.
+
+- [x] [Verify both Lua editions](../../docs/case-studies/issue-57/december-21-controlled.md#lua-54-and-51) natively and through the JavaScript engine. Check that the other 73 inputs on all 566 pages reproduce exactly. The full gate still fails.
+- [ ] Investigate the two priority budgets, R output and the native stream job at 232414da. Verify hosted Rust, all task directions and native execution. Track 40 missing profiles and both binary formats on 566 partial pages, 594 absent contracts, four module gaps and 443 outstanding module translations.
