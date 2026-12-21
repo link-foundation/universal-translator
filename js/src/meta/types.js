@@ -351,6 +351,32 @@ function declare(statement, value, type, context) {
 
 // One small typing rule per statement kind. `context` holds the variable
 // scope, the function signatures and the types of the returned values.
+// A Rust iterator stays lazy outside the for loop. Here the loop visits
+// each numeric element by value, just like `for &item in &values`.
+function iterationSource(value, { signatures, scope }) {
+  if (
+    value.kind !== 'Call' ||
+    value.callee !== '.copied' ||
+    value.arguments.length !== 1 ||
+    !signatures.memberLanguage ||
+    splitVersion(signatures.memberLanguage).id !== 'rust'
+  ) {
+    return value;
+  }
+  const [iter] = value.arguments;
+  if (
+    iter.kind !== 'Call' ||
+    iter.arguments.length ||
+    !iter.callee.endsWith('.iter')
+  ) {
+    return value;
+  }
+  const receiver = iter.callee.slice(0, -5);
+  return ['array', 'array<real>'].includes(scope.get(receiver))
+    ? inheritOrigin(name(receiver), value)
+    : value;
+}
+
 const statementTypers = {
   Declaration(statement, context) {
     const value = context.typed(statement.value);
@@ -479,7 +505,7 @@ const statementTypers = {
   ForEach(statement, context) {
     const inner = new Map(context.scope);
     inner.reals = context.reals;
-    const value = context.typed(statement.array);
+    const value = context.typed(iterationSource(statement.array, context));
     const array =
       value.type === 'text' && !context.signatures.nativeByteText
         ? runtimeOperation('TextCharacters', [value])

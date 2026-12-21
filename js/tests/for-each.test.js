@@ -25,6 +25,30 @@ const kinds = (meta) => {
   return found;
 };
 
+it('reads Rust copied numeric vector elements only in iteration context', () => {
+  const rust = `fn main() {
+      let data = vec![1.25, 2.5];
+      for x in data.iter().copied() { println!("{}", x); }
+      println!("{}", data[0]);
+    }`;
+  const loop = translator.toMeta(rust, 'rust').main.statements[1];
+  expect(loop.array.name).toBe('data');
+  expect(loop.type).toBe('real');
+  expect(translator.translate(rust, 'rust', 'python')).toContain(
+    'for x in data:'
+  );
+  for (const other of [
+    'data.iter(1).copied()',
+    'data.iter().copied(1)',
+    'unknown.iter().copied()',
+  ]) {
+    const source = rust.replace('data.iter().copied()', other);
+    expect(
+      translator.toMeta(source, 'rust').main.statements[1].array.kind
+    ).toBe('Call');
+  }
+});
+
 describe('for-each loop', () => {
   it('reads nested unbraced loops from the 100 doors task', () => {
     for (const language of ['javascript', 'typescript']) {

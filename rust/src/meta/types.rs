@@ -559,6 +559,31 @@ struct Context<'a> {
     reals: &'a mut Reals,
 }
 
+// In a for loop a copied numeric slice iterator yields values in the
+// same order as `for &item in &values`. Keep other uses of iterators lazy.
+fn copied_iteration(value: &Node, scope: &Scope) -> Option<Node> {
+    if !value.is("Call")
+        || value.str("callee") != Some(".copied")
+        || split_version(scope.member_language.as_deref()?).0 != "rust"
+    {
+        return None;
+    }
+    let args = value.nodes("arguments");
+    let [iter] = args.as_slice() else {
+        return None;
+    };
+    if !iter.is("Call") || !iter.nodes("arguments").is_empty() {
+        return None;
+    }
+    let receiver = iter.str("callee")?.strip_suffix(".iter")?;
+    if !matches!(scope.get(receiver)?.as_str(), "array" | "array<real>") {
+        return None;
+    }
+    let mut array = name(receiver);
+    array.origin.clone_from(&value.origin);
+    Some(array)
+}
+
 impl Context<'_> {
     fn typed(&self, node: &mut Node, key: &str, scope: &Scope) {
         if let Some(Value::Node(expression)) = node.fields.remove(key) {
@@ -751,6 +776,12 @@ impl Context<'_> {
             }
             "ForEach" => {
                 let mut inner = scope.clone();
+                if let Some(array) = statement
+                    .node("array")
+                    .and_then(|value| copied_iteration(value, scope))
+                {
+                    statement.set("array", array);
+                }
                 self.typed(&mut statement, "array", scope);
                 if !scope.native_byte_text
                     && let Some(array) = statement.node("array")

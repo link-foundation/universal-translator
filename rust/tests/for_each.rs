@@ -39,6 +39,29 @@ fn the_loop(meta: &Node) -> Node {
 }
 
 #[test]
+fn reads_rust_copied_numeric_vector_elements_only_in_iteration_context() {
+    let rust = r#"fn main() {
+      let data = vec![1.25, 2.5];
+      for x in data.iter().copied() { println!("{}", x); }
+      println!("{}", data[0]);
+    }"#;
+    let translator = Translator::new();
+    let each = the_loop(&translator.to_meta(rust, "rust").unwrap());
+    assert_eq!(each.node("array").unwrap().str("name"), Some("data"));
+    assert_eq!(each.str("type"), Some("real"));
+    assert!(translate(rust, "rust", "python").contains("for x in data:"));
+    for other in [
+        "data.iter(1).copied()",
+        "data.iter().copied(1)",
+        "unknown.iter().copied()",
+    ] {
+        let changed = rust.replace("data.iter().copied()", other);
+        let each = the_loop(&translator.to_meta(&changed, "rust").unwrap());
+        assert!(each.node("array").unwrap().is("Call"));
+    }
+}
+
+#[test]
 fn reads_nested_unbraced_loops_from_100_doors() {
     let task: serde_json::Value =
         serde_json::from_str(include_str!("../../examples/rosetta/564.json")).unwrap();
