@@ -10,8 +10,10 @@ import { absoluteValue } from '../meta/library-members.js';
 
 import { add, block, name, node, number, walk } from '../meta/tree.js';
 import { validateLoopControl } from '../meta/loop-control.js';
-import { captureRangeBounds } from '../formal/function-scope.js';
-import { raiseCountingLoops } from '../formal/rules.js';
+import {
+  captureRangeBounds,
+  raiseCountingLoops,
+} from '../meta/counting-loops.js';
 import { raiseForEach } from '../meta/for-each.js';
 import { naturalLanguage } from './catalog.js';
 import { literalNamePrefix, tokenize } from './tokens.js';

@@ -32,7 +32,8 @@ import {
   captureRangeBounds,
 } from './function-scope.js';
 import { block, layout, node, rewrite, text, walk } from '../meta/tree.js';
-import { countingLoops } from './lifting.js';
+import { raiseCountingLoops } from '../meta/counting-loops.js';
+export { raiseCountingLoops };
 import {
   normalizeNumericTests,
   raiseTruthFunctions,
@@ -1055,18 +1056,6 @@ export function neutralNames(program, { from } = {}) {
         : key;
     },
     true
-  );
-}
-
-// `i = a; while (i < b) { ...; i += 1 }` is the counting loop `for i in a..b`
-// written at a lower level, as languages without a counting loop over a
-// computed range (R, for example) spell it. Raising it lets every language
-// write its own counting loop again.
-export function raiseCountingLoops(program) {
-  return rewrite(program, (current) =>
-    current.kind === 'Block'
-      ? { ...current, statements: countingLoops(current.statements) }
-      : current
   );
 }
 

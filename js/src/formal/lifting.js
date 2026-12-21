@@ -27,7 +27,9 @@ import {
 
 import { liftMachineIo, machineIoParameters } from './machine-io.js';
 import { readMachineRange, slotSpans } from './machine-stepped-range.js';
-import { currentLoopContinue, stableLoopBound } from '../meta/loop-control.js';
+import { countingLoops } from '../meta/counting-loops.js';
+
+export { countingLoops };
 
 const opposite = {
   equal: 'notEqual',
@@ -966,115 +968,6 @@ class FunctionLifting {
       body,
     };
   }
-}
-
-const isName = (expression, name) =>
-  expression?.kind === 'Name' && expression.name === name;
-
-const mentions = (tree, name) =>
-  JSON.stringify(tree).includes(`"name":${JSON.stringify(name)}`);
-
-// "i = start; while (i < end) { ...; i = i + 1 }" is a counting loop when
-// the loop body does not change i otherwise and i is not used afterwards.
-const isStep = (step, variable) =>
-  step?.kind === 'Assignment' &&
-  step.name === variable &&
-  step.value.kind === 'Binary' &&
-  step.value.operator === 'add' &&
-  isName(step.value.left, variable) &&
-  step.value.right.kind === 'Number' &&
-  step.value.right.type !== 'real' &&
-  step.value.right.value === 1;
-
-const isBound = (loop, variable) =>
-  loop?.kind === 'While' &&
-  loop.condition.kind === 'Binary' &&
-  loop.condition.operator === 'less' &&
-  isName(loop.condition.left, variable);
-
-function isCountingLoop(start, loop) {
-  const variable = start.name;
-  if (
-    !isBound(loop, variable) ||
-    start.type === 'real' ||
-    start.value?.type === 'real' ||
-    loop.condition.right.type === 'real' ||
-    !isStep(loop.body.statements.at(-1), variable)
-  ) {
-    return false;
-  }
-  return (
-    stableLoopBound(
-      variable,
-      loop.condition.right,
-      loop.body.statements.slice(0, -1)
-    ) && !currentLoopContinue(loop.body.statements)
-  );
-}
-
-// Machine targets may reuse one slot for several non-overlapping counters.
-// Raise the whole group only if every later use starts an independent loop.
-function counterGroup(statements, first) {
-  const start = statements[first];
-  if (
-    start.kind !== 'Declaration' ||
-    !isCountingLoop(start, statements[first + 1])
-  ) {
-    return [];
-  }
-  const group = [first];
-  for (let index = first + 2; index < statements.length; index += 1) {
-    const next = statements[index];
-    if (!mentions(next, start.name)) {
-      continue;
-    }
-    if (
-      next.kind !== 'Assignment' ||
-      next.name !== start.name ||
-      next.operator !== '=' ||
-      mentions(next.value, start.name) ||
-      !isCountingLoop(next, statements[index + 1])
-    ) {
-      return [];
-    }
-    group.push(index);
-    index += 1;
-  }
-  return group;
-}
-
-export function countingLoops(statements) {
-  const result = [];
-  const counters = new Set();
-  for (let index = 0; index < statements.length; index += 1) {
-    const start = statements[index];
-    const loop = statements[index + 1];
-    for (const member of counterGroup(statements, index)) {
-      counters.add(member);
-    }
-    if (!counters.has(index)) {
-      result.push(start);
-      continue;
-    }
-    result.push(
-      withOrigin(
-        {
-          kind: 'CountingLoop',
-          variable: start.name,
-          start: start.value,
-          end: loop.condition.right,
-          body: { ...loop.body, statements: loop.body.statements.slice(0, -1) },
-        },
-        combineOrigins([
-          ...expressionOrigins(start),
-          ...expressionOrigins(loop),
-          ...expressionOrigins(loop.body.statements.at(-1)),
-        ])
-      )
-    );
-    index += 1;
-  }
-  return result;
 }
 
 // A comparison, a logical operation or a call to a function that returns

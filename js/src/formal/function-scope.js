@@ -2,10 +2,9 @@ import { splitVersion } from './versions.js';
 // An implicit assignment first seen in a branch can define a variable
 // read after that branch. Keep each initializer in place and use the JS
 // function scope only for bindings which cross a block boundary.
-import { inheritOrigin, mapOrigins } from '../translation/source-origins.js';
-import { declaredNames, neutralName } from '../meta/names.js';
-import { librarySpellings } from '../meta/ontology.js';
-import { stableLoopBound } from '../meta/loop-control.js';
+import { mapOrigins } from '../translation/source-origins.js';
+import { neutralName } from '../meta/names.js';
+import { captureRangeBounds as captureBounds } from '../meta/counting-loops.js';
 import { inferTypes } from '../meta/types.js';
 import { node, number, rewrite, walk } from '../meta/tree.js';
 import { machineTargets } from './machine-targets.js';
@@ -267,70 +266,8 @@ export function lexicalReadBack(program, to) {
   };
 }
 
-// A range evaluates its arguments once, in source order. Hoist changing
-// ends before emitting a classic for loop, whose comparison runs repeatedly.
-// A classic loop with the same writes has already been read as a While.
-function changingRange(item, lengthMethods) {
-  return (
-    item.kind === 'CountingLoop' &&
-    !item.step &&
-    item.end.kind !== 'Number' &&
-    !stableLoopBound(
-      item.variable,
-      item.end,
-      item.body.statements,
-      lengthMethods
-    )
-  );
-}
-
 export function captureRangeBounds(program, { from } = {}) {
-  const lengthMethods =
-    from && splitVersion(from).id === 'rust'
-      ? librarySpellings('library-array-length', 'method', 'rust')
-      : [];
-  let needed = false;
-  walk(program, (item) => {
-    needed ||= changingRange(item, lengthMethods);
-  });
-  if (!needed) {
-    return program;
-  }
-  const used = new Set([...declaredNames(program)].map(neutralName));
-  function capture(value, base, statements) {
-    if (value.kind === 'Number') {
-      return value;
-    }
-    // Natural sentences already use neutral names and skip the formal
-    // name conversion after this rule.
-    const stem = from ? base : neutralName(base);
-    let id = stem;
-    let suffix = 2;
-    while (used.has(neutralName(id))) {
-      id = `${stem}${suffix++}`;
-    }
-    used.add(neutralName(id));
-    statements.push(
-      inheritOrigin(node('Declaration', { name: id, value }), value)
-    );
-    return inheritOrigin(node('Name', { name: id }), value);
-  }
-  return rewrite(program, (item) => {
-    if (item.kind !== 'Block') {
-      return item;
-    }
-    const statements = [];
-    for (const statement of item.statements) {
-      if (changingRange(statement, lengthMethods)) {
-        const start = capture(statement.start, 'range_start', statements);
-        const end = capture(statement.end, 'range_end', statements);
-        statements.push(inheritOrigin({ ...statement, start, end }, statement));
-      } else {
-        statements.push(statement);
-      }
-    }
-    return { ...item, statements };
-  });
+  return captureBounds(program, from && splitVersion(from).id);
 }
 
 // Add the names a tree reads to a set.

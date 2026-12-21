@@ -18,7 +18,6 @@ pub use super::function_scope::declare_on_first_assignment;
 use super::languages::{
     Blocks, ImmutableParameters, IntegerDivision, Role, Syntax, language_syntax,
 };
-use super::lifting::counting_loops;
 use super::names::{
     ascii_name, avoid_reserved, is_reserved, name_words, neutral_name, rename_declared,
     restore_reserved, spell_name,
@@ -26,6 +25,7 @@ use super::names::{
 use super::numbers::{arithmetic_operator, slash_operator};
 use super::questions::recognize_questions;
 use super::versions::split_version;
+pub use crate::meta::counting_loops::raise_counting_loops;
 use crate::meta::truth::raise_truth_functions;
 use crate::meta::{Mode, Rule, Settings};
 use crate::meta::{Node, binary, block, layout, rewrite, rewrite_opt, text, walk};
@@ -104,7 +104,10 @@ pub fn understanding_rules() -> Vec<Rule> {
         ),
         rule("recognizeArrayGrowth", super::array_growth::recognize),
         rule("captureRangeBounds", |program, settings| {
-            super::function_scope::capture_range_bounds(program, split_version(&settings.from).0)
+            crate::meta::counting_loops::capture_range_bounds(
+                program,
+                split_version(&settings.from).0,
+            )
         }),
         rule("inferMutability", |program, _| infer_mutability(program)),
         rule("dropSourceDetails", |program, _| {
@@ -187,20 +190,6 @@ pub fn context_rules() -> Vec<Rule> {
 // ---------------------------------------------------------------------------
 // Understanding layer
 // ---------------------------------------------------------------------------
-
-/// `i = a; while (i < b) { ...; i += 1 }` is the counting loop `for i in a..b`
-/// written at a lower level, as languages without a counting loop over a
-/// computed range (R, for example) spell it. Raising it lets every language
-/// write its own counting loop again.
-pub fn raise_counting_loops(program: Node) -> Node {
-    rewrite(program, |mut current| {
-        if current.is("Block") {
-            let statements = counting_loops(current.node_list("statements"));
-            current.set("statements", statements);
-        }
-        current
-    })
-}
 
 /// Perl writes true and false as 1 and 0.
 pub fn raise_truth_values(program: Node, settings: &Settings) -> Node {

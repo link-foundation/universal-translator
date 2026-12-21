@@ -1,0 +1,199 @@
+// The same counter and bound semantics apply to natural sentences, formal
+// readers and reconstructed stack-machine blocks.
+import {
+  combineOrigins,
+  expressionOrigins,
+  inheritOrigin,
+  withOrigin,
+} from '../translation/source-origins.js';
+import { currentLoopContinue, stableLoopBound } from './loop-control.js';
+import { declaredNames, neutralName } from './names.js';
+import { librarySpellings } from './ontology.js';
+import { node, rewrite, walk } from './tree.js';
+
+const isName = (expression, name) =>
+  expression?.kind === 'Name' && expression.name === name;
+
+const mentions = (tree, name) =>
+  JSON.stringify(tree).includes(`"name":${JSON.stringify(name)}`);
+
+// "i = start; while (i < end) { ...; i = i + 1 }" is a counting loop when
+// the loop body does not change i otherwise and i is not used afterwards.
+const isStep = (step, variable) =>
+  step?.kind === 'Assignment' &&
+  step.name === variable &&
+  step.value.kind === 'Binary' &&
+  step.value.operator === 'add' &&
+  isName(step.value.left, variable) &&
+  step.value.right.kind === 'Number' &&
+  step.value.right.type !== 'real' &&
+  step.value.right.value === 1;
+
+const isBound = (loop, variable) =>
+  loop?.kind === 'While' &&
+  loop.condition.kind === 'Binary' &&
+  loop.condition.operator === 'less' &&
+  isName(loop.condition.left, variable);
+
+function isCountingLoop(start, loop) {
+  const variable = start.name;
+  if (
+    !isBound(loop, variable) ||
+    start.type === 'real' ||
+    start.value?.type === 'real' ||
+    loop.condition.right.type === 'real' ||
+    !isStep(loop.body.statements.at(-1), variable)
+  ) {
+    return false;
+  }
+  return (
+    stableLoopBound(
+      variable,
+      loop.condition.right,
+      loop.body.statements.slice(0, -1)
+    ) && !currentLoopContinue(loop.body.statements)
+  );
+}
+
+// Machine targets may reuse one slot for several non-overlapping counters.
+// Raise the whole group only if every later use starts an independent loop.
+function counterGroup(statements, first) {
+  const start = statements[first];
+  if (
+    start.kind !== 'Declaration' ||
+    !isCountingLoop(start, statements[first + 1])
+  ) {
+    return [];
+  }
+  const group = [first];
+  for (let index = first + 2; index < statements.length; index += 1) {
+    const next = statements[index];
+    if (!mentions(next, start.name)) {
+      continue;
+    }
+    if (
+      next.kind !== 'Assignment' ||
+      next.name !== start.name ||
+      next.operator !== '=' ||
+      mentions(next.value, start.name) ||
+      !isCountingLoop(next, statements[index + 1])
+    ) {
+      return [];
+    }
+    group.push(index);
+    index += 1;
+  }
+  return group;
+}
+
+export function countingLoops(statements) {
+  const result = [];
+  const counters = new Set();
+  for (let index = 0; index < statements.length; index += 1) {
+    const start = statements[index];
+    const loop = statements[index + 1];
+    for (const member of counterGroup(statements, index)) {
+      counters.add(member);
+    }
+    if (!counters.has(index)) {
+      result.push(start);
+      continue;
+    }
+    result.push(
+      withOrigin(
+        {
+          kind: 'CountingLoop',
+          variable: start.name,
+          start: start.value,
+          end: loop.condition.right,
+          body: { ...loop.body, statements: loop.body.statements.slice(0, -1) },
+        },
+        combineOrigins([
+          ...expressionOrigins(start),
+          ...expressionOrigins(loop),
+          ...expressionOrigins(loop.body.statements.at(-1)),
+        ])
+      )
+    );
+    index += 1;
+  }
+  return result;
+}
+
+// `i = a; while (i < b) { ...; i += 1 }` is the counting loop `for i in a..b`
+// written at a lower level, as languages without a counting loop over a
+// computed range (R, for example) spell it. Raising it lets every language
+// write its own counting loop again.
+export function raiseCountingLoops(program) {
+  return rewrite(program, (current) =>
+    current.kind === 'Block'
+      ? { ...current, statements: countingLoops(current.statements) }
+      : current
+  );
+}
+
+// A range evaluates its arguments once, in source order. Hoist changing
+// ends before emitting a classic for loop, whose comparison runs repeatedly.
+// A classic loop with the same writes has already been read as a While.
+function changingRange(item, lengthMethods) {
+  return (
+    item.kind === 'CountingLoop' &&
+    !item.step &&
+    item.end.kind !== 'Number' &&
+    !stableLoopBound(
+      item.variable,
+      item.end,
+      item.body.statements,
+      lengthMethods
+    )
+  );
+}
+
+export function captureRangeBounds(program, from = '') {
+  const lengthMethods =
+    from === 'rust'
+      ? librarySpellings('library-array-length', 'method', 'rust')
+      : [];
+  let needed = false;
+  walk(program, (item) => {
+    needed ||= changingRange(item, lengthMethods);
+  });
+  if (!needed) {
+    return program;
+  }
+  const used = new Set([...declaredNames(program)].map(neutralName));
+  function capture(value, base, statements) {
+    if (value.kind === 'Number') {
+      return value;
+    }
+    // Natural sentences already use neutral names and skip the formal
+    // name conversion after this rule.
+    const stem = from ? base : neutralName(base);
+    let id = stem;
+    let suffix = 2;
+    while (used.has(neutralName(id))) {
+      id = `${stem}${suffix++}`;
+    }
+    used.add(neutralName(id));
+    statements.push(
+      inheritOrigin(node('Declaration', { name: id, value }), value)
+    );
+    return inheritOrigin(node('Name', { name: id }), value);
+  }
+  return rewrite(program, (item) => {
+    if (item.kind !== 'Block') {
+      return item;
+    }
+    const statements = [];
+    for (const statement of item.statements) {
+      if (changingRange(statement, lengthMethods)) {
+        const start = capture(statement.start, 'range_start', statements);
+        const end = capture(statement.end, 'range_end', statements);
+        statements.push(inheritOrigin({ ...statement, start, end }, statement));
+      } else {
+        statements.push(statement);
+      }
+    }
+    return { ...item, statements };
+  });
+}
