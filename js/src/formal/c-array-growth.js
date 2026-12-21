@@ -397,7 +397,7 @@ const ownsArray = (n, producers, reading) =>
     n.value?.kind === 'Call' &&
     producers.has(n.value.callee));
 
-function growableLocals(body, parameters, producers, reading) {
+function growableLocals(body, parameters, producers, reading, target) {
   const declared = new Set(parameters.map((p) => p.name));
   const excluded = new Set();
   const local = new Set();
@@ -421,7 +421,7 @@ function growableLocals(body, parameters, producers, reading) {
       appended.add(id);
       if (
         (!reading && elementType(n.array.type) !== n.value.type) ||
-        namesOf(n.value, (s) => s).has(id)
+        (target !== 'pascal' && namesOf(n.value, (s) => s).has(id))
       ) {
         excluded.add(id);
       }
@@ -435,6 +435,7 @@ function growableLocals(body, parameters, producers, reading) {
 // Only the statement a = appendValue(a, item) may change the logical
 // length. Other uses return an independent array and must stay as calls.
 export const linkedAppend = new Map([
+  ['pascal', 'System.Insert'],
   ['csharp', 'global::UniversalTranslator.CommonLibrary.Arrays.AppendValue'],
   ['vb', 'CommonLibrary.AppendValue'],
   ['kotlin', 'utAppendValue'],
@@ -442,7 +443,30 @@ export const linkedAppend = new Map([
   ['groovy', 'CommonLibrary.appendValue'],
 ]);
 
+// Free Pascal uses zero-based insertion for dynamic arrays. A different
+// position, even the length of another array, is not an append.
+function readPascalInsert(n) {
+  const call = n.expression;
+  if (
+    n.kind !== 'Evaluate' ||
+    call?.callee !== 'System.Insert' ||
+    call.arguments.length !== 3
+  ) {
+    return n;
+  }
+  const [value, array, position] = call.arguments;
+  return array.kind === 'Name' &&
+    position.callee === 'System.Length' &&
+    position.arguments.length === 1 &&
+    named(position.arguments[0], array.name)
+    ? node('ArrayAppend', { array, value })
+    : n;
+}
+
 function readGrowth(body, helper) {
+  if (helper === 'System.Insert') {
+    return rewrite(body, readPascalInsert);
+  }
   if (!helper) {
     return readJavaGrowth(body);
   }
@@ -468,6 +492,21 @@ function writeLinkedGrowth(body, locals, helper) {
       return { ...n, mutable: true };
     }
     if (n.kind === 'ArrayAppend' && locals.has(n.array.name)) {
+      if (helper === 'System.Insert') {
+        const end = node('Call', {
+          callee: 'System.Length',
+          library: 'standard',
+          arguments: [n.array],
+          type: 'integer',
+        });
+        return node('Evaluate', {
+          expression: node('Call', {
+            callee: helper,
+            library: 'standard',
+            arguments: [n.value, n.array, end],
+          }),
+        });
+      }
       return node('Assignment', {
         name: n.array.name,
         operator: '=',
@@ -488,7 +527,7 @@ function shadowsAppend(program, target, helper) {
   }
   const [binding] = helper.split('.');
   const matches = (id) =>
-    target === 'vb'
+    target === 'vb' || target === 'pascal'
       ? id?.toLowerCase?.() === binding.toLowerCase()
       : id === binding;
   let shadowed = program.imports?.some(
@@ -528,7 +567,13 @@ export function localGrowth(program, target, reading = false) {
   );
   function adapt(body, parameters = []) {
     const candidate = reading ? readGrowth(body, helper) : body;
-    const locals = growableLocals(candidate, parameters, producers, reading);
+    const locals = growableLocals(
+      candidate,
+      parameters,
+      producers,
+      reading,
+      target
+    );
     if (reading) {
       let valid = true;
       walk(candidate, (n) => {

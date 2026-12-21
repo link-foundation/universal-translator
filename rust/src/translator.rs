@@ -749,6 +749,8 @@ impl Translator {
                 &settings.to,
                 false,
             )
+        } else if settings.to == "pascal" {
+            crate::formal::c_array_growth::local_growth(adapted, &settings.to, false)
         } else if settings.to == "sql" {
             crate::meta::sql_values::lower_output(adapted)
         } else {

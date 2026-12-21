@@ -618,6 +618,9 @@ function sequenceProgram(program, settings) {
 function adaptProgram(program, settings) {
   const original = adaptNativeCProgram(program, settings);
   const native = settings.to === 'c' ? lowerCClosures(original) : original;
+  if (settings.to === 'pascal') {
+    return localGrowth(native, settings.to);
+  }
   return usesFixedAppendStorage(settings.to)
     ? localGrowth(boundedGrowth(native, false), settings.to)
     : lowerSqlOutput(native, settings.to);

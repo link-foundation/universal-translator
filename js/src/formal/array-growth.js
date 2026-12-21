@@ -161,6 +161,9 @@ function recognizePush(current, call, method, nonArrays, language) {
 
 export function recognizeArrayGrowth(program, { from } = {}) {
   const language = from && splitVersion(from).id;
+  if (language === 'pascal') {
+    return localGrowth(program, language, true);
+  }
   if (usesFixedAppendStorage(language)) {
     // Kotlin and Dart declarations can omit both types before inference.
     const raised = localGrowth(program, language, true);

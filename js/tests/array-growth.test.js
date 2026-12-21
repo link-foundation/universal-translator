@@ -283,3 +283,30 @@ it('keeps user-defined Kotlin append functions as calls', () => {
     termsOf(translator.toMeta(program, 'kotlin')).has('array-growth')
   ).toBe(false);
 });
+
+it('appends only at the end of owned Pascal arrays', () => {
+  for (const source of [
+    dynamic,
+    'const a = [1, 2]; a.push(a[0] + a[1]); a.push(a[2]); console.log(a[3]);',
+    'const labels = ["first"]; const numbers = [1.5]; if (true) { labels.push("🐝"); numbers.push(2.75); } console.log(labels[1]); console.log(numbers[1]);',
+  ]) {
+    const meta = translator.toMeta(source, 'javascript');
+    const output = translator.fromMeta(meta, 'pascal');
+    expect(output).toContain('System.Insert(');
+    expect(
+      meaningDifference(meta, translator.toMeta(output, 'pascal'))
+    ).toBeUndefined();
+    const changed = output.replace(/System\.Length\(\w+\)/u, '0');
+    expect(changed).not.toEqual(output);
+    expect(
+      meaningDifference(meta, translator.toMeta(changed, 'pascal'))
+    ).not.toBeUndefined();
+  }
+  expect(() =>
+    translator.translate(
+      'const a = [1]; const b = a; a.push(2); console.log(b.length);',
+      'javascript',
+      'pascal'
+    )
+  ).toThrow('array-growth');
+});

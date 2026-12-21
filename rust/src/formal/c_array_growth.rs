@@ -405,6 +405,7 @@ fn growable_locals(
     parameters: Vec<&Node>,
     producers: &HashSet<&str>,
     reading: bool,
+    target: &str,
 ) -> HashSet<String> {
     let mut declared: HashSet<_> = parameters
         .into_iter()
@@ -452,7 +453,7 @@ fn growable_locals(
             && let Some(value) = n.node("value")
         {
             if (!reading && value.str("type") != element_type(array))
-                || names_of(value, str::to_owned).contains(&id)
+                || (target != "pascal" && names_of(value, str::to_owned).contains(&id))
             {
                 excluded.insert(id.clone());
             }
@@ -465,6 +466,7 @@ fn growable_locals(
 
 fn linked_append(target: &str) -> Option<&'static str> {
     match target {
+        "pascal" => Some("System.Insert"),
         "csharp" => Some("global::UniversalTranslator.CommonLibrary.Arrays.AppendValue"),
         "vb" => Some("CommonLibrary.AppendValue"),
         "kotlin" => Some("utAppendValue"),
@@ -476,6 +478,25 @@ fn linked_append(target: &str) -> Option<&'static str> {
 // Only the statement a = appendValue(a, item) may change the logical
 // length. Other uses return an independent array and must stay as calls.
 fn read_growth(body: &Node, helper: Option<&str>) -> Node {
+    if helper == Some("System.Insert") {
+        return rewrite(body.clone(), |n| {
+            if n.is("Evaluate")
+                && let Some(call) = n.node("expression")
+                && call.str("callee") == Some("System.Insert")
+                && let [value, array, position] = call.nodes("arguments").as_slice()
+                && array.is("Name")
+                && let Some(id) = array.str("name")
+                && position.str("callee") == Some("System.Length")
+                && let [owner] = position.nodes("arguments").as_slice()
+                && owner.is_name(id)
+            {
+                return Node::new("ArrayAppend")
+                    .with("array", (*array).clone())
+                    .with("value", (*value).clone());
+            }
+            n
+        });
+    }
     let Some(helper) = helper else {
         return read_java_growth(body);
     };
@@ -507,6 +528,18 @@ fn write_linked_growth(body: &Node, locals: &HashSet<String>, helper: &str) -> N
             && let Some(id) = array.str("name").filter(|id| locals.contains(*id))
             && let Some(value) = n.node("value")
         {
+            if helper == "System.Insert" {
+                let end = Node::new("Call")
+                    .with("library", "standard")
+                    .with("callee", "System.Length")
+                    .with("arguments", vec![array.clone()])
+                    .with("type", "integer");
+                let insert = Node::new("Call")
+                    .with("library", "standard")
+                    .with("callee", helper)
+                    .with("arguments", vec![value.clone(), array.clone(), end]);
+                return Node::new("Evaluate").with("expression", insert);
+            }
             let append = Node::new("Call")
                 .with("callee", helper)
                 .with("arguments", vec![array.clone(), value.clone()])
@@ -526,7 +559,7 @@ fn shadows_append(program: &Node, target: &str, helper: &str) -> bool {
     }
     let binding = helper.split('.').next().unwrap_or_default();
     let matches = |id: &str| {
-        if target == "vb" {
+        if matches!(target, "vb" | "pascal") {
             id.eq_ignore_ascii_case(binding)
         } else {
             id == binding
@@ -573,7 +606,7 @@ pub(crate) fn local_growth(program: Node, target: &str, reading: bool) -> Node {
     let adapt = |body: &Node, parameters: Vec<&Node>| {
         if reading {
             let candidate = read_growth(body, helper);
-            let locals = growable_locals(&candidate, parameters, &producers, true);
+            let locals = growable_locals(&candidate, parameters, &producers, true, target);
             let mut valid = true;
             walk(&candidate, |n| {
                 if n.is("ArrayAppend")
@@ -587,7 +620,7 @@ pub(crate) fn local_growth(program: Node, target: &str, reading: bool) -> Node {
             });
             return if valid { candidate } else { body.clone() };
         }
-        let locals = growable_locals(body, parameters, &producers, false);
+        let locals = growable_locals(body, parameters, &producers, false, target);
         if locals.is_empty() {
             return body.clone();
         }

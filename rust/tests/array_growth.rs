@@ -288,3 +288,31 @@ fn keeps_user_defined_kotlin_append_functions_as_calls() {
             .any(|s| s.is("ArrayAppend"))
     );
 }
+
+#[test]
+fn appends_only_at_the_end_of_owned_pascal_arrays() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    for source in [
+        DYNAMIC,
+        "const a = [1, 2]; a.push(a[0] + a[1]); a.push(a[2]); console.log(a[3]);",
+        r#"const labels = ["first"]; const numbers = [1.5]; if (true) { labels.push("🐝"); numbers.push(2.75); } console.log(labels[1]); console.log(numbers[1]);"#,
+    ] {
+        let meta = translator.to_meta(source, "javascript").unwrap();
+        let output = translator
+            .translate(source, "javascript", "pascal", Mode::default())
+            .unwrap();
+        assert!(output.contains("System.Insert("), "{output}");
+        let read = translator.to_meta(&output, "pascal").unwrap();
+        assert_eq!(meaning_difference(&meta, &read), None, "{output}");
+        let changed = output.replacen("System.Length(", "Other.Length(", 1);
+        assert_ne!(changed, output);
+        let broken = translator.to_meta(&changed, "pascal").unwrap();
+        assert!(meaning_difference(&meta, &broken).is_some());
+    }
+    let alias = "const a = [1]; const b = a; a.push(2); console.log(b.length);";
+    let err = translator
+        .translate(alias, "javascript", "pascal", Mode::default())
+        .unwrap_err();
+    assert!(err.to_string().contains("array-growth"), "{err}");
+}

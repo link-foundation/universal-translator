@@ -31,6 +31,9 @@ fn empty_rust_vec(value: &Node) -> bool {
 
 pub(super) fn recognize(program: Node, settings: &Settings) -> Node {
     let language = split_version(&settings.from).0;
+    if language == "pascal" {
+        return super::c_array_growth::local_growth(program, language, true);
+    }
     if super::c_array_growth::uses_fixed_append_storage(language) {
         let local = super::c_array_growth::local_growth(program, language, true);
         return if matches!(language, "kotlin" | "dart" | "vb") {
