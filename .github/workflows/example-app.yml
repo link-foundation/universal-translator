@@ -112,7 +112,7 @@ jobs:
           npm ci --prefix examples/universal-app --no-audit --no-fund
 
       - name: Test worker execution and cancellation
-        run: node --test --test-timeout=30000 examples/universal-app/e2e/execution.test.js
+        run: node --test --test-timeout=30000 examples/universal-app/e2e/execution.e2e.mjs
 
       - name: Build app
         run: npm run example:web:build
