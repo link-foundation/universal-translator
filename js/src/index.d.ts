@@ -344,11 +344,11 @@ export declare const spellCommonLibrary: Rule;
 export * as commonLibrary from './common-library.mjs';
 
 export interface TranslationServerOptions {
+  allowRegexRules?: boolean;
   translator?: import('./translator.js').GrammarTranslator;
 }
 
-/** HTTP API: GET /languages and POST /translate
- * {source, from, to, fragment?, mode?, commonLibrary?} → {output} | {error}. */
+/** GET /languages and POST /translate, /live, /execute, /simplify, /rules and /standards. */
 export declare function createTranslationServer(
   options?: TranslationServerOptions
 ): import('node:http').Server;
@@ -371,7 +371,10 @@ export declare const ruleStages: readonly [
 
 /** A meta program (or fragment) as indented Links Notation: one line per
  * node, its kind and plain fields first, child nodes indented below. */
-export declare function formatMeta(program: unknown): string;
+export declare function formatMeta(
+  program: unknown,
+  options?: { nested?: boolean }
+): string;
 /** One entry of the ontology (data/ontology/concepts.lino): a term and its
  * keys, in file order. A key may repeat. */
 export interface OntologyEntry {
@@ -505,3 +508,115 @@ export declare function naturalStandardSource(options: {
   base: string;
   entries: readonly { concept: string; words: string[] }[];
 }): string;
+
+import type {
+  TranslationOptions,
+  TranslationRules,
+  ByteRange,
+  PartialTranslation,
+} from './translator.js';
+
+export interface ExecutionRequest {
+  source: string;
+  from?: string;
+  backend?: 'meta' | 'wasm' | 'javascript';
+  timeoutMs?: number;
+  rules?: TranslationRules | string;
+  standards?:
+    | string
+    | {
+        kind: 'natural' | 'programming';
+        id: string;
+        label: string;
+        source: string;
+      }[];
+}
+export interface LiveRequest
+  extends ExecutionRequest, Omit<TranslationOptions, 'translateComment'> {
+  to?: string;
+  reverse?: boolean;
+  autoLanguage?: string;
+  fragment?: boolean;
+  allOrNothing?: boolean;
+  execute?: boolean;
+  selection?: ByteRange & { side: 'left' | 'right' };
+}
+export interface ExecutionResult {
+  output: string;
+  code: string;
+  backend?: 'wasm' | 'javascript';
+  image?: string;
+  elapsedMs?: number;
+  error?: string;
+}
+export interface LiveView {
+  source: string;
+  language: string;
+  meta: string;
+  error?: string;
+}
+export interface LiveResult
+  extends
+    Pick<PartialTranslation, 'complete' | 'errors' | 'coverage'>,
+    Partial<Pick<PartialTranslation, 'lineMap' | 'regionMap'>> {
+  detected?: string;
+  left: string;
+  right: string;
+  output: string;
+  views: [LiveView, LiveView];
+  results: [] | [ExecutionResult, ExecutionResult];
+  selection?: {
+    side: 'left' | 'right';
+    ranges: ByteRange[];
+    lines: [number, number];
+    exact: boolean;
+  };
+}
+export interface LiveOptions {
+  allowRegexRules?: boolean;
+  signal?: AbortSignal;
+}
+export declare function translateLive(
+  request: LiveRequest,
+  options?: LiveOptions
+): Promise<LiveResult>;
+export declare function executeProgram(
+  request: ExecutionRequest,
+  options?: LiveOptions
+): Promise<ExecutionResult>;
+export declare function simplify(
+  source: string,
+  language: 'sql' | 'graphql'
+): string;
+export declare function editRules(
+  request: Pick<ExecutionRequest, 'rules' | 'standards' | 'timeoutMs'>,
+  options?: LiveOptions
+): Promise<{ rules: TranslationRules; output: string }>;
+export interface StandardsRequest extends Pick<
+  ExecutionRequest,
+  'standards' | 'timeoutMs'
+> {
+  language?: string;
+  name?: string;
+  entries?: VocabularyEntry[];
+  remove?: string;
+  words?: boolean;
+  word?: string;
+  definition?: string;
+  standard?: string;
+  definitions?: string;
+  online?: boolean;
+}
+export declare function editStandards(
+  request: StandardsRequest,
+  options?: LiveOptions
+): Promise<{
+  output: string;
+  id?: string;
+  standards?: Exclude<ExecutionRequest['standards'], string>;
+  vocabulary?: VocabularyEntry[];
+  entries?: ReturnType<typeof standardEntries>;
+  expansion?: string;
+  definitions?: string;
+  result?: DefinitionResult;
+}>;

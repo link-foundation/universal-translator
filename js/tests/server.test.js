@@ -232,3 +232,66 @@ describe('serve command', () => {
     rmSync(directory, { recursive: true });
   });
 });
+
+describe('interactive requests', () => {
+  const request = (base, route, body) =>
+    fetch(`${base}/${route}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+
+  it('rejects invalid JSON options and refuses regex rules on live routes', async () => {
+    await withServer(async (base) => {
+      for (const [route, options] of [
+        ['execute', { backend: 'shell' }],
+        ['live', { reverse: 'true' }],
+        ['live', { autoLanguage: 'auto' }],
+        ['live', { rules: { source: [{ find: 'x', regex: true }] } }],
+        ['execute', { rules: { output: [{ find: 'x', regex: true }] } }],
+        ['simplify', { language: 'python' }],
+      ]) {
+        const response = await request(base, route, {
+          source: 'x',
+          ...options,
+        });
+        expect(response.status).toBe(400);
+        expect(typeof (await response.json()).error).toBe('string');
+      }
+    });
+  });
+
+  it('serves paired edits, rendering, simplification and byte range diagnostics', async () => {
+    await withServer(async (base) => {
+      const query = await request(base, 'simplify', {
+        source: '{ name, email }',
+        language: 'graphql',
+      });
+      expect(await query.json()).toEqual({ output: '{name email}' });
+      const edit = await request(base, 'live', {
+        from: 'javascript',
+        to: 'python',
+        reverse: true,
+        source: 'print(6 * 7)',
+        backend: 'javascript',
+      });
+      const pair = await edit.json();
+      expect(pair.left).toContain('console.log');
+      expect(pair.results.map((result) => result.output)).toEqual([
+        '42\n',
+        '42\n',
+      ]);
+      const rendered = await request(base, 'execute', {
+        source: 'canvas.getContext("2d").fillRect(1,2,3,4);',
+      });
+      expect((await rendered.json()).image).toContain('data:image/png;base64,');
+      const invalid = await request(base, 'live', {
+        source: '// Я',
+        from: 'javascript',
+        selection: { side: 'left', start: 0, end: 4 },
+      });
+      expect(invalid.status).toBe(400);
+      expect((await invalid.json()).error).toContain('UTF-8');
+    });
+  });
+});

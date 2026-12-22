@@ -432,6 +432,194 @@ fn prose_map(source: &str, target: &str) -> Vec<(usize, usize)> {
         .collect()
 }
 
+/// Carry the missing operand through the ordinary expression grammar and
+/// meta writer. The strict parser still rejects the original input.
+const OPERAND: &str = "utmissingoperand";
+// Skip quoted spans and capture only incomplete operators. At the end
+// of an open call we also need a temporary closing delimiter.
+// A bare assignment lacks an entire initializer. Its statement
+// retains the original source and diagnostic.
+static MISSING: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r#""(?:\\.|[^"\\])*(?:"|$)|'(?:\\.|[^'\\])*(?:'|$)|`(?:\\.|[^`\\])*(?:`|$)|((?:[!<>=]=|[+*/%<>&|^-])[ \t]*)([),;\]]|$)"#).expect("missing operand")
+});
+static OPEN_HOLE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"[$@]?utmissingoperandopen\);?").expect("open call marker"));
+static HOLE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"[$@]?utmissingoperand").expect("operand marker"));
+
+fn fill_operands(line: &str) -> std::borrow::Cow<'_, str> {
+    MISSING.replace_all(line, |parts: &regex::Captures<'_>| {
+        let Some(operator) = parts.get(1) else {
+            return parts[0].to_owned();
+        };
+        let offset = operator.start();
+        if offset == 0 || matches!(line.as_bytes()[offset - 1], b'+' | b'-') {
+            return parts[0].to_owned();
+        }
+        if !parts[2].is_empty() {
+            return format!("{}{}{}", operator.as_str(), OPERAND, &parts[2]);
+        }
+        if line.contains('(') {
+            format!("{}{OPERAND}open)", operator.as_str())
+        } else {
+            parts[0].to_owned()
+        }
+    })
+}
+
+pub(crate) struct RecoveredReading {
+    input: String,
+    errors: Vec<PartError>,
+    lines: usize,
+}
+
+impl RecoveredReading {
+    pub(crate) fn coverage(&self) -> f64 {
+        (self.lines - self.errors.len()) as f64 / self.lines as f64
+    }
+}
+
+pub(crate) fn recovered_reading(
+    translator: &Translator,
+    source: &str,
+    from: &str,
+) -> Option<RecoveredReading> {
+    if is_natural_language(from) || source.to_ascii_lowercase().contains(OPERAND) {
+        return None;
+    }
+    // Use the partial reader's line boundaries. Layout restores CRLF.
+    let source = source.replace("\r\n", "\n");
+    let lines: Vec<_> = source.split('\n').collect();
+    let mut patched: Vec<_> = lines.iter().map(|line| line.to_string()).collect();
+    let mut errors = Vec::new();
+    let syntax = crate::formal::languages::language_syntax(from).ok()?;
+    let comment = syntax.line_comment;
+    // Retry only the line identified by the grammar, preserving the
+    // enclosing tree and the line numbers of all neighbouring statements.
+    for _ in 0..=MAX_TRIES {
+        let input = patched.join("\n");
+        if let Err(error) = translator.parse_fragment(&input, from) {
+            let message = error.to_string();
+            let line: usize = message
+                .strip_suffix(')')?
+                .rsplit_once("(line ")?
+                .1
+                .parse()
+                .ok()?;
+            let index = line.checked_sub(1)?;
+            let original = *lines.get(index)?;
+            if blank(original) || patched[index] != original {
+                return None;
+            }
+            let filled = fill_operands(original);
+            if filled != original {
+                patched[index] = filled.into_owned();
+                continue;
+            }
+            if comment.is_empty()
+                || (syntax.blocks == crate::formal::languages::Blocks::Braces
+                    && original.trim_end().ends_with('{'))
+                || CLOSERS.is_match(original)
+                || body_end(&lines, index, lines.len()) > index + 1
+            {
+                return None;
+            }
+            let marker = format!("utuntranslatedline{line}end");
+            if source.contains(&marker) {
+                return None;
+            }
+            let indent = &original[..original.len() - original.trim_start().len()];
+            patched[index] = format!("{indent}{comment} {marker}");
+            errors.push(PartError {
+                line,
+                end_line: line,
+                message,
+                source: format!("{}\n", original.trim_start()),
+            });
+            continue;
+        }
+        if input == source {
+            return None;
+        }
+        let lines = lines.iter().filter(|line| !blank(line)).count();
+        if lines == errors.len() {
+            return None;
+        }
+        return Some(RecoveredReading {
+            input,
+            errors,
+            lines,
+        });
+    }
+    None
+}
+
+fn recover_lines(
+    translator: &Translator,
+    source: &str,
+    from: &str,
+    to: &str,
+    options: Options,
+) -> Option<PartialTranslation> {
+    if is_natural_language(to) {
+        return None;
+    }
+    let reading = recovered_reading(translator, source, from)?;
+    let coverage = reading.coverage();
+    let RecoveredReading {
+        input,
+        mut errors,
+        lines,
+    } = reading;
+    let target = crate::formal::languages::language_syntax(to)
+        .ok()?
+        .line_comment;
+    if !errors.is_empty() && (target.is_empty() || target == "(*") {
+        return None;
+    }
+    let (result, emissions) = crate::emission_map::capture(|| {
+        crate::fragments::translate_fragment(translator, &input, from, to, options)
+    });
+    let result = result.ok()?;
+    if result.matches(OPERAND).count() != input.matches(OPERAND).count() {
+        return None;
+    }
+    let open = OPEN_HOLE.replace_all(&result, "");
+    if open.contains("utmissingoperandopen") {
+        return None;
+    }
+    let mut text = HOLE.replace_all(&open, "").into_owned();
+    errors.sort_by_key(|error| error.line);
+    for error in &errors {
+        let marker = format!("utuntranslatedline{}end", error.line);
+        if text.matches(&marker).count() != 1 || !text.contains(&format!("{target} {marker}")) {
+            return None;
+        }
+        text = text.replace(
+            &marker,
+            &format!(
+                "UNTRANSLATED {target}  {}",
+                error.source.trim_end_matches('\n')
+            ),
+        );
+    }
+    let language = crate::formal::versions::split_version(to).0;
+    let line_map = crate::emission_map::emitted_map(&emissions, &input, &result, language);
+    crate::emission_map::record_mapping(source, &text, language, &line_map);
+    let read_lines = lines - errors.len();
+    Some(PartialTranslation {
+        text,
+        line_map,
+        region_map: Vec::new(),
+        complete: errors.is_empty(),
+        errors,
+        lines,
+        read_lines,
+        coverage,
+        prose: Vec::new(),
+    })
+}
+
 /// Translate what can be read; every other part becomes a comment in the
 /// target that holds the reason and the original text.
 pub fn translate_partial(
@@ -442,6 +630,11 @@ pub fn translate_partial(
     options: Options,
 ) -> Result<PartialTranslation, GrammarError> {
     let mut reading = parse_partial(translator, source, from)?;
+    if !reading.complete
+        && let Some(result) = recover_lines(translator, source, from, to, options)
+    {
+        return Ok(result);
+    }
     let mut text = String::new();
     let mut target_line = 0;
     let mut line_map = Vec::new();

@@ -6,36 +6,144 @@ natural:
   source: 'https://en.wikipedia.org/wiki/Natural_semantic_metalanguage'
   definitions:
     productions:
-      element: (sequence: (literal: 'ส่วน ') (capture: index) (literal: ' ของ ') (capture: array))
-      set-element: (sequence: (literal: 'หลัง จาก นี้ ') (reference: element (array: name)) (literal: ' เป็น ') (capture: value))
+      element:
+        sequence:
+          literal: 'ส่วน '
+          capture: index
+          literal: ' ของ '
+          capture: array
+      set-element:
+        sequence:
+          literal: 'หลัง จาก นี้ '
+          reference: element
+            array: name
+          literal: ' เป็น '
+          capture: value
   definitions:
     productions:
-      function: (sequence: (literal: 'นี่ คือ วิธี ที่ คน ทำ ') (capture: name) (literal: ' ด้วย ') (capture: parameters))
-      function-without-parameters: (sequence: (literal: 'นี่ คือ วิธี ที่ คน ทำ ') (capture: name))
-      declare: (sequence: (literal: 'มี ') (capture: name) (literal: ' ซึ่ง เป็น ') (capture: value))
-      assign: (sequence: (literal: 'หลัง จาก นี้ ') (capture: name) (literal: ' เป็น ') (capture: value))
-      print-line: (sequence: (literal: 'พูด ') (capture: value) (literal: ' ใน บรรทัด เดียว'))
-      print: (sequence: (literal: 'พูด ') (capture: value))
-      return-value: (sequence: (literal: 'คำตอบ คือ ') (capture: value))
-      return: (literal: 'หยุด ที่นี่')
-      nothing: (literal: 'ไม่ ทำ อะไร')
-      evaluate: (sequence: (literal: 'ทำ ') (capture: expression))
-      if: (sequence: (literal: 'ถ้า ') (capture: condition) (literal: ' ทำ อย่าง นี้'))
-      else-if: (sequence: (literal: 'ไม่ อย่าง นั้น ถ้า ') (capture: condition) (literal: ' ทำ อย่าง นี้'))
-      else: (literal: 'ไม่ อย่าง นั้น ทำ อย่าง นี้')
-      while: (sequence: (literal: 'เมื่อ ') (capture: condition) (literal: ' ทำ อย่าง นี้ หลาย ครั้ง'))
-      for: (sequence: (literal: 'สำหรับ ทุก ') (capture: variable) (literal: ' จาก ') (capture: start) (literal: ' ถึง ') (capture: last) (literal: ' ทำ อย่าง นี้'))
-      call-without-arguments: (sequence: (capture: callee) (literal: ' ( )'))
-      join: (sequence: (capture: left) (literal: ' แล้ว ') (capture: right))
-      equal: (sequence: (capture: left) (literal: ' เหมือน กับ ') (capture: right))
-      not-equal: (sequence: (capture: left) (literal: ' ไม่ เหมือน กับ ') (capture: right))
-      less: (sequence: (capture: left) (literal: ' น้อย กว่า ') (capture: right))
-      less-or-equal: (sequence: (capture: left) (literal: ' ไม่ มาก กว่า ') (capture: right))
-      greater: (sequence: (capture: left) (literal: ' มาก กว่า ') (capture: right))
-      greater-or-equal: (sequence: (capture: left) (literal: ' ไม่ น้อย กว่า ') (capture: right))
-      array: (sequence: (literal: 'สิ่ง เหล่า นี้ (') (capture: elements) (literal: ')'))
-      new-array: (sequence: (literal: 'สิ่ง ') (capture: length) (literal: ' อย่าง เหมือน ') (capture: fill))
-      length: (sequence: (literal: 'กี่ ส่วน ใน ') (capture: array))
+      function:
+        sequence:
+          literal: 'นี่ คือ วิธี ที่ คน ทำ '
+          capture: name
+          literal: ' ด้วย '
+          capture: parameters
+      function-without-parameters:
+        sequence:
+          literal: 'นี่ คือ วิธี ที่ คน ทำ '
+          capture: name
+      declare:
+        sequence:
+          literal: 'มี '
+          capture: name
+          literal: ' ซึ่ง เป็น '
+          capture: value
+      assign:
+        sequence:
+          literal: 'หลัง จาก นี้ '
+          capture: name
+          literal: ' เป็น '
+          capture: value
+      print-line:
+        sequence:
+          literal: 'พูด '
+          capture: value
+          literal: ' ใน บรรทัด เดียว'
+      print:
+        sequence:
+          literal: 'พูด '
+          capture: value
+      return-value:
+        sequence:
+          literal: 'คำตอบ คือ '
+          capture: value
+      return:
+        literal: 'หยุด ที่นี่'
+      nothing:
+        literal: 'ไม่ ทำ อะไร'
+      evaluate:
+        sequence:
+          literal: 'ทำ '
+          capture: expression
+      if:
+        sequence:
+          literal: 'ถ้า '
+          capture: condition
+          literal: ' ทำ อย่าง นี้'
+      else-if:
+        sequence:
+          literal: 'ไม่ อย่าง นั้น ถ้า '
+          capture: condition
+          literal: ' ทำ อย่าง นี้'
+      else:
+        literal: 'ไม่ อย่าง นั้น ทำ อย่าง นี้'
+      while:
+        sequence:
+          literal: 'เมื่อ '
+          capture: condition
+          literal: ' ทำ อย่าง นี้ หลาย ครั้ง'
+      for:
+        sequence:
+          literal: 'สำหรับ ทุก '
+          capture: variable
+          literal: ' จาก '
+          capture: start
+          literal: ' ถึง '
+          capture: last
+          literal: ' ทำ อย่าง นี้'
+      call-without-arguments:
+        sequence:
+          capture: callee
+          literal: ' ( )'
+      join:
+        sequence:
+          capture: left
+          literal: ' แล้ว '
+          capture: right
+      equal:
+        sequence:
+          capture: left
+          literal: ' เหมือน กับ '
+          capture: right
+      not-equal:
+        sequence:
+          capture: left
+          literal: ' ไม่ เหมือน กับ '
+          capture: right
+      less:
+        sequence:
+          capture: left
+          literal: ' น้อย กว่า '
+          capture: right
+      less-or-equal:
+        sequence:
+          capture: left
+          literal: ' ไม่ มาก กว่า '
+          capture: right
+      greater:
+        sequence:
+          capture: left
+          literal: ' มาก กว่า '
+          capture: right
+      greater-or-equal:
+        sequence:
+          capture: left
+          literal: ' ไม่ น้อย กว่า '
+          capture: right
+      array:
+        sequence:
+          literal: 'สิ่ง เหล่า นี้ ('
+          capture: elements
+          literal: ')'
+      new-array:
+        sequence:
+          literal: 'สิ่ง '
+          capture: length
+          literal: ' อย่าง เหมือน '
+          capture: fill
+      length:
+        sequence:
+          literal: 'กี่ ส่วน ใน '
+          capture: array
   rules:
     primes: thai
     extra-words: วิธี ด้วย ซึ่ง จาก บรรทัด คำตอบ หยุด ครั้ง สำหรับ ถึง แล้ว หรือ และ ค่าลบ ของ กับ บวก ลบ คูณ หาร มอดุโล เท็จ เหล่า กี่

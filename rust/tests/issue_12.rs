@@ -44,9 +44,16 @@ fn quotes_texts_with_spaces_brackets_and_quotes() {
     let text = format_rules(&rules);
     assert_eq!(
         text,
-        "source:\n  (find 'it''s (x)') (replace 'a b')\nnames:\n  (find x) (replace y)\n"
+        "source:\n  rule:\n    find: 'it''s (x)'\n    replace: 'a b'\nnames:\n  rule:\n    find: x\n    replace: y\n"
     );
     assert_eq!(read_rules(&text).unwrap(), rules);
+    assert_eq!(
+        read_rules(
+            "source:\n  (find 'it''s (x)') (replace 'a b')\nnames:\n  (find x) (replace y)\n"
+        )
+        .unwrap(),
+        rules
+    );
 }
 
 #[test]

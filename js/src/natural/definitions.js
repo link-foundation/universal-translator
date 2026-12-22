@@ -16,34 +16,37 @@ const fail = (message) => {
 
 // The compatibility API accepts strings; serialize them as explicit links
 // when saving rule files so new repository data cannot hide capture syntax.
-export function formatDefinition(text, quote) {
+function alternatives(kind, pieces, indent) {
+  if (pieces.length === 1) {
+    return pieces[0];
+  }
+  const next = `\n${indent}  `;
+  return `${kind}:${next}${pieces.join(next)}`;
+}
+
+export function formatDefinition(text, quote, indent = '') {
   const pieces = [];
   let offset = 0;
   for (const match of text.matchAll(/\{([a-zA-Z][a-zA-Z0-9-]*)\}/gu)) {
     if (match.index > offset) {
-      pieces.push(`(literal: ${quote(text.slice(offset, match.index))})`);
+      pieces.push(`literal: ${quote(text.slice(offset, match.index))}`);
     }
-    pieces.push(`(capture: ${match[1]})`);
+    pieces.push(`capture: ${match[1]}`);
     offset = match.index + match[0].length;
   }
   if (offset < text.length) {
-    pieces.push(`(literal: ${quote(text.slice(offset))})`);
+    pieces.push(`literal: ${quote(text.slice(offset))}`);
   }
-  return pieces.length === 0
-    ? `(literal: ${quote('')})`
-    : pieces.length === 1
-      ? pieces[0]
-      : `(sequence: ${pieces.join(' ')})`;
+  return pieces.length
+    ? alternatives('sequence', pieces, indent)
+    : `literal: ${quote('')}`;
 }
 
-export function formatDefinitions(texts, quote) {
-  const variants = [texts].flat().map((text) => formatDefinition(text, quote));
-  if (!variants.length) {
-    return '';
-  }
-  return variants.length === 1
-    ? variants[0]
-    : `(choice: ${variants.join(' ')})`;
+export function formatDefinitions(texts, quote, indent = '') {
+  const values = [texts].flat();
+  const child = values.length > 1 ? `${indent}  ` : indent;
+  const variants = values.map((text) => formatDefinition(text, quote, child));
+  return variants.length ? alternatives('choice', variants, indent) : '';
 }
 
 function leafValue(kind, values) {

@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 const exampleRoot = 'examples/universal-app';
 const packageJsonPath = `${exampleRoot}/package.json`;
 const appSourcePath = `${exampleRoot}/src/App.js`;
+const pairPath = 'js/src/live/translate-pair.js';
 const viteConfigPath = `${exampleRoot}/vite.config.js`;
 const capacitorConfigPath = `${exampleRoot}/capacitor.config.json`;
 const workflowPath = '.github/workflows/example-app.yml';
@@ -16,6 +17,20 @@ function readText(filePath) {
 function readJson(filePath) {
   return JSON.parse(readText(filePath));
 }
+
+it('translates a strict fragment through the app worker entry point', async () => {
+  const { translatePair } = await import('../src/live/translate-pair.js');
+  const result = translatePair({
+    input: readText('examples/translation/sum-to.lean'),
+    from: 'lean',
+    to: 'rust',
+    fragment: true,
+    allOrNothing: true,
+    mode: 'context-dependent',
+  });
+  expect(result.complete).toBe(true);
+  expect(result.text).toBe(readText('examples/translation/sum-to.rs'));
+});
 
 describe('universal React example app', () => {
   it('defines the expected app package and build targets', () => {
@@ -46,7 +61,7 @@ describe('universal React example app', () => {
   });
 
   it('renders the translator with every language and fragments', () => {
-    const appSource = readText(appSourcePath);
+    const appSource = readText(appSourcePath) + readText(pairPath);
     const workflow = readText(workflowPath);
 
     expect(appSource).toContain("from '../../../js/src/translator.js'");
@@ -57,7 +72,6 @@ describe('universal React example app', () => {
       'baseNaturalLanguageIds()'
     );
     expect(appSource).toContain('languageEntries(translator)');
-    expect(appSource).toContain('current.translateFragment');
     expect(appSource).toContain("role: 'alert'");
     // Auto-detection, partial translation and the rules editor.
     expect(appSource).toContain("from: 'auto'");

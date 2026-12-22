@@ -1,0 +1,58 @@
+{
+  "commit": "f94eeb5605ad2e57db120c0db1c5e9ad6a85a3a7",
+  "inspected": [
+    "csharp/Platform.RegularExpressions.Transformer.Tests/FileTransformerTests.cs",
+    "csharp/Platform.RegularExpressions.Transformer.Tests/TextTransformerTests.cs",
+    "csharp/Platform.RegularExpressions.Transformer/FileTransformer.cs"
+  ],
+  "openPulls": [
+    {
+      "html_url": "https://github.com/linksplatform/RegularExpressions.Transformer/pull/58",
+      "number": 58,
+      "sha": "6c4ad269a88cc4f915c5637cfc13a9035199f195",
+      "title": "Fix DocFX warnings in XML documentation"
+    },
+    {
+      "html_url": "https://github.com/linksplatform/RegularExpressions.Transformer/pull/57",
+      "number": 57,
+      "sha": "8c71c23566abc3085248dad88cc54f75294e2e35",
+      "title": "Add terminating rules support for Markov algorithms"
+    },
+    {
+      "html_url": "https://github.com/linksplatform/RegularExpressions.Transformer/pull/56",
+      "number": 56,
+      "sha": "0e2e8223fa369600ab9ce516684b879f3510404e",
+      "title": "Add Chromium bug reports for SVG rendering issues (Issue #17)"
+    },
+    {
+      "html_url": "https://github.com/linksplatform/RegularExpressions.Transformer/pull/55",
+      "number": 55,
+      "sha": "9db6f90cc01b51a0a954a7132999b3bd3db0cf40",
+      "title": "Rename RegularExpressions to Regexes throughout repository"
+    },
+    {
+      "html_url": "https://github.com/linksplatform/RegularExpressions.Transformer/pull/54",
+      "number": 54,
+      "sha": "5494b6ff1b85591515339fc893ea1fb34d455ee5",
+      "title": "Implement C++ translation of RegularExpressions.Transformer"
+    },
+    {
+      "html_url": "https://github.com/linksplatform/RegularExpressions.Transformer/pull/53",
+      "number": 53,
+      "sha": "2f3a1d66ef862d3101303c5c9811be29376f43c7",
+      "title": "[WIP] Add support PCRE2 for .NET as a regular expression engine"
+    },
+    {
+      "html_url": "https://github.com/linksplatform/RegularExpressions.Transformer/pull/52",
+      "number": 52,
+      "sha": "ae42f0c00ae0b18e3e32c1128202621155d74fd8",
+      "title": "Update Python version to support all features from C# version (Issue #41)"
+    },
+    {
+      "html_url": "https://github.com/linksplatform/RegularExpressions.Transformer/pull/51",
+      "number": 51,
+      "sha": "c07e8915b4df266afaf38f226feb47a2924b6045",
+      "title": "Bump tj-actions/changed-files from 21 to 41 in /.github/workflows"
+    }
+  ]
+}

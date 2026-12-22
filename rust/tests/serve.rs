@@ -309,3 +309,117 @@ fn an_option_wins_over_the_environment_and_the_lenv_file() {
         Ok((8080, "0.0.0.0".into()))
     );
 }
+
+fn live_command(args: &[&str], input: &str) -> String {
+    let mut child = Command::new(env!("CARGO_BIN_EXE_universal-translator"))
+        .args(args)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("Rust CLI");
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(input.as_bytes())
+        .unwrap();
+    let output = child.wait_with_output().unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    String::from_utf8(output.stdout).unwrap()
+}
+
+#[test]
+fn live_commands_and_routes_share_the_installed_runtime() {
+    // Packaged Rust sources may be tested without the npm companion.
+    if !Path::new(ROOT).join("node_modules/lino-arguments").exists() {
+        eprintln!("skipped: the JavaScript packages are not installed (npm install)");
+        return;
+    }
+    let server = rust_server();
+    let post = |path: &str, input: &Value| {
+        let (status, body) = server.post(path, input);
+        assert_eq!(status, 200, "{body}");
+        parsed(&body)
+    };
+    let live =
+        json!({"from":"javascript","to":"python","source":"console.log(1 + );","execute":false});
+    for response in [
+        post("/live", &live),
+        parsed(&live_command(&["live", "-"], &live.to_string())),
+    ] {
+        assert_eq!(response["output"].as_str().unwrap().trim(), "print(1 + )");
+        assert!(
+            response["views"][0]["meta"]
+                .as_str()
+                .unwrap()
+                .to_lowercase()
+                .contains("missing")
+        );
+    }
+    for response in [
+        post("/execute", &json!({"from":"python","source":"print(42)"})),
+        parsed(&live_command(
+            &[
+                "execute",
+                "python",
+                "-",
+                "--backend",
+                "wasm",
+                "--timeout-ms",
+                "10000",
+            ],
+            "print(42)",
+        )),
+    ] {
+        assert_eq!(response["backend"], "wasm");
+        assert_eq!(response["output"], "42\n");
+    }
+    let sql = "WHERE ok AND true";
+    let simple = json!({"language":"sql","source":sql});
+    assert_eq!(post("/simplify", &simple)["output"], "WHERE ok");
+    assert_eq!(live_command(&["simplify", "sql"], sql).trim(), "WHERE ok");
+    let raw = universal_translator::live::simplify_json(&simple.to_string()).unwrap();
+    assert!(!raw.ends_with('\n'));
+    assert_eq!(parsed(&raw)["output"], "WHERE ok");
+    for (command, request) in [
+        ("standards", json!({"language": "python"})),
+        (
+            "rules",
+            json!({"rules": {"names": [{"find":"x","replace":"value"}]}}),
+        ),
+    ] {
+        let response = post(&format!("/{command}"), &request);
+        assert_eq!(
+            parsed(&live_command(&[command], &request.to_string())),
+            response
+        );
+        if command == "rules" {
+            assert!(response["output"].as_str().unwrap().contains("names:"));
+        } else {
+            assert!(!response["vocabulary"].as_array().unwrap().is_empty());
+        }
+    }
+
+    let (status, body) = server.request("POST", "/live", "{");
+    assert_eq!(status, 400);
+    assert!(parsed(&body)["error"].is_string());
+}
+
+#[test]
+fn an_explicit_missing_companion_is_reported_without_fallback() {
+    let output = Command::new(env!("CARGO_BIN_EXE_universal-translator"))
+        .arg("live")
+        .env(
+            "UNIVERSAL_TRANSLATOR_JS_ROOT",
+            Path::new(ROOT).join("Cargo.toml"),
+        )
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("UNIVERSAL_TRANSLATOR_JS_ROOT"));
+}

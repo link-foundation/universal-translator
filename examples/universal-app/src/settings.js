@@ -28,9 +28,10 @@ const quote = (text) =>
   text.includes("'") ? `"${text.replaceAll('"', '”')}"` : `'${text}'`;
 
 const optionLabels = (pairs) =>
-  `(option-labels ${pairs
-    .map(([value, label]) => `(${value} ${quote(label)})`)
-    .join(' ')})`;
+  [
+    'option-labels',
+    ...pairs.map(([value, label]) => `${value} ${quote(label)}`),
+  ].join('\n    ');
 
 const themeLabel = (id) =>
   id
@@ -42,93 +43,93 @@ const themeLabel = (id) =>
 export function settingsSchemaText(t) {
   const choices = (...values) =>
     optionLabels(values.map((value) => [value, t(`choice.${value}`)]));
-  const field = (key, parts) => `(${key}: ${parts.filter(Boolean).join(' ')})`;
+  const field = (key, parts) => `${key}:\n  ${parts.join('\n  ')}`;
   return [
-    '(settings: schema (version 1))',
-    `(look: section (label ${quote(t('settings.look'))}))`,
-    `(text: section (label ${quote(t('settings.text'))}))`,
-    `(language: section (label ${quote(t('settings.language'))}))`,
+    'settings: schema\n  version 1',
+    ...['look', 'text', 'language'].map(
+      (key) => `${key}: section\n  label ${quote(t(`settings.${key}`))}`
+    ),
     field('theme', [
-      '(type choice)',
-      `(default ${ownTheme})`,
-      `(options ${themeIds().join(' ')})`,
+      'type choice',
+      `default ${ownTheme}`,
+      `options ${themeIds().join(' ')}`,
       optionLabels(
         themeIds().map((id) => [
           id,
           id === ownTheme ? t('choice.app') : themeLabel(id),
         ])
       ),
-      '(section look)',
-      `(label ${quote(t('settings.skin'))})`,
-      '(apply (data-attr theme))',
+      'section look',
+      `label ${quote(t('settings.skin'))}`,
+      'apply\n    data-attr theme',
     ]),
     field('scheme', [
-      '(type choice)',
-      '(default system)',
-      '(options system light dark)',
+      'type choice',
+      'default system',
+      'options system light dark',
       choices('system', 'light', 'dark'),
-      '(section look)',
-      `(label ${quote(t('settings.scheme'))})`,
-      '(apply (data-attr scheme))',
+      'section look',
+      `label ${quote(t('settings.scheme'))}`,
+      'apply\n    data-attr scheme',
     ]),
     field('contrast', [
-      '(type choice)',
-      '(default system)',
-      '(options system normal more)',
+      'type choice',
+      'default system',
+      'options system normal more',
       choices('system', 'normal', 'more'),
-      '(section look)',
-      `(label ${quote(t('settings.contrast'))})`,
-      '(apply (data-attr contrast))',
+      'section look',
+      `label ${quote(t('settings.contrast'))}`,
+      'apply\n    data-attr contrast',
     ]),
     field('motion', [
-      '(type choice)',
-      '(default system)',
-      '(options system full reduced)',
+      'type choice',
+      'default system',
+      'options system full reduced',
       choices('system', 'full', 'reduced'),
-      '(section look)',
-      `(label ${quote(t('settings.motion'))})`,
-      '(comfort)',
-      '(apply (data-attr motion))',
+      'section look',
+      `label ${quote(t('settings.motion'))}`,
+      'comfort',
+      'apply\n    data-attr motion',
     ]),
     field('text-size', [
-      '(type range)',
-      '(default 16)',
-      '(min 12)',
-      '(max 24)',
-      '(step 1)',
-      '(unit px)',
-      '(section text)',
-      `(label ${quote(t('settings.textSize'))})`,
-      '(comfort)',
-      '(apply (css-var --text-size))',
+      'type range',
+      'default 16',
+      'min 12',
+      'max 24',
+      'step 1',
+      'unit px',
+      'section text',
+      `label ${quote(t('settings.textSize'))}`,
+      'comfort',
+      'apply\n    css-var --text-size',
     ]),
     field('editor', [
-      '(type choice)',
-      '(default monaco)',
-      '(options monaco plain)',
+      'type choice',
+      'default monaco',
+      'options monaco plain',
       choices('monaco', 'plain'),
-      '(section text)',
-      `(label ${quote(t('settings.editor'))})`,
-      '(apply (data-attr editor))',
+      'section text',
+      `label ${quote(t('settings.editor'))}`,
+      'apply\n    data-attr editor',
     ]),
     field('wrap', [
-      '(type toggle)',
-      '(default true)',
-      '(section text)',
-      `(label ${quote(t('settings.wrap'))})`,
-      '(apply (data-attr wrap))',
+      'type toggle',
+      'default true',
+      'section text',
+      `label ${quote(t('settings.wrap'))}`,
+      'apply\n    data-attr wrap',
     ]),
     field('locale', [
-      '(type choice)',
-      '(default auto)',
-      `(options auto ${interfaceLocales.join(' ')})`,
+      'type choice',
+      'default auto',
+      `options auto ${interfaceLocales.join(' ')}`,
       optionLabels([
         ['auto', t('choice.auto')],
         ...interfaceLocales.map((code) => [code, localeNames[code]]),
       ]),
-      '(section language)',
-      `(label ${quote(t('settings.locale'))})`,
-      '(apply (data-attr locale))',
+      'section language',
+      `label ${quote(t('settings.locale'))}`,
+      'apply\n    data-attr locale',
     ]),
   ].join('\n');
 }

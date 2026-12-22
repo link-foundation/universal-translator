@@ -2,9 +2,9 @@
 
 This example is the translator's web demo. It lists every programming and
 natural language, reads a statement, a function or a whole program in the
-source language and shows its translation, or the reason the text does not
-parse. A fragment only has to be complete: a function must end with its
-closing and a statement must be whole. The same build output is used for
+source language and translates the parts it can read. A missing operand
+can remain empty, and a damaged statement can appear as a comment while
+its surrounding loop and branches still translate. The same build output is used for
 GitHub Pages, Electron desktop packages, and Capacitor mobile projects.
 
 ```bash
@@ -21,13 +21,19 @@ node examples/universal-app/e2e/translate.e2e.mjs http://127.0.0.1:4173/ web-dem
 
 ## Navigation and appearance
 
-Use the arrow keys, Home and End to switch between Translate, Rules and
-Standards while a tab has focus. The header offers skin, color scheme and
+Use the arrow keys, Home and End to switch between Translate, Simplify, Rules
+and Standards while a tab has focus. The header offers skin, color scheme and
 interface language on every tab. Settings also includes contrast, motion,
 text size, editor and wrapping. Preferences persist in the browser.
 The footer shows the build version and links to its GitHub release.
 
 ## Editors
+
+Edit either pane. Changing one language translates the opposite text into
+that language. Clearing either pane clears both. In automatic mode the last
+detected left language is used when translating back from the right, with
+JavaScript as the initial default. Select JavaScript in the heading
+`// Leap year in JavaScript` to highlight Perl in `# Leap year in Perl`.
 
 Both panes are [Monaco](https://microsoft.github.io/monaco-editor/) editors
 by default. The settings also offer a plain text editor. Every language can
@@ -48,7 +54,7 @@ which source lines became which target lines:
 Under each language picker are the natural languages of the comments and
 identifiers. The source side's default is found from the text; on the
 target side the default keeps the source's. The options used less often
-(the mode, fragments, all-or-nothing, the meta language, word wrap) are
+(the mode, fragments, all-or-nothing, word wrap) are
 below the editors. Braces and Indent write the translation in a style: the
 opening brace on the line of its statement or on a line of its own, and
 blocks indented by 2, 4 or 8 spaces or a tab.
@@ -56,6 +62,39 @@ blocks indented by 2, 4 or 8 spaces or a tab.
 ![Braces on lines of their own and a two-space indent](../../docs/case-studies/issue-14/screenshots/app-style.png)
 
 ![The linked editors](../../docs/case-studies/issue-14/screenshots/app-mapping.png)
+
+## Execution and inspection
+
+The lower left pane shows an indented Links Notation tree for the selected
+side. The lower right shows the results of running both programs. Identical
+results appear once. Try typing `print(6 * 7)` in a Python pane.
+
+Meta tries WebAssembly first and falls back to JavaScript. Choosing a backend
+explicitly shows its generated code and runs it again. The last output stays
+visible during a rerun. Change the timeout in seconds to adjust the default
+ten-second limit per translation or program. Incomplete programs can still
+be inspected when they cannot run.
+
+The preview supports console output, a limited Canvas 2D context and SVG
+printed as an image. Try the following in a JavaScript pane.
+
+```js
+const pen = canvas.getContext('2d');
+pen.fillStyle = 'teal';
+pen.fillRect(20, 20, 100, 50);
+```
+
+JavaScript runs inside QuickJS with a limited drawing interface. Programs
+cannot access the page, filesystem or network. Open the app with `?debug`
+to log translations and runtime timings to the browser console. This can
+include your source text and is disabled by default.
+
+## Query simplification
+
+Simplify keeps separate SQL and GraphQL drafts. It compacts query text and
+removes selected SQL Boolean identities while protecting quoted values.
+Review the result before using it. The tool does not contact a database or
+a GraphQL endpoint.
 
 ## Local Setup
 

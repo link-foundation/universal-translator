@@ -312,13 +312,41 @@ describe('proof assistant setup', () => {
 });
 
 describe('Docker image smoke test', () => {
-  const dockerStub = [
-    'echo "docker $*" >> "$CALLS"',
-    'case "$1 $2" in',
-    '  "run --rm") cat > /dev/null; echo \'print("Hi")\' ;;',
-    '  "run -d") echo container-id ;;',
-    'esac',
-  ].join('\n');
+  const responses = String.raw`
+    case "$*" in
+      *reverse*) echo '{"left":"console.log(42);","right":"print(42)","views":[{"meta":"program"}],"results":[{"backend":"wasm","output":"42\n"},{"backend":"wasm","output":"42\n"}]}' ;;
+      *rules*) echo '{"output":"names:"}' ;;
+      *standards*) echo '{"vocabulary":[{"concept":"functionKeyword"}]}' ;;
+      *live*) echo '{"output":"print(1 + )","views":[{"meta":"missing"}]}' ;;
+      *fillRect*) echo '{"backend":"javascript","image":"data:image/png;base64,abc"}' ;;
+      *execute*) echo '{"backend":"wasm","output":"42\n"}' ;;
+      *sql*8080/simplify*) echo '{"output":"WHERE ok"}' ;;
+      *8080/simplify*) echo '{"output":"{name email}"}' ;;
+      *simplify*sql*) echo 'WHERE ok' ;;
+      *simplify*graphql*) echo '{name email}' ;;
+      *) exit 1 ;;
+    esac
+  `;
+  const dockerStub = `
+    echo "docker $*" >> "$CALLS"
+    case "$1 $2" in
+      "run --rm")
+        set -- "$@" "$(cat)"
+        case "$*" in
+          *translate*) echo 'print("Hi")' ;;
+          *) ${responses} ;;
+        esac ;;
+      "run -d") echo container-id ;;
+    esac
+  `;
+  const curlStub = `
+    echo "curl $*" >> "$CALLS"
+    case "$*" in
+      *languages*) echo '["python"]' ;;
+      *8080/translate*) echo 'println!("Hi");' ;;
+      *) ${responses} ;;
+    esac
+  `;
 
   itUnless(sandboxed, noPosixShell)(
     'passes an image that translates over its CLI and HTTP',
@@ -327,13 +355,42 @@ describe('Docker image smoke test', () => {
         'scripts/smoke-test-docker-image.sh',
         {
           docker: dockerStub,
-          curl: 'case "$*" in *languages*) echo \'["python"]\' ;; *) echo \'println!("Hi");\' ;; esac',
+          curl: curlStub,
         },
         { args: ['pr-check:abc'] }
       );
       expect(result.status).toBe(0);
-      expect(result.calls).toContain('docker run --rm -i pr-check:abc');
+      for (const command of [
+        'translate',
+        'live',
+        'execute',
+        'simplify',
+        'rules',
+        'standards',
+      ]) {
+        expect(result.calls).toContain(
+          `docker run --rm -i pr-check:abc ${command}`
+        );
+        expect(result.calls).toContain(`http://localhost:8080/${command}`);
+      }
       expect(result.calls).toMatch(/docker rm -f smoke-test-\d+/);
+    }
+  );
+
+  itUnless(sandboxed, noPosixShell)(
+    'rejects a missing second execution result over HTTP',
+    () => {
+      const result = runWithStubs(
+        'scripts/smoke-test-docker-image.sh',
+        {
+          docker: dockerStub,
+          curl: curlStub.replace(/"results":\[\{[^}]+\},/, '"results":['),
+        },
+        { args: ['pr-check:abc'] }
+      );
+      expect(result.status).toBe(1);
+      expect(result.calls).toContain('http://localhost:8080/live');
+      expect(result.calls).not.toContain('http://localhost:8080/execute');
     }
   );
 

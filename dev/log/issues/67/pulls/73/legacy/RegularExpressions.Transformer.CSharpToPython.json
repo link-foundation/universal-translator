@@ -1,0 +1,15 @@
+{
+  "commit": "8ce7bf4f9104cd19914510f25608fcc186eb6ca6",
+  "inspected": [
+    "csharp/Platform.RegularExpressions.Transformer.CSharpToPython.Tests/CSharpToPythonTransformerTests.cs",
+    "csharp/Platform.RegularExpressions.Transformer.CSharpToPython/CSharpToPythonTransformer.cs"
+  ],
+  "openPulls": [
+    {
+      "html_url": "https://github.com/linksplatform/RegularExpressions.Transformer.CSharpToPython/pull/1",
+      "number": 1,
+      "sha": "5e4b919b2dd007eaa03025692bca35c5e72f69e2",
+      "title": "Bump tj-actions/changed-files from 21 to 41 in /.github/workflows"
+    }
+  ]
+}

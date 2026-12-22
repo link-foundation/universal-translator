@@ -54,12 +54,14 @@ async function load() {
   const naturalIds = natural.naturalLanguageIds();
   const variants = await import('../js/src/natural/variants.js');
   const standards = await import('../js/src/natural/standards.js');
+  const { translatePair } = await import('../js/src/live/translate-pair.js');
   // The (task, target) pairs the support declarations decline: they have no
   // translation on purpose (data/ontology/support.lino).
   const { declinedTranslations } =
     await import('../examples/programs/write-translations.mjs');
   return {
     declined: declinedTranslations(),
+    translatePair,
     variants,
     standards,
     grammarLanguageIds,
@@ -263,11 +265,31 @@ const checks = {
     mentionsAll('js/src/index.js', ['translateFragment', 'parseFragment']) ??
     mentionsAll('rust/src/lib.rs', ['translate_fragment']) ??
     mentionsAll('bin/universal-translator.js', ['--fragment']),
-  'web-demo': () =>
-    mentionsAll('examples/universal-app/src/App.js', [
-      'translateFragment',
-      'languages',
-    ]) ?? mentionsAll('.github/workflows/example-app.yml', ['playwright']),
+  'web-demo': ({ translatePair }) => {
+    const result = translatePair({
+      from: 'javascript',
+      to: 'python',
+      input: 'console.log(42);',
+      fragment: true,
+      allOrNothing: true,
+    });
+    if (
+      !result.complete ||
+      result.text.trim() !== 'print(42)' ||
+      !result.regionMap?.length
+    ) {
+      return (
+        result.error ?? 'The editor failed to translate and map a statement'
+      );
+    }
+    return (
+      mentionsAll('examples/universal-app/src/App.js', ['languages']) ??
+      mentionsAll('examples/universal-app/src/use-translation.js', [
+        'fragment',
+      ]) ??
+      mentionsAll('.github/workflows/example-app.yml', ['playwright'])
+    );
+  },
   'cli-library-api-docker': () =>
     mentionsAll('js/src/index.js', ['createTranslationServer']) ??
     mentionsAll('bin/universal-translator.js', ['serve']) ??

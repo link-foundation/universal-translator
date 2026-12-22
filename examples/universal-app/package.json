@@ -38,8 +38,10 @@
     "@link-foundation/ui-themes": "^0.2.3",
     "@link-foundation/ui-tokens": "^0.2.1",
     "monaco-editor": "^0.58.0",
+    "quickjs-emscripten": "0.32.0",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "wabt": "1.0.39"
   },
   "devDependencies": {
     "@capacitor/cli": "^7.4.4",

@@ -41,7 +41,12 @@ const SIGNATURES: &[(&str, &[&str])] = &[
     ("sql", &[r"(?is)\bselect\b.+\bfrom\b"]),
     (
         "javascript",
-        &[r"\bconsole\.log\s*\(", r"\b(?:let|const)\s+\w+\s*=", "==="],
+        &[
+            r"\bconsole\.log\s*\(",
+            r"\.(?:getContext|querySelector|getElementById)\s*\(",
+            r"\b(?:let|const)\s+\w+\s*=",
+            "===",
+        ],
     ),
     (
         "typescript",
@@ -360,6 +365,13 @@ fn syntax_evidence(source: &str, id: &str) -> f64 {
         let pattern = js_regex(&format!(r"(?m)^\s*{}", regex::escape(syntax.line_comment)));
         if pattern.is_ok_and(|pattern| pattern.is_match(source)) {
             score += 1.0;
+            let header = source.trim();
+            if header.starts_with(syntax.line_comment)
+                && !header.contains('\n')
+                && header.ends_with(&format!(" {}", syntax.label))
+            {
+                score += 3.0;
+            }
         }
     }
     score
@@ -483,9 +495,20 @@ pub fn detect_language(translator: &Translator, source: &str, limit: usize) -> V
             .collect();
         unread.sort_by(|&a, &b| candidates[b].evidence.total_cmp(&candidates[a].evidence));
         for index in unread.into_iter().take(limit) {
-            candidates[index].coverage = translator
-                .parse_partial(source, &candidates[index].id)
-                .map_or(0.0, |reading| reading.coverage);
+            let candidate = &mut candidates[index];
+            let recovered = if !natural && candidate.evidence > 0.0 {
+                crate::partial::recovered_reading(translator, source, &candidate.id)
+            } else {
+                None
+            };
+            candidate.coverage = recovered.map_or_else(
+                || {
+                    translator
+                        .parse_partial(source, &candidate.id)
+                        .map_or(0.0, |reading| reading.coverage)
+                },
+                |reading| reading.coverage(),
+            );
         }
     }
     for candidate in &mut candidates {

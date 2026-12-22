@@ -366,3 +366,31 @@ fn reads_the_length_of_an_array_the_fragment_only_indexes() {
         assert_eq!(fragment(&written, to, "javascript"), looped, "{to}");
     }
 }
+
+#[test]
+fn standalone_comments_use_the_same_meta_translation_as_programs() {
+    let source = "// Leap year in JavaScript\n";
+    let expected = "# Leap year in Perl\n";
+    let translator = Translator::new();
+    let options = || Options {
+        mode: Mode::ContextDependent,
+        ..Options::default()
+    };
+    let program = translator
+        .translate(source, "javascript", "perl", Mode::ContextDependent)
+        .unwrap();
+    assert!(program.contains(expected));
+    let fragment = translator
+        .translate_fragment(source, "javascript", "perl", options())
+        .unwrap();
+    assert_eq!(fragment, expected);
+    let partial = translator
+        .translate_partial(source, "javascript", "perl", options(), true)
+        .unwrap();
+    assert!(partial.complete);
+    assert_eq!(partial.text, expected);
+    assert_eq!(
+        translate_fragment("-- one\n-- two\n", "lua", "javascript", Options::default()).unwrap(),
+        "// one\n// two\n"
+    );
+}

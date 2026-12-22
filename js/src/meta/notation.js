@@ -150,47 +150,54 @@ const childFields = (node) =>
 const kindOf = (node, list) =>
   node.kind ? kebab(node.kind) : list ? kebab(list).replace(/s$/u, '') : '';
 
-function head(node, list) {
+function head(node, list, nested, indent) {
   const main = mainField[node.kind ?? ''];
   const parts = [kindOf(node, list)];
   if (main && isScalar(node[main])) {
-    parts.push(atom(node[main]));
+    parts.push(` ${atom(node[main])}`);
   }
+  const attribute = (text) => {
+    if (nested) {
+      parts.push(`\n${indent}  ${text}`);
+    } else {
+      parts.push(` (${text})`);
+    }
+  };
   for (const [field, value] of fieldsOf(node)) {
     if (field === main && isScalar(value)) {
       continue;
     }
     if (isScalar(value)) {
-      parts.push(`(${kebab(field)} ${atom(value)})`);
+      attribute(`${kebab(field)} ${atom(value)}`);
     } else if (Array.isArray(value) && value.every(isScalar)) {
-      parts.push(`(${[kebab(field), ...value.map(atom)].join(' ')})`);
+      attribute([kebab(field), ...value.map(atom)].join(' '));
     }
   }
-  return parts.filter(Boolean).join(' ');
+  return parts.join('').trimStart();
 }
 
-function children(value, field, indent, out) {
+function children(value, field, indent, out, nested) {
   const items = isPlainBlock(value) ? (value.statements ?? []) : [value].flat();
   for (const item of items) {
     if (isNode(item)) {
-      lines(item, indent, field, out);
+      lines(item, indent, field, out, nested);
     } else {
       out.push(`${indent}${atom(item)}`);
     }
   }
 }
 
-function lines(node, indent, list, out) {
-  out.push(`${indent}${head(node, list)}`);
+function lines(node, indent, list, out, nested) {
+  out.push(`${indent}${head(node, list, nested, indent)}`);
   const inner = `${indent}  `;
   for (const [field, value] of childFields(node)) {
     out.push(`${inner}${kebab(field)}`);
-    children(value, field, `${inner}  `, out);
+    children(value, field, `${inner}  `, out, nested);
   }
   return out;
 }
 
 // Meta program (or fragment) -> Links Notation text.
-export function formatMeta(program) {
-  return `${lines(generalize(program), '', '', []).join('\n')}\n`;
+export function formatMeta(program, { nested = false } = {}) {
+  return `${lines(generalize(program), '', '', [], nested).join('\n')}\n`;
 }

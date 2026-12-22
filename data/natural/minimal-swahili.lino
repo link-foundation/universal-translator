@@ -6,30 +6,114 @@ natural:
   source: 'https://en.wikipedia.org/wiki/Natural_semantic_metalanguage'
   definitions:
     productions:
-      element: (sequence: (literal: 'sehemu ') (capture: index) (literal: ' ya ') (capture: array))
-      set-element: (sequence: (literal: 'Baada ya hii, ') (reference: element (array: name)) (literal: ' ni ') (capture: value))
+      element:
+        sequence:
+          literal: 'sehemu '
+          capture: index
+          literal: ' ya '
+          capture: array
+      set-element:
+        sequence:
+          literal: 'Baada ya hii, '
+          reference: element
+            array: name
+          literal: ' ni '
+          capture: value
   definitions:
     productions:
-      function: (sequence: (literal: 'Hivi ndivyo mtu anavyofanya ') (capture: name) (literal: ' kwa ') (capture: parameters))
-      function-without-parameters: (sequence: (literal: 'Hivi ndivyo mtu anavyofanya ') (capture: name))
-      declare: (sequence: (literal: 'Kuna ') (capture: name) (literal: ', ni ') (capture: value))
-      assign: (sequence: (literal: 'Baada ya hii, ') (capture: name) (literal: ' ni ') (capture: value))
-      print-line: (sequence: (literal: 'Sema ') (capture: value) (literal: ' kwenye mstari mmoja'))
-      print: (sequence: (literal: 'Sema ') (capture: value))
-      return-value: (sequence: (literal: 'Jibu ni ') (capture: value))
-      return: (literal: 'Simama hapa')
-      nothing: (literal: 'Usifanye chochote')
-      evaluate: (sequence: (literal: 'Fanya ') (capture: expression))
-      if: (sequence: (literal: 'Kama ') (capture: condition) (literal: ', fanya hivi'))
-      else-if: (sequence: (literal: 'Kama sivyo, kama ') (capture: condition) (literal: ', fanya hivi'))
-      else: (literal: 'Kama sivyo, fanya hivi')
-      while: (sequence: (literal: 'Wakati ') (capture: condition) (literal: ', fanya hivi mara nyingi'))
-      for: (sequence: (literal: 'Kwa kila ') (capture: variable) (literal: ' kutoka ') (capture: start) (literal: ' hadi ') (capture: last) (literal: ', fanya hivi'))
-      call-without-arguments: (sequence: (capture: callee) (literal: ' ( )'))
-      join: (sequence: (capture: left) (literal: ' kisha ') (capture: right))
-      array: (sequence: (literal: 'vitu hivi (') (capture: elements) (literal: ')'))
-      new-array: (sequence: (literal: 'vitu ') (capture: length) (literal: ' kama ') (capture: fill))
-      length: (sequence: (literal: 'idadi ya sehemu za ') (capture: array))
+      function:
+        sequence:
+          literal: 'Hivi ndivyo mtu anavyofanya '
+          capture: name
+          literal: ' kwa '
+          capture: parameters
+      function-without-parameters:
+        sequence:
+          literal: 'Hivi ndivyo mtu anavyofanya '
+          capture: name
+      declare:
+        sequence:
+          literal: 'Kuna '
+          capture: name
+          literal: ', ni '
+          capture: value
+      assign:
+        sequence:
+          literal: 'Baada ya hii, '
+          capture: name
+          literal: ' ni '
+          capture: value
+      print-line:
+        sequence:
+          literal: 'Sema '
+          capture: value
+          literal: ' kwenye mstari mmoja'
+      print:
+        sequence:
+          literal: 'Sema '
+          capture: value
+      return-value:
+        sequence:
+          literal: 'Jibu ni '
+          capture: value
+      return:
+        literal: 'Simama hapa'
+      nothing:
+        literal: 'Usifanye chochote'
+      evaluate:
+        sequence:
+          literal: 'Fanya '
+          capture: expression
+      if:
+        sequence:
+          literal: 'Kama '
+          capture: condition
+          literal: ', fanya hivi'
+      else-if:
+        sequence:
+          literal: 'Kama sivyo, kama '
+          capture: condition
+          literal: ', fanya hivi'
+      else:
+        literal: 'Kama sivyo, fanya hivi'
+      while:
+        sequence:
+          literal: 'Wakati '
+          capture: condition
+          literal: ', fanya hivi mara nyingi'
+      for:
+        sequence:
+          literal: 'Kwa kila '
+          capture: variable
+          literal: ' kutoka '
+          capture: start
+          literal: ' hadi '
+          capture: last
+          literal: ', fanya hivi'
+      call-without-arguments:
+        sequence:
+          capture: callee
+          literal: ' ( )'
+      join:
+        sequence:
+          capture: left
+          literal: ' kisha '
+          capture: right
+      array:
+        sequence:
+          literal: 'vitu hivi ('
+          capture: elements
+          literal: ')'
+      new-array:
+        sequence:
+          literal: 'vitu '
+          capture: length
+          literal: ' kama '
+          capture: fill
+      length:
+        sequence:
+          literal: 'idadi ya sehemu za '
+          capture: array
   rules:
     primes: swahili
     extra-words: ndivyo kwa ya za kwenye mstari jibu simama mara kutoka hadi kisha au na jumlisha toa gawanya modulo hasi uongo idadi

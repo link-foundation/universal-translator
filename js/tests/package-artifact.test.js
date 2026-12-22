@@ -28,6 +28,10 @@ function expectPackedFiles(files) {
   expect(paths).toContain('bin/universal-translator.js');
   expect(paths).toContain('js/src/index.js');
   expect(paths).toContain('js/src/translator.js');
+  expect(paths).toContain('js/src/live/node-translation-worker.js');
+  expect(paths).toContain('js/src/live/node-execution-worker.js');
+  expect(paths).toContain('js/src/live/bridge.js');
+  expect(paths).toContain('data/definitions/wikidata-english.lino');
   expect(paths).toContain('vendor/meta-language-grammar/src/grammar.js');
   expect(paths).toContain('vendor/meta-language-grammar/LICENSE');
   expect(paths).toContain(
@@ -44,6 +48,21 @@ function expectPackedFiles(files) {
     'bin/sync.js',
     'bin/universal-translator.js',
   ]);
+}
+
+function installedCommand(workspace, args) {
+  return run(
+    join(workspace, 'node_modules', '.bin', 'universal-translator'),
+    args,
+    workspace
+  );
+}
+
+function checkLiveRequest(workspace, cli) {
+  const input = join(workspace, 'live.json');
+  writeFileSync(input, JSON.stringify({ source: 'print(42)', reverse: true }));
+  const pair = JSON.parse(cli('live', input));
+  expect(pair.results.map(({ output }) => output)).toEqual(['42\n', '42\n']);
 }
 
 describe('published package artifact', () => {
@@ -97,13 +116,7 @@ describe('published package artifact', () => {
     }
   }
 
-  function cli(...args) {
-    return run(
-      join(workspace, 'node_modules', '.bin', 'universal-translator'),
-      args,
-      workspace
-    );
-  }
+  const cli = (...args) => installedCommand(workspace, args);
 
   afterAll(() => {
     if (workspace) {
@@ -166,6 +179,11 @@ describe('published package artifact', () => {
     const encoded = join(workspace, 'source.lino');
     writeFileSync(encoded, cli('encode-cst', 'Python', input));
     expect(cli('decode-cst', encoded)).toBe('print("Hello, World!")\n');
+  });
+
+  it('runs both sides of a live request from the installed tarball', () => {
+    installArtifact();
+    checkLiveRequest(workspace, cli);
   });
 
   it('translates programs with the installed command', () => {

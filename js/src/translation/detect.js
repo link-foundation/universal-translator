@@ -21,12 +21,39 @@ import { machineTargetIds } from '../formal/machine.js';
 import { naturalLanguage, naturalLanguageIds } from '../natural/catalog.js';
 import { tokenize } from '../natural/tokens.js';
 import { isKnownWord, wordsOf } from '../natural/comments.js';
+import { recoveredReading } from './partial.js';
 import { codeTaskFrequency } from './corpus-frequencies.js';
+
+// An empty edit has no language evidence. Use the target for an identity
+// translation without reporting a guessed language to API and CLI clients.
+export function translationLanguage(translator, source, from, to, options) {
+  if (from !== 'auto') {
+    return { language: from };
+  }
+  if (
+    !source.trim() &&
+    !options.allOrNothing &&
+    !options.checkEquivalence &&
+    !options.candidates
+  ) {
+    return { language: to };
+  }
+  const detected = translator.detectLanguage?.(source)[0]?.id;
+  if (!detected) {
+    throw new Error('The language of the text could not be detected');
+  }
+  return { language: detected, detected };
+}
 
 // Patterns that only one language (or a small family) writes.
 const signatures = {
   sql: [/\bselect\b[\s\S]+\bfrom\b/iu],
-  javascript: [/\bconsole\.log\s*\(/u, /\b(?:let|const)\s+\w+\s*=/u, /===/u],
+  javascript: [
+    /\bconsole\.log\s*\(/u,
+    /\.(?:getContext|querySelector|getElementById)\s*\(/u,
+    /\b(?:let|const)\s+\w+\s*=/u,
+    /===/u,
+  ],
   typescript: [
     /\b(?:let|const)\s+\w+\s*:\s*\w+/u,
     /\):\s*(?:number|string|void)\b/u,
@@ -113,6 +140,16 @@ const contradictions = {
 
 const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
 
+// A standalone header can disambiguate languages sharing a marker.
+function namedHeader(source, syntax) {
+  const header = source.trim();
+  return (
+    header.startsWith(syntax.lineComment) &&
+    !header.includes('\n') &&
+    header.endsWith(` ${syntax.label}`)
+  );
+}
+
 function syntaxEvidence(source, id) {
   const syntax = languageSyntax(id);
   let score = 0;
@@ -144,7 +181,7 @@ function syntaxEvidence(source, id) {
     syntax.lineComment &&
     new RegExp(`^\\s*${escape(syntax.lineComment)}`, 'mu').test(source)
   ) {
-    score += 1;
+    score += namedHeader(source, syntax) ? 4 : 1;
   }
   return score;
 }
@@ -226,6 +263,18 @@ export function createLanguageDetector({ parseFragment, parsePartial }) {
     }
   };
 
+  function partialCoverage(source, { natural, evidence, id }) {
+    try {
+      const reading =
+        !natural && evidence > 0
+          ? recoveredReading(source, id, parseFragment)
+          : undefined;
+      return reading?.coverage ?? parsePartial(source, id).coverage;
+    } catch {
+      return 0;
+    }
+  }
+
   // The likeliest languages first: { id, natural, score, reads, coverage }.
   return function detectLanguage(source, { limit = 5 } = {}) {
     if (!source.trim()) {
@@ -252,11 +301,7 @@ export function createLanguageDetector({ parseFragment, parsePartial }) {
         .slice(0, limit);
     const unread = [...best(false), ...best(true)];
     for (const candidate of unread) {
-      try {
-        candidate.coverage = parsePartial(source, candidate.id).coverage;
-      } catch {
-        candidate.coverage = 0;
-      }
+      candidate.coverage = partialCoverage(source, candidate);
     }
     for (const candidate of candidates) {
       if (candidate.natural && !candidate.reads) {

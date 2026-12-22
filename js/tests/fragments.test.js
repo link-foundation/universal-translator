@@ -310,3 +310,31 @@ describe('fragments that use an array they do not declare', () => {
     }
   });
 });
+
+describe('standalone comments', () => {
+  it('adapts the language in programs and fragments through the same meta comment', () => {
+    const source = '// Leap year in JavaScript\n';
+    const options = { mode: 'context-dependent', fragment: true };
+    const expected = '# Leap year in Perl\n';
+    expect(
+      translator.translate(source, 'javascript', 'perl', options)
+    ).toContain(expected);
+    expect(
+      translator.translateFragment(source, 'javascript', 'perl', options)
+    ).toBe(expected);
+    const result = translator.translatePartial(
+      source,
+      'javascript',
+      'perl',
+      options
+    );
+    expect(result.complete).toBe(true);
+    expect(result.text).toBe(expected);
+  });
+
+  it('keeps multiple notes without adding a program wrapper', () => {
+    expect(translateFragment('-- one\n-- two\n', 'lua', 'javascript')).toBe(
+      '// one\n// two\n'
+    );
+  });
+});

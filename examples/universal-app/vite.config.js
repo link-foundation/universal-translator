@@ -88,6 +88,41 @@ function limitChunkSizes() {
   };
 }
 
+// The data in the portable sources.js table is also available to Vite
+// as separate raw modules. This lets Rollup split the indented catalogue
+// without changing the table or requiring filesystem access in the browser.
+function naturalSources() {
+  return {
+    name: 'natural-sources',
+    apply: 'build',
+    load(id) {
+      if (!/[\\/]js[\\/]src[\\/]natural[\\/]sources\.js$/u.test(id)) {
+        return undefined;
+      }
+      return `const files = import.meta.glob('../../../data/natural/*.lino',
+        { eager: true, import: 'default', query: '?raw' });
+        export const naturalSources = Object.fromEntries(
+          Object.entries(files).map(([path, text]) => [path.split('/').pop(), text])
+        );`;
+    },
+  };
+}
+
+// WABT ships one Emscripten module. Its unreachable Node-only branch
+// imports fs even for a browser worker (AssemblyScript/wabt.js#49).
+export function browserWabt() {
+  return {
+    name: 'browser-wabt',
+    enforce: 'pre',
+    transform(code, id) {
+      if (/[\\/]wabt[\\/]index\.js$/u.test(id)) {
+        return code.replace('require("fs")', 'undefined');
+      }
+      return undefined;
+    },
+  };
+}
+
 function resolveBasePath() {
   if (process.env.GITHUB_PAGES !== 'true') {
     return './';
@@ -99,8 +134,15 @@ function resolveBasePath() {
 
 export default defineConfig({
   base: resolveBasePath(),
+  worker: { format: 'es', plugins: () => [browserWabt(), naturalSources()] },
   customLogger: logger,
-  plugins: [react(), bundleThemeFiles(), limitChunkSizes(), failOnWarnings()],
+  plugins: [
+    react(),
+    naturalSources(),
+    bundleThemeFiles(),
+    limitChunkSizes(),
+    failOnWarnings(),
+  ],
   build: {
     outDir: 'dist',
     // Above Monaco's editor core; limitChunkSizes keeps 500 kB for the
@@ -115,6 +157,9 @@ export default defineConfig({
   // modules with new URL(…, import.meta.url): they are served as they are.
   optimizeDeps: {
     exclude: [
+      'quickjs-emscripten',
+      'quickjs-emscripten-core',
+      '@jitl/quickjs-wasmfile-release-sync',
       '@link-foundation/ui-themes',
       '@link-foundation/ui-i18n',
       '@link-foundation/ui-tokens',

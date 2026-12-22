@@ -195,20 +195,238 @@ function assemblePieces(source, to, parts, pieces) {
   return { text, lineMap };
 }
 
+// A temporary identifier carries a missing operand through the normal
+// expression grammar, meta adaptation and target writer. Only accept the
+// result if every placeholder survives exactly once.
+const operand = 'utmissingoperand';
+// Skip quoted spans. A literal such as "a+ )" is still complete, even on a
+// line that needs a repair elsewhere. A final operator inside an unfinished
+// call needs both a hole and a temporary closing delimiter.
+// A bare assignment lacks an entire initializer. Its statement
+// retains the original source and diagnostic.
+const missing =
+  /"(?:\\.|[^"\\])*(?:"|$)|'(?:\\.|[^'\\])*(?:'|$)|`(?:\\.|[^`\\])*(?:`|$)|((?:[!<>=]=|[+*/%<>&|^-])[ \t]*)([),;\]]|$)/gu;
+
+function fillOperands(line) {
+  return line.replace(missing, (match, operator, close, offset) => {
+    if (!operator || !offset || /[+-]/u.test(line[offset - 1])) {
+      return match;
+    }
+    if (close) {
+      return operator + operand + close;
+    }
+    return line.includes('(') ? `${operator + operand}open)` : match;
+  });
+}
+
+// Keep the diagnostic tree independent of the tree used by the writer.
+// It can be inspected in the editor even when no executable tree exists.
+function diagnosticTree(value, comments) {
+  if (Array.isArray(value)) {
+    return value.map((child) => diagnosticTree(child, comments));
+  }
+  if (!value || typeof value !== 'object') {
+    return typeof value === 'string'
+      ? (comments.get(value) ??
+          value.replace(/utmissingoperand(?:open)?/gu, ''))
+      : value;
+  }
+  if (
+    value.kind === 'Name' &&
+    [operand, `${operand}open`].includes(value.name)
+  ) {
+    return { kind: 'Missing' };
+  }
+  return Object.fromEntries(
+    Object.entries(value).map(([key, child]) => [
+      key,
+      diagnosticTree(child, comments),
+    ])
+  );
+}
+
+function repairLine(error, { source, lines, patched, syntax, errors }) {
+  const comment = syntax.lineComment;
+  const line = Number(/\(line (\d+)\)$/u.exec(error.message)?.[1]);
+  const index = line - 1;
+  const text = lines[index];
+  if (!text?.trim() || patched[index] !== text) {
+    return false;
+  }
+  const filled = fillOperands(text);
+  if (filled !== text) {
+    patched[index] = filled;
+    return true;
+  }
+  if (
+    !comment ||
+    (syntax.blocks === 'braces' && text.trimEnd().endsWith('{')) ||
+    closers.test(text) ||
+    bodyEnd(lines, index, lines.length) > index + 1
+  ) {
+    return false;
+  }
+  const marker = `utuntranslatedline${line}end`;
+  if (source.includes(marker)) {
+    return false;
+  }
+  patched[index] = `${/^\s*/u.exec(text)[0]}${comment} ${marker}`;
+  errors.push({
+    line,
+    endLine: line,
+    message: error.message,
+    source: `${text.trimStart()}\n`,
+    marker,
+  });
+  return true;
+}
+
+export function recoveredReading(source, from, parseFragment) {
+  if (isNaturalLanguage(from) || source.toLowerCase().includes(operand)) {
+    return undefined;
+  }
+  // Match parsePartial's line boundaries. The layout stage restores CRLF.
+  source = source.replaceAll('\r\n', '\n');
+  const lines = source.split('\n');
+  const patched = [...lines];
+  const errors = [];
+  const syntax = languageSyntax(from);
+  // Retry only the line identified by the grammar. Never remove a header
+  // with an indented body, which would change the scope of its statements.
+  for (let attempt = 0; attempt <= maxTries; attempt++) {
+    const input = patched.join('\n');
+    let fragment;
+    try {
+      fragment = parseFragment(input, from);
+    } catch (error) {
+      if (!repairLine(error, { source, lines, patched, syntax, errors })) {
+        return undefined;
+      }
+      continue;
+    }
+    if (input === source) {
+      return undefined;
+    }
+    const count = lines.filter((line) => !blank(line)).length;
+    if (count === errors.length) {
+      return undefined;
+    }
+    return {
+      fragment,
+      input,
+      errors,
+      count,
+      coverage: (count - errors.length) / count,
+    };
+  }
+  return undefined;
+}
+
+function recoverLines(
+  source,
+  from,
+  to,
+  options,
+  parseFragment,
+  translateFragment
+) {
+  if (isNaturalLanguage(to)) {
+    return undefined;
+  }
+  const reading = recoveredReading(source, from, parseFragment);
+  if (!reading) {
+    return undefined;
+  }
+  const { fragment, input, errors, count, coverage } = reading;
+  const target = languageSyntax(to);
+  if (errors.length && (!target.lineComment || target.lineComment === '(*')) {
+    return undefined;
+  }
+  const { result, emissions } = captureEmission(() =>
+    translateFragment(input, from, to, options)
+  );
+  if (result.split(operand).length !== input.split(operand).length) {
+    return undefined;
+  }
+  let text = result.replace(/[$@]?utmissingoperandopen\);?/gu, '');
+  if (text.includes(`${operand}open`)) {
+    return undefined;
+  }
+  text = text.replace(/[$@]?utmissingoperand/gu, '');
+  const comments = new Map();
+  for (const { marker, source: original } of errors) {
+    if (
+      text.split(marker).length !== 2 ||
+      !text.includes(`${target.lineComment} ${marker}`)
+    ) {
+      return undefined;
+    }
+    comments.set(marker, `UNTRANSLATED ${original.slice(0, -1)}`);
+    text = text.replace(
+      marker,
+      () => `UNTRANSLATED ${target.lineComment}  ${original.slice(0, -1)}`
+    );
+  }
+  const language = splitVersion(to).id;
+  const lineMap = emittedMap(emissions, input, result, language, target);
+  recordMapping(source, text, language, lineMap);
+  return {
+    recoveredProgram: diagnosticTree(fragment.program, comments),
+    text,
+    lineMap,
+    complete: !errors.length,
+    lines: count,
+    readLines: count - errors.length,
+    coverage,
+    prose: [],
+    errors: errors
+      .map(({ line, endLine, message, source }) => ({
+        line,
+        endLine,
+        message,
+        source,
+      }))
+      .sort((a, b) => a.line - b.line),
+  };
+}
+
+function recover(
+  source,
+  from,
+  to,
+  options,
+  { parseFragment, translateFragment }
+) {
+  try {
+    return recoverLines(
+      source,
+      from,
+      to,
+      options,
+      parseFragment,
+      translateFragment
+    );
+  } catch {
+    // A target may reject the recovered tree. Keep independent parts.
+    return undefined;
+  }
+}
+
+const fragmentReader = (parseFragment) => (lines, from, offset) => {
+  try {
+    return { ok: true, kind: parseFragment(dedented(lines), from).kind };
+  } catch (error) {
+    return { ok: false, message: shiftLines(error.message, offset) };
+  }
+};
+
 export function createPartialTranslator({
   parseFragment,
   translateFragment,
   writeNotes,
   translateProse = () => undefined,
 }) {
-  const read = (lines, from, offset) => {
-    try {
-      return { ok: true, kind: parseFragment(dedented(lines), from).kind };
-    } catch (error) {
-      return { ok: false, message: shiftLines(error.message, offset) };
-    }
-  };
-
+  const read = fragmentReader(parseFragment);
   function segments(lines, from, start, end) {
     const parts = [];
     let line = start;
@@ -316,6 +534,12 @@ export function createPartialTranslator({
   // target that holds the reason and the original text.
   function translatePartial(source, from, to, options = {}) {
     const reading = parsePartial(source, from);
+    const recovered =
+      !reading.complete &&
+      recover(source, from, to, options, { parseFragment, translateFragment });
+    if (recovered) {
+      return recovered;
+    }
     const pieces = reading.parts.map((part) =>
       captureEmission(() => {
         if (part.status === 'read') {

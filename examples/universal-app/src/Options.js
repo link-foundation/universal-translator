@@ -44,32 +44,10 @@ const sideSelectors = {
   ],
 };
 
-// The options a translation is asked with: only those chosen.
-export function languageOptions(state) {
-  const options = {};
-  for (const key of [
-    'commentFrom',
-    'commentLanguage',
-    'identifierFrom',
-    'identifierLanguage',
-  ]) {
-    if (state[key]) {
-      options[key] = state[key];
-    }
-  }
-  return options;
-}
-
-// After a swap the source is the old translation: what was chosen for the
-// translation is now said of the source, and the other way round.
-export function swappedLanguages(state) {
-  return {
-    commentFrom: state.commentLanguage ?? '',
-    commentLanguage: state.commentFrom ?? '',
-    identifierFrom: state.identifierLanguage ?? '',
-    identifierLanguage: state.identifierFrom ?? '',
-  };
-}
+export {
+  languageOptions,
+  swappedLanguages,
+} from '../../../js/src/live/direction.js';
 
 function Select({ id, label, value, first, natural, onChange }) {
   return h(
@@ -172,7 +150,7 @@ function StyleOptions({ state, update, t }) {
 
 // The options below the editors.
 export function Options({ state, update, wrap, onWrap, t }) {
-  const { mode, fragment, showMeta, allOrNothing } = state;
+  const { mode, fragment, allOrNothing } = state;
   return h(
     'div',
     { className: 'options' },
@@ -195,12 +173,6 @@ export function Options({ state, update, wrap, onWrap, t }) {
       checked: allOrNothing,
       label: t('options.allOrNothing'),
       onChange: (value) => update({ allOrNothing: value }),
-    }),
-    h(Check, {
-      id: 'show-meta',
-      checked: showMeta,
-      label: t('options.meta'),
-      onChange: (value) => update({ showMeta: value }),
     }),
     h(Check, {
       id: 'word-wrap',

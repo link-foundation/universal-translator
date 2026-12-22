@@ -1,0 +1,197 @@
+import { createElement as h, useEffect, useState } from 'react';
+import { CodeEditor } from './CodeEditor.js';
+import { runExecution } from './execution.js';
+import { linoLexicon } from './highlight.js';
+import { debug } from './debug.js';
+
+// Run both independently. Keep the last complete pair while the next runs,
+// so switching views or typing never clears the previous output.
+function useExecution(views, mode, timeoutMs, pending) {
+  const [last, setLast] = useState({});
+  useEffect(() => {
+    if (!views || pending) {
+      return undefined;
+    }
+    const results = [];
+    const cancels = [];
+    const start = globalThis.performance.now();
+    function next(index) {
+      if (index === views.length) {
+        const took = Math.round(globalThis.performance.now() - start);
+        debug('execute', mode, took, results);
+        setLast({ views, mode, timeoutMs, results, took });
+        return;
+      }
+      const { program, source, language } = views[index];
+      if (!source.trim()) {
+        results.push({ output: '', code: '' });
+        next(index + 1);
+        return;
+      }
+      cancels.push(
+        runExecution(
+          { program, source, language, mode, timeoutMs },
+          (result) => {
+            results.push(result);
+            next(index + 1);
+          }
+        )
+      );
+    }
+    next(0);
+    return () => cancels.forEach((cancel) => cancel());
+  }, [views, mode, timeoutMs, pending]);
+  return {
+    ...last,
+    busy:
+      pending ||
+      (views &&
+        (last.views !== views ||
+          mode !== last.mode ||
+          timeoutMs !== last.timeoutMs)),
+  };
+}
+
+function sameOutput(a, b) {
+  return (
+    a.output === b.output &&
+    a.image === b.image &&
+    a.error === b.error &&
+    a.backend === b.backend
+  );
+}
+
+function rendered(result, key, label) {
+  return h(
+    'div',
+    { key, className: 'run-result' },
+    label && h('strong', null, label, result.backend && ` · ${result.backend}`),
+    result.output && h('pre', null, result.output),
+    result.image &&
+      h('img', { src: result.image, alt: label || result.backend }),
+    result.error &&
+      h('div', { role: 'status', className: 'run-warning' }, result.error)
+  );
+}
+
+function backendName(backend, took) {
+  return (
+    backend &&
+    `${backend === 'wasm' ? 'WebAssembly' : 'JavaScript'} · ${took} ms`
+  );
+}
+
+export function OutputPanel({ result, editor, state, update, t }) {
+  const { views, pending } = result;
+  const { backend, timeoutMs } = state;
+  const {
+    results = [],
+    busy,
+    took,
+  } = useExecution(views, backend, timeoutMs, pending);
+  const [left, right] = results;
+  const [side, setSide] = useState(0);
+  const choices = ['meta', 'wasm', 'javascript'];
+  const labels = [t('text.source'), t('text.translation')];
+  const shown = backend === 'meta' ? views?.[side]?.meta : results[side]?.code;
+  const same = left && sameOutput(left, right);
+  const hasCode = left?.backend ?? right?.backend;
+  return h(
+    'div',
+    { className: 'code-grid meta' },
+    h(
+      'div',
+      { className: 'field pane' },
+      h(
+        'div',
+        { className: 'run-tools' },
+        h(
+          'select',
+          {
+            id: 'backend',
+            'aria-label': t('text.meta'),
+            value: backend,
+            onChange: (event) => update({ backend: event.target.value }),
+          },
+          choices.map((name, index) =>
+            h(
+              'option',
+              { key: name, value: name },
+              [t('text.meta'), 'WebAssembly', 'JavaScript'][index]
+            )
+          )
+        ),
+        h(
+          'select',
+          {
+            id: 'inspect-side',
+            'aria-label': t('text.source'),
+            value: side,
+            onChange: (event) => setSide(Number(event.target.value)),
+          },
+          labels.map((label, index) =>
+            h('option', { key: index, value: index }, label)
+          )
+        )
+      ),
+      h(CodeEditor, {
+        id: 'source-meta',
+        label: t('text.meta'),
+        readOnly: true,
+        engine: editor.engine,
+        wrap: editor.wrap,
+        value: shown ?? '',
+        lexicon: backend === 'meta' ? linoLexicon : undefined,
+      })
+    ),
+    h(
+      'div',
+      { className: 'field pane' },
+      h(
+        'div',
+        { className: 'run-tools' },
+        h('strong', null, t('text.output')),
+        h(
+          'span',
+          { id: 'run-status', className: 'muted' },
+          busy ? t('text.running') : backendName(hasCode, took)
+        ),
+        h(
+          'label',
+          null,
+          t('text.timeout'),
+          ' ',
+          h('input', {
+            id: 'timeout',
+            type: 'number',
+            min: 0.1,
+            max: 300,
+            step: 0.1,
+            defaultValue: timeoutMs / 1000,
+            onChange: (event) => {
+              if (event.target.validity.valid && event.target.value) {
+                update({
+                  timeoutMs: Math.round(Number(event.target.value) * 1000),
+                });
+              }
+            },
+            onBlur: (event) => {
+              event.target.value = timeoutMs / 1000;
+            },
+          })
+        )
+      ),
+      h(
+        'div',
+        {
+          id: 'execution-output',
+          'aria-live': 'polite',
+          'aria-busy': Boolean(busy),
+        },
+        same
+          ? rendered(left, 0)
+          : results.map((item, index) => rendered(item, index, labels[index]))
+      )
+    )
+  );
+}

@@ -1,0 +1,45 @@
+8f6fa850f Check nested definitions and rule examples in the existing lint step
+ed4ffdfeb Sync the engine inventory for the saved standards writer
+112a747d7 Indent the settings schema and saved standards while reading older formats
+c70194193 Exercise a strict Lean fragment in the app contract test
+c12868dcb Verify a real mapped fragment in the web demo requirements gate and sync parity
+495b737b0 Keep line and region mappings for successful all-or-nothing edits
+96c200ff9 Refresh the parity inventory after entry point and notation changes
+00e4fcc71 Save translation rules as nested field dictionaries and retain the compact reader in both engines
+225619f82 Indent the grammar mappings, generated coverage and referent declarations without changing their link trees
+d4e514872 Keep live worker and stdin entry points idle during module imports
+fc48ff673 Borrow each route independently in the Rust live service test
+210160094 Extend the case study with the issue edit, package tests and comparative CI evidence
+e483edd1a Document live requests across front ends and refresh engine parity coverage
+7b82a254c Verify the packaged live workers and installed CLI in a temporary project
+47b08a526 Expose the editor’s nested meta notation through both CLIs
+4db3dc891 Exercise live workers directly under Deno and lock their runtime dependencies
+311595850 Round-trip rules and language standards through stateless CLI and API requests
+c29cef73b Expose bidirectional live requests, execution and simplification in the library, CLI and HTTP service
+3bfd68cca Share editor direction, selections, language standards and query simplification with the installed package
+e0c4d1c1e Share execution engines with bounded Node workers and a native PNG renderer
+7de740bdb Exercise live translation, execution and simplification through both Docker entry points
+61956ae63 Expose shared live translation, execution and simplification in Rust CLI, HTTP and library
+e75378e9d Ship the worker engines and headless Canvas runtime with the CLI and Docker package
+0ce79ce16 Document the rendered selection race and capture both selection widths
+ead8c90f2 Wait for both rendered Monaco selections to match the exact identifier
+a3545b4b3 Include the Rust semantic mapping failure and app verification in the case study
+7a4034675 Record combined recovery reproductions and worker test discovery evidence
+9588e8d1a Keep missing initializers mapped to the original statement
+a0d676b65 Run the app execution suite only where its browser dependencies are installed
+1c6c0ec5a Preserve operand holes alongside unrelated top-level errors and CRLF
+1f7bb3e9d Record production browser checks and recovery review evidence
+9cc489937 Share grammar recovery with detection for open calls and unindented blocks
+587f5d703 Save edited natural standards as nested definitions with explicit captures
+1bf7435bb Document the live editor and preserve issue 67 reproduction data and investigation
+88b67a277 Preserve blank auto translations in the CLI and HTTP API and recognize browser drawing calls
+fdd371d57 Verify execution, drawings and bidirectional Monaco editing in the browser
+208e8bea3 Indent recursive definitions and derive fallback operations from the shared ontology
+105bf5b33 Map context-dependent subexpressions in both directions across editors
+6136ae62f Translate from either editor in a worker and show nested meta, live output and query tools
+bcd36e27a Preserve missing operands and recover nested statement errors through meta translation
+ef216aa19 Translate standalone comment fragments through shared meta comments
+ca11f98b1 Run translated programs in disposable WebAssembly and QuickJS workers
+47cfa4634 Add SQL and GraphQL simplification and document legacy transformer review
+e0a7d639f Prepare isolated execution dependencies and capture the broken editor state
+7e251e00e Initial commit with task details

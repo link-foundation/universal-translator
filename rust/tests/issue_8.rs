@@ -358,3 +358,129 @@ fn cut_texts_end_a_dialect_read_instead_of_looping() {
     assert_eq!(reading.lines, 2);
     assert!(started.elapsed().as_secs() < 5);
 }
+
+// Issue #67 extends the partial translation contract to edits inside a line.
+#[test]
+fn preserves_missing_operands_in_both_directions() {
+    let source = "console.log(1 + );";
+    assert_eq!(detect_language(source)[0].id, "javascript");
+    let result = translate_partial(source, "javascript", "python", Options::default()).unwrap();
+    assert_eq!(result.text.trim(), "print(1 + )");
+    assert!(result.errors.is_empty());
+    let reverse =
+        translate_partial(&result.text, "python", "javascript", Options::default()).unwrap();
+    assert_eq!(reverse.text.trim(), source);
+}
+
+#[test]
+fn recognizes_browser_drawing_calls() {
+    assert_eq!(
+        detect_language(r#"canvas.getContext("2d").fillRect(1,2,3,4);"#)[0].id,
+        "javascript"
+    );
+}
+
+#[test]
+fn keeps_empty_input_empty() {
+    for source in ["", "  \n"] {
+        let run = cli(&["translate", "auto", "python"], source);
+        assert_eq!(run.status, 0, "{}", run.errors);
+        assert_eq!(run.output, source);
+        assert!(run.errors.is_empty());
+        let request = serde_json::json!({"source": source, "from": "auto", "to": "python"});
+        let body = universal_translator::server::translate_json(
+            &Translator::new(),
+            &request.to_string(),
+            false,
+        )
+        .unwrap();
+        let response: serde_json::Value = serde_json::from_str(&body).unwrap();
+        assert_eq!(response["output"], source);
+        assert_eq!(response["complete"], true);
+        assert!(response.get("detected").is_none());
+    }
+    let result = translate_partial("", "javascript", "perl", Options::default()).unwrap();
+    assert!(result.complete && result.text.is_empty() && result.line_map.is_empty());
+}
+
+#[test]
+fn preserves_the_loop_and_both_branches_around_a_broken_line() {
+    let source = r#"for (let year = 1896; year < 1913; year++) {
+    if (year % 4 === 0) {
+        console.log(year);
+        $%#%#%W%
+    } else {
+        console.log(0);
+    }
+}"#;
+    let result = translate_partial(source, "javascript", "perl", Options::default()).unwrap();
+    assert_eq!(result.errors.len(), 1);
+    assert_eq!(result.errors[0].line, 4);
+    assert_eq!(result.read_lines, 7);
+    assert!(result.text.contains("for my $year"));
+    assert!(
+        result
+            .text
+            .contains("# UNTRANSLATED #  $%#%#%W%\n    } else {")
+    );
+    assert!(result.text.contains("print(0"));
+    let target = result
+        .text
+        .lines()
+        .position(|line| line.contains("UNTRANSLATED"))
+        .unwrap();
+    assert!(result.line_map.contains(&(3, target)));
+}
+
+#[test]
+fn preserves_an_unfinished_call_and_leaves_quoted_operators_alone() {
+    let source = "console.log(1 +";
+    assert_eq!(detect_language(source)[0].id, "javascript");
+    let result = translate_partial(source, "javascript", "python", Options::default()).unwrap();
+    assert_eq!(result.text.trim(), "print(1 +");
+    let reverse =
+        translate_partial(&result.text, "python", "javascript", Options::default()).unwrap();
+    assert_eq!(reverse.text.trim(), source);
+    let quoted = translate_partial(
+        r#"console.log("hi + )"); console.log(1 + );"#,
+        "javascript",
+        "python",
+        Options::default(),
+    )
+    .unwrap();
+    assert_eq!(quoted.text.trim(), "print(\"hi + )\")\nprint(1 + )");
+}
+
+#[test]
+fn recovers_an_unindented_statement_inside_braces() {
+    let source = "if (a) {\n$%#%#%W%\nconsole.log(1);\n}";
+    assert_eq!(detect_language(source)[0].id, "javascript");
+    let result = translate_partial(source, "javascript", "python", Options::default()).unwrap();
+    assert_eq!(result.errors.len(), 1);
+    assert_eq!(result.errors[0].line, 2);
+    assert_eq!(
+        result.text.trim(),
+        "if a:\n    # UNTRANSLATED #  $%#%#%W%\n    print(1)"
+    );
+}
+
+#[test]
+fn keeps_an_operand_hole_alongside_an_unrelated_top_level_error() {
+    let source = "console.log(1 + );\n$%#%#%W%\nconsole.log(2);";
+    let result = translate_partial(source, "javascript", "python", Options::default()).unwrap();
+    assert_eq!(result.errors.len(), 1);
+    assert_eq!(result.errors[0].line, 2);
+    assert_eq!(result.read_lines, 2);
+    assert_eq!(
+        result.text.trim(),
+        "print(1 + )\n# UNTRANSLATED #  $%#%#%W%\nprint(2)"
+    );
+}
+
+#[test]
+fn keeps_crlf_when_an_open_call_ends_at_the_operator() {
+    let source = "console.log(1 +\r\n";
+    assert_eq!(detect_language(source)[0].id, "javascript");
+    let result = translate_partial(source, "javascript", "python", Options::default()).unwrap();
+    assert_eq!(result.text, "print(1 +\r\n");
+}

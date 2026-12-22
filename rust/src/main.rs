@@ -2,7 +2,7 @@ use std::fs;
 use std::io::{self, Read, Write};
 use std::net::TcpListener;
 use universal_translator::custom_rules::lino_value;
-use universal_translator::meta::notation::format_meta;
+use universal_translator::meta::notation::{format_meta, format_nested_meta};
 use universal_translator::meta::{format_number, to_json};
 use universal_translator::natural::check_text;
 use universal_translator::server::{languages_json, serve, serve_configuration};
@@ -14,7 +14,12 @@ use universal_translator::{
 
 const USAGE: &str = "Usage:
   universal-translator translate <from> <to> [file|-] [--mode <mode>] [--trace] [--common-library] [--fragment] [--all-or-nothing] [--check-equivalence] [--rules <file.lino>] [--comment-language <natural>] [--comment-from <natural>] [--identifier-language <natural>] [--identifier-from <natural>] [--layout source|target] [--braces same-line|next-line] [--indent <n|tab>] [--candidates]
-  universal-translator meta <language> [file|-] [--json] [--shallow]
+  universal-translator live [file|-]
+  universal-translator rules [file|-]
+  universal-translator standards [file|-]
+  universal-translator execute <from> [file|-] [--backend meta|wasm|javascript] [--timeout-ms n]
+  universal-translator simplify sql|graphql [file|-]
+  universal-translator meta <language> [file|-] [--json] [--shallow] [--nested]
   universal-translator translate-checked-batch [file|-]  Check a JSON array of {source, from, to} in literal mode
   universal-translator check-equivalence <from> <to> [file|-] [translation] [--json]
   universal-translator coverage <language> [file|-] [--json]
@@ -63,7 +68,8 @@ block by n spaces or by a tab.
 <to> may name a version: python@2.
 meta prints the meta program as indented Links Notation; --json prints JSON.
 It reads comments and strings with the grammars they are written in
-(prose, quoted code); --shallow leaves them as plain text.
+(prose, quoted code). --shallow leaves them as plain text.
+--nested also indents the attributes in Links Notation.
 check-equivalence checks that a translation does what its source does:
 both read into the same meta program when comments, imports, blank
 lines, types and mutability are left out. The translation is written by
@@ -72,9 +78,11 @@ differ.
 coverage prints which parts of a text can be read as indented Links
 Notation; detect prints the most likely languages of a text, one per
 line. --json prints either as JSON.
-serve answers GET /languages and POST /translate as JSON, like the
-JavaScript server. PORT, HOST or a .lenv file set the defaults (8080,
-0.0.0.0); --port 0 picks a free port.
+live reads a JSON editor request. live, execute, simplify, rules and standards require Node.js
+and the JavaScript package (UNIVERSAL_TRANSLATOR_JS_ROOT).
+serve answers GET /languages and POST /translate, /live, /execute,
+/simplify, /rules and /standards as JSON. PORT, HOST or a .lenv file set the defaults
+(8080, 0.0.0.0). --port 0 picks a free port.
 Omit the file or pass - to read standard input.";
 
 /// The file of `meta`, `coverage` or `detect` (`[file|-] [--json]`):
@@ -92,6 +100,10 @@ fn report_file<'a>(trailing: &[&'a str]) -> Option<Option<&'a str>> {
 /// The arguments but a flag.
 fn without<'a>(trailing: &[&'a str], flag: &str) -> Vec<&'a str> {
     trailing.iter().copied().filter(|it| *it != flag).collect()
+}
+
+fn meta_file<'a>(trailing: &[&'a str]) -> Option<Option<&'a str>> {
+    report_file(&without(&without(trailing, "--shallow"), "--nested"))
 }
 
 fn source(file: Option<&str>) -> Result<String, String> {
@@ -566,7 +578,14 @@ fn translate(from: &str, to: &str, arguments: &[&str]) -> Result<String, String>
         .map_err(|error| error.to_string());
     }
     let source = source(file)?;
-    let language = if from == "auto" {
+    let language = if from == "auto"
+        && source.trim().is_empty()
+        && !verify
+        && !candidates
+        && !all_or_nothing
+    {
+        to.to_owned()
+    } else if from == "auto" {
         let detected = translator
             .detect_language(&source, 5)
             .into_iter()
@@ -674,11 +693,9 @@ fn run(arguments: &[String]) -> Result<String, String> {
                 Err(problems.join("\n"))
             }
         }
-        ["meta", language, trailing @ ..]
-            if report_file(&without(trailing, "--shallow")).is_some() =>
-        {
+        ["meta", language, trailing @ ..] if meta_file(trailing).is_some() => {
             let json = trailing.contains(&"--json");
-            let file = report_file(&without(trailing, "--shallow")).flatten();
+            let file = meta_file(trailing).flatten();
             let translator = Translator::new();
             let meta = translator
                 .to_meta(&source(file)?, language)
@@ -695,6 +712,8 @@ fn run(arguments: &[String]) -> Result<String, String> {
                     .and_then(|value| serde_json::to_string_pretty(&value))
                     .unwrap_or(compact)
                     + "\n"
+            } else if trailing.contains(&"--nested") {
+                format_nested_meta(&meta)
             } else {
                 format_meta(&meta)
             })
@@ -752,6 +771,15 @@ fn run(arguments: &[String]) -> Result<String, String> {
 
 fn main() -> std::process::ExitCode {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
+    if matches!(
+        arguments.first().map(String::as_str),
+        Some("live" | "execute" | "simplify" | "rules" | "standards")
+    ) {
+        return universal_translator::live::run_cli(&arguments).unwrap_or_else(|error| {
+            eprintln!("{error}");
+            std::process::ExitCode::FAILURE
+        });
+    }
     if arguments.first().map(String::as_str) == Some("check-equivalence") {
         let arguments: Vec<&str> = arguments[1..].iter().map(String::as_str).collect();
         let (output, failure) = check_equivalence_command(&arguments);

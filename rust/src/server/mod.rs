@@ -1,7 +1,10 @@
 //! An HTTP server around the translator, the twin of js/src/server.js. It
 //! speaks a minimal HTTP/1.1 (one request per connection) on a
-//! `TcpListener` and has two routes:
+//! `TcpListener` with these routes:
 //!
+//! - `POST /live`, `POST /execute`, `POST /simplify`, `POST /rules` and
+//!   `POST /standards` require the Node.js
+//!   companion described in [`crate::live`];
 //! - `GET /languages` lists the programming and natural languages;
 //! - `POST /translate` takes `{source, from (or "auto"), to, fragment?,
 //!   mode?, commonLibrary?, commentLanguage?, commentFrom?,
@@ -20,7 +23,7 @@ mod config;
 
 use std::io::{self, BufRead, BufReader, Write};
 use std::net::{TcpListener, TcpStream};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Duration;
 
@@ -118,6 +121,11 @@ fn read_body(reader: &mut impl BufRead, head: &Head) -> Result<String, String> {
     Ok(String::from_utf8_lossy(&bytes).into_owned())
 }
 
+// Limit the total number of Node.js children across all server threads.
+// Read the bounded request before acquiring a slot so slow uploads do not
+// occupy the runtime.
+static LIVE_SLOTS: [Mutex<()>; 2] = [Mutex::new(()), Mutex::new(())];
+
 /// The status and JSON body that answer a request.
 fn answer(
     reader: &mut impl BufRead,
@@ -129,6 +137,23 @@ fn answer(
     match (head.method.as_str(), head.path.as_str()) {
         ("OPTIONS", _) => ok("{}".into()),
         ("GET", "/languages") => ok(languages_json()),
+        ("POST", path @ ("/live" | "/execute" | "/simplify" | "/rules" | "/standards")) => {
+            let body = match read_body(reader, head) {
+                Ok(body) => body,
+                Err(message) => return (400, error_json(&message)),
+            };
+            let Some(_slot) = LIVE_SLOTS.iter().find_map(|slot| slot.try_lock().ok()) else {
+                return (503, error_json("The live runtime is busy. Please retry."));
+            };
+            match path {
+                "/live" => crate::live::live_json(&body, allow_regex_rules),
+                "/execute" => crate::live::execute_json(&body, allow_regex_rules),
+                "/rules" => crate::live::rules_json(&body, allow_regex_rules),
+                "/standards" => crate::live::standards_json(&body),
+                _ => crate::live::simplify_json(&body),
+            }
+            .map_or_else(|message| (400, error_json(&message)), ok)
+        }
         ("POST", "/translate") => read_body(reader, head)
             .and_then(|body| translate_json(translator, &body, allow_regex_rules))
             .map_or_else(|message| (400, error_json(&message)), ok),
@@ -140,6 +165,7 @@ fn reason(status: u16) -> &'static str {
     match status {
         200 => "OK",
         400 => "Bad Request",
+        503 => "Service Unavailable",
         _ => "Not Found",
     }
 }

@@ -914,7 +914,9 @@ impl Translator {
             let machine = machine_target_ids().contains(&to)
                 || (!natural::is_natural_language(from)
                     && languages::language_syntax(from)?.machine);
-            let whole = if fragment {
+            let whole = if source.trim().is_empty() {
+                Ok(source.to_owned())
+            } else if fragment {
                 fragments::translate_fragment(self, source, from, to, options)
             } else {
                 self.translate_plain(source, from, to, options)

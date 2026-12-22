@@ -250,7 +250,10 @@ function programKind(meta) {
   if (hasFunctions) {
     return 'functions';
   }
-  return hasStatements ? 'statements' : undefined;
+  // Standalone comments are translatable even without executable code.
+  return meta.main.statements.length || meta.comments?.length
+    ? 'statements'
+    : undefined;
 }
 
 // The fragment of a wrapped program, or a reason why the wrapper changed
@@ -270,7 +273,7 @@ function unwrap(meta, empty, kind) {
       ...meta.comments.map(comment),
       ...meta.main.statements.slice(empty.main.statements.length),
     ];
-    return statements.some((statement) => statement.kind !== 'Comment')
+    return statements.length
       ? { fragment: program({ statements }) }
       : { problem: 'it holds no statement' };
   }

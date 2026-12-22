@@ -178,7 +178,11 @@ export function rustPortPaths(path, rustFiles) {
     .replaceAll('-', '_')
     .replace(/\/index\.js$/u, '/mod.js')
     .replace(/\.m?js$/u, '.rs');
-  const explicit = portPaths.get(relative);
+  // The Rust HTTP server, CLI and library all use the shared live runtime
+  // through the companion in live.rs.
+  const explicit = relative.startsWith('live/')
+    ? ['live.rs']
+    : portPaths.get(relative);
   const candidates = (explicit ?? [conventional]).map(
     (file) => `rust/src/${file}`
   );

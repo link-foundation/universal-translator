@@ -532,11 +532,15 @@ function canTranslateInPlace(
 function partialTranslator(translate, fragments, partial, withoutTrace) {
   const mapRegions = createRegionMapper({ ...fragments, ...partial });
   function readAll(source, from, to, options) {
+    if (!source.trim()) {
+      return completeResult(source, source);
+    }
     const whole = options.fragment ? fragments.translateFragment : translate;
     try {
       return completeResult(whole(source, from, to, options), source);
     } catch (error) {
-      if (involvesMachineCode(from, to)) {
+      // Strict editor requests still need mappings for a successful read.
+      if (options.allOrNothing || involvesMachineCode(from, to)) {
         throw error;
       }
       return recoverModule(
@@ -572,7 +576,7 @@ function partialTranslator(translate, fragments, partial, withoutTrace) {
       mergeLineMaps(semantic, placed.lineMap ?? []),
       semantic
     );
-    return {
+    const translation = {
       ...placed,
       text,
       lineMap,
@@ -580,6 +584,13 @@ function partialTranslator(translate, fragments, partial, withoutTrace) {
         mapRegions(source, text, from, to, lineMap)
       ),
     };
+    if (result.recoveredProgram) {
+      Object.defineProperty(translation, 'recoveredProgram', {
+        value: result.recoveredProgram,
+        enumerable: false,
+      });
+    }
+    return translation;
   };
 }
 

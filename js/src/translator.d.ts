@@ -141,6 +141,8 @@ export interface PartialReading {
 }
 
 export interface PartialTranslation {
+  /** Diagnostic meta tree with Missing operands or untranslated comments. */
+  readonly recoveredProgram?: unknown;
   text: string;
   /** Pairs of zero-based source and target lines with shared ownership. */
   lineMap: [number, number][];
@@ -243,12 +245,15 @@ export interface GrammarTranslator {
   parseFragment(source: string, from: string): Fragment;
   /** Read accepted fragments while retaining every original source byte. */
   parsePartial(source: string, from: string): PartialReading;
-  /** Translate accepted parts and mark failures with their source and reason. */
+  /** Return text and mappings. Set allOrNothing to reject a failed read without recovery. */
   translatePartial(
     source: string,
     from: string,
     to: string,
-    options?: TranslationOptions & { fragment?: boolean }
+    options?: TranslationOptions & {
+      fragment?: boolean;
+      allOrNothing?: boolean;
+    }
   ): PartialTranslation;
   /** Translate a complete fragment into the same kind of fragment. */
   translateFragment(
@@ -302,7 +307,7 @@ export declare function translatePartial(
   source: string,
   from: string,
   to: string,
-  options?: TranslationOptions & { fragment?: boolean }
+  options?: TranslationOptions & { fragment?: boolean; allOrNothing?: boolean }
 ): PartialTranslation;
 
 export declare function translateFragment(

@@ -4,6 +4,7 @@ import { readFileSync, readSync, realpathSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL, URL } from 'node:url';
 
 import { makeConfig } from 'lino-arguments';
+import { liveRequest } from '../js/src/live/api.js';
 import { runSync } from './sync.js';
 
 import {
@@ -21,6 +22,7 @@ import {
   readSourceDocument,
   writeSourceDocument,
 } from '../js/src/index.js';
+import { translationLanguage } from '../js/src/translation/detect.js';
 import { linoValue } from '../js/src/translation/rules-notation.js';
 
 const COMMANDS = {
@@ -79,10 +81,11 @@ function usage() {
     '            --rules <file.lino> adds source, templates, names and output rules',
     '            (indented Links Notation; JSON files are read too)',
     '  translate-program <from|cst> <to> [file|-]  Translate checked JavaScript, Rust, Lean or Rocq',
-    '  meta <language> [file|-] [--json] [--shallow]  Print the typed meta program as indented Links Notation',
+    '  meta <language> [file|-] [--json] [--shallow] [--nested]  Print the typed meta program',
     '            --json prints it as JSON instead',
     '            comments and strings are read with the grammars they are written in',
-    '            (prose, quoted code); --shallow leaves them as plain text',
+    '            (prose, quoted code). --shallow leaves them as plain text.',
+    '            --nested also indents the attributes in Links Notation.',
     '  translate-checked-batch [file|-]  Check a JSON array of {source, from, to} in literal mode',
     '  check-equivalence <from> <to> [file|-] [translation] [--json]  Check that a translation',
     '            does what its source does: both read into the same meta program once',
@@ -100,7 +103,12 @@ function usage() {
     '  languages [--json]  List language identifiers (programming, then controlled natural)',
     '  check-words <natural> [file|-]  Check text against the rules of a controlled language',
     '  sync [--root <repository>] [--manifest <file>] [--json]  Report module drift against a parity inventory',
-    '  serve [--port <port>] [--host <host>]  Serve GET /languages and POST /translate as JSON',
+    '  rules [file|-]  Validate and export rules from a JSON request',
+    '  standards [file|-]  Read or edit a vocabulary or word standard from JSON',
+    '  live [file|-]  Read an editor request as JSON, translate and run both texts',
+    '  execute <from> [file|-] [--backend meta|wasm|javascript] [--timeout-ms n]  Run one program and print JSON',
+    '  simplify sql|graphql [file|-]  Simplify a query without executing it',
+    '  serve [--port <port>] [--host <host>]  Serve GET /languages and POST /translate, /live, /execute, /simplify, /rules and /standards as JSON',
     '            PORT, HOST or a .lenv file set the defaults (8080, 0.0.0.0)',
     '',
     'A language may be a controlled natural language (english, russian,',
@@ -197,21 +205,25 @@ const flagOptions = {
   '--candidates': 'candidates',
 };
 
-function translationArguments(args) {
+function translationArguments(
+  args,
+  values = valueOptions,
+  flags = flagOptions
+) {
   const options = {};
   let file;
   for (let index = 0; index < args.length; index++) {
     const argument = args[index];
-    if (flagOptions[argument]) {
-      options[flagOptions[argument]] = true;
+    if (Object.hasOwn(flags, argument)) {
+      options[flags[argument]] = true;
     } else if (argument === '--rules') {
       const value = args[++index];
       if (!value || options.rules !== undefined) {
         throw new Error('Expected a single rules file for --rules');
       }
       options.rules = readRules(readFileSync(value, 'utf8'));
-    } else if (valueOptions[argument]) {
-      const key = valueOptions[argument];
+    } else if (Object.hasOwn(values, argument)) {
+      const key = values[argument];
       const value = args[++index];
       if (!value || value.startsWith('-') || options[key] !== undefined) {
         throw new Error(`Expected a single value for ${argument}`);
@@ -346,13 +358,15 @@ function translateCommand(
     return;
   }
   const source = read(file);
-  const language =
-    from === 'auto' ? translator.detectLanguage(source)[0]?.id : from;
-  if (!language) {
-    throw new Error('The language of the text could not be detected');
-  }
-  if (from === 'auto') {
-    stderr(`Detected language: ${language}`);
+  const { language, detected } = translationLanguage(
+    translator,
+    source,
+    from,
+    to,
+    options
+  );
+  if (detected) {
+    stderr(`Detected language: ${detected}`);
   }
   if (options.checkEquivalence) {
     writeChecked(source, language);
@@ -463,10 +477,10 @@ const detectionReport = (detections, { json }) =>
 // The commands that read a text in a language: what each one writes.
 const textCommands = {
   'check-words': (translator, text, from) => checkWords(text, from),
-  meta: (translator, text, from, { json, shallow }) => {
+  meta: (translator, text, from, { json, nested, shallow }) => {
     const meta = translator.toMeta(text, from);
     const shown = shallow ? meta : nestGrammars(meta, from, translator);
-    return json ? jsonReport(shown) : formatMeta(shown);
+    return json ? jsonReport(shown) : formatMeta(shown, { nested });
   },
   coverage: (translator, text, from, { json }) =>
     coverageReport(translator.parsePartial(text, from), { json }),
@@ -489,11 +503,15 @@ function reportFlags(command, allArgs) {
     ['meta', 'coverage', 'detect', 'check-equivalence', 'languages'].includes(
       command
     ) && allArgs.includes('--json');
+  const nested = command === 'meta' && allArgs.includes('--nested');
   const shallow = command === 'meta' && allArgs.includes('--shallow');
   const args = allArgs.filter(
-    (arg) => !(json && arg === '--json') && !(shallow && arg === '--shallow')
+    (arg) =>
+      !(json && arg === '--json') &&
+      !(nested && arg === '--nested') &&
+      !(shallow && arg === '--shallow')
   );
-  return { json, shallow, args };
+  return { json, nested, shallow, args };
 }
 
 // check-equivalence <from> <to> [file|-] [translation] [--json]
@@ -507,7 +525,7 @@ function runEquivalence(allArgs, read, write) {
 
 function runTranslation(command, allArgs, io) {
   const { read, write, stderr } = io;
-  const { json, shallow, args } = reportFlags(command, allArgs);
+  const { json, nested, shallow, args } = reportFlags(command, allArgs);
   const [from, to, ...trailing] = args;
   const { file, options = {} } =
     command === 'translate' ? translationArguments(trailing) : {};
@@ -516,7 +534,7 @@ function runTranslation(command, allArgs, io) {
   if (command === 'languages' && args.length === 0) {
     write(languageList(translator, json));
   } else if (textCommand && from && args.length <= 2) {
-    write(textCommand(translator, read(to), from, { json, shallow }));
+    write(textCommand(translator, read(to), from, { json, nested, shallow }));
   } else if (command === 'detect' && args.length <= 1) {
     write(detectionReport(translator.detectLanguage(read(from)), { json }));
   } else if (command === 'translate' && from && to) {
@@ -614,6 +632,34 @@ function runSourceCommand(
   return 0;
 }
 
+async function runLiveCommand(command, args, { read, write }) {
+  const [language, ...rest] = args;
+  let request;
+  if (['live', 'rules', 'standards'].includes(command) && args.length <= 1) {
+    request = JSON.parse(read(language));
+  } else if (command === 'simplify' && language && rest.length <= 1) {
+    request = { language, source: read(rest[0]) };
+  } else if (command === 'execute' && language) {
+    const { file, options } = translationArguments(
+      rest,
+      {
+        '--backend': 'backend',
+        '--timeout-ms': 'timeoutMs',
+      },
+      {}
+    );
+    if (options.timeoutMs !== undefined) {
+      options.timeoutMs = Number(options.timeoutMs);
+    }
+    request = { from: language, source: read(file), ...options };
+  } else {
+    throw new Error(usage());
+  }
+  const result = await liveRequest(command, request, { allowRegexRules: true });
+  write(command === 'simplify' ? result.output : `${JSON.stringify(result)}\n`);
+  return result.error ? 1 : 0;
+}
+
 function runArithmetic(command, left, right, { stdout, stderr }) {
   if (!Object.hasOwn(COMMANDS, command)) {
     stderr(`Unknown command: ${command}`);
@@ -640,7 +686,7 @@ export function runCli(
 ) {
   const [command, left, right] = argv;
 
-  if (!command || command === '--help' || command === '-h') {
+  if (!command || ['--help', '-h'].includes(command)) {
     stdout(usage());
     return 0;
   }
@@ -651,6 +697,16 @@ export function runCli(
   }
 
   try {
+    if (
+      ['live', 'execute', 'simplify', 'rules', 'standards'].includes(command)
+    ) {
+      return runLiveCommand(command, argv.slice(1), { read, write }).catch(
+        (error) => {
+          stderr(error.message);
+          return 1;
+        }
+      );
+    }
     if (command === 'serve') {
       serve(serveConfiguration(argv.slice(1)), stdout);
       return 0;
@@ -713,7 +769,7 @@ if (isCliEntryPoint()) {
       process.argv[2],
       process.env.UNIVERSAL_TRANSLATOR_META_LANGUAGE
     );
-    process.exitCode = runCli(process.argv.slice(2), {
+    process.exitCode = await runCli(process.argv.slice(2), {
       grammarEngine,
       write: (output) => process.stdout.write(output),
     });

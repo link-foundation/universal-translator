@@ -6,6 +6,7 @@ const icons = {
   translate: 'M3 7h17m-5-5 5 5-5 5M21 17H4m5 5-5-5 5-5',
   rules:
     'M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10M7 4h4v4H7zM13 10h4v4h-4zM7 16h4v4H7z',
+  simplify: 'M3 5h18l-7 8v5l-4 2v-7z',
   standards: 'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
 };
 

@@ -1,4 +1,4 @@
-import { formatBinaryDocument, Link } from 'links-notation';
+import { formatNested, Link } from 'links-notation';
 import { linkFields, parseLinks, reference } from '../meta/links.js';
 import { ontology, reaches } from '../meta/ontology.js';
 
@@ -73,16 +73,13 @@ export function formatTreeSitterCoverage({
   surface,
   unmapped,
 }) {
-  const lines = [
-    'production-coverage:',
-    `  (language: ${Link.escapeReference(language)})`,
-  ];
+  const fields = [new Link('language', [new Link(language)])];
   for (const [category, entries] of Object.entries({
     concepts,
     surface,
     unmapped,
   })) {
-    lines.push(`  ${category}:`, `    (count: ${entries.length})`);
+    const values = [new Link('count', [new Link(String(entries.length))])];
     for (const entry of entries) {
       const link =
         typeof entry === 'string'
@@ -91,8 +88,9 @@ export function formatTreeSitterCoverage({
               new Link(entry.production),
               new Link('means', [new Link(entry.concept)]),
             ]);
-      lines.push(`    ${formatBinaryDocument([link])}`);
+      values.push(link);
     }
+    fields.push(new Link(category, values));
   }
-  return `${lines.join('\n')}\n`;
+  return `${formatNested([new Link('production-coverage', fields)])}\n`;
 }

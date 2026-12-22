@@ -14,18 +14,26 @@
 //! source (source rules) or target (output rules) language. A name rule is
 //! `{ find, replace }`. Templates map a language to `{ key: [templates] }`.
 //!
-//! As Links Notation a stage, a natural language and a template key are
-//! unique, so each is written as `name:`; the rules of a stage are a list,
-//! one rule per line, each a few `(field value)` links:
+//! Each rule groups a dictionary of fields. Older files with a line of
+//! (field value) links for each rule remain valid.
 //!
 //! ```text
 //! source:
-//!   (find colour) (replace color) (language english)
+//!   rule:
+//!     find: colour
+//!     replace: color
+//!     language: english
 //! templates:
 //!   english:
-//!     print: 'Say {value}.'
+//!     print:
+//!       sequence:
+//!         literal: 'Say '
+//!         capture: value
+//!         literal: '.'
 //! names:
-//!   (find x) (replace count)
+//!   rule:
+//!     find: x
+//!     replace: count
 //! ```
 //!
 //! The JavaScript twins are js/src/translation/custom-rules.js and
@@ -59,7 +67,7 @@ static PLAIN_WORD: LazyLock<Regex> =
 
 /// A value as Links Notation: plain words stay plain, anything else is
 /// quoted with ' (a ' inside is doubled).
-fn format_definition(text: &str) -> String {
+fn format_definition(text: &str, indent: &str) -> String {
     let mut pieces = Vec::new();
     let mut rest = text;
     while let Some(open) = rest.find('{') {
@@ -75,18 +83,21 @@ fn format_definition(text: &str) -> String {
             break;
         }
         if open > 0 {
-            pieces.push(format!("(literal: {})", lino_value(&rest[..open])));
+            pieces.push(format!("literal: {}", lino_value(&rest[..open])));
         }
-        pieces.push(format!("(capture: {name})"));
+        pieces.push(format!("capture: {name}"));
         rest = &rest[close + 1..];
     }
     if !rest.is_empty() || pieces.is_empty() {
-        pieces.push(format!("(literal: {})", lino_value(rest)));
+        pieces.push(format!("literal: {}", lino_value(rest)));
     }
     if pieces.len() == 1 {
         pieces.remove(0)
     } else {
-        format!("(sequence: {})", pieces.join(" "))
+        format!(
+            "sequence:\n{indent}  {}",
+            pieces.join(&format!("\n{indent}  "))
+        )
     }
 }
 
@@ -114,8 +125,8 @@ fn is_compound(link: &Link) -> bool {
     matches!(link, LiNo::Link { values, .. } if !values.is_empty())
 }
 
-/// One rule line: (find x) (replace y) ... A line of one link is read by
-/// links-notation as that link itself.
+/// A rule groups its fields. A single legacy field such as (find x) is
+/// parsed as the link itself.
 fn read_rule(line: &Link, stage: &str, index: usize) -> Result<Json, String> {
     let place = format!("{stage} rule {}", index + 1);
     let links: Vec<&Link> = match line {
@@ -268,7 +279,7 @@ pub fn read_rules(text: &str) -> Result<Json, String> {
     Ok(Json::Object(rules))
 }
 
-fn rule_line(rule: &Json, stage: &str) -> String {
+fn format_rule(rule: &Json, stage: &str) -> String {
     let mut fields = vec![("find", rule.get("find").map(spelled).unwrap_or_default())];
     if let Some(replace) = rule.get("replace").filter(|replace| !replace.is_null()) {
         fields.push(("replace", spelled(replace)));
@@ -284,9 +295,9 @@ fn rule_line(rule: &Json, stage: &str) -> String {
     }
     let links: Vec<String> = fields
         .iter()
-        .map(|(field, value)| format!("({field} {})", lino_value(value)))
+        .map(|(field, value)| format!("    {field}: {}", lino_value(value)))
         .collect();
-    format!("  {}", links.join(" "))
+    format!("  rule:\n{}", links.join("\n"))
 }
 
 /// The rules as data -> Links Notation text (empty when there are no
@@ -309,21 +320,22 @@ pub fn format_rules(rules: &Json) -> String {
             for (language, keys) in languages {
                 lines.push(format!("  {language}:"));
                 for (key, texts) in keys {
-                    let texts: Vec<String> = match texts {
-                        Json::Array(items) => items
-                            .iter()
-                            .map(|item| format_definition(&spelled(item)))
-                            .collect(),
-                        other => vec![format_definition(&spelled(other))],
-                    };
-                    let expression = if texts.is_empty() {
-                        String::new()
-                    } else if texts.len() == 1 {
-                        texts[0].clone()
+                    lines.push(format!("    {key}:"));
+                    let values = texts
+                        .as_array()
+                        .map_or_else(|| std::slice::from_ref(texts), Vec::as_slice);
+                    let indent = if values.len() > 1 {
+                        lines.push("      choice:".into());
+                        "        "
                     } else {
-                        format!("(choice: {})", texts.join(" "))
+                        "      "
                     };
-                    lines.push(format!("    {key}: {expression}"));
+                    for text in values {
+                        lines.push(format!(
+                            "{indent}{}",
+                            format_definition(&spelled(text), indent)
+                        ));
+                    }
                 }
             }
         } else if let Some(list) = rules
@@ -332,7 +344,7 @@ pub fn format_rules(rules: &Json) -> String {
             .filter(|list| !list.is_empty())
         {
             lines.push(format!("{stage}:"));
-            lines.extend(list.iter().map(|rule| rule_line(rule, stage)));
+            lines.extend(list.iter().map(|rule| format_rule(rule, stage)));
         }
     }
     if lines.is_empty() {

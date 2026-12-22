@@ -89,3 +89,39 @@ it('rejects invalid, stale and mid-character byte ranges before making decoratio
   });
   expect(regionLink(null).groups).toEqual([]);
 });
+
+it('selects a contextual language name in either direction without taking the entire comment', async () => {
+  const { translatePair } = await import('../src/live/translate-pair.js');
+  const input = '// Leap year in JavaScript';
+  const translation = translatePair({
+    input,
+    from: 'auto',
+    to: 'perl',
+    mode: 'context-dependent',
+    fragment: true,
+  });
+  expect(translation.detected).toBe('javascript');
+  expect(translation.text.trim()).toBe('# Leap year in Perl');
+  const link = regionLink(translation.regionMap, [input, translation.text]);
+  expect(link.mapSelection(0, selection(17, 27))).toEqual([range(15, 19)]);
+  expect(link.mapSelection(1, selection(16, 20))).toEqual([range(16, 26)]);
+  expect(link.mapSelection(1, selection(3, 12))).toEqual([range(3, 12)]);
+});
+
+it('orients an edit from the right and keeps a nested incomplete meta tree', async () => {
+  const { translatePair } = await import('../src/live/translate-pair.js');
+  const input = 'print(1 + )';
+  const { text, views, lineMap, regionMap } = translatePair({
+    input,
+    from: 'python',
+    to: 'javascript',
+    reverse: true,
+    fragment: true,
+  });
+  expect(text.trim()).toBe('console.log(1 + );');
+  expect(views[1].meta).toContain('right\n                missing');
+  expect(views[1].program).toBe(undefined);
+  expect(lineMap).toEqual([[0, 0]]);
+  expect(regionMap[0].target.end).toBe(input.length);
+  expect(regionMap[0].source.end).toBe(text.trim().length);
+});

@@ -1,0 +1,1 @@
+https://github.com/AssemblyScript/wabt.js/issues/49#issuecomment-7958407532

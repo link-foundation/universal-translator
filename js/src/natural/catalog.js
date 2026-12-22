@@ -244,23 +244,18 @@ function resolve(descriptions, id, seen = new Set()) {
 
 // Reuse each profile's evaluation sentence for a quoted technical operation.
 function evaluationTemplates(language) {
-  return Object.fromEntries(
-    [
-      ['array-append', 'array-append', ['array', 'value']],
-      ['break-loop', '__break_loop__', []],
-      ['continue-loop', '__continue_loop__', []],
-      ['print-error', '__stderr__', ['value']],
-      ['print-error-line', '__stderr_line__', ['value']],
-    ].map(([key, name, captures]) => {
-      const operation = technicalSyntax(language, name, captures);
-      return [
-        key,
-        language.templates.evaluate.map((sentence) =>
-          sentence.replace('{expression}', () => operation)
-        ),
-      ];
-    })
-  );
+  const fallback = {};
+  for (const [key, { evaluate, captures }] of productionSchema) {
+    if (evaluate && !language.templates[key]) {
+      const operation = technicalSyntax(language, evaluate, [
+        ...captures.keys(),
+      ]);
+      fallback[key] = language.templates.evaluate.map((sentence) =>
+        sentence.replace('{expression}', () => operation)
+      );
+    }
+  }
+  return fallback;
 }
 
 // Templates become token lists once, with {slot} tokens for the holes.
