@@ -264,10 +264,11 @@ const checks = {
     mentionsAll('rust/src/lib.rs', ['translate_fragment']) ??
     mentionsAll('bin/universal-translator.js', ['--fragment']),
   'web-demo': () =>
-    mentionsAll('examples/universal-app/src/App.js', [
+    mentionsAll('examples/universal-app/src/App.js', ['languages']) ??
+    mentionsAll('examples/universal-app/src/translate-pair.js', [
       'translateFragment',
-      'languages',
-    ]) ?? mentionsAll('.github/workflows/example-app.yml', ['playwright']),
+    ]) ??
+    mentionsAll('.github/workflows/example-app.yml', ['playwright']),
   'cli-library-api-docker': () =>
     mentionsAll('js/src/index.js', ['createTranslationServer']) ??
     mentionsAll('bin/universal-translator.js', ['serve']) ??

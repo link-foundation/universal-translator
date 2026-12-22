@@ -5,6 +5,7 @@ en
     title "Universal Translator"
     eyebrow "Natural ↔ meta ↔ formal"
   tabs
+    simplify "Simplify"
     translate "Translate"
     standards "Standards"
     rules "Rules"
@@ -43,6 +44,11 @@ en
     indentTab "Tab"
     spaces "spaces"
   text
+    simplified "Simplified query"
+    meta "Meta language"
+    output "Output"
+    running "Running…"
+    timeout "Timeout (s)"
     source "Source"
     translation "Translation"
     sourceMeta "Meta language of the source"
@@ -195,6 +201,7 @@ ru
     title "Универсальный переводчик"
     eyebrow "Естественный ↔ мета ↔ формальный"
   tabs
+    simplify "Упростить"
     translate "Перевод"
     standards "Стандарты"
     rules "Правила"
@@ -233,6 +240,11 @@ ru
     indentTab "Табуляция"
     spaces "пробела"
   text
+    simplified "Упрощённый запрос"
+    meta "Метаязык"
+    output "Вывод"
+    running "Выполнение…"
+    timeout "Тайм-аут (с)"
     source "Исходный текст"
     translation "Перевод"
     sourceMeta "Метаязык исходного текста"
@@ -385,6 +397,7 @@ de
     title "Universeller Übersetzer"
     eyebrow "Natürlich ↔ Meta ↔ formal"
   tabs
+    simplify "Vereinfachen"
     translate "Übersetzen"
     standards "Standards"
     rules "Regeln"
@@ -423,6 +436,11 @@ de
     indentTab "Tabulator"
     spaces "Leerzeichen"
   text
+    simplified "Vereinfachte Abfrage"
+    meta "Metasprache"
+    output "Ausgabe"
+    running "Läuft…"
+    timeout "Zeitlimit (s)"
     source "Quelle"
     translation "Übersetzung"
     sourceMeta "Metasprache der Quelle"
@@ -575,6 +593,7 @@ fr
     title "Traducteur universel"
     eyebrow "Naturel ↔ méta ↔ formel"
   tabs
+    simplify "Simplifier"
     translate "Traduire"
     standards "Standards"
     rules "Règles"
@@ -613,6 +632,11 @@ fr
     indentTab "Tabulation"
     spaces "espaces"
   text
+    simplified "Requête simplifiée"
+    meta "Métalangage"
+    output "Sortie"
+    running "En cours…"
+    timeout "Délai (s)"
     source "Source"
     translation "Traduction"
     sourceMeta "Métalangage de la source"
@@ -765,6 +789,7 @@ es
     title "Traductor universal"
     eyebrow "Natural ↔ meta ↔ formal"
   tabs
+    simplify "Simplificar"
     translate "Traducir"
     standards "Estándares"
     rules "Reglas"
@@ -803,6 +828,11 @@ es
     indentTab "Tabulador"
     spaces "espacios"
   text
+    simplified "Consulta simplificada"
+    meta "Metalenguaje"
+    output "Salida"
+    running "En curso…"
+    timeout "Tiempo límite (s)"
     source "Origen"
     translation "Traducción"
     sourceMeta "Metalenguaje del origen"
@@ -955,6 +985,7 @@ zh
     title "通用翻译器"
     eyebrow "自然 ↔ 元 ↔ 形式"
   tabs
+    simplify "简化"
     translate "翻译"
     standards "标准"
     rules "规则"
@@ -993,6 +1024,11 @@ zh
     indentTab "制表符"
     spaces "个空格"
   text
+    simplified "简化的查询"
+    meta "元语言"
+    output "输出"
+    running "运行中…"
+    timeout "超时（秒）"
     source "源文本"
     translation "译文"
     sourceMeta "源文本的元语言"
@@ -1145,6 +1181,7 @@ hi
     title "सार्वभौमिक अनुवादक"
     eyebrow "प्राकृतिक ↔ मेटा ↔ औपचारिक"
   tabs
+    simplify "सरल करें"
     translate "अनुवाद"
     standards "मानक"
     rules "नियम"
@@ -1183,6 +1220,11 @@ hi
     indentTab "टैब"
     spaces "स्पेस"
   text
+    simplified "सरल क्वेरी"
+    meta "मेटा भाषा"
+    output "आउटपुट"
+    running "चल रहा है…"
+    timeout "समय सीमा (सेकंड)"
     source "स्रोत"
     translation "अनुवाद"
     sourceMeta "स्रोत की मेटा भाषा"

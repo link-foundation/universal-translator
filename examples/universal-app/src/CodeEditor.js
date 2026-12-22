@@ -125,6 +125,9 @@ function MonacoEditor({
         editor.current = instance;
         const gutter = observeGutter(instance, id);
         const fit = () => {
+          if (!holder.current) {
+            return;
+          }
           const most = globalThis.innerHeight * 0.7;
           holder.current.style.minHeight = `${Math.min(
             most,

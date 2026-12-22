@@ -371,7 +371,10 @@ export declare const ruleStages: readonly [
 
 /** A meta program (or fragment) as indented Links Notation: one line per
  * node, its kind and plain fields first, child nodes indented below. */
-export declare function formatMeta(program: unknown): string;
+export declare function formatMeta(
+  program: unknown,
+  options?: { nested?: boolean }
+): string;
 /** One entry of the ontology (data/ontology/concepts.lino): a term and its
  * keys, in file order. A key may repeat. */
 export interface OntologyEntry {

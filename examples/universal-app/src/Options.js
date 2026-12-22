@@ -172,7 +172,7 @@ function StyleOptions({ state, update, t }) {
 
 // The options below the editors.
 export function Options({ state, update, wrap, onWrap, t }) {
-  const { mode, fragment, showMeta, allOrNothing } = state;
+  const { mode, fragment, allOrNothing } = state;
   return h(
     'div',
     { className: 'options' },
@@ -195,12 +195,6 @@ export function Options({ state, update, wrap, onWrap, t }) {
       checked: allOrNothing,
       label: t('options.allOrNothing'),
       onChange: (value) => update({ allOrNothing: value }),
-    }),
-    h(Check, {
-      id: 'show-meta',
-      checked: showMeta,
-      label: t('options.meta'),
-      onChange: (value) => update({ showMeta: value }),
     }),
     h(Check, {
       id: 'word-wrap',

@@ -1120,3 +1120,59 @@ button.link {
     justify-self: start;
   }
 }
+
+.run-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  flex-wrap: wrap;
+}
+.run-tools select,
+.run-tools input {
+  height: 36px;
+  width: auto;
+  max-width: 100%;
+  border: 1px solid var(--line);
+  background: var(--card);
+  border-radius: var(--control-radius);
+  padding: 0 10px;
+}
+.run-tools label {
+  margin-inline-start: auto;
+}
+.run-tools input {
+  width: 5rem;
+}
+#execution-output {
+  overflow: auto;
+  min-height: var(--pane-min);
+  max-height: var(--pane-max);
+  border: 1px solid var(--line);
+  border-radius: var(--control-radius);
+  background: var(--code);
+  padding: 12px;
+}
+.run-result + .run-result {
+  border-top: 1px solid var(--line);
+  margin-top: 12px;
+  padding-top: 12px;
+}
+.run-result img {
+  display: block;
+  max-width: 100%;
+  max-height: 50vh;
+}
+.meta .run-result pre {
+  min-height: 0;
+  border: 0;
+  padding: 0;
+  color: var(--ink);
+  font-size: 0.9rem;
+}
+.run-warning {
+  font: 0.8rem/1.5 var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--error);
+}

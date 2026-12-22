@@ -1,6 +1,6 @@
 // End-to-end check of the web demo in a real browser: translations between
 // languages and their versions, correcting the left language without changing
-// the source, contextual issue reports, the meta language of both texts, random examples (program,
+// the source, contextual issue reports, the shared meta language, random examples (program,
 // function, statement), the comment language, the Standards tab (a
 // vocabulary saved as a standard of one's own, words defined through other
 // words), the settings panel (skin, scheme, interface language), the source
@@ -58,7 +58,10 @@ const page = await context.newPage();
 const errors = [];
 page.on('pageerror', (error) => errors.push(error.message));
 
-const output = () => page.locator('#target-text, #target-text-error').first();
+const output = () =>
+  page.locator('.translator-panel[aria-busy="false"] #target-text');
+const settled = () => output().waitFor();
+const ran = () => page.waitForSelector('#execution-output[aria-busy="false"]');
 
 // A language of the picker on one side, and one of its versions.
 async function choose(side, language, version) {
@@ -74,7 +77,7 @@ async function translation(from, to, source) {
   await page.fill('#source-text', source);
   await output().waitFor();
   return {
-    text: await output().textContent(),
+    text: await output().inputValue(),
     failed: (await page.locator('#target-text-error').count()) > 0,
   };
 }
@@ -151,9 +154,7 @@ async function translatesLeanFragment() {
   await page.selectOption('#mode', 'context-dependent');
   await page.check('#fragment');
   await page.fill('#source-text', lean);
-  const translated = output().filter({ hasText: 'return sum_to(k) + n;' });
-  await translated.waitFor();
-  assert.equal(await translated.textContent(), rust);
+  assert.equal(await output().inputValue(), rust);
   assert.equal(await page.locator('#untranslated').count(), 0);
 }
 
@@ -163,7 +164,7 @@ async function detectsAndTranslatesPartially() {
   await page.selectOption('#source-language', 'auto');
   await choose('target', 'python');
   await page.fill('#source-text', 'console.log("Auto");\n');
-  await page.waitForSelector('text=print("Auto")');
+  assert.ok((await output().inputValue()).includes('print("Auto")'));
   assert.match(
     await page.locator('#source-language option[value="auto"]').textContent(),
     /Auto-detect \(JavaScript\)/
@@ -175,7 +176,7 @@ async function detectsAndTranslatesPartially() {
   );
   await choose('target', 'rust');
   await page.fill('#source-text', lean);
-  await output().filter({ hasText: 'return sum_to(k) + n;' }).waitFor();
+  assert.ok((await output().inputValue()).includes('return sum_to(k) + n;'));
   assert.match(
     await page.locator('#source-language option[value="auto"]').textContent(),
     /Auto-detect \(Lean\)/u
@@ -188,11 +189,12 @@ async function detectsAndTranslatesPartially() {
     '#source-text',
     'Если n меньше или равно 1, сделать это:\n  Ничего не делать\n'
   );
-  await page.waitForSelector('text=if n <= 1:');
+  assert.ok((await output().inputValue()).includes('if n <= 1:'));
 
   // Partial translation keeps what translates and lists the rest.
   const unread = await translation('python', 'javascript', '???\n');
-  assert.equal(unread.failed, true, unread.text);
+  assert.equal(unread.failed, false, unread.text);
+  assert.match(unread.text, /untranslated/u);
   assert.match(await page.locator('#untranslated').textContent(), /^0%/u);
   assert.match(await page.locator('#untranslated').textContent(), /Line 1:/u);
   const partial = await translation(
@@ -224,12 +226,12 @@ async function detectsAndTranslatesPartially() {
     });
   }
   await page.click('#tab-translate');
-  await page.waitForSelector('#target-text:has-text("print(x)")');
+  assert.ok((await output().inputValue()).includes('print(x)'));
   assert.match(await page.locator('#rules-note').textContent(), /1/);
   await page.click('#tab-rules');
   await page.click('button[data-action="remove-rule"]');
   await page.click('#tab-translate');
-  await page.waitForSelector('#target-text:has-text("console.log(x)")');
+  assert.ok((await output().inputValue()).includes('console.log(x)'));
 }
 
 // The rules as text are indented Links Notation, saved as such; a text
@@ -256,12 +258,12 @@ async function editsRulesAsLinksNotation() {
   await page.click('#tab-translate');
   await translation('javascript', 'python', 'console.log("Hi");\n');
   await choose('target', 'javascript');
-  await page.waitForSelector('#target-text:has-text("say(")');
+  assert.ok((await output().inputValue()).includes('say('));
   await page.click('#tab-rules');
   await page.fill('#rules-text', '');
   await page.click('#apply-rules');
   await page.click('#tab-translate');
-  await page.waitForSelector('#target-text:has-text("console.log(")');
+  assert.ok((await output().inputValue()).includes('console.log('));
 }
 
 // The panes on both sides are as high as each other and grow with their
@@ -324,11 +326,14 @@ async function wrapsLongLines() {
 async function changesTheLeftLanguage() {
   const source = 'console.log("Hi");\n';
   await translation('javascript', 'python', source);
-  // Correcting a detection must preserve the original, including whitespace.
-  for (const language of ['rust', 'english', 'javascript']) {
-    await choose('source', language);
-    assert.equal(await page.inputValue('#source-text'), source);
-  }
+  const target = await output().inputValue();
+  await choose('source', 'rust');
+  await settled();
+  assert.match(await page.inputValue('#source-text'), /println!/u);
+  assert.equal(await output().inputValue(), target);
+  await choose('source', 'javascript');
+  await settled();
+  assert.equal(await page.inputValue('#source-text'), source);
   const report = new URL(await page.getAttribute('#report-issue', 'href'));
   const body = report.searchParams.get('body');
   assert.equal(
@@ -342,32 +347,65 @@ async function changesTheLeftLanguage() {
   const cpp = 'int main() { try { throw 8; } catch (int e) { return e; } }\n';
   await page.selectOption('#source-language', 'auto');
   await page.fill('#source-text', cpp);
-  await page.waitForSelector('#target-text:has-text("except BaseException")');
+  assert.ok((await output().inputValue()).includes('except BaseException'));
   assert.match(
     await page.locator('#source-language option[value="auto"]').textContent(),
     /Auto-detect \(C\+\+\)/
   );
   await choose('source', 'cpp');
   assert.equal(await page.inputValue('#source-text'), cpp);
-  await page.waitForSelector('#target-text:has-text("SystemExit")');
+  assert.ok((await output().inputValue()).includes('SystemExit'));
 }
 
 async function showsTheMetaLanguage() {
   await translation('javascript', 'python', 'console.log("Hi");\n');
-  await page.check('#show-meta');
+  assert.equal(await page.inputValue('#backend'), 'meta');
   const source = await page.locator('#source-meta').textContent();
-  const target = await page.locator('#target-meta').textContent();
   assert.match(source, /^program/);
-  assert.match(source, /^ +text Hi \(type text\)$/m);
-  assert.match(source, /^ +expression$/m, 'explicit expression field');
-  assert.match(source, /^ +arguments$/m, 'explicit argument list');
-  assert.doesNotMatch(
-    source,
-    /\bblock\b|\w:/,
-    'field names use Links Notation'
+  assert.match(source, /^ +text Hi\n +type text$/m);
+  assert.match(source, /^ +expression$/m);
+  assert.match(source, /^ +arguments$/m);
+  assert.doesNotMatch(source, /[()]/);
+  await page.selectOption('#inspect-side', '1');
+  assert.equal(await page.locator('#source-meta').textContent(), source);
+  await page.selectOption('#inspect-side', '0');
+  await ran();
+  assert.equal(await page.locator('#execution-output').textContent(), 'Hi\n');
+  assert.match(await page.locator('#run-status').textContent(), /WebAssembly/u);
+  for (const [mode, pattern] of [
+    ['javascript', /console\.log/u],
+    ['wasm', /\(module/u],
+  ]) {
+    await page.selectOption('#backend', mode);
+    await ran();
+    assert.match(await page.locator('#source-meta').textContent(), pattern);
+    assert.equal(await page.locator('#execution-output').textContent(), 'Hi\n');
+  }
+  await page.selectOption('#backend', 'meta');
+  await page.fill('#target-text', 'print(1 + )');
+  await settled();
+  assert.equal(await page.inputValue('#target-text'), 'print(1 + )');
+  assert.equal(
+    (await page.inputValue('#source-text')).trim(),
+    'console.log(1 + );'
   );
-  assert.equal(target, source, 'one meaning on both sides');
-  await page.uncheck('#show-meta');
+  await page.fill('#source-text', '');
+  assert.equal(await output().inputValue(), '');
+  await choose('source', 'auto');
+  await page.fill('#source-text', 'console.log(1 + );');
+  assert.equal((await output().inputValue()).trim(), 'print(1 + )');
+  assert.match(await page.locator('#source-meta').textContent(), /missing/u);
+  await page.fill('#source-text', '');
+  assert.equal(await output().inputValue(), '');
+  assert.equal(await page.locator('[role="alert"]').count(), 0);
+  await page.click('#tab-simplify');
+  assert.equal(
+    await page.locator('#query-output').textContent(),
+    'SELECT * FROM people WHERE active;'
+  );
+  await page.selectOption('#query-mode', 'graphql');
+  assert.match(await page.locator('#query-output').textContent(), /id name/u);
+  await page.click('#tab-translate');
 }
 
 async function writesCommentsInAnotherLanguage() {
@@ -376,10 +414,10 @@ async function writesCommentsInAnotherLanguage() {
     'python',
     '// say hello\nconsole.log("Hi");\n'
   );
-  assert.match(await output().textContent(), /# say hello/);
+  assert.match(await output().inputValue(), /# say hello/);
   await page.selectOption('#comment-language', 'russian');
   await page.locator('#target-text').waitFor();
-  const text = await page.locator('#target-text').textContent();
+  const text = await output().inputValue();
   assert.match(text, /print\("Hi"\)/);
   assert.doesNotMatch(text, /say hello/);
   await page.selectOption('#comment-language', '');
@@ -398,7 +436,7 @@ async function writesCommentsInAnotherLanguage() {
   await page.selectOption('#identifier-language', 'russian');
   await output().waitFor();
   assert.equal(await page.locator('#target-text-error').count(), 0);
-  assert.match(await output().textContent(), /print\("Hi"\)/);
+  assert.match(await output().inputValue(), /print\("Hi"\)/);
   // A swap swaps the languages of both sides.
   await page.click('.swap');
   assert.equal(await page.inputValue('#comment-language'), 'english');
@@ -417,19 +455,15 @@ async function writesTheStyleAskedFor() {
   await page.selectOption('#braces', 'next-line');
   await page.selectOption('#indent', '2');
   await page.waitForFunction(() =>
-    globalThis.document
-      .querySelector('#target-text')
-      ?.textContent.includes('\n  {\n')
+    globalThis.document.querySelector('#target-text')?.value.includes('\n  {\n')
   );
-  const text = await page.locator('#target-text').textContent();
+  const text = await output().inputValue();
   assert.match(text, /^static int sign\(int a\)\n\{$/m);
   assert.match(text, /^ {2}if \(a > 0\)\n {2}\{\n {4}return 1;$/m);
   await page.selectOption('#braces', '');
   await page.selectOption('#indent', '');
   await page.waitForFunction(() =>
-    globalThis.document
-      .querySelector('#target-text')
-      ?.textContent.includes(') {')
+    globalThis.document.querySelector('#target-text')?.value.includes(') {')
   );
 }
 
@@ -443,7 +477,7 @@ async function showsRandomExamples() {
     assert.equal(
       await page.locator('#target-text-error').count(),
       0,
-      `${kind}: ${await output().textContent()}`
+      `${kind}: ${await output().inputValue()}`
     );
   }
   assert.equal(await page.locator('button[data-kind="Sentence"]').count(), 0);
@@ -481,7 +515,7 @@ async function savesAStandard() {
   );
   await page.fill('#source-text', 'say("Hi")\n');
   await choose('target', 'javascript');
-  assert.match(await output().textContent(), /console\.log\("Hi"\)/);
+  assert.match(await output().inputValue(), /console\.log\("Hi"\)/);
 }
 
 // How the translator panel looks: a skin changes it.
@@ -702,7 +736,7 @@ async function linksTheEditors() {
     await wrapsInFreshMonaco(tab);
     // The options are below both editors.
     const editors = await tab.locator('#target-text').boundingBox();
-    for (const id of ['#mode', '#fragment', '#show-meta', '#word-wrap']) {
+    for (const id of ['#mode', '#fragment', '#backend', '#word-wrap']) {
       const { y } = await tab.locator(id).boundingBox();
       assert.ok(y > editors.y + editors.height, `${id} is above the editors`);
     }

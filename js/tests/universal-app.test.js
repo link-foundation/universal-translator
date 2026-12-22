@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 const exampleRoot = 'examples/universal-app';
 const packageJsonPath = `${exampleRoot}/package.json`;
 const appSourcePath = `${exampleRoot}/src/App.js`;
+const pairPath = `${exampleRoot}/src/translate-pair.js`;
 const viteConfigPath = `${exampleRoot}/vite.config.js`;
 const capacitorConfigPath = `${exampleRoot}/capacitor.config.json`;
 const workflowPath = '.github/workflows/example-app.yml';
@@ -46,7 +47,7 @@ describe('universal React example app', () => {
   });
 
   it('renders the translator with every language and fragments', () => {
-    const appSource = readText(appSourcePath);
+    const appSource = readText(appSourcePath) + readText(pairPath);
     const workflow = readText(workflowPath);
 
     expect(appSource).toContain("from '../../../js/src/translator.js'");

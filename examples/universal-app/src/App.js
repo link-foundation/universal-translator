@@ -7,7 +7,9 @@ import {
   useState,
 } from 'react';
 import { createGrammarTranslator as createTranslator } from '../../../js/src/translator.js';
-import { formatMeta } from '../../../js/src/meta/notation.js';
+import { OutputPanel } from './OutputPanel.js';
+import { SimplifyPanel } from './SimplifyPanel.js';
+import { useTranslation } from './use-translation.js';
 import { languageSyntax } from '../../../js/src/formal/languages.js';
 import {
   isNaturalLanguage,
@@ -29,17 +31,10 @@ import { StandardsView } from './StandardsView.js';
 import { defaultStorage } from './saved-standards.js';
 import { applySettings, saveSettings, settingsSchema } from './settings.js';
 import { CodeEditor } from './CodeEditor.js';
-import {
-  Options,
-  SideOptions,
-  languageOptions,
-  styleOptions,
-  modes,
-  swappedLanguages,
-} from './Options.js';
+import { Options, SideOptions, modes, swappedLanguages } from './Options.js';
 import { useEditorSync } from './editor-sync.js';
-import { debug, timed } from './debug.js';
-import { linoLexicon, metaWords, sourceLexicon } from './highlight.js';
+import { debug } from './debug.js';
+import { metaWords, sourceLexicon } from './highlight.js';
 import { issueReportUrl } from './report-issue.js';
 
 const repositoryUrl =
@@ -60,88 +55,6 @@ const programs = Object.fromEntries(
 export const translator = createTranslator();
 const storage = defaultStorage();
 const browserLanguages = () => globalThis.navigator?.languages ?? [];
-
-// The source language "auto" is detected from the text. By default every
-// part that translates is kept and the rest is listed with its reason;
-// all-or-nothing shows only the first error. translateFragment accepts a
-// program, functions or statements; translate needs a whole program.
-// Rules given as data make a translator of their own.
-export function translateText(source, from, to, options) {
-  return timed('translate', `${from} -> ${to}`, () =>
-    translateWith(source, from, to, options)
-  );
-}
-
-function translateWith(
-  source,
-  from,
-  to,
-  { fragment, allOrNothing, rules, ...options }
-) {
-  let current;
-  try {
-    current = rules ? translator.withRules(rules) : translator;
-  } catch (error) {
-    return { error: error.message, rulesError: error.message };
-  }
-  let language = from;
-  let detected;
-  if (from === 'auto') {
-    detected = current.detectLanguage(source)[0]?.id;
-    if (!detected) {
-      return { error: 'Type a text to detect its language.', undetected: true };
-    }
-    language = detected;
-  }
-  try {
-    if (allOrNothing) {
-      const run = fragment ? current.translateFragment : current.translate;
-      return { output: run(source, language, to, options), detected };
-    }
-    const result = current.translatePartial(source, language, to, {
-      ...options,
-      fragment,
-    });
-    if (result.readLines === 0 && !result.complete) {
-      return {
-        error: result.errors[0].message,
-        errors: result.errors,
-        coverage: result.coverage,
-        detected,
-      };
-    }
-    return {
-      output: result.text,
-      errors: result.errors,
-      coverage: result.coverage,
-      lineMap: result.lineMap,
-      regionMap: result.regionMap,
-      detected,
-    };
-  } catch (error) {
-    return { error: error.message, detected };
-  }
-}
-
-// The meta program of a text, or undefined when it cannot be read.
-function metaProgram(source, language) {
-  try {
-    return translator.parseFragment(source, language).program;
-  } catch {
-    return undefined;
-  }
-}
-
-// The meta language of a text, as indented Links Notation.
-function metaText(source, language) {
-  try {
-    return {
-      output: formatMeta(translator.parseFragment(source, language).program),
-    };
-  } catch (error) {
-    return { error: error.message };
-  }
-}
 
 // Comment markers and quotes of a language (or of the language a version
 // of one's own is based on).
@@ -165,11 +78,10 @@ const lastWords = new Map();
 
 // How a text is coloured: the names and functions its meta program keeps
 // and the comment markers and quotes of its language (highlight.js).
-export function lexiconOf(text, language) {
+export function lexiconOf(program, language) {
   if (!language) {
     return undefined;
   }
-  const program = metaProgram(text, language);
   if (program) {
     lastWords.set(language, metaWords(program));
   }
@@ -211,62 +123,21 @@ function seededRandom(search = globalThis.location?.search ?? '') {
   };
 }
 
-// The source in a new language: the translation already shown on the
-// right, or else the source itself, written in that language; the text
-// stays as it is when neither can be said in it.
-export function sourceIn(next, { source, from, to, output }) {
-  const attempts = [
-    output !== undefined && [output, to],
-    [source, from],
-  ].filter(Boolean);
-  for (const [text, chosen] of attempts) {
-    const language =
-      chosen === 'auto' ? translator.detectLanguage(text)[0]?.id : chosen;
-    try {
-      return translator.translateFragment(text, language, next);
-    } catch {
-      // try the next one
-    }
-  }
-  return source;
-}
-
-function TextPane({
-  id,
-  label,
-  result,
-  editable,
-  onChange,
-  lexicon,
-  editor,
-  onMount,
-  t,
-}) {
-  const failed = result.error !== undefined;
+function TextPane({ id, label, value, onChange, lexicon, editor, onMount }) {
   return h(
     'div',
-    {
-      className: 'field pane',
-      ...(editable ? {} : { 'aria-live': 'polite' }),
-    },
+    { className: 'field pane' },
     h('label', { htmlFor: id, id: `${id}-label` }, label),
-    failed
-      ? h(
-          'pre',
-          { id: `${id}-error`, role: 'alert', className: 'error' },
-          result.undetected ? t('text.undetected') : result.error
-        )
-      : h(CodeEditor, {
-          id,
-          engine: editor.engine,
-          wrap: editor.wrap,
-          label,
-          value: result.output ?? '',
-          readOnly: !editable,
-          onChange,
-          onMount,
-          lexicon,
-        })
+    h(CodeEditor, {
+      id,
+      engine: editor.engine,
+      wrap: editor.wrap,
+      label,
+      value,
+      onChange,
+      onMount,
+      lexicon,
+    })
   );
 }
 
@@ -488,37 +359,10 @@ function Pickers({
   );
 }
 
-// The meta language of both texts, side by side.
-function MetaPanes({ source, reading, result, to, editor, t }) {
-  return h(
-    'div',
-    { className: 'code-grid meta' },
-    h(TextPane, {
-      id: 'source-meta',
-      label: t('text.sourceMeta'),
-      result: reading ? metaText(source, reading) : { output: '' },
-      lexicon: linoLexicon,
-      editor,
-      t,
-    }),
-    h(TextPane, {
-      id: 'target-meta',
-      label: t('text.targetMeta'),
-      result:
-        result.error === undefined
-          ? metaText(result.output, to)
-          : { output: '' },
-      lexicon: linoLexicon,
-      editor,
-      t,
-    })
-  );
-}
-
 // The source and its translation side by side, kept in step when both are
 // Monaco editors (editor-sync.js): selection, cursor, scrolling, folding
 // and the colours of the lines that match, with a strip between them.
-function Editors({ source, result, update, lexicons, editor, t }) {
+function Editors({ source, result, edit, lexicons, editor, t }) {
   const [sourcePane, setSourcePane] = useState();
   const [targetPane, setTargetPane] = useState();
   const strip = useRef();
@@ -537,9 +381,8 @@ function Editors({ source, result, update, lexicons, editor, t }) {
     h(TextPane, {
       id: 'source-text',
       label: t('text.source'),
-      result: { output: source },
-      editable: true,
-      onChange: (text) => update({ source: text }),
+      value: source,
+      onChange: (text) => edit(text, false),
       onMount: setSourcePane,
       lexicon: lexicons[0],
       editor,
@@ -557,51 +400,13 @@ function Editors({ source, result, update, lexicons, editor, t }) {
     h(TextPane, {
       id: 'target-text',
       label: t('text.translation'),
-      result,
+      value: result.output,
+      onChange: (text) => edit(text, true),
       onMount: setTargetPane,
       lexicon: lexicons[1],
       editor,
       t,
     })
-  );
-}
-
-// The translation of the text as it is now, with the options chosen.
-function useTranslation(state, rules) {
-  const { source, from, to, mode, fragment, allOrNothing } = state;
-  const { commentFrom, commentLanguage, identifierFrom, identifierLanguage } =
-    state;
-  const { braces, indent } = state;
-  return useMemo(
-    () =>
-      translateText(source, from, to, {
-        fragment,
-        mode,
-        allOrNothing,
-        rules: rules.rules,
-        ...languageOptions({
-          commentFrom,
-          commentLanguage,
-          identifierFrom,
-          identifierLanguage,
-        }),
-        ...styleOptions({ braces, indent }),
-      }),
-    [
-      source,
-      from,
-      to,
-      fragment,
-      mode,
-      allOrNothing,
-      rules.rules,
-      commentFrom,
-      commentLanguage,
-      identifierFrom,
-      identifierLanguage,
-      braces,
-      indent,
-    ]
   );
 }
 
@@ -615,29 +420,43 @@ function Translate({
   onWrap,
   t,
 }) {
-  const { source, from, to, showMeta } = state;
+  const { from, to } = state;
+  const { source, output, views } = result;
   const natural = entries.filter((entry) => entry.group === 'natural');
   // The language the text is read in: the one chosen, or the detected one.
   const reading = from === 'auto' ? result.detected : from;
-  const failed = result.error !== undefined;
-  // How each pane is coloured (highlight.js).
   const sourceLexicon = useMemo(
-    () => lexiconOf(source, reading),
-    [source, reading]
+    () => lexiconOf(views?.[0].program, reading),
+    [views, reading]
   );
   const targetLexicon = useMemo(
-    () => (failed ? undefined : lexiconOf(result.output, to)),
-    [failed, result.output, to]
+    () => lexiconOf(views?.[1].program, to),
+    [views, to]
   );
-  // Correcting detection changes how the input is read. It never rewrites
-  // the user's input with a translation or partial-translation diagnostics.
-  const changeFrom = (next) => update({ from: next });
+  const edit = (input, reverse) =>
+    update({ input, reverse, autoLanguage: reading ?? state.autoLanguage });
+  // Confirming detection (or correcting a failed reading) keeps the input.
+  // Choosing another language translates only that side of a readable pair.
+  const changeFrom = (next) => {
+    if (
+      next === 'auto' ||
+      next === reading ||
+      !output ||
+      result.error ||
+      result.coverage === 0
+    ) {
+      update({ from: next, input: source, reverse: false });
+    } else {
+      update({ from: next, input: output, reverse: true });
+    }
+  };
   const swap = () =>
     update({
       from: to,
-      to: reading ?? 'python',
+      to: reading ?? state.autoLanguage,
       ...swappedLanguages(state),
-      ...(result.output === undefined ? {} : { source: result.output }),
+      input: output,
+      reverse: false,
     });
   const onExample = (kind, random) => {
     const example = randomExample(translator, {
@@ -647,7 +466,12 @@ function Translate({
       random,
     });
     if (example) {
-      update({ from: example.from, to: example.to, source: example.source });
+      update({
+        from: example.from,
+        to: example.to,
+        input: example.source,
+        reverse: false,
+      });
     }
     return example;
   };
@@ -656,7 +480,7 @@ function Translate({
 
   return h(
     'div',
-    { className: 'translator-panel' },
+    { className: 'translator-panel', 'aria-busy': result.pending },
     h(Examples, { onExample, t }),
     h(Pickers, {
       entries,
@@ -665,7 +489,7 @@ function Translate({
       detected: result.detected,
       onFrom: changeFrom,
       onSwap: swap,
-      onTo: (next) => update({ to: next }),
+      onTo: (next) => update({ to: next, input: source, reverse: false }),
       below: [side('source'), side('target')],
       t,
     }),
@@ -680,15 +504,21 @@ function Translate({
     h(Editors, {
       source,
       result,
-      update,
+      edit,
       lexicons: [sourceLexicon, targetLexicon],
       editor,
       t,
     }),
+    result.error &&
+      h(
+        'p',
+        { id: 'target-text-error', className: 'error', role: 'alert' },
+        result.error
+      ),
     result.errors?.length
       ? h(Untranslated, { errors: result.errors, coverage: result.coverage, t })
       : null,
-    showMeta && h(MetaPanes, { source, reading, result, to, editor, t }),
+    h(OutputPanel, { result, editor, state, update, t }),
     h(Options, { state, update, wrap: editor.wrap, onWrap, t })
   );
 }
@@ -697,10 +527,13 @@ function Translate({
 const initialState = {
   from: 'auto',
   to: 'python',
-  source: 'console.log("Hello World!");\n',
+  reverse: false,
+  autoLanguage: 'javascript',
+  input: 'console.log("Hello World!");\n',
   mode: modes[0],
   fragment: true,
-  showMeta: false,
+  backend: 'meta',
+  timeoutMs: 10000,
   commentFrom: '',
   commentLanguage: '',
   identifierFrom: '',
@@ -725,10 +558,19 @@ export function App({ initialSettings }) {
   // Saved standards are new versions: the pickers list them after saving.
   const entries = useMemo(() => languageEntries(translator), [revision]);
   const rules = useRules(entries);
-  const result = useTranslation(state, rules);
+  const result = useTranslation(state, rules.rules, revision);
   const reportUrl = useMemo(
     () =>
-      issueReportUrl(repositoryUrl, { ...state, rules: rules.rules }, result),
+      issueReportUrl(
+        repositoryUrl,
+        {
+          ...state,
+          input: undefined,
+          source: result.source,
+          rules: rules.rules,
+        },
+        result
+      ),
     [state, rules.rules, result]
   );
   rules.open = () => setTab('rules');
@@ -772,6 +614,7 @@ export function App({ initialSettings }) {
         }),
         h(About, { entries, t })
       ),
+    simplify: () => h(SimplifyPanel, { t }),
     rules: () =>
       h(
         'section',
@@ -798,7 +641,11 @@ export function App({ initialSettings }) {
           t,
           onSaved: () => setRevision((value) => value + 1),
           onUse: (id) => {
-            update({ from: id, source: sourceIn(id, state) });
+            update({
+              from: id,
+              input: result.output || result.source,
+              reverse: Boolean(result.output),
+            });
             setTab('translate');
           },
         })
