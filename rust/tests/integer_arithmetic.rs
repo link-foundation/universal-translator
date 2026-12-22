@@ -56,6 +56,35 @@ fn preserves_exact_decimal_integers_from_english_in_python_fragments() {
 }
 
 #[test]
+fn preserves_python_integers_through_c_fragments() {
+    let translator = Translator::new();
+    for digits in [
+        "1000111222333444544",
+        "-9007199254740993",
+        "9223372036854775807",
+    ] {
+        let written = translator
+            .translate_partial(
+                &format!("i={digits}"),
+                "python",
+                "c",
+                Options::default(),
+                true,
+            )
+            .unwrap();
+        assert!(written.complete);
+        assert_eq!(written.text, format!("long long i = {digits}LL;\n"));
+        for language in ["c", "cpp", "objc"] {
+            let read = translator
+                .translate_partial(&written.text, language, "python", Options::default(), true)
+                .unwrap();
+            assert!(read.complete);
+            assert_eq!(read.text, format!("i = {digits}\n"));
+        }
+    }
+}
+
+#[test]
 fn keeps_wide_integers_in_typed_arguments_and_real_arrays() {
     let translator = Translator::new();
     let argument = translator
