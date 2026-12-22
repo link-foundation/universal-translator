@@ -1,3 +1,7 @@
+9588e8d1a Keep missing initializers mapped to the original statement
+a0d676b65 Run the app execution suite only where its browser dependencies are installed
+1c6c0ec5a Preserve operand holes alongside unrelated top-level errors and CRLF
+1f7bb3e9d Record production browser checks and recovery review evidence
 9cc489937 Share grammar recovery with detection for open calls and unindented blocks
 587f5d703 Save edited natural standards as nested definitions with explicit captures
 1bf7435bb Document the live editor and preserve issue 67 reproduction data and investigation
