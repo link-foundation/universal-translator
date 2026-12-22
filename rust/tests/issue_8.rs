@@ -463,3 +463,24 @@ fn recovers_an_unindented_statement_inside_braces() {
         "if a:\n    # UNTRANSLATED #  $%#%#%W%\n    print(1)"
     );
 }
+
+#[test]
+fn keeps_an_operand_hole_alongside_an_unrelated_top_level_error() {
+    let source = "console.log(1 + );\n$%#%#%W%\nconsole.log(2);";
+    let result = translate_partial(source, "javascript", "python", Options::default()).unwrap();
+    assert_eq!(result.errors.len(), 1);
+    assert_eq!(result.errors[0].line, 2);
+    assert_eq!(result.read_lines, 2);
+    assert_eq!(
+        result.text.trim(),
+        "print(1 + )\n# UNTRANSLATED #  $%#%#%W%\nprint(2)"
+    );
+}
+
+#[test]
+fn keeps_crlf_when_an_open_call_ends_at_the_operator() {
+    let source = "console.log(1 +\r\n";
+    assert_eq!(detect_language(source)[0].id, "javascript");
+    let result = translate_partial(source, "javascript", "python", Options::default()).unwrap();
+    assert_eq!(result.text, "print(1 +\r\n");
+}

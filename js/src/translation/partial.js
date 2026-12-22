@@ -243,23 +243,12 @@ function diagnosticTree(value, comments) {
   );
 }
 
-function nestedLine(lines, index, syntax) {
-  if (indentOf(lines[index])) {
-    return true;
-  }
-  return (
-    syntax.blocks === 'braces' &&
-    lines.slice(0, index).some((line) => line.trimEnd().endsWith('{')) &&
-    lines.slice(index + 1).some((line) => line.trimStart().startsWith('}'))
-  );
-}
-
 function repairLine(error, { source, lines, patched, syntax, errors }) {
   const comment = syntax.lineComment;
   const line = Number(/\(line (\d+)\)$/u.exec(error.message)?.[1]);
   const index = line - 1;
   const text = lines[index];
-  if (!text || patched[index] !== text) {
+  if (!text?.trim() || patched[index] !== text) {
     return false;
   }
   const filled = fillOperands(text);
@@ -268,8 +257,8 @@ function repairLine(error, { source, lines, patched, syntax, errors }) {
     return true;
   }
   if (
-    !nestedLine(lines, index, syntax) ||
     !comment ||
+    (syntax.blocks === 'braces' && text.trimEnd().endsWith('{')) ||
     closers.test(text) ||
     bodyEnd(lines, index, lines.length) > index + 1
   ) {
@@ -294,6 +283,8 @@ export function recoveredReading(source, from, parseFragment) {
   if (isNaturalLanguage(from) || source.toLowerCase().includes(operand)) {
     return undefined;
   }
+  // Match parsePartial's line boundaries. The layout stage restores CRLF.
+  source = source.replaceAll('\r\n', '\n');
   const lines = source.split('\n');
   const patched = [...lines];
   const errors = [];
@@ -315,6 +306,9 @@ export function recoveredReading(source, from, parseFragment) {
       return undefined;
     }
     const count = lines.filter((line) => !blank(line)).length;
+    if (count === errors.length) {
+      return undefined;
+    }
     return {
       fragment,
       input,

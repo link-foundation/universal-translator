@@ -485,6 +485,8 @@ pub(crate) fn recovered_reading(
     if is_natural_language(from) || source.to_ascii_lowercase().contains(OPERAND) {
         return None;
     }
+    // Use the partial reader's line boundaries. Layout restores CRLF.
+    let source = source.replace("\r\n", "\n");
     let lines: Vec<_> = source.split('\n').collect();
     let mut patched: Vec<_> = lines.iter().map(|line| line.to_string()).collect();
     let mut errors = Vec::new();
@@ -504,7 +506,7 @@ pub(crate) fn recovered_reading(
                 .ok()?;
             let index = line.checked_sub(1)?;
             let original = *lines.get(index)?;
-            if patched[index] != original {
+            if blank(original) || patched[index] != original {
                 return None;
             }
             let filled = fill_operands(original);
@@ -512,16 +514,9 @@ pub(crate) fn recovered_reading(
                 patched[index] = filled.into_owned();
                 continue;
             }
-            let nested = indent_of(original) != 0
+            if comment.is_empty()
                 || (syntax.blocks == crate::formal::languages::Blocks::Braces
-                    && lines[..index]
-                        .iter()
-                        .any(|text| text.trim_end().ends_with('{'))
-                    && lines[index + 1..]
-                        .iter()
-                        .any(|text| text.trim_start().starts_with('}')));
-            if !nested
-                || comment.is_empty()
+                    && original.trim_end().ends_with('{'))
                 || CLOSERS.is_match(original)
                 || body_end(&lines, index, lines.len()) > index + 1
             {
@@ -545,6 +540,9 @@ pub(crate) fn recovered_reading(
             return None;
         }
         let lines = lines.iter().filter(|line| !blank(line)).count();
+        if lines == errors.len() {
+            return None;
+        }
         return Some(RecoveredReading {
             input,
             errors,

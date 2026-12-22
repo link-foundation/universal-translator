@@ -55,6 +55,24 @@ describe('editing incomplete programs', () => {
     );
   });
 
+  it('keeps an operand hole alongside an unrelated top-level error', () => {
+    const source = 'console.log(1 + );\n$%#%#%W%\nconsole.log(2);';
+    const result = translatePartial(source, 'javascript', 'python');
+    expect(result.errors.map(({ line }) => line)).toEqual([2]);
+    expect(result.text.trim()).toBe(
+      'print(1 + )\n# UNTRANSLATED #  $%#%#%W%\nprint(2)'
+    );
+    expect(result.readLines).toBe(2);
+  });
+
+  it('keeps Windows line endings when an open call ends at the operator', () => {
+    const source = 'console.log(1 +\r\n';
+    expect(detectLanguage(source)[0].id).toBe('javascript');
+    expect(translatePartial(source, 'javascript', 'python').text).toBe(
+      'print(1 +\r\n'
+    );
+  });
+
   it('preserves both branches and the enclosing loop', () => {
     const source = `for (let year = 1896; year < 1913; year++) {
     if (year % 4 === 0) {
