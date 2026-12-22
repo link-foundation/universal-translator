@@ -1,0 +1,57 @@
+{
+  "commit": "a34fe46bf383a7a752637c7d62de675e42f863c2",
+  "inspected": [
+    "csharp/Platform.RegularExpressions.Transformer.HasuraSQLSimplifier.Tests/HasuraSQLSimplifierTransformerTests.cs",
+    "csharp/Platform.RegularExpressions.Transformer.HasuraSQLSimplifier/HasuraSQLSimplifierTransformer.cs"
+  ],
+  "openPulls": [
+    {
+      "html_url": "https://github.com/linksplatform/RegularExpressions.Transformer.HasuraSQLSimplifier/pull/36",
+      "number": 36,
+      "sha": "26d6eae2df3b01f1db4c02a750ffdbe6ff37044c",
+      "title": "Re-enable NuGet publishing to GitHub Package Registry"
+    },
+    {
+      "html_url": "https://github.com/linksplatform/RegularExpressions.Transformer.HasuraSQLSimplifier/pull/35",
+      "number": 35,
+      "sha": "6c8ced6724fa203aefff8d279f1780b23ec02b40",
+      "title": "Rename repository from RegularExpressions.Transformer.HasuraSQLSimplifier to RegularExpressions.Transformer.SQL"
+    },
+    {
+      "html_url": "https://github.com/linksplatform/RegularExpressions.Transformer.HasuraSQLSimplifier/pull/34",
+      "number": 34,
+      "sha": "9a1174b1fb8c9e99276a162e608f5a4a1e963832",
+      "title": "Add Minifier support for HasuraSQL transformations"
+    },
+    {
+      "html_url": "https://github.com/linksplatform/RegularExpressions.Transformer.HasuraSQLSimplifier/pull/33",
+      "number": 33,
+      "sha": "71743868291d2b33c630acf24f62abae27eb4950",
+      "title": "Remove always false parts like 'OR false' from SQL simplification"
+    },
+    {
+      "html_url": "https://github.com/linksplatform/RegularExpressions.Transformer.HasuraSQLSimplifier/pull/32",
+      "number": 32,
+      "sha": "99b0b95db1ad6bcb58af89ec980dc201eabfaaac",
+      "title": "Implement SQL compactification for simple queries"
+    },
+    {
+      "html_url": "https://github.com/linksplatform/RegularExpressions.Transformer.HasuraSQLSimplifier/pull/31",
+      "number": 31,
+      "sha": "1d820e68244e6200a1ac255ee77e0b7bb2654a56",
+      "title": "Improve HTML tag removal with code tag support and whitespace trimming"
+    },
+    {
+      "html_url": "https://github.com/linksplatform/RegularExpressions.Transformer.HasuraSQLSimplifier/pull/30",
+      "number": 30,
+      "sha": "7bb43e42133e0471f16e877a64aea524c2c17c00",
+      "title": "Fix regex rule to preserve function call parentheses"
+    },
+    {
+      "html_url": "https://github.com/linksplatform/RegularExpressions.Transformer.HasuraSQLSimplifier/pull/29",
+      "number": 29,
+      "sha": "49c0e8168f2c3e012b13f10edfcd174626ee1e33",
+      "title": "Bump tj-actions/changed-files from 21 to 41 in /.github/workflows"
+    }
+  ]
+}

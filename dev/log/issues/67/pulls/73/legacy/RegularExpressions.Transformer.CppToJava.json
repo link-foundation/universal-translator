@@ -1,0 +1,26 @@
+{
+  "commit": "f84240320ac6ab0bda8bb0a60b3d58c9f0ef1a39",
+  "inspected": [
+    "RegularExpressions.Transformer.CppToJava/CppToJavaTransformer.cs"
+  ],
+  "openPulls": [
+    {
+      "html_url": "https://github.com/linksplatform/RegularExpressions.Transformer.CppToJava/pull/6",
+      "number": 6,
+      "sha": "6511bc8d914f87b01ae22181bbfe0009f971c673",
+      "title": "Merge cout transformation rules into one"
+    },
+    {
+      "html_url": "https://github.com/linksplatform/RegularExpressions.Transformer.CppToJava/pull/5",
+      "number": 5,
+      "sha": "e6112d8bf80cd1871e4018b13819cfd162b987d3",
+      "title": "Add rules to make C++ to Java translation more complete"
+    },
+    {
+      "html_url": "https://github.com/linksplatform/RegularExpressions.Transformer.CppToJava/pull/4",
+      "number": 4,
+      "sha": "3506dd40e3e8afb82124f4341b630117290a6a86",
+      "title": "[WIP] Add this repository to Download all PDF's script"
+    }
+  ]
+}

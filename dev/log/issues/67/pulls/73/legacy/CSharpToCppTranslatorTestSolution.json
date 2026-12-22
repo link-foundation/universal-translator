@@ -1,0 +1,14 @@
+{
+  "commit": "1dd5a74827fd9c4baaddbb5c5d0923c3e36258ed",
+  "inspected": [
+    "CSharpToCppTranslatorTestSolution/CSharpToCppTranslator/CSharpToCppTranslator.csproj"
+  ],
+  "openPulls": [
+    {
+      "html_url": "https://github.com/linksplatform/CSharpToCppTranslatorTestSolution/pull/2",
+      "number": 2,
+      "sha": "ceca4d61c0a4602b8486604dfc47afb223e96870",
+      "title": "Create branch structure for parallel C# to C++ translation"
+    }
+  ]
+}

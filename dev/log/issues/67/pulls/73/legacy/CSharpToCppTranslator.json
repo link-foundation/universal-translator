@@ -1,0 +1,21 @@
+{
+  "commit": "82323474b46d6ed849669c2b77931bceca2b7167",
+  "inspected": [
+    "CSharpToCppTranslator.csproj",
+    "CustomCSharpToCppTransformer.cs"
+  ],
+  "openPulls": [
+    {
+      "html_url": "https://github.com/linksplatform/CSharpToCppTranslator/pull/99",
+      "number": 99,
+      "sha": "a1858e9d599194e81f0b77fc00706d5fe064077e",
+      "title": "Fix regex timeout issues causing RegexMatchTimeoutException"
+    },
+    {
+      "html_url": "https://github.com/linksplatform/CSharpToCppTranslator/pull/96",
+      "number": 96,
+      "sha": "40502d5f73df2697c6844c30f63c67529587c8f3",
+      "title": "Bump Platform.Collections from 0.3.2 to 0.4.0"
+    }
+  ]
+}

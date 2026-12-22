@@ -1,0 +1,129 @@
+{
+  "commit": "31fad56757c58bcf5c26e1ef37188c0b4a7af7e1",
+  "inspected": [
+    "csharp/Platform.RegularExpressions.Transformer.CSharpToCpp.Tests/CSharpToCppTransformerTests.cs",
+    "csharp/Platform.RegularExpressions.Transformer.CSharpToCpp/CSharpToCppTransformer.cs"
+  ],
+  "openPulls": [
+    {
+      "html_url": "https://github.com/linksplatform/RegularExpressions.Transformer.CSharpToCpp/pull/95",
+      "number": 95,
+      "sha": "d9814e6526771b3b5106c89d617bba0c5961a035",
+      "title": "Update \"hello world\" translation test to comply with C++ standards"
+    },
+    {
+      "html_url": "https://github.com/linksplatform/RegularExpressions.Transformer.CSharpToCpp/pull/94",
+      "number": 94,
+      "sha": "55b21600cfbe91027f44b75ad66ad33ffe1a9129",
+      "title": "Fix DocFX warnings"
+    },
+    {
+      "html_url": "https://github.com/linksplatform/RegularExpressions.Transformer.CSharpToCpp/pull/93",
+      "number": 93,
+      "sha": "93307f52b54ddeece26ba931180fd61f9d679c31",
+      "title": "Improve translation quality for C# to C++ transformer"
+    },
+    {
+      "html_url": "https://github.com/linksplatform/RegularExpressions.Transformer.CSharpToCpp/pull/92",
+      "number": 92,
+      "sha": "4253bcf1a7839118c7239ffa8a216ecf5f7e136d",
+      "title": "Fix Python regex group counting inconsistency with C# (issue #28)"
+    },
+    {
+      "html_url": "https://github.com/linksplatform/RegularExpressions.Transformer.CSharpToCpp/pull/91",
+      "number": 91,
+      "sha": "6e5d63ae79ee6a2c2137c323c906d2d0abc97320",
+      "title": "Add documentation language switching page"
+    },
+    {
+      "html_url": "https://github.com/linksplatform/RegularExpressions.Transformer.CSharpToCpp/pull/90",
+      "number": 90,
+      "sha": "442d005af315589aca1ca75d376ac5f6d08c0ec5",
+      "title": "Implement C++ version of CSharpToCppTransformer"
+    },
+    {
+      "html_url": "https://github.com/linksplatform/RegularExpressions.Transformer.CSharpToCpp/pull/89",
+      "number": 89,
+      "sha": "b5e81474f04f6f1870bccc5997be90babf5479ae",
+      "title": "Research alternative solutions for C# to C++ transformation"
+    },
+    {
+      "html_url": "https://github.com/linksplatform/RegularExpressions.Transformer.CSharpToCpp/pull/88",
+      "number": 88,
+      "sha": "ec5092346cbe4807889de42178e459491fa81b17",
+      "title": "Generate necessary C++ standard library includes"
+    },
+    {
+      "html_url": "https://github.com/linksplatform/RegularExpressions.Transformer.CSharpToCpp/pull/87",
+      "number": 87,
+      "sha": "f0976b2c81fc2e2cbc5113f7e22b7647965cde03",
+      "title": "Fix: Convert readonly to const in C++ transformations"
+    },
+    {
+      "html_url": "https://github.com/linksplatform/RegularExpressions.Transformer.CSharpToCpp/pull/86",
+      "number": 86,
+      "sha": "40e05703232f73051799514f6a64acb74c7b197e",
+      "title": "Use goo[gle]d C++ - Implement explicit constructors and operators"
+    },
+    {
+      "html_url": "https://github.com/linksplatform/RegularExpressions.Transformer.CSharpToCpp/pull/85",
+      "number": 85,
+      "sha": "327baa9337f1dcfb2c1d62c5e82b8e1c162d0f18",
+      "title": "Implement modern C++ style improvements"
+    },
+    {
+      "html_url": "https://github.com/linksplatform/RegularExpressions.Transformer.CSharpToCpp/pull/84",
+      "number": 84,
+      "sha": "a2c368cba5aa67b1299ca45636fbedc5dc630d36",
+      "title": "Fix operator spacing: use sweet style instead of drunkard style"
+    },
+    {
+      "html_url": "https://github.com/linksplatform/RegularExpressions.Transformer.CSharpToCpp/pull/83",
+      "number": 83,
+      "sha": "372ef749e7ed4a7dc895043a103cbf6be603ffaa",
+      "title": "Use Stroustrup-style for C++ type identifiers"
+    },
+    {
+      "html_url": "https://github.com/linksplatform/RegularExpressions.Transformer.CSharpToCpp/pull/82",
+      "number": 82,
+      "sha": "ff49577eddd98ee61ea6c00dab79b2ac1d103372",
+      "title": "[WIP] Fast forwarding to class fields"
+    },
+    {
+      "html_url": "https://github.com/linksplatform/RegularExpressions.Transformer.CSharpToCpp/pull/81",
+      "number": 81,
+      "sha": "0294df75899aff979fd9d3cadbe190e8d87a1079",
+      "title": "Implement fast forwarding for function arguments"
+    },
+    {
+      "html_url": "https://github.com/linksplatform/RegularExpressions.Transformer.CSharpToCpp/pull/80",
+      "number": 80,
+      "sha": "e5bcfa19eb15ec428716eeb011fa29aaf620391f",
+      "title": "Use safe specialization for C++ functors"
+    },
+    {
+      "html_url": "https://github.com/linksplatform/RegularExpressions.Transformer.CSharpToCpp/pull/79",
+      "number": 79,
+      "sha": "58690c619afc715ac5f119814ef7f8be219f5b2e",
+      "title": "Implement luxury style for ostream operator parameters"
+    },
+    {
+      "html_url": "https://github.com/linksplatform/RegularExpressions.Transformer.CSharpToCpp/pull/78",
+      "number": 78,
+      "sha": "629458868c78885609968a4ecbe687cfea7c90f9",
+      "title": "Better support for interfaces (issue #67)"
+    },
+    {
+      "html_url": "https://github.com/linksplatform/RegularExpressions.Transformer.CSharpToCpp/pull/77",
+      "number": 77,
+      "sha": "93c22629ca44047a1f150a752c22448ac4faf7df",
+      "title": "Fix template class/struct line formatting (Issue #68)"
+    },
+    {
+      "html_url": "https://github.com/linksplatform/RegularExpressions.Transformer.CSharpToCpp/pull/76",
+      "number": 76,
+      "sha": "554fee32c2b61727a7721804018e1fb26cb691c0",
+      "title": "Bump tj-actions/changed-files from 21 to 41 in /.github/workflows"
+    }
+  ]
+}

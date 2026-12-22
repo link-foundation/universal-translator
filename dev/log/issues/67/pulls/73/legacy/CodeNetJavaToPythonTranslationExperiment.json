@@ -1,0 +1,14 @@
+{
+  "commit": "d07dfdd4a60fc86729029150a8093a2bb49cb234",
+  "inspected": [
+    "java_code_snippets_all/s000327579.java"
+  ],
+  "openPulls": [
+    {
+      "html_url": "https://github.com/linksplatform/CodeNetJavaToPythonTranslationExperiment/pull/1",
+      "number": 1,
+      "sha": "d76f5a3dda0042a11a2215326bad73712fbcfc26",
+      "title": "Bump tj-actions/changed-files from 21 to 41 in /.github/workflows"
+    }
+  ]
+}
