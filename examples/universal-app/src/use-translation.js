@@ -91,7 +91,7 @@ export function useTranslation(state, rules, revision) {
         revision,
         source: reverse ? (result.text ?? previous.source) : input,
         output: reverse ? input : (result.text ?? previous.output),
-        detected: reverse ? autoLanguage : result.detected,
+        detected: reverse && from === 'auto' ? autoLanguage : result.detected,
       }));
     }
     function failed(message) {
@@ -138,6 +138,8 @@ export function useTranslation(state, rules, revision) {
   const pending = request !== last.request || revision !== last.revision;
   return {
     ...last,
+    lineMap: pending ? undefined : last.lineMap,
+    regionMap: pending ? undefined : last.regionMap,
     pending,
     source: reverse ? last.source : input,
     output: reverse ? input : last.output,

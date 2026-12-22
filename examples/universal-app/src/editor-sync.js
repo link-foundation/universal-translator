@@ -345,6 +345,14 @@ export function linkEditors(api, editors, strip) {
       followSelection(state, side, event)
     ),
     editor.onDidScrollChange((event) => followScroll(state, side, event)),
+    // A user can fold as soon as the gutter appears, including during
+    // the quiet period for model changes. Never discard that gesture.
+    editor.onMouseDown(() => {
+      state.settledAt = 0;
+    }),
+    editor.onKeyDown(() => {
+      state.settledAt = 0;
+    }),
     editor.onDidChangeHiddenAreas(() => followFolding(state, side)),
     editor.onDidChangeModelContent(() => settle(state)),
     editor.onDidLayoutChange(() => state.redraw()),
@@ -402,6 +410,12 @@ function linkPlain(panes) {
     }
     const here = link.positions[side];
     const there = link.positions[1 - side];
+    if (
+      here.byte(pane.selectionStart) === undefined ||
+      here.byte(pane.selectionEnd) === undefined
+    ) {
+      return;
+    }
     const start = here.position(here.byte(pane.selectionStart));
     const end = here.position(here.byte(pane.selectionEnd));
     const ranges = link.mapSelection(side, {

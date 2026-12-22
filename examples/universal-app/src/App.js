@@ -559,20 +559,20 @@ export function App({ initialSettings }) {
   const entries = useMemo(() => languageEntries(translator), [revision]);
   const rules = useRules(entries);
   const result = useTranslation(state, rules.rules, revision);
-  const reportUrl = useMemo(
-    () =>
-      issueReportUrl(
-        repositoryUrl,
-        {
-          ...state,
-          input: undefined,
-          source: result.source,
-          rules: rules.rules,
-        },
-        result
-      ),
-    [state, rules.rules, result]
-  );
+  const reportUrl = useMemo(() => {
+    const { input, reverse, autoLanguage, ...options } = state;
+    return issueReportUrl(
+      repositoryUrl,
+      {
+        ...options,
+        from: reverse && options.from === 'auto' ? autoLanguage : options.from,
+        editedSide: reverse ? 'right' : 'left',
+        source: reverse ? result.source : input,
+        rules: rules.rules,
+      },
+      result
+    );
+  }, [state, rules.rules, result]);
   rules.open = () => setTab('rules');
   const editor = {
     engine: settings.editor ?? 'monaco',

@@ -21,7 +21,7 @@ export function issueReportUrl(repository, state, result) {
       ([key, value]) => `- ${key}: ${String(value)}`
     ),
     `## Source\n\n${code(source)}`,
-    `## Actual result\n\n${code(result.output ?? result.error ?? '')}`,
+    `## Actual result\n\n${code(result.error ?? result.output ?? '')}`,
     ...(result.detected
       ? [`Detected source language: ${result.detected}`]
       : []),

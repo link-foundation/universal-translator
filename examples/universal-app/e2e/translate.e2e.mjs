@@ -1,6 +1,6 @@
 // End-to-end check of the web demo in a real browser: translations between
-// languages and their versions, correcting the left language without changing
-// the source, contextual issue reports, the shared meta language, random examples (program,
+// languages and their versions, changing either language without editing
+// the opposite pane, contextual issue reports, the shared meta language, random examples (program,
 // function, statement), the comment language, the Standards tab (a
 // vocabulary saved as a standard of one's own, words defined through other
 // words), the settings panel (skin, scheme, interface language), the source
@@ -392,6 +392,7 @@ async function showsTheMetaLanguage() {
   await page.fill('#source-text', '');
   assert.equal(await output().inputValue(), '');
   await choose('source', 'auto');
+  await page.fill('#source-text', 'console.log(12);');
   await page.fill('#source-text', 'console.log(1 + );');
   assert.equal((await output().inputValue()).trim(), 'print(1 + )');
   assert.match(await page.locator('#source-meta').textContent(), /missing/u);
@@ -406,6 +407,39 @@ async function showsTheMetaLanguage() {
   await page.selectOption('#query-mode', 'graphql');
   assert.match(await page.locator('#query-output').textContent(), /id name/u);
   await page.click('#tab-translate');
+}
+
+async function rendersOutput() {
+  await translation(
+    'javascript',
+    'python',
+    'const ctx = canvas.getContext("2d");\nctx.fillStyle = "red";\nctx.fillRect(0, 0, 30, 20);'
+  );
+  await ran();
+  const graphic = page.locator('#execution-output img').first();
+  const pixel = await graphic.evaluate(async (img) => {
+    await img.decode();
+    const context = globalThis.document
+      .createElement('canvas')
+      .getContext('2d');
+    context.drawImage(img, 0, 0);
+    return [...context.getImageData(5, 5, 1, 1).data];
+  });
+  assert.deepEqual(pixel, [255, 0, 0, 255]);
+  await page.fill(
+    '#source-text',
+    `console.log('<svg xmlns="http://www.w3.org/2000/svg" width="72" height="48"/>');`
+  );
+  await settled();
+  await ran();
+  assert.match(await graphic.getAttribute('src'), /^data:image\/svg\+xml/u);
+  assert.equal(
+    await graphic.evaluate(async (img) => {
+      await img.decode();
+      return img.naturalWidth;
+    }),
+    72
+  );
 }
 
 async function writesCommentsInAnotherLanguage() {
@@ -758,6 +792,7 @@ async function linksTheEditors() {
     await linkedSemanticRegions(tab);
     await linkedCommentHeaders(tab);
     await linkedSublineRegions(tab);
+    await linkedLanguageNames(tab);
   } finally {
     editorDownload.resolve();
     await fresh.close();
@@ -825,6 +860,30 @@ async function tracesTheGutterOnlyInDebugMode() {
     assert.ok(release.y > release.lastLineBottom);
   } finally {
     await tab.close();
+  }
+}
+
+async function linkedLanguageNames(tab) {
+  await tab.selectOption('#target-language', 'perl');
+  await typeInMonaco(tab, '// Leap year in JavaScript');
+  await tab.waitForSelector('#target-text[data-value*="# Leap year in Perl"]');
+  for (const [pane, letters] of [
+    ['source', 10],
+    ['target', 4],
+  ]) {
+    await tab.locator(`#${pane}-text .view-line`).first().click();
+    await tab.keyboard.press('End');
+    for (let i = 0; i < letters; i++) {
+      await tab.keyboard.press('Shift+ArrowLeft');
+    }
+    // A matched word covers exactly 10 and 4 monospace cells, respectively.
+    await tab.waitForFunction(() => {
+      const width = (name) =>
+        globalThis.document
+          .querySelector(`#${name}-text .selected-text`)
+          ?.getBoundingClientRect().width;
+      return Math.abs(width('source') / 10 - width('target') / 4) < 0.3;
+    });
   }
 }
 
@@ -1013,22 +1072,33 @@ async function linkedLines(tab) {
 }
 
 // The line number beside the first element `selector` of an editor.
-function lineAt(tab, id, selector) {
-  return tab.$eval(`${id} ${selector}`, (it) => {
-    const middle =
-      it.getBoundingClientRect().top + it.getBoundingClientRect().height / 2;
-    const number = [
-      ...it.closest('.monaco-editor').querySelectorAll('.line-numbers'),
-    ].find((line) => {
-      const box = line.getBoundingClientRect();
-      return box.top <= middle && box.bottom >= middle;
-    });
-    return Number(number?.textContent);
-  });
+async function lineAt(tab, id, selector) {
+  // Monaco can replace a selection while Playwright resolves an element
+  // handle. Measure both the selection and its gutter in a single frame.
+  const line = await tab.waitForFunction(
+    ([id, selector]) => {
+      const pane = globalThis.document.querySelector(id);
+      const box = pane.querySelector(selector)?.getBoundingClientRect();
+      if (!box) {
+        return undefined;
+      }
+      const middle = box.top + box.height / 2;
+      const number = [...pane.querySelectorAll('.line-numbers')].find(
+        (item) => {
+          const rect = item.getBoundingClientRect();
+          return rect.top <= middle && rect.bottom >= middle;
+        }
+      );
+      return Number(number?.textContent);
+    },
+    [id, selector]
+  );
+  return line.jsonValue();
 }
 
 // Folding the function on the left folds it on the right.
 async function linkedFolding(tab) {
+  await tab.locator('#target-text .codicon-folding-expanded').first().waitFor();
   const arrows = tab.locator('#source-text .codicon-folding-expanded');
   await tab.locator('#source-text .monaco-editor').hover();
   await arrows.first().click({ force: true });
@@ -1098,6 +1168,7 @@ try {
   await wrapsLongLines();
   await changesTheLeftLanguage();
   await showsTheMetaLanguage();
+  await rendersOutput();
   await writesCommentsInAnotherLanguage();
   await writesTheStyleAskedFor();
   await showsRandomExamples();
@@ -1107,9 +1178,10 @@ try {
   await savesAStandard();
   await changesTheSettings();
   await editsInMonaco();
+  await checksNavigationAndPreferences();
+  await page.close();
   await tracesTheGutterOnlyInDebugMode();
   await linksTheEditors();
-  await checksNavigationAndPreferences();
   assert.deepEqual(errors, []);
   console.log(
     'The web demo translates between languages and versions, detects the source language, translates partially, applies rules (rows and Links Notation), keeps equal panes still, wraps lines, shows the meta language, examples, standards, settings with skins, the Monaco editor by default with linked editors (line colours, selection, folding, scrolling), the options below the editors and the comment and identifier languages on both sides'
