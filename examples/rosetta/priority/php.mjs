@@ -1,6 +1,11 @@
 // Derive PHP examples from the Python fixtures, without the reference
 // JavaScript, the translator's writer or the expected output.
-import { files, symbols, operation } from './recipe-operations.mjs';
+import {
+  files,
+  symbols,
+  operation,
+  lambdaSource,
+} from './recipe-operations.mjs';
 import { recipeTypes } from './recipe-types.mjs';
 import { pairedFlags } from './paired-flags.mjs';
 import { braceLines, range } from './recipe-range.mjs';
@@ -25,8 +30,10 @@ function closure(a, value) {
     }
   }
   visit(a.body);
-  const uses = captured.size ? ` use (${[...captured].join(', ')})` : '';
-  return `function (${parameters.join(', ')})${uses} { return ${value(a.body)}; }`;
+  return lambdaSource(parameters.join(', '), value(a.body), {
+    open: 'function (',
+    captures: [...captured],
+  });
 }
 
 // The PHP common library prefixes operations that may shadow builtins.

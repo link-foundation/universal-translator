@@ -72,3 +72,27 @@ export function operation(id, language, helpers, comment) {
   );
   return fn;
 }
+
+// A recipe parameter is a binding, never an arbitrary rendered expression.
+// Keep parameter lists separate from the already rendered expression body.
+export function lambdaSource(
+  parameters,
+  body,
+  {
+    open = 'function(',
+    separator = ' { return ',
+    end = '; }',
+    captures = [],
+  } = {}
+) {
+  for (const binding of [
+    ...(parameters ? parameters.split(', ') : []),
+    ...captures,
+  ]) {
+    if (!/^\$?[\p{L}_][\p{L}\p{M}\p{N}_]*$/u.test(binding)) {
+      throw new Error(`Invalid closure binding ${binding}`);
+    }
+  }
+  const uses = captures.length ? ` use (${captures.join(', ')})` : '';
+  return [open, parameters, ')', uses, separator, body, end].join('');
+}

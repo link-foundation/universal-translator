@@ -1,6 +1,11 @@
 // Ports of the independent Python inputs. The fixture subset uses dense
 // sequences, zero-based indices, scalar fills and integer loop controls.
-import { files, symbols, operation } from './recipe-operations.mjs';
+import {
+  files,
+  symbols,
+  operation,
+  lambdaSource,
+} from './recipe-operations.mjs';
 import { recipeTypes } from './recipe-types.mjs';
 
 export const luaProfiles = ['lua', 'lua@5.1'];
@@ -33,7 +38,11 @@ function expressions(legacy, helpers, typeOf) {
         return `${value(a.callee ?? a.target)}(${a.arguments ? value(a.arguments) : ''})`;
       case 'lambda':
       case 'lambda-without-parameters':
-        return `function(${a.parameters ? value(a.parameters) : ''})\n    return ${value(a.body)}\nend`;
+        return lambdaSource(
+          a.parameters ? value(a.parameters) : '',
+          value(a.body),
+          { separator: '\n    return ', end: '\nend' }
+        );
       default:
         throw new Error(`Unsupported Lua expression ${key}`);
     }

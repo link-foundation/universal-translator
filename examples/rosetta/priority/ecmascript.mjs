@@ -1,7 +1,12 @@
 // Independent ports of the Python examples. No source or expected result
 // from the JavaScript reference is available to this renderer.
 import { range } from './recipe-range.mjs';
-import { files, symbols, operation } from './recipe-operations.mjs';
+import {
+  files,
+  symbols,
+  operation,
+  lambdaSource,
+} from './recipe-operations.mjs';
 export const ecmaProfiles = ['typescript', 'javascript@es5'];
 function expressions(es5, helpers, imports) {
   function name(id) {
@@ -103,7 +108,10 @@ function expressions(es5, helpers, imports) {
         return `${value(a.callee ?? a.target)}(${a.arguments ? value(a.arguments) : ''})`;
       case 'lambda':
       case 'lambda-without-parameters':
-        return `function(${a.parameters ? value(a.parameters) : ''}) { return ${value(a.body)}; }`;
+        return lambdaSource(
+          a.parameters ? value(a.parameters) : '',
+          value(a.body)
+        );
       default:
         throw new Error(`Unsupported expression ${key}`);
     }
