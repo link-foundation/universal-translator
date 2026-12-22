@@ -1,3 +1,4 @@
+7a4034675 Record combined recovery reproductions and worker test discovery evidence
 9588e8d1a Keep missing initializers mapped to the original statement
 a0d676b65 Run the app execution suite only where its browser dependencies are installed
 1c6c0ec5a Preserve operand holes alongside unrelated top-level errors and CRLF
