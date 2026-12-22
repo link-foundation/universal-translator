@@ -18,6 +18,20 @@ function readJson(filePath) {
   return JSON.parse(readText(filePath));
 }
 
+it('translates a strict fragment through the app worker entry point', async () => {
+  const { translatePair } = await import('../src/live/translate-pair.js');
+  const result = translatePair({
+    input: readText('examples/translation/sum-to.lean'),
+    from: 'lean',
+    to: 'rust',
+    fragment: true,
+    allOrNothing: true,
+    mode: 'context-dependent',
+  });
+  expect(result.complete).toBe(true);
+  expect(result.text).toBe(readText('examples/translation/sum-to.rs'));
+});
+
 describe('universal React example app', () => {
   it('defines the expected app package and build targets', () => {
     expect(existsSync(packageJsonPath)).toBe(true);
@@ -58,7 +72,6 @@ describe('universal React example app', () => {
       'baseNaturalLanguageIds()'
     );
     expect(appSource).toContain('languageEntries(translator)');
-    expect(appSource).toContain('current.translateFragment');
     expect(appSource).toContain("role: 'alert'");
     // Auto-detection, partial translation and the rules editor.
     expect(appSource).toContain("from: 'auto'");
