@@ -1,4 +1,4 @@
-import { checkRequest, isObject } from './request.js';
+import { checkRequest, checkRules, isObject } from './request.js';
 import { direction } from './direction.js';
 import { runProgram, runWorker } from './node-execution.js';
 
@@ -44,7 +44,39 @@ function checkedPair(body, options) {
 }
 
 function checkedRequest(task, body, options) {
-  if (!isObject(body) || typeof body.source !== 'string') {
+  if (!isObject(body)) {
+    throw new Error('Send a JSON object');
+  }
+  if (task === 'standards') {
+    const {
+      language,
+      name,
+      entries,
+      remove,
+      words,
+      word,
+      definition,
+      definitions,
+      standard,
+      online,
+    } = body;
+    return {
+      language,
+      name,
+      entries,
+      remove,
+      words,
+      word,
+      definition,
+      definitions,
+      standard,
+      online,
+    };
+  }
+  if (task === 'rules') {
+    return { rules: checkRules(body.rules, options.allowRegexRules) ?? {} };
+  }
+  if (typeof body.source !== 'string') {
     throw new Error('Send a JSON object with a "source" string');
   }
   if (task === 'simplify') {
@@ -63,7 +95,7 @@ function checkedRequest(task, body, options) {
   if (task === 'live') {
     return checkedPair(body, options);
   }
-  throw new Error('Expected live, execute or simplify');
+  throw new Error('Unknown operation');
 }
 
 // No caller-provided meta tree, worker URL, host or file options cross the
@@ -92,7 +124,7 @@ export async function liveRequest(
   if (pair.error) {
     throw new Error(pair.error);
   }
-  if (task === 'simplify') {
+  if (task !== 'live' && task !== 'execute') {
     return pair;
   }
   return runViews(pair, task, task === 'execute' || body.execute !== false, {
@@ -136,3 +168,8 @@ export const translateLive = (request, options) =>
   liveRequest('live', request, options);
 export const executeProgram = (request, options) =>
   liveRequest('execute', request, options);
+
+export const editStandards = (request, options) =>
+  liveRequest('standards', request, options);
+export const editRules = (request, options) =>
+  liveRequest('rules', request, options);

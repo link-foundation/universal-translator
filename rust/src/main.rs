@@ -15,6 +15,8 @@ use universal_translator::{
 const USAGE: &str = "Usage:
   universal-translator translate <from> <to> [file|-] [--mode <mode>] [--trace] [--common-library] [--fragment] [--all-or-nothing] [--check-equivalence] [--rules <file.lino>] [--comment-language <natural>] [--comment-from <natural>] [--identifier-language <natural>] [--identifier-from <natural>] [--layout source|target] [--braces same-line|next-line] [--indent <n|tab>] [--candidates]
   universal-translator live [file|-]
+  universal-translator rules [file|-]
+  universal-translator standards [file|-]
   universal-translator execute <from> [file|-] [--backend meta|wasm|javascript] [--timeout-ms n]
   universal-translator simplify sql|graphql [file|-]
   universal-translator meta <language> [file|-] [--json] [--shallow]
@@ -75,10 +77,10 @@ differ.
 coverage prints which parts of a text can be read as indented Links
 Notation; detect prints the most likely languages of a text, one per
 line. --json prints either as JSON.
-live reads a JSON editor request. live, execute and simplify require Node.js
+live reads a JSON editor request. live, execute, simplify, rules and standards require Node.js
 and the JavaScript package (UNIVERSAL_TRANSLATOR_JS_ROOT).
-serve answers GET /languages and POST /translate, /live, /execute and
-/simplify as JSON. PORT, HOST or a .lenv file set the defaults
+serve answers GET /languages and POST /translate, /live, /execute,
+/simplify, /rules and /standards as JSON. PORT, HOST or a .lenv file set the defaults
 (8080, 0.0.0.0). --port 0 picks a free port.
 Omit the file or pass - to read standard input.";
 
@@ -766,7 +768,7 @@ fn main() -> std::process::ExitCode {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     if matches!(
         arguments.first().map(String::as_str),
-        Some("live" | "execute" | "simplify")
+        Some("live" | "execute" | "simplify" | "rules" | "standards")
     ) {
         return universal_translator::live::run_cli(&arguments).unwrap_or_else(|error| {
             eprintln!("{error}");

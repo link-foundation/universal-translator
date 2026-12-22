@@ -8,7 +8,14 @@ import { translationLanguage } from './translation/detect.js';
 import { checkRequest } from './live/request.js';
 import { liveRequest } from './live/api.js';
 
-const postRoutes = ['/translate', '/live', '/execute', '/simplify'];
+const postRoutes = [
+  '/translate',
+  '/live',
+  '/execute',
+  '/simplify',
+  '/standards',
+  '/rules',
+];
 const LIMIT = 1024 * 1024;
 
 function reply(response, status, body) {
@@ -85,7 +92,7 @@ function runTranslation(
 
 /**
  * Create an HTTP server for translation and interactive requests.
- * POST /live, /execute and /simplify use isolated workers.
+ * POST /live, /execute, /simplify, /rules and /standards use isolated workers.
  * GET /languages lists the programming and natural languages;
  * POST /translate takes {source, from (or "auto"), to, fragment?, mode?,
  * commonLibrary?, commentLanguage?, commentFrom?, identifierLanguage?,

@@ -102,10 +102,12 @@ function usage() {
     '  languages [--json]  List language identifiers (programming, then controlled natural)',
     '  check-words <natural> [file|-]  Check text against the rules of a controlled language',
     '  sync [--root <repository>] [--manifest <file>] [--json]  Report module drift against a parity inventory',
+    '  rules [file|-]  Validate and export rules from a JSON request',
+    '  standards [file|-]  Read or edit a vocabulary or word standard from JSON',
     '  live [file|-]  Read an editor request as JSON, translate and run both texts',
     '  execute <from> [file|-] [--backend meta|wasm|javascript] [--timeout-ms n]  Run one program and print JSON',
     '  simplify sql|graphql [file|-]  Simplify a query without executing it',
-    '  serve [--port <port>] [--host <host>]  Serve GET /languages and POST /translate, /live, /execute and /simplify as JSON',
+    '  serve [--port <port>] [--host <host>]  Serve GET /languages and POST /translate, /live, /execute, /simplify, /rules and /standards as JSON',
     '            PORT, HOST or a .lenv file set the defaults (8080, 0.0.0.0)',
     '',
     'A language may be a controlled natural language (english, russian,',
@@ -628,7 +630,7 @@ function runSourceCommand(
 async function runLiveCommand(command, args, { read, write }) {
   const [language, ...rest] = args;
   let request;
-  if (command === 'live' && args.length <= 1) {
+  if (['live', 'rules', 'standards'].includes(command) && args.length <= 1) {
     request = JSON.parse(read(language));
   } else if (command === 'simplify' && language && rest.length <= 1) {
     request = { language, source: read(rest[0]) };
@@ -690,7 +692,9 @@ export function runCli(
   }
 
   try {
-    if (['live', 'execute', 'simplify'].includes(command)) {
+    if (
+      ['live', 'execute', 'simplify', 'rules', 'standards'].includes(command)
+    ) {
       return runLiveCommand(command, argv.slice(1), { read, write }).catch(
         (error) => {
           stderr(error.message);

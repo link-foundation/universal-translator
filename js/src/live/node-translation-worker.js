@@ -3,6 +3,9 @@ import { inspectProgram, translatePair } from './translate-pair.js';
 import { registerStandard, standardsFromLino } from './saved-standards.js';
 import { regionLink } from './region-map.js';
 import { lineLink } from './line-map.js';
+import { editVocabulary, editWords } from './standards.js';
+import { compileCustomRules } from '../translation/custom-rules.js';
+import { formatRules } from '../translation/rules-notation.js';
 import { simplify } from './simplify.js';
 
 // A new worker owns these registrations. User-defined languages never
@@ -20,8 +23,14 @@ function registerAll(standards) {
     ) {
       throw new Error('Each standard needs a kind and a source');
     }
-    registerStandard(item);
+    const id = registerStandard(item);
+    if (item.id !== undefined && id !== item.id) {
+      throw new Error('The saved standard id differs from its source');
+    }
+    item.id = id;
+    item.label ??= id;
   }
+  return items;
 }
 
 function mappedSelection({ views, regionMap, lineMap }, selection) {
@@ -60,7 +69,16 @@ function prepare({ task, request, standards = [], selection }) {
   if (task === 'simplify') {
     return { output: simplify(request.source, request.language) };
   }
-  registerAll(standards);
+  const items = registerAll(standards);
+  if (task === 'rules') {
+    compileCustomRules(request.rules);
+    return { rules: request.rules, output: formatRules(request.rules) };
+  }
+  if (task === 'standards') {
+    return request.words === true
+      ? editWords(request)
+      : editVocabulary(items, request);
+  }
   if (task === 'execute') {
     return { views: [inspectProgram(request)] };
   }
@@ -72,7 +90,7 @@ function prepare({ task, request, standards = [], selection }) {
 }
 
 try {
-  parentPort.postMessage(prepare(workerData));
+  parentPort.postMessage(await prepare(workerData));
 } catch (error) {
   parentPort.postMessage({ error: error.message });
 }

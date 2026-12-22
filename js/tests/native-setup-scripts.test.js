@@ -315,6 +315,8 @@ describe('Docker image smoke test', () => {
   const responses = String.raw`
     case "$*" in
       *reverse*) echo '{"left":"console.log(42);","right":"print(42)","views":[{"meta":"program"}],"results":[{"backend":"wasm","output":"42\n"},{"backend":"wasm","output":"42\n"}]}' ;;
+      *rules*) echo '{"output":"names:"}' ;;
+      *standards*) echo '{"vocabulary":[{"concept":"functionKeyword"}]}' ;;
       *live*) echo '{"output":"print(1 + )","views":[{"meta":"missing"}]}' ;;
       *fillRect*) echo '{"backend":"javascript","image":"data:image/png;base64,abc"}' ;;
       *execute*) echo '{"backend":"wasm","output":"42\n"}' ;;
@@ -358,7 +360,14 @@ describe('Docker image smoke test', () => {
         { args: ['pr-check:abc'] }
       );
       expect(result.status).toBe(0);
-      for (const command of ['translate', 'live', 'execute', 'simplify']) {
+      for (const command of [
+        'translate',
+        'live',
+        'execute',
+        'simplify',
+        'rules',
+        'standards',
+      ]) {
         expect(result.calls).toContain(
           `docker run --rm -i pr-check:abc ${command}`
         );

@@ -54,9 +54,9 @@ fn launch_error(error: std::io::Error) -> String {
 pub fn run_cli(arguments: &[String]) -> Result<ExitCode, String> {
     if !matches!(
         arguments.first().map(String::as_str),
-        Some("live" | "execute" | "simplify")
+        Some("live" | "execute" | "simplify" | "rules" | "standards")
     ) {
-        return Err("Expected live, execute or simplify".into());
+        return Err("Expected live, execute, simplify, rules or standards".into());
     }
     let status = companion(CLI)?
         .args(arguments)
@@ -122,4 +122,14 @@ pub fn execute_json(body: &str, allow_regex_rules: bool) -> Result<String, Strin
 /// Simplify SQL or GraphQL through the Node.js companion.
 pub fn simplify_json(body: &str) -> Result<String, String> {
     request("simplify", body, false)
+}
+
+/// Check and export rules using the editor's notation.
+pub fn rules_json(body: &str, allow_regex_rules: bool) -> Result<String, String> {
+    request("rules", body, allow_regex_rules)
+}
+
+/// Edit language vocabularies and word standards in an isolated request.
+pub fn standards_json(body: &str) -> Result<String, String> {
+    request("standards", body, false)
 }

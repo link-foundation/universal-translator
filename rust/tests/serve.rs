@@ -386,6 +386,25 @@ fn live_commands_and_routes_share_the_installed_runtime() {
     let raw = universal_translator::live::simplify_json(&simple.to_string()).unwrap();
     assert!(!raw.ends_with('\n'));
     assert_eq!(parsed(&raw)["output"], "WHERE ok");
+    for (command, request) in [
+        ("standards", json!({"language": "python"})),
+        (
+            "rules",
+            json!({"rules": {"names": [{"find":"x","replace":"value"}]}}),
+        ),
+    ] {
+        let response = post(&format!("/{command}"), &request);
+        assert_eq!(
+            parsed(&live_command(&[command], &request.to_string())),
+            response
+        );
+        if command == "rules" {
+            assert!(response["output"].as_str().unwrap().contains("names:"));
+        } else {
+            assert!(!response["vocabulary"].as_array().unwrap().is_empty());
+        }
+    }
+
     let (status, body) = server.request("POST", "/live", "{");
     assert_eq!(status, 400);
     assert!(parsed(&body)["error"].is_string());

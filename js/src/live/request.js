@@ -16,7 +16,7 @@ export const isObject = (value) =>
 
 // Rules are Links Notation text or an object; regular expressions in them
 // only when allowed.
-function checkRules(given, allowRegexRules) {
+export function checkRules(given, allowRegexRules) {
   if (given === undefined) {
     return undefined;
   }

@@ -2,7 +2,8 @@
 //! speaks a minimal HTTP/1.1 (one request per connection) on a
 //! `TcpListener` with these routes:
 //!
-//! - `POST /live`, `POST /execute` and `POST /simplify` require the Node.js
+//! - `POST /live`, `POST /execute`, `POST /simplify`, `POST /rules` and
+//!   `POST /standards` require the Node.js
 //!   companion described in [`crate::live`];
 //! - `GET /languages` lists the programming and natural languages;
 //! - `POST /translate` takes `{source, from (or "auto"), to, fragment?,
@@ -136,7 +137,7 @@ fn answer(
     match (head.method.as_str(), head.path.as_str()) {
         ("OPTIONS", _) => ok("{}".into()),
         ("GET", "/languages") => ok(languages_json()),
-        ("POST", path @ ("/live" | "/execute" | "/simplify")) => {
+        ("POST", path @ ("/live" | "/execute" | "/simplify" | "/rules" | "/standards")) => {
             let body = match read_body(reader, head) {
                 Ok(body) => body,
                 Err(message) => return (400, error_json(&message)),
@@ -147,6 +148,8 @@ fn answer(
             match path {
                 "/live" => crate::live::live_json(&body, allow_regex_rules),
                 "/execute" => crate::live::execute_json(&body, allow_regex_rules),
+                "/rules" => crate::live::rules_json(&body, allow_regex_rules),
+                "/standards" => crate::live::standards_json(&body),
                 _ => crate::live::simplify_json(&body),
             }
             .map_or_else(|message| (400, error_json(&message)), ok)

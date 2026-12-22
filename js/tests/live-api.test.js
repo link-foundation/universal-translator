@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'test-anywhere';
 import { execFileSync } from 'node:child_process';
 import { runCli } from '../../bin/universal-translator.js';
-import { executeProgram, translateLive, simplify } from '../src/index.js';
+import {
+  editStandards,
+  versionsOf,
+  executeProgram,
+  translateLive,
+  simplify,
+} from '../src/index.js';
 
 // Deno lacks worker_threads resource limits. Use the same Node companion
 // as Rust there, and exercise the library in-process on Node and Bun.
@@ -129,5 +135,66 @@ describe('live translation outside the editor', () => {
       message = error.message;
     }
     expect(message).toContain('timeoutMs');
+  });
+});
+
+describe('portable rules and standards', () => {
+  it('exports the edited rule set for the next translation', async () => {
+    const rules = { output: [{ find: 'print(', replace: 'show(' }] };
+    const edited = JSON.parse(await cli(['rules'], JSON.stringify({ rules })));
+    expect(edited.rules).toEqual(rules);
+    const result = await live({
+      source: 'console.log(42);',
+      rules: edited.output,
+      execute: false,
+    });
+    expect(result.output.trim()).toBe('show(42)');
+  });
+
+  it('saves and reuses a vocabulary and keeps the host catalogue unchanged', async () => {
+    const request = {
+      language: 'python',
+      name: 'Short',
+      entries: [{ concept: 'functionKeyword', words: ['fn'] }],
+    };
+    const saved = JSON.parse(await cli(['standards'], JSON.stringify(request)));
+    expect(saved.id).toBe('python@short');
+    expect(
+      saved.vocabulary.find((entry) => entry.concept === 'functionKeyword')
+        .words
+    ).toEqual(['fn']);
+    const result = await live({
+      source: 'function add(a, b) { return a + b; }',
+      from: 'javascript',
+      to: saved.id,
+      standards: saved.output,
+      execute: false,
+    });
+    expect(result.output).toContain('fn add(a, b):');
+    expect(versionsOf('python').some((item) => item.version === 'short')).toBe(
+      false
+    );
+    const removed = bridge('standards', {
+      standards: saved.standards,
+      remove: saved.id,
+    });
+    expect(removed.standards).toEqual([]);
+  });
+
+  it('adds and expands a word with the editor cache while offline', async () => {
+    const request = { words: true, word: 'twice', definition: 'two times' };
+    const first =
+      typeof Deno === 'undefined'
+        ? await editStandards(request)
+        : bridge('standards', request);
+    expect(first.expansion).toBe('two times');
+    const next = bridge('standards', {
+      words: true,
+      standard: first.output,
+      definitions: "definitions:\n  'en:double': 'twice as much'\n",
+      word: 'double',
+    });
+    expect(next.result.defined).toBe(true);
+    expect(next.expansion).toBe('(two times) as much');
   });
 });

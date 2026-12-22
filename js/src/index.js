@@ -182,5 +182,10 @@ export {
   readRules,
   ruleStages,
 } from './translation/rules-notation.js';
-export { executeProgram, translateLive } from './live/api.js';
+export {
+  executeProgram,
+  translateLive,
+  editStandards,
+  editRules,
+} from './live/api.js';
 export { simplify } from './live/simplify.js';

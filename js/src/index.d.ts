@@ -588,3 +588,35 @@ export declare function simplify(
   source: string,
   language: 'sql' | 'graphql'
 ): string;
+export declare function editRules(
+  request: Pick<ExecutionRequest, 'rules' | 'standards' | 'timeoutMs'>,
+  options?: LiveOptions
+): Promise<{ rules: TranslationRules; output: string }>;
+export interface StandardsRequest extends Pick<
+  ExecutionRequest,
+  'standards' | 'timeoutMs'
+> {
+  language?: string;
+  name?: string;
+  entries?: VocabularyEntry[];
+  remove?: string;
+  words?: boolean;
+  word?: string;
+  definition?: string;
+  standard?: string;
+  definitions?: string;
+  online?: boolean;
+}
+export declare function editStandards(
+  request: StandardsRequest,
+  options?: LiveOptions
+): Promise<{
+  output: string;
+  id?: string;
+  standards?: Exclude<ExecutionRequest['standards'], string>;
+  vocabulary?: VocabularyEntry[];
+  entries?: ReturnType<typeof standardEntries>;
+  expansion?: string;
+  definitions?: string;
+  result?: DefinitionResult;
+}>;

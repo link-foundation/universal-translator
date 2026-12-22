@@ -28,15 +28,15 @@ post_json() {
   curl -fsS -H 'content-type: application/json' -d "$2" "http://localhost:8080/$1"
 }
 
-check_live() {
-  docker run --rm -i "$image" live - <<< "$1" | jq -e "$2" >/dev/null
-  post_json live "$1" | jq -e "$2" >/dev/null
+check_json() {
+  docker run --rm -i "$image" "$1" - <<< "$2" | jq -e "$3" >/dev/null
+  post_json "$1" "$2" | jq -e "$3" >/dev/null
 }
 
 echo 'Checking incomplete forward translation and reverse execution'
-check_live '{"from":"javascript","to":"python","source":"console.log(1 + );","execute":false}' \
+check_json live '{"from":"javascript","to":"python","source":"console.log(1 + );","execute":false}' \
   '(.output | test("^print\\(1 \\+ \\)\\s*$")) and (.views[0].meta | contains("missing"))'
-check_live '{"from":"javascript","to":"python","source":"print(42)","reverse":true}' \
+check_json live '{"from":"javascript","to":"python","source":"print(42)","reverse":true}' \
   '(.left | contains("console.log(42);")) and (.right | contains("print(42)")) and
    (.views[0].meta | contains("program")) and (.results | length == 2 and
    all(.[]; .backend == "wasm" and .output == "42\n"))'
@@ -65,3 +65,9 @@ check_query() {
 echo 'Checking query simplification'
 check_query sql 'WHERE ok AND true' 'WHERE ok'
 check_query graphql '{ name, email }' '{name email}'
+
+echo 'Checking rules and vocabulary export'
+check_json rules '{"rules":{"names":[{"find":"x","replace":"value"}]}}' \
+  '.output | contains("names:")'
+check_json standards '{"language":"python"}' \
+  '.vocabulary | any(.concept == "functionKeyword")'
