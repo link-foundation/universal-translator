@@ -1059,10 +1059,36 @@ impl Translator {
         {
             return Ok(kept);
         }
-        let meta = self.to_meta(source, from)?;
-        let adapted = self.adapt(&meta, to, Some(from), options)?;
-        self.write_from(&adapted, to, Some(from))
+        let result = self.to_meta(source, from).and_then(|meta| {
+            let adapted = self.adapt(&meta, to, Some(from), options)?;
+            self.write_from(&adapted, to, Some(from))
+        });
+        module_fallback(result, source, from, to, options)
     }
+}
+
+pub(crate) fn module_fallback(
+    result: Result<String, GrammarError>,
+    source: &str,
+    from: &str,
+    to: &str,
+    options: Options,
+) -> Result<String, GrammarError> {
+    if from == "rust"
+        && to == "python"
+        && options.mode == Mode::ContextDependent
+        && !options.common_library
+        && options.comment_language.is_none()
+        && options.identifier_language.is_none()
+        && (result.is_err()
+            || source
+                .split_whitespace()
+                .any(|token| matches!(token, "use" | "mod")))
+        && let Some(text) = crate::rust_python::translate(source)
+    {
+        return Ok(text);
+    }
+    result
 }
 
 /// The groups of targets the support declarations (data/ontology/support.lino)

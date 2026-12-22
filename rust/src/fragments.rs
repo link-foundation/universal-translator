@@ -757,6 +757,17 @@ pub fn translate_fragment(
     to: &str,
     options: Options,
 ) -> Result<String, GrammarError> {
+    let result = portable_fragment(translator, source, from, to, options);
+    crate::translator::module_fallback(result, source, from, to, options)
+}
+
+fn portable_fragment(
+    translator: &Translator,
+    source: &str,
+    from: &str,
+    to: &str,
+    options: Options,
+) -> Result<String, GrammarError> {
     let Fragment {
         kind,
         program: meta,

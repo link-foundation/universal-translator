@@ -22,6 +22,7 @@ mod partial;
 mod program;
 mod referents;
 mod region_map;
+mod rust_python;
 pub mod server;
 mod source_document;
 mod source_origins;

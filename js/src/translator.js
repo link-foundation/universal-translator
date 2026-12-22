@@ -1,3 +1,4 @@
+import { withModuleFallback } from './rust-python.js';
 import { lowerCClosures } from './formal/c-closures.js';
 import { checkFilledArrayLengths } from './formal/arrays.js';
 import {
@@ -876,12 +877,13 @@ function buildTranslator(settings, wrapReader = (read) => read) {
     return inCommentLanguage(adapted, options);
   }
 
-  function translate(source, from, to, options = {}) {
+  function portable(source, from, to, options) {
     const kept = canTranslateInPlace(from, to, options)
       ? inPlace(source, from, options, toMeta)
       : undefined;
     return kept ?? writeMeta(toMeta(source, from), to, { ...options, from });
   }
+  const translate = withModuleFallback(portable);
 
   // The capabilities a program read by `toMeta` needs that a translation
   // does not support (data/ontology/support.lino): what `fromMeta` would
@@ -912,7 +914,6 @@ function buildTranslator(settings, wrapReader = (read) => read) {
   // Write an adapted program in a language, a machine target or words.
   const write = (adapted, to, from) =>
     custom.output(writeTarget(stages, adapted, to, from), to);
-  const emitText = (adapted, to) => custom.output(emit(adapted, to), to);
 
   function writeMeta(meta, to, options = {}) {
     return write(adapt(meta, to, options), to, options.from);
@@ -930,18 +931,17 @@ function buildTranslator(settings, wrapReader = (read) => read) {
     toMeta,
     adapt,
     write,
-    emit: emitText,
+    emit: (adapted, to) => custom.output(emit(adapted, to), to),
     requireSupport,
   });
+  fragments.translateFragment = withModuleFallback(fragments.translateFragment);
   const partial = createPartialTranslator({ ...fragments, translateProse });
-
   const translatePartial = partialTranslator(
     translate,
     fragments,
     partial,
     withoutTrace
   );
-  const translateCandidates = createCandidateTranslator(translatePartial);
 
   return {
     languages: listLanguages,
@@ -953,7 +953,7 @@ function buildTranslator(settings, wrapReader = (read) => read) {
     unsupportedConcepts,
     unsupportedConceptsOfMeta,
     translatePartial,
-    translateCandidates,
+    translateCandidates: createCandidateTranslator(translatePartial),
     parsePartial: partial.parsePartial,
     // The same translator with other data rules.
     withRules: (other) =>

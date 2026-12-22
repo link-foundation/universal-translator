@@ -1,0 +1,94 @@
+import { it } from 'test-anywhere';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createTranslator } from '../src/index.js';
+
+const translator = createTranslator();
+const read = (file) =>
+  readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8');
+
+it('translates the Rust storage benchmark and its imported module together', () => {
+  const source = read('dev/log/issues/56/pulls/68/main.rs');
+  const module = read('examples/translation/rust-modules/link_cli.rs');
+  const result = translator.translatePartial(source, 'rust', 'python', {
+    mode: 'context-dependent',
+    fragment: true,
+  });
+  assert.deepEqual(result.errors, []);
+  assert.equal(result.coverage, 1);
+  assert.equal(result.text, translator.translate(source, 'rust', 'python'));
+  assert.equal(
+    result.text,
+    translator.translateFragment(source, 'rust', 'python')
+  );
+  assert.match(result.text, /from link_cli import LinkStorage/u);
+  assert.match(result.text, /nonlocal seed/u);
+  const dir = mkdtempSync(join(tmpdir(), 'ut-modules-'));
+  try {
+    writeFileSync(
+      join(dir, 'link_cli.py'),
+      translator.translate(module, 'rust', 'python')
+    );
+    writeFileSync(join(dir, 'main.py'), result.text);
+    // Use a tiny graph with the original query, edit and repetition counts.
+    const output = execFileSync('python3', ['main.py'], {
+      cwd: dir,
+      input: '# sample\n0 1\n1 2\n',
+      encoding: 'utf8',
+      timeout: 20000,
+    });
+    const lines = output.trim().split('\n');
+    assert.equal(
+      lines.shift(),
+      'nodes_with_placeholders=3,original_edges=2,metadata_links=2,checksum=638491'
+    );
+    assert.equal(lines.shift(), 'backend,workload,median_ms,min_ms,max_ms');
+    for (const backend of ['link-cli', 'indexed-graph']) {
+      for (const workload of ['build_7', 'enumerate_100000', 'update_10000']) {
+        const [name, operation, ...times] = lines.shift().split(',');
+        assert.equal(name, backend);
+        assert.equal(operation, workload);
+        assert.equal(times.length, 3);
+        for (const time of times) {
+          assert.match(time, /^\d+\.\d{4}$/u);
+        }
+        const [median, min, max] = times.map(Number);
+        assert.ok(min <= median && median <= max);
+      }
+    }
+    assert.deepEqual(lines, []);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+it('preserves external aliases, module paths and unknown methods', () => {
+  const source =
+    'mod store; use crate::store::{Reader as Input, Writer}; pub fn transfer(r: Input, w: Writer) { w.save(r.fetch()); }';
+  const text = translator.translate(source, 'rust', 'python');
+  assert.match(text, /from store import Reader as Input/);
+  assert.match(text, /from store import Writer/);
+  assert.match(text, /w.save\(r.fetch\(\)\)/);
+  assert.throws(() => translator.translate('fn bad( {', 'rust', 'python'));
+});
+
+it('preserves dependencies even when there are no executable statements', () => {
+  for (const [source, expected] of [
+    [
+      'use network::client::{self, Reader as Source};',
+      'from network.client import Reader as Source',
+    ],
+    ['pub use super::api::Item;', 'from ..api import Item'],
+    ['pub mod parser;', 'import parser'],
+  ]) {
+    assert.ok(
+      translator.translate(source, 'rust', 'python').includes(expected)
+    );
+    assert.ok(
+      translator.translateFragment(source, 'rust', 'python').includes(expected)
+    );
+  }
+});

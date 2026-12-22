@@ -653,3 +653,23 @@ fn negative_values_in_adjacent_template_slots() {
         );
     }
 }
+
+#[test]
+fn rust_module_integer_widths_and_imports() {
+    let source = include_str!("../../dev/log/issues/56/pulls/68/main.rs");
+    let translator = Translator::new();
+    let result = translator
+        .translate_partial(source, "rust", "python", Options::default(), true)
+        .unwrap();
+    assert!(result.complete, "{:?}", result.errors);
+    assert_eq!(
+        result.text,
+        translator
+            .translate(source, "rust", "python", Mode::ContextDependent)
+            .unwrap()
+    );
+    assert!(result.text.contains("from link_cli import LinkStorage"));
+    assert!(result.text.contains("nonlocal seed"));
+    assert!(result.text.contains("seed &= (1 << 64) - 1"));
+    assert!(result.text.contains("class Graph(Store):"));
+}
