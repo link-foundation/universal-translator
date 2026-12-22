@@ -19,6 +19,14 @@ node examples/universal-app/e2e/translate.e2e.mjs http://127.0.0.1:4173/ web-dem
 > by the `preview-regen` job in `.github/workflows/example-app.yml`. Run it
 > locally with `npm run example:web:preview-images`.
 
+## Navigation and appearance
+
+Use the arrow keys, Home and End to switch between Translate, Rules and
+Standards while a tab has focus. The header offers skin, color scheme and
+interface language on every tab. Settings also includes contrast, motion,
+text size, editor and wrapping. Preferences persist in the browser.
+The footer shows the build version and links to its GitHub release.
+
 ## Editors
 
 Both panes are [Monaco](https://microsoft.github.io/monaco-editor/) editors

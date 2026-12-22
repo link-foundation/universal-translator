@@ -1,0 +1,43 @@
+# A green build and a stale translator
+
+[Issue 69](https://github.com/link-foundation/universal-translator/issues/69) and [PR 70](https://github.com/link-foundation/universal-translator/pull/70) cover two independent symptoms. Users could reach the site, but it had stopped receiving builds. The newer app in the repository also needed navigation and settings fixes. Deploying that app alone would have preserved those usability problems.
+
+## Timeline and evidence
+
+All dates are UTC in 2026. The JSON files here are snapshots, some projected onto the fields used for diagnosis. The discussion, review and sub-issue lists were empty at intake. The six numbered Example app logs span the last successful deployment and every subsequent main build through the report. Read them with `gzip -dc` and use `nl -ba` for line numbers.
+
+| Date | Observation | Evidence |
+| --- | --- | --- |
+| Dec 4, 19:51–20:26 | Run 47412683573 on c6accce5 deployed successfully at 20:26:48. | deployments.json, last-deployment.json, 47412683573.log.gz |
+| Dec 5, 00:22 | PR 64 merged as cace7658. Its PR-only change detector became a dependency of the web build. The first green run with skipped deployment followed. | pr64.json, 47453923495.log.gz |
+| Dec 5, 02:13 and 04:17, Dec 21, 20:07 | Three more green builds skipped deployment. | pages-runs.json and logs for 47466183467, 47477892823 and 50887928847 |
+| Dec 22, 06:58 | PR 68 merged as 99111857. The last of five green runs uploaded artifact 17520154326 at 06:59 but skipped delivery again. | pr68.json, main.json, run.json, 50995359253.json and 50995359253.log.gz lines 1434–1435 and 2221–2230 |
+| Dec 22, 08:16 | Release v0.32.0 pointed at the later version commit 82507861. There was no corresponding Pages deployment. | 50995359303.json, release.log.gz (publication job), tag.json and release.json |
+| Dec 22, 09:36 | The user reported the discrepancy. Pages still used the Actions source and returned an HTML shell pointing to index-DVNKe2a1.js. | issues-69.json, pages.json and live.html.gz |
+
+### Why the gate passed
+
+Compare `git show c6accce5:.github/workflows/example-app.yml` with the same command for cace7658. On a main push, detect-changes skips by design. The web build explicitly accepts that result. Its dependent deploy job had only an event and branch guard. GitHub [propagates skips along the dependency chain](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idneeds) unless the condition overrides the default status check. The generic status gate allowed skipped jobs because many platform jobs are optional. The recorded artifact ID agrees with the output in upload-pages-artifact.yml. Deployment never reached the API, so increasing retries or changing the Pages source would not address these runs.
+
+Even a working main build used the version **before** the release bump. A second workflow on the tag would depend on [events generated with GITHUB_TOKEN](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow), which generally do not start another run. The release workflow already knows which version it published. Use that output directly and compare the tag checkout with package.json before building.
+
+## Requirements, implementation and verification
+
+| Requirement | Cause and implementation | Reproduction and regression check |
+| --- | --- | --- |
+| Deliver main builds and the next release | Explicitly accept a successful web build after the optional ancestor skips. Require delivery in the main gate. Build both automatic and instant releases from the published tag. Serialize deployment with main writers and reject ambiguous release state. | Inspect the recorded main run's gate. Run workflow-reliability and status-gate-coverage tests. A missing deployment must fail the relevant gate. |
+| Show the published version everywhere | A merge build can predate publication and the footer lacked a release identifier. Render the root package version and link its exact tag across all panels. | The browser test compares footer text and URL to package.json. The release job compares that file to the published version. Both writers fetch the public HTML and verify the fingerprint of the entry point with its hashed bundle names. |
+| Modern, usable navigation without gradients | A rounded button border doubled as a tab underline. Labels competed for width and buttons lacked composite keyboard behavior. Use flat token surfaces, a distinct active segment, wrapping controls, connected panels and shared roving focus. | On the previous app use a 320px viewport, switch to German, try arrows, Home and End. Compare the desktop and mobile images in docs/screenshots/69. The E2E checks selection, focus, overflow and background. |
+| Current shared UI, discoverable skins, schemes and interface languages | Preferences were buried in the drawer. Update the six direct UI packages against the registry snapshot in ui-versions.jsonl. Drive header and drawer from one schema, sync external edits, localize drawer actions and prevent late skin loads from overwriting newer choices. | Change skin, language and scheme, reload and inspect the drawer. The browser test checks persisted selections. Manual Chromium checks covered all seven languages on three tabs at 320px. |
+| Every skin must be usable | Seven chat and composer entries only supply component tokens at normal contrast. Supply low-specificity light and dark defaults under catalog overrides. | Choose Chat Cards and inspect computed surface and text tokens. See the partial-skin images. The E2E visits every entry. A separate Chromium sweep covered 45 choices in both schemes. |
+| Preserve existing features across hosts | Keep the shared React app, settings storage, translation state, Monaco and plain editors and relative asset support. | Run translate.e2e.mjs for language versions, partial translation, examples, reports, rules, standards, editor links, settings and navigation. Run file-protocol.e2e.mjs for the packaged app path. |
+| Delegate general controls upstream while providing working local integrations | The component library has focus primitives and a drawer. Hosts still compose their own workspace controls, choice labels repeat and some themes need composition. | See ui-347.json, ui-348.json and ui-349.json for reproducible examples, workarounds and proposals. Replace the local adapters when shared controls cover these cases. |
+| Preserve evidence and diagnostics in one PR | Keep the incident records here. Existing deployment logging records retry and status details. Runner debug adds the expected fingerprint. The verifier reports stale digests or HTTP responses. | Use Actions debug logging on a rerun. Compare the expected fingerprint with the served HTML. deploy-pages tests simulate a stale response followed by success and persistent staleness. |
+
+The initial PR run also exposed a release-generated 1,583-line changelog over the repository's 1,500-line limit (51026251789-lines.log.gz, line 317). The previous release had added 602 lines after its checks. Archive the oldest entries, keep the archive linked and ship both files in the npm package. A local Vite build hit its bounded heap (local-build.log.gz), so use the hosted web build artifact for bundled browser checks.
+
+## Related implementations and follow-up
+
+The [reference site](https://github.com/konard/konard.github.io) groups navigation and appearance controls in a compact header and uses surface and edge tokens. The translator needs the full editor width, so it retains a separate row for panel navigation. The [shared UI library](https://github.com/link-foundation/ui) provides the settings schema, panel, locale utilities, theme catalog, token compiler and focus helper. The upstream reports cover [tabs and shortcuts](https://github.com/link-foundation/ui/issues/347), [drawer choices](https://github.com/link-foundation/ui/issues/348) and [theme composition](https://github.com/link-foundation/ui/issues/349).
+
+The previous successful run used actions/deploy-pages. Retain the repository's OIDC deployment wrapper for bounded create retries, adoption of an existing upload and cancellation. Continue using the official configure-pages and upload-pages-artifact actions. Production requires a main push or authorized release. After publication check the released site job for the verified digest, open the public footer and compare its target with the new GitHub release. If deployment fails, inspect the reported API error or digest and rerun the failed jobs. PR builds exercise the app without write access to production.
