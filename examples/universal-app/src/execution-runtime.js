@@ -1,0 +1,116 @@
+/* global WebAssembly, TextDecoder, TextEncoder */
+import { createGrammarTranslator } from '../../../js/src/translator.js';
+import { runJavaScript } from './execution-javascript.js';
+
+const outputLimit = 256 * 1024;
+
+// Mirror the console and text subset of examples/programs/run-wasm.mjs.
+// No filesystem, process, or network imports are provided.
+async function runWasm(code, write) {
+  const { default: loadWabt } = await import('wabt');
+  const wabt = await loadWabt();
+  const module = wabt.parseWat('program.wat', code);
+  let bytes;
+  try {
+    bytes = module.toBinary({}).buffer;
+  } finally {
+    module.destroy();
+  }
+  const values = [];
+  const handles = new Map();
+  let total = 0;
+  function intern(value) {
+    if (!handles.has(value)) {
+      total += value.length;
+      if (total > outputLimit * 4) {
+        throw new Error('Text storage limit exceeded');
+      }
+      handles.set(value, BigInt(values.push(value) - 1));
+    }
+    return handles.get(value);
+  }
+  function text(handle) {
+    const value = values[Number(handle)];
+    if (value === undefined) {
+      throw new Error('Invalid text handle');
+    }
+    return value;
+  }
+  const decoder = new TextDecoder();
+  const read = (offset, length) =>
+    decoder.decode(
+      new Uint8Array(instance.exports.memory.buffer, offset, length)
+    );
+  const print = (offset, length) => write(read(offset, length));
+  const { instance } = await WebAssembly.instantiate(bytes, {
+    env: {
+      print_integer: (value) => write(String(value)),
+      print_real: (value) => write(Object.is(value, -0) ? '-0' : String(value)),
+      print_text: print,
+      print_error_text: print,
+      print_newline: () => write('\n'),
+      print_text_value: (handle) => write(text(handle)),
+      text_value: (offset, length) => intern(read(offset, length)),
+      join_text: (left, right) => intern(text(left) + text(right)),
+      show_integer: (value) => intern(String(value)),
+      text_utf16_length: (handle) => BigInt(text(handle).length),
+      text_utf8_length: (handle) =>
+        BigInt(new TextEncoder().encode(text(handle)).length),
+      text_scalar_length: (handle) => BigInt([...text(handle)].length),
+    },
+  });
+  instance.exports.main();
+}
+
+// SVG stays in image context. Never insert console output into the DOM.
+function svgImage(output) {
+  if (/^\s*<svg[\s>]/iu.test(output)) {
+    return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(output)}`;
+  }
+  return undefined;
+}
+
+function compile({ program, source, language }, backend) {
+  if (program) {
+    return createGrammarTranslator().fromMeta(
+      program,
+      backend === 'wasm' ? 'wat' : backend,
+      { from: language }
+    );
+  }
+  // Browser drawing calls are outside the portable grammar.
+  if (language === 'javascript' && backend === language && source) {
+    return source;
+  }
+  throw new Error('No executable meta program');
+}
+
+export async function execute(request, progress = () => {}) {
+  const { mode = 'meta' } = request;
+  const attempts = mode === 'meta' ? ['wasm', 'javascript'] : [mode];
+  const errors = [];
+  let result;
+  for (const backend of attempts) {
+    result = { backend, output: '', code: '' };
+    const write = (value) => {
+      if (result.output.length + value.length > outputLimit) {
+        throw new Error('Output limit exceeded');
+      }
+      result.output += value;
+    };
+    try {
+      result.code = compile(request, backend);
+      progress(result);
+      const image =
+        backend === 'wasm'
+          ? await runWasm(result.code, write)
+          : await runJavaScript(result.code, write);
+      return { ...result, image: image ?? svgImage(result.output) };
+    } catch (error) {
+      errors.push(
+        `${backend}: ${String(error.message ?? error).slice(0, 300)}`
+      );
+    }
+  }
+  return { ...result, error: errors.join('\n') };
+}
