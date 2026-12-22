@@ -497,7 +497,7 @@ jobs:
       matrix:
         # Five targets account for two thirds of compiler time (issue #34).
         # The runner derives "other" from its complete target inventory.
-        target-group: [jvm-dotnet, other]
+        target-group: [scala-kotlin, groovy-dotnet, other]
     needs:
       [
         detect-changes,
@@ -549,7 +549,7 @@ jobs:
       - name: Set up native translation toolchains
         uses: ./.github/actions/setup-native-toolchains
         with:
-          scope: ${{ matrix.target-group == 'jvm-dotnet' && 'jvm-dotnet' || 'all' }}
+          scope: ${{ matrix.target-group != 'other' && 'jvm-dotnet' || 'all' }}
         env:
           CI_INSTALL_VERBOSE: ${{ vars.CI_INSTALL_VERBOSE }}
           INSTALL_OPENGML: ${{ matrix.target-group == 'other' }}
@@ -597,15 +597,18 @@ jobs:
           bash scripts/run-with-budget-warning.sh 240 "Native binary examples and experiments" \
             bash scripts/check-native-examples.sh binaries
       - name: Verify native JVM and .NET program observations
-        if: matrix.target-group == 'jvm-dotnet'
+        if: matrix.target-group == 'groovy-dotnet'
         run: bash scripts/check-native-examples.sh managed
       - name: Verify independent 100 doors square calculations
+        if: matrix.target-group != 'groovy-dotnet'
         env:
           NATIVE_TARGET_GROUP: ${{ matrix.target-group }}
         run: bun experiments/issue-57-session/100-doors-squares.mjs
       - name: Verify the Rosetta Code greeting and empty program
+        # Both managed groups install the same tools. Run the combined probes once.
+        if: matrix.target-group != 'scala-kotlin'
         env:
-          NATIVE_TARGET_GROUP: ${{ matrix.target-group }}
+          NATIVE_TARGET_GROUP: ${{ matrix.target-group == 'other' && 'other' || 'jvm-dotnet' }}
         run: bash scripts/check-native-examples.sh greetings
       - name: Run every common library translation with its native toolchain
         env:

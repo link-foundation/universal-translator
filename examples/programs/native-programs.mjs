@@ -49,7 +49,16 @@ export const extensions = {
   wat: '.wat',
 };
 
-const costlyTargets = new Set(['kotlin', 'scala', 'csharp', 'groovy', 'vb']);
+const scalaKotlin = new Set(['scala', 'kotlin']);
+const groovyDotnet = new Set(['groovy', 'csharp', 'vb']);
+const managed = new Set([...scalaKotlin, ...groovyDotnet]);
+const targetGroups = new Map([
+  ['scala-kotlin', scalaKotlin],
+  ['groovy-dotnet', groovyDotnet],
+  // Keep the combined selection available to existing CLI callers.
+  ['jvm-dotnet', managed],
+  ['other', new Set(Object.keys(extensions).filter((id) => !managed.has(id)))],
+]);
 
 // Derive the complement from the full list so a new target is checked by CI
 // without having to update a second list in the workflow.
@@ -58,9 +67,10 @@ export function selectTargets({
   group,
   commonLibrary = false,
 } = {}) {
-  if (group !== undefined && !['jvm-dotnet', 'other'].includes(group)) {
+  const members = targetGroups.get(group);
+  if (group !== undefined && !members) {
     throw new Error(
-      `Unknown target group: ${group}; expected jvm-dotnet or other`
+      `Unknown target group: ${group}; expected ${[...targetGroups.keys()].join(', ')}`
     );
   }
   for (const target of targets) {
@@ -70,7 +80,7 @@ export function selectTargets({
   }
   return targets.filter(
     (target) =>
-      (!group || costlyTargets.has(target) === (group === 'jvm-dotnet')) &&
+      (!members || members.has(target)) &&
       (!commonLibrary || libraryFiles[target])
   );
 }

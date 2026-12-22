@@ -5,7 +5,7 @@
 //
 //   node examples/programs/verify-native.mjs [--require-all]
 //     [--common-library] [--tasks=task,task] [--translator=path] [language ...]
-//     [--target-group=jvm-dotnet|other]
+//     [--target-group=scala-kotlin|groovy-dotnet|jvm-dotnet|other]
 //
 // --require-all turns a missing toolchain into a failure. --common-library
 // translates with the common library route and copies the library file from

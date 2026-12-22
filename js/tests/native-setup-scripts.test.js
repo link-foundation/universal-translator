@@ -91,7 +91,7 @@ describe('native translation setup scripts', () => {
       'uses: ./.github/actions/setup-native-toolchains'
     );
     expect(nativeTools).toContain(
-      "scope: ${{ matrix.target-group == 'jvm-dotnet' && 'jvm-dotnet' || 'all' }}"
+      "scope: ${{ matrix.target-group != 'other' && 'jvm-dotnet' || 'all' }}"
     );
     const archives = step(toolchains, 'Install native archives');
     expect(archives).toContain(

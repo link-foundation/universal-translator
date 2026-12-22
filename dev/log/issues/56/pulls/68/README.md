@@ -127,6 +127,8 @@ The local logs in [checks](checks/) record the focused validations.
 | pr-50961743967-157328671865 lines 11905–11929 | The Rust detection test looked for the literal extension table inside the native runner, even after its extraction. The equivalence test used the same lookup. | Both read the declaration in native-programs.mjs. The public JS export stays available through the runner. [A local build](checks/local-rust-build.txt) reached its memory guard, so the full Rust tests run on GitHub Actions. |
 | pr-50961740219 lines 12001 and 18514, pr-50961743967-157328671814 lines 1287 and 8532 | The timeout documentation check caught a missing workflow comment. The Rust record example translated even though the capability report still rejected it. | Restore the distinction between per-test and suite budgets. Both source capability APIs now check complete module support. [Before and after](checks/module-capabilities.txt) show the same record check failing then passing. |
 | pr-50961743967-157328671814 lines 7858–10849, 9740–11387 and 11121 | Adding the recorded test durations by file gives 245 seconds of integer searches and 217 seconds of progress checks. The scheduler estimated only 66 seconds for the latter. Total test time across two workers exceeded 816 seconds, beyond the 378-second warning even with perfect balancing. | Refresh the timings and use four workers on hosted runners, keeping test discovery, module reuse, the 540-second deadline, per-test limit and coverage floors. The [four-worker check](checks/module-capabilities.txt) exercises both fixture lists and the workflow policy. |
+| pr-50963307900 lines 11960, 18637 and 21744, pr-50963311837 lines 832, 12876 and 14144 | The second revision still had the old inventory and capability policy. The superseded review run was cancelled before it launched duplicate compiler jobs. | The next run, pr-50964785906-157339884482 lines 10383 and 14701–14725, passed the record case and finished the full Bun suite with coverage in 287 seconds. |
+| pr-50961743967-157328672022 lines 856–892 and 1218–1286 | The five managed compilers queued together and needed 411 seconds for direct translations and 470 for the common library, past the 378-second warning. | Divide the existing managed group between Scala and Kotlin on one runner and Groovy, C# and VB on another. Preserve the combined CLI option and 540-second limits. [Tests](checks/native-groups.txt) compare the union with all targets in both modes and check which mock compilers were called. |
 | main-50887928823-157076333166 lines 256–259 and 454 | 587 absent and 567 incomplete contracts out of 1793. This is the explicitly excluded Rosetta coverage shortfall. | Keep [issue 57](https://github.com/link-foundation/universal-translator/issues/57) open. Apply the requested CI exception below. Pages still builds on a PR and deploys on a push to main. |
 
 ### Temporary inventory warning
@@ -135,7 +137,8 @@ The strict command `bun scripts/check-rosetta.mjs inventory` exits with code
 1. The verbose log in `ci-logs/inventory-strict.log.gz` lists all 1,793
 tasks. With `ROSETTA_WARN_INCOMPLETE=true` the [CI command](checks/rosetta-warning.txt)
 reports the same 639 populated tasks and exits successfully with a warning.
-Only absent pages and current priority drafts with valid required inputs
+Hosted run pr-50964785906-157335650957 also verified live membership of all
+1,793 tasks. Only absent pages and current priority drafts with valid required inputs
 qualify. Without this flag the default CLI and the full checker stay strict.
 
 The full matrix needs every contract. It remains skipped while the
