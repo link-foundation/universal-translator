@@ -1,3 +1,15 @@
+8f6fa850f Check nested definitions and rule examples in the existing lint step
+ed4ffdfeb Sync the engine inventory for the saved standards writer
+112a747d7 Indent the settings schema and saved standards while reading older formats
+c70194193 Exercise a strict Lean fragment in the app contract test
+c12868dcb Verify a real mapped fragment in the web demo requirements gate and sync parity
+495b737b0 Keep line and region mappings for successful all-or-nothing edits
+96c200ff9 Refresh the parity inventory after entry point and notation changes
+00e4fcc71 Save translation rules as nested field dictionaries and retain the compact reader in both engines
+225619f82 Indent the grammar mappings, generated coverage and referent declarations without changing their link trees
+d4e514872 Keep live worker and stdin entry points idle during module imports
+fc48ff673 Borrow each route independently in the Rust live service test
+210160094 Extend the case study with the issue edit, package tests and comparative CI evidence
 e483edd1a Document live requests across front ends and refresh engine parity coverage
 7b82a254c Verify the packaged live workers and installed CLI in a temporary project
 47b08a526 Expose the editor’s nested meta notation through both CLIs
