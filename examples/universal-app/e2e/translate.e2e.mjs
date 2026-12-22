@@ -911,18 +911,26 @@ async function linkedSublineRegions(tab) {
   for (let at = 0; at < 6; at++) {
     await tab.keyboard.press('Shift+ArrowRight');
   }
-  // The cursor already paints an active region. Wait for Monaco to render
-  // the selection too before inspecting its line and width.
-  await tab.waitForSelector('#target-text .selected-text');
-  await tab.waitForSelector('#target-text .map-region.map-active');
-  assert.equal(await lineAt(tab, '#target-text', '.selected-text'), 4);
-  const selected = await tab
-    .locator('#target-text .selected-text')
-    .boundingBox();
-  assert.ok(
-    selected.width > 20 && selected.width < 100,
-    `expected a single name, selected ${selected.width}px`
+  // Monaco may still be painting an earlier Shift+ArrowRight. Compare the
+  // final selection with the exact identifier in both editors in one frame.
+  await tab.waitForFunction(() =>
+    ['source', 'target'].every((side) => {
+      const pane = globalThis.document.querySelector(`#${side}-text`);
+      const active = pane.querySelector('.map-region.map-active');
+      const selected = pane
+        .querySelector('.selected-text')
+        ?.getBoundingClientRect();
+      if (active?.textContent !== 'second' || !selected) {
+        return false;
+      }
+      const name = active.getBoundingClientRect();
+      return (
+        Math.abs(selected.left - name.left) < 1 &&
+        Math.abs(selected.right - name.right) < 1
+      );
+    })
   );
+  assert.equal(await lineAt(tab, '#target-text', '.selected-text'), 4);
   const classes = await Promise.all(
     ['source', 'target'].map((side) =>
       tab.$eval(
