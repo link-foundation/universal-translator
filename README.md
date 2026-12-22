@@ -255,10 +255,87 @@ are refused unless the server is created with
 The Rust command line has the same `serve [--port <port>] [--host <host>]`
 command (`std::net` and a minimal HTTP/1.1, one request per connection, no web
 framework). It reads `PORT`, `HOST` and `.lenv` like the JavaScript one,
-prints `Listening on http://<host>:<port>`, and answers the same JSON bytes as
-the JavaScript server for the same request (`rust/tests/serve.rs` compares the
-two). The only difference is the wording of the parser's message after `The
-body is not JSON: `. The library functions are `universal_translator::server`.
+prints `Listening on http://<host>:<port>`, and returns the same JSON for
+`/languages` and `/translate` as the JavaScript server, apart from the parser's
+message for malformed JSON. See `universal_translator::server` and the
+comparisons in `rust/tests/serve.rs`.
+
+### Live translation, execution and simplification
+
+Send the contents of the pane you edited. For example, to edit the Python on
+the right, translate it to JavaScript on the left and run both programs, use
+the same JSON with the CLI, HTTP service or Docker image.
+
+```bash
+edit='{"source":"print(6 * 7)","from":"javascript","to":"python","reverse":true}'
+echo "$edit" | universal-translator live -
+curl -H 'content-type: application/json' -d "$edit" http://localhost:8080/live
+echo "$edit" | docker run --rm -i universal-translator live -
+echo 'print(42)' | universal-translator execute python - --backend javascript --timeout-ms 10000
+echo 'print(42)' | universal-translator meta python - --nested
+echo 'WHERE ok AND true' | universal-translator simplify sql -
+```
+
+```js
+import { translateLive } from '@link-foundation/universal-translator';
+
+const pair = await translateLive({
+  source: '// Leap year in JavaScript',
+  to: 'perl',
+  execute: false,
+  selection: { side: 'left', start: 16, end: 26 },
+});
+// pair.right starts with "# Leap year in Perl"
+// pair.selection.ranges is [{ start: 15, end: 19 }]
+```
+
+`POST /live` accepts the translation options above. `from` and `to` always name
+the left and right panes. Their defaults are `auto` and `python`. Use
+`reverse: true` for a right edit or a left language change. When reversing
+with automatic detection, supply the last detected `autoLanguage` (defaults
+to `javascript`). Fragment handling and execution are on by default.
+
+The response contains `left`, `right`, the translated `output`, diagnostics,
+two `views` with indented meta text, and two execution `results` in pane order.
+`execute: false` gives an empty results array. The optional `selection` uses
+half-open UTF-8 byte offsets and maps to ranges in the opposite pane.
+`lineMap` and `regionMap` always go left to right. Line numbers in the maps
+and selection are zero-based.
+
+| HTTP POST    | JavaScript library                                           | CLI input and result                                                                                                                       |
+| ------------ | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/live`      | `await translateLive(request)`                               | `live` reads a JSON request and prints the pair as JSON.                                                                                   |
+| `/execute`   | `await executeProgram({ source, from, backend, timeoutMs })` | `execute <from>` reads one program and prints its result as JSON.                                                                          |
+| `/simplify`  | `simplify(source, language)`                                 | `simplify sql` or `simplify graphql` reads a query and prints the simplified text. HTTP takes `{source, language}` and returns `{output}`. |
+| `/rules`     | `await editRules({ rules })`                                 | `rules` reads JSON with a rule object or Links Notation string and returns JSON with the checked rules and their Links Notation `output`.  |
+| `/standards` | `await editStandards(request)`                               | `standards` reads a JSON vocabulary or word request and returns JSON with the edited standard.                                             |
+
+Each command reads a file or stdin. With Docker, pass the same command after
+the image name or use the HTTP server. The Rust CLI and server use Node.js and
+the installed JavaScript package for these five operations. For a separate
+installation, set `UNIVERSAL_TRANSLATOR_JS_ROOT` to the package directory
+containing `bin` and `js/src`. Rust library callers can use `live_json`,
+`execute_json`, `simplify_json`, `rules_json` and `standards_json` in
+`universal_translator::live`. Native translation and `meta` work independently.
+
+The default `backend`, `meta`, tries WebAssembly and falls back to QuickJS.
+Set `wasm` or `javascript` to request just that backend. Each run returns
+the generated `code`, console `output`, elapsed milliseconds and any `error`.
+The optional `image` is a data URL for supported Canvas 2D drawings or printed
+SVG. Each translation or run has a separate `timeoutMs` (100 to 300000,
+default 10000). The server accepts two concurrent live requests. Additional
+requests receive HTTP 503. Library callers can pass `{ signal }` as a second
+argument to cancel a worker request.
+
+Use `{"language":"python"}` to read a vocabulary. Add `"name":"Short"` and
+`"entries":[{"concept":"functionKeyword","words":["fn"]}]` to save a variant.
+Pass the returned `id` as a language and the returned `standards` array or
+Links Notation `output` as `standards` on later requests. Send `remove` with
+the id to delete a variant. Requests leave the server catalogue unchanged.
+For word definitions, send `{"words":true,"word":"twice","definition":"two times"}`.
+Reuse the returned `output` as `standard`. Omitting `definition` looks up a word
+using the bundled dictionary and optional `definitions` cache. Set `online: true`
+to allow Wikidata requests.
 
 ### Partial translation, detection and rules
 
