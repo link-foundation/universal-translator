@@ -983,7 +983,9 @@ export function coverageOnly(gaps, contracts) {
     const test = contracts.get(task.pageid);
     return (
       test?.scope === 'priority' &&
-      Object.values(test.sources ?? {}).every(isString) &&
+      Object.keys(test.sources ?? {}).every(
+        (id) => verifiedInput(test, id) || isString(test.sources[id])
+      ) &&
       !inputProblems(
         test,
         task,
@@ -1271,10 +1273,11 @@ async function reportDirections(args) {
       ? rustEngine(args[0])
       : javascriptEngine();
   const sources = single ? [args[1]] : priorityLanguages;
+  const shard = process.env.ROSETTA_DIRECTION_SHARD;
   await printReport(
     `Rosetta Code direct translations${single ? ` from ${args[1]}` : ''}`,
     checkDirections(
-      tasks,
+      selectTaskShard(tasks, shard),
       contracts,
       engine,
       reportFailure,

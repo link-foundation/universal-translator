@@ -741,8 +741,9 @@ describe('Rosetta Code workflow checks', () => {
     expectOrdered(getJobBlock(workflow, 'rosetta-inventory'), [
       'bun scripts/check-rosetta.mjs inventory',
       'Check direct Python, JavaScript, Rust and Go translations\n        if: ${{ !cancelled() }}',
+      'ROSETTA_DIRECTION_SHARD: ${{ matrix.shard }}',
       'bun scripts/check-rosetta.mjs directions --parallel',
-      'Check both upstream task categories for inventory drift\n        if: ${{ !cancelled() }}',
+      "Check both upstream task categories for inventory drift\n        if: ${{ !cancelled() && matrix.shard == '1/2' }}",
       'ROSETTA_ALLOW_CLOUDFLARE_CHALLENGE:',
       'bun scripts/rosetta-catalog.mjs check',
     ]);
@@ -797,11 +798,14 @@ describe('Rosetta Code workflow checks', () => {
     expect(evaluateWorkflowIf(condition, context)).toBe(false);
     delete context.needs['rosetta-inventory'].outputs.incomplete;
     expectOrdered(inventory, [
+      'fail-fast: false',
+      'shard: [1/2, 2/2]',
       'incomplete: ${{ steps.contracts.outputs.incomplete }}',
       'id: contracts',
       "ROSETTA_WARN_INCOMPLETE: 'true'",
       'bun scripts/check-rosetta.mjs inventory',
       'if: ${{ !cancelled() }}',
+      'ROSETTA_DIRECTION_SHARD: ${{ matrix.shard }}',
       'bun scripts/check-rosetta.mjs directions --parallel',
       'bun scripts/rosetta-catalog.mjs check',
       '- name: Plan verification shards',

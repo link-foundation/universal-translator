@@ -282,7 +282,7 @@ it('counts later source candidates after translation and read-back failures', ()
 it('assigns every pinned task to exactly one verification shard', async () => {
   const tasks = await readCatalog();
   expect(selectTaskShard(tasks)).toEqual(tasks);
-  for (const count of [7, 64]) {
+  for (const count of [2, 7, 64]) {
     const shards = Array.from({ length: count }, (_, index) =>
       selectTaskShard(tasks, `${index + 1}/${count}`)
     );
@@ -831,6 +831,7 @@ it('distinguishes missing coverage from broken Rosetta fixtures', () => {
   for (const broken of [
     { ...draft, revision: -1 },
     { ...draft, sources: {} },
+    { ...draft, sources: { ...draft.sources, c: 42 } },
     { ...draft, runs: [{}] },
     { ...draft, binaries: { wasm: ['?'] } },
     { ...greeting, binaries: {} },

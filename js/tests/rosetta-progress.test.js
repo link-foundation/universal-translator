@@ -34,6 +34,7 @@ import { createDirectionTranslator } from '../src/translator.js';
 import {
   checkDirections,
   checkDirectionSources,
+  coverageOnly,
   javascriptEngine,
   priorityGroups,
   prepareChecked,
@@ -348,6 +349,13 @@ describe('controlled priority inputs', () => {
     expect(priorityGroups([first], fixtures, profiles)[1].problems.length).toBe(
       1
     );
+    let reads = 0;
+    test.sources = new Proxy(test.sources, {
+      get(target, key) {
+        reads += Number(key === 'english');
+        return target[key];
+      },
+    });
     attachControlled(fixtures, [line]);
     expect(verifiedInput(test, 'english')).toBe(false);
     const group = priorityGroups([first], fixtures, profiles)[1];
@@ -357,7 +365,11 @@ describe('controlled priority inputs', () => {
     expect(verifiedInput(test, 'python')).toBe(false);
     expect(test.sources.english).toBe('Write 42 and end the line.\n');
     expect(test.sources.french).not.toBe(test.sources.english);
-    expect(inventoryProblems([first], fixtures)[0].problems).toEqual([
+    reads = 0;
+    const gaps = inventoryProblems([first], fixtures);
+    expect(coverageOnly(gaps, fixtures)).toBe(true);
+    expect(reads).toBe(1);
+    expect(gaps[0].problems).toEqual([
       'missing independent source coverage (38/122 non-reference language identifiers)',
       'missing wasm source fixtures',
       'missing jvm-class source fixtures',
