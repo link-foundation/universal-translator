@@ -1,15 +1,18 @@
 bun test v1.5.0 (9749a871a)
 
 js/tests/integer-arithmetic.test.js:
-(pass) preserves Python integers in both directions through C fragments [191.27ms]
-(pass) reads adjacent index and negative value slots in controlled templates [10.59ms]
+(pass) preserves Python integers in both directions through C fragments [314.71ms]
+(pass) reads adjacent index and negative value slots in controlled templates [13.00ms]
 
 js/tests/rust-python.test.js:
-(pass) translates the Rust storage benchmark and its imported module together [2807.29ms]
-(pass) preserves external aliases, module paths and unknown methods [2.72ms]
-(pass) preserves dependencies even when there are no executable statements [14.87ms]
+(pass) translates the Rust storage benchmark and its imported module together [2927.99ms]
+(pass) preserves external aliases, module paths and unknown methods [5.05ms]
+(pass) preserves dependencies even when there are no executable statements [14.36ms]
+(pass) links imported methods through multiple translated providers [44.26ms]
+(pass) recovers complete items with their imports around an unsupported declaration [26.71ms]
+(pass) retains the local binding for a library API without a Python mapping [1.40ms]
 
- 5 pass
+ 8 pass
  28 filtered out
  0 fail
-Ran 5 tests across 2 files. [3.15s]
+Ran 8 tests across 2 files. [3.51s]

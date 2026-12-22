@@ -92,3 +92,69 @@ it('preserves dependencies even when there are no executable statements', () => 
     );
   }
 });
+
+it('links imported methods through multiple translated providers', () => {
+  const sources = {
+    factory: `pub struct Reader { value: i32 }
+      impl Reader {
+        pub fn new() -> Self { Self { value: 0 } }
+        pub fn insert(&mut self, n: i32) { self.value = n; }
+        pub fn copied(&self) -> Self { Self { value: self.value } }
+      }`,
+    bridge: `use crate::factory::Reader as Input;
+      pub fn read(mut r: Input) -> i32 { r.insert(42); r.copied().value }`,
+    main: `use crate::bridge::read;
+      use crate::factory::Reader;
+      fn main() { println!("{}", read(Reader::new())); }`,
+  };
+  const dir = mkdtempSync(join(tmpdir(), 'ut-providers-'));
+  try {
+    for (const [id, source] of Object.entries(sources)) {
+      writeFileSync(
+        join(dir, `${id}.py`),
+        translator.translate(source, 'rust', 'python')
+      );
+    }
+    assert.equal(
+      execFileSync('python3', ['main.py'], {
+        cwd: dir,
+        encoding: 'utf8',
+        timeout: 5000,
+      }),
+      '42\n'
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+it('recovers complete items with their imports around an unsupported declaration', () => {
+  const source = [
+    'use vendor::{Reader as Input, Writer};',
+    'pub fn read(r: Input) { r.lock(); }',
+    'custom_declaration!(future_api);',
+    'pub fn write(w: Writer) { w.insert(1); }',
+  ].join('\n');
+  const result = translator.translatePartial(source, 'rust', 'python');
+  assert.equal(result.coverage, 0.75);
+  assert.equal(result.complete, false);
+  assert.deepEqual(
+    result.errors.map(({ line, endLine }) => [line, endLine]),
+    [[3, 3]]
+  );
+  assert.match(result.text, /from vendor import Reader as Input/);
+  assert.match(result.text, /# custom_declaration!\(future_api\);/);
+  assert.match(result.text, /r\.lock\(\)/);
+  assert.match(result.text, /w\.insert\(1\)/);
+  assert.throws(() => translator.translate(source, 'rust', 'python'));
+});
+
+it('retains the local binding for a library API without a Python mapping', () => {
+  const text = translator.translate(
+    'use std::fs as files; fn load() { files::read_to_string("in"); }',
+    'rust',
+    'python'
+  );
+  assert.match(text, /from std import fs as files/u);
+  assert.match(text, /files\.read_to_string\("in"\)/u);
+});

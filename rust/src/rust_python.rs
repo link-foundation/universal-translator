@@ -65,6 +65,22 @@ fn path(p: &Path) -> String {
         .join(".")
 }
 
+// Only elide imports for operations supplied by the Python writer. Other
+// modules (even standard ones) must remain attachable under the local alias.
+fn native_binding(full: &str) -> bool {
+    matches!(
+        full,
+        "std.collections.BTreeSet"
+            | "std.collections.HashSet"
+            | "std.collections.HashMap"
+            | "std.hint.black_box"
+            | "std.io"
+            | "std.io.stdin"
+            | "std.io.BufRead"
+            | "std.time.Instant"
+    )
+}
+
 fn type_name(t: &Type) -> Result<String> {
     match t {
         Type::Path(p) => Ok(path(&p.path)),
@@ -121,6 +137,9 @@ struct Writer {
     comments: Vec<(usize, String)>,
     depth: usize,
     assertion: bool,
+    instance: bool,
+    external: BTreeSet<String>,
+    rejected: Vec<(usize, usize)>,
 }
 
 impl Writer {
@@ -169,7 +188,7 @@ impl Writer {
         let (module, item) = full.rsplit_once('.').unwrap_or(("", &full));
         let local = alias.as_deref().unwrap_or(item);
         self.bindings.insert(local.to_owned(), full.clone());
-        if full.starts_with("std.") {
+        if native_binding(&full) {
             return;
         }
         let module = module
@@ -194,10 +213,21 @@ impl Writer {
         self.imports.insert(statement);
     }
 
+    fn external_type(&self, ty: &str) -> bool {
+        let first = ty.split('.').next().unwrap();
+        self.bindings
+            .get(first)
+            .is_some_and(|full| !native_binding(full))
+    }
+
     fn resolve(&self, id: &str) -> String {
+        if id == "Self" || id.starts_with("Self.") {
+            let class = if self.instance { "type(self)" } else { "cls" };
+            return format!("{class}{}", &id[4..]);
+        }
         let first = id.split('.').next().unwrap();
         if let Some(full) = self.bindings.get(first)
-            && full.starts_with("std.")
+            && native_binding(full)
         {
             return format!("{full}{}", &id[first.len()..]);
         }
@@ -213,7 +243,9 @@ impl Writer {
             match item {
                 Item::Use(u) => self.import("", &u.tree),
                 Item::Mod(m) if m.content.is_none() => {
-                    self.imports.insert(format!("import {}", name(&m.ident)));
+                    let module = name(&m.ident);
+                    self.bindings.insert(module.clone(), module.clone());
+                    self.imports.insert(format!("import {module}"));
                 }
                 Item::Struct(s) => {
                     classes.entry(name(&s.ident)).or_default();
@@ -323,8 +355,14 @@ impl Writer {
         for item in items {
             match item {
                 Item::Fn(f) => {
-                    main |= f.sig.ident == "main";
-                    self.function(&f.sig, Some(&f.block), false)?;
+                    let start = self.lines.len();
+                    if self.function(&f.sig, Some(&f.block), false).is_ok() {
+                        main |= f.sig.ident == "main";
+                    } else {
+                        self.lines.truncate(start);
+                        self.depth = 0;
+                        self.reject(item);
+                    }
                 }
                 Item::Struct(_)
                 | Item::Impl(_)
@@ -333,7 +371,7 @@ impl Writer {
                 | Item::Use(_)
                 | Item::Const(_) => (),
                 Item::Mod(m) if m.content.is_none() => (),
-                _ => return Err(()),
+                _ => self.reject(item),
             }
         }
         if main {
@@ -341,6 +379,11 @@ impl Writer {
             self.line("    main()");
         }
         Ok(())
+    }
+
+    fn reject(&mut self, item: &Item) {
+        let span = item.span();
+        self.rejected.push((span.start().line, span.end().line));
     }
 
     fn element_default(&self, ty: &Type) -> Option<String> {
@@ -378,6 +421,8 @@ impl Writer {
         self.widths.clear();
         self.arrays.clear();
         self.locals.clear();
+        self.external.clear();
+        self.instance = sig.receiver().is_some();
         let mut params = Vec::new();
         let mut unpack = Vec::new();
         if method && sig.receiver().is_none() {
@@ -389,6 +434,9 @@ impl Writer {
                 FnArg::Receiver(_) => params.push("self".into()),
                 FnArg::Typed(t) => {
                     let p = pattern(&t.pat)?;
+                    if type_name(&t.ty).is_ok_and(|ty| self.external_type(&ty)) {
+                        self.external.insert(p.clone());
+                    }
                     if p.starts_with(['[', '(']) {
                         let temporary = format!("_arg{}", params.len());
                         unpack.push(format!("{p} = {temporary}"));
@@ -447,6 +495,13 @@ impl Writer {
                         && let Some(width) = unsigned_width(n.suffix())
                     {
                         self.widths.insert(id.clone(), width);
+                    }
+                    self.external.remove(&id);
+                    if let Expr::Call(c) = value.as_ref()
+                        && let Expr::Path(p) = c.func.as_ref()
+                        && self.external_type(&path(&p.path))
+                    {
+                        self.external.insert(id.clone());
                     }
                     let mut rhs = self.expr(value)?;
                     if matches!(value.as_ref(), Expr::Array(_) | Expr::Repeat(_)) {
@@ -551,10 +606,7 @@ impl Writer {
 
     fn expr(&mut self, e: &Expr) -> Result<String> {
         Ok(match e {
-            Expr::Path(p) => match path(&p.path).as_str() {
-                "Self" => "cls".into(),
-                other => self.resolve(other),
-            },
+            Expr::Path(p) => self.resolve(&path(&p.path)),
             Expr::Reference(r) => self.expr(&r.expr)?,
             Expr::Paren(p) => format!("({})", self.expr(&p.expr)?),
             Expr::Lit(l) => match &l.lit {
@@ -686,12 +738,8 @@ impl Writer {
                     };
                     args.push(format!("{field}={value}"));
                 }
-                let ty = path(&s.path);
-                format!(
-                    "{}({})",
-                    if ty == "Self" { "cls" } else { &ty },
-                    args.join(", ")
-                )
+                let ty = self.resolve(&path(&s.path));
+                format!("{ty}({})", args.join(", "))
             }
             Expr::Macro(m) => self.mac(&m.mac)?,
             _ => return Err(()),
@@ -712,6 +760,11 @@ impl Writer {
         let object = self.expr(&m.receiver)?;
         let args = self.list(&m.args)?;
         let method = name(&m.method);
+        // An imported receiver owns its method names, even if a method
+        // is spelled like a standard collection or I/O operation.
+        if self.external.contains(&object) {
+            return Ok(format!("{object}.{method}({args})"));
+        }
         Ok(match (method.as_str(), m.args.len()) {
             ("push", 1) => format!("{object}.append({args})"),
             ("insert", 1) => format!("{object}.add({args})"),
@@ -969,7 +1022,13 @@ fn shallow(tokens: TokenStream, depth: usize) -> bool {
     let mut operators = 0;
     depth < 32
         && tokens.into_iter().all(|t| match t {
-            TokenTree::Group(g) => shallow(g.stream(), depth + 1),
+            TokenTree::Group(g) => {
+                // A new top-level item starts a separate expression tree.
+                if depth == 0 && g.delimiter() == proc_macro2::Delimiter::Brace {
+                    operators = 0;
+                }
+                shallow(g.stream(), depth + 1)
+            }
             TokenTree::Punct(p) => {
                 if matches!(p.as_char(), ',' | ';') {
                     operators = 0;
@@ -982,7 +1041,17 @@ fn shallow(tokens: TokenStream, depth: usize) -> bool {
         })
 }
 
+pub struct Translation {
+    pub text: String,
+    pub rejected: Vec<(usize, usize)>,
+}
+
 pub fn translate(source: &str) -> Option<String> {
+    let result = read_module(source)?;
+    result.rejected.is_empty().then_some(result.text)
+}
+
+pub fn read_module(source: &str) -> Option<Translation> {
     let tokens = source.parse::<TokenStream>().ok()?;
     if !shallow(tokens.clone(), 0) {
         return None;
@@ -1011,5 +1080,21 @@ pub fn translate(source: &str) -> Option<String> {
         output.push("def _assert_eq(left, right, message=None):\n    if left != right:\n        raise AssertionError(message or (left, right))".to_owned());
     }
     output.extend(w.lines);
-    (!output.is_empty()).then(|| output.join("\n") + "\n")
+    if output.is_empty() {
+        return None;
+    }
+    if !w.rejected.is_empty() {
+        let lines: Vec<_> = source.lines().collect();
+        for &(start, end) in &w.rejected {
+            let original = lines.get(start.checked_sub(1)?..end)?;
+            output.push(format!(
+                "# untranslated (line {start}): unsupported Rust declaration"
+            ));
+            output.extend(original.iter().map(|line| format!("# {line}")));
+        }
+    }
+    Some(Translation {
+        text: output.join("\n") + "\n",
+        rejected: w.rejected,
+    })
 }

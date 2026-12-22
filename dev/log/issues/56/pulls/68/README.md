@@ -79,7 +79,18 @@ copies fixed arrays, preserves changes to captured variables and masks the
 unsigned generator state. [Python's elapsed time counter](https://docs.python.org/3/library/time.html#time.perf_counter)
 supplies fractional seconds for the original millisecond calculation.
 
-The regression executes the generated Python from all 193 physical lines
+[Two extra probes](checks/module-regressions-before.txt) tested the recursive
+contract beyond the original file. Calling an imported Reader's `insert`
+method initially called `add`, the translation for a set. A macro declaration
+also interrupted the translation of neighboring functions. Bindings now
+identify imported receivers. The writer also keeps declarations with their
+file-level imports when that recovers more lines than the fragment reader.
+It reports the original unsupported lines and keeps the strict API strict.
+[The focused checks](checks/ut-focused.txt) execute three linked Python
+files, preserve a library alias without a mapping, and verify recovery of
+three of four lines around a custom macro.
+
+The benchmark regression executes the generated Python from all 193 physical lines
 with zero reported errors. A separate Rust provider implements just the
 storage calls the example needs. Translating it to `link_cli.py` exercises
 the import boundary without the external crate. Both the compiled Rust and

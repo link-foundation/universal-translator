@@ -5,7 +5,7 @@ import second from './rust-python-1.json' with { type: 'json' };
 
 const { WebAssembly, atob, TextEncoder, TextDecoder } = globalThis;
 let compiled;
-function moduleText(source) {
+function moduleText(source, partial = false) {
   if (!compiled) {
     const bytes = Uint8Array.from(atob(first + second), (c) => c.charCodeAt(0));
     compiled = new WebAssembly.Module(bytes);
@@ -16,22 +16,71 @@ function moduleText(source) {
   const input = new TextEncoder().encode(source);
   const position = reserve(input.length);
   new Uint8Array(memory.buffer, position, input.length).set(input);
-  const output = translate();
+  const output = translate(partial);
   return new TextDecoder().decode(
     new Uint8Array(memory.buffer, output, length())
   );
 }
 
+function enabled(from, to, options) {
+  return (
+    from === 'rust' &&
+    to === 'python' &&
+    (options.mode ?? 'context-dependent') === 'context-dependent' &&
+    !options.commonLibrary &&
+    !options.commentLanguage &&
+    !options.identifierLanguage
+  );
+}
+
+// Preserve module context if this recovers more than isolated fragments.
+export function recoverModule(source, from, to, options, fragments) {
+  if (!enabled(from, to, options) || fragments.complete) {
+    return fragments;
+  }
+  const output = moduleText(source, true);
+  const boundary = output.indexOf('\n');
+  if (boundary <= 0) {
+    return fragments;
+  }
+  const lines = source.split(/\r?\n/u);
+  const rejected = new Set();
+  const errors = output
+    .slice(0, boundary)
+    .trim()
+    .split(' ')
+    .map((range) => {
+      const [line, endLine] = range.split(',').map(Number);
+      for (let n = line; n <= endLine; n++) {
+        if (lines[n - 1].trim()) {
+          rejected.add(n);
+        }
+      }
+      return {
+        line,
+        endLine,
+        message: 'unsupported Rust declaration',
+        source: `${lines.slice(line - 1, endLine).join('\n')}\n`,
+      };
+    });
+  const readLines = fragments.lines - rejected.size;
+  if (readLines <= fragments.readLines) {
+    return fragments;
+  }
+  return {
+    text: output.slice(boundary + 1),
+    complete: false,
+    errors,
+    lines: fragments.lines,
+    readLines,
+    coverage: readLines / fragments.lines,
+    prose: [],
+  };
+}
+
 export function withModuleFallback(portable) {
   return (source, from, to, options = {}) => {
-    if (
-      from !== 'rust' ||
-      to !== 'python' ||
-      (options.mode ?? 'context-dependent') !== 'context-dependent' ||
-      options.commonLibrary ||
-      options.commentLanguage ||
-      options.identifierLanguage
-    ) {
+    if (!enabled(from, to, options)) {
       return portable(source, from, to, options);
     }
     // A portable reading can silently discard imports. Give the module

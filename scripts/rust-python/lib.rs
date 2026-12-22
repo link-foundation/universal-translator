@@ -17,12 +17,22 @@ pub extern "C" fn reserve(len: usize) -> *mut u8 {
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn translate() -> *const u8 {
+pub extern "C" fn translate(partial: bool) -> *const u8 {
     BUFFER.with_borrow_mut(|bytes| {
         let source = std::str::from_utf8(bytes).unwrap();
-        *bytes = rust_python::translate(source)
-            .unwrap_or_default()
-            .into_bytes();
+        let result = if partial {
+            // One line of inclusive ranges, followed by the Python program.
+            rust_python::read_module(source).map(|result| {
+                let mut header = String::new();
+                for (start, end) in result.rejected {
+                    header.push_str(&format!("{start},{end} "));
+                }
+                format!("{header}\n{}", result.text)
+            })
+        } else {
+            rust_python::translate(source)
+        };
+        *bytes = result.unwrap_or_default().into_bytes();
         bytes.as_ptr()
     })
 }

@@ -935,7 +935,14 @@ impl Translator {
                     }
                 }
                 Err(error) if machine => return Err(error),
-                Err(_) => crate::partial::translate_partial(self, source, from, to, options)?,
+                Err(_) => {
+                    let parts = crate::partial::translate_partial(self, source, from, to, options)?;
+                    if module_enabled(from, to, options) && !parts.complete {
+                        recover_module(source, parts)
+                    } else {
+                        parts
+                    }
+                }
             };
             with_layout(result, source, from, to, options)
         });
@@ -1067,6 +1074,49 @@ impl Translator {
     }
 }
 
+fn recover_module(source: &str, parts: PartialTranslation) -> PartialTranslation {
+    let Some(result) = crate::rust_python::read_module(source) else {
+        return parts;
+    };
+    if result.rejected.is_empty() {
+        return parts;
+    }
+    let lines: Vec<_> = source.lines().collect();
+    let mut rejected = std::collections::BTreeSet::new();
+    let mut errors = Vec::new();
+    for (line, end_line) in result.rejected {
+        rejected.extend((line..=end_line).filter(|n| !lines[n - 1].trim().is_empty()));
+        errors.push(PartError {
+            line,
+            end_line,
+            message: "unsupported Rust declaration".into(),
+            source: lines[line - 1..end_line].join("\n") + "\n",
+        });
+    }
+    let read_lines = parts.lines - rejected.len();
+    if read_lines <= parts.read_lines {
+        return parts;
+    }
+    PartialTranslation {
+        text: result.text,
+        errors,
+        read_lines,
+        coverage: read_lines as f64 / parts.lines as f64,
+        line_map: Vec::new(),
+        region_map: Vec::new(),
+        ..parts
+    }
+}
+
+fn module_enabled(from: &str, to: &str, options: Options) -> bool {
+    from == "rust"
+        && to == "python"
+        && options.mode == Mode::ContextDependent
+        && !options.common_library
+        && options.comment_language.is_none()
+        && options.identifier_language.is_none()
+}
+
 pub(crate) fn module_fallback(
     result: Result<String, GrammarError>,
     source: &str,
@@ -1074,12 +1124,7 @@ pub(crate) fn module_fallback(
     to: &str,
     options: Options,
 ) -> Result<String, GrammarError> {
-    if from == "rust"
-        && to == "python"
-        && options.mode == Mode::ContextDependent
-        && !options.common_library
-        && options.comment_language.is_none()
-        && options.identifier_language.is_none()
+    if module_enabled(from, to, options)
         && (result.is_err()
             || source
                 .split_whitespace()

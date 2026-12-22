@@ -673,3 +673,21 @@ fn rust_module_integer_widths_and_imports() {
     assert!(result.text.contains("seed &= (1 << 64) - 1"));
     assert!(result.text.contains("class Graph(Store):"));
 }
+
+#[test]
+fn rust_module_recovery_keeps_imported_methods() {
+    let source = "use vendor::{Reader as Input, Writer};\npub fn read(r: Input) { r.lock(); }\ncustom_declaration!(future_api);\npub fn write(w: Writer) { w.insert(1); }";
+    let t = Translator::new();
+    let result = t
+        .translate_partial(source, "rust", "python", Options::default(), false)
+        .unwrap();
+    assert_eq!(result.read_lines, 3);
+    assert_eq!(result.errors.len(), 1);
+    assert_eq!(result.errors[0].line, 3);
+    assert!(result.text.contains("r.lock()"));
+    assert!(result.text.contains("w.insert(1)"));
+    assert!(
+        t.translate(source, "rust", "python", Mode::ContextDependent)
+            .is_err()
+    );
+}

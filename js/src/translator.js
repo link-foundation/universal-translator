@@ -1,4 +1,4 @@
-import { withModuleFallback } from './rust-python.js';
+import { recoverModule, withModuleFallback } from './rust-python.js';
 import { lowerCClosures } from './formal/c-closures.js';
 import { checkFilledArrayLengths } from './formal/arrays.js';
 import {
@@ -535,7 +535,13 @@ function partialTranslator(translate, fragments, partial, withoutTrace) {
       if (involvesMachineCode(from, to)) {
         throw error;
       }
-      return partial.translatePartial(source, from, to, options);
+      return recoverModule(
+        source,
+        from,
+        to,
+        options,
+        partial.translatePartial(source, from, to, options)
+      );
     }
   }
   return (source, from, to, options = {}) => {

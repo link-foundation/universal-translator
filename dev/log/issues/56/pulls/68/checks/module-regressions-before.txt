@@ -1,0 +1,57 @@
+bun test v1.5.0 (9749a871a)
+
+js/tests/rust-python.test.js:
+Traceback (most recent call last):
+  File "/tmp/ut-providers-NaV1nH/main.py", line 6, in <module>
+    main()
+    ~~~~^^
+  File "/tmp/ut-providers-NaV1nH/main.py", line 4, in main
+    print("{}".format(read(Reader.new())))
+                      ~~~~^^^^^^^^^^^^^^
+  File "/tmp/ut-providers-NaV1nH/bridge.py", line 3, in read
+    r.add(42)
+    ^^^^^
+AttributeError: 'Reader' object has no attribute 'add'
+110 |   const dir = mkdtempSync(join(tmpdir(), 'ut-providers-'));
+111 |   try {
+112 |     for (const [id, source] of Object.entries(sources)) {
+113 |       writeFileSync(join(dir, id + '.py'), translator.translate(source, 'rust', 'python'));
+114 |     }
+115 |     assert.equal(execFileSync('python3', ['main.py'], {
+                       ^
+error: Command failed: python3 main.py
+Traceback (most recent call last):
+  File "/tmp/ut-providers-NaV1nH/main.py", line 6, in <module>
+    main()
+    ~~~~^^
+  File "/tmp/ut-providers-NaV1nH/main.py", line 4, in main
+    print("{}".format(read(Reader.new())))
+                      ~~~~^^^^^^^^^^^^^^
+  File "/tmp/ut-providers-NaV1nH/bridge.py", line 3, in read
+    r.add(42)
+    ^^^^^
+AttributeError: 'Reader' object has no attribute 'add'
+
+      at genericNodeError (node:child_process:1134:13)
+      at checkExecSyncError (node:child_process:501:27)
+      at execFileSync (node:child_process:301:31)
+      at <anonymous> (/tmp/gh-issue-solver-1797907881093/js/tests/rust-python.test.js:115:18)
+(fail) links imported methods through multiple translated providers [319.76ms]
+126 |     'pub fn read(r: Input) { r.lock(); }',
+127 |     'custom_declaration!(future_api);',
+128 |     'pub fn write(w: Writer) { w.insert(1); }',
+129 |   ].join('\n');
+130 |   const result = translator.translatePartial(source, 'rust', 'python');
+131 |   assert.equal(result.coverage, 0.75);
+               ^
+AssertionError: Expected values to be strictly equal:
+
+0.5 !== 0.75
+
+      at <anonymous> (/tmp/gh-issue-solver-1797907881093/js/tests/rust-python.test.js:131:10)
+(fail) recovers complete items with their imports around an unsupported declaration [52.85ms]
+
+ 0 pass
+ 3 filtered out
+ 2 fail
+Ran 2 tests across 1 file. [627.00ms]
