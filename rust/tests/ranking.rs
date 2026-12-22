@@ -329,6 +329,15 @@ fn marks_a_number_with_a_fraction_typed_as_an_integer() {
 }
 
 #[test]
+fn indents_meta_attributes_on_request() {
+    let (_, output) = cli(&["meta", "python", "-", "--nested"], "print(1)");
+    assert!(
+        output.contains("call print-line\n          library standard"),
+        "{output}"
+    );
+}
+
+#[test]
 fn shows_imprecision_in_the_meta_program_and_not_in_a_translation() {
     let source = "// how is x?\nlet x = 1.5;\nconsole.log(x);\n";
     let (_, output) = cli(&["meta", "javascript", "-"], source);

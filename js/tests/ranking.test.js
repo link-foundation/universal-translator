@@ -237,6 +237,11 @@ describe('imprecision', () => {
     expect(marked.imprecision).toBe('truncated');
   });
 
+  it('indents meta attributes on request', () => {
+    const { output } = cli(['meta', 'python', '-', '--nested'], 'print(1)');
+    expect(output).toContain('call print-line\n          library standard');
+  });
+
   it('shows imprecision in the meta program and not in a translation', () => {
     const source = '// how is x?\nlet x = 1.5;\nconsole.log(x);\n';
     const { output } = cli(['meta', 'javascript', '-'], source);

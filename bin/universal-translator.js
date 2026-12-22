@@ -81,10 +81,11 @@ function usage() {
     '            --rules <file.lino> adds source, templates, names and output rules',
     '            (indented Links Notation; JSON files are read too)',
     '  translate-program <from|cst> <to> [file|-]  Translate checked JavaScript, Rust, Lean or Rocq',
-    '  meta <language> [file|-] [--json] [--shallow]  Print the typed meta program as indented Links Notation',
+    '  meta <language> [file|-] [--json] [--shallow] [--nested]  Print the typed meta program',
     '            --json prints it as JSON instead',
     '            comments and strings are read with the grammars they are written in',
-    '            (prose, quoted code); --shallow leaves them as plain text',
+    '            (prose, quoted code). --shallow leaves them as plain text.',
+    '            --nested also indents the attributes in Links Notation.',
     '  translate-checked-batch [file|-]  Check a JSON array of {source, from, to} in literal mode',
     '  check-equivalence <from> <to> [file|-] [translation] [--json]  Check that a translation',
     '            does what its source does: both read into the same meta program once',
@@ -476,10 +477,10 @@ const detectionReport = (detections, { json }) =>
 // The commands that read a text in a language: what each one writes.
 const textCommands = {
   'check-words': (translator, text, from) => checkWords(text, from),
-  meta: (translator, text, from, { json, shallow }) => {
+  meta: (translator, text, from, { json, nested, shallow }) => {
     const meta = translator.toMeta(text, from);
     const shown = shallow ? meta : nestGrammars(meta, from, translator);
-    return json ? jsonReport(shown) : formatMeta(shown);
+    return json ? jsonReport(shown) : formatMeta(shown, { nested });
   },
   coverage: (translator, text, from, { json }) =>
     coverageReport(translator.parsePartial(text, from), { json }),
@@ -502,11 +503,15 @@ function reportFlags(command, allArgs) {
     ['meta', 'coverage', 'detect', 'check-equivalence', 'languages'].includes(
       command
     ) && allArgs.includes('--json');
+  const nested = command === 'meta' && allArgs.includes('--nested');
   const shallow = command === 'meta' && allArgs.includes('--shallow');
   const args = allArgs.filter(
-    (arg) => !(json && arg === '--json') && !(shallow && arg === '--shallow')
+    (arg) =>
+      !(json && arg === '--json') &&
+      !(nested && arg === '--nested') &&
+      !(shallow && arg === '--shallow')
   );
-  return { json, shallow, args };
+  return { json, nested, shallow, args };
 }
 
 // check-equivalence <from> <to> [file|-] [translation] [--json]
@@ -520,7 +525,7 @@ function runEquivalence(allArgs, read, write) {
 
 function runTranslation(command, allArgs, io) {
   const { read, write, stderr } = io;
-  const { json, shallow, args } = reportFlags(command, allArgs);
+  const { json, nested, shallow, args } = reportFlags(command, allArgs);
   const [from, to, ...trailing] = args;
   const { file, options = {} } =
     command === 'translate' ? translationArguments(trailing) : {};
@@ -529,7 +534,7 @@ function runTranslation(command, allArgs, io) {
   if (command === 'languages' && args.length === 0) {
     write(languageList(translator, json));
   } else if (textCommand && from && args.length <= 2) {
-    write(textCommand(translator, read(to), from, { json, shallow }));
+    write(textCommand(translator, read(to), from, { json, nested, shallow }));
   } else if (command === 'detect' && args.length <= 1) {
     write(detectionReport(translator.detectLanguage(read(from)), { json }));
   } else if (command === 'translate' && from && to) {
