@@ -17,6 +17,7 @@
 
 import { parseLinks } from '../meta/links.js';
 import { naturalLanguage, naturalLanguageIds } from './catalog.js';
+import { formatDefinitions } from './definitions.js';
 import { semanticPrimes } from './rules.js';
 
 export const standardWordLimit = 1024;
@@ -531,7 +532,7 @@ export function naturalStandardSource({ id, label, base, entries }) {
   const known = new Map(
     naturalVocabulary(base).map((entry) => [entry.concept, entry.words])
   );
-  const templates = [];
+  const definitions = [];
   const words = [];
   const values = [];
   for (const { concept, words: spelled } of entries) {
@@ -552,11 +553,11 @@ export function naturalStandardSource({ id, label, base, entries }) {
     if (spelled.length === 0 || spelled.some((word) => !word.trim())) {
       throw new Error(`"${concept}" needs words`);
     }
-    const line = `    ${key}: ${spelled.map(quote).join(' ')}`;
     if (kind === 'template') {
-      templates.push(line);
+      const expression = formatDefinitions(spelled, quote, '        ');
+      definitions.push(`      ${key}:`, `        ${expression}`);
     } else if (kind === 'word') {
-      words.push(line);
+      words.push(`    ${key}: ${spelled.map(quote).join(' ')}`);
     } else {
       values.push(`  ${key}: ${quote(spelled[0])}`);
     }
@@ -567,7 +568,9 @@ export function naturalStandardSource({ id, label, base, entries }) {
     `  label: ${quote(label ?? id)}`,
     `  extends: ${base}`,
     ...values,
-    ...(templates.length ? ['  templates:', ...templates] : []),
+    ...(definitions.length
+      ? ['  definitions:', '    productions:', ...definitions]
+      : []),
     ...(words.length ? ['  words:', ...words] : []),
   ];
   return `${lines.join('\n')}\n`;

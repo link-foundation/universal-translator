@@ -229,8 +229,12 @@ describe('natural standards crafted in an editor', () => {
         "  label: 'My English'",
         '  extends: english',
         "  true: 'yes'",
-        '  templates:',
-        "    print-line: 'Show {value}'",
+        '  definitions:',
+        '    productions:',
+        '      print-line:',
+        '        sequence:',
+        "          literal: 'Show '",
+        '          capture: value',
         '',
       ].join('\n')
     );
