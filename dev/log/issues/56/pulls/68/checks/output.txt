@@ -1,0 +1,17 @@
+1000111222333444544
+nodes_with_placeholders=3,original_edges=2,metadata_links=2,checksum=638491
+backend,workload,median_ms,min_ms,max_ms
+link-cli,build_7,0.0016,0.0010,0.0024
+link-cli,enumerate_100000,27.0357,25.5626,27.7252
+link-cli,update_10000,0.0697,0.0668,0.0814
+indexed-graph,build_7,0.0058,0.0044,0.0076
+indexed-graph,enumerate_100000,20.9173,19.9033,21.6580
+indexed-graph,update_10000,4.9585,4.7096,5.4151
+nodes_with_placeholders=3,original_edges=2,metadata_links=2,checksum=638491
+backend,workload,median_ms,min_ms,max_ms
+link-cli,build_7,0.0110,0.0068,0.0171
+link-cli,enumerate_100000,159.7483,156.6450,177.5826
+link-cli,update_10000,1.1156,1.1021,1.1718
+indexed-graph,build_7,0.0134,0.0108,0.0385
+indexed-graph,enumerate_100000,46.8389,46.1353,67.1413
+indexed-graph,update_10000,4.0139,3.9610,5.4750

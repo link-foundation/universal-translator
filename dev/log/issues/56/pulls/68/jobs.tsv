@@ -1,0 +1,121 @@
+157076333166	Rosetta Code task inventory	failure
+157076333564	Detect Changes	success
+157085487344	Test Compilation	success
+157085487354	Lint and Format Check	success
+157085487357	Check File Line Limits	success
+157085487446	Docker Image Build Check	success
+157085487544	Validate Documentation	success
+157085487708	Release Preflight	success
+157085490995	Check for Manual Version Changes	skipped
+157085491344	Check for Changesets	skipped
+157097766509	Create Changeset PR	skipped
+157100720661	Rust translation and parity	success
+157100720751	Test (bun)	success
+157100720812	Native translation (jvm-dotnet)	success
+157100720834	Native translation (other)	success
+157111251517	cross-language / rosetta-priority-4	success
+157111251534	cross-language / rosetta-priority-2	success
+157111251538	cross-language / rosetta-priority-6	failure
+157111251551	cross-language / rosetta-core	failure
+157111251556	cross-language / rosetta-priority-14	failure
+157111251566	cross-language / rosetta-priority-3	success
+157111251582	cross-language / rosetta-priority-15	success
+157111251603	cross-language / rosetta-priority-8	failure
+157111251604	cross-language / rosetta-priority-11	success
+157111251637	cross-language / rosetta-priority-7	success
+157111251640	cross-language / rosetta-priority-13	failure
+157111251662	cross-language / rosetta-priority-5	success
+157111251702	cross-language / rosetta-priority-16	success
+157111251743	cross-language / rosetta-priority-18	success
+157111251746	cross-language / rosetta-priority-17	success
+157111251748	cross-language / rosetta-priority-12	success
+157111251772	cross-language / rosetta-priority-1	success
+157111251822	cross-language / rosetta-priority-29	success
+157111251844	cross-language / rosetta-priority-21	success
+157111251852	cross-language / rosetta-priority-10	success
+157111251896	cross-language / rosetta-priority-22	success
+157111251914	cross-language / rosetta-priority-23	success
+157111252084	cross-language / rosetta-unixdict	success
+157111252117	cross-language / rosetta-priority-20	success
+157111252122	cross-language / rosetta-priority-19	success
+157111252132	cross-language / rosetta-priority-32	failure
+157111252134	cross-language / rosetta-priority-24	success
+157111252152	cross-language / rosetta-priority-27	success
+157111252184	cross-language / rosetta-algebra	success
+157111252187	cross-language / rosetta-priority-30	success
+157111252234	cross-language / rosetta-priority-25	success
+157111252258	cross-language / rosetta-vectors	success
+157111252264	cross-language / rosetta-priority-31	success
+157111252271	cross-language / rosetta-priority-28	success
+157111252293	cross-language / rosetta-text-scalars	success
+157111252323	cross-language / rosetta-priority-9	success
+157111252516	cross-language / rosetta-modular	success
+157111252583	cross-language / rosetta-binaries	success
+157111252595	cross-language / rosetta-words	success
+157111252662	cross-language / rosetta-representations	success
+157111252675	cross-language / rosetta-prime-digits	success
+157111252700	cross-language / rosetta-constrained	success
+157111252771	cross-language / rosetta-geometry	success
+157111252784	cross-language / rosetta-integer-search	success
+157111252797	cross-language / rosetta-recurrences	success
+157111252876	cross-language / rosetta-decimal	success
+157111252908	cross-language / rosetta-number-theory	success
+157111252915	cross-language / rosetta-recursive-sorts	success
+157111252920	cross-language / rosetta-numeric-puzzles	success
+157111252925	cross-language / rosetta-priority-26	success
+157111252928	cross-language / rosetta-collections	success
+157111252936	cross-language / rosetta-prime-patterns	success
+157111252957	cross-language / rosetta-loops	success
+157111252972	cross-language / rosetta-divisibility	success
+157111253007	cross-language / rosetta-divisor-counts	success
+157111253028	cross-language / rosetta-array-methods	success
+157111253030	cross-language / rosetta-matrices	success
+157111253073	cross-language / rosetta-prime-sequences	success
+157111253079	cross-language / rosetta-sorting	success
+157111253107	cross-language / rosetta-digit-searches	success
+157111253108	cross-language / rosetta-cubes	success
+157111253160	cross-language / rosetta-terminal	success
+157111253504	cross-language / rosetta-countdown	success
+157111253509	cross-language / rosetta-prime-pairs	success
+157111262664	cross-language / rosetta-loop-break-jvm	success
+157111262684	cross-language / rosetta-loop-control	success
+157111262686	cross-language / rosetta-loop-break	success
+157111262707	cross-language / rosetta-newline-omission	success
+157111262734	cross-language / rosetta-arithmetic	success
+157111262765	cross-language / rosetta-post-test	success
+157111262809	cross-language / rosetta-sum-of-squares	success
+157111262838	cross-language / controlled-length	success
+157111262844	cross-language / rosetta-loop-break-native	success
+157111262851	cross-language / rosetta-loop-continue	success
+157111262853	cross-language / controlled-gcd	success
+157111262854	cross-language / rosetta-native-arrays	success
+157111262866	cross-language / rosetta-standard-error	success
+157111262874	cross-language / rosetta-quarter-square	success
+157111262903	cross-language / rosetta-integer-comparison	success
+157111262912	cross-language / rosetta-palindrome	success
+157111262930	cross-language / rosetta-native-streams	success
+157111262932	cross-language / file-io-binaries	success
+157111262947	cross-language / rosetta-native-zig	success
+157111262957	cross-language / controlled-integers	success
+157111262958	cross-language / controlled-terminal	success
+157111262965	cross-language / controlled-tasks	success
+157111263070	cross-language / controlled-arithmetic	success
+157111263075	cross-language / controlled-text	success
+157111263079	cross-language / controlled-terminal-cursor	success
+157111263084	cross-language / controlled-loops-for	success
+157111263093	cross-language / controlled-sum-of-squares	success
+157111263106	cross-language / rosetta-file-io	success
+157111263111	cross-language / controlled-loop-continue	success
+157111263131	cross-language / file-io-streams	success
+157111263153	cross-language / portable	success
+157111263165	cross-language / controlled-terminal-colour	success
+157111263203	cross-language / controlled-loop-break	success
+157111263324	cross-language / controlled-loop-variants	success
+157111263675	cross-language / file-io-sources	success
+157129461420	Rosetta Code conformance (shard ${{ matrix.shard }})	skipped
+157189357668	Release	skipped
+157189357801	Instant Release	skipped
+157189358498	Configure Docker Hub Publish	skipped
+157189359616	Pipeline Status	failure
+157189360112	Build Docker Image (${{ matrix.platform }})	skipped
+157189361009	Optional Docker Hub Publish	skipped

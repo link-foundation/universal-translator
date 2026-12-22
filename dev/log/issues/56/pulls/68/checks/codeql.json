@@ -1,0 +1,178 @@
+[
+  {
+    "ruleId": "js/incomplete-sanitization",
+    "message": {
+      "text": "This replaces only the first occurrence of '|'."
+    },
+    "locations": [
+      {
+        "physicalLocation": {
+          "artifactLocation": {
+            "uri": "examples/rosetta/priority/addresses.mjs",
+            "uriBaseId": "%SRCROOT%",
+            "index": 0
+          },
+          "region": {
+            "startLine": 52,
+            "startColumn": 36,
+            "endColumn": 48
+          }
+        }
+      }
+    ]
+  },
+  {
+    "ruleId": "js/bad-code-sanitization",
+    "message": {
+      "text": "Code construction depends on an [improperly sanitized value](1).\nCode construction depends on an [improperly sanitized value](2).\nCode construction depends on an [improperly sanitized value](3)."
+    },
+    "locations": [
+      {
+        "physicalLocation": {
+          "artifactLocation": {
+            "uri": "examples/rosetta/priority/ecmascript.mjs",
+            "uriBaseId": "%SRCROOT%",
+            "index": 1
+          },
+          "region": {
+            "startLine": 106,
+            "startColumn": 28,
+            "endColumn": 67
+          }
+        }
+      }
+    ]
+  },
+  {
+    "ruleId": "js/bad-code-sanitization",
+    "message": {
+      "text": "Code construction depends on an [improperly sanitized value](1).\nCode construction depends on an [improperly sanitized value](2).\nCode construction depends on an [improperly sanitized value](3)."
+    },
+    "locations": [
+      {
+        "physicalLocation": {
+          "artifactLocation": {
+            "uri": "examples/rosetta/priority/ecmascript.mjs",
+            "uriBaseId": "%SRCROOT%",
+            "index": 1
+          },
+          "region": {
+            "startLine": 106,
+            "startColumn": 81,
+            "endColumn": 94
+          }
+        }
+      }
+    ]
+  },
+  {
+    "ruleId": "js/bad-code-sanitization",
+    "message": {
+      "text": "Code construction depends on an [improperly sanitized value](1).\nCode construction depends on an [improperly sanitized value](2).\nCode construction depends on an [improperly sanitized value](3).\nCode construction depends on an [improperly sanitized value](4).\nCode construction depends on an [improperly sanitized value](5)."
+    },
+    "locations": [
+      {
+        "physicalLocation": {
+          "artifactLocation": {
+            "uri": "examples/rosetta/priority/lua.mjs",
+            "uriBaseId": "%SRCROOT%",
+            "index": 4
+          },
+          "region": {
+            "startLine": 36,
+            "startColumn": 28,
+            "endColumn": 67
+          }
+        }
+      }
+    ]
+  },
+  {
+    "ruleId": "js/bad-code-sanitization",
+    "message": {
+      "text": "Code construction depends on an [improperly sanitized value](1).\nCode construction depends on an [improperly sanitized value](2).\nCode construction depends on an [improperly sanitized value](3).\nCode construction depends on an [improperly sanitized value](4).\nCode construction depends on an [improperly sanitized value](5)."
+    },
+    "locations": [
+      {
+        "physicalLocation": {
+          "artifactLocation": {
+            "uri": "examples/rosetta/priority/lua.mjs",
+            "uriBaseId": "%SRCROOT%",
+            "index": 4
+          },
+          "region": {
+            "startLine": 36,
+            "startColumn": 84,
+            "endColumn": 97
+          }
+        }
+      }
+    ]
+  },
+  {
+    "ruleId": "js/bad-code-sanitization",
+    "message": {
+      "text": "Code construction depends on an [improperly sanitized value](1).\nCode construction depends on an [improperly sanitized value](2).\nCode construction depends on an [improperly sanitized value](3).\nCode construction depends on an [improperly sanitized value](4)."
+    },
+    "locations": [
+      {
+        "physicalLocation": {
+          "artifactLocation": {
+            "uri": "examples/rosetta/priority/php.mjs",
+            "uriBaseId": "%SRCROOT%",
+            "index": 5
+          },
+          "region": {
+            "startLine": 29,
+            "startColumn": 65,
+            "endColumn": 78
+          }
+        }
+      }
+    ]
+  },
+  {
+    "ruleId": "js/bad-code-sanitization",
+    "message": {
+      "text": "Code construction depends on an [improperly sanitized value](1).\nCode construction depends on an [improperly sanitized value](2).\nCode construction depends on an [improperly sanitized value](3).\nCode construction depends on an [improperly sanitized value](4)."
+    },
+    "locations": [
+      {
+        "physicalLocation": {
+          "artifactLocation": {
+            "uri": "examples/rosetta/priority/r.mjs",
+            "uriBaseId": "%SRCROOT%",
+            "index": 8
+          },
+          "region": {
+            "startLine": 46,
+            "startColumn": 58,
+            "endColumn": 71
+          }
+        }
+      }
+    ]
+  },
+  {
+    "ruleId": "js/regex-injection",
+    "message": {
+      "text": "This regular expression is constructed from a [command-line argument](1)."
+    },
+    "locations": [
+      {
+        "physicalLocation": {
+          "artifactLocation": {
+            "uri": "js/src/translation/custom-rules.js",
+            "uriBaseId": "%SRCROOT%",
+            "index": 9
+          },
+          "region": {
+            "startLine": 48,
+            "startColumn": 26,
+            "endColumn": 35
+          }
+        }
+      }
+    ]
+  }
+]

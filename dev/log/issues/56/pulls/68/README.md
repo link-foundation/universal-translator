@@ -1,0 +1,118 @@
+# Exact integer translation and Rust module recovery
+
+[Issue 56](https://github.com/link-foundation/universal-translator/issues/56)
+and its [follow-up](https://github.com/link-foundation/universal-translator/issues/56#issuecomment-7925118197)
+require two translation fixes in [PR 68](https://github.com/link-foundation/universal-translator/pull/68).
+The second input comes from [issue 65](https://github.com/link-foundation/universal-translator/issues/65).
+The files named `issues-*` and `pulls-*` record the reports, follow-up, draft,
+inline comments and reviews available at the start. Empty arrays mean there
+was no discussion of that kind. Times below are UTC.
+
+## Sequence and reproduction
+
+1. On December 4, 2026 at 17:28 the Python fragment `i=1000111222333444544`
+   yielded `int i = 1000111222333444600;`. Use context-dependent mode, C as
+   target, fragment on, all-or-nothing off and defaults for the other controls.
+   The report has no custom rules. Both the changed digits and the width matter.
+2. On December 9 at 12:51 the Rust report showed 22% translated. Paste
+   [main.rs](main.rs) into the same route with Rust input and Python output.
+   [The original](https://github.com/konard/link-cli-benchmark/blob/95891a8e91d679a58a4ff5371618d67ac9e3bade/src/main.rs)
+   uses an external crate. [Its manifest](Cargo.toml.txt) pins link-cli 3.6.2.
+3. [PR 62](https://github.com/link-foundation/universal-translator/pull/62)
+   added exact Python integer parsing. By the December 21 merge of
+   [PR 58](https://github.com/link-foundation/universal-translator/pull/58)
+   the writer could also emit a wide C scalar. On December 21 at 20:12 the
+   follow-up combined the reports and requested investigation of CI failures,
+   warnings and false positives, excluding missing Rosetta Code coverage.
+4. On December 22 at 02:51 this draft started from main at 38dfde2bf.
+   [Replaying the inputs](baseline.txt) gave exact C output already, but
+   converting that C program back to Python still rounded it. The benchmark
+   translated 51 of 192 nonblank lines (26.5625%) with 117 diagnostics.
+   This distinguishes the original report from what actually failed at the base.
+5. The first branch run exposed lint and size problems, then a later run
+   identified the inventory fingerprints and another caught duplicate
+   changesets. See the run index below. The final implementation uses one
+   minor changeset, regenerates the parity inventory and retains the line limits.
+
+## Requirements, causes and checks
+
+### Preserve numeric value through every affected path
+
+The first lost digits arise when a decimal token goes through a binary64
+number. The [safe integer range](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number/MAX_SAFE_INTEGER)
+ends at 9007199254740991 on the positive side. The reported integer fits
+a signed 64-bit C value. Casting the rounded number later cannot recover it.
+The existing decimal integer representation keeps wide digits in a form
+that survives JSON. Using that representation also avoids adding a second
+arithmetic library or changing JavaScript source semantics.
+
+Both formal readers now use the same exact decimal path for Python, C, C++
+and Objective-C. The writer emits `long long i = 1000111222333444544LL;`.
+The tests in `js/tests/integer-arithmetic.test.js` and
+`rust/tests/integer_arithmetic.rs` check both directions, a negative value
+outside the safe range and the signed upper boundary. The first line of
+[the native run](checks/output.txt) is the result of compiling
+[the generated C program](checks/ut-int.c) with `cc -Wall -Werror`.
+[The result record](checks/result.json) includes the fragment and readback.
+
+### Translate the entire Rust file in import context
+
+The portable grammar tried to emit an import as a statement, then split a
+grouped import into fragments. Declarations and methods lost their surrounding
+types. Later lines also depend on aliases, destructuring, captures and iterator
+order. A textual replacement for `use` would leave those errors intact.
+
+The supplemental reader uses [syn](https://docs.rs/syn/latest/syn/) to parse
+the complete file. It visits Rust [use declarations](https://doc.rust-lang.org/reference/items/use-declarations.html)
+first, binds renamed imports and collects implementations by type before
+writing bodies. This also handles provider files and import-only files.
+The native Rust and synchronous JS paths share the writer. Two generated
+WebAssembly data files keep each browser chunk below its build limit.
+Rebuild instructions and the dependency contract are in the
+[executable example](../../../../../../examples/translation/rust-modules/README.md).
+The portable route remains available when this reader declines an input.
+
+An unavailable module stays an import. Its API can be supplied by another
+translated file or a compatible library. The reader maps known collections,
+I/O and iterators, uses sorted iteration for the benchmark's ordered sets,
+copies fixed arrays, preserves changes to captured variables and masks the
+unsigned generator state. [Python's elapsed time counter](https://docs.python.org/3/library/time.html#time.perf_counter)
+supplies fractional seconds for the original millisecond calculation.
+
+The regression executes the generated Python from all 193 physical lines
+with zero reported errors. A separate Rust provider implements just the
+storage calls the example needs. Translating it to `link_cli.py` exercises
+the import boundary without the external crate. Both the compiled Rust and
+translated Python programs use the same two-edge graph. The original checks
+for index contents and updates run with all 100,000 queries, 10,000 edits
+and nine repetitions. [The two reports](checks/output.txt) agree on 638491,
+the graph sizes, six workloads and report format. Timings naturally differ.
+This measures the fixture's behavior with a compatible provider. It does
+not establish equivalence for arbitrary crates, macro expansion, ownership
+or failure paths. The original dependency is neither fetched nor executed
+by the translator.
+
+### Restore CI diagnostics and keep Pages buildable
+
+The [main job list](jobs.tsv) belongs to run 50887928823. Open compressed
+logs with `gzip -dc` and use the line numbers below. The archive contains
+failed job logs for the large matrix and workflow logs for related checks.
+ANSI styling is removed and credential-related lines are redacted in place.
+The local logs in [checks](checks/) record the focused validations.
+
+| Evidence in ci-logs | Diagnosis | Change and verification |
+| --- | --- | --- |
+| main-50887928823-157111251538 line 2204, 1603 line 2241, 1640 line 2415, 2132 line 2236 (last four job digits) | Pages 2564, 8892, 20283 and 13998 failed independent Punjabi or Gujarati reads. In adjacent operand slots the minus in `0 -1` was split off after an index. | Both tokenizers accept an attached sign after whitespace. The integer tests round-trip negative assignments and comparisons. |
+| main-50887928823-157111251551 lines 2454–2465 | The native runner trims diagnostics. The test required a terminal newline after the correct exception and stdout. | Match the trimmed ending in the ECMAScript stepped-range check while retaining the type, message and printed value. |
+| main-50887928823-157111251556 lines 2245–2255 and 2132 line 2237 | Prime conspiracy alone took roughly 311 seconds. One shard reached only 16 of 18 in 1380 seconds. Another crossed the 966-second warning. | Share the same pages over 48 priority jobs, keeping the time budget. Progress tests check every page is assigned exactly once. |
+| main-50887928779 lines 5360–5367 and [CodeQL locations](checks/codeql.json) | Seven rejected findings involved a separator replacement and renderers building functions from parsed data. | Replace every separator and validate parameter spellings at the renderer boundary. Keep CodeQL and its gate enabled. |
+| main-50887928779 lines 7070–7071 and 7322–7323, [app audit](checks/app-audit-before.json) | Both lockfiles included vulnerable semver and minimatch releases. The application audit also surfaced plist. | Refresh affected transitive dependencies and check the desktop consumer against the new plist. |
+| pr-50958477598 lines 1283 and 4218, pr-50959014440 lines 8228–10290 | The first changes exceeded the parser size limit and several files were already close. | Extract helpers and tests, cross-link long notes and condense workflow comments. Keep thresholds at 1350 and 1500. |
+| pr-50959014440 lines 15993 and 18691, pr-50960686702 line 7971 | The synchronization tests rejected stale fingerprints. The version check requires a single changeset. | Update split-module mappings, regenerate and verify the inventory, combine release notes. |
+| main-50887928823-157076333166 lines 256–259 and 454 | 587 absent and 567 incomplete contracts out of 1793. This is the explicitly excluded Rosetta coverage shortfall. | Keep the strict inventory gate required by [issue 57](https://github.com/link-foundation/universal-translator/issues/57). The independent example-app workflow builds Pages on a PR and deploys on a push to main. Package publication still requires the inventory gate. |
+
+The observed failures have local reproductions or explicit diagnostics.
+Existing tracing, `NATIVE_DEBUG=1` and `ROSETTA_VERBOSE=1` remain opt-in.
+The dependency advisories already have upstream fixes. No new fault was
+isolated in the external benchmark, syn, Python or a hosted action that
+would warrant a separate upstream bug report.
