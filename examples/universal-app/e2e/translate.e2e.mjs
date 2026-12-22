@@ -253,7 +253,11 @@ async function editsRulesAsLinksNotation() {
   const saved = await page.evaluate(() =>
     globalThis.localStorage.getItem('rules')
   );
-  assert.match(saved, /^output:\n/u, 'rules are kept as Links Notation');
+  assert.equal(
+    saved,
+    'output:\n  rule:\n    find: console.log\n    replace: say\n',
+    'rules are kept as nested Links Notation'
+  );
   assert.doesNotMatch(saved, /^[[{]/u, 'not JSON');
   await page.click('#tab-translate');
   await translation('javascript', 'python', 'console.log("Hi");\n');

@@ -14,18 +14,26 @@
 //! source (source rules) or target (output rules) language. A name rule is
 //! `{ find, replace }`. Templates map a language to `{ key: [templates] }`.
 //!
-//! As Links Notation a stage, a natural language and a template key are
-//! unique, so each is written as `name:`; the rules of a stage are a list,
-//! one rule per line, each a few `(field value)` links:
+//! Each rule groups a dictionary of fields. Older files with a line of
+//! (field value) links for each rule remain valid.
 //!
 //! ```text
 //! source:
-//!   (find colour) (replace color) (language english)
+//!   rule:
+//!     find: colour
+//!     replace: color
+//!     language: english
 //! templates:
 //!   english:
-//!     print: 'Say {value}.'
+//!     print:
+//!       sequence:
+//!         literal: 'Say '
+//!         capture: value
+//!         literal: '.'
 //! names:
-//!   (find x) (replace count)
+//!   rule:
+//!     find: x
+//!     replace: count
 //! ```
 //!
 //! The JavaScript twins are js/src/translation/custom-rules.js and
@@ -117,8 +125,8 @@ fn is_compound(link: &Link) -> bool {
     matches!(link, LiNo::Link { values, .. } if !values.is_empty())
 }
 
-/// One rule line: (find x) (replace y) ... A line of one link is read by
-/// links-notation as that link itself.
+/// A rule groups its fields. A single legacy field such as (find x) is
+/// parsed as the link itself.
 fn read_rule(line: &Link, stage: &str, index: usize) -> Result<Json, String> {
     let place = format!("{stage} rule {}", index + 1);
     let links: Vec<&Link> = match line {
@@ -271,7 +279,7 @@ pub fn read_rules(text: &str) -> Result<Json, String> {
     Ok(Json::Object(rules))
 }
 
-fn rule_line(rule: &Json, stage: &str) -> String {
+fn format_rule(rule: &Json, stage: &str) -> String {
     let mut fields = vec![("find", rule.get("find").map(spelled).unwrap_or_default())];
     if let Some(replace) = rule.get("replace").filter(|replace| !replace.is_null()) {
         fields.push(("replace", spelled(replace)));
@@ -287,9 +295,9 @@ fn rule_line(rule: &Json, stage: &str) -> String {
     }
     let links: Vec<String> = fields
         .iter()
-        .map(|(field, value)| format!("({field} {})", lino_value(value)))
+        .map(|(field, value)| format!("    {field}: {}", lino_value(value)))
         .collect();
-    format!("  {}", links.join(" "))
+    format!("  rule:\n{}", links.join("\n"))
 }
 
 /// The rules as data -> Links Notation text (empty when there are no
@@ -336,7 +344,7 @@ pub fn format_rules(rules: &Json) -> String {
             .filter(|list| !list.is_empty())
         {
             lines.push(format!("{stage}:"));
-            lines.extend(list.iter().map(|rule| rule_line(rule, stage)));
+            lines.extend(list.iter().map(|rule| format_rule(rule, stage)));
         }
     }
     if lines.is_empty() {

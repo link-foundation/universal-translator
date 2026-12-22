@@ -1,6 +1,6 @@
 // Issue 12: translation rules are written as indented Links Notation, not
 // JSON. The same file is read by the JavaScript and the Rust command line
-// (rust/tests/rules_notation.rs).
+// (rust/tests/issue_12.rs).
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -59,9 +59,9 @@ describe('rules as Links Notation', () => {
     expect(formatRules(readRules(example))).toBe(example);
   });
 
-  it('uses "name:" only for stages, languages and template keys', () => {
+  it('groups repeated rules and nests their fields under the stage', () => {
     for (const line of example.split('\n').filter(Boolean)) {
-      expect(/^\s*\(/.test(line) || /^\s*[\w-]+:( |$)/.test(line)).toBe(true);
+      expect(/^\s*[\w-]+:( |$)/.test(line)).toBe(true);
     }
     expect(example).not.toContain('{"');
   });
@@ -73,9 +73,14 @@ describe('rules as Links Notation', () => {
     };
     const text = formatRules(rules);
     expect(text).toBe(
-      "source:\n  (find 'it''s (x)') (replace 'a b')\nnames:\n  (find x) (replace y)\n"
+      "source:\n  rule:\n    find: 'it''s (x)'\n    replace: 'a b'\nnames:\n  rule:\n    find: x\n    replace: y\n"
     );
     expect(readRules(text)).toEqual(rules);
+    expect(
+      readRules(
+        "source:\n  (find 'it''s (x)') (replace 'a b')\nnames:\n  (find x) (replace y)\n"
+      )
+    ).toEqual(rules);
   });
 
   it('reads a rule without "replace" and writes nothing for no rules', () => {

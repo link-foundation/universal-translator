@@ -2,8 +2,10 @@
 // (--rules), the server and the web demo read and write:
 //
 //   source:
-//     (find colour) (replace color) (language english)
-//     (find '\bvar\b') (replace let) (regex true)
+//     rule:
+//       find: colour
+//       replace: color
+//       language: english
 //   templates:
 //     english:
 //       print:
@@ -12,14 +14,12 @@
 //           capture: value
 //           literal: '.'
 //   names:
-//     (find x) (replace count)
-//   output:
-//     (find 'console.log(') (replace 'print(')
+//     rule:
+//       find: x
+//       replace: count
 //
-// A stage, a natural language and a template key are unique, so each is
-// written as "name:"; the rules of a stage are a list, one rule per line,
-// each a few (field value) links. The Rust twin is
-// rust/src/custom_rules.rs (read_rules and format_rules).
+// Each rule groups a dictionary of fields. Older files use a line of
+// (field value) links. The Rust twin is rust/src/custom_rules.rs.
 //
 // Rules written as JSON (text that starts with "{") are still read, so
 // older rule files keep working.
@@ -56,8 +56,8 @@ const words = (values) =>
     return link.id ?? '';
   });
 
-// One rule line: (find x) (replace y) ... A line of one link is read by
-// links-notation as that link itself.
+// A rule groups its fields. A single legacy field such as (find x) is
+// parsed as the link itself.
 function readRule(line, stage, index) {
   const where = `${stage} rule ${index + 1}`;
   const links = line.values.every((link) => !link.values?.length)
@@ -145,7 +145,7 @@ export function readRules(text = '') {
   return rules;
 }
 
-function ruleLine(rule, stage) {
+function formatRule(rule, stage) {
   const fields = [['find', rule.find]];
   if (rule.replace !== undefined && rule.replace !== null) {
     fields.push(['replace', rule.replace]);
@@ -156,7 +156,10 @@ function ruleLine(rule, stage) {
   if (stage !== 'names' && rule.language) {
     fields.push(['language', rule.language]);
   }
-  return `  ${fields.map(([field, value]) => `(${field} ${linoValue(value)})`).join(' ')}`;
+  return [
+    '  rule:',
+    ...fields.map(([field, value]) => `    ${field}: ${linoValue(value)}`),
+  ].join('\n');
 }
 
 // The rules object -> Links Notation text ('' when there are no rules).
@@ -183,7 +186,7 @@ export function formatRules(rules = {}) {
       }
     } else if (rules[stage]?.length) {
       lines.push(`${stage}:`);
-      lines.push(...rules[stage].map((rule) => ruleLine(rule, stage)));
+      lines.push(...rules[stage].map((rule) => formatRule(rule, stage)));
     }
   }
   return lines.length ? `${lines.join('\n')}\n` : '';

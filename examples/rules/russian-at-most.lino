@@ -1,5 +1,8 @@
 source:
-  (find ничего) (replace Ничего) (language russian)
+  rule:
+    find: ничего
+    replace: Ничего
+    language: russian
 templates:
   russian:
     less-or-equal:
@@ -8,7 +11,16 @@ templates:
         literal: ' самое большее '
         capture: right
 names:
-  (find n) (replace count)
+  rule:
+    find: n
+    replace: count
 output:
-  (find pass) (replace 'pass  # ничего') (language python)
-  (find '(\d+)') (replace '[$1]') (regex true) (language javascript)
+  rule:
+    find: pass
+    replace: 'pass  # ничего'
+    language: python
+  rule:
+    find: '(\d+)'
+    replace: '[$1]'
+    regex: true
+    language: javascript

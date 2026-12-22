@@ -379,25 +379,44 @@ createTranslator({
 });
 ```
 
-A rule file is indented Links Notation. A stage, a natural language and a
-template key are unique, so each is written as `name:`. The rules of a
-stage are a list with one rule per line, each made of a few `(field value)`
-links. `readRules` and `formatRules` (Rust: `custom_rules::read_rules` and
-`format_rules`) turn the text into the object above and back, and JSON rule
-files are still read. This is
-[examples/rules/russian-at-most.lino](examples/rules/russian-at-most.lino):
+A rule file is indented Links Notation. Each stage groups its rules in
+order. Each `rule:` contains a dictionary of fields. A natural language
+definition can nest sequences, literals and captures.
+`readRules` and `formatRules` (in Rust, `custom_rules::read_rules` and
+`format_rules`) convert between the text and the object above. The readers
+also accept one-line rules such as `(find n) (replace count)` and JSON
+rule files.
+
+[examples/rules/russian-at-most.lino](examples/rules/russian-at-most.lino)
+shows all four stages.
 
 ```
 source:
-  (find ничего) (replace Ничего) (language russian)
+  rule:
+    find: ничего
+    replace: Ничего
+    language: russian
 templates:
   russian:
-    less-or-equal: '{left} самое большее {right}'
+    less-or-equal:
+      sequence:
+        capture: left
+        literal: ' самое большее '
+        capture: right
 names:
-  (find n) (replace count)
+  rule:
+    find: n
+    replace: count
 output:
-  (find pass) (replace 'pass  # ничего') (language python)
-  (find '(\d+)') (replace '[$1]') (regex true) (language javascript)
+  rule:
+    find: pass
+    replace: 'pass  # ничего'
+    language: python
+  rule:
+    find: '(\d+)'
+    replace: '[$1]'
+    regex: true
+    language: javascript
 ```
 
 `POST /translate` takes `rules` as this text or as the object.
