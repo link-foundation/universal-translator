@@ -6,12 +6,13 @@
 //   words         a standard of words defined through other words
 //
 // The list of standards is one record per standard, named by its id (a
-// unique name, so "id:"), with its fields as (name value) links:
+// unique name, so "id:"), with one named field per line:
 //
 //   'python@spoken-python':
-//     (kind programming) (label 'Spoken Python')
-//     (source 'language: python
-//   ...')
+//     kind: programming
+//     label: 'Spoken Python'
+//     source: 'language: python
+//   ...'
 //
 // The word standards are one text per natural language: "english: '…'".
 // Values saved as JSON by earlier versions are still read.
@@ -59,7 +60,7 @@ export const defaultStorage = () => {
 };
 
 // Links Notation records -> [{ id, fields: { name: value } }]. A line of
-// one (name value) link is read by links-notation as that link itself.
+// one legacy (name value) link is read as that link itself.
 export function readRecords(text) {
   const words = (link) => (link.values?.length ? null : link.id);
   return parseLinks(text).map(({ id, values }) => {
@@ -85,10 +86,8 @@ export function writeRecords(records) {
     .map(
       ({ id, fields }) =>
         `${linoValue(id)}:\n${fields
-          .map(
-            (line) =>
-              `  ${line.map(([name, value]) => `(${name} ${linoValue(value)})`).join(' ')}`
-          )
+          .flat()
+          .map(([name, value]) => `  ${linoValue(name)}: ${linoValue(value)}`)
           .join('\n')}\n`
     )
     .join('');

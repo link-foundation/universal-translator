@@ -149,7 +149,9 @@ describe('issue 12: standards stored as Links Notation', () => {
     const text = standardsText(items);
     expect(text.trimStart().startsWith('{')).toBe(false);
     expect(text.trimStart().startsWith('[')).toBe(false);
-    expect(text).toContain('(kind programming)');
+    expect(text).toContain(
+      "\n  kind: programming\n  label: 'Spoken ''Python'''\n  source:"
+    );
     const storage = memoryStorage({ [standardsKey]: text });
     expect(savedStandards(storage)).toEqual([
       {
@@ -159,6 +161,14 @@ describe('issue 12: standards stored as Links Notation', () => {
         id: 'python@spoken-python',
       },
     ]);
+  });
+
+  it('still reads grouped fields saved by earlier editors', () => {
+    const text =
+      "'python@spoken-python':\n  (kind programming) (label 'Spoken ''Python''')\n  (source 'language: python\nversion: spoken-python')\n";
+    expect(savedStandards(memoryStorage({ [standardsKey]: text }))).toEqual(
+      items
+    );
   });
 
   it('still reads standards saved as JSON by earlier versions', () => {
