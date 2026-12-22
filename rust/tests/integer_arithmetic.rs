@@ -637,3 +637,19 @@ fn restores_bash_calls_in_subscripts_and_assigned_values_in_order() {
         assert_eq!(meaning_difference(&expected, &read), None, "{written}");
     }
 }
+
+#[test]
+fn negative_values_in_adjacent_template_slots() {
+    let t = Translator::new();
+    let python = "x = [0, 1]\nx[0] = -1\nif x[0] == -2:\n    print(3)\n";
+    for id in ["minimal-punjabi", "minimal-gujarati"] {
+        let words = t
+            .translate(python, "python", id, Mode::ContextDependent)
+            .unwrap();
+        assert_eq!(
+            t.translate(&words, id, "python", Mode::ContextDependent)
+                .unwrap(),
+            python
+        );
+    }
+}

@@ -622,3 +622,11 @@ it('reads the qualified type in a widened C++ range loop', () => {
     undefined
   );
 });
+
+it('reads adjacent index and negative value slots in controlled templates', () => {
+  const python = 'x = [0, 1]\nx[0] = -1\nif x[0] == -2:\n    print(3)\n';
+  for (const id of ['minimal-punjabi', 'minimal-gujarati']) {
+    const words = translator.translate(python, 'python', id);
+    assert.equal(translator.translate(words, id, 'python'), python);
+  }
+});

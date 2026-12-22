@@ -178,7 +178,7 @@ fn starts_number(source: &[char], index: usize, previous: Option<&Token>) -> boo
     source[index].is_ascii_digit()
         || (source[index] == '-'
             && source.get(index + 1).is_some_and(char::is_ascii_digit)
-            && !operand_end(previous))
+            && (index == 0 || !operand_end(previous) || source[index - 1].is_whitespace()))
 }
 
 fn read_number(source: &[char], index: usize) -> (Token, usize) {
