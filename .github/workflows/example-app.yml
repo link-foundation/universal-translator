@@ -80,6 +80,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
+      digest: ${{ steps.fingerprint.outputs.digest }}
       pages-artifact-id: ${{ steps.pages-artifact.outputs.artifact_id }}
     permissions:
       contents: read
@@ -137,6 +138,11 @@ jobs:
         run: |
           echo '::error title=GitHub Pages configuration::In Settings > Pages, set the build source to GitHub Actions. If Pages is already configured, review the Configure GitHub Pages step for the reported error.'
 
+      - name: Fingerprint the Pages entry point
+        id: fingerprint
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: echo "digest=$(sha256sum examples/universal-app/dist/index.html | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
       - name: Upload GitHub Pages artifact
         id: pages-artifact
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -150,9 +156,13 @@ jobs:
   pages-deploy:
     name: Deploy GitHub Pages
     needs: [web-build]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # detect-changes is PR-only. Override implicit success() across the
+    # dependency chain, but never deploy a failed or skipped build.
+    if: >-
+      !cancelled() && needs.web-build.result == 'success' &&
+      github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     concurrency:
       group: main-writer-${{ github.repository }}-main
       cancel-in-progress: false
@@ -177,6 +187,7 @@ jobs:
         id: deployment
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          PAGES_DIGEST: ${{ needs.web-build.outputs.digest }}
           ARTIFACT_ID: ${{ needs.web-build.outputs.pages-artifact-id }}
         run: node --throw-deprecation scripts/deploy-pages.mjs
 
@@ -619,6 +630,16 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: '24.x'
+
+      - name: Require Pages delivery on main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          DELIVERY: ${{ needs.pages-deploy.result }}
+        run: |
+          if [ "$DELIVERY" != success ]; then
+            echo "::error::Pages deployment was $DELIVERY. Check the build artifact and deployment conditions."
+            exit 1
+          fi
 
       - name: Fail the run when a required job was cancelled or failed
         id: gate

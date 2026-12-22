@@ -1238,3 +1238,43 @@ describe('install-from-package smoke test', () => {
     });
   }
 });
+
+describe('Pages delivery across skipped dependencies', () => {
+  it('requires the uploaded build on main even when PR detection is skipped', () => {
+    const workflow = readWorkflow('.github/workflows/example-app.yml');
+    const deploy = getJobBlock(workflow, 'pages-deploy');
+    expect(deploy).toContain(
+      "!cancelled() && needs.web-build.result == 'success'"
+    );
+    expect(deploy).toContain(
+      "github.event_name == 'push' && github.ref == 'refs/heads/main'"
+    );
+    expect(deploy).toContain('needs.web-build.outputs.digest');
+    const gate = getJobBlock(workflow, 'pipeline-status');
+    expect(gate).toContain('needs.pages-deploy.result');
+    expect(gate).toContain('if [ "$DELIVERY" != success ]');
+  });
+
+  it('builds the tag in the publishing run for both release modes and gates delivery', () => {
+    const workflow = readWorkflow('.github/workflows/release.yml');
+    const build = getJobBlock(workflow, 'release-web');
+    expect(build).toContain('!cancelled()');
+    for (const job of ['release', 'instant-release']) {
+      expect(build).toContain(`needs.${job}.outputs.published == 'true'`);
+      expect(build).toContain(`needs.${job}.outputs.published_version`);
+    }
+    expect(build).toContain('refs/tags/v${{ env.RELEASE_VERSION }}');
+    expect(build).toContain("GITHUB_PAGES: 'true'");
+    const deploy = getJobBlock(workflow, 'release-pages');
+    expectMainWriterConcurrency(deploy);
+    expect(deploy).toContain(
+      "!cancelled() && needs.release-web.result == 'success'"
+    );
+    for (const output of ['artifact', 'digest', 'version']) {
+      expect(deploy).toContain(`needs.release-web.outputs.${output}`);
+    }
+    expect(getJobBlock(workflow, 'pipeline-status')).toContain(
+      'needs.release-pages.result'
+    );
+  });
+});
