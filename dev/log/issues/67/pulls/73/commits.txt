@@ -1,3 +1,6 @@
+9cc489937 Share grammar recovery with detection for open calls and unindented blocks
+587f5d703 Save edited natural standards as nested definitions with explicit captures
+1bf7435bb Document the live editor and preserve issue 67 reproduction data and investigation
 88b67a277 Preserve blank auto translations in the CLI and HTTP API and recognize browser drawing calls
 fdd371d57 Verify execution, drawings and bidirectional Monaco editing in the browser
 208e8bea3 Indent recursive definitions and derive fallback operations from the shared ontology
