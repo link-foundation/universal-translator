@@ -99,6 +99,7 @@ function resolveBasePath() {
 
 export default defineConfig({
   base: resolveBasePath(),
+  worker: { format: 'es' },
   customLogger: logger,
   plugins: [react(), bundleThemeFiles(), limitChunkSizes(), failOnWarnings()],
   build: {
@@ -115,6 +116,9 @@ export default defineConfig({
   // modules with new URL(…, import.meta.url): they are served as they are.
   optimizeDeps: {
     exclude: [
+      'quickjs-emscripten',
+      'quickjs-emscripten-core',
+      '@jitl/quickjs-wasmfile-release-sync',
       '@link-foundation/ui-themes',
       '@link-foundation/ui-i18n',
       '@link-foundation/ui-tokens',
