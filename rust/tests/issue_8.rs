@@ -431,3 +431,35 @@ fn preserves_the_loop_and_both_branches_around_a_broken_line() {
         .unwrap();
     assert!(result.line_map.contains(&(3, target)));
 }
+
+#[test]
+fn preserves_an_unfinished_call_and_leaves_quoted_operators_alone() {
+    let source = "console.log(1 +";
+    assert_eq!(detect_language(source)[0].id, "javascript");
+    let result = translate_partial(source, "javascript", "python", Options::default()).unwrap();
+    assert_eq!(result.text.trim(), "print(1 +");
+    let reverse =
+        translate_partial(&result.text, "python", "javascript", Options::default()).unwrap();
+    assert_eq!(reverse.text.trim(), source);
+    let quoted = translate_partial(
+        r#"console.log("hi + )"); console.log(1 + );"#,
+        "javascript",
+        "python",
+        Options::default(),
+    )
+    .unwrap();
+    assert_eq!(quoted.text.trim(), "print(\"hi + )\")\nprint(1 + )");
+}
+
+#[test]
+fn recovers_an_unindented_statement_inside_braces() {
+    let source = "if (a) {\n$%#%#%W%\nconsole.log(1);\n}";
+    assert_eq!(detect_language(source)[0].id, "javascript");
+    let result = translate_partial(source, "javascript", "python", Options::default()).unwrap();
+    assert_eq!(result.errors.len(), 1);
+    assert_eq!(result.errors[0].line, 2);
+    assert_eq!(
+        result.text.trim(),
+        "if a:\n    # UNTRANSLATED #  $%#%#%W%\n    print(1)"
+    );
+}

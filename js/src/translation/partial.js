@@ -199,14 +199,22 @@ function assemblePieces(source, to, parts, pieces) {
 // expression grammar, meta adaptation and target writer. Only accept the
 // result if every placeholder survives exactly once.
 const operand = 'utmissingoperand';
-export function fillOperands(source) {
-  if (source.toLowerCase().includes(operand)) {
-    return source;
-  }
-  return source.replace(
-    /([^+-][+*/%<>=&|^-])([ \t]*)([),;\]])/gu,
-    `$1$2${operand}$3`
-  );
+// Skip quoted spans. A literal such as "a+ )" is still complete, even on a
+// line that needs a repair elsewhere. A final operator inside an unfinished
+// call needs both a hole and a temporary closing delimiter.
+const missing =
+  /"(?:\\.|[^"\\])*(?:"|$)|'(?:\\.|[^'\\])*(?:'|$)|`(?:\\.|[^`\\])*(?:`|$)|([+*/%<>=&|^-][ \t]*)([),;\]]|$)/gu;
+
+function fillOperands(line) {
+  return line.replace(missing, (match, operator, close, offset) => {
+    if (!operator || !offset || /[+-]/u.test(line[offset - 1])) {
+      return match;
+    }
+    if (close) {
+      return operator + operand + close;
+    }
+    return line.includes('(') ? `${operator + operand}open)` : match;
+  });
 }
 
 // Keep the diagnostic tree independent of the tree used by the writer.
@@ -217,10 +225,14 @@ function diagnosticTree(value, comments) {
   }
   if (!value || typeof value !== 'object') {
     return typeof value === 'string'
-      ? (comments.get(value) ?? value.replaceAll(operand, ''))
+      ? (comments.get(value) ??
+          value.replace(/utmissingoperand(?:open)?/gu, ''))
       : value;
   }
-  if (value.kind === 'Name' && value.name === operand) {
+  if (
+    value.kind === 'Name' &&
+    [operand, `${operand}open`].includes(value.name)
+  ) {
     return { kind: 'Missing' };
   }
   return Object.fromEntries(
@@ -231,10 +243,19 @@ function diagnosticTree(value, comments) {
   );
 }
 
-function repairLine(
-  error,
-  { source, lines, patched, comment, target, errors }
-) {
+function nestedLine(lines, index, syntax) {
+  if (indentOf(lines[index])) {
+    return true;
+  }
+  return (
+    syntax.blocks === 'braces' &&
+    lines.slice(0, index).some((line) => line.trimEnd().endsWith('{')) &&
+    lines.slice(index + 1).some((line) => line.trimStart().startsWith('}'))
+  );
+}
+
+function repairLine(error, { source, lines, patched, syntax, errors }) {
+  const comment = syntax.lineComment;
   const line = Number(/\(line (\d+)\)$/u.exec(error.message)?.[1]);
   const index = line - 1;
   const text = lines[index];
@@ -247,12 +268,10 @@ function repairLine(
     return true;
   }
   if (
-    !indentOf(text) ||
+    !nestedLine(lines, index, syntax) ||
     !comment ||
     closers.test(text) ||
-    bodyEnd(lines, index, lines.length) > index + 1 ||
-    !target.lineComment ||
-    target.lineComment === '(*'
+    bodyEnd(lines, index, lines.length) > index + 1
   ) {
     return false;
   }
@@ -271,26 +290,14 @@ function repairLine(
   return true;
 }
 
-function recoverLines(
-  source,
-  from,
-  to,
-  options,
-  parseFragment,
-  translateFragment
-) {
-  if (
-    isNaturalLanguage(from) ||
-    isNaturalLanguage(to) ||
-    source.toLowerCase().includes(operand)
-  ) {
+export function recoveredReading(source, from, parseFragment) {
+  if (isNaturalLanguage(from) || source.toLowerCase().includes(operand)) {
     return undefined;
   }
   const lines = source.split('\n');
   const patched = [...lines];
   const errors = [];
-  const comment = languageSyntax(from).lineComment;
-  const target = languageSyntax(to);
+  const syntax = languageSyntax(from);
   // Retry only the line identified by the grammar. Never remove a header
   // with an indented body, which would change the scope of its statements.
   for (let attempt = 0; attempt <= maxTries; attempt++) {
@@ -299,9 +306,7 @@ function recoverLines(
     try {
       fragment = parseFragment(input, from);
     } catch (error) {
-      if (
-        !repairLine(error, { source, lines, patched, comment, target, errors })
-      ) {
+      if (!repairLine(error, { source, lines, patched, syntax, errors })) {
         return undefined;
       }
       continue;
@@ -309,52 +314,84 @@ function recoverLines(
     if (input === source) {
       return undefined;
     }
-    const { result, emissions } = captureEmission(() =>
-      translateFragment(input, from, to, options)
-    );
-    if (result.split(operand).length !== input.split(operand).length) {
-      return undefined;
-    }
-    let text = result.replace(/[$@]?utmissingoperand/gu, '');
-    const comments = new Map();
-    for (const { marker, source: original } of errors) {
-      if (
-        text.split(marker).length !== 2 ||
-        !text.includes(`${target.lineComment} ${marker}`)
-      ) {
-        return undefined;
-      }
-      comments.set(marker, `UNTRANSLATED ${original.slice(0, -1)}`);
-      text = text.replace(
-        marker,
-        () => `UNTRANSLATED ${target.lineComment}  ${original.slice(0, -1)}`
-      );
-    }
-    const language = splitVersion(to).id;
-    const lineMap = emittedMap(emissions, input, result, language, target);
-    recordMapping(source, text, language, lineMap);
     const count = lines.filter((line) => !blank(line)).length;
-    const readLines = count - errors.length;
     return {
-      recoveredProgram: diagnosticTree(fragment.program, comments),
-      text,
-      lineMap,
-      complete: !errors.length,
-      lines: count,
-      readLines,
-      coverage: readLines / count,
-      prose: [],
-      errors: errors
-        .map(({ line, endLine, message, source }) => ({
-          line,
-          endLine,
-          message,
-          source,
-        }))
-        .sort((a, b) => a.line - b.line),
+      fragment,
+      input,
+      errors,
+      count,
+      coverage: (count - errors.length) / count,
     };
   }
   return undefined;
+}
+
+function recoverLines(
+  source,
+  from,
+  to,
+  options,
+  parseFragment,
+  translateFragment
+) {
+  if (isNaturalLanguage(to)) {
+    return undefined;
+  }
+  const reading = recoveredReading(source, from, parseFragment);
+  if (!reading) {
+    return undefined;
+  }
+  const { fragment, input, errors, count, coverage } = reading;
+  const target = languageSyntax(to);
+  if (errors.length && (!target.lineComment || target.lineComment === '(*')) {
+    return undefined;
+  }
+  const { result, emissions } = captureEmission(() =>
+    translateFragment(input, from, to, options)
+  );
+  if (result.split(operand).length !== input.split(operand).length) {
+    return undefined;
+  }
+  let text = result.replace(/[$@]?utmissingoperandopen\);?/gu, '');
+  if (text.includes(`${operand}open`)) {
+    return undefined;
+  }
+  text = text.replace(/[$@]?utmissingoperand/gu, '');
+  const comments = new Map();
+  for (const { marker, source: original } of errors) {
+    if (
+      text.split(marker).length !== 2 ||
+      !text.includes(`${target.lineComment} ${marker}`)
+    ) {
+      return undefined;
+    }
+    comments.set(marker, `UNTRANSLATED ${original.slice(0, -1)}`);
+    text = text.replace(
+      marker,
+      () => `UNTRANSLATED ${target.lineComment}  ${original.slice(0, -1)}`
+    );
+  }
+  const language = splitVersion(to).id;
+  const lineMap = emittedMap(emissions, input, result, language, target);
+  recordMapping(source, text, language, lineMap);
+  return {
+    recoveredProgram: diagnosticTree(fragment.program, comments),
+    text,
+    lineMap,
+    complete: !errors.length,
+    lines: count,
+    readLines: count - errors.length,
+    coverage,
+    prose: [],
+    errors: errors
+      .map(({ line, endLine, message, source }) => ({
+        line,
+        endLine,
+        message,
+        source,
+      }))
+      .sort((a, b) => a.line - b.line),
+  };
 }
 
 function recover(

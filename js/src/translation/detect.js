@@ -21,7 +21,7 @@ import { machineTargetIds } from '../formal/machine.js';
 import { naturalLanguage, naturalLanguageIds } from '../natural/catalog.js';
 import { tokenize } from '../natural/tokens.js';
 import { isKnownWord, wordsOf } from '../natural/comments.js';
-import { fillOperands } from './partial.js';
+import { recoveredReading } from './partial.js';
 import { codeTaskFrequency } from './corpus-frequencies.js';
 
 // An empty edit has no language evidence. Use the target for an identity
@@ -263,6 +263,18 @@ export function createLanguageDetector({ parseFragment, parsePartial }) {
     }
   };
 
+  function partialCoverage(source, { natural, evidence, id }) {
+    try {
+      const reading =
+        !natural && evidence > 0
+          ? recoveredReading(source, id, parseFragment)
+          : undefined;
+      return reading?.coverage ?? parsePartial(source, id).coverage;
+    } catch {
+      return 0;
+    }
+  }
+
   // The likeliest languages first: { id, natural, score, reads, coverage }.
   return function detectLanguage(source, { limit = 5 } = {}) {
     if (!source.trim()) {
@@ -288,16 +300,8 @@ export function createLanguageDetector({ parseFragment, parsePartial }) {
         .sort((a, b) => b.evidence - a.evidence)
         .slice(0, limit);
     const unread = [...best(false), ...best(true)];
-    const filled = fillOperands(source);
     for (const candidate of unread) {
-      try {
-        candidate.coverage =
-          !candidate.natural && filled !== source && reads(filled, candidate.id)
-            ? 1
-            : parsePartial(source, candidate.id).coverage;
-      } catch {
-        candidate.coverage = 0;
-      }
+      candidate.coverage = partialCoverage(source, candidate);
     }
     for (const candidate of candidates) {
       if (candidate.natural && !candidate.reads) {

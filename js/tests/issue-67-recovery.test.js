@@ -28,6 +28,33 @@ describe('editing incomplete programs', () => {
     ).toBe(source);
   });
 
+  it('preserves a missing closing delimiter and leaves quoted operators alone', () => {
+    const source = 'console.log(1 +';
+    expect(detectLanguage(source)[0].id).toBe('javascript');
+    const result = translatePartial(source, 'javascript', 'python');
+    expect(result.text.trim()).toBe('print(1 +');
+    expect(
+      translatePartial(result.text, 'python', 'javascript').text.trim()
+    ).toBe(source);
+    expect(
+      translatePartial(
+        'console.log("hi + )"); console.log(1 + );',
+        'javascript',
+        'python'
+      ).text.trim()
+    ).toBe('print("hi + )")\nprint(1 + )');
+  });
+
+  it('recovers a damaged statement inside braces even without indentation', () => {
+    const source = 'if (a) {\n$%#%#%W%\nconsole.log(1);\n}';
+    expect(detectLanguage(source)[0].id).toBe('javascript');
+    const result = translatePartial(source, 'javascript', 'python');
+    expect(result.errors.map(({ line }) => line)).toEqual([2]);
+    expect(result.text.trim()).toBe(
+      'if a:\n    # UNTRANSLATED #  $%#%#%W%\n    print(1)'
+    );
+  });
+
   it('preserves both branches and the enclosing loop', () => {
     const source = `for (let year = 1896; year < 1913; year++) {
     if (year % 4 === 0) {
