@@ -1,3 +1,15 @@
+e483edd1a Document live requests across front ends and refresh engine parity coverage
+7b82a254c Verify the packaged live workers and installed CLI in a temporary project
+47b08a526 Expose the editor’s nested meta notation through both CLIs
+4db3dc891 Exercise live workers directly under Deno and lock their runtime dependencies
+311595850 Round-trip rules and language standards through stateless CLI and API requests
+c29cef73b Expose bidirectional live requests, execution and simplification in the library, CLI and HTTP service
+3bfd68cca Share editor direction, selections, language standards and query simplification with the installed package
+e0c4d1c1e Share execution engines with bounded Node workers and a native PNG renderer
+7de740bdb Exercise live translation, execution and simplification through both Docker entry points
+61956ae63 Expose shared live translation, execution and simplification in Rust CLI, HTTP and library
+e75378e9d Ship the worker engines and headless Canvas runtime with the CLI and Docker package
+0ce79ce16 Document the rendered selection race and capture both selection widths
 ead8c90f2 Wait for both rendered Monaco selections to match the exact identifier
 a3545b4b3 Include the Rust semantic mapping failure and app verification in the case study
 7a4034675 Record combined recovery reproductions and worker test discovery evidence
