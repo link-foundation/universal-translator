@@ -37,6 +37,7 @@ import {
   priorityLanguages,
   progressBar,
   selectTaskShard,
+  selectPriorityShard,
   selectIntegerTasks,
   publishedAudit,
   publishedReport,
@@ -1199,7 +1200,7 @@ async function probeGroup(mode, tasks, contracts, args) {
     await import('../examples/rosetta/integer-search/tasks.mjs');
   if (mode === 'probe-priority') {
     // The integer groups already cover these languages in their own jobs.
-    const remaining = selectTaskShard(
+    const remaining = selectPriorityShard(
       remainingTasks(tasks, contracts, integers),
       args[1]
     );

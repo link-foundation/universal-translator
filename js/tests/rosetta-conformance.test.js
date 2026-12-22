@@ -1,4 +1,4 @@
-import { rejects } from 'node:assert/strict';
+import assert, { rejects } from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import {
   mkdirSync,
@@ -7,6 +7,7 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
+import { readdir, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { describe, expect, it } from 'test-anywhere';
@@ -16,6 +17,8 @@ import { runGroovy } from '../../examples/programs/java-source.mjs';
 import { observeProgram } from '../../examples/programs/verify-native.mjs';
 import { inspectRevision } from '../../experiments/issue-57-session/rosetta-pinned-coverage.mjs';
 import {
+  prioritySeconds,
+  selectPriorityShard,
   exampleDiagnosis,
   exampleDiagnoses,
 } from '../../scripts/rosetta-coverage.mjs';
@@ -30,6 +33,7 @@ import {
   fixtureObserver,
   javascriptEngine,
   requireMatchingTargets,
+  remainingTasks,
   rosettaTargets,
   selectTaskShard,
   verifyContract,
@@ -1204,4 +1208,48 @@ console.log(fs.readFileSync('visible', 'utf8'));`;
       ).toContain(problem);
     }
   });
+});
+
+it('assigns every noninteger page to exactly one active CI shard', async () => {
+  const read = (name) =>
+    readFile(new URL(`../../${name}`, import.meta.url), 'utf8');
+  const matrix = await read('.github/workflows/cross-language.yml');
+  const script = await read('scripts/check-cross-language.sh');
+  expect(
+    script.split(
+      'LUA="${LUA:-lua5.4}" bun scripts/check-rosetta.mjs probe-priority'
+    ).length
+  ).toBe(3);
+  const groups = [...matrix.matchAll(/- group: rosetta-priority-(\d+)/gu)].map(
+    (match) => match[1]
+  );
+  expect(groups).toEqual(Array.from({ length: 48 }, (_, i) => String(i + 1)));
+  expect(script).toContain(
+    'rosetta-priority-[1-9]|rosetta-priority-[123][0-9]|rosetta-priority-4[0-8])'
+  );
+  expect(script).toContain('probe-priority "$translator" "${phase##*-}/48"');
+  const { tasks: integers } =
+    await import('../../examples/rosetta/integer-search/tasks.mjs');
+  const files = await readdir(
+    new URL('../../examples/rosetta/', import.meta.url)
+  );
+  const contracts = new Set(
+    files
+      .filter((file) => /^\d+\.json$/u.test(file))
+      .map((file) => Number(file.slice(0, -5)))
+  );
+  const pages = remainingTasks(await readCatalog(), contracts, integers);
+  expect(selectPriorityShard(pages)).toEqual(pages);
+  const ids = pages.map(({ pageid }) => pageid);
+  const assigned = groups.flatMap((index) => {
+    const shard = selectPriorityShard(pages, `${index}/${groups.length}`);
+    assert(
+      shard.length <= 24,
+      `priority shard ${index} has ${shard.length} tasks`
+    );
+    const cost = shard.reduce((sum, page) => sum + prioritySeconds(page), 0);
+    assert(cost < 966, `priority shard ${index} estimates ${cost} seconds`);
+    return shard.map(({ pageid }) => pageid);
+  });
+  expect(assigned.sort((a, b) => a - b)).toEqual(ids.sort((a, b) => a - b));
 });

@@ -22,8 +22,7 @@ import {
 } from '../../examples/rosetta/priority/lua.mjs';
 import { naturalLanguageIds } from '../src/natural/catalog.js';
 import { probeReadback } from '../../experiments/issue-57-session/priority-readback.mjs';
-import { readdir, readFile } from 'node:fs/promises';
-import { readCatalog } from '../../scripts/rosetta-catalog.mjs';
+import { readFile } from 'node:fs/promises';
 import {
   dictionaries,
   dictionaryTasks,
@@ -42,7 +41,6 @@ import {
   inventoryProblems,
   inventoryReport,
   remainingTasks,
-  selectTaskShard,
   verificationReport,
   verifyContract,
   verifySource,
@@ -849,48 +847,6 @@ it('reports every directed pair for both engines during native verification', ()
       }
     }
   }
-});
-
-it('assigns every noninteger page to exactly one active CI shard', async () => {
-  const read = (name) =>
-    readFile(new URL(`../../${name}`, import.meta.url), 'utf8');
-  const matrix = await read('.github/workflows/cross-language.yml');
-  const script = await read('scripts/check-cross-language.sh');
-  expect(
-    script.split(
-      'LUA="${LUA:-lua5.4}" bun scripts/check-rosetta.mjs probe-priority'
-    ).length
-  ).toBe(3);
-  const groups = [...matrix.matchAll(/- group: rosetta-priority-(\d+)/gu)].map(
-    (match) => match[1]
-  );
-  expect(groups).toEqual(Array.from({ length: 48 }, (_, i) => String(i + 1)));
-  expect(script).toContain(
-    'rosetta-priority-[1-9]|rosetta-priority-[123][0-9]|rosetta-priority-4[0-8])'
-  );
-  expect(script).toContain('probe-priority "$translator" "${phase##*-}/48"');
-  const { tasks: integers } =
-    await import('../../examples/rosetta/integer-search/tasks.mjs');
-  const files = await readdir(
-    new URL('../../examples/rosetta/', import.meta.url)
-  );
-  const contracts = new Set(
-    files
-      .filter((file) => /^\d+\.json$/u.test(file))
-      .map((file) => Number(file.slice(0, -5)))
-  );
-  const pages = remainingTasks(await readCatalog(), contracts, integers).map(
-    ({ pageid }) => pageid
-  );
-  const assigned = groups.flatMap((index) => {
-    const shard = selectTaskShard(pages, `${index}/${groups.length}`);
-    assert(
-      shard.length <= 24,
-      `priority shard ${index} has ${shard.length} tasks`
-    );
-    return shard;
-  });
-  expect(assigned.sort((a, b) => a - b)).toEqual(pages.sort((a, b) => a - b));
 });
 
 it('runs each full dictionary once outside the scalar checks', async () => {

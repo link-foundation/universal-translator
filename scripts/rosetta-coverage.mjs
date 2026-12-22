@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { gunzipSync } from 'node:zlib';
+import seconds from './rosetta-priority-seconds.json' with { type: 'json' };
 
 // eslint-disable-next-line local/no-changelog-comments -- The date identifies the input dataset on disk.
 export const auditDate = '2026-12-18';
@@ -276,7 +277,7 @@ export function progressBar(done, total, label) {
   return `[${bar}] ${done}/${total} ${label} (${(Math.floor(1000 * fraction) / 10).toFixed(1)}%)`;
 }
 
-export function selectTaskShard(tasks, shard = '1/1') {
+function shardSpec(tasks, shard = '1/1') {
   const [, position, total] = /^([1-9]\d*)\/([1-9]\d*)$/.exec(shard) ?? [];
   const index = Number(position);
   const count = Number(total);
@@ -285,6 +286,11 @@ export function selectTaskShard(tasks, shard = '1/1') {
       `Invalid Rosetta Code shard ${shard}. Use INDEX/COUNT with 1 <= INDEX <= COUNT <= ${tasks.length}.`
     );
   }
+  return { index, count };
+}
+
+export function selectTaskShard(tasks, shard) {
+  const { index, count } = shardSpec(tasks, shard);
   return tasks.filter((_, offset) => offset % count === index - 1);
 }
 
@@ -301,4 +307,29 @@ export function selectIntegerTasks(tasks, groups, group) {
     throw new Error(`Duplicate or unpinned integer task in ${group}`);
   }
   return selected;
+}
+
+// New cases initially cost about as much as an ordinary hosted probe.
+export const prioritySeconds = ({ pageid }) => seconds[pageid] ?? 50;
+
+export function selectPriorityShard(tasks, shard) {
+  const { index, count } = shardSpec(tasks, shard);
+  if (count === 1) {
+    return tasks;
+  }
+  // Place the longest probes first on the least loaded runner. Retain the
+  // catalog order within each job, including for newly added pages.
+  const loads = Array(count).fill(0);
+  const selected = new Set();
+  const byCost = [...tasks].sort(
+    (a, b) => prioritySeconds(b) - prioritySeconds(a)
+  );
+  for (const task of byCost) {
+    const runner = loads.indexOf(Math.min(...loads));
+    loads[runner] += prioritySeconds(task);
+    if (runner === index - 1) {
+      selected.add(task);
+    }
+  }
+  return tasks.filter((task) => selected.has(task));
 }

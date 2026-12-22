@@ -1,0 +1,708 @@
+2026-12-22T04:16:16.0783040Z Running CLI comparison (rosetta-priority-3) with a 1380s budget (warning at 966s).
+2026-12-22T04:16:26.2994451Z [###############---------------] 1/2 checked (50.0%) passed 96 Empty program
+2026-12-22T04:16:31.3882290Z [##############################] 2/2 checked (100.0%) passed 7485 Hello world/Newline omission
+2026-12-22T04:17:51.6831115Z [##----------------------------] 1/11 checked (9.0%) passed 1194 Execute SNUSP
+2026-12-22T04:18:26.2151625Z [#####-------------------------] 2/11 checked (18.1%) passed 2469 Substring
+2026-12-22T04:18:55.6493691Z [########----------------------] 3/11 checked (27.2%) passed 6124 Strip block comments
+2026-12-22T04:19:39.3003245Z [##########--------------------] 4/11 checked (36.3%) passed 9292 Shortest common supersequence
+2026-12-22T04:20:16.8593686Z [#############-----------------] 5/11 checked (45.4%) passed 10147 Order disjoint list items
+2026-12-22T04:21:05.6250554Z [################--------------] 6/11 checked (54.5%) passed 11404 File size distribution
+2026-12-22T04:22:29.8787467Z [###################-----------] 7/11 checked (63.6%) passed 12268 Chowla numbers
+2026-12-22T04:23:48.0396493Z [#####################---------] 8/11 checked (72.7%) passed 12798 Esthetic numbers
+2026-12-22T04:24:47.9300536Z [########################------] 9/11 checked (81.8%) passed 13582 Smallest numbers
+2026-12-22T04:25:30.5816586Z [###########################---] 10/11 checked (90.9%) passed 14298 Transliterate English text using the Greek alphabet
+2026-12-22T04:28:28.2647107Z [##############################] 11/11 checked (100.0%) passed 18762 Prime numbers whose neighboring pairs are tetraprimes
+2026-12-22T04:28:28.2653274Z CLI comparison (rosetta-priority-3) finished in 732s of its 1380s budget (exit 0).
+2026-12-22T04:16:21.1818765Z Running CLI comparison (rosetta-priority-15) with a 1380s budget (warning at 966s).
+2026-12-22T04:17:07.0803564Z [##----------------------------] 1/13 checked (7.6%) passed 424 Increment a numerical string
+2026-12-22T04:17:56.8536972Z [####--------------------------] 2/13 checked (15.3%) passed 1450 Align columns
+2026-12-22T04:19:05.9316956Z [######------------------------] 3/13 checked (23.0%) passed 3791 Knapsack problem/Bounded
+2026-12-22T04:19:47.5821967Z [#########---------------------] 4/13 checked (30.7%) passed 6651 Permutation test
+2026-12-22T04:20:24.1411700Z [###########-------------------] 5/13 checked (38.4%) passed 7959 Hofstadter Figure-Figure sequences
+2026-12-22T04:21:54.6190985Z [#############-----------------] 6/13 checked (46.1%) passed 9651 Flipping bits game
+2026-12-22T04:23:02.6567753Z [################--------------] 7/13 checked (53.8%) passed 10271 File extension is in extensions list
+2026-12-22T04:23:41.2446560Z [##################------------] 8/13 checked (61.5%) passed 11633 Word break problem
+2026-12-22T04:24:41.1714652Z [####################----------] 9/13 checked (69.2%) passed 12398 Random Latin squares
+2026-12-22T04:27:46.9826063Z [#######################-------] 10/13 checked (76.9%) passed 13007 Pseudo-random numbers/Splitmix64
+2026-12-22T04:31:32.4031200Z [#########################-----] 11/13 checked (84.6%) passed 13705 Multi-base primes
+2026-12-22T04:32:36.3837558Z [###########################---] 12/13 checked (92.3%) passed 14395 Klarner-Rado sequence
+2026-12-22T04:33:09.8883131Z [##############################] 13/13 checked (100.0%) passed 20575 ABC correlation
+2026-12-22T04:33:09.8889795Z CLI comparison (rosetta-priority-15) finished in 1008s of its 1380s budget (exit 0).
+2026-12-22T04:16:04.5251082Z Running CLI comparison (rosetta-priority-6) with a 1380s budget (warning at 966s).
+2026-12-22T04:16:51.0721806Z [##----------------------------] 1/13 checked (7.6%) passed 250 Towers of Hanoi
+2026-12-22T04:17:11.3044834Z [####--------------------------] 2/13 checked (15.3%) passed 1219 Variadic function
+2026-12-22T04:17:44.6603280Z [######------------------------] 3/13 checked (23.0%) passed 2564 Flatten a list
+2026-12-22T04:18:13.9656571Z [#########---------------------] 4/13 checked (30.7%) passed 6183 CSV to HTML translation
+2026-12-22T04:19:22.6771699Z [###########-------------------] 5/13 checked (38.4%) passed 7671 Summarize and say sequence
+2026-12-22T04:20:18.2371622Z [#############-----------------] 6/13 checked (46.1%) passed 9399 IBAN
+2026-12-22T04:21:21.8756152Z [################--------------] 7/13 checked (53.8%) passed 10175 Solve a Numbrix puzzle
+2026-12-22T04:21:47.1283859Z [##################------------] 8/13 checked (61.5%) passed 11503 Water collected between towers
+2026-12-22T04:22:34.6457968Z [####################----------] 9/13 checked (69.2%) passed 12282 Weird numbers
+2026-12-22T04:23:55.4935657Z [#######################-------] 10/13 checked (76.9%) passed 12953 Word wheel
+2026-12-22T04:24:24.7957853Z [#########################-----] 11/13 checked (84.6%) passed 13607 Unique characters
+2026-12-22T04:27:50.8910806Z [###########################---] 12/13 checked (92.3%) passed 14304 Autogram checker
+2026-12-22T04:28:17.1624464Z [##############################] 13/13 checked (100.0%) passed 18956 Decorate-sort-undecorate idiom
+2026-12-22T04:28:17.1624978Z CLI comparison (rosetta-priority-6) finished in 733s of its 1380s budget (exit 0).
+2026-12-22T04:16:10.7496462Z Running CLI comparison (rosetta-priority-1) with a 1380s budget (warning at 966s).
+2026-12-22T04:16:31.0889884Z [###############---------------] 1/2 checked (50.0%) passed 16 File input/output
+2026-12-22T04:16:35.1510710Z [##############################] 2/2 checked (100.0%) passed 1181 Loops/Downward for
+2026-12-22T04:17:41.0101250Z [##----------------------------] 1/11 checked (9.0%) passed 2401 Sudoku
+2026-12-22T04:18:07.3371224Z [#####-------------------------] 2/11 checked (18.1%) passed 6120 Strip comments from a string
+2026-12-22T04:18:42.8258473Z [########----------------------] 3/11 checked (27.2%) passed 7456 Truncate a file
+2026-12-22T04:19:26.3745801Z [##########--------------------] 4/11 checked (36.3%) passed 9167 Average loop length
+2026-12-22T04:20:31.1974861Z [#############-----------------] 5/11 checked (45.4%) passed 10095 N-body problem
+2026-12-22T04:22:33.6779150Z [################--------------] 6/11 checked (54.5%) passed 11266 Integer roots
+2026-12-22T04:23:09.1195952Z [###################-----------] 7/11 checked (63.6%) passed 12252 Eban numbers
+2026-12-22T04:23:54.6793018Z [#####################---------] 8/11 checked (72.7%) passed 12756 Minimum positive multiple in base 10 using only 0 and 1
+2026-12-22T04:24:47.3283821Z [########################------] 9/11 checked (81.8%) passed 13563 Distinct palindromes within decimal numbers
+2026-12-22T04:25:24.7995821Z [###########################---] 10/11 checked (90.9%) passed 14253 Goldbach's comet
+2026-12-22T04:26:28.6124222Z [##############################] 11/11 checked (100.0%) passed 18723 Steffensen's method
+2026-12-22T04:26:29.6178203Z CLI comparison (rosetta-priority-1) finished in 619s of its 1380s budget (exit 0).
+2026-12-22T04:16:33.7869194Z Running CLI comparison (rosetta-priority-12) with a 1380s budget (warning at 966s).
+2026-12-22T04:16:51.1151290Z [##############################] 1/1 checked (100.0%) passed 6452 Write language name in 3D ASCII
+2026-12-22T04:17:21.5236114Z [##----------------------------] 1/12 checked (8.3%) passed 402 Formatted numeric output
+2026-12-22T04:18:05.1078956Z [#####-------------------------] 2/12 checked (16.6%) passed 1404 Text processing/Max licenses in use
+2026-12-22T04:18:38.5461213Z [#######-----------------------] 3/12 checked (25.0%) passed 3160 Pangram checker
+2026-12-22T04:19:39.3383607Z [##########--------------------] 4/12 checked (33.3%) passed 7853 Parse an IP Address
+2026-12-22T04:21:11.5095948Z [############------------------] 5/12 checked (41.6%) passed 9573 Solving coin problems
+2026-12-22T04:21:57.0869995Z [###############---------------] 6/12 checked (50.0%) passed 10225 Compare a list of strings
+2026-12-22T04:22:37.6013511Z [#################-------------] 7/12 checked (58.3%) passed 11585 CUSIP
+2026-12-22T04:23:45.4673773Z [####################----------] 8/12 checked (66.6%) passed 12339 Successive prime differences
+2026-12-22T04:26:58.8879298Z [######################--------] 9/12 checked (75.0%) passed 12998 Pseudo-random numbers/Xorshift star
+2026-12-22T04:28:15.9274320Z [#########################-----] 10/12 checked (83.3%) passed 13668 Compiler/Simple file inclusion pre processor
+2026-12-22T04:29:27.8617885Z [###########################---] 11/12 checked (91.6%) passed 14351 Wasteful, equidigital and frugal numbers
+2026-12-22T04:30:06.3721004Z [##############################] 12/12 checked (100.0%) passed 20278 Sturmian word
+2026-12-22T04:30:06.3721624Z CLI comparison (rosetta-priority-12) finished in 813s of its 1380s budget (exit 0).
+2026-12-22T04:16:31.8864997Z Running CLI comparison (rosetta-priority-4) with a 1380s budget (warning at 966s).
+2026-12-22T04:17:55.3233680Z [##----------------------------] 1/13 checked (7.6%) passed 117 Determine if a string is numeric
+2026-12-22T04:18:37.9865588Z [####--------------------------] 2/13 checked (15.3%) passed 1203 Longest common subsequence
+2026-12-22T04:19:53.1467173Z [######------------------------] 3/13 checked (23.0%) passed 2501 Seven-sided dice from five-sided dice
+2026-12-22T04:20:11.4357036Z [#########---------------------] 4/13 checked (30.7%) passed 6131 Literals/Floating point
+2026-12-22T04:20:40.8945332Z [###########-------------------] 5/13 checked (38.4%) passed 7530 Subtractive generator
+2026-12-22T04:21:24.5753732Z [#############-----------------] 6/13 checked (46.1%) passed 9295 String comparison
+2026-12-22T04:21:48.9911921Z [################--------------] 7/13 checked (53.8%) passed 10163 Repeat
+2026-12-22T04:22:46.8891304Z [##################------------] 8/13 checked (61.5%) passed 11417 French Republican calendar
+2026-12-22T04:23:20.4122493Z [####################----------] 9/13 checked (69.2%) passed 12270 Mian-Chowla sequence
+2026-12-22T04:23:58.9986246Z [#######################-------] 10/13 checked (76.9%) passed 12802 Magnanimous numbers
+2026-12-22T04:24:54.9113926Z [#########################-----] 11/13 checked (84.6%) passed 13590 Order by pair comparisons
+2026-12-22T04:26:04.9721175Z [###########################---] 12/13 checked (92.3%) passed 14299 Periodic table
+2026-12-22T04:27:06.9164561Z [##############################] 13/13 checked (100.0%) passed 18844 Numbers k such that the last letter of k is the same as the first letter of k+1
+2026-12-22T04:27:06.9166127Z CLI comparison (rosetta-priority-4) finished in 635s of its 1380s budget (exit 0).
+2026-12-22T04:16:29.1537056Z Running CLI comparison (rosetta-priority-18) with a 1380s budget (warning at 966s).
+2026-12-22T04:16:58.7757769Z [##############################] 1/1 checked (100.0%) passed 469 Integer comparison
+2026-12-22T04:17:55.6399867Z [##----------------------------] 1/12 checked (8.3%) passed 1535 Top rank per group
+2026-12-22T04:18:43.3698068Z [#####-------------------------] 2/12 checked (16.6%) passed 3859 Knapsack problem/Continuous
+2026-12-22T04:19:15.8783640Z [#######-----------------------] 3/12 checked (25.0%) passed 6715 Unbias a random generator
+2026-12-22T04:20:00.5443317Z [##########--------------------] 4/12 checked (33.3%) passed 7988 Truth table
+2026-12-22T04:20:56.3812616Z [############------------------] 5/12 checked (41.6%) passed 9677 Percolation/Bond percolation
+2026-12-22T04:21:58.3455354Z [###############---------------] 6/12 checked (50.0%) passed 10323 Penney's game
+2026-12-22T04:22:53.1531532Z [#################-------------] 7/12 checked (58.3%) passed 11743 Spelling of ordinal numbers
+2026-12-22T04:24:01.1549516Z [####################----------] 8/12 checked (66.6%) passed 12448 Latin Squares in reduced form
+2026-12-22T04:24:58.0053884Z [######################--------] 9/12 checked (75.0%) passed 13032 Non-transitive dice
+2026-12-22T04:26:02.9944374Z [#########################-----] 10/12 checked (83.3%) passed 13774 Legendre prime counting function
+2026-12-22T04:26:38.5292284Z [###########################---] 11/12 checked (91.6%) passed 18171 Boustrophedon transform
+2026-12-22T04:32:59.1693353Z [##############################] 12/12 checked (100.0%) passed 20632 Decreasing contiguous subsequences
+2026-12-22T04:32:59.1695180Z CLI comparison (rosetta-priority-18) finished in 990s of its 1380s budget (exit 0).
+2026-12-22T04:16:47.1507256Z Running CLI comparison (rosetta-priority-19) with a 1380s budget (warning at 966s).
+2026-12-22T04:17:15.7312931Z [##############################] 1/1 checked (100.0%) passed 1541 Palindrome detection
+2026-12-22T04:17:58.4900037Z [##----------------------------] 1/12 checked (8.3%) passed 475 Check that file exists
+2026-12-22T04:18:45.2582440Z [#####-------------------------] 2/12 checked (16.6%) passed 3965 Hailstone sequence
+2026-12-22T04:19:21.8648846Z [#######-----------------------] 3/12 checked (25.0%) passed 6730 Multisplit
+2026-12-22T04:20:42.1921800Z [##########--------------------] 4/12 checked (33.3%) passed 7991 Balanced ternary
+2026-12-22T04:21:46.2236128Z [############------------------] 5/12 checked (41.6%) passed 9679 Percolation/Site percolation
+2026-12-22T04:23:12.5985030Z [###############---------------] 6/12 checked (50.0%) passed 10359 Solve triangle solitaire puzzle
+2026-12-22T04:24:13.5806860Z [#################-------------] 7/12 checked (58.3%) passed 11751 Abbreviations, simple
+2026-12-22T04:25:09.4646398Z [####################----------] 8/12 checked (66.6%) passed 12451 Angles (geometric), normalization and conversion
+2026-12-22T04:25:45.0327783Z [######################--------] 9/12 checked (75.0%) passed 13055 Longest palindromic substrings
+2026-12-22T04:27:00.2296985Z [#########################-----] 10/12 checked (83.3%) passed 13786 The sieve of Sundaram
+2026-12-22T04:27:54.0906453Z [###########################---] 11/12 checked (91.6%) passed 18173 Honaker primes
+2026-12-22T04:28:56.0679090Z [##############################] 12/12 checked (100.0%) passed 21012 Lunar arithmetic
+2026-12-22T04:28:56.0695465Z CLI comparison (rosetta-priority-19) finished in 729s of its 1380s budget (exit 0).
+2026-12-22T04:16:05.6473561Z Running CLI comparison (rosetta-priority-9) with a 1380s budget (warning at 966s).
+2026-12-22T04:16:31.0002703Z [##############################] 1/1 checked (100.0%) passed 6439 Draw a cuboid
+2026-12-22T04:17:13.4823550Z [##----------------------------] 1/12 checked (8.3%) passed 326 Walk a directory/Recursively
+2026-12-22T04:17:32.6962061Z [#####-------------------------] 2/12 checked (16.6%) passed 1390 Ackermann function
+2026-12-22T04:17:58.9744499Z [#######-----------------------] 3/12 checked (25.0%) passed 2758 Soundex
+2026-12-22T04:20:08.3358112Z [##########--------------------] 4/12 checked (33.3%) passed 7760 One of n lines in a file
+2026-12-22T04:20:46.7432075Z [############------------------] 5/12 checked (41.6%) passed 9524 Levenshtein distance/Alignment
+2026-12-22T04:21:13.0181157Z [###############---------------] 6/12 checked (50.0%) passed 10192 Unix/ls
+2026-12-22T04:22:08.5864747Z [#################-------------] 7/12 checked (58.3%) passed 11571 Chinese zodiac
+2026-12-22T04:22:36.8878272Z [####################----------] 8/12 checked (66.6%) passed 12312 Nim game
+2026-12-22T04:23:18.3173336Z [######################--------] 9/12 checked (75.0%) passed 12982 Twin primes
+2026-12-22T04:23:41.5623692Z [#########################-----] 10/12 checked (83.3%) passed 13641 Longest substrings without repeating characters
+2026-12-22T04:24:09.8562664Z [###########################---] 11/12 checked (91.6%) passed 14323 Knuth-Morris-Pratt string search
+2026-12-22T04:29:38.2128040Z [##############################] 12/12 checked (100.0%) passed 20085 Consistent overhead byte stuffing
+2026-12-22T04:29:38.2128587Z CLI comparison (rosetta-priority-9) finished in 813s of its 1380s budget (exit 0).
+2026-12-22T04:16:12.6599611Z Running CLI comparison (rosetta-priority-10) with a 1380s budget (warning at 966s).
+2026-12-22T04:16:56.2783713Z [##----------------------------] 1/13 checked (7.6%) passed 377 Tokenize a string
+2026-12-22T04:17:44.9724595Z [####--------------------------] 2/13 checked (15.3%) passed 1392 Anagrams
+2026-12-22T04:18:21.4900706Z [######------------------------] 3/13 checked (23.0%) passed 2998 Stem-and-leaf plot
+2026-12-22T04:18:56.9966560Z [#########---------------------] 4/13 checked (30.7%) passed 6441 Maze generation
+2026-12-22T04:19:23.3937390Z [###########-------------------] 5/13 checked (38.4%) passed 7796 Append a record to the end of a text file
+2026-12-22T04:19:44.7017690Z [#############-----------------] 6/13 checked (46.1%) passed 9549 Rep-string
+2026-12-22T04:20:22.2199685Z [################--------------] 7/13 checked (53.8%) passed 10203 Separate the house number from the street name
+2026-12-22T04:21:02.7839025Z [##################------------] 8/13 checked (61.5%) passed 11579 Tarjan
+2026-12-22T04:21:32.1918959Z [####################----------] 9/13 checked (69.2%) passed 12316 Sequence: nth number with exactly n divisors
+2026-12-22T04:22:18.8271566Z [#######################-------] 10/13 checked (76.9%) passed 12990 Text completion
+2026-12-22T04:22:50.2653717Z [#########################-----] 11/13 checked (84.6%) passed 13653 Sylvester's sequence
+2026-12-22T04:23:43.0091617Z [###########################---] 12/13 checked (92.3%) passed 14324 Anagram generator
+2026-12-22T04:24:59.0371959Z [##############################] 13/13 checked (100.0%) passed 20173 GSTrans string conversion
+2026-12-22T04:24:59.0392409Z CLI comparison (rosetta-priority-10) finished in 527s of its 1380s budget (exit 0).
+2026-12-22T04:16:07.2384681Z Running CLI comparison (rosetta-priority-7) with a 1380s budget (warning at 966s).
+2026-12-22T04:17:06.2061208Z [##----------------------------] 1/13 checked (7.6%) passed 252 Walk a directory/Non-recursively
+2026-12-22T04:17:33.5786955Z [####--------------------------] 2/13 checked (15.3%) passed 1304 SEDOLs
+2026-12-22T04:18:39.5196127Z [######------------------------] 3/13 checked (23.0%) passed 2635 Wireworld
+2026-12-22T04:19:10.9493892Z [#########---------------------] 4/13 checked (30.7%) passed 6296 Generator/Exponential
+2026-12-22T04:20:09.7595473Z [###########-------------------] 5/13 checked (38.4%) passed 7713 State name puzzle
+2026-12-22T04:20:34.0970729Z [#############-----------------] 6/13 checked (46.1%) passed 9408 Largest int from concatenated ints
+2026-12-22T04:21:22.7825700Z [################--------------] 7/13 checked (53.8%) passed 10176 Solve a Hopido puzzle
+2026-12-22T04:22:57.1157092Z [##################------------] 8/13 checked (61.5%) passed 11535 A* search algorithm
+2026-12-22T04:23:59.0002137Z [####################----------] 9/13 checked (69.2%) passed 12288 Resistance network calculator
+2026-12-22T04:24:34.5113245Z [#######################-------] 10/13 checked (76.9%) passed 12964 Abelian sandpile model/Identity
+2026-12-22T04:25:03.9283376Z [#########################-----] 11/13 checked (84.6%) passed 13614 Unique characters in each string
+2026-12-22T04:25:46.5457622Z [###########################---] 12/13 checked (92.3%) passed 14308 Anadromes
+2026-12-22T04:26:46.3459612Z [##############################] 13/13 checked (100.0%) passed 19223 Exponential digital sums
+2026-12-22T04:26:46.3480240Z CLI comparison (rosetta-priority-7) finished in 639s of its 1380s budget (exit 0).
+2026-12-22T04:28:50.5301481Z Running CLI comparison (rosetta-priority-14) with a 1380s budget (warning at 966s).
+2026-12-22T04:29:31.1341937Z [##----------------------------] 1/13 checked (7.6%) passed 423 Copy a string
+2026-12-22T04:30:44.1250099Z [####--------------------------] 2/13 checked (15.3%) passed 1447 Text processing/2
+2026-12-22T04:31:48.9299247Z [######------------------------] 3/13 checked (23.0%) passed 3787 Knapsack problem/0-1
+2026-12-22T04:32:16.2726529Z [#########---------------------] 4/13 checked (30.7%) passed 6636 Decision tables
+2026-12-22T04:33:44.3861444Z [###########-------------------] 5/13 checked (38.4%) passed 7936 S-expressions
+2026-12-22T04:34:34.0478623Z [#############-----------------] 6/13 checked (46.1%) passed 9630 CSV data manipulation
+2026-12-22T04:35:05.4867217Z [################--------------] 7/13 checked (53.8%) passed 10265 Make directory path
+2026-12-22T04:35:37.8963289Z [##################------------] 8/13 checked (61.5%) passed 11612 Kronecker product based fractals
+2026-12-22T04:36:33.5487370Z [####################----------] 9/13 checked (69.2%) passed 12373 First perfect square in base n with n unique digits
+2026-12-22T04:37:09.9786364Z [#######################-------] 10/13 checked (76.9%) passed 13005 Pseudo-random numbers/Combined recursive generator MRG32k3a
+2026-12-22T04:37:51.4643239Z [#########################-----] 11/13 checked (84.6%) passed 13690 Cyclops numbers
+2026-12-22T04:38:44.0673754Z [###########################---] 12/13 checked (92.3%) passed 14386 Erdős-Nicolas numbers
+2026-12-22T04:39:07.3211960Z [##############################] 13/13 checked (100.0%) passed 20284 Euclidean rhythm
+2026-12-22T04:39:07.3213340Z CLI comparison (rosetta-priority-14) finished in 617s of its 1380s budget (exit 0).
+2026-12-22T04:25:49.5127231Z Running CLI comparison (rosetta-priority-2) with a 1380s budget (warning at 966s).
+2026-12-22T04:26:05.7592866Z [###############---------------] 1/2 checked (50.0%) passed 19 Hello world/Text
+2026-12-22T04:26:08.8046058Z [##############################] 2/2 checked (100.0%) passed 1185 Loops/Continue
+2026-12-22T04:26:26.0350535Z [##----------------------------] 1/11 checked (9.0%) passed 2437 Arrays
+2026-12-22T04:26:52.3986710Z [#####-------------------------] 2/11 checked (18.1%) passed 6122 Globally replace text in several files
+2026-12-22T04:27:09.6300750Z [########----------------------] 3/11 checked (27.2%) passed 7461 Closures/Value capture
+2026-12-22T04:27:53.2081578Z [##########--------------------] 4/11 checked (36.3%) passed 9242 Set puzzle
+2026-12-22T04:28:20.5628633Z [#############-----------------] 5/11 checked (45.4%) passed 10143 Generate Chess960 starting position
+2026-12-22T04:28:54.0187841Z [################--------------] 6/11 checked (54.5%) passed 11320 Sort a list of object identifiers
+2026-12-22T04:29:20.3588328Z [###################-----------] 7/11 checked (63.6%) passed 12254 Fusc sequence
+2026-12-22T04:30:47.4948097Z [#####################---------] 8/11 checked (72.7%) passed 12768 Pisano period
+2026-12-22T04:31:19.9191509Z [########################------] 9/11 checked (81.8%) passed 13569 Smallest power of 6 whose decimal expansion contains n
+2026-12-22T04:31:46.2905338Z [###########################---] 10/11 checked (90.9%) passed 14289 Arithmetic numbers
+2026-12-22T04:32:23.7793058Z [##############################] 11/11 checked (100.0%) passed 18733 Bézier curves/Intersections
+2026-12-22T04:32:23.7818144Z CLI comparison (rosetta-priority-2) finished in 394s of its 1380s budget (exit 0).
+2026-12-22T04:26:53.8712896Z Running CLI comparison (rosetta-priority-13) with a 1380s budget (warning at 966s).
+2026-12-22T04:27:29.5096660Z [##----------------------------] 1/13 checked (7.6%) passed 403 Command-line arguments
+2026-12-22T04:28:32.4346997Z [####--------------------------] 2/13 checked (15.3%) passed 1440 Text processing/1
+2026-12-22T04:28:46.6371211Z [######------------------------] 3/13 checked (23.0%) passed 3171 String interpolation (included)
+2026-12-22T04:29:13.0118883Z [#########---------------------] 4/13 checked (30.7%) passed 6587 Levenshtein distance
+2026-12-22T04:29:32.2893601Z [###########-------------------] 5/13 checked (38.4%) passed 7921 Return multiple values
+2026-12-22T04:30:07.8059563Z [#############-----------------] 6/13 checked (46.1%) passed 9625 Sparkline in unicode
+2026-12-22T04:30:56.5156950Z [################--------------] 7/13 checked (53.8%) passed 10230 Ranking methods
+2026-12-22T04:33:14.7640597Z [##################------------] 8/13 checked (61.5%) passed 11603 UTF-8 encode and decode
+2026-12-22T04:33:49.2551630Z [####################----------] 9/13 checked (69.2%) passed 12364 Abundant odd numbers
+2026-12-22T04:34:55.2348958Z [#######################-------] 10/13 checked (76.9%) passed 12999 Pseudo-random numbers/PCG32
+2026-12-22T04:38:41.4492006Z [#########################-----] 11/13 checked (84.6%) passed 13672 Distribution of 0 digits in factorial series
+2026-12-22T04:39:27.1363227Z [###########################---] 12/13 checked (92.3%) passed 14383 Pan base non-primes
+2026-12-22T04:39:52.5059577Z [##############################] 13/13 checked (100.0%) passed 20283 Lyndon word
+2026-12-22T04:39:52.5081360Z CLI comparison (rosetta-priority-13) finished in 779s of its 1380s budget (exit 0).
+2026-12-22T04:46:21.7671966Z Running CLI comparison (rosetta-priority-8) with a 1380s budget (warning at 966s).
+2026-12-22T04:46:40.3302847Z [#######-----------------------] 1/4 checked (25.0%) passed 1331 Factorial
+2026-12-22T04:46:45.4223070Z [###############---------------] 2/4 checked (50.0%) passed 2710 Repeat a string
+2026-12-22T04:46:49.4963881Z [######################--------] 3/4 checked (75.0%) passed 7753 Terminal control/Coloured text
+2026-12-22T04:46:53.5760977Z [##############################] 4/4 checked (100.0%) passed 13628 Sum of first n cubes
+2026-12-22T04:47:21.0929767Z [###---------------------------] 1/9 checked (11.1%) passed 272 Conditional structures
+2026-12-22T04:48:07.9443535Z [######------------------------] 2/9 checked (22.2%) passed 6436 Best shuffle
+2026-12-22T04:50:15.1849647Z [##########--------------------] 3/9 checked (33.3%) passed 9508 9 billion names of God the integer
+2026-12-22T04:51:37.6330834Z [#############-----------------] 4/9 checked (44.4%) passed 10179 Solve a Holy Knight's tour
+2026-12-22T04:52:51.9129636Z [################--------------] 5/9 checked (55.5%) passed 11549 Sum to 100
+2026-12-22T04:53:57.0311712Z [####################----------] 6/9 checked (66.6%) passed 12290 Peaceful chess queen armies
+2026-12-22T04:54:38.7579160Z [#######################-------] 7/9 checked (77.7%) passed 12980 Longest common suffix
+2026-12-22T04:55:24.5608128Z [##########################----] 8/9 checked (88.8%) passed 14321 Boyer-Moore string search
+2026-12-22T04:57:00.2534909Z [##############################] 9/9 checked (100.0%) passed 19517 Set, the card game
+2026-12-22T04:57:00.2535612Z CLI comparison (rosetta-priority-8) finished in 639s of its 1380s budget (exit 0).
+2026-12-22T04:17:04.4819337Z Running CLI comparison (rosetta-priority-11) with a 1380s budget (warning at 966s).
+2026-12-22T04:17:55.5441361Z [##----------------------------] 1/13 checked (7.6%) passed 401 String case
+2026-12-22T04:19:03.7588195Z [####--------------------------] 2/13 checked (15.3%) passed 1396 Number names
+2026-12-22T04:20:23.1479064Z [######------------------------] 3/13 checked (23.0%) passed 3001 Execute a Markov algorithm
+2026-12-22T04:22:01.8592273Z [#########---------------------] 4/13 checked (30.7%) passed 6449 Maze solving
+2026-12-22T04:22:54.8458820Z [###########-------------------] 5/13 checked (38.4%) passed 7826 Letter frequency
+2026-12-22T04:25:19.3325597Z [#############-----------------] 6/13 checked (46.1%) passed 9571 Names to numbers
+2026-12-22T04:25:54.9576033Z [################--------------] 7/13 checked (53.8%) passed 10223 Tokenize a string with escaping
+2026-12-22T04:27:09.2598736Z [##################------------] 8/13 checked (61.5%) passed 11581 Kosaraju
+2026-12-22T04:28:33.7078696Z [####################----------] 9/13 checked (69.2%) passed 12337 Ramanujan's constant
+2026-12-22T04:30:30.7166189Z [#######################-------] 10/13 checked (76.9%) passed 12993 Jaro-Winkler distance
+2026-12-22T04:31:47.1344801Z [#########################-----] 11/13 checked (84.6%) passed 13666 Word ladder
+2026-12-22T04:32:16.6476888Z [###########################---] 12/13 checked (92.3%) passed 14340 Sudan function
+2026-12-22T04:32:57.3739850Z [##############################] 13/13 checked (100.0%) passed 20275 Factorize string into Lyndon words
+2026-12-22T04:32:58.3786023Z CLI comparison (rosetta-priority-11) finished in 954s of its 1380s budget (exit 0).
+2026-12-22T04:16:55.7097713Z Running CLI comparison (rosetta-priority-16) with a 1380s budget (warning at 966s).
+2026-12-22T04:17:54.4372236Z [##----------------------------] 1/13 checked (7.6%) passed 439 Create a two-dimensional array at runtime
+2026-12-22T04:18:13.6350880Z [####--------------------------] 2/13 checked (15.3%) passed 1454 Character codes
+2026-12-22T04:18:59.1099126Z [######------------------------] 3/13 checked (23.0%) passed 3847 Deconvolution/1D
+2026-12-22T04:19:13.2559735Z [#########---------------------] 4/13 checked (30.7%) passed 6667 Case-sensitivity of identifiers
+2026-12-22T04:19:36.4991461Z [###########-------------------] 5/13 checked (38.4%) passed 7961 Hofstadter Q sequence
+2026-12-22T04:20:08.8261892Z [#############-----------------] 6/13 checked (46.1%) passed 9653 Fibonacci word
+2026-12-22T04:20:36.1236278Z [################--------------] 7/13 checked (53.8%) passed 10285 Iterated digits squaring
+2026-12-22T04:21:10.4656283Z [##################------------] 8/13 checked (61.5%) passed 11682 Pythagorean quadruples
+2026-12-22T04:21:32.6905908Z [####################----------] 9/13 checked (69.2%) passed 12412 Van Eck sequence
+2026-12-22T04:22:25.2166310Z [#######################-------] 10/13 checked (76.9%) passed 13010 Sort an outline at every level
+2026-12-22T04:23:20.7753065Z [#########################-----] 11/13 checked (84.6%) passed 13749 Wilson primes of order n
+2026-12-22T04:23:49.0643032Z [###########################---] 12/13 checked (92.3%) passed 14397 Riordan numbers
+2026-12-22T04:24:31.4991876Z [##############################] 13/13 checked (100.0%) passed 20589 ABC incremental counts
+2026-12-22T04:24:31.5011875Z CLI comparison (rosetta-priority-16) finished in 456s of its 1380s budget (exit 0).
+2026-12-22T04:50:29.1437269Z Running CLI comparison (rosetta-priority-17) with a 1380s budget (warning at 966s).
+2026-12-22T04:51:02.6563554Z [##----------------------------] 1/13 checked (7.6%) passed 451 Comments
+2026-12-22T04:51:35.1102154Z [####--------------------------] 2/13 checked (15.3%) passed 1456 Probabilistic choice
+2026-12-22T04:52:45.0932027Z [######------------------------] 3/13 checked (23.0%) passed 3849 Deconvolution/2D+
+2026-12-22T04:53:39.8690248Z [#########---------------------] 4/13 checked (30.7%) passed 6683 Read a configuration file
+2026-12-22T04:54:05.2036866Z [###########-------------------] 5/13 checked (38.4%) passed 7984 Langton's ant
+2026-12-22T04:54:30.5378926Z [#############-----------------] 6/13 checked (46.1%) passed 9670 Generate lower case ASCII alphabet
+2026-12-22T04:55:19.1653069Z [################--------------] 7/13 checked (53.8%) passed 10310 Combinations with repetitions/Square digit chain
+2026-12-22T04:56:09.8620422Z [##################------------] 8/13 checked (61.5%) passed 11717 Word frequency
+2026-12-22T04:56:53.4418303Z [####################----------] 9/13 checked (69.2%) passed 12442 Bell numbers
+2026-12-22T04:57:35.9920640Z [#######################-------] 10/13 checked (76.9%) passed 13030 Biorhythms
+2026-12-22T04:58:01.3404869Z [#########################-----] 11/13 checked (84.6%) passed 13766 Reverse the order of lines in a text file while preserving the contents of each line
+2026-12-22T04:58:28.6976846Z [###########################---] 12/13 checked (92.3%) passed 18063 Sieve of Pritchard
+2026-12-22T05:00:34.4419233Z [##############################] 13/13 checked (100.0%) passed 20594 Unescape a string
+2026-12-22T05:00:34.4440355Z CLI comparison (rosetta-priority-17) finished in 605s of its 1380s budget (exit 0).
+2026-12-22T04:16:08.0243101Z Running CLI comparison (rosetta-priority-5) with a 1380s budget (warning at 966s).
+2026-12-22T04:16:36.4479321Z [##----------------------------] 1/13 checked (7.6%) passed 245 Higher-order functions
+2026-12-22T04:16:53.6887639Z [####--------------------------] 2/13 checked (15.3%) passed 1216 Greatest element of a list
+2026-12-22T04:17:22.1057434Z [######------------------------] 3/13 checked (23.0%) passed 2502 Verify distribution uniformity/Naive
+2026-12-22T04:17:51.5368925Z [#########---------------------] 4/13 checked (30.7%) passed 6175 Ordered words
+2026-12-22T04:18:37.1976776Z [###########-------------------] 5/13 checked (38.4%) passed 7581 Parse command-line arguments
+2026-12-22T04:19:00.5212891Z [#############-----------------] 6/13 checked (46.1%) passed 9350 Read a file character by character/UTF8
+2026-12-22T04:19:22.8174525Z [################--------------] 7/13 checked (53.8%) passed 10165 Move-to-front algorithm
+2026-12-22T04:20:07.4592446Z [##################------------] 8/13 checked (61.5%) passed 11500 Snake and ladder
+2026-12-22T04:20:49.0145327Z [####################----------] 9/13 checked (69.2%) passed 12274 Resistance calculator
+2026-12-22T04:21:17.3802815Z [#######################-------] 10/13 checked (76.9%) passed 12819 Circular primes
+2026-12-22T04:22:12.0864745Z [#########################-----] 11/13 checked (84.6%) passed 13592 Air mass
+2026-12-22T04:22:51.6136574Z [###########################---] 12/13 checked (92.3%) passed 14303 Isograms and heterograms
+2026-12-22T04:23:36.1811407Z [##############################] 13/13 checked (100.0%) passed 18874 CORDIC
+2026-12-22T04:23:36.1815426Z CLI comparison (rosetta-priority-5) finished in 448s of its 1380s budget (exit 0).
+2026-12-22T04:16:29.6113907Z Running CLI comparison (rosetta-priority-21) with a 1380s budget (warning at 966s).
+2026-12-22T04:17:10.3402195Z [##----------------------------] 1/13 checked (7.6%) passed 477 File size
+2026-12-22T04:18:49.0831245Z [####--------------------------] 2/13 checked (15.3%) passed 1557 Bitmap/Read a PPM file
+2026-12-22T04:19:28.7281784Z [######------------------------] 3/13 checked (23.0%) passed 4334 Find common directory path
+2026-12-22T04:19:53.1178310Z [#########---------------------] 4/13 checked (30.7%) passed 6763 Create an HTML table
+2026-12-22T04:20:44.9790101Z [###########-------------------] 5/13 checked (38.4%) passed 8009 Function frequency
+2026-12-22T04:22:10.4378480Z [#############-----------------] 6/13 checked (46.1%) passed 9685 Percolation/Mean cluster density
+2026-12-22T04:22:53.1503565Z [################--------------] 7/13 checked (53.8%) passed 10451 Stern-Brocot sequence
+2026-12-22T04:23:27.6991783Z [##################------------] 8/13 checked (61.5%) passed 11753 Abbreviations, automatic
+2026-12-22T04:24:04.2481271Z [####################----------] 9/13 checked (69.2%) passed 12478 Brazilian numbers
+2026-12-22T04:24:44.8519345Z [#######################-------] 10/13 checked (76.9%) passed 13068 Numbers with equal rises and falls
+2026-12-22T04:25:33.5776149Z [#########################-----] 11/13 checked (84.6%) passed 13808 Juggler sequence
+2026-12-22T04:30:20.0247209Z [###########################---] 12/13 checked (92.3%) passed 18182 Sorensen–Dice coefficient
+2026-12-22T04:31:10.7798230Z [##############################] 13/13 checked (100.0%) passed 21042 Numbers k whose divisor sum is equal to the divisor sum of k + 1
+2026-12-22T04:31:10.7799429Z CLI comparison (rosetta-priority-21) finished in 881s of its 1380s budget (exit 0).
+2026-12-22T04:36:40.0772382Z Running CLI comparison (rosetta-priority-20) with a 1380s budget (warning at 966s).
+2026-12-22T04:37:25.6432321Z [##----------------------------] 1/13 checked (7.6%) passed 476 Create a file
+2026-12-22T04:38:10.1433832Z [####--------------------------] 2/13 checked (15.3%) passed 1548 Bitmap/Write a PPM file
+2026-12-22T04:38:37.4432062Z [######------------------------] 3/13 checked (23.0%) passed 3967 Hofstadter-Conway $10,000 sequence
+2026-12-22T04:39:16.8502119Z [#########---------------------] 4/13 checked (30.7%) passed 6760 Cholesky decomposition
+2026-12-22T04:40:12.4247241Z [###########-------------------] 5/13 checked (38.4%) passed 7993 Simple database
+2026-12-22T04:40:40.7258831Z [#############-----------------] 6/13 checked (46.1%) passed 9683 Percolation/Mean run density
+2026-12-22T04:41:14.0731198Z [################--------------] 7/13 checked (53.8%) passed 10409 Phrase reversals
+2026-12-22T04:41:58.5325284Z [##################------------] 8/13 checked (61.5%) passed 11752 Abbreviations, easy
+2026-12-22T04:42:36.9334184Z [####################----------] 9/13 checked (69.2%) passed 12469 Teacup rim text
+2026-12-22T04:43:15.3283396Z [#######################-------] 10/13 checked (76.9%) passed 13066 Self numbers
+2026-12-22T04:43:40.6038904Z [#########################-----] 11/13 checked (84.6%) passed 13804 Distinct power numbers
+2026-12-22T04:44:01.8248341Z [###########################---] 12/13 checked (92.3%) passed 18181 Primes: n*2^m+1
+2026-12-22T04:44:45.2816973Z [##############################] 13/13 checked (100.0%) passed 21041 Count the occurrence of each digit in e
+2026-12-22T04:44:46.2880112Z CLI comparison (rosetta-priority-20) finished in 486s of its 1380s budget (exit 0).
+2026-12-22T04:45:01.9656294Z Running CLI comparison (rosetta-priority-26) with a 1380s budget (warning at 966s).
+2026-12-22T04:45:24.2929942Z [##############################] 1/1 checked (100.0%) passed 563 FizzBuzz
+2026-12-22T04:45:50.5874527Z [##----------------------------] 1/12 checked (8.3%) passed 1658 Non-decimal radices/Output
+2026-12-22T04:47:28.5949422Z [#####-------------------------] 2/12 checked (16.6%) passed 5187 Holidays related to Easter
+2026-12-22T04:48:03.9588575Z [#######-----------------------] 3/12 checked (25.0%) passed 6821 Box the compass
+2026-12-22T04:48:40.3415248Z [##########--------------------] 4/12 checked (33.3%) passed 8170 CRC-32
+2026-12-22T04:49:00.5549599Z [############------------------] 5/12 checked (41.6%) passed 9746 Comma quibbling
+2026-12-22T04:49:23.7994508Z [###############---------------] 6/12 checked (50.0%) passed 10522 Longest common substring
+2026-12-22T04:49:52.0831908Z [#################-------------] 7/12 checked (58.3%) passed 11893 The Name Game
+2026-12-22T04:50:37.5478368Z [####################----------] 8/12 checked (66.6%) passed 12489 Zumkeller numbers
+2026-12-22T04:51:07.8537003Z [######################--------] 9/12 checked (75.0%) passed 13279 Ulam numbers
+2026-12-22T04:51:56.3574333Z [#########################-----] 10/12 checked (83.3%) passed 13947 Own digits power sum
+2026-12-22T04:52:28.6881093Z [###########################---] 11/12 checked (91.6%) passed 18275 Even numbers which cannot be expressed as the sum of two twin primes
+2026-12-22T04:53:02.0336905Z [##############################] 12/12 checked (100.0%) passed 21333 Specific characters
+2026-12-22T04:53:02.0337685Z CLI comparison (rosetta-priority-26) finished in 481s of its 1380s budget (exit 0).
+2026-12-22T04:33:06.8540180Z Running CLI comparison (rosetta-priority-43) with a 1380s budget (warning at 966s).
+2026-12-22T04:33:24.2843338Z [##############################] 1/1 checked (100.0%) passed 6076 Terminal control/Hiding the cursor
+2026-12-22T04:34:04.0240890Z [##----------------------------] 1/11 checked (9.0%) passed 1141 Roman numerals/Encode
+2026-12-22T04:34:29.4644445Z [#####-------------------------] 2/11 checked (18.1%) passed 2312 Variables
+2026-12-22T04:35:04.0599573Z [########----------------------] 3/11 checked (27.2%) passed 7385 Binary digits
+2026-12-22T04:36:04.1470454Z [##########--------------------] 4/11 checked (36.3%) passed 8935 Pig the dice game/Player
+2026-12-22T04:37:05.2053791Z [#############-----------------] 5/11 checked (45.4%) passed 10062 Extensible prime generator
+2026-12-22T04:37:39.8576683Z [################--------------] 6/11 checked (54.5%) passed 10848 Write entire file
+2026-12-22T04:38:21.6140531Z [###################-----------] 7/11 checked (63.6%) passed 12142 Copy stdin to stdout
+2026-12-22T04:39:07.4375773Z [#####################---------] 8/11 checked (72.7%) passed 12655 Unprimeable numbers
+2026-12-22T04:40:07.4674628Z [########################------] 9/11 checked (81.8%) passed 13458 Padovan sequence
+2026-12-22T04:41:05.5142313Z [###########################---] 10/11 checked (90.9%) passed 14165 Search in paragraph's text
+2026-12-22T04:41:39.0802200Z [##############################] 11/11 checked (100.0%) passed 18628 Inventory sequence
+2026-12-22T04:41:39.0802922Z CLI comparison (rosetta-priority-43) finished in 513s of its 1380s budget (exit 0).
+2026-12-22T04:18:55.1623115Z Running CLI comparison (rosetta-priority-22) with a 1380s budget (warning at 966s).
+2026-12-22T04:19:39.7347556Z [##----------------------------] 1/13 checked (7.6%) passed 478 Delete a file
+2026-12-22T04:19:53.8803811Z [####--------------------------] 2/13 checked (15.3%) passed 1595 String concatenation
+2026-12-22T04:20:33.2997913Z [######------------------------] 3/13 checked (23.0%) passed 4426 Number reversal game
+2026-12-22T04:21:23.8207010Z [#########---------------------] 4/13 checked (30.7%) passed 6783 LU decomposition
+2026-12-22T04:21:59.2238988Z [###########-------------------] 5/13 checked (38.4%) passed 8013 Odd word problem
+2026-12-22T04:22:53.8469730Z [#############-----------------] 6/13 checked (46.1%) passed 9701 Base64 encode data
+2026-12-22T04:23:17.0868915Z [################--------------] 7/13 checked (53.8%) passed 10463 Amicable pairs
+2026-12-22T04:24:02.5566310Z [##################------------] 8/13 checked (61.5%) passed 11767 Four is magic
+2026-12-22T04:24:50.0516387Z [####################----------] 9/13 checked (69.2%) passed 12479 Factorions
+2026-12-22T04:25:28.4485752Z [#######################-------] 10/13 checked (76.9%) passed 13091 Range modifications
+2026-12-22T04:26:05.8385460Z [#########################-----] 11/13 checked (84.6%) passed 13823 Verhoeff algorithm
+2026-12-22T04:26:49.2799283Z [###########################---] 12/13 checked (92.3%) passed 18189 De Polignac numbers
+2026-12-22T04:27:13.5245053Z [##############################] 13/13 checked (100.0%) passed 21050 Prime numbers of measurement
+2026-12-22T04:27:13.5245577Z CLI comparison (rosetta-priority-22) finished in 498s of its 1380s budget (exit 0).
+2026-12-22T04:30:46.7075549Z Running CLI comparison (rosetta-priority-48) with a 1380s budget (warning at 966s).
+2026-12-22T04:31:16.2997764Z [##----------------------------] 1/12 checked (8.3%) passed 1180 Loops/N plus one half
+2026-12-22T04:32:10.2060770Z [#####-------------------------] 2/12 checked (16.6%) passed 2392 Execute HQ9+
+2026-12-22T04:32:53.9264247Z [#######-----------------------] 3/12 checked (25.0%) passed 6116 Guess the number/With feedback (player)
+2026-12-22T04:33:19.3528486Z [##########--------------------] 4/12 checked (33.3%) passed 7434 Call a function
+2026-12-22T04:34:24.3648859Z [############------------------] 5/12 checked (41.6%) passed 9163 I before E except after C
+2026-12-22T04:35:21.2114551Z [###############---------------] 6/12 checked (50.0%) passed 10079 Commatizing numbers
+2026-12-22T04:36:03.8534571Z [#################-------------] 7/12 checked (58.3%) passed 11108 Smith numbers
+2026-12-22T04:36:51.5667710Z [####################----------] 8/12 checked (66.6%) passed 12206 Mayan calendar
+2026-12-22T04:37:37.2535953Z [######################--------] 9/12 checked (75.0%) passed 12738 Powerful numbers
+2026-12-22T04:38:08.7238714Z [#########################-----] 10/12 checked (83.3%) passed 13556 Two identical strings
+2026-12-22T04:38:37.1552158Z [###########################---] 11/12 checked (91.6%) passed 14232 Variable declaration reset
+2026-12-22T04:39:26.9072069Z [##############################] 12/12 checked (100.0%) passed 18712 Undulating numbers
+2026-12-22T04:39:26.9074520Z CLI comparison (rosetta-priority-48) finished in 520s of its 1380s budget (exit 0).
+2026-12-22T04:45:08.9484159Z Running CLI comparison (rosetta-priority-28) with a 1380s budget (warning at 966s).
+2026-12-22T04:45:46.4285624Z [##----------------------------] 1/13 checked (7.6%) passed 634 Literals/String
+2026-12-22T04:46:22.8297163Z [####--------------------------] 2/13 checked (15.3%) passed 1778 Long multiplication
+2026-12-22T04:46:49.1031784Z [######------------------------] 3/13 checked (23.0%) passed 5320 Range extraction
+2026-12-22T04:47:11.3394061Z [#########---------------------] 4/13 checked (30.7%) passed 6990 Roman numerals/Decode
+2026-12-22T04:48:00.8579155Z [###########-------------------] 5/13 checked (38.4%) passed 8193 Haversine formula
+2026-12-22T04:48:33.2212577Z [#############-----------------] 6/13 checked (46.1%) passed 9809 Input/Output for pairs of numbers
+2026-12-22T04:49:01.5248823Z [################--------------] 7/13 checked (53.8%) passed 10551 General FizzBuzz
+2026-12-22T04:49:29.8398654Z [##################------------] 8/13 checked (61.5%) passed 11933 Magic 8-ball
+2026-12-22T04:50:04.2086732Z [####################----------] 9/13 checked (69.2%) passed 12509 Humble numbers
+2026-12-22T04:50:34.5433733Z [#######################-------] 10/13 checked (76.9%) passed 13291 ABC words
+2026-12-22T04:50:58.8026626Z [#########################-----] 11/13 checked (84.6%) passed 13967 Determine sentence type
+2026-12-22T04:52:24.6974479Z [###########################---] 12/13 checked (92.3%) passed 18335 Singular value decomposition
+2026-12-22T04:53:07.1442427Z [##############################] 13/13 checked (100.0%) passed 21357 Prime groups
+2026-12-22T04:53:08.1501011Z CLI comparison (rosetta-priority-28) finished in 480s of its 1380s budget (exit 0).
+2026-12-22T04:27:13.1045256Z Running CLI comparison (rosetta-priority-41) with a 1380s budget (warning at 966s).
+2026-12-22T04:28:15.3928747Z [##----------------------------] 1/12 checked (8.3%) passed 1035 Non-decimal radices/Convert
+2026-12-22T04:28:42.9326480Z [#####-------------------------] 2/12 checked (16.6%) passed 2301 Named parameters
+2026-12-22T04:29:36.9021743Z [#######-----------------------] 3/12 checked (25.0%) passed 5982 String matching
+2026-12-22T04:32:07.9672584Z [##########--------------------] 4/12 checked (33.3%) passed 7373 Rock-paper-scissors
+2026-12-22T04:32:59.9254898Z [############------------------] 5/12 checked (41.6%) passed 8931 Semordnilap
+2026-12-22T04:34:08.1451167Z [###############---------------] 6/12 checked (50.0%) passed 10055 Emirp primes
+2026-12-22T04:34:30.5395540Z [#################-------------] 7/12 checked (58.3%) passed 10805 Array length
+2026-12-22T04:37:04.2123906Z [####################----------] 8/12 checked (66.6%) passed 12125 Numerical and alphabetical suffixes
+2026-12-22T04:37:52.0646177Z [######################--------] 9/12 checked (75.0%) passed 12643 Determine if a string is squeezable
+2026-12-22T04:38:37.8993584Z [#########################-----] 10/12 checked (83.3%) passed 13412 Find words which contain all the vowels
+2026-12-22T04:39:20.6422180Z [###########################---] 11/12 checked (91.6%) passed 14143 Curzon numbers
+2026-12-22T04:41:07.4893777Z [##############################] 12/12 checked (100.0%) passed 18606 English cardinal anagrams
+2026-12-22T04:41:07.4894496Z CLI comparison (rosetta-priority-41) finished in 834s of its 1380s budget (exit 0).
+2026-12-22T04:53:27.0221513Z Running CLI comparison (rosetta-priority-31) with a 1380s budget (warning at 966s).
+2026-12-22T04:53:53.6374928Z [###############---------------] 1/2 checked (50.0%) passed 780 Sum of squares
+2026-12-22T04:53:57.7228048Z [##############################] 2/2 checked (100.0%) passed 21840 Draw a torus
+2026-12-22T04:54:37.4530243Z [##----------------------------] 1/11 checked (9.0%) passed 1975 Mutual recursion
+2026-12-22T04:55:29.3950851Z [#####-------------------------] 2/11 checked (18.1%) passed 5331 Discordian date
+2026-12-22T04:55:51.8100243Z [########----------------------] 3/11 checked (27.2%) passed 7032 Here document
+2026-12-22T04:56:46.7984016Z [##########--------------------] 4/11 checked (36.3%) passed 8196 Parsing/RPN to infix conversion
+2026-12-22T04:57:49.9341187Z [#############-----------------] 5/11 checked (45.4%) passed 9850 Hickerson series of almost integers
+2026-12-22T04:58:36.7532010Z [################--------------] 6/11 checked (54.5%) passed 10580 Perfect shuffle
+2026-12-22T04:59:30.6959671Z [###################-----------] 7/11 checked (63.6%) passed 12002 Square-free integers
+2026-12-22T05:00:21.6115448Z [#####################---------] 8/11 checked (72.7%) passed 12579 Days between dates
+2026-12-22T05:01:07.4606889Z [########################------] 9/11 checked (81.8%) passed 13296 Words containing "the" substring
+2026-12-22T05:02:20.8170743Z [###########################---] 10/11 checked (90.9%) passed 13981 Hex words
+2026-12-22T05:03:29.0170601Z [##############################] 11/11 checked (100.0%) passed 18409 Magic numbers
+2026-12-22T05:03:29.0171297Z CLI comparison (rosetta-priority-31) finished in 602s of its 1380s budget (exit 0).
+2026-12-22T04:30:04.5327539Z Running CLI comparison (rosetta-priority-32) with a 1380s budget (warning at 966s).
+2026-12-22T04:30:30.0595986Z [##############################] 1/1 checked (100.0%) passed 21846 Draw a diamond
+2026-12-22T04:31:53.4605096Z [##----------------------------] 1/12 checked (8.3%) passed 783 Arithmetic evaluation
+2026-12-22T04:33:13.8603525Z [#####-------------------------] 2/12 checked (16.6%) passed 1982 Binary strings
+2026-12-22T04:33:39.2772082Z [#######-----------------------] 3/12 checked (25.0%) passed 5351 Short-circuit evaluation
+2026-12-22T04:35:12.8960596Z [##########--------------------] 4/12 checked (33.3%) passed 7117 Update a configuration file
+2026-12-22T04:36:02.6957075Z [############------------------] 5/12 checked (41.6%) passed 8305 Subset sum problem
+2026-12-22T04:36:53.5175254Z [###############---------------] 6/12 checked (50.0%) passed 9856 Currency
+2026-12-22T04:37:33.1678887Z [#################-------------] 7/12 checked (58.3%) passed 10589 Sum and product puzzle
+2026-12-22T04:38:14.8349392Z [####################----------] 8/12 checked (66.6%) passed 12027 Burrows–Wheeler transform
+2026-12-22T04:42:56.3445270Z [######################--------] 9/12 checked (75.0%) passed 12591 Super-d numbers
+2026-12-22T04:43:31.9255467Z [#########################-----] 10/12 checked (83.3%) passed 13299 Calkin-Wilf sequence
+2026-12-22T04:44:30.8593496Z [###########################---] 11/12 checked (91.6%) passed 13998 Dominoes
+2026-12-22T04:45:38.9778674Z [##############################] 12/12 checked (100.0%) passed 18410 Anaprimes
+2026-12-22T04:45:38.9784252Z CLI comparison (rosetta-priority-32) finished in 934s of its 1380s budget (exit 0).
+2026-12-22T04:52:44.2989349Z Running CLI comparison (rosetta-priority-38) with a 1380s budget (warning at 966s).
+2026-12-22T04:53:05.7137570Z [##############################] 1/1 checked (100.0%) passed 5908 Terminal control/Clear the screen
+2026-12-22T04:53:51.3874502Z [##----------------------------] 1/11 checked (9.0%) passed 955 Input loop
+2026-12-22T04:54:23.8489265Z [#####-------------------------] 2/11 checked (18.1%) passed 2221 Non-decimal radices/Input
+2026-12-22T04:55:54.1468803Z [########----------------------] 3/11 checked (27.2%) passed 7300 QR decomposition
+2026-12-22T04:56:42.7947059Z [##########--------------------] 4/11 checked (36.3%) passed 8804 Dutch national flag problem
+2026-12-22T04:57:23.3339663Z [#############-----------------] 5/11 checked (45.4%) passed 10006 Taxicab numbers
+2026-12-22T04:59:30.0060721Z [################--------------] 6/11 checked (54.5%) passed 10673 Primorial numbers
+2026-12-22T05:02:57.7611687Z [###################-----------] 7/11 checked (63.6%) passed 12088 Safe primes and unsafe primes
+2026-12-22T05:03:28.1620208Z [#####################---------] 8/11 checked (72.7%) passed 12630 Gapful numbers
+2026-12-22T05:04:05.6764472Z [########################------] 9/11 checked (81.8%) passed 13399 Find words whose first and last three letters are equal
+2026-12-22T05:06:18.4432737Z [###########################---] 10/11 checked (90.9%) passed 14117 Composite numbers k with no single digit factors whose factors are all substrings of k
+2026-12-22T05:06:57.9860557Z [##############################] 11/11 checked (100.0%) passed 18523 ASCII control characters
+2026-12-22T05:06:58.9946744Z CLI comparison (rosetta-priority-38) finished in 854s of its 1380s budget (exit 0).
+2026-12-22T04:59:21.3790643Z Running CLI comparison (rosetta-priority-46) with a 1380s budget (warning at 966s).
+2026-12-22T04:59:36.6835514Z [###############---------------] 1/2 checked (50.0%) passed 1173 Loops/Foreach
+2026-12-22T04:59:40.7530040Z [##############################] 2/2 checked (100.0%) passed 2331 Loops/For with a specified step
+2026-12-22T05:00:44.8028381Z [###---------------------------] 1/10 checked (10.0%) passed 6102 Guess the number
+2026-12-22T05:01:38.6659629Z [######------------------------] 2/10 checked (20.0%) passed 7423 Read a specific line from a file
+2026-12-22T05:02:21.3359116Z [#########---------------------] 3/10 checked (30.0%) passed 9041 Permutations/Rank of a permutation
+2026-12-22T05:03:02.9722495Z [############------------------] 4/10 checked (40.0%) passed 10070 Farey sequence
+2026-12-22T05:07:15.7792746Z [###############---------------] 5/10 checked (50.0%) passed 11037 Prime conspiracy
+2026-12-22T05:07:48.2699751Z [##################------------] 6/10 checked (60.0%) passed 12164 Perfect totient numbers
+2026-12-22T05:09:18.6217447Z [#####################---------] 7/10 checked (70.0%) passed 12717 Fibonacci matrix-exponentiation
+2026-12-22T05:10:09.3856525Z [########################------] 8/10 checked (80.0%) passed 13498 Erdős-primes
+2026-12-22T05:11:04.2087728Z [###########################---] 9/10 checked (90.0%) passed 14184 Achilles numbers
+2026-12-22T05:12:02.0815706Z [##############################] 10/10 checked (100.0%) passed 18674 Radical of an integer
+2026-12-22T05:12:02.0819015Z CLI comparison (rosetta-priority-46) finished in 761s of its 1380s budget (exit 0).
+2026-12-22T04:36:09.5891936Z Running CLI comparison (rosetta-priority-27) with a 1380s budget (warning at 966s).
+2026-12-22T04:36:37.9752329Z [##############################] 1/1 checked (100.0%) passed 564 100 doors
+2026-12-22T04:36:55.1678536Z [##----------------------------] 1/12 checked (8.3%) passed 1667 Literals/Integer
+2026-12-22T04:37:18.4341698Z [#####-------------------------] 2/12 checked (16.6%) passed 5191 Read entire file
+2026-12-22T04:37:51.8201424Z [#######-----------------------] 3/12 checked (25.0%) passed 6833 Read a file line by line
+2026-12-22T04:38:40.3400768Z [##########--------------------] 4/12 checked (33.3%) passed 8192 Zebra puzzle
+2026-12-22T04:40:17.3641026Z [############------------------] 5/12 checked (41.6%) passed 9753 Zhang-Suen thinning algorithm
+2026-12-22T04:40:54.7626332Z [###############---------------] 6/12 checked (50.0%) passed 10529 Validate International Securities Identification Number
+2026-12-22T04:41:26.0943066Z [#################-------------] 7/12 checked (58.3%) passed 11907 Matrix chain multiplication
+2026-12-22T04:41:51.3605860Z [####################----------] 8/12 checked (66.6%) passed 12495 Pierpont primes
+2026-12-22T04:42:21.6946061Z [######################--------] 9/12 checked (75.0%) passed 13289 Prime words
+2026-12-22T04:42:56.0569565Z [#########################-----] 10/12 checked (83.3%) passed 13953 Compare length of two strings
+2026-12-22T04:44:10.8302023Z [###########################---] 11/12 checked (91.6%) passed 18312 Convert CSV records to TSV
+2026-12-22T04:45:04.3969082Z [##############################] 12/12 checked (100.0%) passed 21351 Happy primes
+2026-12-22T04:45:04.3969556Z CLI comparison (rosetta-priority-27) finished in 535s of its 1380s budget (exit 0).
+2026-12-22T05:02:35.6832017Z Running CLI comparison (rosetta-priority-23) with a 1380s budget (warning at 966s).
+2026-12-22T05:03:19.2854834Z [##----------------------------] 1/13 checked (7.6%) passed 479 Rename a file
+2026-12-22T05:03:58.7294158Z [####--------------------------] 2/13 checked (15.3%) passed 1598 Bitwise IO
+2026-12-22T05:04:34.0964242Z [######------------------------] 3/13 checked (23.0%) passed 4486 A+B
+2026-12-22T05:05:05.4215325Z [#########---------------------] 4/13 checked (30.7%) passed 6797 Gray code
+2026-12-22T05:05:51.9492010Z [###########-------------------] 5/13 checked (38.4%) passed 8047 Mad Libs
+2026-12-22T05:06:33.3863063Z [#############-----------------] 6/13 checked (46.1%) passed 9712 Vogel's approximation method
+2026-12-22T05:07:13.8026181Z [################--------------] 7/13 checked (53.8%) passed 10467 Aliquot sequence classifications
+2026-12-22T05:07:51.1922804Z [##################------------] 8/13 checked (61.5%) passed 11801 P-value correction
+2026-12-22T05:08:44.7520915Z [####################----------] 9/13 checked (69.2%) passed 12485 Stirling numbers of the first kind
+2026-12-22T05:09:39.3421809Z [#######################-------] 10/13 checked (76.9%) passed 13099 Partition function P
+2026-12-22T05:10:15.7095923Z [#########################-----] 11/13 checked (84.6%) passed 13844 Ramanujan primes
+2026-12-22T05:10:52.0800131Z [###########################---] 12/13 checked (92.3%) passed 18201 Numbers which are the cube roots of the product of their proper divisors
+2026-12-22T05:11:47.6460293Z [##############################] 13/13 checked (100.0%) passed 21051 Gabow's algorithm
+2026-12-22T05:11:47.6460773Z CLI comparison (rosetta-priority-23) finished in 552s of its 1380s budget (exit 0).
+2026-12-22T04:43:37.5691380Z Running CLI comparison (rosetta-priority-42) with a 1380s budget (warning at 966s).
+2026-12-22T04:43:59.1018301Z [##############################] 1/1 checked (100.0%) passed 5994 Terminal control/Ringing the terminal bell
+2026-12-22T04:44:39.8289182Z [##----------------------------] 1/11 checked (9.0%) passed 1090 Sierpinski carpet
+2026-12-22T04:46:04.3298699Z [#####-------------------------] 2/11 checked (18.1%) passed 2311 Topological sort
+2026-12-22T04:46:43.0040546Z [########----------------------] 3/11 checked (27.2%) passed 7375 Empty string
+2026-12-22T04:48:07.6132325Z [##########--------------------] 4/11 checked (36.3%) passed 8934 Pig the dice game
+2026-12-22T04:49:20.8828928Z [#############-----------------] 5/11 checked (45.4%) passed 10060 Find palindromic numbers in both binary and ternary bases
+2026-12-22T04:50:03.6173552Z [################--------------] 6/11 checked (54.5%) passed 10834 Display a linear combination
+2026-12-22T04:52:20.9815997Z [###################-----------] 7/11 checked (63.6%) passed 12132 Suffixation of decimal numbers
+2026-12-22T04:53:30.1908571Z [#####################---------] 8/11 checked (72.7%) passed 12646 UPC
+2026-12-22T04:54:10.9107297Z [########################------] 9/11 checked (81.8%) passed 13455 Modified random distribution
+2026-12-22T04:54:52.6714832Z [###########################---] 10/11 checked (90.9%) passed 14162 Wordle comparison
+2026-12-22T04:55:58.8508639Z [##############################] 11/11 checked (100.0%) passed 18610 Binomial transform
+2026-12-22T04:55:58.8520897Z CLI comparison (rosetta-priority-42) finished in 741s of its 1380s budget (exit 0).
+2026-12-22T04:56:40.0028676Z Running CLI comparison (rosetta-priority-39) with a 1380s budget (warning at 966s).
+2026-12-22T04:56:51.2971253Z [##########--------------------] 1/3 checked (33.3%) passed 5909 Terminal control/Cursor positioning
+2026-12-22T04:56:54.3473452Z [####################----------] 2/3 checked (66.6%) passed 7349 Unicode strings
+2026-12-22T04:56:59.4330005Z [##############################] 3/3 checked (100.0%) passed 8845 Sum digits of an integer
+2026-12-22T04:57:26.8719278Z [###---------------------------] 1/9 checked (11.1%) passed 1018 99 bottles of beer
+2026-12-22T04:58:22.7602246Z [######------------------------] 2/9 checked (22.2%) passed 2257 Cumulative standard deviation
+2026-12-22T04:59:08.4863150Z [##########--------------------] 3/9 checked (33.3%) passed 10013 Ludic numbers
+2026-12-22T04:59:57.2244579Z [#############-----------------] 4/9 checked (44.4%) passed 10743 Chebyshev coefficients
+2026-12-22T05:00:53.0917196Z [################--------------] 5/9 checked (55.5%) passed 12095 Sexy primes
+2026-12-22T05:01:45.8838085Z [####################----------] 6/9 checked (66.6%) passed 12635 Palindromic gapful numbers
+2026-12-22T05:02:29.5889733Z [#######################-------] 7/9 checked (77.7%) passed 13402 Change e letters to i in words
+2026-12-22T05:03:14.2499636Z [##########################----] 8/9 checked (88.8%) passed 14127 Ruth-Aaron numbers
+2026-12-22T05:03:54.8570254Z [##############################] 9/9 checked (100.0%) passed 18527 CalmoSoft primes
+2026-12-22T05:03:54.8572010Z CLI comparison (rosetta-priority-39) finished in 434s of its 1380s budget (exit 0).
+2026-12-22T04:57:41.8440980Z Running CLI comparison (rosetta-priority-33) with a 1380s budget (warning at 966s).
+2026-12-22T04:57:58.1608744Z [##############################] 1/1 checked (100.0%) passed 790 Greatest common divisor
+2026-12-22T04:58:43.8615446Z [##----------------------------] 1/12 checked (8.3%) passed 1990 Run-length encoding
+2026-12-22T05:00:55.8356767Z [#####-------------------------] 2/12 checked (16.6%) passed 5428 Stable marriage problem
+2026-12-22T05:02:09.9477939Z [#######-----------------------] 3/12 checked (25.0%) passed 7183 Knight's tour
+2026-12-22T05:02:45.5380599Z [##########--------------------] 4/12 checked (33.3%) passed 8307 Empty directory
+2026-12-22T05:03:32.2485510Z [############------------------] 5/12 checked (41.6%) passed 9861 ABC problem
+2026-12-22T05:04:26.1088922Z [###############---------------] 6/12 checked (50.0%) passed 10591 Subleq
+2026-12-22T05:05:01.6469982Z [#################-------------] 7/12 checked (58.3%) passed 12037 Recaman's sequence
+2026-12-22T05:05:45.3312218Z [####################----------] 8/12 checked (66.6%) passed 12606 Display an outline as a nested table
+2026-12-22T05:06:30.0055315Z [######################--------] 9/12 checked (75.0%) passed 13300 Merge and aggregate datasets
+2026-12-22T05:07:22.7992822Z [#########################-----] 10/12 checked (83.3%) passed 14006 Largest difference between adjacent primes
+2026-12-22T05:08:28.8012981Z [###########################---] 11/12 checked (91.6%) passed 18416 Penholodigital squares
+2026-12-22T05:08:55.2233568Z [##############################] 12/12 checked (100.0%) passed 22236 Argument destructuring
+2026-12-22T05:08:55.2238349Z CLI comparison (rosetta-priority-33) finished in 674s of its 1380s budget (exit 0).
+2026-12-22T04:54:35.4139814Z Running CLI comparison (rosetta-priority-40) with a 1380s budget (warning at 966s).
+2026-12-22T04:54:54.7698550Z [##############################] 1/1 checked (100.0%) passed 1022 Fibonacci sequence
+2026-12-22T04:55:55.6098385Z [##----------------------------] 1/11 checked (9.0%) passed 2262 Averages/Simple moving average
+2026-12-22T04:57:27.8406764Z [#####-------------------------] 2/11 checked (18.1%) passed 5919 Topological sort/Extracted top item
+2026-12-22T04:57:45.0677140Z [########----------------------] 3/11 checked (27.2%) passed 7361 Unicode variable names
+2026-12-22T04:58:23.5796389Z [##########--------------------] 4/11 checked (36.3%) passed 8892 Same fringe
+2026-12-22T04:59:07.1668644Z [#############-----------------] 5/11 checked (45.4%) passed 10038 Idiomatically determine all the lowercase and uppercase letters
+2026-12-22T05:00:21.1622266Z [################--------------] 6/11 checked (54.5%) passed 10775 Lychrel numbers
+2026-12-22T05:01:11.8325338Z [###################-----------] 7/11 checked (63.6%) passed 12118 Cheryl's birthday
+2026-12-22T05:01:49.3428345Z [#####################---------] 8/11 checked (72.7%) passed 12639 Determine if a string is collapsible
+2026-12-22T05:02:39.0658596Z [########################------] 9/11 checked (81.8%) passed 13411 Find words which contain the most consonants
+2026-12-22T05:04:49.7812705Z [###########################---] 10/11 checked (90.9%) passed 14139 Rhonda numbers
+2026-12-22T05:05:27.2760824Z [##############################] 11/11 checked (100.0%) passed 18559 N-grams
+2026-12-22T05:05:27.2761466Z CLI comparison (rosetta-priority-40) finished in 652s of its 1380s budget (exit 0).
+2026-12-22T04:47:35.6625502Z Running CLI comparison (rosetta-priority-24) with a 1380s budget (warning at 966s).
+2026-12-22T04:47:53.9239390Z [##############################] 1/1 checked (100.0%) passed 6803 Terminal control/Preserve screen
+2026-12-22T04:49:01.6986928Z [##----------------------------] 1/12 checked (8.3%) passed 504 Arithmetic/Integer
+2026-12-22T04:49:32.0221389Z [#####-------------------------] 2/12 checked (16.6%) passed 1606 XML/Output
+2026-12-22T04:50:18.5309337Z [#######-----------------------] 3/12 checked (25.0%) passed 4709 Inverted index
+2026-12-22T04:50:42.8015294Z [##########--------------------] 4/12 checked (33.3%) passed 8068 Make a backup file
+2026-12-22T04:50:58.9777687Z [############------------------] 5/12 checked (41.6%) passed 9740 String append
+2026-12-22T04:51:58.6124962Z [###############---------------] 6/12 checked (50.0%) passed 10475 Heronian triangles
+2026-12-22T04:52:26.9136593Z [#################-------------] 7/12 checked (58.3%) passed 11844 Text between
+2026-12-22T04:53:20.4815657Z [####################----------] 8/12 checked (66.6%) passed 12486 Stirling numbers of the second kind
+2026-12-22T04:54:51.4523760Z [######################--------] 9/12 checked (75.0%) passed 13100 Pancake numbers
+2026-12-22T04:55:13.6923632Z [#########################-----] 10/12 checked (83.3%) passed 13886 Conjugate a Latin verb
+2026-12-22T04:56:42.6209346Z [###########################---] 11/12 checked (91.6%) passed 18204 Statistics/Chi-squared distribution
+2026-12-22T04:57:10.9187914Z [##############################] 12/12 checked (100.0%) passed 21122 No prime sums
+2026-12-22T04:57:10.9188420Z CLI comparison (rosetta-priority-24) finished in 575s of its 1380s budget (exit 0).
+2026-12-22T04:34:36.8495718Z Running CLI comparison (rosetta-priority-44) with a 1380s budget (warning at 966s).
+2026-12-22T04:34:51.1017182Z [##########--------------------] 1/3 checked (33.3%) passed 1170 Loops/For
+2026-12-22T04:34:53.1343692Z [####################----------] 2/3 checked (66.6%) passed 6077 Terminal control/Display an extended character
+2026-12-22T04:34:55.1732882Z [##############################] 3/3 checked (100.0%) passed 7396 Terminal control/Cursor movement
+2026-12-22T04:35:31.7746702Z [###---------------------------] 1/9 checked (11.1%) passed 2323 User input/Text
+2026-12-22T04:36:53.9351297Z [######------------------------] 2/9 checked (22.2%) passed 8946 Total circles area
+2026-12-22T04:37:17.2672651Z [##########--------------------] 3/9 checked (33.3%) passed 10065 Reverse words in a string
+2026-12-22T04:37:51.7496547Z [#############-----------------] 4/9 checked (44.4%) passed 10882 Generate random chess position
+2026-12-22T04:39:55.4531050Z [################--------------] 5/9 checked (55.5%) passed 12161 Strong and weak primes
+2026-12-22T04:40:36.0260277Z [####################----------] 6/9 checked (66.6%) passed 12667 Minimal steps down to 1
+2026-12-22T04:40:56.3011800Z [#######################-------] 7/9 checked (77.7%) passed 13483 Padovan n-step number sequences
+2026-12-22T04:42:11.3359721Z [##########################----] 8/9 checked (88.8%) passed 14176 Colorful numbers
+2026-12-22T04:42:47.8252864Z [##############################] 9/9 checked (100.0%) passed 18653 Eisenstein primes
+2026-12-22T04:42:47.8282011Z CLI comparison (rosetta-priority-44) finished in 491s of its 1380s budget (exit 0).
+2026-12-22T04:31:48.3515407Z Running CLI comparison (rosetta-priority-29) with a 1380s budget (warning at 966s).
+2026-12-22T04:32:39.1362687Z [##----------------------------] 1/13 checked (7.6%) passed 657 Primality by trial division
+2026-12-22T04:33:08.5427413Z [####--------------------------] 2/13 checked (15.3%) passed 1917 Function composition
+2026-12-22T04:33:49.0781335Z [######------------------------] 3/13 checked (23.0%) passed 5321 Range expansion
+2026-12-22T04:34:55.9607047Z [#########---------------------] 4/13 checked (30.7%) passed 7029 Permutations/Derangements
+2026-12-22T04:35:49.6524921Z [###########-------------------] 5/13 checked (38.4%) passed 8194 Parsing/Shunting-yard algorithm
+2026-12-22T04:38:03.3520275Z [#############-----------------] 6/13 checked (46.1%) passed 9814 Poker hand analyser
+2026-12-22T04:38:41.8427970Z [################--------------] 7/13 checked (53.8%) passed 10558 Longest common prefix
+2026-12-22T04:39:12.2336426Z [##################------------] 8/13 checked (61.5%) passed 11937 Jewels and stones
+2026-12-22T04:40:52.5359023Z [####################----------] 9/13 checked (69.2%) passed 12513 N-smooth numbers
+2026-12-22T04:41:39.1599076Z [#######################-------] 10/13 checked (76.9%) passed 13292 Odd words
+2026-12-22T04:42:20.6926682Z [#########################-----] 11/13 checked (84.6%) passed 13970 Summation of primes
+2026-12-22T04:43:12.3587433Z [###########################---] 12/13 checked (92.3%) passed 18388 Sphenic numbers
+2026-12-22T04:44:16.1742326Z [##############################] 13/13 checked (100.0%) passed 21361 Prime groups, counting
+2026-12-22T04:44:16.1742989Z CLI comparison (rosetta-priority-29) finished in 748s of its 1380s budget (exit 0).
+2026-12-22T04:41:54.0624333Z Running CLI comparison (rosetta-priority-47) with a 1380s budget (warning at 966s).
+2026-12-22T04:42:11.3795303Z [##############################] 1/1 checked (100.0%) passed 1175 Loops/Do-while
+2026-12-22T04:42:43.8406019Z [##----------------------------] 1/11 checked (9.0%) passed 2337 Sorting algorithms/Heapsort
+2026-12-22T04:43:35.6271976Z [#####-------------------------] 2/11 checked (18.1%) passed 6114 Guess the number/With feedback
+2026-12-22T04:44:07.1114776Z [########----------------------] 3/11 checked (27.2%) passed 7424 Remove lines from a file
+2026-12-22T04:45:14.0323306Z [##########--------------------] 4/11 checked (36.3%) passed 9105 Topswops
+2026-12-22T04:45:41.4133301Z [#############-----------------] 5/11 checked (45.4%) passed 10078 Nonoblock
+2026-12-22T04:46:34.1943118Z [################--------------] 6/11 checked (54.5%) passed 11057 Word search
+2026-12-22T04:47:29.0072998Z [###################-----------] 7/11 checked (63.6%) passed 12173 Base64 decode data
+2026-12-22T04:48:03.4705731Z [#####################---------] 8/11 checked (72.7%) passed 12735 Yellowstone sequence
+2026-12-22T04:48:42.0048478Z [########################------] 9/11 checked (81.8%) passed 13555 Consecutive primes with ascending or descending differences
+2026-12-22T04:50:22.3397936Z [###########################---] 10/11 checked (90.9%) passed 14225 Erdös-Selfridge categorization of primes
+2026-12-22T04:50:50.7153842Z [##############################] 11/11 checked (100.0%) passed 18693 Jordan-Pólya numbers
+2026-12-22T04:50:50.7173272Z CLI comparison (rosetta-priority-47) finished in 536s of its 1380s budget (exit 0).
+2026-12-22T04:37:33.2427291Z Running CLI comparison (rosetta-priority-45) with a 1380s budget (warning at 966s).
+2026-12-22T04:38:00.6816712Z [###############---------------] 1/2 checked (50.0%) passed 1172 Loops/While
+2026-12-22T04:38:03.7294946Z [##############################] 2/2 checked (100.0%) passed 6078 Terminal control/Inverse video
+2026-12-22T04:38:28.0784488Z [###---------------------------] 1/10 checked (10.0%) passed 2330 Boolean values
+2026-12-22T04:38:44.2919547Z [######------------------------] 2/10 checked (20.0%) passed 7414 Start from a main routine
+2026-12-22T04:39:53.2080127Z [#########---------------------] 3/10 checked (30.0%) passed 8971 Reverse the gender of a string
+2026-12-22T04:40:51.9787858Z [############------------------] 4/10 checked (40.0%) passed 10067 Left factorials
+2026-12-22T04:41:53.7785275Z [###############---------------] 5/10 checked (50.0%) passed 10921 Jaro similarity
+2026-12-22T04:42:32.2767534Z [##################------------] 6/10 checked (60.0%) passed 12163 Totient function
+2026-12-22T04:43:08.7614542Z [#####################---------] 7/10 checked (70.0%) passed 12699 First power of 2 that has leading decimal digits of 12
+2026-12-22T04:44:17.6724629Z [########################------] 8/10 checked (80.0%) passed 13492 Special factorials
+2026-12-22T04:45:07.3328549Z [###########################---] 9/10 checked (90.0%) passed 14182 Duffinian numbers
+2026-12-22T04:46:44.6097751Z [##############################] 10/10 checked (100.0%) passed 18669 Blum integer
+2026-12-22T04:46:44.6098404Z CLI comparison (rosetta-priority-45) finished in 551s of its 1380s budget (exit 0).
+2026-12-22T04:55:22.9424020Z Running CLI comparison (rosetta-priority-25) with a 1380s budget (warning at 966s).
+2026-12-22T04:55:36.2641215Z [##########--------------------] 1/3 checked (33.3%) passed 1623 Hello world/Standard error
+2026-12-22T04:55:39.3093317Z [####################----------] 2/3 checked (66.6%) passed 6812 Draw a sphere
+2026-12-22T04:55:42.3569840Z [##############################] 3/3 checked (100.0%) passed 8088 Even or odd
+2026-12-22T04:55:58.5980813Z [###---------------------------] 1/10 checked (10.0%) passed 552 Function definition
+2026-12-22T04:57:01.5439138Z [######------------------------] 2/10 checked (20.0%) passed 5090 Bulls and cows/Player
+2026-12-22T04:57:17.7690755Z [#########---------------------] 3/10 checked (30.0%) passed 9741 String prepend
+2026-12-22T04:58:01.4395951Z [############------------------] 4/10 checked (40.0%) passed 10508 Textonyms
+2026-12-22T04:59:14.4809832Z [###############---------------] 5/10 checked (50.0%) passed 11872 Loops/Increment loop index within loop body
+2026-12-22T05:00:06.2135672Z [##################------------] 6/10 checked (60.0%) passed 12487 Lah numbers
+2026-12-22T05:00:43.7623245Z [#####################---------] 7/10 checked (70.0%) passed 13269 Alternade words
+2026-12-22T05:02:13.0595962Z [########################------] 8/10 checked (80.0%) passed 13943 Largest product in a grid
+2026-12-22T05:02:55.6954711Z [###########################---] 9/10 checked (90.0%) passed 18212 Meissel-Mertens constant
+2026-12-22T05:03:47.4742578Z [##############################] 10/10 checked (100.0%) passed 21269 Zigzag numbers
+2026-12-22T05:03:47.4772224Z CLI comparison (rosetta-priority-25) finished in 505s of its 1380s budget (exit 0).
+2026-12-22T04:49:39.8350321Z Running CLI comparison (rosetta-priority-36) with a 1380s budget (warning at 966s).
+2026-12-22T04:50:03.1820778Z [##########--------------------] 1/3 checked (33.3%) passed 832 String length
+2026-12-22T04:50:05.2107578Z [####################----------] 2/3 checked (66.6%) passed 12043 Show ASCII table
+2026-12-22T04:50:13.3116695Z [##############################] 3/3 checked (100.0%) passed 22873 Quarter square multiplication
+2026-12-22T04:50:56.7911961Z [###---------------------------] 1/10 checked (10.0%) passed 2190 Menu
+2026-12-22T04:51:29.1327858Z [######------------------------] 2/10 checked (20.0%) passed 5859 Equilibrium index
+2026-12-22T04:51:53.3727942Z [#########---------------------] 3/10 checked (30.0%) passed 7255 Kaprekar numbers
+2026-12-22T04:52:16.5979784Z [############------------------] 4/10 checked (40.0%) passed 8617 Word wrap
+2026-12-22T04:55:47.8456916Z [###############---------------] 5/10 checked (50.0%) passed 9984 Lucky and even lucky numbers
+2026-12-22T04:56:49.4602352Z [##################------------] 6/10 checked (60.0%) passed 10656 Knuth's power tree
+2026-12-22T04:57:47.0250654Z [#####################---------] 7/10 checked (70.0%) passed 12619 Metallic ratios
+2026-12-22T04:58:42.5952869Z [########################------] 8/10 checked (80.0%) passed 13386 Bin given limits
+2026-12-22T04:59:26.0707427Z [###########################---] 9/10 checked (90.0%) passed 14027 Camel case and snake case
+2026-12-22T05:00:22.6865745Z [##############################] 10/10 checked (100.0%) passed 18450 Apéry's constant
+2026-12-22T05:00:22.6866233Z CLI comparison (rosetta-priority-36) finished in 643s of its 1380s budget (exit 0).
+2026-12-22T05:00:04.3435324Z Running CLI comparison (rosetta-priority-34) with a 1380s budget (warning at 966s).
+2026-12-22T05:00:17.5954375Z [##############################] 1/1 checked (100.0%) passed 22292 Draw the Empire State Building
+2026-12-22T05:02:37.4130952Z [##----------------------------] 1/12 checked (8.3%) passed 796 Numerical integration
+2026-12-22T05:04:17.8303852Z [#####-------------------------] 2/12 checked (16.6%) passed 2023 Bulls and cows
+2026-12-22T05:05:40.8850248Z [#######-----------------------] 3/12 checked (25.0%) passed 5466 Problem of Apollonius
+2026-12-22T05:06:10.2900153Z [##########--------------------] 4/12 checked (33.3%) passed 7194 Include a file
+2026-12-22T05:06:43.7096513Z [############------------------] 5/12 checked (41.6%) passed 8314 Text to HTML
+2026-12-22T05:07:26.2826488Z [###############---------------] 6/12 checked (50.0%) passed 9863 Input/Output for lines of text
+2026-12-22T05:08:02.7400845Z [#################-------------] 7/12 checked (58.3%) passed 10608 Extract file extension
+2026-12-22T05:13:19.7451970Z [####################----------] 8/12 checked (66.6%) passed 12038 Long primes
+2026-12-22T05:14:06.3347492Z [######################--------] 9/12 checked (75.0%) passed 12615 Determine if a string has all unique characters
+2026-12-22T05:14:47.8929535Z [#########################-----] 10/12 checked (83.3%) passed 13339 Find words with alternating vowels and consonants
+2026-12-22T05:15:37.5119042Z [###########################---] 11/12 checked (91.6%) passed 14009 Earliest difference between prime gaps
+2026-12-22T05:16:26.1251621Z [##############################] 12/12 checked (100.0%) passed 18429 Triangular numbers
+2026-12-22T05:16:26.1252685Z CLI comparison (rosetta-priority-34) finished in 982s of its 1380s budget (exit 0).
+2026-12-22T04:58:30.1710815Z Running CLI comparison (rosetta-priority-37) with a 1380s budget (warning at 966s).
+2026-12-22T04:58:59.5511588Z [##############################] 1/1 checked (100.0%) passed 2206 Loops/Break
+2026-12-22T04:59:32.9040011Z [##----------------------------] 1/11 checked (9.0%) passed 889 Sorting algorithms/Merge sort
+2026-12-22T05:00:22.4162942Z [#####-------------------------] 2/11 checked (18.1%) passed 5873 Thiele's interpolation formula
+2026-12-22T05:00:44.6408138Z [########----------------------] 3/11 checked (27.2%) passed 7293 Count occurrences of a substring
+2026-12-22T05:01:07.8840075Z [##########--------------------] 4/11 checked (36.3%) passed 8727 Fibonacci n-step number sequences
+2026-12-22T05:01:48.3042255Z [#############-----------------] 5/11 checked (45.4%) passed 9987 Narcissistic decimal number
+2026-12-22T05:02:13.5718422Z [################--------------] 6/11 checked (54.5%) passed 10666 Convert seconds to compound duration
+2026-12-22T05:02:46.9292787Z [###################-----------] 7/11 checked (63.6%) passed 12055 21 game
+2026-12-22T05:03:27.3425803Z [#####################---------] 8/11 checked (72.7%) passed 12623 100 prisoners
+2026-12-22T05:03:56.6674589Z [########################------] 9/11 checked (81.8%) passed 13394 Find words which contains more than 3 e vowels
+2026-12-22T05:04:14.8534008Z [###########################---] 10/11 checked (90.9%) passed 14103 Cullen and Woodall numbers
+2026-12-22T05:04:45.1713606Z [##############################] 11/11 checked (100.0%) passed 18492 Calmo numbers
+2026-12-22T05:04:46.1767590Z CLI comparison (rosetta-priority-37) finished in 376s of its 1380s budget (exit 0).
+2026-12-22T04:35:12.9993859Z Running CLI comparison (rosetta-priority-35) with a 1380s budget (warning at 966s).
+2026-12-22T04:36:40.7371103Z [##----------------------------] 1/13 checked (7.6%) passed 800 Write float arrays to a text file
+2026-12-22T04:37:43.8240353Z [####--------------------------] 2/13 checked (15.3%) passed 2051 Date manipulation
+2026-12-22T04:38:27.5850531Z [######------------------------] 3/13 checked (23.0%) passed 5780 Truncatable primes
+2026-12-22T04:39:01.1745735Z [#########---------------------] 4/13 checked (30.7%) passed 7241 Strip a set of characters from a string
+2026-12-22T04:40:21.5614228Z [###########-------------------] 5/13 checked (38.4%) passed 8353 Solve a Hidato puzzle
+2026-12-22T04:41:23.6428392Z [#############-----------------] 6/13 checked (46.1%) passed 9920 Maximum triangle path sum
+2026-12-22T04:42:53.1794191Z [################--------------] 7/13 checked (53.8%) passed 10646 Welch's t-test
+2026-12-22T04:43:55.2505525Z [##################------------] 8/13 checked (61.5%) passed 12040 EKG sequence convergence
+2026-12-22T04:44:46.1526718Z [####################----------] 9/13 checked (69.2%) passed 12617 Determine if a string has all the same characters
+2026-12-22T04:45:38.1297894Z [#######################-------] 10/13 checked (76.9%) passed 13385 Words from neighbour ones
+2026-12-22T04:46:41.2399265Z [#########################-----] 11/13 checked (84.6%) passed 14015 Find adjacent primes which differ by a square integer
+2026-12-22T04:47:37.1988788Z [###########################---] 12/13 checked (92.3%) passed 18433 SEND + MORE = MONEY
+2026-12-22T04:48:35.2117053Z [##############################] 13/13 checked (100.0%) passed 22666 Damerau-Levenshtein distance
+2026-12-22T04:48:35.2117795Z CLI comparison (rosetta-priority-35) finished in 803s of its 1380s budget (exit 0).
+2026-12-22T04:51:14.3302690Z Running CLI comparison (rosetta-priority-30) with a 1380s budget (warning at 966s).
+2026-12-22T04:51:26.6789325Z [##############################] 1/1 checked (100.0%) passed 5330 Leap year
+2026-12-22T04:52:36.8505549Z [##----------------------------] 1/12 checked (8.3%) passed 722 Execute Brain****
+2026-12-22T04:53:19.5173453Z [#####-------------------------] 2/12 checked (16.6%) passed 1952 Huffman coding
+2026-12-22T04:54:22.5142358Z [#######-----------------------] 3/12 checked (25.0%) passed 7030 Anagrams/Deranged anagrams
+2026-12-22T04:55:23.4806581Z [##########--------------------] 4/12 checked (33.3%) passed 8195 Parsing/RPN calculator algorithm
+2026-12-22T04:55:51.9101641Z [############------------------] 5/12 checked (41.6%) passed 9835 The Twelve Days of Christmas
+2026-12-22T04:56:39.6513932Z [###############---------------] 6/12 checked (50.0%) passed 10577 Euler's sum of powers conjecture
+2026-12-22T04:57:16.2154165Z [#################-------------] 7/12 checked (58.3%) passed 11965 Kolakoski sequence
+2026-12-22T04:58:13.0723721Z [####################----------] 8/12 checked (66.6%) passed 12523 Fraction reduction
+2026-12-22T04:58:55.7644181Z [######################--------] 9/12 checked (75.0%) passed 13294 Changeable words
+2026-12-22T04:59:32.3237171Z [#########################-----] 10/12 checked (83.3%) passed 13979 Append numbers at same position in strings
+2026-12-22T05:01:02.6940278Z [###########################---] 11/12 checked (91.6%) passed 18397 Ormiston pairs
+2026-12-22T05:01:36.2017228Z [##############################] 12/12 checked (100.0%) passed 21712 Pig Latin
+2026-12-22T05:01:36.2024818Z CLI comparison (rosetta-priority-30) finished in 622s of its 1380s budget (exit 0).

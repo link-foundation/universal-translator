@@ -4,6 +4,13 @@ See the [generation and verification commands](more-examples.md#four-language-fu
 Each row records the behavior checked by programs in Python, JavaScript, Rust and Go.
 The full inventory still counts every priority-only task as incomplete.
 
+The 48 priority jobs use [measured seconds per page](../../scripts/rosetta-priority-seconds.json)
+to distribute slow probes across runners. A new page starts at 50 seconds.
+To refresh the estimates, concatenate successful priority job logs from one
+run in job order, keeping the timestamps, and pipe the result through
+[`priority-timings.mjs`](../../experiments/issue-56/priority-timings.mjs)
+with Node. The unsharded command still visits every page.
+
 ## Controlled inputs
 
 After adding or editing any priority page, rebuild the [sentence recipes](priority/controlled.jsonl)
