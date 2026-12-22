@@ -5,7 +5,15 @@ import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { formatNested } from 'links-notation';
 import { parseLinks } from '../js/src/meta/links.js';
 
+const grammars = JSON.parse(readFileSync('data/grammars/sources.json', 'utf8'));
+const reports = Object.keys(grammars).flatMap((language) =>
+  ['mapping', 'coverage'].map(
+    (name) => `data/grammars/${language}/${name}.lino`
+  )
+);
 const files = [
+  ...reports,
+  'data/translation/referents.lino',
   'data/ontology/natural-syntax.lino',
   ...['data/natural', 'examples/natural-definitions', 'examples/rules'].flatMap(
     (path) =>
@@ -15,16 +23,25 @@ const files = [
   ),
 ];
 
-const inline = /^( *)([\w-]+: +\([\w-]+:.*)$/gmu;
-let changes = 0;
-for (const file of files) {
-  const source = readFileSync(file, 'utf8');
-  const nested = source.replace(inline, (_, indent, expression) =>
+function indent(file, source) {
+  if (reports.includes(file)) {
+    return `${formatNested(parseLinks(source))}\n`;
+  }
+  // Keep the grouping of anonymous expressions in Relative Meta Logic.
+  const declarations = source.replace(/^\((.+)\)$/gmu, '$1');
+  const inline = /^( *)([\w-]+: +\([\w-]+:.*)$/gmu;
+  return declarations.replace(inline, (_, indent, expression) =>
     formatNested(parseLinks(expression))
       .split('\n')
       .map((line) => indent + line)
       .join('\n')
   );
+}
+
+let changes = 0;
+for (const file of files) {
+  const source = readFileSync(file, 'utf8');
+  const nested = indent(file, source);
   if (source !== nested) {
     assert.deepEqual(parseLinks(nested), parseLinks(source), file);
     if (process.argv.includes('--write')) {

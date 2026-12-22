@@ -79,10 +79,9 @@ describe('full Tree-sitter grammar data', () => {
     it(`reports each ${language} production once`, () => {
       const lino = load(language);
       const { grammar } = readTreeSitterData(lino.grammar, lino.nodeTypes);
-      const mapping = readTreeSitterMapping(
-        grammar,
-        read(`${language}/mapping.lino`)
-      );
+      const source = read(`${language}/mapping.lino`);
+      assert.doesNotMatch(source, /^ +\(/mu);
+      const mapping = readTreeSitterMapping(grammar, source);
       const coverage = treeSitterCoverage(grammar, mapping);
       const categorized = [
         ...coverage.concepts.map(({ production }) => production),
@@ -99,10 +98,9 @@ describe('full Tree-sitter grammar data', () => {
       assert.deepEqual(mapping.get(example.root), { concept: 'SourceProgram' });
       assert.ok(coverage.surface.length > 0);
       assert.deepEqual(coverage.unmapped, []);
-      assert.equal(
-        formatTreeSitterCoverage(coverage),
-        read(`${language}/coverage.lino`)
-      );
+      const report = read(`${language}/coverage.lino`);
+      assert.doesNotMatch(report, /^ +\(/mu);
+      assert.equal(formatTreeSitterCoverage(coverage), report);
     });
   }
 
