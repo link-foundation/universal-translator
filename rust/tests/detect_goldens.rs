@@ -11,10 +11,10 @@ fn programs() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("examples/programs")
 }
 
-/// The file extension of every language, as examples/programs/verify-native.mjs
+/// The file extension of every language, as examples/programs/native-programs.mjs
 /// names them (`  python: '.py',`).
 fn extensions() -> Vec<(String, String)> {
-    let script = fs::read_to_string(programs().join("verify-native.mjs")).expect("the script");
+    let script = fs::read_to_string(programs().join("native-programs.mjs")).expect("the script");
     let start = script
         .find("export const extensions = {")
         .expect("the extensions");

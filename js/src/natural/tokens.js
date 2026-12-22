@@ -103,7 +103,8 @@ const startsNumber = (source, index, previous) =>
   digit.test(source[index]) ||
   (source[index] === '-' &&
     digit.test(source[index + 1] ?? '') &&
-    !operandEnd(previous));
+    // Adjacent template slots can spell "0 -1" or "(...) -2".
+    (/\s/u.test(source[index - 1]) || !operandEnd(previous)));
 
 // The token starting at `index`, or undefined for white space.
 function readToken(source, index, context) {

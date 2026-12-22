@@ -1,0 +1,148 @@
+bun test v1.5.0 (9749a871a)
+
+js/tests/docker-publish.test.js:
+(pass) optional Docker Hub publishing workflow > adds a Docker publish job downstream of npm release jobs [1.08ms]
+(pass) optional Docker Hub publishing workflow > waits for the exact npm version before publishing Docker tags [0.86ms]
+(pass) optional Docker Hub publishing workflow > uses Docker official GitHub Actions with DOCKERHUB_TOKEN authentication [0.02ms]
+(pass) optional Docker Hub publishing workflow > builds amd64 and arm64 images concurrently on native runners [1.02ms]
+(pass) optional Docker Hub publishing workflow > suppresses only DEP0005 warnings from download-artifact v8 [0.76ms]
+(pass) Docker publish configuration > keeps Docker publishing disabled until DOCKERHUB_IMAGE is configured [0.31ms]
+(pass) Docker publish configuration > reports missing Docker Hub credentials when publishing is enabled [0.15ms]
+(pass) Docker publish configuration > accepts complete Docker Hub configuration without exposing the token [0.05ms]
+
+js/tests/ci-timeouts.test.js:
+(pass) CI timeout policy > sets timeout-minutes for every release workflow job [1.63ms]
+(pass) CI timeout policy > sets timeout-minutes for every link workflow job [0.13ms]
+(pass) CI timeout policy > parses workflow files checked out with Windows line endings [0.05ms]
+(pass) CI timeout policy > caps individual Node.js and Bun tests at 30 seconds [0.05ms]
+(pass) CI timeout policy > documents that the Bun flag bounds a test and not the suite [0.53ms]
+(pass) CI execution budgets > keeps every cross-language matrix group within its runner backstop [19.28ms]
+(pass) CI execution budgets > lets publish and Docker waits complete their default propagation window [1.03ms]
+(pass) CI execution budgets > allows a cold dependency install before running native translations [0.12ms]
+(pass) CI execution budgets > keeps every declared step budget under the job backstop [3.38ms]
+(pass) CI execution budgets > warns at the same share of the budget that the invariant allows [0.07ms]
+(pass) step budget grouping > sums exclusive matrix legs as alternatives, not as a sequence [0.06ms]
+(pass) step budget grouping > still fails when a single leg exceeds the allowance [0.02ms]
+(pass) step budget grouping > adds unconditional budgets to the largest conditional group [0.02ms]
+(pass) step budget grouping > resolves a "$VAR" budget from the step, job, or workflow env [0.04ms]
+(pass) step budget grouping > reports a budget it cannot read and never skips one silently [0.02ms]
+
+js/tests/workflow-permissions.test.js:
+(pass) workflow token permissions > declares a top-level permissions block in every workflow [0.47ms]
+(pass) workflow token permissions > defaults every workflow to read-only repository contents [0.15ms]
+(pass) workflow token permissions > keeps built-in-token write escalation on the publishing jobs only [0.15ms]
+(pass) workflow command injection policy > never interpolates contributor-controlled inputs directly into run scripts [0.67ms]
+
+js/tests/workflow-reliability.test.js:
+(pass) workflow concurrency policy > detects unsupported keys in a concurrency block [0.09ms]
+(pass) workflow concurrency policy > uses only keys supported by GitHub Actions [0.48ms]
+(pass) workflow concurrency policy > only cancels release validation on draft synchronization [0.31ms]
+(pass) workflow concurrency policy > runs every hosted check on Linux [0.30ms]
+(pass) workflow reliability policy > reuses the pinned grammar in the app and translation jobs before integrity checks [0.51ms]
+(pass) workflow reliability policy > sets Git default branch config before checkout initializes repositories [0.18ms]
+(pass) workflow reliability policy > excludes Vite source HTML from raw lychee file scans [0.04ms]
+(pass) workflow reliability policy > uploads preview regeneration artifacts when screenshot rendering fails [0.10ms]
+(pass) workflow reliability policy > uses the official Playwright image for preview regeneration with browser downloads disabled [0.11ms]
+(pass) workflow artifact and writer reliability > checks the web build on pull requests and explains Pages configuration failures on main [0.24ms]
+(pass) workflow artifact and writer reliability > serializes main writers and retries generated pushes after rebasing [0.60ms]
+(pass) workflow artifact and writer reliability > verifies desktop package output before uploading artifacts [0.20ms]
+(pass) release workflow change gates > skips the slow test matrix for pull requests with no code changes [0.43ms]
+(pass) release workflow change gates > runs the slow test matrix for workflow changes after fast checks pass [0.20ms]
+(pass) release workflow change gates > skips test-compilation for excluded-only pushes [0.20ms]
+(pass) release workflow change gates > skips check-file-line-limits for excluded-only pushes [0.16ms]
+(pass) release workflow change gates > skips lint for excluded-only pushes [0.06ms]
+(pass) release workflow change gates > skips test for excluded-only pushes [0.16ms]
+(pass) release workflow change gates > skips validate-docs for excluded-only pushes [0.15ms]
+(pass) translation checks > checks the golden files and both command lines [1.78ms]
+(pass) Rosetta Code workflow checks > reports the checked-in contracts and contacts the wiki even when contracts are incomplete [0.17ms]
+(pass) Rosetta Code workflow checks > allows a live catalog challenge for incomplete coverage, PRs and manual branch checks [0.20ms]
+(pass) Rosetta Code workflow checks > runs the complete Rosetta behavior check on pull request updates when the inventory passes [0.35ms]
+(pass) allows only the documented coverage skip in both release paths [0.63ms]
+(pass) manual release quality gates > runs native checks in manual checks mode even when the inventory fails [0.10ms]
+(pass) manual release quality gates > fetches the document checker and every required file in the small checkout [3.45ms]
+(pass) manual release quality gates > checks document sections and file limits in docs mode [0.28ms]
+(pass) manual release quality gates > runs lint and tests before an instant manual release [0.40ms]
+(pass) manual release quality gates > blocks an instant manual release after a quality gate fails [0.33ms]
+(pass) manual release quality gates > waits for successful lint before creating a manual changeset PR [0.13ms]
+(pass) manual release quality gates > does not run instant-release after cancellation [0.13ms]
+(pass) manual release quality gates > does not run changeset-pr after cancellation [0.09ms]
+(pass) native translation tool setup > only requests Python 3.12 from APT when the runner lacks it [0.11ms]
+(pass) native translation tool setup > updates signed Ubuntu package indexes before installing native tools [0.11ms]
+(pass) native translation tool setup > budgets both managed binary input families independently [0.17ms]
+(pass) native translation tool setup > gives the native program matrices and focused checks separate steps [0.21ms]
+(pass) npm publish token bootstrap > passes secrets.NPM_TOKEN as NODE_AUTH_TOKEN on the release publish step [0.26ms]
+(pass) npm publish token bootstrap > passes secrets.NPM_TOKEN as NODE_AUTH_TOKEN on the instant-release publish step [0.17ms]
+(pass) npm user config cleanup > removes deprecated always-auth before npm commands in the release job [0.19ms]
+(pass) npm user config cleanup > removes deprecated always-auth before npm commands in the instant-release job [0.18ms]
+(pass) install-from-package smoke test > smoke-tests the published npm package in the release job [0.16ms]
+(pass) install-from-package smoke test > smoke-tests the published npm package in the instant-release job [0.18ms]
+
+js/tests/native-target-groups.test.js:
+(pass) native target cost groups > checks every pair exactly once across groups and workers (commonLibrary=false) [0.29ms]
+(pass) native target cost groups > checks every pair exactly once across groups and workers (commonLibrary=true) [0.10ms]
+(pass) native target cost groups > isolates the five measured compiler costs and preserves explicit target selection [0.10ms]
+(pass) native target cost groups > runs both groups independently, gates release on the whole matrix, and runs focused checks once [0.07ms]
+(pass) native target cost groups > forwards the group to workers (commonLibrary=false) [601.05ms]
+(pass) native target cost groups > forwards the group to workers (commonLibrary=true) [614.57ms]
+(pass) native target cost groups > fails a compiler error under --require-all [506.18ms]
+(pass) native target cost groups > reports debug timing for the selected target [476.00ms]
+
+js/tests/rust-gates.test.js:
+(pass) Rust warning gates > builds test executables before starting the separate execution budget [0.09ms]
+(pass) Rust warning gates > fails Clippy on Cargo warnings as well as on lints [0.01ms]
+(pass) Rust warning gates > denies rustdoc warnings such as broken intra-doc links
+(pass) Rust warning gates > fails on a warning that Cargo exits 0 for [7.92ms]
+(pass) Rust warning gates > passes clean output and keeps a failing exit status [6.00ms]
+(pass) Rust warning gates > ignores a warning word that does not start a line [3.14ms]
+
+js/tests/docker-build.test.js:
+(pass) pull-request Docker build check > runs for Docker inputs on ready pull requests and main [0.02ms]
+(pass) pull-request Docker build check > builds without pushing so fork pull requests work without credentials [0.02ms]
+(pass) pull-request Docker build check > scopes every gha cache exchange in the repository [0.23ms]
+(pass) pull-request Docker build check > builds the image before any release job runs [0.13ms]
+(pass) Docker build configuration > stays disabled when the repository ships no Dockerfile [0.12ms]
+(pass) Docker build configuration > builds the shipped Dockerfile by default [0.03ms]
+(pass) Docker build configuration > enables the build when a Dockerfile exists [0.03ms]
+(pass) Docker build configuration > reports a missing build context [0.03ms]
+
+js/tests/ci-runtime.test.js:
+(pass) cross-language JavaScript runtime > starts its executable parity fixtures with Bun [0.23ms]
+(pass) cross-language JavaScript runtime > executes piped modules with Bun and forwards program flags [6.53ms]
+(pass) Bun coverage verification > starts long suites first with the same worker limit in both modes [0.28ms]
+(pass) Bun coverage verification > requires both library and CLI coverage at the configured floor [46.31ms]
+(pass) native dependency setup > installs the lockfile without hooks and fetches the grammar once [2.01ms]
+
+js/tests/workflows-lint.test.js:
+(pass) workflow linting job > runs PR workflows on synchronization and on entry to the ready tier [0.12ms]
+(pass) workflow linting job > uses the supported Ubuntu 24.04 label for every Linux job [0.11ms]
+(pass) workflow linting job > pins and checks the upstream actionlint archive before extracting it [0.05ms]
+(pass) workflow linting job > requires both embedded script linters before running actionlint [0.02ms]
+(pass) workflow linting job > runs zizmor against the repository configuration
+(pass) workflow linting job > pins the zizmor version the action installs [0.05ms]
+(pass) workflow linting job > adds a narrow pedantic pass for the pedantic-only audits
+(pass) workflow linting job > bounds every job with a timeout backstop [0.03ms]
+(pass) standalone shell scripts under shellcheck > checks every tracked shell script and hook in a gated job [0.01ms]
+(pass) standalone shell scripts under shellcheck > runs the workflow when a shell script or hook changes [0.03ms]
+(pass) standalone shell scripts under shellcheck > runs the pedantic zizmor pass inside a budget [0.01ms]
+(skip) standalone shell scripts under shellcheck > finds nothing in the tracked scripts and hooks [skipped: shellcheck is not on PATH]
+(pass) shell blocks under shellcheck > builds the manifest digest list as an array [0.01ms]
+(pass) shell blocks under shellcheck > reports the packaging attempt number
+(pass) third-party actions > pins actions outside the trusted publishers to a commit hash [0.26ms]
+(pass) third-party actions > pins every container image reference to a digest [0.21ms]
+(pass) reproducible workflow tooling and runner policy > keeps both zizmor passes and the reproduction comment on the action-supported version [0.06ms]
+(pass) reproducible workflow tooling and runner policy > pins secretlint without the deprecated preset package [0.28ms]
+(pass) reproducible workflow tooling and runner policy > uses pinned Ubuntu runner images in every workflow [0.20ms]
+(pass) reproducible workflow tooling and runner policy > runs a workflow policy guard in CI
+
+js/tests/checkout-credentials.test.js:
+(pass) checkout credential persistence (artipacked) > resolves aliased inputs and detects implicit defaults and unsafe retries [5.29ms]
+(pass) checkout credential persistence (artipacked) > drops the credential on every checkout in a job that does not push [31.11ms]
+(pass) checkout credential persistence (artipacked) > keeps a credential for every job that pushes, and only those [16.29ms]
+
+1 tests skipped:
+(skip) standalone shell scripts under shellcheck > finds nothing in the tracked scripts and hooks [skipped: shellcheck is not on PATH]
+
+ 118 pass
+ 1 skip
+ 0 fail
+Ran 119 tests across 10 files. [2.53s]

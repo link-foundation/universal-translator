@@ -31,7 +31,7 @@ elif [ -n "$NATIVE_FAIL" ]; then
 fi
 `;
 
-function runNativeGroup(args, env = {}) {
+function runNativeGroup(args, env = {}, group = 'jvm-dotnet') {
   const root = mkdtempSync(join(tmpdir(), 'native-groups-'));
   const calls = join(root, 'calls');
   try {
@@ -52,7 +52,7 @@ function runNativeGroup(args, env = {}) {
         '--jobs=2',
         '--tasks=hello-world',
         '--require-all',
-        '--target-group=jvm-dotnet',
+        `--target-group=${group}`,
         ...args,
       ],
       {
@@ -78,7 +78,7 @@ describe('native target cost groups', () => {
   for (const commonLibrary of [false, true]) {
     it(`checks every pair exactly once across groups and workers (commonLibrary=${commonLibrary})`, () => {
       const all = selectTargets({ commonLibrary });
-      const groups = ['jvm-dotnet', 'other'].map((group) =>
+      const groups = ['scala-kotlin', 'groovy-dotnet', 'other'].map((group) =>
         selectTargets({ group, commonLibrary })
       );
       expect(groups.flat().sort()).toEqual([...all].sort());
@@ -97,6 +97,15 @@ describe('native target cost groups', () => {
   }
 
   it('isolates the five measured compiler costs and preserves explicit target selection', () => {
+    expect(selectTargets({ group: 'scala-kotlin' }).sort()).toEqual([
+      'kotlin',
+      'scala',
+    ]);
+    expect(selectTargets({ group: 'groovy-dotnet' }).sort()).toEqual([
+      'csharp',
+      'groovy',
+      'vb',
+    ]);
     expect(selectTargets({ group: 'jvm-dotnet' }).sort()).toEqual([
       'csharp',
       'groovy',
@@ -118,8 +127,12 @@ describe('native target cost groups', () => {
     );
   });
 
-  it('runs both groups independently, gates release on the whole matrix, and runs focused checks once', () => {
-    expect(nativeJob).toContain('target-group: [jvm-dotnet, other]');
+  it('runs the groups independently, gates release on the whole matrix, and runs focused checks once', () => {
+    expect(nativeJob).toContain(
+      'target-group: [scala-kotlin, groovy-dotnet, other]'
+    );
+    expect(nativeJob).toContain("if: matrix.target-group == 'groovy-dotnet'");
+    expect(nativeJob).toContain("if: matrix.target-group != 'scala-kotlin'");
     expect(nativeJob).toContain('fail-fast: false');
     expect(nativeJob).toContain(
       'name: Native translation (${{ matrix.target-group }})'
@@ -170,6 +183,24 @@ describe('native target cost groups', () => {
       }
     );
   }
+
+  itUnless(sandboxed, noPosixShell)(
+    'forwards the managed partitions without duplicating compilers',
+    () => {
+      const first = runNativeGroup([], {}, 'scala-kotlin');
+      const second = runNativeGroup([], {}, 'groovy-dotnet');
+      expect([first.status, second.status]).toEqual([0, 0]);
+      const programs = programFiles().filter(
+        ({ task }) => task === 'hello-world'
+      ).length;
+      expect(first.stdout.match(/^PASS /gm)?.length).toBe(programs * 2);
+      expect(second.stdout.match(/^PASS /gm)?.length).toBe(programs * 3);
+      expect(first.tools).toContain('kotlinc');
+      expect(first.tools).not.toContain('dotnet');
+      expect(second.tools).toContain('dotnet');
+      expect(second.tools).not.toContain('kotlinc');
+    }
+  );
 
   itUnless(sandboxed, noPosixShell)(
     'fails a compiler error under --require-all',

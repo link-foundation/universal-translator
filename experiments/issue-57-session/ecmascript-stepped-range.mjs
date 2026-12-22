@@ -66,7 +66,8 @@ function assertZeroStep(source, target, type) {
         error.message,
         new RegExp(`${type}: range\\(\\) arg 3 must not be zero`)
       );
-      assert.match(error.message, /\n\n1\n$/u);
+      // Process diagnostics trim trailing whitespace on some runtimes.
+      assert.match(error.message, /\n\n1\n?$/u);
       return true;
     }
   );

@@ -788,6 +788,9 @@ impl Translator {
         to: &str,
         options: Options,
     ) -> Result<Vec<(String, String)>, GrammarError> {
+        if module_enabled(from, to, options) && crate::rust_python::translate(source).is_some() {
+            return Ok(Vec::new());
+        }
         let meta = self.to_meta(source, from)?;
         self.unsupported_concepts_of_meta(&meta, to, Some(from), options)
     }
@@ -935,7 +938,14 @@ impl Translator {
                     }
                 }
                 Err(error) if machine => return Err(error),
-                Err(_) => crate::partial::translate_partial(self, source, from, to, options)?,
+                Err(_) => {
+                    let parts = crate::partial::translate_partial(self, source, from, to, options)?;
+                    if module_enabled(from, to, options) && !parts.complete {
+                        recover_module(source, parts)
+                    } else {
+                        parts
+                    }
+                }
             };
             with_layout(result, source, from, to, options)
         });
@@ -1059,10 +1069,76 @@ impl Translator {
         {
             return Ok(kept);
         }
-        let meta = self.to_meta(source, from)?;
-        let adapted = self.adapt(&meta, to, Some(from), options)?;
-        self.write_from(&adapted, to, Some(from))
+        let result = self.to_meta(source, from).and_then(|meta| {
+            let adapted = self.adapt(&meta, to, Some(from), options)?;
+            self.write_from(&adapted, to, Some(from))
+        });
+        module_fallback(result, source, from, to, options)
     }
+}
+
+fn recover_module(source: &str, parts: PartialTranslation) -> PartialTranslation {
+    let Some(result) = crate::rust_python::read_module(source) else {
+        return parts;
+    };
+    if result.rejected.is_empty() {
+        return parts;
+    }
+    let lines: Vec<_> = source.lines().collect();
+    let mut rejected = std::collections::BTreeSet::new();
+    let mut errors = Vec::new();
+    for (line, end_line) in result.rejected {
+        rejected.extend((line..=end_line).filter(|n| !lines[n - 1].trim().is_empty()));
+        errors.push(PartError {
+            line,
+            end_line,
+            message: "unsupported Rust declaration".into(),
+            source: lines[line - 1..end_line].join("\n") + "\n",
+        });
+    }
+    let read_lines = parts.lines - rejected.len();
+    if read_lines <= parts.read_lines {
+        return parts;
+    }
+    PartialTranslation {
+        text: result.text,
+        errors,
+        read_lines,
+        coverage: read_lines as f64 / parts.lines as f64,
+        line_map: Vec::new(),
+        region_map: Vec::new(),
+        ..parts
+    }
+}
+
+fn module_enabled(from: &str, to: &str, options: Options) -> bool {
+    from == "rust"
+        && to == "python"
+        && options.mode == Mode::ContextDependent
+        && !options.common_library
+        && options.comment_language.is_none()
+        && options.identifier_language.is_none()
+}
+
+pub(crate) fn module_fallback(
+    result: Result<String, GrammarError>,
+    source: &str,
+    from: &str,
+    to: &str,
+    options: Options,
+) -> Result<String, GrammarError> {
+    if module_enabled(from, to, options)
+        && (result.is_err()
+            || source.contains("crate::")
+            || source.contains("self::")
+            || source
+                .split(|c: char| !c.is_alphanumeric() && c != '_')
+                .any(|token| matches!(token, "use" | "mod")))
+        && let Some(text) = crate::rust_python::translate(source)
+    {
+        return Ok(text);
+    }
+    result
 }
 
 /// The groups of targets the support declarations (data/ontology/support.lino)

@@ -60,6 +60,10 @@ const chunkGroups = [
 ];
 
 export function chunkFor(id) {
+  const reader = /[\\/]rust-python-([01])\.json$/u.exec(id);
+  if (reader) {
+    return `rust-python-${reader[1]}`;
+  }
   // The skin data stays in the lazy theme-files chunk.
   if (/theme-files\.js$|ui-themes[\\/]themes[\\/]/.test(id.split('?')[0])) {
     return undefined;

@@ -1,0 +1,60 @@
+bun test v1.5.0 (9749a871a)
+
+js/tests/rosetta-progress.test.js:
+386 |   return {
+387 |     // Bun/Jest: expect(x).toBe(y) - strict equality
+388 |     toBe(expected, message) {
+389 |       if (actual !== expected) {
+390 |         const defaultMessage = `Expected ${JSON.stringify(actual)} to be ${JSON.stringify(expected)}`;
+391 |         throw new Error(message || defaultMessage);
+                                                       ^
+error: Expected 2 to be 1
+      at toBe (/tmp/gh-issue-solver-1797907881093/node_modules/test-anywhere/src/index.js:391:50)
+      at <anonymous> (/tmp/gh-issue-solver-1797907881093/js/tests/rosetta-progress.test.js:381:19)
+(fail) controlled priority inputs > reuses verified sources when classifying inventory gaps [1.06ms]
+
+ 0 pass
+ 601 filtered out
+ 1 fail
+Ran 1 test across 1 file. [2.65s]
+bun test v1.5.0 (9749a871a)
+
+js/tests/ci-timeouts.test.js:
+(pass) CI execution budgets > keeps every cross-language matrix group within its runner backstop [15.44ms]
+(pass) CI execution budgets > lets publish and Docker waits complete their default propagation window [0.65ms]
+(pass) CI execution budgets > allows a cold dependency install before running native translations [0.10ms]
+(pass) CI execution budgets > keeps every declared step budget under the job backstop [3.00ms]
+(pass) CI execution budgets > warns at the same share of the budget that the invariant allows [0.07ms]
+
+js/tests/workflow-reliability.test.js:
+(pass) Rosetta Code workflow checks > reports the checked-in contracts and contacts the wiki even when contracts are incomplete [0.17ms]
+(pass) Rosetta Code workflow checks > allows a live catalog challenge for incomplete coverage, PRs and manual branch checks [0.27ms]
+(pass) Rosetta Code workflow checks > runs the complete Rosetta behavior check on pull request updates when the inventory passes [0.30ms]
+(pass) manual release quality gates > runs native checks in manual checks mode even when the inventory fails [0.10ms]
+(pass) manual release quality gates > fetches the document checker and every required file in the small checkout [1.82ms]
+(pass) manual release quality gates > checks document sections and file limits in docs mode [0.20ms]
+(pass) manual release quality gates > runs lint and tests before an instant manual release [0.31ms]
+(pass) manual release quality gates > blocks an instant manual release after a quality gate fails [0.27ms]
+(pass) manual release quality gates > waits for successful lint before creating a manual changeset PR [0.08ms]
+(pass) manual release quality gates > does not run instant-release after cancellation [0.05ms]
+(pass) manual release quality gates > does not run changeset-pr after cancellation [0.05ms]
+
+js/tests/rosetta-progress.test.js:
+(pass) Python edition priority inputs > checks independent Python editions once alongside controlled inputs [0.92ms]
+(pass) Python edition priority inputs > applies byte offsets to the previous Python edition [0.07ms]
+(pass) Python edition priority inputs > rejects missing, duplicate, stale and invalid edition edits [0.32ms]
+(pass) controlled priority inputs > requires independently spelled inputs, with binary and other coverage still outstanding [0.42ms]
+(pass) controlled priority inputs > rejects missing, duplicate, stale and altered controlled recipes [0.59ms]
+(pass) controlled priority inputs > shares execution only for identical controlled readbacks with the same input [0.44ms]
+(pass) requires current inputs in every selected language while retaining all full inventory gaps [0.45ms]
+(pass) partitions all twelve directions and collects every failing worker [0.35ms]
+
+js/tests/rosetta-conformance.test.js:
+(pass) assigns every pinned task to exactly one verification shard [2.20ms]
+(pass) distinguishes missing coverage from broken Rosetta fixtures [0.26ms]
+(pass) counts only current populated contracts in the inventory bar [0.40ms]
+
+ 27 pass
+ 676 filtered out
+ 0 fail
+Ran 27 tests across 4 files. [2.62s]

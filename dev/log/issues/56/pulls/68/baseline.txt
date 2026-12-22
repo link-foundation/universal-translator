@@ -1,0 +1,313 @@
+long long i = 1000111222333444544LL;
+ 1 0 undefined
+int main(void) {
+    long long i = 1000111222333444544LL;
+}
+ i = 1000111222333444600
+
+# untranslated (line 1): Cannot emit Import as a statement
+# use link_cli::LinkStorage;
+# untranslated (line 2): The fragment is not complete: Unexpected "," after statement (line 3)
+# use std::{
+# untranslated (line 3): The fragment is not complete: Unexpected "," after statement (line 3)
+# collections::BTreeSet,
+# untranslated (line 4): The fragment is not complete: Unexpected "," after statement (line 4)
+# hint::black_box,
+# untranslated (line 5): The fragment is not complete: Unexpected "::" after statement (line 5)
+# io::{self, BufRead},
+# untranslated (line 6): The fragment is not complete: Unexpected "," after statement (line 6)
+# time::Instant,
+# untranslated (line 7): closes the part that starts on line 2
+# };
+# untranslated (line 9): The fragment is not complete: Unexpected "Pair" after statement (line 9)
+# type Pair = [u32; 2];
+# untranslated (line 10): The fragment is not complete: Unexpected "Store" after statement (line 10)
+# trait Store {
+# untranslated (line 11): The fragment is not complete: Expected a name but found "&" (line 11)
+# fn put(&mut self, id: u32, pair: Pair);
+# untranslated (line 12): The fragment is not complete: Expected a name but found "&" (line 12)
+# fn ids(&self, role: usize, endpoint: u32) -> Vec<u32>;
+# untranslated (line 13): closes the part that starts on line 10
+# }
+# untranslated (line 14): The fragment is not complete: Unexpected "Store" after statement (line 14)
+# impl Store for LinkStorage {
+# untranslated (line 15): The fragment is not complete: Expected a name but found "&" (line 15)
+# fn put(&mut self, id: u32, [a, b]: Pair) {
+self.ensure_created(id)
+self.update_raw(id, a, b).unwrap()
+# untranslated (line 18): closes the part that starts on line 15
+# }
+# untranslated (line 19): The fragment is not complete: Expected a name but found "&" (line 19)
+# fn ids(&self, role: usize, endpoint: u32) -> Vec<u32> {
+e = Some(endpoint)
+self.query(None, (e if role == 0 else None), (e if role == 1 else None)).into_iter().map(lambda row: row.index).collect()
+# untranslated (line 29): closes the part that starts on line 19
+# }
+# untranslated (line 30): closes the part that starts on line 14
+# }
+# untranslated (line 31): The fragment is not complete: Expected "}" but found "<" (line 32)
+# struct Graph {
+# untranslated (line 32): The fragment is not complete: Unexpected ":" after statement (line 32)
+# pairs: Vec<Pair>,
+# untranslated (line 33): The fragment is not complete: Unexpected ":" after statement (line 33)
+# reverse: Vec<[BTreeSet<u32>; 2]>,
+# untranslated (line 34): closes the part that starts on line 31
+# }
+# untranslated (line 35): The fragment is not complete: Unexpected "Graph" after statement (line 35)
+# impl Graph {
+# untranslated (line 36): The fragment is not complete: Unexpected "{" after statement (line 37)
+# fn new(n: usize) -> Self {
+# untranslated (line 37): The fragment is not complete: Unexpected "{" after statement (line 37)
+# Self {
+# untranslated (line 38): The fragment is not complete: Unexpected ":" after statement (line 38)
+# pairs: vec![[0, 0]],
+# untranslated (line 39): The fragment is not complete: Unexpected ":" after statement (line 39)
+# reverse: (0..=n).map(|_| Default::default()).collect(),
+# untranslated (line 40): closes the part that starts on line 37
+# }
+# untranslated (line 41): closes the part that starts on line 36
+# }
+# untranslated (line 42): closes the part that starts on line 35
+# }
+# untranslated (line 43): The fragment is not complete: Unexpected "Store" after statement (line 43)
+# impl Store for Graph {
+# untranslated (line 44): The fragment is not complete: Expected a name but found "&" (line 44)
+# fn put(&mut self, id: u32, pair: Pair) {
+i = id
+# untranslated (line 46): The fragment is not complete: Unexpected "[" after statement (line 50)
+# if i == self.pairs.len() {
+self.pairs.push(pair)
+# untranslated (lines 48-53): closes the part that starts on line 46
+# } else {
+#     for role in 0..2 {
+#         self.reverse[self.pairs[i][role] as usize][role].remove(&id);
+#     }
+#     self.pairs[i] = pair;
+# }
+# untranslated (line 54): The fragment is not complete: Unexpected "[" after statement (line 55)
+# for role in 0..2 {
+# untranslated (line 55): The fragment is not complete: Unexpected "[" after statement (line 55)
+# self.reverse[pair[role] as usize][role].insert(id);
+# untranslated (line 56): closes the part that starts on line 54
+# }
+# untranslated (line 57): closes the part that starts on line 44
+# }
+# untranslated (line 58): The fragment is not complete: Expected a name but found "&" (line 58)
+# fn ids(&self, role: usize, endpoint: u32) -> Vec<u32> {
+# untranslated (line 59): The fragment is not complete: Unexpected "[" after statement (line 59)
+# self.reverse[endpoint as usize][role]
+# untranslated (line 60): The fragment is not complete: Unexpected "." in expression (line 60)
+# .iter()
+# untranslated (line 61): The fragment is not complete: Unexpected "." in expression (line 61)
+# .copied()
+# untranslated (line 62): The fragment is not complete: Unexpected "." in expression (line 62)
+# .collect()
+# untranslated (line 63): closes the part that starts on line 58
+# }
+# untranslated (line 64): closes the part that starts on line 43
+# }
+# untranslated (line 65): The fragment is not complete: Expected "{" but found "<" (line 65)
+# fn build<S: Store>(mut store: S, rows: &[Pair]) -> S {
+# untranslated (line 66): The fragment is not complete: Expected "in" but found "," (line 66)
+# for (i, &p) in rows.iter().enumerate() {
+store.put(i + 1, p)
+# untranslated (line 68): closes the part that starts on line 66
+# }
+store
+# untranslated (line 70): closes the part that starts on line 65
+# }
+# untranslated (line 71): The fragment is not complete: Expected "in" but found "," (line 74)
+# fn verify(a: &impl Store, b: &impl Store, rows: &[Pair]) {
+# untranslated (line 72): The fragment is not complete: Expected "in" but found "," (line 74)
+# for role in 0..2 {
+oracle = [[]] * (rows.len() + 1)
+# untranslated (line 74): The fragment is not complete: Expected "in" but found "," (line 74)
+# for (i, p) in rows.iter().enumerate() {
+# untranslated (line 75): python does not support unknown-member: A member nothing in the reading resolved would be copied verbatim into the target: ".push"
+# oracle[p[role] as usize].push(i as u32 + 1);
+# untranslated (line 76): closes the part that starts on line 74
+# }
+# untranslated (line 77): The fragment is not complete: Expected "in" but found "," (line 77)
+# for (ep, expected) in oracle.into_iter().enumerate().skip(1) {
+# untranslated (lines 78-81): python does not support unknown-member: A member nothing in the reading resolved would be copied verbatim into the target: "ids.sort_unstable"
+# for mut ids in [a.ids(role, ep as u32), b.ids(role, ep as u32)] {
+#     ids.sort_unstable();
+#     assert_eq!(ids, expected, "role={role}, endpoint={ep}");
+# }
+# untranslated (line 82): closes the part that starts on line 77
+# }
+# untranslated (line 83): closes the part that starts on line 72
+# }
+# untranslated (line 84): closes the part that starts on line 71
+# }
+# untranslated (line 85): The fragment is not complete: Expected "{" but found ")" (line 85)
+# fn elapsed(f: impl FnOnce()) -> f64 {
+# untranslated (lines 86-88): python does not support unknown-member: A member nothing in the reading resolved would be copied verbatim into the target: "t.elapsed"
+# let t = Instant::now();
+# f();
+# t.elapsed().as_secs_f64() * 1000.
+# untranslated (line 89): closes the part that starts on line 85
+# }
+# untranslated (lines 90-98): python does not support unknown-member: A member nothing in the reading resolved would be copied verbatim into the target: "f64::total_cmp"
+# fn report(name: &str, samples: &mut [f64]) {
+#     samples.sort_by(f64::total_cmp);
+#     println!(
+#         "{name},{:.4},{:.4},{:.4}",
+#         samples[samples.len() / 2],
+#         samples[0],
+#         samples[samples.len() - 1]
+#     );
+# }
+# untranslated (line 99): The fragment is not complete: Unexpected character "^" (line 128)
+# fn main() {
+edges = []
+# untranslated (line 101): The fragment is not complete: Expected "]" but found "::" (line 108)
+# for line in io::stdin().lock().lines() {
+# untranslated (line 102): python does not support unknown-member: A member nothing in the reading resolved would be copied verbatim into the target: "line.unwrap"
+# let line = line.unwrap();
+# untranslated (line 103): The fragment is not complete: continue requires an enclosing loop (line 103)
+# if line.starts_with('#') || line.trim().is_empty() {
+# untranslated (line 104): The fragment is not complete: continue requires an enclosing loop (line 104)
+# continue;
+# untranslated (line 105): closes the part that starts on line 103
+# }
+f = line.split_whitespace()
+# untranslated (line 107): The fragment is not complete: Expected "]" but found "::" (line 108)
+# edges.push([
+# untranslated (line 108): The fragment is not complete: Unexpected "::" after statement (line 108)
+# f.next().unwrap().parse::<u32>().unwrap() + 1,
+# untranslated (line 109): The fragment is not complete: Unexpected "::" after statement (line 109)
+# f.next().unwrap().parse::<u32>().unwrap() + 1,
+# untranslated (line 110): closes the part that starts on line 107
+# ]);
+# untranslated (line 111): closes the part that starts on line 101
+# }
+n = edges.iter().flatten().copied().max().unwrap()
+m = edges.len()
+# untranslated (line 114): The fragment is not complete: Expected ")" but found "..=" (line 114)
+# let mut rows: Vec<_> = (1..=n).map(|i| [i, i]).collect();
+rows.extend(edges)
+# Add a distinct metadata link referencing each original edge and its source.
+# untranslated (line 117): The fragment is not complete: Expected "]" but found "[" (line 118)
+# for i in 0..m {
+# untranslated (line 118): The fragment is not complete: Expected "]" but found "[" (line 118)
+# rows.push([n + i + 1, rows[(n + i) as usize][0]]);
+# untranslated (line 119): closes the part that starts on line 117
+# }
+size = rows.len()
+cli = lambda: LinkStorage::in_memory(False).with_indexed_lookups()
+graph = lambda: Graph::new(size)
+a = build(cli(), rows)
+b = build(graph(), rows)
+verify(a, b, rows)
+# untranslated (line 126): The fragment is not complete: Unexpected "u64" after statement (line 126)
+# let mut seed = 733u64;
+# untranslated (line 127): The fragment is not complete: Unexpected character "^" (line 128)
+# let mut rand = |max: u32| {
+# untranslated (line 128): The fragment is not complete: Unexpected character "^" (line 128)
+# seed ^= seed << 13;
+# untranslated (line 129): The fragment is not complete: Unexpected character "^" (line 129)
+# seed ^= seed >> 7;
+# untranslated (line 130): The fragment is not complete: Unexpected character "^" (line 130)
+# seed ^= seed << 17;
+ut_integer_remainder(seed, max) + 1
+# untranslated (line 132): closes the part that starts on line 127
+# };
+# untranslated (line 133): The fragment is not complete: Expected ")" but found ".." (line 133)
+# let queries: Vec<_> = (0..100_000)
+# untranslated (line 134): The fragment is not complete: Unexpected "." in expression (line 134)
+# .map(|i| (i % 2, rand(if i % 4 < 2 { n } else { n + m })))
+# untranslated (line 135): The fragment is not complete: Unexpected "." in expression (line 135)
+# .collect();
+# untranslated (line 136): The fragment is not complete: Expected ")" but found ".." (line 136)
+# let edits: Vec<_> = (0..10_000)
+# untranslated (line 137): The fragment is not complete: Unexpected "." in expression (line 137)
+# .map(|_| (n + rand(m), [rand(n), rand(n)]))
+# untranslated (line 138): The fragment is not complete: Unexpected "." in expression (line 138)
+# .collect();
+# untranslated (line 139): The fragment is not complete: Expected a name but found "&" (line 139)
+# let query = |store: &dyn Store| {
+# untranslated (line 140): The fragment is not complete: Expected a name but found "&" (line 142)
+# queries
+# untranslated (line 141): The fragment is not complete: Unexpected "." in expression (line 141)
+# .iter()
+# untranslated (line 142): The fragment is not complete: Unexpected "." in expression (line 142)
+# .map(|&(role, ep)| store.ids(role, ep).iter().map(|&id| id as u64).sum::<u64>())
+# untranslated (line 143): The fragment is not complete: Unexpected "." in expression (line 143)
+# .sum::<u64>()
+# untranslated (line 144): closes the part that starts on line 139
+# };
+# untranslated (line 145): The fragment is not complete: Expected a name but found "&" (line 145)
+# let edits_run = |store: &mut dyn Store| {
+# untranslated (line 146): The fragment is not complete: Expected a name but found "(" (line 146)
+# for &(id, p) in &edits {
+store.put(id, p)
+# untranslated (line 148): closes the part that starts on line 146
+# }
+# untranslated (line 149): closes the part that starts on line 145
+# };
+expected = query(a)
+assert_eq!(expected, query(b))
+# untranslated (line 152): The fragment is not complete: Rust array repetition requires a numeric literal and a nonnegative literal length (line 152)
+# let mut q = [[0.; 9]; 2];
+w = q
+builds = q
+# untranslated (line 155): The fragment is not complete: Unexpected "[" after statement (line 158)
+# for rep in 0..9 {
+# untranslated (line 156): The fragment is not complete: Unexpected "[" after statement (line 158)
+# for offset in 0..2 {
+k = ut_integer_remainder(rep + offset, 2)
+# untranslated (line 158): The fragment is not complete: Unexpected "[" after statement (line 158)
+# q[k][rep] =
+elapsed(lambda: assert_eq!(expected, black_box(query((a if k == 0 else b)))))
+# untranslated (line 160): The fragment is not complete: Unexpected "[" after statement (line 163)
+# if k == 0 {
+t = Instant::now()
+fresh = black_box(build(cli(), rows))
+# untranslated (line 163): The fragment is not complete: Unexpected "[" after statement (line 163)
+# builds[k][rep] = t.elapsed().as_secs_f64() * 1000.;
+a = fresh
+# untranslated (line 165): The fragment is not complete: Unexpected "[" after statement (line 165)
+# w[k][rep] = elapsed(|| edits_run(&mut a));
+# untranslated (lines 166-172): closes the part that starts on line 160
+# } else {
+#     let t = Instant::now();
+#     let fresh = black_box(build(graph(), &rows));
+#     builds[k][rep] = t.elapsed().as_secs_f64() * 1000.;
+#     b = fresh;
+#     w[k][rep] = elapsed(|| edits_run(&mut b));
+# }
+# untranslated (line 173): closes the part that starts on line 156
+# }
+# untranslated (line 174): The fragment is not complete: Expected a name but found "(" (line 176)
+# if rep == 0 {
+changed = rows
+# untranslated (line 176): The fragment is not complete: Expected a name but found "(" (line 176)
+# for &(id, p) in &edits {
+changed[id - 1] = p
+# untranslated (line 178): closes the part that starts on line 176
+# }
+verify(a, b, changed)
+# untranslated (line 180): closes the part that starts on line 174
+# }
+a = build(cli(), rows)
+b = build(graph(), rows)
+# untranslated (line 183): closes the part that starts on line 155
+# }
+print(f"nodes_with_placeholders={n},original_edges={m},metadata_links={m},checksum={expected}")
+print("backend,workload,median_ms,min_ms,max_ms")
+# untranslated (line 188): The fragment is not complete: Expected "in" but found "," (line 188)
+# for (k, name) in ["link-cli", "indexed-graph"].iter().enumerate() {
+report(f"{name},build_{size}", builds[k])
+report(f"{name},enumerate_100000", q[k])
+report(f"{name},update_10000", w[k])
+# untranslated (line 192): closes the part that starts on line 188
+# }
+# untranslated (line 193): closes the part that starts on line 99
+# }
+ 0.265625 117 {
+  line: 1,
+  endLine: 1,
+  message: 'Cannot emit Import as a statement',
+  source: 'use link_cli::LinkStorage;\n'
+}

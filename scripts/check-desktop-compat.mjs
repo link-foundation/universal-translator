@@ -25,6 +25,10 @@ const { AsarPackager } = require('app-builder-lib/out/asar/asarUtil.js');
 const {
   checkFileInArchive,
 } = require('app-builder-lib/out/asar/asarFileChecker.js');
+// Signing and mobile tooling both consume the synchronous XML API via require().
+const plist = require('plist');
+const info = { CFBundleName: 'Sample & Test', Enabled: true };
+assert.deepEqual(plist.parse(plist.build(info)), info);
 const asar = require('@electron/asar');
 const temp = require('temp').track();
 const { createTempDir } = require('electron-winstaller/lib/temp-utils.js');

@@ -5,9 +5,9 @@ set -euo pipefail
 phase="${1:-all}"
 translator=target/debug/universal-translator
 case "$phase" in
-  all|rosetta|rosetta-core|rosetta-priority|rosetta-priority-[1-9]|rosetta-priority-[12][0-9]|rosetta-priority-3[0-2]|rosetta-vectors|rosetta-algebra|rosetta-text-scalars|rosetta-unixdict|rosetta-words|rosetta-geometry|rosetta-array-methods|rosetta-terminal|rosetta-integer-search|rosetta-prime-sequences|rosetta-number-theory|rosetta-digit-searches|rosetta-divisibility|rosetta-prime-pairs|rosetta-recursive-sorts|rosetta-sorting|rosetta-collections|rosetta-matrices|rosetta-modular|rosetta-decimal|rosetta-prime-patterns|rosetta-numeric-puzzles|rosetta-recurrences|rosetta-constrained|rosetta-representations|rosetta-prime-digits|rosetta-divisor-counts|rosetta-binaries|rosetta-loops|rosetta-countdown|rosetta-cubes|rosetta-newline-omission|rosetta-standard-error|rosetta-post-test|rosetta-loop-control|rosetta-loop-continue|rosetta-loop-break|rosetta-loop-break-native|rosetta-loop-break-jvm|rosetta-arithmetic|rosetta-integer-comparison|rosetta-palindrome|rosetta-file-io|rosetta-native-arrays|rosetta-native-streams|rosetta-native-zig|rosetta-quarter-square|rosetta-sum-of-squares|controlled|controlled-length|controlled-gcd|controlled-arithmetic|controlled-tasks|controlled-integers|controlled-text|controlled-terminal|controlled-terminal-cursor|controlled-terminal-colour|controlled-sum-of-squares|controlled-loops|controlled-loops-for|controlled-loop-variants|controlled-loop-control|controlled-loop-continue|controlled-loop-break|file-io|file-io-sources|file-io-streams|file-io-binaries|portable) ;;
+  all|rosetta|rosetta-core|rosetta-priority|rosetta-priority-[1-9]|rosetta-priority-[123][0-9]|rosetta-priority-4[0-8]|rosetta-vectors|rosetta-algebra|rosetta-text-scalars|rosetta-unixdict|rosetta-words|rosetta-geometry|rosetta-array-methods|rosetta-terminal|rosetta-integer-search|rosetta-prime-sequences|rosetta-number-theory|rosetta-digit-searches|rosetta-divisibility|rosetta-prime-pairs|rosetta-recursive-sorts|rosetta-sorting|rosetta-collections|rosetta-matrices|rosetta-modular|rosetta-decimal|rosetta-prime-patterns|rosetta-numeric-puzzles|rosetta-recurrences|rosetta-constrained|rosetta-representations|rosetta-prime-digits|rosetta-divisor-counts|rosetta-binaries|rosetta-loops|rosetta-countdown|rosetta-cubes|rosetta-newline-omission|rosetta-standard-error|rosetta-post-test|rosetta-loop-control|rosetta-loop-continue|rosetta-loop-break|rosetta-loop-break-native|rosetta-loop-break-jvm|rosetta-arithmetic|rosetta-integer-comparison|rosetta-palindrome|rosetta-file-io|rosetta-native-arrays|rosetta-native-streams|rosetta-native-streams-scripts|rosetta-native-streams-compilers|rosetta-native-zig|rosetta-quarter-square|rosetta-sum-of-squares|controlled|controlled-length|controlled-gcd|controlled-arithmetic|controlled-tasks|controlled-integers|controlled-text|controlled-terminal|controlled-terminal-cursor|controlled-terminal-colour|controlled-sum-of-squares|controlled-loops|controlled-loops-for|controlled-loop-variants|controlled-loop-control|controlled-loop-continue|controlled-loop-break|file-io|file-io-sources|file-io-sources-bytes|file-io-sources-pairs|file-io-streams|file-io-binaries|file-io-binaries-pinned|file-io-binaries-independent|portable|portable-syntax|portable-programs) ;;
   *)
-    echo "Usage: $0 [all|rosetta|rosetta-core|rosetta-priority|rosetta-priority-[1-9]|rosetta-priority-[12][0-9]|rosetta-priority-3[0-2]|rosetta-vectors|rosetta-algebra|rosetta-text-scalars|rosetta-unixdict|rosetta-words|rosetta-geometry|rosetta-array-methods|rosetta-terminal|rosetta-integer-search|rosetta-prime-sequences|rosetta-number-theory|rosetta-digit-searches|rosetta-divisibility|rosetta-prime-pairs|rosetta-recursive-sorts|rosetta-sorting|rosetta-collections|rosetta-matrices|rosetta-modular|rosetta-decimal|rosetta-prime-patterns|rosetta-numeric-puzzles|rosetta-recurrences|rosetta-constrained|rosetta-representations|rosetta-prime-digits|rosetta-divisor-counts|rosetta-binaries|rosetta-loops|rosetta-countdown|rosetta-cubes|rosetta-newline-omission|rosetta-standard-error|rosetta-post-test|rosetta-loop-control|rosetta-loop-continue|rosetta-loop-break|rosetta-loop-break-native|rosetta-loop-break-jvm|rosetta-arithmetic|rosetta-integer-comparison|rosetta-palindrome|rosetta-file-io|rosetta-native-arrays|rosetta-native-streams|rosetta-native-zig|rosetta-quarter-square|rosetta-sum-of-squares|controlled|controlled-length|controlled-gcd|controlled-arithmetic|controlled-tasks|controlled-integers|controlled-text|controlled-terminal|controlled-terminal-cursor|controlled-terminal-colour|controlled-sum-of-squares|controlled-loops|controlled-loops-for|controlled-loop-variants|controlled-loop-control|controlled-loop-continue|controlled-loop-break|file-io|file-io-sources|file-io-streams|file-io-binaries|portable]" >&2
+    echo "Usage: $0 [all|rosetta|rosetta-core|rosetta-priority|rosetta-priority-[1-9]|rosetta-priority-[123][0-9]|rosetta-priority-4[0-8]|rosetta-vectors|rosetta-algebra|rosetta-text-scalars|rosetta-unixdict|rosetta-words|rosetta-geometry|rosetta-array-methods|rosetta-terminal|rosetta-integer-search|rosetta-prime-sequences|rosetta-number-theory|rosetta-digit-searches|rosetta-divisibility|rosetta-prime-pairs|rosetta-recursive-sorts|rosetta-sorting|rosetta-collections|rosetta-matrices|rosetta-modular|rosetta-decimal|rosetta-prime-patterns|rosetta-numeric-puzzles|rosetta-recurrences|rosetta-constrained|rosetta-representations|rosetta-prime-digits|rosetta-divisor-counts|rosetta-binaries|rosetta-loops|rosetta-countdown|rosetta-cubes|rosetta-newline-omission|rosetta-standard-error|rosetta-post-test|rosetta-loop-control|rosetta-loop-continue|rosetta-loop-break|rosetta-loop-break-native|rosetta-loop-break-jvm|rosetta-arithmetic|rosetta-integer-comparison|rosetta-palindrome|rosetta-file-io|rosetta-native-arrays|rosetta-native-streams|rosetta-native-streams-scripts|rosetta-native-streams-compilers|rosetta-native-zig|rosetta-quarter-square|rosetta-sum-of-squares|controlled|controlled-length|controlled-gcd|controlled-arithmetic|controlled-tasks|controlled-integers|controlled-text|controlled-terminal|controlled-terminal-cursor|controlled-terminal-colour|controlled-sum-of-squares|controlled-loops|controlled-loops-for|controlled-loop-variants|controlled-loop-control|controlled-loop-continue|controlled-loop-break|file-io|file-io-sources|file-io-sources-bytes|file-io-sources-pairs|file-io-streams|file-io-binaries|file-io-binaries-pinned|file-io-binaries-independent|portable|portable-syntax|portable-programs]" >&2
     exit 2
     ;;
 esac
@@ -59,8 +59,8 @@ case "$phase" in
   all|rosetta|rosetta-priority)
     LUA="${LUA:-lua5.4}" bun scripts/check-rosetta.mjs probe-priority "$translator"
     ;;
-  rosetta-priority-[1-9]|rosetta-priority-[12][0-9]|rosetta-priority-3[0-2])
-    LUA="${LUA:-lua5.4}" bun scripts/check-rosetta.mjs probe-priority "$translator" "${phase##*-}/32"
+  rosetta-priority-[1-9]|rosetta-priority-[123][0-9]|rosetta-priority-4[0-8])
+    LUA="${LUA:-lua5.4}" bun scripts/check-rosetta.mjs probe-priority "$translator" "${phase##*-}/48"
     ;;
 esac
 
@@ -392,9 +392,12 @@ if [[ "$phase" == all || "$phase" == controlled-loop-control || "$phase" == cont
   bun scripts/check-rosetta.mjs probe-text 2206 "$profiles" "$translator"
 fi
 
-if [[ "$phase" == all || "$phase" == file-io || "$phase" == file-io-sources ]]; then
+if [[ "$phase" == all || "$phase" == file-io || "$phase" == file-io-sources || "$phase" == file-io-sources-bytes ]]; then
   bun experiments/issue-57-session/build-byte-copies.mjs --check
   bun experiments/issue-57-session/file-byte-operations.mjs "$translator"
+fi
+
+if [[ "$phase" == all || "$phase" == file-io || "$phase" == file-io-sources || "$phase" == file-io-sources-pairs ]]; then
   ROSETTA_FILE_IO_GROUP=standard LUA=lua5.3 bun experiments/issue-57-session/verify-file-input-output.mjs "$translator" sources
 fi
 
@@ -409,6 +412,8 @@ fi
 
 if [[ "$phase" == all || "$phase" == file-io || "$phase" == file-io-binaries ]]; then
   ROSETTA_FILE_IO_GROUP=standard LUA=lua5.3 bun experiments/issue-57-session/verify-file-input-output.mjs "$translator" binaries
+elif [[ "$phase" == file-io-binaries-pinned || "$phase" == file-io-binaries-independent ]]; then
+  ROSETTA_FILE_IO_GROUP=standard LUA=lua5.3 bun experiments/issue-57-session/verify-file-input-output.mjs "$translator" "${phase##*-}"
 fi
 
 if [[ "$phase" == all || "$phase" == file-io || "$phase" == rosetta || "$phase" == rosetta-file-io ]]; then
@@ -438,9 +443,12 @@ if [[ "$phase" == all || "$phase" == file-io || "$phase" == rosetta || "$phase" 
   bun experiments/issue-57-session/probe-rosetta-targets.mjs 252,326,475,476,477,478,479,7456,7993,8068,8307,10192,10265 pascal "$translator"
 fi
 
-if [[ "$phase" == all || "$phase" == file-io || "$phase" == rosetta || "$phase" == rosetta-native-streams ]]; then
+if [[ "$phase" == all || "$phase" == file-io || "$phase" == rosetta || "$phase" == rosetta-native-streams || "$phase" == rosetta-native-streams-scripts ]]; then
   bun experiments/issue-57-session/probe-rosetta-targets.mjs 245,403,722,796,955,1194,1917,1982,5090,5191,6667,6783,7361,7671,7991,10006,10163,10577,10591,10848,11057,11603,13066,13749,18182,18335,20594 r "$translator"
   bun experiments/issue-57-session/probe-rosetta-targets.mjs 403,722,783,955,1194,1447,1548,1557,1917,1982,2023,2190,2437,2635,3847,4426,4709,6102,6114,6667,6833,7029,7361,7581,8013,8047,9350,9712,9984,10451,10475,10591,11603,11753,12142,12206,13386,14139,14397,20594,21051 lua,lua@5.1 "$translator"
+fi
+
+if [[ "$phase" == all || "$phase" == file-io || "$phase" == rosetta || "$phase" == rosetta-native-streams || "$phase" == rosetta-native-streams-compilers ]]; then
   for page in 403 7581; do
     bun experiments/issue-57-session/probe-rosetta-targets.mjs "$page" ada,pascal,csharp,csharp@5,vb,swift,kotlin,scala,scala@2.9,groovy "$translator"
   done
@@ -455,11 +463,14 @@ if [[ "$phase" == all || "$phase" == file-io || "$phase" == rosetta || "$phase" 
   bun experiments/issue-57-session/probe-rosetta-targets.mjs 252,326,403,475,476,477,478,479,7581,7993,8307,5090,9701,9984,11404,14304,18182,889,2337,9408,9712,9753,9920,18610,722,1194,1447,1548,1557,1982,2437,2635,4709,8047,9573,10451,10591,11603,11717,20594,6667,7361,1658,2221,245,1917,10163,796,377,1392,6636,7030,7713,8196,8971,9814,10805,11751,11752,11907,12953,14324,18523,18606 zig "$translator"
 fi
 
-if [[ "$phase" == all || "$phase" == portable ]]; then
-  if [[ "$phase" == portable ]]; then
+if [[ "$phase" == all || "$phase" == portable || "$phase" == portable-syntax ]]; then
+  if [[ "$phase" != all ]]; then
     bun scripts/update-meta-grammar.mjs --check
   fi
   bun experiments/verify-syntax-exchange.mjs
+fi
+
+if [[ "$phase" == all || "$phase" == portable || "$phase" == portable-programs ]]; then
   bun examples/translation/verify-portable-programs.mjs "$translator"
   bun examples/translation/verify-exceptions.mjs "$translator"
   bun examples/translation/verify-records.mjs "$translator"

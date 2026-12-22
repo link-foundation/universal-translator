@@ -1,6 +1,11 @@
 // Independent R ports of the Python fixture trees. Keep numeric counters
 // as doubles so that multiplication in the sieves cannot overflow Int32.
-import { files, symbols, operation } from './recipe-operations.mjs';
+import {
+  files,
+  symbols,
+  operation,
+  lambdaSource,
+} from './recipe-operations.mjs';
 import { recipeTypes } from './recipe-types.mjs';
 
 const operators = {
@@ -43,7 +48,10 @@ function expressions(helpers, imports, { typeOf, readsText }) {
         return `${fn(a.callee[1])}(${args})`;
       case 'lambda':
       case 'lambda-without-parameters':
-        return `function(${params(a, value)}) { return(${value(a.body)}) }`;
+        return lambdaSource(params(a, value), value(a.body), {
+          separator: ' { return(',
+          end: ') }',
+        });
       default:
         throw new Error(`Unknown R expression ${key}`);
     }

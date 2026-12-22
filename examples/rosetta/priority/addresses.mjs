@@ -49,8 +49,8 @@ export const addressesTask = withText({
   pageid: 10203,
   revision: 420891,
   name: 'separate',
-  inputs: addresses.map((line) => [line.replace('|', '')]),
-  expected: addresses.map((line) => line.replace(/\| */u, '|')),
+  inputs: addresses.map((line) => [line.replaceAll('|', '')]),
+  expected: addresses.map((line) => line.replace(/\| */gu, '|')),
   javascript: `function separate(line) {
   const size = ut_scalar_length(line);
   let split = size;

@@ -360,7 +360,7 @@ const MAX_BUDGET_SHARE_PERCENT = 70;
 
 const crossLanguageGroups = [
   'rosetta-core',
-  ...Array.from({ length: 32 }, (_, i) => `rosetta-priority-${i + 1}`),
+  ...Array.from({ length: 48 }, (_, i) => `rosetta-priority-${i + 1}`),
   'rosetta-vectors',
   'rosetta-algebra',
   'rosetta-text-scalars',
@@ -405,7 +405,8 @@ const crossLanguageGroups = [
   'rosetta-palindrome',
   'rosetta-file-io',
   'rosetta-native-arrays',
-  'rosetta-native-streams',
+  'rosetta-native-streams-scripts',
+  'rosetta-native-streams-compilers',
   'rosetta-native-zig',
   'rosetta-quarter-square',
   'rosetta-sum-of-squares',
@@ -423,10 +424,13 @@ const crossLanguageGroups = [
   'controlled-loop-variants',
   'controlled-loop-continue',
   'controlled-loop-break',
-  'file-io-sources',
+  'file-io-sources-bytes',
+  'file-io-sources-pairs',
   'file-io-streams',
-  'file-io-binaries',
-  'portable',
+  'file-io-binaries-pinned',
+  'file-io-binaries-independent',
+  'portable-syntax',
+  'portable-programs',
 ];
 
 describe('CI execution budgets', () => {

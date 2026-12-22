@@ -1,0 +1,134 @@
+bun test v1.5.0 (9749a871a)
+
+js/tests/ci-runtime.test.js:
+386 |   return {
+387 |     // Bun/Jest: expect(x).toBe(y) - strict equality
+388 |     toBe(expected, message) {
+389 |       if (actual !== expected) {
+390 |         const defaultMessage = `Expected ${JSON.stringify(actual)} to be ${JSON.stringify(expected)}`;
+391 |         throw new Error(message || defaultMessage);
+                                                       ^
+error: Usage: /tmp/gh-issue-solver-1797907881093/scripts/check-cross-language.sh [all|rosetta|rosetta-core|rosetta-priority|rosetta-priority-[1-9]|rosetta-priority-[123][0-9]|rosetta-priority-4[0-8]|rosetta-vectors|rosetta-algebra|rosetta-text-scalars|rosetta-unixdict|rosetta-words|rosetta-geometry|rosetta-array-methods|rosetta-terminal|rosetta-integer-search|rosetta-prime-sequences|rosetta-number-theory|rosetta-digit-searches|rosetta-divisibility|rosetta-prime-pairs|rosetta-recursive-sorts|rosetta-sorting|rosetta-collections|rosetta-matrices|rosetta-modular|rosetta-decimal|rosetta-prime-patterns|rosetta-numeric-puzzles|rosetta-recurrences|rosetta-constrained|rosetta-representations|rosetta-prime-digits|rosetta-divisor-counts|rosetta-binaries|rosetta-loops|rosetta-countdown|rosetta-cubes|rosetta-newline-omission|rosetta-standard-error|rosetta-post-test|rosetta-loop-control|rosetta-loop-continue|rosetta-loop-break|rosetta-loop-break-native|rosetta-loop-break-jvm|rosetta-arithmetic|rosetta-integer-comparison|rosetta-palindrome|rosetta-file-io|rosetta-native-arrays|rosetta-native-streams|rosetta-native-zig|rosetta-quarter-square|rosetta-sum-of-squares|controlled|controlled-length|controlled-gcd|controlled-arithmetic|controlled-tasks|controlled-integers|controlled-text|controlled-terminal|controlled-terminal-cursor|controlled-terminal-colour|controlled-sum-of-squares|controlled-loops|controlled-loops-for|controlled-loop-variants|controlled-loop-control|controlled-loop-continue|controlled-loop-break|file-io|file-io-sources|file-io-streams|file-io-binaries|portable]
+
+      at toBe (/tmp/gh-issue-solver-1797907881093/node_modules/test-anywhere/src/index.js:391:50)
+      at run (/tmp/gh-issue-solver-1797907881093/js/tests/ci-runtime.test.js:36:31)
+      at <anonymous> (/tmp/gh-issue-solver-1797907881093/js/tests/ci-runtime.test.js:44:25)
+(fail) cross-language JavaScript runtime > retains all native stream and binary file probes across the CI groups [3.13ms]
+
+ 0 pass
+ 5 filtered out
+ 1 fail
+Ran 1 test across 1 file. [37.00ms]
+bun test v1.5.0 (9749a871a)
+
+js/tests/ci-runtime.test.js:
+386 |   return {
+387 |     // Bun/Jest: expect(x).toBe(y) - strict equality
+388 |     toBe(expected, message) {
+389 |       if (actual !== expected) {
+390 |         const defaultMessage = `Expected ${JSON.stringify(actual)} to be ${JSON.stringify(expected)}`;
+391 |         throw new Error(message || defaultMessage);
+                                                       ^
+error: Usage: /tmp/gh-issue-solver-1797907881093/scripts/check-cross-language.sh [all|rosetta|rosetta-core|rosetta-priority|rosetta-priority-[1-9]|rosetta-priority-[123][0-9]|rosetta-priority-4[0-8]|rosetta-vectors|rosetta-algebra|rosetta-text-scalars|rosetta-unixdict|rosetta-words|rosetta-geometry|rosetta-array-methods|rosetta-terminal|rosetta-integer-search|rosetta-prime-sequences|rosetta-number-theory|rosetta-digit-searches|rosetta-divisibility|rosetta-prime-pairs|rosetta-recursive-sorts|rosetta-sorting|rosetta-collections|rosetta-matrices|rosetta-modular|rosetta-decimal|rosetta-prime-patterns|rosetta-numeric-puzzles|rosetta-recurrences|rosetta-constrained|rosetta-representations|rosetta-prime-digits|rosetta-divisor-counts|rosetta-binaries|rosetta-loops|rosetta-countdown|rosetta-cubes|rosetta-newline-omission|rosetta-standard-error|rosetta-post-test|rosetta-loop-control|rosetta-loop-continue|rosetta-loop-break|rosetta-loop-break-native|rosetta-loop-break-jvm|rosetta-arithmetic|rosetta-integer-comparison|rosetta-palindrome|rosetta-file-io|rosetta-native-arrays|rosetta-native-streams|rosetta-native-streams-scripts|rosetta-native-streams-compilers|rosetta-native-zig|rosetta-quarter-square|rosetta-sum-of-squares|controlled|controlled-length|controlled-gcd|controlled-arithmetic|controlled-tasks|controlled-integers|controlled-text|controlled-terminal|controlled-terminal-cursor|controlled-terminal-colour|controlled-sum-of-squares|controlled-loops|controlled-loops-for|controlled-loop-variants|controlled-loop-control|controlled-loop-continue|controlled-loop-break|file-io|file-io-sources|file-io-streams|file-io-binaries|file-io-binaries-pinned|file-io-binaries-independent|portable]
+
+      at toBe (/tmp/gh-issue-solver-1797907881093/node_modules/test-anywhere/src/index.js:391:50)
+      at run (/tmp/gh-issue-solver-1797907881093/js/tests/ci-runtime.test.js:31:31)
+      at <anonymous> (/tmp/gh-issue-solver-1797907881093/js/tests/ci-runtime.test.js:48:26)
+(fail) cross-language JavaScript runtime > retains all stream, file and portable probes across the CI groups [8.57ms]
+
+ 0 pass
+ 5 filtered out
+ 1 fail
+Ran 1 test across 1 file. [35.00ms]
+bun test v1.5.0 (9749a871a)
+
+js/tests/ci-timeouts.test.js:
+(pass) CI timeout policy > sets timeout-minutes for every release workflow job [1.92ms]
+(pass) CI timeout policy > sets timeout-minutes for every link workflow job [0.12ms]
+(pass) CI timeout policy > parses workflow files checked out with Windows line endings [0.06ms]
+(pass) CI timeout policy > caps individual Node.js and Bun tests at 30 seconds [0.04ms]
+(pass) CI timeout policy > documents that the Bun flag bounds a test and not the suite [0.28ms]
+(pass) CI execution budgets > keeps every cross-language matrix group within its runner backstop [20.21ms]
+(pass) CI execution budgets > lets publish and Docker waits complete their default propagation window [0.93ms]
+(pass) CI execution budgets > allows a cold dependency install before running native translations [0.09ms]
+(pass) CI execution budgets > keeps every declared step budget under the job backstop [2.77ms]
+(pass) CI execution budgets > warns at the same share of the budget that the invariant allows [0.08ms]
+(pass) step budget grouping > sums exclusive matrix legs as alternatives, not as a sequence [0.06ms]
+(pass) step budget grouping > still fails when a single leg exceeds the allowance [0.03ms]
+(pass) step budget grouping > adds unconditional budgets to the largest conditional group [0.01ms]
+(pass) step budget grouping > resolves a "$VAR" budget from the step, job, or workflow env [0.03ms]
+(pass) step budget grouping > reports a budget it cannot read and never skips one silently [0.02ms]
+
+js/tests/workflow-reliability.test.js:
+(pass) workflow concurrency policy > detects unsupported keys in a concurrency block [0.10ms]
+(pass) workflow concurrency policy > uses only keys supported by GitHub Actions [0.58ms]
+(pass) workflow concurrency policy > only cancels release validation on draft synchronization [0.39ms]
+(pass) workflow concurrency policy > runs every hosted check on Linux [0.30ms]
+(pass) workflow reliability policy > reuses the pinned grammar in the app and translation jobs before integrity checks [0.35ms]
+(pass) workflow reliability policy > sets Git default branch config before checkout initializes repositories [0.05ms]
+(pass) workflow reliability policy > excludes Vite source HTML from raw lychee file scans [0.03ms]
+(pass) workflow reliability policy > uploads preview regeneration artifacts when screenshot rendering fails [0.09ms]
+(pass) workflow reliability policy > uses the official Playwright image for preview regeneration with browser downloads disabled [0.09ms]
+(pass) workflow artifact and writer reliability > checks the web build on pull requests and explains Pages configuration failures on main [0.07ms]
+(pass) workflow artifact and writer reliability > serializes main writers and retries generated pushes after rebasing [0.34ms]
+(pass) workflow artifact and writer reliability > verifies desktop package output before uploading artifacts [0.08ms]
+(pass) release workflow change gates > skips the slow test matrix for pull requests with no code changes [0.26ms]
+(pass) release workflow change gates > runs the slow test matrix for workflow changes after fast checks pass [0.07ms]
+(pass) release workflow change gates > skips test-compilation for excluded-only pushes [0.06ms]
+(pass) release workflow change gates > skips check-file-line-limits for excluded-only pushes [0.06ms]
+(pass) release workflow change gates > skips lint for excluded-only pushes [0.05ms]
+(pass) release workflow change gates > skips test for excluded-only pushes [0.04ms]
+(pass) release workflow change gates > skips validate-docs for excluded-only pushes [0.04ms]
+(pass) translation checks > checks the golden files and both command lines [0.38ms]
+(pass) Rosetta Code workflow checks > reports the checked-in contracts and contacts the wiki even when contracts are incomplete [0.12ms]
+(pass) Rosetta Code workflow checks > allows a live catalog challenge for incomplete coverage, PRs and manual branch checks [0.20ms]
+(pass) Rosetta Code workflow checks > runs the complete Rosetta behavior check on pull request updates when the inventory passes [0.30ms]
+(pass) allows only the documented coverage skip in both release paths [0.56ms]
+(pass) manual release quality gates > runs native checks in manual checks mode even when the inventory fails [0.83ms]
+(pass) manual release quality gates > fetches the document checker and every required file in the small checkout [2.00ms]
+(pass) manual release quality gates > checks document sections and file limits in docs mode [0.18ms]
+(pass) manual release quality gates > runs lint and tests before an instant manual release [0.28ms]
+(pass) manual release quality gates > blocks an instant manual release after a quality gate fails [0.14ms]
+(pass) manual release quality gates > waits for successful lint before creating a manual changeset PR [0.08ms]
+(pass) manual release quality gates > does not run instant-release after cancellation [0.06ms]
+(pass) manual release quality gates > does not run changeset-pr after cancellation [0.04ms]
+(pass) native translation tool setup > only requests Python 3.12 from APT when the runner lacks it [0.06ms]
+(pass) native translation tool setup > updates signed Ubuntu package indexes before installing native tools [0.06ms]
+(pass) native translation tool setup > budgets both managed binary input families independently [0.11ms]
+(pass) native translation tool setup > gives the native program matrices and focused checks separate steps [0.08ms]
+(pass) npm publish token bootstrap > passes secrets.NPM_TOKEN as NODE_AUTH_TOKEN on the release publish step [0.04ms]
+(pass) npm publish token bootstrap > passes secrets.NPM_TOKEN as NODE_AUTH_TOKEN on the instant-release publish step [0.06ms]
+(pass) npm user config cleanup > removes deprecated always-auth before npm commands in the release job [0.05ms]
+(pass) npm user config cleanup > removes deprecated always-auth before npm commands in the instant-release job [0.04ms]
+(pass) install-from-package smoke test > smoke-tests the published npm package in the release job [0.04ms]
+(pass) install-from-package smoke test > smoke-tests the published npm package in the instant-release job [0.04ms]
+
+js/tests/ci-runtime.test.js:
+(pass) cross-language JavaScript runtime > retains all stream, file and portable probes across the CI groups [20.24ms]
+(pass) cross-language JavaScript runtime > starts its executable parity fixtures with Bun [0.26ms]
+(pass) cross-language JavaScript runtime > executes piped modules with Bun and forwards program flags [2.97ms]
+(pass) Bun coverage verification > starts long suites first with the same worker limit in both modes [4.00ms]
+(pass) Bun coverage verification > requires both library and CLI coverage at the configured floor [89.84ms]
+(pass) native dependency setup > installs the lockfile without hooks and fetches the grammar once [2.14ms]
+
+js/tests/native-setup-scripts.test.js:
+(pass) native translation setup scripts > runs the scripts from the workflow steps [0.26ms]
+(pass) native runtime archives > pins a SHA-256 sum for every archive it downloads [0.08ms]
+(pass) native runtime archives > fails with an annotation when no source of an archive answers [5.31ms]
+(pass) native runtime archives > can install only the file I/O runtimes without modifying the workflow environment [13.57ms]
+(pass) native runtime archives > installs Scala and Groovy for Rosetta Code with Dart and Julia [20.88ms]
+(pass) native runtime archives > uses the runner JDK 21 for the managed runtimes when available [11.56ms]
+(pass) native runtime archives > installs only JVM runtime archives [11.01ms]
+(pass) legacy Rosetta runtime downloads > recovers from transport failures and still checks the archive digest [11.76ms]
+(pass) proof assistant setup > reuses just Lean for Rosetta Code [2.53ms]
+(pass) proof assistant setup > reuses cached provers without downloading them [3.85ms]
+(pass) proof assistant setup > installs the provers when the cache missed [2.04ms]
+(pass) Docker image smoke test > passes an image that translates over its CLI and HTTP [8.76ms]
+(pass) Docker image smoke test > removes the server container when a check fails [8.69ms]
+(pass) retries a failed security index on the primary archive and stops if both fail [16.12ms]
+(pass) reuses only APT packages with current SHA-256 digests [4.66ms]
+(pass) isolates CLI comparison packages from unrelated runner repositories [7.13ms]
+
+ 79 pass
+ 0 fail
+Ran 79 tests across 4 files. [305.00ms]

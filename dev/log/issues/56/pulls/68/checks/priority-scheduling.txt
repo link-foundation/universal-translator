@@ -1,0 +1,46 @@
+bun test v1.5.0 (9749a871a)
+
+js/tests/rosetta-conformance.test.js:
+1246 |     assert(
+1247 |       shard.length <= 24,
+1248 |       `priority shard ${index} has ${shard.length} tasks`
+1249 |     );
+1250 |     const cost = shard.reduce((sum, page) => sum + prioritySeconds(page), 0);
+1251 |     assert(cost < 966, `priority shard ${index} estimates ${cost} seconds`);
+           ^
+AssertionError: priority shard 15 estimates 1014 seconds
+ generatedMessage: false,
+     actual: false,
+   expected: true,
+   operator: "==",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at <anonymous> (/tmp/gh-issue-solver-1797907881093/js/tests/rosetta-conformance.test.js:1251:5)
+      at <anonymous> (/tmp/gh-issue-solver-1797907881093/js/tests/rosetta-conformance.test.js:1244:27)
+(fail) assigns every noninteger page to exactly one active CI shard [294.93ms]
+
+ 0 pass
+ 46 filtered out
+ 1 fail
+Ran 1 test across 1 file. [611.00ms]
+Pages 612 observed 612 missing 0
+selectTaskShard minimum 383 maximum 1014 seconds, >966 3
+selectPriorityShard minimum 657 maximum 663 seconds, >966 0
+bun test v1.5.0 (9749a871a)
+
+js/tests/rosetta-progress.test.js:
+(pass) controlled priority inputs > requires independently spelled inputs, with binary and other coverage still outstanding [1.55ms]
+(pass) controlled priority inputs > rejects missing, duplicate, stale and altered controlled recipes [0.70ms]
+(pass) controlled priority inputs > shares execution only for identical controlled readbacks with the same input [0.51ms]
+(pass) requires current inputs in every selected language while retaining all full inventory gaps [0.46ms]
+
+js/tests/rosetta-conformance.test.js:
+(pass) assigns every pinned task to exactly one verification shard [2.48ms]
+(pass) counts only current populated contracts in the inventory bar [0.42ms]
+(pass) assigns every noninteger page to exactly one active CI shard [285.79ms]
+
+ 7 pass
+ 640 filtered out
+ 0 fail
+Ran 7 tests across 2 files. [3.10s]

@@ -112,6 +112,8 @@ function evaluateWorkflowIf(expression, context) {
     .replaceAll('!cancelled()', '!context.cancelled')
     .replaceAll('github.event_name', 'context.github.event_name')
     .replaceAll('github.event.action', 'context.github.event.action')
+    .replaceAll('steps.contracts.outputs.incomplete', 'context.incomplete')
+    .replace(/github\.ref\b/g, 'context.github.ref')
     .replaceAll('github.ref_name', 'context.github.ref_name')
     .replaceAll('github.ref_type', 'context.github.ref_type')
     .replaceAll('github.event.repository', 'context.github.event.repository')
@@ -542,7 +544,7 @@ describe('release workflow change gates', () => {
 
 const translationGroups = [
   'group: rosetta-core',
-  ...Array.from({ length: 32 }, (_, i) => `group: rosetta-priority-${i + 1}`),
+  ...Array.from({ length: 48 }, (_, i) => `group: rosetta-priority-${i + 1}`),
   'group: rosetta-vectors',
   'group: rosetta-algebra',
   'group: rosetta-text-scalars',
@@ -585,7 +587,8 @@ const translationGroups = [
   'group: rosetta-palindrome',
   'group: rosetta-file-io',
   'group: rosetta-native-arrays',
-  'group: rosetta-native-streams',
+  'group: rosetta-native-streams-scripts',
+  'group: rosetta-native-streams-compilers',
   'group: rosetta-native-zig',
   'group: rosetta-quarter-square',
   'group: rosetta-sum-of-squares',
@@ -603,10 +606,13 @@ const translationGroups = [
   'group: controlled-loop-variants',
   'group: controlled-loop-continue',
   'group: controlled-loop-break',
-  'group: file-io-sources',
+  'group: file-io-sources-bytes',
+  'group: file-io-sources-pairs',
   'group: file-io-streams',
-  'group: file-io-binaries',
-  'group: portable',
+  'group: file-io-binaries-pinned',
+  'group: file-io-binaries-independent',
+  'group: portable-syntax',
+  'group: portable-programs',
 ];
 
 describe('translation checks', () => {
@@ -723,6 +729,8 @@ describe('translation checks', () => {
       '"$phase" == rosetta-native-arrays',
       'bun experiments/issue-57-session/probe-rosetta-targets.mjs 6760,6783 c "$translator"',
       '"$phase" == rosetta-native-streams',
+      '"$phase" == rosetta-native-streams-scripts',
+      '"$phase" == rosetta-native-streams-compilers',
       'for page in 403 7581; do',
       'bun experiments/issue-57-session/standard-input.mjs "$translator" lean,rocq,matlab,gml,zig --stream-only',
       '"$phase" == rosetta-native-zig',
@@ -739,14 +747,15 @@ describe('Rosetta Code workflow checks', () => {
     expectOrdered(getJobBlock(workflow, 'rosetta-inventory'), [
       'bun scripts/check-rosetta.mjs inventory',
       'Check direct Python, JavaScript, Rust and Go translations\n        if: ${{ !cancelled() }}',
+      'ROSETTA_DIRECTION_SHARD: ${{ matrix.shard }}',
       'bun scripts/check-rosetta.mjs directions --parallel',
-      'Check both upstream task categories for inventory drift\n        if: ${{ !cancelled() }}',
+      "Check both upstream task categories for inventory drift\n        if: ${{ !cancelled() && matrix.shard == '1/2' }}",
       'ROSETTA_ALLOW_CLOUDFLARE_CHALLENGE:',
       'bun scripts/rosetta-catalog.mjs check',
     ]);
   });
 
-  it('allows a live catalog challenge only for pull requests and manual branch checks', () => {
+  it('allows a live catalog challenge for incomplete coverage, PRs and manual branch checks', () => {
     const workflow = readWorkflow('.github/workflows/release.yml');
     const job = getJobBlock(workflow, 'rosetta-inventory');
     const expression = job.match(
@@ -772,6 +781,8 @@ describe('Rosetta Code workflow checks', () => {
         inputs: { release_mode: mode },
       };
       expect(evaluateWorkflowIf(expression, context)).toBe(allowed);
+      context.incomplete = 'true';
+      expect(evaluateWorkflowIf(expression, context)).toBe(true);
     }
   });
 
@@ -782,15 +793,25 @@ describe('Rosetta Code workflow checks', () => {
     const conformance = getJobBlock(workflow, 'rosetta-conformance');
     const condition = getMultilineIfExpression(native);
     const context = createTestJobContext({ eventAction: 'synchronize' });
-    context.needs['rosetta-inventory'] = { result: 'success' };
+    context.needs['rosetta-inventory'] = { result: 'success', outputs: {} };
     context.needs['native-translation'] = { result: 'success' };
 
     expect(evaluateWorkflowIf(condition, context)).toBe(true);
     const shardCondition = getMultilineIfExpression(conformance);
     expect(evaluateWorkflowIf(shardCondition, context)).toBe(true);
+    context.needs['rosetta-inventory'].outputs.incomplete = 'true';
+    expect(evaluateWorkflowIf(shardCondition, context)).toBe(false);
+    expect(evaluateWorkflowIf(condition, context)).toBe(false);
+    delete context.needs['rosetta-inventory'].outputs.incomplete;
     expectOrdered(inventory, [
+      'fail-fast: false',
+      'shard: [1/2, 2/2]',
+      'incomplete: ${{ steps.contracts.outputs.incomplete }}',
+      'id: contracts',
+      "ROSETTA_WARN_INCOMPLETE: 'true'",
       'bun scripts/check-rosetta.mjs inventory',
       'if: ${{ !cancelled() }}',
+      'ROSETTA_DIRECTION_SHARD: ${{ matrix.shard }}',
       'bun scripts/check-rosetta.mjs directions --parallel',
       'bun scripts/rosetta-catalog.mjs check',
       '- name: Plan verification shards',
@@ -860,10 +881,45 @@ function getManualReleaseContext({
   context.needs.translation = { result: translationResult };
   context.needs['cross-language'] = { result: crossLanguageResult };
   context.needs['native-translation'] = { result: nativeTranslationResult };
-  context.needs['rosetta-inventory'] = { result: rosettaInventoryResult };
+  context.needs['rosetta-inventory'] = {
+    result: rosettaInventoryResult,
+    outputs: {},
+  };
   context.needs['rosetta-conformance'] = { result: rosettaConformanceResult };
   return context;
 }
+
+it('allows only the documented coverage skip in both release paths', () => {
+  const workflow = readWorkflow('.github/workflows/release.yml');
+  for (const job of ['release', 'instant-release']) {
+    const condition = getMultilineIfExpression(getJobBlock(workflow, job));
+    const context = getManualReleaseContext({
+      releaseMode: 'instant',
+      rosettaConformanceResult: 'skipped',
+    });
+    if (job === 'release') {
+      context.github.ref = 'refs/heads/main';
+      context.github.event_name = 'push';
+      context.needs['detect-changes'].outputs['should-release'] = 'true';
+    }
+    expect(evaluateWorkflowIf(condition, context)).toBe(false);
+    context.needs['rosetta-inventory'].outputs.incomplete = 'true';
+    expect(evaluateWorkflowIf(condition, context)).toBe(true);
+    for (const gate of [
+      'rosetta-inventory',
+      'rosetta-conformance',
+      'native-translation',
+      'cross-language',
+    ]) {
+      const previous = context.needs[gate].result;
+      for (const result of ['failure', 'cancelled']) {
+        context.needs[gate].result = result;
+        expect(evaluateWorkflowIf(condition, context)).toBe(false);
+      }
+      context.needs[gate].result = previous;
+    }
+  }
+});
 
 describe('manual release quality gates', () => {
   it('runs native checks in manual checks mode even when the inventory fails', () => {

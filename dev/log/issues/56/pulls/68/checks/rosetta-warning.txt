@@ -1,0 +1,199 @@
+Rosetta Code fixture inventory (123 textual profiles, 2 binary formats)
+[##########--------------------] 639/1793 populated (35.6%)
+587 absent, 0 stale, 567 incomplete
+Native execution and ontology equivalence are checked separately.
+Current source fixtures by profile (including incomplete contracts)
+  javascript 1206/1793
+  typescript 1206/1793
+  python 1206/1793
+  ruby 1206/1793
+  lua 1206/1793
+  php 1206/1793
+  go 1206/1793
+  rust 1206/1793
+  perl 1206/1793
+  julia 1206/1793
+  r 1206/1793
+  javascript@es5 1206/1793
+  python@3.13 1206/1793
+  python@3.12 1206/1793
+  python@3.5 1206/1793
+  python@2 1206/1793
+  lua@5.1 1206/1793
+  php@5 1206/1793
+  arabic 1206/1793
+  bengali 1206/1793
+  chinese 1206/1793
+  dutch-gellish 1206/1793
+  dutch 1206/1793
+  english-ace 1206/1793
+  english-asd-ste100 1206/1793
+  english-basic-english 1206/1793
+  english-british 1206/1793
+  english-e-prime 1206/1793
+  english-gellish 1206/1793
+  english-globish 1206/1793
+  english-plain-language 1206/1793
+  english-sbvr 1206/1793
+  english-special-english 1206/1793
+  english 1206/1793
+  french 1206/1793
+  german 1206/1793
+  gujarati 1206/1793
+  hausa 1206/1793
+  hindi 1206/1793
+  indonesian 1206/1793
+  italian 1206/1793
+  japanese 1206/1793
+  korean 1206/1793
+  marathi 1206/1793
+  minimal-arabic 1206/1793
+  minimal-bengali 1206/1793
+  minimal-chinese 1206/1793
+  minimal-dutch 1206/1793
+  minimal-english 1206/1793
+  minimal-french 1206/1793
+  minimal-german 1206/1793
+  minimal-gujarati 1206/1793
+  minimal-hausa 1206/1793
+  minimal-hindi 1206/1793
+  minimal-indonesian 1206/1793
+  minimal-italian 1206/1793
+  minimal-japanese 1206/1793
+  minimal-korean 1206/1793
+  minimal-marathi 1206/1793
+  minimal-persian 1206/1793
+  minimal-polish 1206/1793
+  minimal-portuguese 1206/1793
+  minimal-punjabi 1206/1793
+  minimal-russian 1206/1793
+  minimal-spanish 1206/1793
+  minimal-swahili 1206/1793
+  minimal-tagalog 1206/1793
+  minimal-tamil 1206/1793
+  minimal-telugu 1206/1793
+  minimal-thai 1206/1793
+  minimal-turkish 1206/1793
+  minimal-ukrainian 1206/1793
+  minimal-urdu 1206/1793
+  minimal-vietnamese 1206/1793
+  persian 1206/1793
+  polish 1206/1793
+  portuguese 1206/1793
+  punjabi 1206/1793
+  russian 1206/1793
+  spanish 1206/1793
+  swahili 1206/1793
+  tagalog 1206/1793
+  tamil 1206/1793
+  telugu 1206/1793
+  thai 1206/1793
+  turkish 1206/1793
+  ukrainian 1206/1793
+  urdu 1206/1793
+  vietnamese 1206/1793
+  c 639/1793
+  cpp 639/1793
+  csharp 639/1793
+  java 639/1793
+  kotlin 639/1793
+  swift 639/1793
+  dart 639/1793
+  scala 639/1793
+  groovy 639/1793
+  objc 639/1793
+  nim 639/1793
+  d 639/1793
+  pascal 639/1793
+  fortran 639/1793
+  ada 639/1793
+  vb 639/1793
+  bash 639/1793
+  matlab 639/1793
+  zig 639/1793
+  lean 639/1793
+  rocq 639/1793
+  gml 639/1793
+  sql 639/1793
+  nasm 639/1793
+  gas 639/1793
+  arm64 639/1793
+  cil 639/1793
+  jvm 639/1793
+  llvm 639/1793
+  wat 639/1793
+  csharp@5 639/1793
+  java@1.4 639/1793
+  swift@1 639/1793
+  scala@2.9 639/1793
+  wasm 639/1793
+  jvm-class 639/1793
+Published sources on 2026-12-18 (1793/1793 matching revisions, JavaScript engine)
+Tasks with at least one recognized program per source language.
+Translated to JS → equivalent → same observed output → exact paired output.
+These observations do not verify native behavior or count toward the bar.
+Source      Available  Translated  Equivalent  Same output  Exact
+python           1678         225         191           29      0
+javascript       1094         265         243           44      1
+rust             1221          74          71           26      1
+go               1600          95          81           37      5
+typescript         61          12          11            1      0
+ruby             1232          93          90           13      0
+lua              1033         122         107           26      1
+php               573         152         134           21      0
+c                1347          89          75           39      1
+cpp              1469          83          64           19      0
+csharp           1078          95          82           25      1
+java             1639         181         168           67      3
+kotlin           1173          41          41           14      3
+swift             634          76          71           17      1
+perl             1619         109         107           28      0
+dart              251          35          30            8      0
+scala             954          54          53           12      0
+julia            1740         112          86           16      1
+r                 938         157         135           16      1
+groovy            496          85          82           10      0
+objc              153           3           3            1      0
+nim              1611         100          95           16      1
+d                 999          50          41           11      0
+pascal            699          68          65           11      0
+fortran           943          42          42            9      0
+ada              1079          86          79            5      0
+vb                319          14          11            5      0
+bash              371          47          46           15      0
+matlab            443          98          95            8      0
+zig               333          27          25            8      0
+lean                7           1           1            0      0
+rocq               14           5           5            5      0
+gml                33          13          13            2      0
+sql                90           6           6            2      0
+nasm                5           0           0            0      0
+gas                 0           0           0            0      0
+arm64             255           0           0            0      0
+cil                 0           0           0            0      0
+jvm                 0           0           0            0      0
+llvm               20           0           0            0      0
+wat                 9           0           0            0      0
+Published example audit on 2026-12-18, best observation per absent task
+  351 translation failed
+  155 observation failed
+  51 no matching published output
+  14 equivalence check failed
+  9 no recognized example
+  3 published output mismatch
+  2 examples exceed probe limits
+  1 published output differs by one newline
+  1 possible output match without a known pairing
+Table creation (54): missing contract for the pinned revision
+Window creation (56): missing contract for the pinned revision
+Determine if a string is numeric (117): missing independent source coverage (34/122 non-reference language identifiers), missing wasm source fixtures, missing jvm-class source fixtures
+XML/XPath (145): missing contract for the pinned revision
+Table creation/Postal addresses (176): missing contract for the pinned revision
+SOAP (177): missing contract for the pinned revision
+Regular expressions (188): missing contract for the pinned revision
+Higher-order functions (245): missing independent source coverage (34/122 non-reference language identifiers), missing wasm source fixtures, missing jvm-class source fixtures
+XML/DOM serialization (247): missing contract for the pinned revision
+Towers of Hanoi (250): missing independent source coverage (34/122 non-reference language identifiers), missing wasm source fixtures, missing jvm-class source fixtures
+Walk a directory/Non-recursively (252): missing independent source coverage (34/122 non-reference language identifiers), missing wasm source fixtures, missing jvm-class source fixtures
+Pointers and references (269): missing contract for the pinned revision
+::warning::1154 of 1793 Rosetta Code tasks have incomplete contracts across 123 target language identifiers. Set ROSETTA_VERBOSE=1 for all gaps.

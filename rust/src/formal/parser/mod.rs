@@ -1775,7 +1775,8 @@ impl Parser {
         let token = self.next()?;
         match token.kind {
             TokenType::Number
-                if self.syntax.id == "python" && !token.value.contains(['.', 'e', 'E']) =>
+                if matches!(self.syntax.id, "python" | "c" | "cpp" | "objc")
+                    && !token.value.contains(['.', 'e', 'E']) =>
             {
                 return Ok(Node::new("Number").with("value", decimal_integer_value(&token.value)));
             }

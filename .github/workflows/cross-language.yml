@@ -88,6 +88,38 @@ jobs:
             budget: 1380
           - group: rosetta-priority-32
             budget: 1380
+          - group: rosetta-priority-33
+            budget: 1380
+          - group: rosetta-priority-34
+            budget: 1380
+          - group: rosetta-priority-35
+            budget: 1380
+          - group: rosetta-priority-36
+            budget: 1380
+          - group: rosetta-priority-37
+            budget: 1380
+          - group: rosetta-priority-38
+            budget: 1380
+          - group: rosetta-priority-39
+            budget: 1380
+          - group: rosetta-priority-40
+            budget: 1380
+          - group: rosetta-priority-41
+            budget: 1380
+          - group: rosetta-priority-42
+            budget: 1380
+          - group: rosetta-priority-43
+            budget: 1380
+          - group: rosetta-priority-44
+            budget: 1380
+          - group: rosetta-priority-45
+            budget: 1380
+          - group: rosetta-priority-46
+            budget: 1380
+          - group: rosetta-priority-47
+            budget: 1380
+          - group: rosetta-priority-48
+            budget: 1380
           - group: rosetta-vectors
             budget: 1380
           - group: rosetta-algebra
@@ -176,7 +208,9 @@ jobs:
             budget: 900
           - group: rosetta-native-arrays
             budget: 900
-          - group: rosetta-native-streams
+          - group: rosetta-native-streams-scripts
+            budget: 900
+          - group: rosetta-native-streams-compilers
             budget: 900
           - group: rosetta-native-zig
             budget: 900
@@ -212,13 +246,19 @@ jobs:
             budget: 660
           - group: controlled-loop-break
             budget: 660
-          - group: file-io-sources
+          - group: file-io-sources-bytes
+            budget: 1200
+          - group: file-io-sources-pairs
             budget: 1200
           - group: file-io-streams
             budget: 660
-          - group: file-io-binaries
+          - group: file-io-binaries-pinned
             budget: 1200
-          - group: portable
+          - group: file-io-binaries-independent
+            budget: 1200
+          - group: portable-syntax
+            budget: 900
+          - group: portable-programs
             budget: 900
     env:
       UT_JS_RUNTIME: bun
@@ -283,7 +323,7 @@ jobs:
         run: bash scripts/run-with-budget-warning.sh 90 "CLI comparison dependencies" npm ci --no-audit --no-fund
 
       - name: Install machine runtimes for native comparisons
-        if: startsWith(matrix.group, 'file-io-') || matrix.group == 'portable'
+        if: startsWith(matrix.group, 'file-io-') || startsWith(matrix.group, 'portable-')
         run: bash scripts/install-native-tools.sh --cli-only
 
       - name: Set up native translation toolchains for Rosetta Code
@@ -294,7 +334,7 @@ jobs:
           INSTALL_ROSETTA_LEGACY: 'true'
 
       - name: Extract the pinned Rosetta Code runtimes
-        if: startsWith(matrix.group, 'file-io-') || matrix.group == 'portable'
+        if: startsWith(matrix.group, 'file-io-') || startsWith(matrix.group, 'portable-')
         run: bash experiments/issue-57-session/install-legacy-runtimes.sh "$RUNNER_TEMP/rosetta-legacy"
 
       - uses: actions/cache@v6
@@ -317,7 +357,7 @@ jobs:
         run: bash scripts/install-ilasm.sh
 
       - uses: actions/setup-dotnet@v5
-        if: startsWith(matrix.group, 'file-io-') || matrix.group == 'portable'
+        if: startsWith(matrix.group, 'file-io-') || startsWith(matrix.group, 'portable-')
         with:
           dotnet-version: '8.0.x'
 

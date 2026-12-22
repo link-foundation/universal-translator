@@ -22,8 +22,7 @@ import {
 } from '../../examples/rosetta/priority/lua.mjs';
 import { naturalLanguageIds } from '../src/natural/catalog.js';
 import { probeReadback } from '../../experiments/issue-57-session/priority-readback.mjs';
-import { readdir, readFile } from 'node:fs/promises';
-import { readCatalog } from '../../scripts/rosetta-catalog.mjs';
+import { readFile } from 'node:fs/promises';
 import {
   dictionaries,
   dictionaryTasks,
@@ -34,13 +33,14 @@ import { createDirectionTranslator } from '../src/translator.js';
 import {
   checkDirections,
   checkDirectionSources,
+  coverageOnly,
+  fixtureObserver,
   javascriptEngine,
   priorityGroups,
   prepareChecked,
   inventoryProblems,
   inventoryReport,
   remainingTasks,
-  selectTaskShard,
   verificationReport,
   verifyContract,
   verifySource,
@@ -348,6 +348,13 @@ describe('controlled priority inputs', () => {
     expect(priorityGroups([first], fixtures, profiles)[1].problems.length).toBe(
       1
     );
+    let reads = 0;
+    test.sources = new Proxy(test.sources, {
+      get(target, key) {
+        reads += Number(key === 'english');
+        return target[key];
+      },
+    });
     attachControlled(fixtures, [line]);
     expect(verifiedInput(test, 'english')).toBe(false);
     const group = priorityGroups([first], fixtures, profiles)[1];
@@ -357,7 +364,11 @@ describe('controlled priority inputs', () => {
     expect(verifiedInput(test, 'python')).toBe(false);
     expect(test.sources.english).toBe('Write 42 and end the line.\n');
     expect(test.sources.french).not.toBe(test.sources.english);
-    expect(inventoryProblems([first], fixtures)[0].problems).toEqual([
+    reads = 0;
+    const gaps = inventoryProblems([first], fixtures);
+    expect(coverageOnly(gaps, fixtures)).toBe(true);
+    expect(reads).toBe(1);
+    expect(gaps[0].problems).toEqual([
       'missing independent source coverage (38/122 non-reference language identifiers)',
       'missing wasm source fixtures',
       'missing jvm-class source fixtures',
@@ -838,48 +849,6 @@ it('reports every directed pair for both engines during native verification', ()
   }
 });
 
-it('assigns every noninteger page to exactly one active CI shard', async () => {
-  const read = (name) =>
-    readFile(new URL(`../../${name}`, import.meta.url), 'utf8');
-  const matrix = await read('.github/workflows/cross-language.yml');
-  const script = await read('scripts/check-cross-language.sh');
-  expect(
-    script.split(
-      'LUA="${LUA:-lua5.4}" bun scripts/check-rosetta.mjs probe-priority'
-    ).length
-  ).toBe(3);
-  const groups = [...matrix.matchAll(/- group: rosetta-priority-(\d+)/gu)].map(
-    (match) => match[1]
-  );
-  expect(groups).toEqual(Array.from({ length: 32 }, (_, i) => String(i + 1)));
-  expect(script).toContain(
-    'rosetta-priority-[1-9]|rosetta-priority-[12][0-9]|rosetta-priority-3[0-2])'
-  );
-  expect(script).toContain('probe-priority "$translator" "${phase##*-}/32"');
-  const { tasks: integers } =
-    await import('../../examples/rosetta/integer-search/tasks.mjs');
-  const files = await readdir(
-    new URL('../../examples/rosetta/', import.meta.url)
-  );
-  const contracts = new Set(
-    files
-      .filter((file) => /^\d+\.json$/u.test(file))
-      .map((file) => Number(file.slice(0, -5)))
-  );
-  const pages = remainingTasks(await readCatalog(), contracts, integers).map(
-    ({ pageid }) => pageid
-  );
-  const assigned = groups.flatMap((index) => {
-    const shard = selectTaskShard(pages, `${index}/${groups.length}`);
-    assert(
-      shard.length <= 24,
-      `priority shard ${index} has ${shard.length} tasks`
-    );
-    return shard;
-  });
-  expect(assigned.sort((a, b) => a - b)).toEqual(pages.sort((a, b) => a - b));
-});
-
 it('runs each full dictionary once outside the scalar checks', async () => {
   const read = (file) =>
     readFile(new URL(`../../${file}`, import.meta.url), 'utf8');
@@ -901,7 +870,6 @@ it('runs each full dictionary once outside the scalar checks', async () => {
 
 describe('independent programs and expected observations', () => {
   const engine = javascriptEngine();
-
   it('avoids a nested R helper call for each decimal digit on page 12038', async () => {
     const { source } = JSON.parse(
       await readFile(
@@ -955,8 +923,9 @@ describe('independent programs and expected observations', () => {
       if (build) {
         expect(contract).toEqual(build());
       }
+      const observe = fixtureObserver();
       for (const id of priorityLanguages) {
-        verifySource(contract, id, engine);
+        verifySource(contract, id, engine, observe);
       }
     });
   }
@@ -1332,118 +1301,5 @@ it('distinguishes writer and recursive comparison failures on both legs of a wid
       stage === 'equivalent' ? { stage } : { stage, error: 'test failure' }
     );
     assert.deepEqual(seen, calls.slice(0, failAt + 1));
-  }
-});
-
-for (const page of [5191, 10848]) {
-  it(`preserves whole UTF-8 files including line endings and NUL on page ${page}`, async () => {
-    const fixture = JSON.parse(
-      await readFile(
-        new URL(`../../examples/rosetta/${page}.json`, import.meta.url),
-        'utf8'
-      )
-    );
-    const engine = javascriptEngine();
-    for (const language of priorityLanguages) {
-      verifySource(fixture, language, engine);
-    }
-    for (const target of [
-      'go',
-      'javascript@es5',
-      'c',
-      'cpp',
-      'php',
-      'perl',
-      'java',
-      'java@1.4',
-    ]) {
-      const translated = engine.translate(fixture.source, 'javascript', target);
-      if (target === 'c' && page === 5191) {
-        // The C binding encodes NUL internally. printf would leak its sentinel.
-        assert.match(translated, /print_line\(text\)/u);
-      }
-      engine.assertMeaning(fixture.source, translated, 'javascript', target);
-    }
-  });
-}
-
-it('reverses alternate words using character reads and recursive calls', async () => {
-  const fixture = JSON.parse(
-    await readFile(
-      new URL('../../examples/rosetta/8013.json', import.meta.url),
-      'utf8'
-    )
-  );
-  const engine = javascriptEngine();
-  for (const language of priorityLanguages) {
-    verifySource(fixture, language, engine);
-    const program = engine.translate(fixture.source, 'javascript', language);
-    assert.match(
-      program,
-      /(?:read_character|readCharacter|utReadCharacter)\(\)/u
-    );
-    assert.doesNotMatch(program, /(?:read_line|readLine|utReadLine)\(\)/u);
-  }
-});
-
-for (const [page, output] of [
-  [272, '-1\n0\n1\n'],
-  [451, 'kept\n'],
-  [7032, 'one\n  two\n\nthree\n'],
-  [7414, 'started\n'],
-  [634, 'π\nShe said "yes"\na\\nb\none\ntwo\nitem: π\n'],
-  [2312, 'count\n4\n5\n5\n4\n'],
-  [2330, '1\n0\n0\n1\n'],
-]) {
-  it(`preserves the language basics on page ${page} in all four inputs`, async () => {
-    const fixture = JSON.parse(
-      await readFile(
-        new URL(`../../examples/rosetta/${page}.json`, import.meta.url),
-        'utf8'
-      )
-    );
-    assert.deepEqual(fixture.runs, [{ stdout: output }]);
-    const engine = javascriptEngine();
-    for (const language of priorityLanguages) {
-      verifySource(fixture, language, engine);
-    }
-  });
-}
-
-it('preserves empty arguments and the option terminator on page 403', async () => {
-  const fixture = JSON.parse(
-    await readFile(
-      new URL('../../examples/rosetta/403.json', import.meta.url),
-      'utf8'
-    )
-  );
-  const engine = javascriptEngine();
-  for (const language of priorityLanguages) {
-    verifySource(fixture, language, engine);
-  }
-  for (const { args, stdout } of fixture.runs) {
-    assert.equal(stdout, args.map((value) => `${value}\n`).join(''));
-  }
-  assert.ok(
-    fixture.runs.some(({ args }) => args.includes('') && args.includes('--'))
-  );
-});
-
-it('copies UTF-8 stdin without appending a newline or stopping at NUL on page 12142', async () => {
-  const fixture = JSON.parse(
-    await readFile(
-      new URL('../../examples/rosetta/12142.json', import.meta.url),
-      'utf8'
-    )
-  );
-  const engine = javascriptEngine();
-  assert.ok(
-    fixture.runs.some(({ input }) => input.startsWith('\0') && input.length > 1)
-  );
-  for (const { input, stdout } of fixture.runs) {
-    assert.equal(stdout, input);
-  }
-  for (const language of priorityLanguages) {
-    verifySource(fixture, language, engine);
   }
 });

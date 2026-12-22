@@ -1,0 +1,84 @@
+bun test v1.5.0 (9749a871a)
+
+js/tests/rust-python.test.js:
+689 |       case 'RecordFieldWrite':
+690 |         return this.line(
+691 |           `${writeRecordField(this, statement)} = ${this.expression(statement.value)}${end}`
+692 |         );
+693 |       default:
+694 |         throw new Error(`Cannot emit ${statement.kind} as a statement`);
+                                                                            ^
+error: Cannot emit Import as a statement
+      at compoundStatement (/tmp/gh-issue-solver-1797907881093/js/src/formal/emitter.js:694:71)
+      at statement (/tmp/gh-issue-solver-1797907881093/js/src/formal/objpak-writer.js:73:28)
+      at body (/tmp/gh-issue-solver-1797907881093/js/src/formal/emitter.js:624:12)
+      at functionDefinition (/tmp/gh-issue-solver-1797907881093/js/src/formal/emitter.js:1041:10)
+      at <anonymous> (/tmp/gh-issue-solver-1797907881093/js/src/formal/emitter.js:1124:12)
+      at forEach (1:11)
+      at program (/tmp/gh-issue-solver-1797907881093/js/src/formal/emitter.js:1119:11)
+      at emitProgram (/tmp/gh-issue-solver-1797907881093/js/src/formal/emitter.js:1303:34)
+      at write (/tmp/gh-issue-solver-1797907881093/js/src/translator.js:935:19)
+      at <anonymous> (/tmp/gh-issue-solver-1797907881093/js/src/translator.js:433:18)
+      at <anonymous> (/tmp/gh-issue-solver-1797907881093/js/tests/rust-python.test.js:167:27)
+(fail) resolves scoped imports and qualified sibling modules independently [160.79ms]
+197 |        r.insert(4);
+198 |      }`,
+199 |     'rust',
+200 |     'python'
+201 |   );
+202 |   assert.match(text, /self\.item\.insert\(n\)/u);
+               ^
+AssertionError: The input did not match the regular expression /self\.item\.insert\(n\)/u. Input:
+
+'from dataclasses import dataclass\n' +
+  'from other import Blob\n' +
+  '@dataclass\n' +
+  'class Boxed:\n' +
+  '    item: object\n' +
+  '    def add(self, n):\n' +
+  '        self.item.add(n)\n' +
+  'def process():\n' +
+  '    Blob.new().add(3)\n' +
+  '    r = Blob.open("x")\n' +
+  '    r.add(4)\n'
+
+      at <anonymous> (/tmp/gh-issue-solver-1797907881093/js/tests/rust-python.test.js:202:10)
+(fail) preserves imported receivers on fields, constructors and fallible calls [3.41ms]
+
+ 0 pass
+ 6 filtered out
+ 2 fail
+Ran 2 tests across 1 file. [266.00ms]
+   Compiling rust-python v0.1.0 (/tmp/gh-issue-solver-1797907881093/scripts/rust-python)
+    Finished `release` profile [optimized] target(s) in 2.57s
+    Finished `release` profile [optimized] target(s) in 0.00s
+    Checking rust-python v0.1.0 (/tmp/gh-issue-solver-1797907881093/scripts/rust-python)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.18s
+   Compiling rust-python v0.1.0 (/tmp/gh-issue-solver-1797907881093/scripts/rust-python)
+    Finished `test` profile [unoptimized] target(s) in 0.65s
+     Running unittests lib.rs (target/debug/build/rust-python/da09a91517088fa3/out/rust_python-da09a91517088fa3)
+
+running 1 test
+test translate_module ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+Wrote 4640 parity entries (4 known engine gaps)
+Checked 4640 parity entries (4 known engine gaps)
+Checking formatting...
+All matched files use Prettier code style!
+bun test v1.5.0 (9749a871a)
+
+js/tests/rust-python.test.js:
+(pass) translates the Rust storage benchmark and its imported module together [2904.70ms]
+(pass) preserves external aliases, module paths and unknown methods [2.32ms]
+(pass) preserves dependencies even when there are no executable statements [11.27ms]
+(pass) links imported methods through multiple translated providers [35.50ms]
+(pass) recovers complete items with their imports around an unsupported declaration [22.23ms]
+(pass) retains the local binding for a library API without a Python mapping [0.83ms]
+(pass) resolves scoped imports and qualified sibling modules independently [0.37ms]
+(pass) preserves imported receivers on fields, constructors and fallible calls [0.28ms]
+
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [3.08s]

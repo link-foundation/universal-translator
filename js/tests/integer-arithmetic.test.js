@@ -73,6 +73,34 @@ it('preserves exact decimal integers from English in Python fragments', () => {
   }
 });
 
+it('preserves Python integers in both directions through C fragments', () => {
+  const options = { mode: 'context-dependent', fragment: true };
+  for (const digits of [
+    '1000111222333444544',
+    '-9007199254740993',
+    '9223372036854775807',
+  ]) {
+    const written = translator.translatePartial(
+      `i=${digits}`,
+      'python',
+      'c',
+      options
+    );
+    assert.equal(written.complete, true);
+    assert.equal(written.text, `long long i = ${digits}LL;\n`);
+    for (const language of ['c', 'cpp', 'objc']) {
+      const read = translator.translatePartial(
+        written.text,
+        language,
+        'python',
+        options
+      );
+      assert.equal(read.complete, true);
+      assert.equal(read.text, `i = ${digits}\n`);
+    }
+  }
+});
+
 it('keeps wide integers in typed arguments and real arrays', () => {
   const argument = translator.translate(
     'def identity(x):\n    return x\nprint(identity(1000111222333444555))\n',
@@ -593,4 +621,12 @@ it('reads the qualified type in a widened C++ range loop', () => {
     meaningDifference(meta, translator.toMeta(written, 'cpp')),
     undefined
   );
+});
+
+it('reads adjacent index and negative value slots in controlled templates', () => {
+  const python = 'x = [0, 1]\nx[0] = -1\nif x[0] == -2:\n    print(3)\n';
+  for (const id of ['minimal-punjabi', 'minimal-gujarati']) {
+    const words = translator.translate(python, 'python', id);
+    assert.equal(translator.translate(words, id, 'python'), python);
+  }
 });

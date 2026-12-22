@@ -1,6 +1,13 @@
 import { describe, expect } from 'test-anywhere';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve, join } from 'node:path';
 import {
@@ -10,6 +17,53 @@ import {
 import { itUnless, noPosixShell, sandboxed } from './helpers/skip.js';
 
 describe('cross-language JavaScript runtime', () => {
+  itUnless(sandboxed, noPosixShell)(
+    'retains all stream, file and portable probes across the CI groups',
+    () => {
+      const directory = mkdtempSync(join(tmpdir(), 'cli-groups-'));
+      const script = readFileSync('scripts/check-cross-language.sh', 'utf8');
+      const run = (phase) => {
+        const result = spawnSync('bash', ['-s', '--', phase], {
+          cwd: directory,
+          input: `bun() { echo "$*"; }\n${script}`,
+          encoding: 'utf8',
+          timeout: 5000,
+        });
+        expect(result.status).toBe(0, result.stderr);
+        return result.stdout.trim().split('\n');
+      };
+      try {
+        mkdirSync(join(directory, 'target/debug'), { recursive: true });
+        writeFileSync(
+          join(directory, 'target/debug/universal-translator'),
+          '',
+          {
+            mode: 0o755,
+          }
+        );
+        for (const [phase, first, second] of [
+          ['rosetta-native-streams', 'scripts', 'compilers'],
+          ['file-io-sources', 'bytes', 'pairs'],
+          ['portable', 'syntax', 'programs'],
+        ]) {
+          const before = run(`${phase}-${first}`);
+          const after = run(`${phase}-${second}`);
+          expect(before[0]).toBeTruthy();
+          expect(after[0]).toBeTruthy();
+          expect([...before, ...after]).toEqual(run(phase));
+        }
+        const [binary] = run('file-io-binaries');
+        for (const phase of ['pinned', 'independent']) {
+          expect(run(`file-io-binaries-${phase}`)).toEqual([
+            binary.replace(/binaries$/u, phase),
+          ]);
+        }
+      } finally {
+        rmSync(directory, { recursive: true, force: true });
+      }
+    }
+  );
+
   itUnless(sandboxed)('starts its executable parity fixtures with Bun', () => {
     const release = readFileSync('.github/workflows/release.yml', 'utf8');
     const workflow = readFileSync(
@@ -69,15 +123,26 @@ describe('Bun coverage verification', () => {
         readFileSync('scripts/bun-test-timings.json', 'utf8')
       );
       expect(script).toContain(
-        '--parallel=2 --no-isolate --timings=scripts/bun-test-timings.json'
+        '--parallel=4 --no-isolate --timings=scripts/bun-test-timings.json'
       );
       expect(
         script.match(/bun test --timeout 30000 "\$\{workers\[@\]\}"/gu)?.length
       ).toBe(2);
       expect(timings.version).toBe(1);
+      // Bun may keep discovery order when most suites lack estimates.
+      const suites = readdirSync('js/tests').filter((name) =>
+        name.endsWith('.test.js')
+      );
+      const measured = suites.filter(
+        (name) => timings.files[`js/tests/${name}`]
+      );
+      expect(measured.length).toBeGreaterThan(suites.length / 2);
       expect(
         timings.files['js/tests/rosetta-integer-search.test.js']
       ).toBeGreaterThan(0);
+      expect(
+        timings.files['js/tests/rosetta-progress.test.js']
+      ).toBeGreaterThan(timings.files['js/tests/grammar-catalog.test.js']);
       for (const [file, ms] of Object.entries(timings.files)) {
         expect(ms).toBeGreaterThan(0);
         expect(readFileSync(file, 'utf8')).toBeTruthy();

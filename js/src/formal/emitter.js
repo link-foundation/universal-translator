@@ -19,14 +19,10 @@ import {
 } from './callable-writer.js';
 import { functionSignature } from '../meta/callables.js';
 import { writeStandardError } from './standard-error.js';
-
-// Render typed meta programs with the spellings from languages.js and the tables below.
-
 import { add, laterCalls, layout, number } from '../meta/tree.js';
 import { languageSyntax } from './languages.js';
 import { pythonUtf8Declaration, splitVersion } from './versions.js';
 import { dialects } from './dialects/index.js';
-import { objectiveCRuntimeHeader } from './dialects/objc.js';
 import { cppFileItems, nativeImportKey } from './cpp-library.js';
 import { declaredNames } from './names.js';
 import { groupLengthCast, withArrays } from './array-spellings.js';
@@ -99,9 +95,6 @@ import {
   renderLines,
 } from '../translation/emission-map.js';
 import {
-  comparisons,
-  gmlPrecedence,
-  gmlPrecedenceStep,
   isReal,
   realValue,
   slashIsReal,
@@ -110,6 +103,21 @@ import {
   roundGoProduct,
   withReals,
 } from './numbers.js';
+import {
+  precedence,
+  binaryPrecedence,
+  operatorSpelling,
+  comparisonParent,
+  symbols,
+  conditionParentheses,
+  withoutTerminator,
+  importsBeforeLibrary,
+  importsAfterLibrary,
+  commentLines,
+} from './emitter-syntax.js';
+export { commentLines } from './emitter-syntax.js';
+
+// Render typed meta programs with the spellings from languages.js and the tables below.
 
 const callableExpressions = {
   FunctionReference: writeFunctionReference,
@@ -119,167 +127,6 @@ const callableExpressions = {
   Name: (emitter, expression) => emitter.nameExpression(expression),
   AbsoluteValue: writeAbsoluteValue,
 };
-const precedence = {
-  or: 1,
-  and: 2,
-  equal: 3,
-  notEqual: 3,
-  less: 4,
-  lessOrEqual: 4,
-  greater: 4,
-  greaterOrEqual: 4,
-  stream: 4.5,
-  rightShift: 4.5,
-  add: 5,
-  subtract: 5,
-  multiply: 6,
-  divide: 6,
-  floorDivide: 6,
-  realDivide: 6,
-  remainder: 6,
-  modulo: 6,
-};
-
-function binaryPrecedence(syntax, operator) {
-  const level = syntax.id === 'gml' ? gmlPrecedence(operator) : undefined;
-  return level === undefined
-    ? [precedence[operator], 1]
-    : [level, gmlPrecedenceStep];
-}
-
-function operatorSpelling(syntax, operator) {
-  if (['stream', 'rightShift'].includes(operator) && syntax.id !== 'cpp') {
-    throw new Error(
-      `C++ shift or stream operator requires a mapping for ${syntax.id}`
-    );
-  }
-  return (
-    syntax.operators[operator === 'modulo' ? 'remainder' : operator] ??
-    symbols[operator]
-  );
-}
-
-function comparisonParent(operator, part, level) {
-  // Nested boolean comparisons need explicit grouping: some grammars chain
-  // them, others reject adjacent operators or warn at strict compiler levels.
-  return comparisons.has(operator) &&
-    part.kind === 'Binary' &&
-    comparisons.has(part.operator)
-    ? 9
-    : level;
-}
-const symbols = {
-  stream: '<<',
-  rightShift: '>>',
-  add: '+',
-  subtract: '-',
-  multiply: '*',
-  divide: '/',
-  floorDivide: '/',
-  realDivide: '/',
-  remainder: '%',
-  modulo: '%',
-  less: '<',
-  lessOrEqual: '<=',
-  greater: '>',
-  greaterOrEqual: '>=',
-  equal: '==',
-  notEqual: '!=',
-};
-const conditionParentheses = new Set([
-  'c',
-  'cpp',
-  'csharp',
-  'java',
-  'javascript',
-  'typescript',
-  'kotlin',
-  'php',
-  'perl',
-  'dart',
-  'scala',
-  'r',
-  'groovy',
-  'd',
-]);
-const withoutTerminator = new Set([
-  'python',
-  'nim',
-  'ruby',
-  'lua',
-  'go',
-  'kotlin',
-  'swift',
-  'scala',
-  'julia',
-  'r',
-  'groovy',
-]);
-const blockCommentLanguages = new Set(['c', 'csharp']);
-
-// The lines of a comment in a language: a block comment where the language
-// prefers one (or has no line comment), otherwise one line comment per line.
-// The import lines a used feature needs, before and after the common
-// library imports.
-const importsBeforeLibrary = [
-  ['System.Linq', 'using System.Linq;'],
-  ['inspect', 'import inspect'],
-  ['sys', 'import sys'],
-  ['typing', 'from typing import Annotated'],
-  ['strformat', 'import std/strformat'],
-  ['std.conv', 'import std.conv;'],
-  ['dart:io', "import 'dart:io';"],
-  ['utf8-strings', '{$codepage utf8}'],
-];
-const importsAfterLibrary = [
-  ['common_library.h', '#include "common_library.h"'],
-  ['Darwin', 'import Darwin'],
-  ['Foundation', 'import Foundation'],
-  ['objc', objectiveCRuntimeHeader],
-  ['stdbool', '#include <stdbool.h>'],
-  ['stdio', '#include <stdio.h>'],
-  ['math.h', '#include <math.h>'],
-  ['stdlib.h', '#include <stdlib.h>'],
-  ['string.h', '#include <string.h>'],
-  ['iostream', '#include <iostream>'],
-  ['charconv', '#include <charconv>'],
-  ['cmath', '#include <cmath>'],
-  ['string', '#include <string>'],
-  ['functional', '#include <functional>'],
-  ['fmt', 'import "fmt"'],
-  ['strconv', 'import "strconv"'],
-  ['math/rand', 'import "math/rand"'],
-  ['os', 'import "os"'],
-];
-
-export function commentLines(syntax, id, text, { block: preferred } = {}) {
-  const [open, close] = syntax.blockComment ?? [];
-  // A PHP line comment ends at ?>. Use a block, escaping a foreign block
-  // terminator when necessary, as failure-note comments already do.
-  const phpClosingTag = id === 'php' && text.includes('?>');
-  if (phpClosingTag) {
-    text = text.replaceAll('*/', '* /');
-  }
-  const lines = text.split('\n');
-  const block =
-    open &&
-    !text.includes(close) &&
-    (blockCommentLanguages.has(id) ||
-      phpClosingTag ||
-      (preferred && lines.length > 1) ||
-      syntax.lineComment === open ||
-      (lines.length > 1 && !syntax.lineComment));
-  if (block) {
-    const body = [...lines];
-    body[0] = `${open}${body[0] ? ` ${body[0]}` : ''}`;
-    body[body.length - 1] += ` ${close}`;
-    return body;
-  }
-  return lines.map((line) =>
-    line ? `${syntax.lineComment} ${line}` : syntax.lineComment
-  );
-}
-
 const isTrivia = (statement) =>
   statement.kind === 'Comment' || statement.kind === 'Blank';
 

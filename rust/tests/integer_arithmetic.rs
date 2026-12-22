@@ -56,6 +56,35 @@ fn preserves_exact_decimal_integers_from_english_in_python_fragments() {
 }
 
 #[test]
+fn preserves_python_integers_through_c_fragments() {
+    let translator = Translator::new();
+    for digits in [
+        "1000111222333444544",
+        "-9007199254740993",
+        "9223372036854775807",
+    ] {
+        let written = translator
+            .translate_partial(
+                &format!("i={digits}"),
+                "python",
+                "c",
+                Options::default(),
+                true,
+            )
+            .unwrap();
+        assert!(written.complete);
+        assert_eq!(written.text, format!("long long i = {digits}LL;\n"));
+        for language in ["c", "cpp", "objc"] {
+            let read = translator
+                .translate_partial(&written.text, language, "python", Options::default(), true)
+                .unwrap();
+            assert!(read.complete);
+            assert_eq!(read.text, format!("i = {digits}\n"));
+        }
+    }
+}
+
+#[test]
 fn keeps_wide_integers_in_typed_arguments_and_real_arrays() {
     let translator = Translator::new();
     let argument = translator
@@ -607,4 +636,75 @@ fn restores_bash_calls_in_subscripts_and_assigned_values_in_order() {
         let read = translator.to_meta(&written, "bash").unwrap();
         assert_eq!(meaning_difference(&expected, &read), None, "{written}");
     }
+}
+
+#[test]
+fn negative_values_in_adjacent_template_slots() {
+    let t = Translator::new();
+    let python = "x = [0, 1]\nx[0] = -1\nif x[0] == -2:\n    print(3)\n";
+    for id in ["minimal-punjabi", "minimal-gujarati"] {
+        let words = t
+            .translate(python, "python", id, Mode::ContextDependent)
+            .unwrap();
+        assert_eq!(
+            t.translate(&words, id, "python", Mode::ContextDependent)
+                .unwrap(),
+            python
+        );
+    }
+}
+
+#[test]
+fn rust_module_integer_widths_and_imports() {
+    let source = include_str!("../../dev/log/issues/56/pulls/68/main.rs");
+    let translator = Translator::new();
+    let result = translator
+        .translate_partial(source, "rust", "python", Options::default(), true)
+        .unwrap();
+    assert!(result.complete, "{:?}", result.errors);
+    assert_eq!(
+        result.text,
+        translator
+            .translate(source, "rust", "python", Mode::ContextDependent)
+            .unwrap()
+    );
+    assert!(
+        translator
+            .unsupported_concepts(source, "rust", "python", Options::default())
+            .unwrap()
+            .is_empty()
+    );
+    assert!(result.text.contains("from link_cli import LinkStorage"));
+    assert!(result.text.contains("nonlocal seed"));
+    assert!(result.text.contains("seed &= (1 << 64) - 1"));
+    assert!(result.text.contains("class Graph(Store):"));
+}
+
+#[test]
+fn rust_module_recovery_keeps_imported_methods() {
+    let source = "use vendor::{Reader as Input, Writer};\npub fn read(r: Input) { r.lock(); }\ncustom_declaration!(future_api);\npub fn write(w: Writer) { w.insert(1); }";
+    let t = Translator::new();
+    let result = t
+        .translate_partial(source, "rust", "python", Options::default(), false)
+        .unwrap();
+    assert_eq!(result.read_lines, 3);
+    assert_eq!(result.errors.len(), 1);
+    assert_eq!(result.errors[0].line, 3);
+    assert!(result.text.contains("r.lock()"));
+    assert!(result.text.contains("w.insert(1)"));
+    assert!(
+        t.translate(source, "rust", "python", Mode::ContextDependent)
+            .is_err()
+    );
+}
+
+#[test]
+fn rust_scoped_module_receivers() {
+    let source = "pub fn add() {use crate::lib::Blob; Blob::new().insert(1); }";
+    let t = Translator::new();
+    let result = t
+        .translate(source, "rust", "python", Mode::ContextDependent)
+        .unwrap();
+    assert!(result.contains("    from lib import Blob"));
+    assert!(result.contains("Blob.new().insert(1)"));
 }

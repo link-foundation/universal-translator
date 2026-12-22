@@ -58,6 +58,19 @@ bun scripts/check-rosetta.mjs probe-text 1541 sql
 
 Run `node scripts/check-rosetta.mjs inventory` to see one progress bar for the pinned catalog. Only contracts with current revisions and all required fixtures fill the bar. The counts separate missing files, stale revisions and incomplete current contracts. Use `ROSETTA_VERBOSE=1` to list each page ID, title, status and reason. The GitHub Actions inventory summary includes the same list even when the gate fails.
 
+For the [temporary exception in PR 68](https://github.com/link-foundation/universal-translator/pull/68#issuecomment-7935649247),
+CI sets `ROSETTA_WARN_INCOMPLETE=true` on the inventory step. Absent pages
+and current priority drafts with valid fixtures for all four required languages
+produce a warning. A confirmed Cloudflare challenge to the live membership
+check is also a warning during this exception. Real catalog drift, stale
+revisions, invalid fixtures, and failures in the direct, cross-language or
+native checks still block release. The CLI defaults to strict checks.
+
+Both release paths allow the full conformance matrix to stay skipped only
+when the inventory reports incomplete coverage. Once the catalog is complete,
+the matrix runs automatically and must pass. Remove the environment setting
+to restore the strict inventory gate earlier.
+
 The source table counts a current input even if other profiles are missing.
 The dated published-example table counts distinct tasks with at least one
 program reaching each stage in that language, under the JavaScript engine.
@@ -73,8 +86,8 @@ all four. Use `--from python` to repeat one worker. For a serial check
 of all pairs with the Rust engine, append the Rust CLI path instead. This mode
 reports missing contracts separately and requires recursive read-back for
 each available program. In native CI the integer registry partitions those
-tasks across the `probe-integers` jobs. Thirty-two `probe-priority` jobs divide
-the remaining contracts in catalog order. Append `1/32` through `32/32` after
+tasks across the `probe-integers` jobs. Forty-eight `probe-priority` jobs divide
+the remaining contracts in catalog order. Append `1/48` through `48/48` after
 the Rust CLI path to replay a shard. Each group checks all twelve directions
 during native verification. The results count successes and failures for
 each engine and language pair, including any round-trip failures for
@@ -89,7 +102,7 @@ When the inventory passes, `verify` updates one terminal line as each task finis
 
 Fixture coverage measures readiness for execution. `node scripts/check-rosetta.mjs verify target/debug/universal-translator` checks behavior and runs each engine's own ontology equivalence checker when all contracts are present. See the [case study](../../docs/case-studies/issue-57/README.md) for the current gaps and reproductions.
 
-Run `node scripts/check-rosetta.mjs verify target/debug/universal-translator 1/64` to check the first of 64 verification shards. Indices start at 1. Each shard checks the full pinned inventory before running both engines and the native tools for the tasks assigned to it. CI runs all shards after the inventory and native translation jobs pass. The shards share the Rust executable built from the same workflow revision.
+Run `node scripts/check-rosetta.mjs verify target/debug/universal-translator 1/64` to check the first of 64 verification shards. Indices start at 1. Each shard checks the full pinned inventory before running both engines and the native tools for the tasks assigned to it. CI runs all shards after the inventory is complete and native translation jobs pass. The shards share the Rust executable built from the same workflow revision.
 
 Run `node scripts/check-rosetta.mjs probe 96 python` to diagnose one task and target. Pass comma-separated targets to check multiple sources and reuse the binary observations. Append the path to the Rust CLI to probe both engines. A probe reports missing textual and binary fixtures alongside any translation, ontology or runtime errors. The full CI gate always uses the complete inventory.
 
@@ -1239,124 +1252,4 @@ With no page IDs the audit covers all checked-in contracts, exits nonzero
 for gaps and reports the affected target IDs. Use `ROSETTA_VERBOSE=1` for
 individual failures. Only run this script on reviewed repository fixtures.
 
-## Integer searches
-
-The contracts in [the integer search directory](integer-search)
-are registered in [tasks.mjs](integer-search/tasks.mjs). They compare a JavaScript reference
-with a different Python solution and expected rows. The independent solutions
-use integer assignments, bounded searches and decimal output. The fixture
-builder renders this small Python subset directly using separate templates
-for the individual languages, without invoking the translator under test.
-It compiles Java with `javac --release 8 -g:none` and WebAssembly with WABT.
-
-See the [search algorithms and output formats](integer-search/README.md)
-for individual pages, proofs and reproduction commands.
-
-### Positional arithmetic
-
-Run `bun experiments/issue-57-session/build-integer-search.mjs --check 12740 14144 21575`
-to regenerate the sources and compare the binaries.
-
-- Page 12740 checks all eight required inputs, including repeated zeros and
-  cases without a successor. Exhaustive permutations verify the two searches
-  that find a pivot and rebuild its suffix.
-- Page 14144 checks the first 18 Disarium numbers, starting at zero.
-  Both programs stop on a count. A separate decimal string calculation
-  checks every candidate through 2,499, including the eighteenth at 2,427.
-- Page 21575 prints 15 Bernoulli rows in order, one coefficient per line.
-  Row n starts at zero-based offset n(n+1)/2 and ends with 2ⁿ. Adjacent
-  parent sums check both binomial implementations.
-
-The optional 22-digit permutation and the Disarium extension to 20 results
-are outside these fixtures.
-
-## Identifier case and Unicode names
-
-[Case-sensitivity of identifiers](6667.json) names three dogs with the distinct
-variables `dog`, `Dog` and `DOG`. The output must contain the three assigned
-names in order. [Unicode variable names](7361.json) initializes the Greek
-capital delta `Δ` to one, increments it and prints two. All four reference
-languages are case-sensitive and allow this character at the start of a name.
-
-- [Python identifiers](https://docs.python.org/3/reference/lexical_analysis.html#identifiers)
-  use Unicode XID_Start and XID_Continue with underscore allowed initially.
-  The parser compares names after NFKC normalization.
-- [ECMAScript identifiers](https://tc39.es/ecma262/multipage/ecmascript-language-lexical-grammar.html#sec-names-and-keywords)
-  accept Unicode ID_Start and ID_Continue characters. Dollar signs and
-  underscores are also allowed, with join controls permitted after the first character.
-- [Rust identifiers](https://doc.rust-lang.org/reference/identifiers.html)
-  use XID_Start and XID_Continue. An underscore can start a longer name.
-  Names use NFC normalization.
-- [Go identifiers](https://go.dev/ref/spec#Identifiers) start with a Unicode
-  letter or underscore and can also contain Unicode decimal digits after it.
-
-Each file declares `"scope": "priority"` so that `probe-priority` runs the
-four programs, all twelve directed translations, the [controlled inputs](priority.md),
-[TypeScript and ES5](priority.md#typescript-and-es5-inputs),
-[Lua](priority.md#lua-inputs), [Ruby](priority.md#ruby-inputs), [PHP](priority.md#php-inputs),
-[Perl](priority.md#perl-inputs), [R](priority.md#r-inputs), [Julia](priority.md#julia-inputs) and the [Python editions](priority.md#python-editions)
-with each engine. The full inventory reports both files as incomplete until
-the other 34 textual profiles and both binary inputs are present. Case-insensitive
-languages need an independent one-dog observation for the first task, and
-languages limited to ASCII need their identifier restrictions recorded for
-the second. The three-dog observation cannot stand in for either requirement.
-
-## Four-language functions
-
-The [independent functions](priority/functions.mjs) share a list of input
-tuples and expectations. A small generator writes the calls and print
-statements for each language. It never uses the production translator.
-The [line programs](priority/line-input.mjs) share the common library's
-standard input operation. They read a count or signed pairs from the stream.
-The line reader normalizes CRLF and preserves spaces in text. The examples
-use the valid input format specified on each page. Run the following checks
-after changing a function or an input program. Pass page numbers to
-regenerate or check just those files. The builder checks every requested
-page number before writing the first file. Omit the numbers for a full run.
-
-```sh
-node experiments/issue-57-session/build-priority.mjs --check 657 1216
-node experiments/issue-57-session/build-priority.mjs --check
-bun test js/tests/rosetta-progress.test.js
-bun experiments/issue-57-session/priority-probes.mjs - 657 1216 1390 1975 7959 7961 9920 11503 14340
-bun experiments/issue-57-session/priority-probes.mjs - 5982 7241 7293 10225 10451 10522 13641
-bun experiments/issue-57-session/priority-probes.mjs - 10558 12980 13055 6587 13607 13614 9549 14323 1203 10409
-bun experiments/issue-57-session/priority-probes.mjs - 22666 14321 2469 6120 20283
-bun experiments/issue-57-session/priority-probes.mjs - 9740 423 7375 424 3160 10065 21333 11633 13953 13979
-bun experiments/issue-57-session/priority-probes.mjs - 12639 12643 1454 12615 12617 3171 10223 8617 14027
-bun experiments/issue-57-session/priority-probes.mjs - 1141 6990 7385 402 13967 1990
-bun experiments/issue-57-session/priority-probes.mjs - 4486 9809 9863 14232 5191 10848
-bun experiments/issue-57-session/priority-probes.mjs - 2437 5351 7423 7826 10463 11585
-node experiments/issue-57-session/priority-exhaustive.mjs
-```
-
-Use a built Rust translator in place of the dash to exercise both engines.
-The hosted `probe-priority` jobs also translate the independent JavaScript
-program to C, Ruby, C++, Java, TypeScript, ECMAScript 5, PHP, PHP 5, Perl,
-Python 2.7, 3.5, 3.12 and 3.13, Lua 5.4 and 5.1, and R with each engine.
-They run every result, read it back and check the recovered JavaScript.
-The hosted runners use Bun for TypeScript and Node 0.10 for ES5. Set
-`LUA` to select the default Lua interpreter (CI uses `lua5.4`). Install
-both Lua development packages for native I/O. With Rscript and the
-pinned runtimes on your path, reproduce a single program with
-`UT_JS_RUNTIME=bun LUA=lua5.4 bun experiments/issue-57-session/probe-rosetta-targets.mjs 10451 c,ruby,cpp,java,typescript,javascript@es5,php,php@5,perl,python@2,python@3.5,python@3.12,python@3.13,lua,lua@5.1,r target/debug/universal-translator`.
-
-Every priority shard also checks Nim, Julia, Dart, Zig, Scala, Scala 2.9,
-Kotlin, Groovy, C#, Swift, Visual Basic, D, Ada and Pascal. In both
-engines, CI checks meaning in both directions and runs the recovered
-JavaScript with each task's fixtures. The result table labels these
-rows `(readback)` because this step does not run the target code.
-Repeat these checks alongside the four native languages for a single page
-with `bun experiments/issue-57-session/priority-probes.mjs target/debug/universal-translator --readback 10451`.
-Use `ROSETTA_VERBOSE=1` to see the individual checks.
-
-These generated translations supply no independent inputs. The complete
-inventory reports all four-language files as incomplete.
-
-The [task list](priority.md) describes the input choices and expected behavior.
-
-The [string programs](priority/strings.mjs) include the existing Unicode
-scalar operations each source calls. The expected rows for list order
-compare UTF-8 bytes so supplementary characters sort by scalar value.
-The [sequence programs](priority/sequences.mjs) test both growing arrays
-and indexed writes into preallocated storage.
+[Continue with integer searches, identifier case and four-language functions](more-examples.md)

@@ -1,0 +1,112 @@
+bun test v1.5.0 (9749a871a)
+
+js/tests/parity-inventory.test.js:
+(pass) the complete parity inventory > lists public declarations, aliases, destructured bindings and rule sets [4.28ms]
+(pass) the complete parity inventory > retains the declared methods of a public TypeScript interface [1.56ms]
+(pass) the complete parity inventory > lists Rust public functions including methods and crate visibility [0.40ms]
+(pass) the complete parity inventory > keeps Rust declarations after character literals, raw strings and nested comments [0.08ms]
+(pass) the complete parity inventory > includes implicit public trait methods and implementations without nested private functions [0.16ms]
+(pass) parity between implementation files > pairs TypeScript declarations with their implementation module and Rust methods [9.13ms]
+(pass) parity between implementation files > connects split ports without losing indirect siblings or unpaired files [5.33ms]
+(pass) regeneration of the parity inventory > regenerates every declaration and shared file without stale entries [433.02ms]
+
+js/tests/ontology-values.test.js:
+(pass) library members > resolves array length, text length and absolute value by meaning [201.22ms]
+(pass) library members > records array construction, division wrappers, and introspection as library operations [2.96ms]
+(pass) library members > keeps array and string overloads in scope and honors a user function [6.74ms]
+(pass) library members > requires the array length member form used by the source language [2.46ms]
+(pass) library members > preserves library operations when Python names shadow builtins [8.13ms]
+(pass) compound values > keeps the C array bound and fills omitted initializer elements with zero [14.09ms]
+(pass) compound values > reads fixed Rust repeat arrays and preserves Rust vector growth [11.46ms]
+(pass) compound values > resolves array append receivers in their own lexical scope [4.68ms]
+(pass) compound values > reports the declared collection capability even on the common library route [4.32ms]
+
+js/tests/rosetta-streams.test.js:
+(pass) preserves whole UTF-8 files including line endings and NUL on page 5191 [124.66ms]
+(pass) preserves whole UTF-8 files including line endings and NUL on page 10848 [95.64ms]
+(pass) reverses alternate words using character reads and recursive calls [209.86ms]
+(pass) preserves the language basics on page 272 in all four inputs [32.34ms]
+(pass) preserves the language basics on page 451 in all four inputs [19.47ms]
+(pass) preserves the language basics on page 7032 in all four inputs [16.77ms]
+(pass) preserves the language basics on page 7414 in all four inputs [20.46ms]
+(pass) preserves the language basics on page 634 in all four inputs [23.39ms]
+(pass) preserves the language basics on page 2312 in all four inputs [34.83ms]
+(pass) preserves the language basics on page 2330 in all four inputs [35.37ms]
+(pass) preserves empty arguments and the option terminator on page 403 [45.42ms]
+(pass) copies UTF-8 stdin without appending a newline or stopping at NUL on page 12142 [117.63ms]
+
+js/tests/grammar-bindings.test.js:
+(pass) round-trips SQL dollar-quoted values and procedural bodies in Links [1406.67ms]
+(pass) combines ANTLR parser and lexer artifacts without hiding lowering gaps [11.53ms]
+(pass) links the named ANTLR token vocabulary and preserves skipped trivia [3.56ms]
+(pass) round-trips the pinned ANTLR WebAssembly module rule in Links [82.30ms]
+(pass) preserves Bison and CUP productions while reporting unported semantics [12.97ms]
+(pass) imports ordered PEG.js syntax without evaluating embedded JavaScript [7.18ms]
+
+js/tests/rust-python.test.js:
+(pass) translates the Rust storage benchmark and its imported module together [2875.94ms]
+(pass) preserves external aliases, module paths and unknown methods [6.52ms]
+(pass) preserves dependencies even when there are no executable statements [32.50ms]
+
+js/tests/rosetta-integer-examples.test.js:
+(pass) checks integer examples for dictionary updates, empty values and iteration [0.99ms]
+(pass) checks integer examples for shuffles and paired random games [0.34ms]
+(pass) checks integer examples for exact matrix solutions and chord centers [0.17ms]
+(pass) checks integer examples for wraparound and sandpile conservation [0.15ms]
+(pass) checks integer examples for RGB channels and connected fill [0.11ms]
+(pass) checks integer examples for circumcircle and annulus distances [0.16ms]
+(pass) checks integer examples for Chess960 back ranks and decimal precision [0.14ms]
+(pass) checks integer examples for ordered partitions with different block sizes [23.67ms]
+(pass) checks integer examples for line and segment intersections [0.12ms]
+(pass) checks integer examples for channel differences and CIE rounding [0.06ms]
+(pass) checks integer examples for XOR colors in a portable pixmap [11.68ms]
+(pass) checks integer examples for filters and price thresholds [0.07ms]
+(pass) checks integer examples for record stability and replacement [0.07ms]
+(pass) checks integer examples for power sums against direct addition [0.18ms]
+(pass) checks integer examples for closed contour segments [0.08ms]
+(pass) checks integer examples for regression, fractal size and minimum radius [0.12ms]
+(pass) checks integer examples for ignition, diagonal spread, ash and regrowth [0.03ms]
+(pass) checks integer examples for unit-circle and imaginary-axis boundaries [0.03ms]
+(pass) checks integer examples for all 2380 four-vertex subgraphs [0.77ms]
+(pass) checks integer examples for all suffix paths and distinct palindrome links [0.22ms]
+(pass) checks integer examples for Gaussian moments reconstructed from the histogram [0.06ms]
+(pass) checks integer examples for complete overlapping matches in the dictionary [0.08ms]
+
+js/tests/array-results.test.js:
+(pass) lowers bounded append loops to verified fixed integer storage [287.81ms]
+(pass) allocates returned integer arrays in the consuming C caller [39.71ms]
+(pass) finishes reading a fresh local array before replacing its contents in C [25.80ms]
+(pass) carries a borrowed C array length across repeated in-place returns [35.58ms]
+(pass) retains empty C arguments even when no length is read [12.91ms]
+(pass) reserves exactly the slots needed for consecutive integer appends [115.11ms]
+(pass) owns C array results and checks the length of file arguments [58.60ms]
+
+js/tests/rosetta-files.test.js:
+(pass) launches Java file-byte programs and their library as compiled classes [11.08ms]
+(pass) redirects a declared regular file to stdin and preserves all bytes [13.70ms]
+(pass) Rosetta Code execution files > launches a named JVM class from its declared package [9.94ms]
+(pass) Rosetta Code execution files > passes stdin, arguments and files to native bash [2.95ms]
+(pass) Rosetta Code execution files > passes stdin, arguments and files to native php [2.94ms]
+(pass) Rosetta Code execution files > passes stdin, arguments and files to native java [2.22ms]
+(pass) Rosetta Code execution files > passes stdin, arguments and files to native c [4.47ms]
+(pass) Rosetta Code execution files > passes stdin, arguments and files to native cpp [3.77ms]
+(pass) Rosetta Code execution files > passes stdin, arguments and files to native go [3.63ms]
+(pass) Rosetta Code execution files > uses the same working directory to prepare and observe nested files [5.18ms]
+(pass) Rosetta Code execution files > resolves the common library beside the program and copies file contents unchanged [6.83ms]
+(pass) Rosetta Code execution files > keeps test files with the same name as the program separate from its source [6.07ms]
+
+js/tests/sync.test.js:
+(pass) repository synchronization > reports the changed engine, module and file without rewriting anything [1.50ms]
+(pass) repository synchronization > detects removals and new files independently [1.00ms]
+(pass) repository synchronization > reports files in a removed implementation directory as missing [0.85ms]
+(pass) repository synchronization > keeps declared gaps visible without claiming an implementation [0.79ms]
+(pass) repository synchronization > fails on duplicate module ids, unknown engines and malformed hashes [0.98ms]
+(pass) repository synchronization > verifies inventory hashes before trusting records [0.97ms]
+(pass) repository synchronization > rejects traversal, absolute paths and escaping symlinks [0.99ms]
+(pass) repository synchronization > supports arbitrary engine names, shared data and tree extensions [0.98ms]
+(pass) repository synchronization > integrates JSON, human output and exit codes into the installed CLI [1.34ms]
+(pass) repository synchronization > checks this repository against the committed inventory [173.53ms]
+
+ 89 pass
+ 0 fail
+Ran 89 tests across 9 files. [7.51s]

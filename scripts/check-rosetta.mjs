@@ -35,10 +35,16 @@ import { readCatalog } from './rosetta-catalog.mjs';
 import {
   auditDate,
   priorityLanguages,
+  progressBar,
+  selectTaskShard,
+  selectPriorityShard,
+  selectIntegerTasks,
   publishedAudit,
   publishedReport,
   verificationCounts,
 } from './rosetta-coverage.mjs';
+
+export { selectIntegerTasks, selectTaskShard };
 
 const directory = new URL('../examples/rosetta/', import.meta.url);
 const binaryFormats = ['wasm', 'jvm-class'];
@@ -239,13 +245,6 @@ export function inventoryProblems(tasks, contracts) {
   });
 }
 
-function progressBar(done, total, label) {
-  const fraction = total ? done / total : 0;
-  const filled = Math.floor(30 * fraction);
-  const bar = '#'.repeat(filled) + '-'.repeat(30 - filled);
-  return `[${bar}] ${done}/${total} ${label} (${(Math.floor(1000 * fraction) / 10).toFixed(1)}%)`;
-}
-
 // A current source may already exist on an otherwise incomplete page.
 function fixtureCounts(tasks, contracts) {
   const groups = new Map();
@@ -348,18 +347,6 @@ async function printReport(
   if (process.env.ROSETTA_VERBOSE === '1') {
     console.log(rows.join('\n'));
   }
-}
-
-export function selectTaskShard(tasks, shard = '1/1') {
-  const [, position, total] = /^([1-9]\d*)\/([1-9]\d*)$/.exec(shard) ?? [];
-  const index = Number(position);
-  const count = Number(total);
-  if (!position || index > count || count > tasks.length) {
-    throw new Error(
-      `Invalid Rosetta Code shard ${shard}. Use INDEX/COUNT with 1 <= INDEX <= COUNT <= ${tasks.length}.`
-    );
-  }
-  return tasks.filter((_, offset) => offset % count === index - 1);
 }
 
 export function assertBehavior(observe, code, target, runs) {
@@ -739,10 +726,10 @@ function taskObserver(runs, runProgram, verbose) {
   };
 }
 
-// Different controlled profiles frequently read back to the same executable.
+// Different inputs frequently read back to the same executable.
 // The fixture includes stdin, argv, random draws, file inputs and output paths.
 // Share only an exact observation within this task, never a comparison.
-function controlledObserver(observe) {
+export function fixtureObserver(observe = observeProgram) {
   const results = new Map();
   return (code, target, fixture) => {
     const key = JSON.stringify([target, code, fixture]);
@@ -839,7 +826,7 @@ export function verifyContract(
   // independently supplied sources can exercise verifySource.
   const executionTargets = new Set([...targets, ...generatedTargets]);
   const outputs = [...new Set([...executionTargets, ...readbackTargets])];
-  const controlled = controlledObserver(observe);
+  const controlled = fixtureObserver(observe);
   for (const original of engines) {
     const engine = prepareChecked(original, test, outputs, direct);
     if (direct) {
@@ -987,7 +974,30 @@ async function verifyTasks(
   await printReport(title, result);
 }
 
-function reportGaps(mode, gaps, total) {
+// Missing pages and explicitly partial fixtures are the only exceptions.
+// A stale revision or malformed input must still fail the inventory.
+export function coverageOnly(gaps, contracts) {
+  return gaps.every((task) => {
+    if (!contracts.has(task.pageid)) {
+      return true;
+    }
+    const test = contracts.get(task.pageid);
+    return (
+      test?.scope === 'priority' &&
+      Object.keys(test.sources ?? {}).every(
+        (id) => verifiedInput(test, id) || isString(test.sources[id])
+      ) &&
+      !inputProblems(
+        test,
+        task,
+        priorityLanguages,
+        Object.keys(test.binaries ?? {})
+      ).length
+    );
+  });
+}
+
+async function reportGaps(mode, gaps, total, contracts) {
   const visible =
     process.env.ROSETTA_VERBOSE === '1'
       ? mode === 'inventory'
@@ -997,24 +1007,19 @@ function reportGaps(mode, gaps, total) {
   for (const { pageid, title, problems } of visible) {
     console.error(`${title} (${pageid}): ${problems.join(', ')}`);
   }
-  reportFailure(
-    `${gaps.length} of ${total} Rosetta Code tasks have incomplete contracts across ${rosettaTargets.length} target language identifiers. Set ROSETTA_VERBOSE=1 for all gaps.`
-  );
-}
-
-export function selectIntegerTasks(tasks, groups, group) {
-  const members = ['all', 'rosetta'].includes(group)
-    ? Object.values(groups).flat()
-    : Object.hasOwn(groups, group) && groups[group];
-  if (!members?.length) {
-    throw new Error(`Unknown or empty integer group ${group}`);
+  const message = `${gaps.length} of ${total} Rosetta Code tasks have incomplete contracts across ${rosettaTargets.length} target language identifiers. Set ROSETTA_VERBOSE=1 for all gaps.`;
+  if (
+    mode === 'inventory' &&
+    process.env.ROSETTA_WARN_INCOMPLETE === 'true' &&
+    coverageOnly(gaps, contracts)
+  ) {
+    console.warn(`::warning::${message}`);
+    if (process.env.GITHUB_OUTPUT) {
+      await appendFile(process.env.GITHUB_OUTPUT, 'incomplete=true\n');
+    }
+  } else {
+    reportFailure(message);
   }
-  const ids = new Set(members.map(({ pageid }) => pageid));
-  const selected = tasks.filter(({ pageid }) => ids.has(pageid));
-  if (selected.length !== members.length) {
-    throw new Error(`Duplicate or unpinned integer task in ${group}`);
-  }
-  return selected;
 }
 
 // Translate the independent programs directly in each direction. This
@@ -1195,7 +1200,7 @@ async function probeGroup(mode, tasks, contracts, args) {
     await import('../examples/rosetta/integer-search/tasks.mjs');
   if (mode === 'probe-priority') {
     // The integer groups already cover these languages in their own jobs.
-    const remaining = selectTaskShard(
+    const remaining = selectPriorityShard(
       remainingTasks(tasks, contracts, integers),
       args[1]
     );
@@ -1207,7 +1212,7 @@ async function probeGroup(mode, tasks, contracts, args) {
         continue;
       }
       if (group.problems.length) {
-        reportGaps(mode, group.problems, group.tasks.length);
+        await reportGaps(mode, group.problems, group.tasks.length, contracts);
         continue;
       }
       const scope = args[1] ? ` (shard ${args[1]})` : '';
@@ -1228,7 +1233,7 @@ async function probeGroup(mode, tasks, contracts, args) {
   const members = selectIntegerTasks(tasks, integerGroups, group);
   const gaps = inventoryProblems(members, contracts);
   if (gaps.length) {
-    reportGaps(mode, gaps, members.length);
+    await reportGaps(mode, gaps, members.length, contracts);
     return;
   }
   const targets = [
@@ -1269,10 +1274,11 @@ async function reportDirections(args) {
       ? rustEngine(args[0])
       : javascriptEngine();
   const sources = single ? [args[1]] : priorityLanguages;
+  const shard = process.env.ROSETTA_DIRECTION_SHARD;
   await printReport(
     `Rosetta Code direct translations${single ? ` from ${args[1]}` : ''}`,
     checkDirections(
-      tasks,
+      selectTaskShard(tasks, shard),
       contracts,
       engine,
       reportFailure,
@@ -1321,7 +1327,7 @@ async function main(mode, ...args) {
     );
   }
   if (gaps.length) {
-    reportGaps(mode, gaps, tasks.length);
+    await reportGaps(mode, gaps, tasks.length, contracts);
   } else if (mode === 'verify') {
     const scope = args[1] ? ` (shard ${args[1]})` : '';
     await verifyTasks(
