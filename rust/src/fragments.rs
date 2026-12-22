@@ -412,9 +412,8 @@ fn statements(meta: &Node) -> Vec<Node> {
 fn program_kind(meta: &Node) -> Option<FragmentKind> {
     let has_functions = !meta.nodes("functions").is_empty();
     let has_definitions = !meta.nodes("definitions").is_empty();
-    let has_statements = statements(meta)
-        .iter()
-        .any(|statement| !statement.is("Comment"));
+    let body = statements(meta);
+    let has_statements = body.iter().any(|statement| !statement.is("Comment"));
     // A main function or procedure makes the source a program even when it
     // is empty.
     if meta.get("mainComments").is_some() || ((has_functions || has_definitions) && has_statements)
@@ -424,7 +423,7 @@ fn program_kind(meta: &Node) -> Option<FragmentKind> {
         Some(FragmentKind::Definitions)
     } else if has_functions {
         Some(FragmentKind::Functions)
-    } else if has_statements {
+    } else if !body.is_empty() || !meta.texts("comments").is_empty() {
         Some(FragmentKind::Statements)
     } else {
         None
@@ -455,10 +454,10 @@ fn unwrap(meta: &Node, empty: &Node, wrapping: Wrapping) -> Result<Node, &'stati
             .map(|text| comment(text))
             .chain(statements(meta).into_iter().skip(statements(empty).len()))
             .collect();
-        return if fragment.iter().any(|statement| !statement.is("Comment")) {
-            Ok(program(Vec::new(), fragment, Vec::new()))
-        } else {
+        return if fragment.is_empty() {
             Err("it holds no statement")
+        } else {
+            Ok(program(Vec::new(), fragment, Vec::new()))
         };
     }
     let complete = functions.len() > empty_functions.len()
