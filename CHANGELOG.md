@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.33.0
+
+### Minor Changes
+
+- cecf088: Refresh the translator workspace with keyboard navigation, skin and language shortcuts, and a footer linking to the release deployed on GitHub Pages.
+
 ## 0.32.0
 
 ### Minor Changes
