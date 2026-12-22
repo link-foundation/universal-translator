@@ -21,13 +21,14 @@ describe('cross-language JavaScript runtime', () => {
     'retains all stream, file and portable probes across the CI groups',
     () => {
       const directory = mkdtempSync(join(tmpdir(), 'cli-groups-'));
-      const script = resolve('scripts/check-cross-language.sh');
+      const script = readFileSync('scripts/check-cross-language.sh', 'utf8');
       const run = (phase) => {
-        const result = spawnSync(
-          'bash',
-          ['-c', 'bun() { echo "$*"; }; source "$0" "$1"', script, phase],
-          { cwd: directory, encoding: 'utf8', timeout: 5000 }
-        );
+        const result = spawnSync('bash', ['-s', '--', phase], {
+          cwd: directory,
+          input: `bun() { echo "$*"; }\n${script}`,
+          encoding: 'utf8',
+          timeout: 5000,
+        });
         expect(result.status).toBe(0, result.stderr);
         return result.stdout.trim().split('\n');
       };

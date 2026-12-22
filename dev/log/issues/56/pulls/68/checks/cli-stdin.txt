@@ -1,0 +1,13 @@
+bun test v1.5.0 (9749a871a)
+
+js/tests/ci-runtime.test.js:
+(pass) cross-language JavaScript runtime > retains all stream, file and portable probes across the CI groups [35.57ms]
+(pass) cross-language JavaScript runtime > starts its executable parity fixtures with Bun [0.55ms]
+(pass) cross-language JavaScript runtime > executes piped modules with Bun and forwards program flags [3.26ms]
+(pass) Bun coverage verification > starts long suites first with the same worker limit in both modes [6.42ms]
+(pass) Bun coverage verification > requires both library and CLI coverage at the configured floor [76.83ms]
+(pass) native dependency setup > installs the lockfile without hooks and fetches the grammar once [1.83ms]
+
+ 6 pass
+ 0 fail
+Ran 6 tests across 1 file. [158.00ms]
