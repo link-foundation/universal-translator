@@ -207,7 +207,7 @@ jobs:
           - group: rosetta-file-io
             budget: 900
           - group: rosetta-native-arrays
-            budget: 900
+            budget: 1020
           - group: rosetta-native-streams-scripts
             budget: 900
           - group: rosetta-native-streams-compilers

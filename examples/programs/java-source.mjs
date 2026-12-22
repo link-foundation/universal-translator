@@ -67,7 +67,7 @@ export function runGroovy(file, execution, { run, execute }) {
   if (!fixture) {
     return execute('groovy', ['-cp', directory, file], execution);
   }
-  run('javac', ['--release', '8', '-d', directory, driver]);
+  run('javac', ['--release', '11', '-d', directory, driver]);
   return replay(directory, file, fixture, ([, ...args]) =>
     execute(
       'groovy',
@@ -116,7 +116,7 @@ export function runScala(compiler, file, library, execution, { run, execute }) {
     return launch(['Main']);
   }
   run(legacy ? 'javac-1.4' : 'javac', [
-    ...(legacy ? [] : ['--release', '8']),
+    ...(legacy ? [] : ['--release', '11']),
     '-d',
     directory,
     driver,

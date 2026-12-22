@@ -13,6 +13,8 @@ export async function binaries(sources, { machineHost = false } = {}) {
     await writeFile(java, sources.java);
     await writeFile(wat, sources.wat);
     execFileSync(process.env.JAVAC || 'javac', [
+      // Preserve Java 8 bytecode for the fixtures on newer JDKs.
+      '-Xlint:-options',
       '--release',
       machineHost ? '11' : '8',
       '-encoding',
