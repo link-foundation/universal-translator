@@ -341,7 +341,7 @@ fn live_commands_and_routes_share_the_installed_runtime() {
         return;
     }
     let server = rust_server();
-    let post = |path, input: &Value| {
+    let post = |path: &str, input: &Value| {
         let (status, body) = server.post(path, input);
         assert_eq!(status, 200, "{body}");
         parsed(&body)
