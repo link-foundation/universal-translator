@@ -182,7 +182,8 @@ describe('universal React example app', () => {
     expect(Boolean(listed)).toBe(true);
     const selectors = [...listed[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
     expect(selectors.length > 0).toBe(true);
-    const app = readText(appSourcePath);
+    const app =
+      readText(appSourcePath) + readText(`${exampleRoot}/src/AppHeader.js`);
     for (const selector of selectors) {
       const name = selector.slice(1);
       const rendered = selector.startsWith('#')

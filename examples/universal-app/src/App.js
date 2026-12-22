@@ -23,7 +23,8 @@ import { defaultChoices, languageEntries } from './languages.js';
 import { exampleKinds, randomExample } from './examples.js';
 import { LanguagePicker } from './LanguagePicker.js';
 import { RulesEditor, ruleCount, toRules, toRows } from './RulesEditor.js';
-import { SettingsLink } from './SettingsLink.js';
+import { AppHeader } from './AppHeader.js';
+import { version } from '../../../package.json';
 import { StandardsView } from './StandardsView.js';
 import { defaultStorage } from './saved-standards.js';
 import { applySettings, saveSettings, settingsSchema } from './settings.js';
@@ -752,19 +753,12 @@ export function App({ initialSettings }) {
     saveSettings(schema, values, storage);
     applySettings(schema, values).catch((error) => console.warn(error));
   };
-  const tabs = [
-    ['translate', t('tabs.translate')],
-    ['rules', t('tabs.rules')],
-    ['standards', t('tabs.standards')],
-  ];
   const panels = {
     translate: () =>
       h(
         'section',
         {
           className: 'workspace',
-          role: 'tabpanel',
-          'aria-labelledby': 'tab-translate',
         },
         h(Translate, {
           entries,
@@ -783,8 +777,6 @@ export function App({ initialSettings }) {
         'section',
         {
           className: 'panel',
-          role: 'tabpanel',
-          'aria-labelledby': 'tab-rules',
         },
         h(RulesEditor, {
           rows: rules.ruleRows,
@@ -799,7 +791,7 @@ export function App({ initialSettings }) {
     standards: () =>
       h(
         'section',
-        { role: 'tabpanel', 'aria-labelledby': 'tab-standards' },
+        null,
         h(StandardsView, {
           entries,
           storage,
@@ -816,46 +808,38 @@ export function App({ initialSettings }) {
   return h(
     'main',
     { className: 'app-shell' },
-    h(
-      'header',
-      { className: 'app-header' },
-      h('p', { className: 'eyebrow' }, t('app.eyebrow')),
-      h('h1', { id: 'translator-title' }, t('app.title')),
+    h(AppHeader, { tab, setTab, schema, settings, text, changeSettings }),
+    Object.entries(panels).map(([id, render]) =>
       h(
         'div',
-        { className: 'tabs', role: 'tablist' },
-        tabs.map(([id, label]) =>
-          h(
-            'button',
-            {
-              key: id,
-              id: `tab-${id}`,
-              type: 'button',
-              role: 'tab',
-              'aria-selected': tab === id,
-              onClick: () => setTab(id),
-            },
-            label
-          )
-        )
+        {
+          key: id,
+          id: `panel-${id}`,
+          role: 'tabpanel',
+          'aria-labelledby': `tab-${id}`,
+          hidden: id !== tab,
+        },
+        id === tab ? render() : null
       )
     ),
-    panels[tab](),
-    h(AppFooter, { schema, settings, text, t, reportUrl, changeSettings })
+    h(AppFooter, { t, reportUrl })
   );
 }
 
-function AppFooter({ schema, settings, text, t, reportUrl, changeSettings }) {
+function AppFooter({ t, reportUrl }) {
   return h(
     'footer',
     { className: 'app-footer' },
-    h(SettingsLink, {
-      schema,
-      values: settings,
-      messages: text.panelMessages,
-      label: t('footer.settings'),
-      onChange: changeSettings,
-    }),
+    h(
+      'a',
+      {
+        id: 'release-version',
+        href: `${repositoryUrl}/releases/tag/v${version}`,
+        target: '_blank',
+        rel: 'noreferrer',
+      },
+      `v${version}`
+    ),
     h(
       'a',
       {

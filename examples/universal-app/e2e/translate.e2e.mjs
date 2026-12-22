@@ -495,6 +495,66 @@ const look = () =>
     };
   });
 
+async function checksNavigationAndPreferences() {
+  const { version } = JSON.parse(
+    readFileSync(new URL('../../../package.json', import.meta.url), 'utf8')
+  );
+  const release = page.locator('#release-version');
+  assert.equal(await release.textContent(), `v${version}`);
+  assert.ok(
+    (await release.getAttribute('href')).endsWith(`/releases/tag/v${version}`)
+  );
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.selectOption('#quick-locale', 'de');
+  await page.selectOption('#quick-scheme', 'dark');
+  await page.selectOption('#quick-theme', 'glass');
+  await page.waitForSelector('#ui-theme', { state: 'attached' });
+  await page.goto(url);
+  await page.reload();
+  await page.locator('#tab-translate').waitFor();
+  assert.equal(await page.getAttribute('html', 'lang'), 'de');
+  assert.equal(await page.inputValue('#quick-theme'), 'glass');
+  assert.equal(await page.inputValue('#quick-scheme'), 'dark');
+  assert.equal(
+    await page.evaluate(
+      () =>
+        globalThis.getComputedStyle(globalThis.document.body).backgroundImage
+    ),
+    'none'
+  );
+  await page.locator('#tab-translate').focus();
+  for (const [key, tab] of [
+    ['ArrowRight', 'rules'],
+    ['End', 'standards'],
+    ['Home', 'translate'],
+  ]) {
+    await page.keyboard.press(key);
+    const selected = page.locator('[role="tab"][aria-selected="true"]:focus');
+    assert.equal(await selected.getAttribute('aria-controls'), `panel-${tab}`);
+    assert.equal(await selected.getAttribute('tabindex'), '0');
+    assert.equal(await page.locator('[role="tabpanel"]:visible').count(), 1);
+    assert.ok(
+      await page.evaluate(
+        () =>
+          globalThis.document.documentElement.scrollWidth <=
+          globalThis.innerWidth
+      ),
+      `overflow on ${tab}`
+    );
+  }
+  await page.click('#settings-link');
+  const panel = page.locator('#settings-panel');
+  assert.equal(
+    await panel
+      .locator('[data-key="theme"] [data-part="value"]')
+      .first()
+      .textContent(),
+    'Glass'
+  );
+  await page.keyboard.press('Escape');
+  await page.setViewportSize({ width: 1280, height: 900 });
+}
+
 async function changesTheSettings() {
   const app = await look();
   await page.click('#settings-link');
@@ -984,6 +1044,7 @@ try {
   await editsInMonaco();
   await tracesTheGutterOnlyInDebugMode();
   await linksTheEditors();
+  await checksNavigationAndPreferences();
   assert.deepEqual(errors, []);
   console.log(
     'The web demo translates between languages and versions, detects the source language, translates partially, applies rules (rows and Links Notation), keeps equal panes still, wraps lines, shows the meta language, examples, standards, settings with skins, the Monaco editor by default with linked editors (line colours, selection, folding, scrolling), the options below the editors and the comment and identifier languages on both sides'
