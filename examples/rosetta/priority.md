@@ -1,6 +1,6 @@
 # Four-language task inputs
 
-See the [generation and verification commands](README.md#four-language-functions).
+See the [generation and verification commands](more-examples.md#four-language-functions).
 Each row records the behavior checked by programs in Python, JavaScript, Rust and Go.
 The full inventory still counts every priority-only task as incomplete.
 
