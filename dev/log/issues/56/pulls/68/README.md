@@ -93,6 +93,13 @@ It reports the original unsupported lines and keeps the strict API strict.
 files, preserve a library alias without a mapping, and verify recovery of
 three of four lines around a custom macro.
 
+The [scoped import tests](checks/scoped-imports.txt) reproduced the original
+import error inside a function. They also showed a field and a constructor
+result losing their imported methods. A block now resolves its own imports
+and restores the outer aliases on exit. Qualified sibling paths use Rust's
+usual lowercase module and uppercase type convention. A receiver can retain
+its API across a field access, constructor call or unwrapped result.
+
 The benchmark regression executes the generated Python from all 193 physical lines
 with zero reported errors. A separate Rust provider implements just the
 storage calls the example needs. Translating it to `link_cli.py` exercises

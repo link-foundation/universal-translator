@@ -697,3 +697,14 @@ fn rust_module_recovery_keeps_imported_methods() {
             .is_err()
     );
 }
+
+#[test]
+fn rust_scoped_module_receivers() {
+    let source = "pub fn add() {use crate::lib::Blob; Blob::new().insert(1); }";
+    let t = Translator::new();
+    let result = t
+        .translate(source, "rust", "python", Mode::ContextDependent)
+        .unwrap();
+    assert!(result.contains("    from lib import Blob"));
+    assert!(result.contains("Blob.new().insert(1)"));
+}

@@ -162,3 +162,51 @@ it('retains the local binding for a library API without a Python mapping', () =>
   assert.match(text, /from std import fs as files/u);
   assert.match(text, /files\.read_to_string\("in"\)/u);
 });
+
+it('resolves scoped imports and qualified sibling modules independently', () => {
+  const text = translator.translate(
+    `fn first() -> i32 {use crate::left::read as fetch; fetch() }
+     fn second() -> i32 { use crate::right::read as fetch; fetch() }
+     fn third() -> i32 { crate::other::read() }`,
+    'rust',
+    'python'
+  );
+  for (const [fn, module] of [
+    ['first', 'left'],
+    ['second', 'right'],
+  ]) {
+    assert.ok(
+      text.includes(
+        `def ${fn}():\n    from ${module} import read as fetch\n    return fetch()`
+      ),
+      text
+    );
+  }
+  assert.match(text, /^import other$/mu);
+  assert.match(text, /return other\.read\(\)/u);
+  const qualified = translator.translate(
+    'fn add() { crate::store::Reader::new().insert(1); }',
+    'rust',
+    'python'
+  );
+  assert.match(qualified, /^import store$/mu);
+  assert.match(qualified, /store\.Reader\.new\(\)\.insert\(1\)/u);
+});
+
+it('preserves imported receivers on fields, constructors and fallible calls', () => {
+  const text = translator.translate(
+    `use other::Blob;
+     struct Boxed { item: Blob }
+     impl Boxed { fn add(&mut self, n: i32) { self.item.insert(n); } }
+     fn process() {
+       Blob::new().insert(3);
+       let mut r = Blob::open("x").unwrap();
+       r.insert(4);
+     }`,
+    'rust',
+    'python'
+  );
+  assert.match(text, /self\.item\.insert\(n\)/u);
+  assert.match(text, /Blob\.new\(\)\.insert\(3\)/u);
+  assert.match(text, /r = Blob\.open\("x"\)\s+r\.insert\(4\)/u);
+});

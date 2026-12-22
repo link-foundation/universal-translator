@@ -89,7 +89,7 @@ export function withModuleFallback(portable) {
     }
     // A portable reading can silently discard imports. Give the module
     // reader first refusal when the file declares dependencies.
-    const imports = /\b(?:use|mod)\s/u.test(source);
+    const imports = /\b(?:(?:use|mod)\s|(?:crate|self)::)/u.test(source);
     if (imports) {
       return moduleText(source) || portable(source, from, to, options);
     }

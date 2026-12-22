@@ -1129,8 +1129,10 @@ pub(crate) fn module_fallback(
 ) -> Result<String, GrammarError> {
     if module_enabled(from, to, options)
         && (result.is_err()
+            || source.contains("crate::")
+            || source.contains("self::")
             || source
-                .split_whitespace()
+                .split(|c: char| !c.is_alphanumeric() && c != '_')
                 .any(|token| matches!(token, "use" | "mod")))
         && let Some(text) = crate::rust_python::translate(source)
     {

@@ -139,6 +139,7 @@ struct Writer {
     assertion: bool,
     instance: bool,
     external: BTreeSet<String>,
+    external_fields: BTreeSet<String>,
     rejected: Vec<(usize, usize)>,
 }
 
@@ -159,7 +160,7 @@ impl Writer {
         }
     }
 
-    fn import(&mut self, prefix: &str, tree: &UseTree) {
+    fn import(&mut self, prefix: &str, tree: &UseTree, local_scope: bool) {
         let (original, alias) = match tree {
             UseTree::Path(p) => {
                 let part = name(&p.ident);
@@ -168,11 +169,11 @@ impl Writer {
                 } else {
                     format!("{prefix}.{part}")
                 };
-                return self.import(&next, &p.tree);
+                return self.import(&next, &p.tree, local_scope);
             }
             UseTree::Group(g) => {
                 for part in &g.items {
-                    self.import(prefix, part);
+                    self.import(prefix, part, local_scope);
                 }
                 return;
             }
@@ -210,14 +211,64 @@ impl Writer {
             }
             format!("from {relative}{module} import {item}{suffix}")
         };
-        self.imports.insert(statement);
+        if local_scope {
+            self.line(statement);
+        } else {
+            self.imports.insert(statement);
+        }
     }
 
     fn external_type(&self, ty: &str) -> bool {
+        if let Some(qualified) = ty
+            .strip_prefix("crate.")
+            .or_else(|| ty.strip_prefix("self."))
+            && let Some((module, _)) = qualified.split_once('.')
+            && !module.starts_with(char::is_uppercase)
+        {
+            return true;
+        }
         let first = ty.split('.').next().unwrap();
         self.bindings
             .get(first)
             .is_some_and(|full| !native_binding(full))
+    }
+
+    fn imported_value(&self, e: &Expr) -> bool {
+        match e {
+            Expr::Path(p) => self.external.contains(&path(&p.path)),
+            Expr::Call(c) => {
+                matches!(c.func.as_ref(), Expr::Path(p) if self.external_type(&path(&p.path)))
+            }
+            Expr::Field(f) => {
+                matches!(f.base.as_ref(), Expr::Path(p) if p.path.is_ident("self"))
+                    && self.external_fields.contains(&member(&f.member))
+            }
+            Expr::MethodCall(m) if m.method == "unwrap" => self.imported_value(&m.receiver),
+            Expr::Try(t) => self.imported_value(&t.expr),
+            Expr::Reference(r) => self.imported_value(&r.expr),
+            Expr::Paren(p) => self.imported_value(&p.expr),
+            _ => false,
+        }
+    }
+
+    fn value_path(&mut self, p: &Path) -> String {
+        let id = path(p);
+        let value = self.resolve(&id);
+        // Qualified calls can reference siblings without a use declaration.
+        // Stop at a type name in paths like crate::store::Reader::new.
+        if (id.starts_with("crate.") || id.starts_with("self."))
+            && let Some((parent, _)) = value.rsplit_once('.')
+        {
+            let module = parent
+                .split('.')
+                .take_while(|part| !part.starts_with(char::is_uppercase))
+                .collect::<Vec<_>>()
+                .join(".");
+            if !module.is_empty() {
+                self.imports.insert(format!("import {module}"));
+            }
+        }
+        value
     }
 
     fn resolve(&self, id: &str) -> String {
@@ -241,7 +292,7 @@ impl Writer {
         let mut classes = BTreeMap::<String, Vec<&syn::ItemImpl>>::new();
         for item in items {
             match item {
-                Item::Use(u) => self.import("", &u.tree),
+                Item::Use(u) => self.import("", &u.tree, false),
                 Item::Mod(m) if m.content.is_none() => {
                     let module = name(&m.ident);
                     self.bindings.insert(module.clone(), module.clone());
@@ -324,10 +375,14 @@ impl Writer {
             let start = self.lines.len();
             self.defaults.clear();
             self.ordered.clear();
+            self.external_fields.clear();
             if let Some(fields) = fields {
                 for field in fields {
                     let key = name(field.ident.as_ref().ok_or(())?);
                     self.line(format!("{key}: object"));
+                    if type_name(&field.ty).is_ok_and(|ty| self.external_type(&ty)) {
+                        self.external_fields.insert(key.clone());
+                    }
                     if let Some(default) = self.element_default(&field.ty) {
                         if default.contains("set()")
                             && field.ty.to_token_stream().to_string().contains("BTreeSet")
@@ -463,12 +518,31 @@ impl Writer {
     }
 
     fn block(&mut self, block: &Block, returns: bool) -> Result<()> {
-        if block.stmts.is_empty() {
+        // Rust use declarations are visible throughout their block. Restore
+        // aliases even if we have to recover from an unsupported statement.
+        let mut outer = None;
+        let start = self.lines.len();
+        for stmt in &block.stmts {
+            if let Stmt::Item(Item::Use(u)) = stmt {
+                outer.get_or_insert_with(|| self.bindings.clone());
+                self.import("", &u.tree, true);
+            }
+        }
+        let result = self.statements(block, returns);
+        if let Some(bindings) = outer {
+            self.bindings = bindings;
+        }
+        if start == self.lines.len() {
             self.line("pass");
         }
+        result
+    }
+
+    fn statements(&mut self, block: &Block, returns: bool) -> Result<()> {
         for (index, stmt) in block.stmts.iter().enumerate() {
             self.comments_before(stmt.span());
             match stmt {
+                Stmt::Item(Item::Use(_)) => (),
                 Stmt::Local(l) => {
                     let id = pattern(&l.pat)?;
                     self.locals.insert(id.clone());
@@ -496,14 +570,14 @@ impl Writer {
                     {
                         self.widths.insert(id.clone(), width);
                     }
-                    self.external.remove(&id);
-                    if let Expr::Call(c) = value.as_ref()
-                        && let Expr::Path(p) = c.func.as_ref()
-                        && self.external_type(&path(&p.path))
+                    let mut rhs = self.expr(value)?;
+                    if self.imported_value(value)
+                        || matches!(&l.pat, Pat::Type(t) if type_name(&t.ty).is_ok_and(|ty| self.external_type(&ty)))
                     {
                         self.external.insert(id.clone());
+                    } else {
+                        self.external.remove(&id);
                     }
-                    let mut rhs = self.expr(value)?;
                     if matches!(value.as_ref(), Expr::Array(_) | Expr::Repeat(_)) {
                         self.arrays.insert(id.clone());
                     } else if self.arrays.contains(&rhs) {
@@ -606,7 +680,7 @@ impl Writer {
 
     fn expr(&mut self, e: &Expr) -> Result<String> {
         Ok(match e {
-            Expr::Path(p) => self.resolve(&path(&p.path)),
+            Expr::Path(p) => self.value_path(&p.path),
             Expr::Reference(r) => self.expr(&r.expr)?,
             Expr::Paren(p) => format!("({})", self.expr(&p.expr)?),
             Expr::Lit(l) => match &l.lit {
@@ -738,7 +812,7 @@ impl Writer {
                     };
                     args.push(format!("{field}={value}"));
                 }
-                let ty = self.resolve(&path(&s.path));
+                let ty = self.value_path(&s.path);
                 format!("{ty}({})", args.join(", "))
             }
             Expr::Macro(m) => self.mac(&m.mac)?,
@@ -762,7 +836,7 @@ impl Writer {
         let method = name(&m.method);
         // An imported receiver owns its method names, even if a method
         // is spelled like a standard collection or I/O operation.
-        if self.external.contains(&object) {
+        if self.imported_value(&m.receiver) && method != "unwrap" {
             return Ok(format!("{object}.{method}({args})"));
         }
         Ok(match (method.as_str(), m.args.len()) {
