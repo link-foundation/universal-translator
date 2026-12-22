@@ -268,3 +268,37 @@ export function verificationCounts() {
   }
   return { task, summary };
 }
+
+export function progressBar(done, total, label) {
+  const fraction = total ? done / total : 0;
+  const filled = Math.floor(30 * fraction);
+  const bar = '#'.repeat(filled) + '-'.repeat(30 - filled);
+  return `[${bar}] ${done}/${total} ${label} (${(Math.floor(1000 * fraction) / 10).toFixed(1)}%)`;
+}
+
+export function selectTaskShard(tasks, shard = '1/1') {
+  const [, position, total] = /^([1-9]\d*)\/([1-9]\d*)$/.exec(shard) ?? [];
+  const index = Number(position);
+  const count = Number(total);
+  if (!position || index > count || count > tasks.length) {
+    throw new Error(
+      `Invalid Rosetta Code shard ${shard}. Use INDEX/COUNT with 1 <= INDEX <= COUNT <= ${tasks.length}.`
+    );
+  }
+  return tasks.filter((_, offset) => offset % count === index - 1);
+}
+
+export function selectIntegerTasks(tasks, groups, group) {
+  const members = ['all', 'rosetta'].includes(group)
+    ? Object.values(groups).flat()
+    : Object.hasOwn(groups, group) && groups[group];
+  if (!members?.length) {
+    throw new Error(`Unknown or empty integer group ${group}`);
+  }
+  const ids = new Set(members.map(({ pageid }) => pageid));
+  const selected = tasks.filter(({ pageid }) => ids.has(pageid));
+  if (selected.length !== members.length) {
+    throw new Error(`Duplicate or unpinned integer task in ${group}`);
+  }
+  return selected;
+}

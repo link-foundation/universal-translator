@@ -58,6 +58,19 @@ bun scripts/check-rosetta.mjs probe-text 1541 sql
 
 Run `node scripts/check-rosetta.mjs inventory` to see one progress bar for the pinned catalog. Only contracts with current revisions and all required fixtures fill the bar. The counts separate missing files, stale revisions and incomplete current contracts. Use `ROSETTA_VERBOSE=1` to list each page ID, title, status and reason. The GitHub Actions inventory summary includes the same list even when the gate fails.
 
+For the [temporary exception in PR 68](https://github.com/link-foundation/universal-translator/pull/68#issuecomment-7935649247),
+CI sets `ROSETTA_WARN_INCOMPLETE=true` on the inventory step. Absent pages
+and current priority drafts with valid fixtures for all four required languages
+produce a warning. A confirmed Cloudflare challenge to the live membership
+check is also a warning during this exception. Real catalog drift, stale
+revisions, invalid fixtures, and failures in the direct, cross-language or
+native checks still block release. The CLI defaults to strict checks.
+
+Both release paths allow the full conformance matrix to stay skipped only
+when the inventory reports incomplete coverage. Once the catalog is complete,
+the matrix runs automatically and must pass. Remove the environment setting
+to restore the strict inventory gate earlier.
+
 The source table counts a current input even if other profiles are missing.
 The dated published-example table counts distinct tasks with at least one
 program reaching each stage in that language, under the JavaScript engine.
@@ -73,8 +86,8 @@ all four. Use `--from python` to repeat one worker. For a serial check
 of all pairs with the Rust engine, append the Rust CLI path instead. This mode
 reports missing contracts separately and requires recursive read-back for
 each available program. In native CI the integer registry partitions those
-tasks across the `probe-integers` jobs. Thirty-two `probe-priority` jobs divide
-the remaining contracts in catalog order. Append `1/32` through `32/32` after
+tasks across the `probe-integers` jobs. Forty-eight `probe-priority` jobs divide
+the remaining contracts in catalog order. Append `1/48` through `48/48` after
 the Rust CLI path to replay a shard. Each group checks all twelve directions
 during native verification. The results count successes and failures for
 each engine and language pair, including any round-trip failures for
@@ -89,7 +102,7 @@ When the inventory passes, `verify` updates one terminal line as each task finis
 
 Fixture coverage measures readiness for execution. `node scripts/check-rosetta.mjs verify target/debug/universal-translator` checks behavior and runs each engine's own ontology equivalence checker when all contracts are present. See the [case study](../../docs/case-studies/issue-57/README.md) for the current gaps and reproductions.
 
-Run `node scripts/check-rosetta.mjs verify target/debug/universal-translator 1/64` to check the first of 64 verification shards. Indices start at 1. Each shard checks the full pinned inventory before running both engines and the native tools for the tasks assigned to it. CI runs all shards after the inventory and native translation jobs pass. The shards share the Rust executable built from the same workflow revision.
+Run `node scripts/check-rosetta.mjs verify target/debug/universal-translator 1/64` to check the first of 64 verification shards. Indices start at 1. Each shard checks the full pinned inventory before running both engines and the native tools for the tasks assigned to it. CI runs all shards after the inventory is complete and native translation jobs pass. The shards share the Rust executable built from the same workflow revision.
 
 Run `node scripts/check-rosetta.mjs probe 96 python` to diagnose one task and target. Pass comma-separated targets to check multiple sources and reuse the binary observations. Append the path to the Rust CLI to probe both engines. A probe reports missing textual and binary fixtures alongside any translation, ontology or runtime errors. The full CI gate always uses the complete inventory.
 

@@ -112,6 +112,8 @@ function evaluateWorkflowIf(expression, context) {
     .replaceAll('!cancelled()', '!context.cancelled')
     .replaceAll('github.event_name', 'context.github.event_name')
     .replaceAll('github.event.action', 'context.github.event.action')
+    .replaceAll('steps.contracts.outputs.incomplete', 'context.incomplete')
+    .replace(/github\.ref\b/g, 'context.github.ref')
     .replaceAll('github.ref_name', 'context.github.ref_name')
     .replaceAll('github.ref_type', 'context.github.ref_type')
     .replaceAll('github.event.repository', 'context.github.event.repository')
@@ -746,7 +748,7 @@ describe('Rosetta Code workflow checks', () => {
     ]);
   });
 
-  it('allows a live catalog challenge only for pull requests and manual branch checks', () => {
+  it('allows a live catalog challenge for incomplete coverage, PRs and manual branch checks', () => {
     const workflow = readWorkflow('.github/workflows/release.yml');
     const job = getJobBlock(workflow, 'rosetta-inventory');
     const expression = job.match(
@@ -772,6 +774,8 @@ describe('Rosetta Code workflow checks', () => {
         inputs: { release_mode: mode },
       };
       expect(evaluateWorkflowIf(expression, context)).toBe(allowed);
+      context.incomplete = 'true';
+      expect(evaluateWorkflowIf(expression, context)).toBe(true);
     }
   });
 
@@ -782,13 +786,20 @@ describe('Rosetta Code workflow checks', () => {
     const conformance = getJobBlock(workflow, 'rosetta-conformance');
     const condition = getMultilineIfExpression(native);
     const context = createTestJobContext({ eventAction: 'synchronize' });
-    context.needs['rosetta-inventory'] = { result: 'success' };
+    context.needs['rosetta-inventory'] = { result: 'success', outputs: {} };
     context.needs['native-translation'] = { result: 'success' };
 
     expect(evaluateWorkflowIf(condition, context)).toBe(true);
     const shardCondition = getMultilineIfExpression(conformance);
     expect(evaluateWorkflowIf(shardCondition, context)).toBe(true);
+    context.needs['rosetta-inventory'].outputs.incomplete = 'true';
+    expect(evaluateWorkflowIf(shardCondition, context)).toBe(false);
+    expect(evaluateWorkflowIf(condition, context)).toBe(false);
+    delete context.needs['rosetta-inventory'].outputs.incomplete;
     expectOrdered(inventory, [
+      'incomplete: ${{ steps.contracts.outputs.incomplete }}',
+      'id: contracts',
+      "ROSETTA_WARN_INCOMPLETE: 'true'",
       'bun scripts/check-rosetta.mjs inventory',
       'if: ${{ !cancelled() }}',
       'bun scripts/check-rosetta.mjs directions --parallel',
@@ -860,10 +871,45 @@ function getManualReleaseContext({
   context.needs.translation = { result: translationResult };
   context.needs['cross-language'] = { result: crossLanguageResult };
   context.needs['native-translation'] = { result: nativeTranslationResult };
-  context.needs['rosetta-inventory'] = { result: rosettaInventoryResult };
+  context.needs['rosetta-inventory'] = {
+    result: rosettaInventoryResult,
+    outputs: {},
+  };
   context.needs['rosetta-conformance'] = { result: rosettaConformanceResult };
   return context;
 }
+
+it('allows only the documented coverage skip in both release paths', () => {
+  const workflow = readWorkflow('.github/workflows/release.yml');
+  for (const job of ['release', 'instant-release']) {
+    const condition = getMultilineIfExpression(getJobBlock(workflow, job));
+    const context = getManualReleaseContext({
+      releaseMode: 'instant',
+      rosettaConformanceResult: 'skipped',
+    });
+    if (job === 'release') {
+      context.github.ref = 'refs/heads/main';
+      context.github.event_name = 'push';
+      context.needs['detect-changes'].outputs['should-release'] = 'true';
+    }
+    expect(evaluateWorkflowIf(condition, context)).toBe(false);
+    context.needs['rosetta-inventory'].outputs.incomplete = 'true';
+    expect(evaluateWorkflowIf(condition, context)).toBe(true);
+    for (const gate of [
+      'rosetta-inventory',
+      'rosetta-conformance',
+      'native-translation',
+      'cross-language',
+    ]) {
+      const previous = context.needs[gate].result;
+      for (const result of ['failure', 'cancelled']) {
+        context.needs[gate].result = result;
+        expect(evaluateWorkflowIf(condition, context)).toBe(false);
+      }
+      context.needs[gate].result = previous;
+    }
+  }
+});
 
 describe('manual release quality gates', () => {
   it('runs native checks in manual checks mode even when the inventory fails', () => {

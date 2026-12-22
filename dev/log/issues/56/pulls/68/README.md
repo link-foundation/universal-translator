@@ -5,7 +5,7 @@ and its [follow-up](https://github.com/link-foundation/universal-translator/issu
 require two translation fixes in [PR 68](https://github.com/link-foundation/universal-translator/pull/68).
 The second input comes from [issue 65](https://github.com/link-foundation/universal-translator/issues/65).
 The files named `issues-*` and `pulls-*` record the reports, follow-up, draft,
-inline comments and reviews available at the start. Empty arrays mean there
+conversation through December 22 at 03:31, inline comments and reviews. Empty arrays mean there
 was no discussion of that kind. Times below are UTC.
 
 ## Sequence and reproduction
@@ -33,6 +33,9 @@ was no discussion of that kind. Times below are UTC.
    identified the inventory fingerprints and another caught duplicate
    changesets. See the run index below. The final implementation uses one
    minor changeset, regenerates the parity inventory and retains the line limits.
+6. On December 22 at 03:24 [the maintainer](https://github.com/link-foundation/universal-translator/pull/68#issuecomment-7935649247)
+   asked for a temporary warning on incomplete Rosetta Code inventory to
+   permit release. This applies to the inventory shortfall alone.
 
 ## Requirements, causes and checks
 
@@ -122,7 +125,26 @@ The local logs in [checks](checks/) record the focused validations.
 | pr-50959014440 lines 15993 and 18691, pr-50960686702 line 7971 | The synchronization tests rejected stale fingerprints. The version check requires a single changeset. | Update split-module mappings, regenerate and verify the inventory, combine release notes. |
 | pr-50961259271 lines 1284 and 1524, pr-50961259393 lines 509 and 554 | Draft jobs were superseded during synchronization. The latter also recorded the live Rosetta membership challenge. | [Workflow lint](https://github.com/link-foundation/universal-translator/actions/runs/50961743911) passed on the next revision. |
 | pr-50961743967-157328671865 lines 11905–11929 | The Rust detection test looked for the literal extension table inside the native runner, even after its extraction. The equivalence test used the same lookup. | Both read the declaration in native-programs.mjs. The public JS export stays available through the runner. [A local build](checks/local-rust-build.txt) reached its memory guard, so the full Rust tests run on GitHub Actions. |
-| main-50887928823-157076333166 lines 256–259 and 454 | 587 absent and 567 incomplete contracts out of 1793. This is the explicitly excluded Rosetta coverage shortfall. | Keep the strict inventory gate required by [issue 57](https://github.com/link-foundation/universal-translator/issues/57). The independent example-app workflow builds Pages on a PR and deploys on a push to main. Package publication still requires the inventory gate. |
+| main-50887928823-157076333166 lines 256–259 and 454 | 587 absent and 567 incomplete contracts out of 1793. This is the explicitly excluded Rosetta coverage shortfall. | Keep [issue 57](https://github.com/link-foundation/universal-translator/issues/57) open. Apply the requested CI exception below. Pages still builds on a PR and deploys on a push to main. |
+
+### Temporary inventory warning
+
+The strict command `bun scripts/check-rosetta.mjs inventory` exits with code
+1. The verbose log in `ci-logs/inventory-strict.log.gz` lists all 1,793
+tasks. With `ROSETTA_WARN_INCOMPLETE=true` the [CI command](checks/rosetta-warning.txt)
+reports the same 639 populated tasks and exits successfully with a warning.
+Only absent pages and current priority drafts with valid required inputs
+qualify. Without this flag the default CLI and the full checker stay strict.
+
+The full matrix needs every contract. It remains skipped while the
+inventory is incomplete. Both release paths recognize this specific skip
+only after successful inventory, direct translations, native checks and
+cross-language jobs. The matrix becomes mandatory when coverage is complete.
+Only a confirmed Cloudflare challenge to live membership can become a
+warning on main under this exception. Real drift still blocks release.
+[Workflow tests](checks/workflow-policy.txt) exercise both publishing paths,
+including unexplained skips, failed jobs and cancellations. The local
+ShellCheck case needs a tool supplied by the hosted Workflows job.
 
 The observed failures have local reproductions or explicit diagnostics.
 Existing tracing, `NATIVE_DEBUG=1` and `ROSETTA_VERBOSE=1` remain opt-in.

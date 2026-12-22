@@ -23,6 +23,7 @@ import { checkText, naturalLanguageIds } from '../src/index.js';
 import {
   assertBehavior,
   caseProblems,
+  coverageOnly,
   inventoryProblems,
   inventoryReport,
   verificationReport,
@@ -816,6 +817,26 @@ it('uses matching example audits for diagnosis without giving coverage credit', 
   const [first] = await readCatalog();
   const observations = await exampleDiagnoses([{ ...first, revision: -1 }]);
   expect(observations.get(first.pageid)).toContain('no matching audit');
+});
+
+it('distinguishes missing coverage from broken Rosetta fixtures', () => {
+  const page = { pageid: 1, revision: greeting.revision };
+  const draft = { ...greeting, scope: 'priority', binaries: {} };
+  const warnings = (fixture) => {
+    const contracts = new Map(fixture ? [[1, fixture]] : []);
+    return coverageOnly(inventoryProblems([page], contracts), contracts);
+  };
+  expect(warnings()).toBe(true);
+  expect(warnings(draft)).toBe(true);
+  for (const broken of [
+    { ...draft, revision: -1 },
+    { ...draft, sources: {} },
+    { ...draft, runs: [{}] },
+    { ...draft, binaries: { wasm: ['?'] } },
+    { ...greeting, binaries: {} },
+  ]) {
+    expect(warnings(broken)).toBe(false);
+  }
 });
 
 it('counts only current populated contracts in the inventory bar', () => {
