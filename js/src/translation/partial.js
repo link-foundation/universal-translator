@@ -202,8 +202,10 @@ const operand = 'utmissingoperand';
 // Skip quoted spans. A literal such as "a+ )" is still complete, even on a
 // line that needs a repair elsewhere. A final operator inside an unfinished
 // call needs both a hole and a temporary closing delimiter.
+// A bare assignment lacks an entire initializer. Its statement
+// retains the original source and diagnostic.
 const missing =
-  /"(?:\\.|[^"\\])*(?:"|$)|'(?:\\.|[^'\\])*(?:'|$)|`(?:\\.|[^`\\])*(?:`|$)|([+*/%<>=&|^-][ \t]*)([),;\]]|$)/gu;
+  /"(?:\\.|[^"\\])*(?:"|$)|'(?:\\.|[^'\\])*(?:'|$)|`(?:\\.|[^`\\])*(?:`|$)|((?:[!<>=]=|[+*/%<>&|^-])[ \t]*)([),;\]]|$)/gu;
 
 function fillOperands(line) {
   return line.replace(missing, (match, operator, close, offset) => {

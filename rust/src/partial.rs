@@ -437,8 +437,10 @@ fn prose_map(source: &str, target: &str) -> Vec<(usize, usize)> {
 const OPERAND: &str = "utmissingoperand";
 // Skip quoted spans and capture only incomplete operators. At the end
 // of an open call we also need a temporary closing delimiter.
+// A bare assignment lacks an entire initializer. Its statement
+// retains the original source and diagnostic.
 static MISSING: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r#""(?:\\.|[^"\\])*(?:"|$)|'(?:\\.|[^'\\])*(?:'|$)|`(?:\\.|[^`\\])*(?:`|$)|([+*/%<>=&|^-][ \t]*)([),;\]]|$)"#).expect("missing operand")
+    Regex::new(r#""(?:\\.|[^"\\])*(?:"|$)|'(?:\\.|[^'\\])*(?:'|$)|`(?:\\.|[^`\\])*(?:`|$)|((?:[!<>=]=|[+*/%<>&|^-])[ \t]*)([),;\]]|$)"#).expect("missing operand")
 });
 static OPEN_HOLE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"[$@]?utmissingoperandopen\);?").expect("open call marker"));
