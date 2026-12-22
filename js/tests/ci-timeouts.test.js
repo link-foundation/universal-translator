@@ -288,6 +288,8 @@ describe('CI timeout policy', () => {
       'validate-docs': 5,
       release: 65,
       'instant-release': 65,
+      'release-web': 10,
+      'release-pages': 20,
       'docker-build': 30,
       'docker-publish-config': 45,
       'docker-publish-build': 30,

@@ -19,7 +19,7 @@
  * no npm dependencies.
  */
 import { createHash } from 'node:crypto';
-import { appendFileSync } from 'node:fs';
+import { appendFileSync, readFileSync } from 'node:fs';
 import { setTimeout as delay } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import { HttpError, describe, githubApi, isTransient } from './github-api.mjs';
@@ -268,12 +268,95 @@ export function annotation(error) {
   return `::error title=Pages deployment failed::${text}`;
 }
 
+// The HTML contains Vite's content-hashed entry and import URLs. Even
+// two builds with the same package version can point at different bundles.
+export async function verifyPages(
+  pageUrl,
+  expected,
+  { fetchImpl = fetch, sleep = delay, attempts = 12, log = console.log } = {}
+) {
+  const url = new URL(pageUrl);
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    url.searchParams.set('build', `${expected}-${attempt}`);
+    try {
+      const response = await fetchImpl(url, {
+        cache: 'no-store',
+        signal: AbortSignal.timeout(15000),
+      });
+      if (response.ok) {
+        const digest = createHash('sha256')
+          .update(await response.text())
+          .digest('hex');
+        if (digest === expected) {
+          log(`Verified public Pages entry point ${digest}`);
+          return;
+        }
+        log(`Public Pages still serves ${digest}`);
+      } else {
+        log(`Public Pages responded with HTTP ${response.status}`);
+      }
+    } catch (error) {
+      log(describe(error));
+    }
+    if (attempt < attempts) {
+      await sleep(10000);
+    }
+  }
+  throw new Error(`Public Pages did not serve ${expected} at ${pageUrl}`);
+}
+
+// Both writers hold the main-writer lock. An older build can finish after a
+// release, or be rerun manually. Never roll the site back in that case.
+export async function superseded(request, repository, version) {
+  const file = await request(
+    'GET',
+    `/repos/${repository}/contents/package.json?ref=main`
+  );
+  const current = JSON.parse(
+    Buffer.from(file.content, 'base64').toString('utf8')
+  ).version;
+  if (!current || !version) {
+    throw new Error('Missing Pages package version');
+  }
+  if (current !== version) {
+    // A bump on main is not proof of publication. A failed npm publish
+    // must not suppress delivery of the latest actual GitHub release.
+    const latest = await request('GET', `/repos/${repository}/releases/latest`);
+    if (latest.tag_name === `v${version}`) {
+      return false;
+    }
+    if (latest.tag_name !== `v${current}`) {
+      throw new Error(
+        `Cannot establish the current release: ${latest.tag_name}`
+      );
+    }
+    console.log(
+      `Skipping superseded Pages build v${version}, main is at v${current}`
+    );
+    return true;
+  }
+  return false;
+}
+
 export async function main(env = process.env) {
   const request = githubApi({
     token: env.GITHUB_TOKEN,
     apiUrl: env.GITHUB_API_URL || undefined,
   });
   const base = `/repos/${env.GITHUB_REPOSITORY}/pages`;
+  if (!/^[a-f0-9]{64}$/u.test(env.PAGES_DIGEST ?? '')) {
+    throw new Error('Missing or invalid Pages entry point fingerprint');
+  }
+  const version =
+    env.PAGES_VERSION ??
+    JSON.parse(readFileSync('package.json', 'utf8')).version;
+  if (await superseded(request, env.GITHUB_REPOSITORY, version)) {
+    return;
+  }
+  console.log(`Deploying v${version} from artifact ${env.ARTIFACT_ID}`);
+  if (env.RUNNER_DEBUG === '1') {
+    console.debug(`Expected Pages entry point: ${env.PAGES_DIGEST}`);
+  }
   let pending = null;
   // A cancelled job must not leave a deployment that blocks the next one.
   const abandon = async () => {
@@ -295,6 +378,7 @@ export async function main(env = process.env) {
     },
   });
   pending = null;
+  await verifyPages(pageUrl, env.PAGES_DIGEST);
   if (env.GITHUB_OUTPUT) {
     appendFileSync(env.GITHUB_OUTPUT, `page_url=${pageUrl}\n`);
   }

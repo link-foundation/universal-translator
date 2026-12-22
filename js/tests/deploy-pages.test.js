@@ -14,6 +14,8 @@ import {
   HttpError,
   isTransient,
   oidcToken,
+  verifyPages,
+  superseded,
 } from '../../scripts/deploy-pages.mjs';
 
 const SHA = 'abc123';
@@ -345,5 +347,39 @@ describe('deploy-pages: GitHub clients', () => {
     expect(annotation(new Error('50% done\nsecond line'))).toBe(
       '::error title=Pages deployment failed::50%25 done%0Asecond line'
     );
+  });
+});
+
+describe('public Pages delivery', () => {
+  const digest =
+    '2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824';
+  const options = { attempts: 2, log: () => {}, sleep: async () => {} };
+
+  it('waits for the uploaded entry point even when the stale page returns 200', async () => {
+    const responses = ['old', 'hello'];
+    await verifyPages(created.page_url, digest, {
+      ...options,
+      fetchImpl: async () => new globalThis.Response(responses.shift()),
+    });
+    expect(responses).toEqual([]);
+  });
+
+  it('fails when the public page stays stale', async () => {
+    const error = await rejection(
+      verifyPages(created.page_url, digest, {
+        ...options,
+        fetchImpl: async () => new globalThis.Response('old'),
+      })
+    );
+    expect(error.message).toContain(digest);
+  });
+
+  it('does not replace a newer release with a delayed build', async () => {
+    const request = async () => ({
+      tag_name: 'v1.0.1',
+      content: Buffer.from('{"version":"1.0.1"}').toString('base64'),
+    });
+    expect(await superseded(request, 'owner/site', '1.0.0')).toBe(true);
+    expect(await superseded(request, 'owner/site', '1.0.1')).toBe(false);
   });
 });

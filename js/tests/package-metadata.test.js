@@ -120,6 +120,7 @@ describe('publishable package metadata', () => {
       'vendor/meta-language-grammar/',
       'data/',
       'CHANGELOG.md',
+      'CHANGELOG-archive.md',
       'LICENSE',
       'README.md',
       'scripts/github-api.mjs',

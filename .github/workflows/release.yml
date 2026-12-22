@@ -1037,6 +1037,90 @@ jobs:
           COMMIT_SHA: ${{ github.sha }}
         run: node scripts/format-github-release.mjs --release-version "$PACKAGE_VERSION" --repository "$REPOSITORY" --commit-sha "$COMMIT_SHA"
 
+  # Version commits and release events made with GITHUB_TOKEN don't trigger
+  # another push workflow. Build the actual tag, including for instant releases.
+  release-web:
+    name: Build released web app
+    needs: [release, instant-release]
+    if: >-
+      !cancelled() &&
+      (needs.release.outputs.published == 'true' || needs.instant-release.outputs.published == 'true')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: read
+    outputs:
+      artifact: ${{ steps.upload.outputs.artifact_id }}
+      digest: ${{ steps.build.outputs.digest }}
+      version: ${{ steps.build.outputs.version }}
+    env:
+      RELEASE_VERSION: ${{ needs.release.outputs.published_version || needs.instant-release.outputs.published_version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/v${{ env.RELEASE_VERSION }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24.x'
+      - uses: actions/configure-pages@v6
+        id: configure-pages
+      - name: Explain GitHub Pages configuration failure
+        if: failure() && steps.configure-pages.conclusion == 'failure'
+        run: echo '::error::In Settings > Pages, set the build source to GitHub Actions, then rerun the failed jobs.'
+      - name: Build and fingerprint the released site
+        id: build
+        env:
+          GITHUB_PAGES: 'true'
+          VITE_REPOSITORY_URL: https://github.com/${{ github.repository }}
+        run: |
+          test "$(node -p "require('./package.json').version")" = "$RELEASE_VERSION"
+          npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+          node scripts/update-meta-grammar.mjs
+          npm ci --prefix examples/universal-app --ignore-scripts --no-audit --no-fund
+          npm run example:web:build
+          echo "version=$RELEASE_VERSION" >> "$GITHUB_OUTPUT"
+          echo "digest=$(sha256sum examples/universal-app/dist/index.html | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-pages-artifact@v5
+        id: upload
+        with:
+          path: examples/universal-app/dist
+
+  release-pages:
+    name: Deploy released site and verify public Pages
+    needs: [release-web]
+    if: >-
+      !cancelled() && needs.release-web.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    concurrency:
+      group: main-writer-${{ github.repository }}-main
+      cancel-in-progress: false
+      queue: max
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24.x'
+      - name: Deploy tagged Pages artifact
+        id: deployment
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ needs.release-web.outputs.artifact }}
+          PAGES_VERSION: ${{ needs.release-web.outputs.version }}
+          PAGES_DIGEST: ${{ needs.release-web.outputs.digest }}
+        run: node --throw-deprecation scripts/deploy-pages.mjs
+
   # Enable with DOCKERHUB_IMAGE, DOCKERHUB_USERNAME and DOCKERHUB_TOKEN.
   docker-publish-config:
     name: Configure Docker Hub Publish
@@ -1298,6 +1382,8 @@ jobs:
       - release-preflight
       - release
       - instant-release
+      - release-web
+      - release-pages
       - docker-publish
       - changeset-pr
     steps:
@@ -1319,6 +1405,16 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: '24.x'
+
+      - name: Require verified Pages delivery after publication
+        if: needs.release.outputs.published == 'true' || needs.instant-release.outputs.published == 'true'
+        env:
+          DELIVERY: ${{ needs.release-pages.result }}
+        run: |
+          if [ "$DELIVERY" != success ]; then
+            echo "::error::Released Pages deployment was $DELIVERY. Check Settings > Pages and rerun the failed jobs."
+            exit 1
+          fi
 
       - name: Fail the run when a required job was cancelled or failed
         id: gate

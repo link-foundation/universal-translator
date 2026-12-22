@@ -1,4 +1,4 @@
-// The settings behind the small link at the bottom: skin (a theme of
+// The settings shared by the header and drawer: skin (a theme of
 // @link-foundation/ui-themes), light or dark scheme, contrast, motion, text
 // size, the editor (plain or Monaco), word wrap and the interface language.
 // The schema is Links Notation for
@@ -196,7 +196,13 @@ export async function applySettings(schema, values, doc = globalThis.document) {
     return;
   }
   const css = await cssOf(values.theme);
-  style ??= doc.head.appendChild(doc.createElement('style'));
+  // A slow theme read must never overwrite a later choice.
+  if (root.dataset.theme !== values.theme) {
+    return;
+  }
+  style =
+    doc.getElementById('ui-theme') ??
+    doc.head.appendChild(doc.createElement('style'));
   style.id = 'ui-theme';
   style.textContent = css;
 }

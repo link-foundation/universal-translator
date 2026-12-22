@@ -925,6 +925,12 @@ This design decouples PR validation from the need to pull changes from the defau
 
 The `example-app.yml` workflow publishes a downloadable web build on pull
 requests and deploys the app to GitHub Pages on matching pushes to `main`.
+After an automatic or instant release, the release workflow rebuilds the
+site from its tag. The footer links to that exact release. Both deployment
+paths verify the public entry point against the uploaded build and fail
+the workflow if required delivery is skipped or verification fails.
+See the [deployment investigation](dev/log/issues/69/pulls/70/README.md).
+
 For a new repository, open **Settings → Pages** and set **Source = GitHub
 Actions**. When the site is missing or misconfigured, the main workflow
 still uploads the web build and reports the setting to change in the
@@ -953,10 +959,8 @@ npm run example:web:preview-images
 PREVIEW_VERBOSE=1 npm run example:web:preview-images
 ```
 
-The matrix defaults to `{en, ru} × {light, dark}`. The shipped example app
-has no localization or theme toggle yet, so every cell currently renders
-the same UI — when a fork adds either, the matrix produces real per-cell
-variants without script edits.
+The matrix defaults to `{en, ru} × {light, dark}`. The app follows the
+browser language and color scheme until the user chooses an override.
 
 ### Broken Link Checker
 

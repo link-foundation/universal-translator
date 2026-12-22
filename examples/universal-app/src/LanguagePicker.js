@@ -71,6 +71,7 @@ export function LanguagePicker({
         'select',
         {
           id: `${id}-version`,
+          title: entry?.versions.find((item) => item.id === value)?.label,
           value: entry ? value : '',
           disabled: !entry || entry.versions.length < 2,
           onChange: (event) => onChange(event.target.value),
