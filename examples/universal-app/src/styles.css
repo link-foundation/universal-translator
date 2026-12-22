@@ -1,17 +1,12 @@
-/* Colors come from the skin: the app's own (data-theme="app", or no theme
-   at all) or a theme of @link-foundation/ui-themes, which sets the same
-   --color-* variables on [data-theme="…"]. The app's palette is limited to
-   its own skin, so a theme's colors are never covered by it, in the light
-   or the dark scheme. The shapes come from the theme tokens too
-   (--surface-radius, --ui-control-corner, --surface-opacity,
-   --surface-blur), with the app's values when a theme has none. */
+/* Some catalog entries style just a composer or a chat panel. Supply a
+   complete palette at zero specificity so any actual theme wins, even
+   during async loading and when a component skin has no color tokens. */
 
 * {
   box-sizing: border-box;
 }
 
-:root:not([data-theme]),
-[data-theme='app'] {
+:where(:root) {
   color-scheme: light;
   --color-primary: #006b61;
   --color-on-primary: #ffffff;
@@ -24,8 +19,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme]):not([data-scheme='light']),
-  [data-theme='app']:not([data-scheme='light']) {
+  :where(:root:not([data-scheme='light'])) {
     color-scheme: dark;
     --color-primary: #7fd1bf;
     --color-on-primary: #08201b;
@@ -38,8 +32,7 @@
   }
 }
 
-[data-theme='app'][data-scheme='dark'],
-:root[data-scheme='dark']:not([data-theme]) {
+:where(:root[data-scheme='dark']) {
   color-scheme: dark;
   --color-primary: #7fd1bf;
   --color-on-primary: #08201b;
@@ -61,12 +54,15 @@
   --muted: var(--color-on-surface-variant);
   --line: var(--color-outline);
   --page: var(--color-surface);
-  --card: color-mix(in srgb, var(--color-surface) 15%, white 85%);
+  --card: color-mix(in srgb, var(--color-surface) 96%, white 4%);
   --code: color-mix(in srgb, var(--color-surface) 96%, var(--color-primary) 4%);
   --field: var(--code);
   --error: var(--color-error, #8a2219);
   --error-bg: var(--color-error-container, #fbe9e6);
-  --radius: var(--surface-radius, 16px);
+  --radius: var(
+    --surface-radius,
+    var(--chat-style-radius, var(--composer-radius, 16px))
+  );
   --control-radius: var(--ui-control-corner, 8px);
   --control-height: 44px;
   --pane-min: 260px;
@@ -97,14 +93,13 @@
   line-height: 1.5;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-scheme='light']) {
-    --card: color-mix(in srgb, var(--color-surface) 96%, white 4%);
-  }
+[data-theme='app'][data-scheme='light'] {
+  --card: white;
 }
-
-:root[data-scheme='dark'] {
-  --card: color-mix(in srgb, var(--color-surface) 96%, white 4%);
+@media (prefers-color-scheme: light) {
+  [data-theme='app']:not([data-scheme='dark']) {
+    --card: white;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -159,7 +154,7 @@ textarea {
   padding: 22px 24px;
   background: color-mix(
     in srgb,
-    var(--card) calc(var(--surface-opacity, 1) * 100%),
+    var(--card) calc(var(--surface-opacity, var(--composer-opacity, 1)) * 100%),
     transparent
   );
   box-shadow: 0 2px 6px color-mix(in srgb, var(--ink) 4%, transparent);

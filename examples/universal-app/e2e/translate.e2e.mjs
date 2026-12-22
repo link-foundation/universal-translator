@@ -552,6 +552,37 @@ async function checksNavigationAndPreferences() {
     'Glass'
   );
   await page.keyboard.press('Escape');
+  // Some ui-themes entries only define shape or opacity. Every choice
+  // must still have a usable palette after its stylesheet has loaded.
+  const skins = await page
+    .locator('#quick-theme option')
+    .evaluateAll((options) => options.map((option) => option.value));
+  assert.ok(skins.includes('chat-cards'));
+  for (const skin of skins) {
+    await page.selectOption('#quick-theme', skin);
+    await page.waitForFunction((id) => {
+      const css = globalThis.document.querySelector('#ui-theme');
+      return id === 'app'
+        ? !css
+        : css?.textContent.includes(`[data-theme="${id}"]`);
+    }, skin);
+    assert.ok(
+      await page.evaluate(() => {
+        const style = globalThis.getComputedStyle(
+          globalThis.document.documentElement
+        );
+        return [
+          'primary',
+          'on-primary',
+          'surface',
+          'on-surface',
+          'on-surface-variant',
+          'outline',
+        ].every((token) => style.getPropertyValue(`--color-${token}`).trim());
+      }),
+      `missing palette for ${skin}`
+    );
+  }
   await page.setViewportSize({ width: 1280, height: 900 });
 }
 
