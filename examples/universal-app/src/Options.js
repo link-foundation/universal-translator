@@ -44,32 +44,10 @@ const sideSelectors = {
   ],
 };
 
-// The options a translation is asked with: only those chosen.
-export function languageOptions(state) {
-  const options = {};
-  for (const key of [
-    'commentFrom',
-    'commentLanguage',
-    'identifierFrom',
-    'identifierLanguage',
-  ]) {
-    if (state[key]) {
-      options[key] = state[key];
-    }
-  }
-  return options;
-}
-
-// After a swap the source is the old translation: what was chosen for the
-// translation is now said of the source, and the other way round.
-export function swappedLanguages(state) {
-  return {
-    commentFrom: state.commentLanguage ?? '',
-    commentLanguage: state.commentFrom ?? '',
-    identifierFrom: state.identifierLanguage ?? '',
-    identifierLanguage: state.identifierFrom ?? '',
-  };
-}
+export {
+  languageOptions,
+  swappedLanguages,
+} from '../../../js/src/live/direction.js';
 
 function Select({ id, label, value, first, natural, onChange }) {
   return h(

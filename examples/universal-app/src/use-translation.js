@@ -1,6 +1,7 @@
 /* global Worker */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { languageOptions, styleOptions, swappedLanguages } from './Options.js';
+import { styleOptions } from './Options.js';
+import { direction } from '../../../js/src/live/direction.js';
 import { defaultStorage, standardsKey } from './saved-standards.js';
 import { debug } from './debug.js';
 
@@ -31,17 +32,14 @@ export function useTranslation(state, rules, revision) {
       identifierFrom,
       identifierLanguage,
     };
-    const left = from === 'auto' && reverse ? autoLanguage : from;
     return {
       input,
       reverse,
-      from: reverse ? to : left,
-      to: reverse ? left : to,
+      ...direction({ from, to, reverse, autoLanguage, ...languages }),
       rules,
       mode,
       fragment,
       allOrNothing,
-      ...languageOptions(reverse ? swappedLanguages(languages) : languages),
       ...styleOptions({ braces, indent }),
     };
   }, [

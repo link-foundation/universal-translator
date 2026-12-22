@@ -91,8 +91,7 @@ it('rejects invalid, stale and mid-character byte ranges before making decoratio
 });
 
 it('selects a contextual language name in either direction without taking the entire comment', async () => {
-  const { translatePair } =
-    await import('../../examples/universal-app/src/translate-pair.js');
+  const { translatePair } = await import('../src/live/translate-pair.js');
   const input = '// Leap year in JavaScript';
   const translation = translatePair({
     input,
@@ -110,8 +109,7 @@ it('selects a contextual language name in either direction without taking the en
 });
 
 it('orients an edit from the right and keeps a nested incomplete meta tree', async () => {
-  const { translatePair } =
-    await import('../../examples/universal-app/src/translate-pair.js');
+  const { translatePair } = await import('../src/live/translate-pair.js');
   const input = 'print(1 + )';
   const { text, views, lineMap, regionMap } = translatePair({
     input,

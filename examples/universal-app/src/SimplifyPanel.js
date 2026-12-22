@@ -1,5 +1,5 @@
 import { createElement as h, useState } from 'react';
-import { simplify } from './simplify.js';
+import { simplify } from '../../../js/src/live/simplify.js';
 
 export function SimplifyPanel({ t }) {
   const [mode, setMode] = useState('sql');

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'test-anywhere';
-import { simplify } from '../../examples/universal-app/src/simplify.js';
+import { simplify } from '../src/live/simplify.js';
 
 describe('query simplification', () => {
   it('compacts Hasura SQL while preserving function calls and quoted text', () => {

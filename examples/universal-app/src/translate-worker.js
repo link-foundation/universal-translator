@@ -1,5 +1,5 @@
 import { loadSavedStandards } from './saved-standards.js';
-import { translatePair } from './translate-pair.js';
+import { translatePair } from '../../../js/src/live/translate-pair.js';
 
 globalThis.onmessage = ({ data }) => {
   if ('standards' in data) {

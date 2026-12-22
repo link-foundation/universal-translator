@@ -1,5 +1,5 @@
-import { createGrammarTranslator } from '../../../js/src/translator.js';
-import { formatMeta } from '../../../js/src/meta/notation.js';
+import { createGrammarTranslator } from '../translator.js';
+import { formatMeta } from '../meta/notation.js';
 
 const translator = createGrammarTranslator();
 
@@ -46,6 +46,35 @@ function readPair(
   return current.translatePartial(input, from, to, { ...options, fragment });
 }
 
+export function inspectProgram({ input, from, rules }) {
+  const current = rules ? translator.withRules(rules) : translator;
+  const language =
+    from === 'auto' && input.trim()
+      ? current.detectLanguage(input)[0]?.id
+      : from;
+  if (!language) {
+    throw new Error('Unknown language');
+  }
+  return { source: input, language, ...inspect(current, input, language) };
+}
+
+function pairOutput(translation, reverse) {
+  const { text, lineMap, regionMap, errors, coverage } = translation;
+  return {
+    text,
+    complete: translation.complete ?? true,
+    errors: errors ?? [],
+    coverage: coverage ?? 1,
+    lineMap: reverse ? lineMap?.map(([a, b]) => [b, a]) : lineMap,
+    regionMap: reverse
+      ? regionMap?.map(({ source, target }) => ({
+          source: target,
+          target: source,
+        }))
+      : regionMap,
+  };
+}
+
 // Maps always face left to right, regardless of which side was edited.
 export function translatePair({ input, from, to, reverse, rules, ...options }) {
   const result = {};
@@ -61,19 +90,7 @@ export function translatePair({ input, from, to, reverse, rules, ...options }) {
       }
     }
     translation = readPair(current, input, from, to, options);
-    const { text, lineMap, regionMap, errors, coverage } = translation;
-    Object.assign(result, {
-      text,
-      errors,
-      coverage,
-      lineMap: reverse ? lineMap?.map(([a, b]) => [b, a]) : lineMap,
-      regionMap: reverse
-        ? regionMap?.map(({ source, target }) => ({
-            source: target,
-            target: source,
-          }))
-        : regionMap,
-    });
+    Object.assign(result, pairOutput(translation, reverse));
   } catch (error) {
     result.error = error.message;
   }

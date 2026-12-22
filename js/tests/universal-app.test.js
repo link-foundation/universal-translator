@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 const exampleRoot = 'examples/universal-app';
 const packageJsonPath = `${exampleRoot}/package.json`;
 const appSourcePath = `${exampleRoot}/src/App.js`;
-const pairPath = `${exampleRoot}/src/translate-pair.js`;
+const pairPath = 'js/src/live/translate-pair.js';
 const viteConfigPath = `${exampleRoot}/vite.config.js`;
 const capacitorConfigPath = `${exampleRoot}/capacitor.config.json`;
 const workflowPath = '.github/workflows/example-app.yml';

@@ -265,9 +265,7 @@ const checks = {
     mentionsAll('bin/universal-translator.js', ['--fragment']),
   'web-demo': () =>
     mentionsAll('examples/universal-app/src/App.js', ['languages']) ??
-    mentionsAll('examples/universal-app/src/translate-pair.js', [
-      'translateFragment',
-    ]) ??
+    mentionsAll('js/src/live/translate-pair.js', ['translateFragment']) ??
     mentionsAll('.github/workflows/example-app.yml', ['playwright']),
   'cli-library-api-docker': () =>
     mentionsAll('js/src/index.js', ['createTranslationServer']) ??
