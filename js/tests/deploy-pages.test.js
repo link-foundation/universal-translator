@@ -18,7 +18,7 @@ import {
   superseded,
 } from '../../scripts/deploy-pages.mjs';
 
-const version = 'e8c5352b5a000000000000000000000000000000';
+const version = 'e8c5352b575190b83cb1640dca90f02083ad003d';
 const base = '/repos/owner/site/pages';
 const http = (status, text = '', requestId = undefined) =>
   new HttpError(status, text, {

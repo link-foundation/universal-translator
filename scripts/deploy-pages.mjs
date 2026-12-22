@@ -9,7 +9,7 @@
  *   retried a bounded number of times with a growing delay.
  * - A permanent refusal (any other 4xx) fails on the first attempt, with the
  *   status and the GitHub request ID.
- * - Before every retry the deployment of this artifact is looked up. A lost
+ * - Before every retry the deployment for this commit is checked. A lost
  *   response may hide a deployment that was created; it is adopted unless it
  *   already finished. Completed deployments may refer to an older upload.
  * - The deployment is polled until a final state, and cancelled on timeout,
@@ -90,7 +90,7 @@ async function createDeployment(options, attempt) {
     const adopted = await existingDeployment(request, base, buildVersion);
     if (adopted) {
       log(
-        `Adopted the deployment of ${buildVersion} that an earlier attempt created (status ${adopted.status}).`
+        `Adopted the deployment of ${buildVersion} (status ${adopted.status}).`
       );
       return adopted;
     }

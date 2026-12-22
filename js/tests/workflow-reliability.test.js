@@ -1269,6 +1269,7 @@ describe('Pages delivery across skipped dependencies', () => {
     }
     expect(build).toContain('refs/tags/v${{ env.RELEASE_VERSION }}');
     expect(build).toContain("GITHUB_PAGES: 'true'");
+    expect(build).toContain('commit: ${{ steps.source.outputs.commit }}');
     const deploy = getJobBlock(workflow, 'release-pages');
     expectMainWriterConcurrency(deploy);
     expect(deploy).toContain(
