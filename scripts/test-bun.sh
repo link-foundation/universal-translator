@@ -3,7 +3,7 @@ set -euo pipefail
 
 # Schedule expensive files first using measured durations from the case study.
 # Reuse each worker’s module cache as in the original serial runner.
-workers=(--parallel=2 --no-isolate --timings=scripts/bun-test-timings.json)
+workers=(--parallel=4 --no-isolate --timings=scripts/bun-test-timings.json)
 if [[ "${COLLECT_COVERAGE:-false}" == true ]]; then
   coverage_dir="$(mktemp -d)"
   trap 'rm -rf "$coverage_dir"' EXIT

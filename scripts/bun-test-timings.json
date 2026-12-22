@@ -1,11 +1,14 @@
 {
   "version": 1,
   "files": {
-    "js/tests/rosetta-integer-search.test.js": 243956,
-    "js/tests/grammar-catalog.test.js": 101453,
-    "js/tests/rosetta-progress.test.js": 66457,
-    "js/tests/run-with-budget-warning.test.js": 24550,
-    "js/tests/detect-goldens.test.js": 22845,
-    "js/tests/package-artifact.test.js": 12265
+    "js/tests/rosetta-integer-search.test.js": 245054,
+    "js/tests/rosetta-progress.test.js": 217241,
+    "js/tests/grammar-catalog.test.js": 113844,
+    "js/tests/detect-goldens.test.js": 24280,
+    "js/tests/run-with-budget-warning.test.js": 22747,
+    "js/tests/natural.test.js": 16198,
+    "js/tests/package-artifact.test.js": 13764,
+    "js/tests/ontology.test.js": 10470,
+    "js/tests/grammar.test.js": 10066
   }
 }

@@ -69,7 +69,7 @@ describe('Bun coverage verification', () => {
         readFileSync('scripts/bun-test-timings.json', 'utf8')
       );
       expect(script).toContain(
-        '--parallel=2 --no-isolate --timings=scripts/bun-test-timings.json'
+        '--parallel=4 --no-isolate --timings=scripts/bun-test-timings.json'
       );
       expect(
         script.match(/bun test --timeout 30000 "\$\{workers\[@\]\}"/gu)?.length
@@ -78,6 +78,9 @@ describe('Bun coverage verification', () => {
       expect(
         timings.files['js/tests/rosetta-integer-search.test.js']
       ).toBeGreaterThan(0);
+      expect(
+        timings.files['js/tests/rosetta-progress.test.js']
+      ).toBeGreaterThan(timings.files['js/tests/grammar-catalog.test.js']);
       for (const [file, ms] of Object.entries(timings.files)) {
         expect(ms).toBeGreaterThan(0);
         expect(readFileSync(file, 'utf8')).toBeTruthy();
