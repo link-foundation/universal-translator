@@ -9,8 +9,7 @@ import {
   simplify,
 } from '../src/index.js';
 
-// Deno lacks worker_threads resource limits. Use the same Node companion
-// as Rust there, and exercise the library in-process on Node and Bun.
+// Exercise the Rust adapter’s JSON transport alongside the library.
 function bridge(command, request) {
   return JSON.parse(
     execFileSync('node', ['js/src/live/bridge.js', command], {
@@ -20,18 +19,7 @@ function bridge(command, request) {
   );
 }
 
-const live = (request) =>
-  typeof Deno === 'undefined'
-    ? translateLive(request)
-    : bridge('live', request);
-
 async function cli(args, input) {
-  if (typeof Deno !== 'undefined') {
-    return execFileSync('node', ['bin/universal-translator.js', ...args], {
-      input,
-      encoding: 'utf8',
-    });
-  }
   let output;
   const code = await runCli(args, {
     read: () => input,
@@ -46,7 +34,7 @@ async function cli(args, input) {
 describe('live translation outside the editor', () => {
   it('keeps the input, missing operand, line ownership and nested meta view', async () => {
     const source = 'console.log(1 + );';
-    const result = await live({ source, execute: false });
+    const result = await translateLive({ source, execute: false });
     expect(result.left).toBe(source);
     expect(result.detected).toBe('javascript');
     expect(result.right.trim()).toBe('print(1 + )');
@@ -58,7 +46,7 @@ describe('live translation outside the editor', () => {
   });
 
   it('keeps both empty panes and skips execution', async () => {
-    const pair = await live({ source: '\r\n', reverse: true });
+    const pair = await translateLive({ source: '\r\n', reverse: true });
     expect(pair.output).toBe('\r\n');
     expect(pair.complete).toBe(true);
     expect(pair.results.map(({ output }) => output)).toEqual(['', '']);
@@ -70,7 +58,7 @@ describe('live translation outside the editor', () => {
       to: 'perl',
       execute: false,
     };
-    const left = await live({
+    const left = await translateLive({
       ...request,
       selection: { side: 'left', start: 16, end: 26 },
     });
@@ -143,7 +131,7 @@ describe('portable rules and standards', () => {
     const rules = { output: [{ find: 'print(', replace: 'show(' }] };
     const edited = JSON.parse(await cli(['rules'], JSON.stringify({ rules })));
     expect(edited.rules).toEqual(rules);
-    const result = await live({
+    const result = await translateLive({
       source: 'console.log(42);',
       rules: edited.output,
       execute: false,
@@ -163,7 +151,7 @@ describe('portable rules and standards', () => {
       saved.vocabulary.find((entry) => entry.concept === 'functionKeyword')
         .words
     ).toEqual(['fn']);
-    const result = await live({
+    const result = await translateLive({
       source: 'function add(a, b) { return a + b; }',
       from: 'javascript',
       to: saved.id,
@@ -183,10 +171,7 @@ describe('portable rules and standards', () => {
 
   it('adds and expands a word with the editor cache while offline', async () => {
     const request = { words: true, word: 'twice', definition: 'two times' };
-    const first =
-      typeof Deno === 'undefined'
-        ? await editStandards(request)
-        : bridge('standards', request);
+    const first = await editStandards(request);
     expect(first.expansion).toBe('two times');
     const next = bridge('standards', {
       words: true,

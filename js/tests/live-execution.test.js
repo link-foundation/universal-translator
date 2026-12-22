@@ -1,28 +1,7 @@
 import { describe, expect, it } from 'test-anywhere';
 import { EventEmitter } from 'node:events';
-import { execFileSync } from 'node:child_process';
 import { createGrammarTranslator } from '../src/translator.js';
 import { runProgram } from '../src/live/node-execution.js';
-
-// Deno's worker_threads shim does not implement Node worker resource
-// limits. Exercise the Node service in a bounded subprocess there.
-async function run(request) {
-  if (typeof Deno === 'undefined') {
-    return await runProgram(request);
-  }
-  const script = `
-    import { runProgram } from './js/src/live/node-execution.js';
-    import { readFileSync } from 'node:fs';
-    console.log(JSON.stringify(await runProgram(JSON.parse(readFileSync(0, 'utf8')))));
-  `;
-  return JSON.parse(
-    execFileSync('node', ['--input-type=module', '-e', script], {
-      input: JSON.stringify(request),
-      encoding: 'utf8',
-      timeout: 20000,
-    })
-  );
-}
 
 const javascript = { language: 'javascript', mode: 'javascript' };
 
@@ -35,20 +14,20 @@ describe('headless execution', () => {
       language
     );
     const input = { program, source, language };
-    const wasm = await run(input);
+    const wasm = await runProgram(input);
     expect(wasm.backend).toBe('wasm');
     expect(wasm.output).toBe('<svg></svg>\n');
     expect(wasm.code).toContain('(module');
     expect(wasm.image).toContain('data:image/svg+xml;charset=utf-8,%3Csvg');
     expect(wasm.elapsedMs >= 0).toBe(true);
-    const js = await run({ ...input, mode: 'javascript' });
+    const js = await runProgram({ ...input, mode: 'javascript' });
     expect(js.code).toContain('console.log');
     expect(js.image).toBe(wasm.image);
     expect(js.output).toBe(wasm.output);
   });
 
   it('falls back to isolated JavaScript and captures a PNG', async () => {
-    const result = await run({
+    const result = await runProgram({
       language: 'javascript',
       source: `
         console.log(typeof process, typeof fetch, typeof require, typeof Buffer);
@@ -65,7 +44,7 @@ describe('headless execution', () => {
   });
 
   it('limits console output and rejects invalid settings', async () => {
-    const result = await run({
+    const result = await runProgram({
       ...javascript,
       source: 'console.log("a".repeat(262145));',
     });
