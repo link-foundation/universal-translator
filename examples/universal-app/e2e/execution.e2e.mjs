@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { createGrammarTranslator } from '../../../js/src/translator.js';
-import { execute } from '../src/execution-runtime.js';
+import { execute } from '../../../js/src/live/execution-runtime.js';
 import { runExecution } from '../src/execution.js';
 
 const translator = createGrammarTranslator();

@@ -70,7 +70,10 @@ const prelude = `
 })();
 `;
 
-function drawing() {
+function drawing(
+  createCanvas = (width, height) =>
+    new globalThis.OffscreenCanvas(width, height)
+) {
   let canvas;
   let count = 0;
   return {
@@ -79,7 +82,7 @@ function drawing() {
       if (count > 50000 || payload.length > 65536) {
         throw new Error('Drawing limit exceeded');
       }
-      canvas ??= new globalThis.OffscreenCanvas(300, 150);
+      canvas ??= createCanvas(300, 150);
       const args = JSON.parse(payload);
       if (
         !Array.isArray(args) ||
@@ -103,17 +106,20 @@ function drawing() {
       if (!canvas) {
         return undefined;
       }
+      if (canvas.toDataURL) {
+        return canvas.toDataURL('image/png');
+      }
       const blob = await canvas.convertToBlob();
       return new globalThis.FileReaderSync().readAsDataURL(blob);
     },
   };
 }
 
-export async function runJavaScript(code, write) {
+export async function runJavaScript(code, write, createCanvas) {
   const { getQuickJS } = await import('quickjs-emscripten');
   const engine = await getQuickJS();
   const vm = engine.newContext();
-  const frame = drawing();
+  const frame = drawing(createCanvas);
   function evaluate(script) {
     const result = vm.evalCode(script);
     if (result.error) {

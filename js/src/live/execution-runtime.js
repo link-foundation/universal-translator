@@ -1,5 +1,5 @@
 /* global WebAssembly, TextDecoder, TextEncoder */
-import { createGrammarTranslator } from '../../../js/src/translator.js';
+import { createGrammarTranslator } from '../translator.js';
 import { runJavaScript } from './execution-javascript.js';
 
 const outputLimit = 256 * 1024;
@@ -85,7 +85,7 @@ function compile({ program, source, language }, backend) {
   throw new Error('No executable meta program');
 }
 
-export async function execute(request, progress = () => {}) {
+export async function execute(request, progress = () => {}, createCanvas) {
   const { mode = 'meta' } = request;
   const attempts = mode === 'meta' ? ['wasm', 'javascript'] : [mode];
   const errors = [];
@@ -104,7 +104,7 @@ export async function execute(request, progress = () => {}) {
       const image =
         backend === 'wasm'
           ? await runWasm(result.code, write)
-          : await runJavaScript(result.code, write);
+          : await runJavaScript(result.code, write, createCanvas);
       return { ...result, image: image ?? svgImage(result.output) };
     } catch (error) {
       errors.push(

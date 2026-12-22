@@ -1,4 +1,4 @@
-import { execute } from './execution-runtime.js';
+import { execute } from '../../../js/src/live/execution-runtime.js';
 
 globalThis.onmessage = async ({ data }) => {
   const result = await execute(data, (current) =>
