@@ -348,7 +348,7 @@ export interface TranslationServerOptions {
   translator?: import('./translator.js').GrammarTranslator;
 }
 
-/** GET /languages and POST /translate, /live, /execute and /simplify. */
+/** GET /languages and POST /translate, /live, /execute, /simplify, /rules and /standards. */
 export declare function createTranslationServer(
   options?: TranslationServerOptions
 ): import('node:http').Server;
