@@ -16,9 +16,21 @@ natural:
   extends: english
   definitions:
     terms:
-      request: (choice: (sequence: (literal: 'Write ') (capture: value) (literal: ' now')) (sequence: (literal: 'please ') (reference: request)) (sequence: (reference: request) (literal: ' again')))
+      request:
+        choice:
+          sequence:
+            literal: 'Write '
+            capture: value
+            literal: ' now'
+          sequence:
+            literal: 'please '
+            reference: request
+          sequence:
+            reference: request
+            literal: ' again'
     productions:
-      print-line: (reference: request)
+      print-line:
+        reference: request
 ```
 
 The reader accepts `please please Write 1 plus 2 now again again.` and
@@ -28,9 +40,15 @@ right, and mutual recursion are read by memoized seed growth; recursion is
 not expanded into a finite list before reading.
 
 `terms` name reusable definitions. `productions` bind definitions to known
-semantic operations. A reference can rename captures explicitly, for example
-`(reference: element (array: source) (index: position))`. Inherited references
-retain the definition they originally named when a child shadows that name.
+semantic operations. A reference can rename captures explicitly.
+
+```links
+reference: element
+  array: source
+  index: position
+```
+
+Inherited references retain the definition they originally named when a child shadows that name.
 Captures are checked against the ontology and parsed as words, parameter
 lists, expression lists, primary expressions, or expressions as declared there.
 Lexical literals contain actual words and punctuation; capture and reference
@@ -50,6 +68,11 @@ composed through ontology derivations. The repository regression checks
 reject legacy `templates` / macro `grammar` sections or opaque capture and
 reference syntax in shipped literals. The generated JavaScript sources are
 checked against the same `.lino` data used by Rust.
+
+`npm run lint` checks indentation in definitions, grammar mappings,
+coverage reports and rule examples. Run `node scripts/indent-definitions.mjs --write`
+to expand inline definitions. The formatter verifies that the parsed links or
+decoded rule fields still match before saving each file.
 
 Existing `templates`, macro `grammar`, JSON rules, and `withTemplates` /
 `with_templates` callers remain supported as compatibility inputs. Saving
