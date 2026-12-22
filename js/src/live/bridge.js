@@ -1,0 +1,14 @@
+// Rust sends a JSON body over stdin. HTTP input is never parsed as CLI flags.
+import { readFileSync } from 'node:fs';
+import { liveRequest } from './api.js';
+
+try {
+  const request = JSON.parse(readFileSync(0, 'utf8'));
+  const response = await liveRequest(process.argv[2], request, {
+    allowRegexRules: process.argv[3] === '--allow-regex-rules',
+  });
+  process.stdout.write(`${JSON.stringify(response)}\n`);
+} catch (error) {
+  console.error(error.message);
+  process.exitCode = 1;
+}

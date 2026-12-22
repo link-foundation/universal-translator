@@ -2,7 +2,10 @@ import { Worker } from 'node:worker_threads';
 import { performance } from 'node:perf_hooks';
 
 function startWorker(workerData) {
-  return new Worker(new URL('./node-execution-worker.js', import.meta.url), {
+  const script = workerData.task
+    ? './node-translation-worker.js'
+    : './node-execution-worker.js';
+  return new Worker(new URL(script, import.meta.url), {
     workerData,
     execArgv: [],
     resourceLimits: {
@@ -12,11 +15,56 @@ function startWorker(workerData) {
   });
 }
 
-// Keep the deadline outside both engines. Await termination even for a
+// Keep the deadline outside the worker. Await termination even for a
 // successful run so a caller can safely reuse its concurrency slot.
+export async function runWorker(
+  data,
+  { timeoutMs, signal, progress, createWorker = startWorker }
+) {
+  const label = data.task ? 'Translation' : 'Execution';
+  if (
+    !Number.isSafeInteger(timeoutMs) ||
+    timeoutMs < 1 ||
+    timeoutMs > 2147483647
+  ) {
+    throw new Error('Invalid worker timeout');
+  }
+  if (signal?.aborted) {
+    throw new Error(`${label} cancelled`);
+  }
+  const worker = createWorker(data);
+  let timer;
+  let cancel;
+  try {
+    return await new Promise((resolve, reject) => {
+      cancel = () => reject(new Error(`${label} cancelled`));
+      signal?.addEventListener('abort', cancel, { once: true });
+      timer = setTimeout(
+        () => reject(new Error(`${label} timed out after ${timeoutMs} ms`)),
+        timeoutMs
+      );
+      worker.on('message', ({ running, ...message }) => {
+        if (running) {
+          progress(message);
+        } else {
+          resolve(message);
+        }
+      });
+      worker.once('error', reject);
+      worker.once('exit', (code) =>
+        reject(new Error(`${label} worker exited (${code})`))
+      );
+    });
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', cancel);
+    await worker.terminate();
+  }
+}
+
 export async function runProgram(
   { program, source, language, mode = 'meta', timeoutMs = 10000, signal },
-  createWorker = startWorker
+  createWorker
 ) {
   const started = performance.now();
   let current = {
@@ -24,51 +72,23 @@ export async function runProgram(
     output: '',
     code: '',
   };
-  let worker;
-  let timer;
-  let cancel;
-  let result;
   try {
-    if (
-      !Number.isSafeInteger(timeoutMs) ||
-      timeoutMs < 1 ||
-      timeoutMs > 2147483647
-    ) {
-      throw new Error('Invalid execution timeout');
-    }
     if (!['meta', 'wasm', 'javascript'].includes(mode)) {
       throw new Error('Unknown execution mode');
     }
-    if (signal?.aborted) {
-      throw new Error('Execution cancelled');
-    }
-    worker = createWorker({ program, source, language, mode });
-    result = await new Promise((resolve) => {
-      const fail = (error) => resolve({ ...current, error });
-      cancel = () => fail('Execution cancelled');
-      signal?.addEventListener('abort', cancel, { once: true });
-      timer = setTimeout(
-        () => fail(`Execution timed out after ${timeoutMs} ms`),
-        timeoutMs
-      );
-      worker.on('message', ({ running, ...message }) => {
-        if (running) {
+    current = await runWorker(
+      { program, source, language, mode },
+      {
+        timeoutMs,
+        signal,
+        createWorker,
+        progress: (message) => {
           current = message;
-        } else {
-          resolve(message);
-        }
-      });
-      worker.once('error', (error) => fail(error.message));
-      worker.once('exit', (code) => fail(`Execution worker exited (${code})`));
-    });
+        },
+      }
+    );
   } catch (error) {
-    result = { ...current, error: error.message };
-  } finally {
-    clearTimeout(timer);
-    if (cancel) {
-      signal?.removeEventListener('abort', cancel);
-    }
-    await worker?.terminate();
+    current = { ...current, error: error.message };
   }
-  return { ...result, elapsedMs: Math.round(performance.now() - started) };
+  return { ...current, elapsedMs: Math.round(performance.now() - started) };
 }

@@ -4,6 +4,7 @@ import { readFileSync, readSync, realpathSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL, URL } from 'node:url';
 
 import { makeConfig } from 'lino-arguments';
+import { liveRequest } from '../js/src/live/api.js';
 import { runSync } from './sync.js';
 
 import {
@@ -101,7 +102,10 @@ function usage() {
     '  languages [--json]  List language identifiers (programming, then controlled natural)',
     '  check-words <natural> [file|-]  Check text against the rules of a controlled language',
     '  sync [--root <repository>] [--manifest <file>] [--json]  Report module drift against a parity inventory',
-    '  serve [--port <port>] [--host <host>]  Serve GET /languages and POST /translate as JSON',
+    '  live [file|-]  Read an editor request as JSON, translate and run both texts',
+    '  execute <from> [file|-] [--backend meta|wasm|javascript] [--timeout-ms n]  Run one program and print JSON',
+    '  simplify sql|graphql [file|-]  Simplify a query without executing it',
+    '  serve [--port <port>] [--host <host>]  Serve GET /languages and POST /translate, /live, /execute and /simplify as JSON',
     '            PORT, HOST or a .lenv file set the defaults (8080, 0.0.0.0)',
     '',
     'A language may be a controlled natural language (english, russian,',
@@ -198,21 +202,25 @@ const flagOptions = {
   '--candidates': 'candidates',
 };
 
-function translationArguments(args) {
+function translationArguments(
+  args,
+  values = valueOptions,
+  flags = flagOptions
+) {
   const options = {};
   let file;
   for (let index = 0; index < args.length; index++) {
     const argument = args[index];
-    if (flagOptions[argument]) {
-      options[flagOptions[argument]] = true;
+    if (Object.hasOwn(flags, argument)) {
+      options[flags[argument]] = true;
     } else if (argument === '--rules') {
       const value = args[++index];
       if (!value || options.rules !== undefined) {
         throw new Error('Expected a single rules file for --rules');
       }
       options.rules = readRules(readFileSync(value, 'utf8'));
-    } else if (valueOptions[argument]) {
-      const key = valueOptions[argument];
+    } else if (Object.hasOwn(values, argument)) {
+      const key = values[argument];
       const value = args[++index];
       if (!value || value.startsWith('-') || options[key] !== undefined) {
         throw new Error(`Expected a single value for ${argument}`);
@@ -617,6 +625,34 @@ function runSourceCommand(
   return 0;
 }
 
+async function runLiveCommand(command, args, { read, write }) {
+  const [language, ...rest] = args;
+  let request;
+  if (command === 'live' && args.length <= 1) {
+    request = JSON.parse(read(language));
+  } else if (command === 'simplify' && language && rest.length <= 1) {
+    request = { language, source: read(rest[0]) };
+  } else if (command === 'execute' && language) {
+    const { file, options } = translationArguments(
+      rest,
+      {
+        '--backend': 'backend',
+        '--timeout-ms': 'timeoutMs',
+      },
+      {}
+    );
+    if (options.timeoutMs !== undefined) {
+      options.timeoutMs = Number(options.timeoutMs);
+    }
+    request = { from: language, source: read(file), ...options };
+  } else {
+    throw new Error(usage());
+  }
+  const result = await liveRequest(command, request, { allowRegexRules: true });
+  write(command === 'simplify' ? result.output : `${JSON.stringify(result)}\n`);
+  return result.error ? 1 : 0;
+}
+
 function runArithmetic(command, left, right, { stdout, stderr }) {
   if (!Object.hasOwn(COMMANDS, command)) {
     stderr(`Unknown command: ${command}`);
@@ -643,7 +679,7 @@ export function runCli(
 ) {
   const [command, left, right] = argv;
 
-  if (!command || command === '--help' || command === '-h') {
+  if (!command || ['--help', '-h'].includes(command)) {
     stdout(usage());
     return 0;
   }
@@ -654,6 +690,14 @@ export function runCli(
   }
 
   try {
+    if (['live', 'execute', 'simplify'].includes(command)) {
+      return runLiveCommand(command, argv.slice(1), { read, write }).catch(
+        (error) => {
+          stderr(error.message);
+          return 1;
+        }
+      );
+    }
     if (command === 'serve') {
       serve(serveConfiguration(argv.slice(1)), stdout);
       return 0;
@@ -716,7 +760,7 @@ if (isCliEntryPoint()) {
       process.argv[2],
       process.env.UNIVERSAL_TRANSLATOR_META_LANGUAGE
     );
-    process.exitCode = runCli(process.argv.slice(2), {
+    process.exitCode = await runCli(process.argv.slice(2), {
       grammarEngine,
       write: (output) => process.stdout.write(output),
     });

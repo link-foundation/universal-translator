@@ -344,11 +344,11 @@ export declare const spellCommonLibrary: Rule;
 export * as commonLibrary from './common-library.mjs';
 
 export interface TranslationServerOptions {
+  allowRegexRules?: boolean;
   translator?: import('./translator.js').GrammarTranslator;
 }
 
-/** HTTP API: GET /languages and POST /translate
- * {source, from, to, fragment?, mode?, commonLibrary?} → {output} | {error}. */
+/** GET /languages and POST /translate, /live, /execute and /simplify. */
 export declare function createTranslationServer(
   options?: TranslationServerOptions
 ): import('node:http').Server;
@@ -508,3 +508,83 @@ export declare function naturalStandardSource(options: {
   base: string;
   entries: readonly { concept: string; words: string[] }[];
 }): string;
+
+import type {
+  TranslationOptions,
+  TranslationRules,
+  ByteRange,
+  PartialTranslation,
+} from './translator.js';
+
+export interface ExecutionRequest {
+  source: string;
+  from?: string;
+  backend?: 'meta' | 'wasm' | 'javascript';
+  timeoutMs?: number;
+  rules?: TranslationRules | string;
+  standards?:
+    | string
+    | {
+        kind: 'natural' | 'programming';
+        id: string;
+        label: string;
+        source: string;
+      }[];
+}
+export interface LiveRequest
+  extends ExecutionRequest, Omit<TranslationOptions, 'translateComment'> {
+  to?: string;
+  reverse?: boolean;
+  autoLanguage?: string;
+  fragment?: boolean;
+  allOrNothing?: boolean;
+  execute?: boolean;
+  selection?: ByteRange & { side: 'left' | 'right' };
+}
+export interface ExecutionResult {
+  output: string;
+  code: string;
+  backend?: 'wasm' | 'javascript';
+  image?: string;
+  elapsedMs?: number;
+  error?: string;
+}
+export interface LiveView {
+  source: string;
+  language: string;
+  meta: string;
+  error?: string;
+}
+export interface LiveResult
+  extends
+    Pick<PartialTranslation, 'complete' | 'errors' | 'coverage'>,
+    Partial<Pick<PartialTranslation, 'lineMap' | 'regionMap'>> {
+  detected?: string;
+  left: string;
+  right: string;
+  output: string;
+  views: [LiveView, LiveView];
+  results: [] | [ExecutionResult, ExecutionResult];
+  selection?: {
+    side: 'left' | 'right';
+    ranges: ByteRange[];
+    lines: [number, number];
+    exact: boolean;
+  };
+}
+export interface LiveOptions {
+  allowRegexRules?: boolean;
+  signal?: AbortSignal;
+}
+export declare function translateLive(
+  request: LiveRequest,
+  options?: LiveOptions
+): Promise<LiveResult>;
+export declare function executeProgram(
+  request: ExecutionRequest,
+  options?: LiveOptions
+): Promise<ExecutionResult>;
+export declare function simplify(
+  source: string,
+  language: 'sql' | 'graphql'
+): string;
