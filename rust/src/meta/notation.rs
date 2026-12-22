@@ -173,15 +173,22 @@ fn kind_of(node: &Node, list: &str) -> String {
     }
 }
 
-fn head(node: &Node, list: &str) -> String {
+fn head(node: &Node, list: &str, nested: bool, indent: &str) -> String {
     let main = main_field(&node.kind);
     let mut parts = vec![kind_of(node, list)];
     let main_value = main
         .and_then(|field| node.fields.get(field))
         .filter(|it| scalar(it));
     if let Some(value) = main_value {
-        parts.push(atom(value));
+        parts.push(format!(" {}", atom(value)));
     }
+    let attribute = |value: String| {
+        if nested {
+            format!("\n{indent}  {value}")
+        } else {
+            format!(" ({value})")
+        }
+    };
     for (field, value) in &node.fields {
         if empty(value) || (main == Some(field.as_str()) && main_value.is_some()) {
             continue;
@@ -190,17 +197,18 @@ fn head(node: &Node, list: &str) -> String {
             Value::List(items) if items.iter().all(scalar) => {
                 let mut words = vec![kebab(field)];
                 words.extend(items.iter().map(atom));
-                parts.push(format!("({})", words.join(" ")));
+                parts.push(attribute(words.join(" ")));
             }
-            _ if scalar(value) => parts.push(format!("({} {})", kebab(field), atom(value))),
+            _ if scalar(value) => {
+                parts.push(attribute(format!("{} {}", kebab(field), atom(value))))
+            }
             _ => {}
         }
     }
-    parts.retain(|it| !it.is_empty());
-    parts.join(" ")
+    parts.concat().trim_start().to_owned()
 }
 
-fn children(value: &Value, field: &str, indent: &str, out: &mut Vec<String>) {
+fn children(value: &Value, field: &str, indent: &str, out: &mut Vec<String>, nested: bool) {
     let items: Vec<&Value> = match value {
         Value::Node(node) if plain_block(node) => node
             .fields
@@ -213,7 +221,7 @@ fn children(value: &Value, field: &str, indent: &str, out: &mut Vec<String>) {
     };
     for item in items {
         match item {
-            Value::Node(child) => lines(child, indent, field, out),
+            Value::Node(child) => lines(child, indent, field, out, nested),
             _ => out.push(format!("{indent}{}", atom(item))),
         }
     }
@@ -227,18 +235,27 @@ fn plain_block(node: &Node) -> bool {
             .all(|(field, value)| field == "statements" || empty(value))
 }
 
-fn lines(node: &Node, indent: &str, list: &str, out: &mut Vec<String>) {
-    out.push(format!("{indent}{}", head(node, list)));
+fn lines(node: &Node, indent: &str, list: &str, out: &mut Vec<String>, nested: bool) {
+    out.push(format!("{indent}{}", head(node, list, nested, indent)));
     let inner = format!("{indent}  ");
     for (field, value) in child_fields(node) {
         out.push(format!("{inner}{}", kebab(field)));
-        children(value, field, &format!("{inner}  "), out);
+        children(value, field, &format!("{inner}  "), out, nested);
     }
 }
 
 /// Meta tree (a program or a fragment) -> Links Notation text.
 pub fn format_meta(node: &Node) -> String {
+    format_program(node, false)
+}
+
+/// Format attributes on their own indented lines, as in the live editor.
+pub fn format_nested_meta(node: &Node) -> String {
+    format_program(node, true)
+}
+
+fn format_program(node: &Node, nested: bool) -> String {
     let mut out = Vec::new();
-    lines(&generalize(node.clone()), "", "", &mut out);
+    lines(&generalize(node.clone()), "", "", &mut out, nested);
     format!("{}\n", out.join("\n"))
 }

@@ -159,6 +159,7 @@ it('keeps every shipped sentence as explicit definitions grounded in the ontolog
     }
   };
   for (const [file, text] of Object.entries(naturalSources)) {
+    assert.doesNotMatch(text, /^ *[\w-]+: +\([\w-]+:/mu, file);
     const [root] = parseLinks(text);
     if (root.id !== 'natural') {
       continue;
@@ -178,6 +179,14 @@ it('keeps every shipped sentence as explicit definitions grounded in the ontolog
     const language = naturalLanguage(
       root.values.find(({ id }) => id === 'id').values[0].id
     );
+    for (const [key, spec] of productionSchema) {
+      if (spec.required || spec.evaluate) {
+        assert.ok(
+          language.compiled[key]?.length,
+          `${file}/${key} needs a definition`
+        );
+      }
+    }
     for (const key of Object.keys(language.templates)) {
       assert.ok(productionSchema.has(key), `${file}/${key} needs a meaning`);
     }

@@ -95,3 +95,15 @@ fn all_child_roles_match_the_shared_readable_fixtures() {
         assert_eq!(node, &before);
     }
 }
+
+#[test]
+fn nested_meta_indents_the_call_and_text_attributes() {
+    let program = Translator::new()
+        .to_meta("print(\"Hi\")\n", "python")
+        .unwrap();
+    let nested = universal_translator::meta::notation::format_nested_meta(&program);
+    assert!(!nested.contains('('));
+    assert!(nested.contains("call print-line\n"));
+    assert!(nested.contains("text Hi\n"));
+    assert!(nested.contains("type text\n"));
+}

@@ -9,13 +9,28 @@ static ROOT: LazyLock<Link> = LazyLock::new(|| {
         .expect("embedded natural syntax")
 });
 
-static SORTS: LazyLock<HashMap<&'static str, &'static str>> = LazyLock::new(|| {
-    let mut result = HashMap::new();
-    let productions = values_of(&ROOT)
+fn productions() -> &'static [Link] {
+    let section = values_of(&ROOT)
         .iter()
         .find(|section| label_of(section) == "productions")
         .expect("natural productions");
-    for entry in values_of(productions) {
+    values_of(section)
+}
+
+/// The capture links also specify the order of the operation arguments.
+pub(super) fn evaluations() -> impl Iterator<Item = (&'static str, &'static str, Vec<&'static str>)>
+{
+    productions().iter().filter_map(|entry| {
+        let field = |key| values_of(entry).iter().find(|field| label_of(field) == key);
+        let operation = label_of(&values_of(field("evaluate")?)[0]);
+        let captures = values_of(field("captures")?).iter().map(label_of).collect();
+        Some((label_of(entry), operation, captures))
+    })
+}
+
+static SORTS: LazyLock<HashMap<&'static str, &'static str>> = LazyLock::new(|| {
+    let mut result = HashMap::new();
+    for entry in productions() {
         if label_of(entry) == "note" {
             continue;
         }

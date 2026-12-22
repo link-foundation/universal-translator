@@ -59,7 +59,7 @@ static PLAIN_WORD: LazyLock<Regex> =
 
 /// A value as Links Notation: plain words stay plain, anything else is
 /// quoted with ' (a ' inside is doubled).
-fn format_definition(text: &str) -> String {
+fn format_definition(text: &str, indent: &str) -> String {
     let mut pieces = Vec::new();
     let mut rest = text;
     while let Some(open) = rest.find('{') {
@@ -75,18 +75,21 @@ fn format_definition(text: &str) -> String {
             break;
         }
         if open > 0 {
-            pieces.push(format!("(literal: {})", lino_value(&rest[..open])));
+            pieces.push(format!("literal: {}", lino_value(&rest[..open])));
         }
-        pieces.push(format!("(capture: {name})"));
+        pieces.push(format!("capture: {name}"));
         rest = &rest[close + 1..];
     }
     if !rest.is_empty() || pieces.is_empty() {
-        pieces.push(format!("(literal: {})", lino_value(rest)));
+        pieces.push(format!("literal: {}", lino_value(rest)));
     }
     if pieces.len() == 1 {
         pieces.remove(0)
     } else {
-        format!("(sequence: {})", pieces.join(" "))
+        format!(
+            "sequence:\n{indent}  {}",
+            pieces.join(&format!("\n{indent}  "))
+        )
     }
 }
 
@@ -309,21 +312,22 @@ pub fn format_rules(rules: &Json) -> String {
             for (language, keys) in languages {
                 lines.push(format!("  {language}:"));
                 for (key, texts) in keys {
-                    let texts: Vec<String> = match texts {
-                        Json::Array(items) => items
-                            .iter()
-                            .map(|item| format_definition(&spelled(item)))
-                            .collect(),
-                        other => vec![format_definition(&spelled(other))],
-                    };
-                    let expression = if texts.is_empty() {
-                        String::new()
-                    } else if texts.len() == 1 {
-                        texts[0].clone()
+                    lines.push(format!("    {key}:"));
+                    let values = texts
+                        .as_array()
+                        .map_or_else(|| std::slice::from_ref(texts), Vec::as_slice);
+                    let indent = if values.len() > 1 {
+                        lines.push("      choice:".into());
+                        "        "
                     } else {
-                        format!("(choice: {})", texts.join(" "))
+                        "      "
                     };
-                    lines.push(format!("    {key}: {expression}"));
+                    for text in values {
+                        lines.push(format!(
+                            "{indent}{}",
+                            format_definition(&spelled(text), indent)
+                        ));
+                    }
                 }
             }
         } else if let Some(list) = rules

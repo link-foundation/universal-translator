@@ -8,35 +8,149 @@ natural:
   false: 'खोटे'
   definitions:
     productions:
-      element: (sequence: (capture: array) (literal: ' चा भाग ') (capture: index))
-      set-element: (sequence: (literal: 'यानंतर ') (reference: element (array: name)) (literal: ' हा ') (capture: value) (literal: ' आहे'))
+      element:
+        sequence:
+          capture: array
+          literal: ' चा भाग '
+          capture: index
+      set-element:
+        sequence:
+          literal: 'यानंतर '
+          reference: element
+            array: name
+          literal: ' हा '
+          capture: value
+          literal: ' आहे'
   definitions:
     productions:
-      function: (sequence: (literal: 'कोणीतरी ') (capture: name) (literal: ' हे ') (capture: parameters) (literal: ' सह असे करते'))
-      function-without-parameters: (sequence: (literal: 'कोणीतरी ') (capture: name) (literal: ' हे असे करते'))
-      declare: (sequence: (capture: name) (literal: ' आहे, ते ') (capture: value) (literal: ' आहे'))
-      assign: (sequence: (literal: 'यानंतर ') (capture: name) (literal: ' हे ') (capture: value) (literal: ' आहे'))
-      print-line: (sequence: (capture: value) (literal: ' एका ओळीवर म्हणा'))
-      print: (sequence: (capture: value) (literal: ' म्हणा'))
-      return-value: (sequence: (literal: 'उत्तर ') (capture: value) (literal: ' आहे'))
-      return: (literal: 'इथे थांबा')
-      nothing: (literal: 'काहीही करू नका')
-      evaluate: (sequence: (capture: expression) (literal: ' करा'))
-      if: (sequence: (literal: 'जर ') (capture: condition) (literal: ' तर हे करा'))
-      else-if: (sequence: (literal: 'नाहीतर जर ') (capture: condition) (literal: ' तर हे करा'))
-      else: (literal: 'नाहीतर हे करा')
-      while: (sequence: (literal: 'जेव्हा ') (capture: condition) (literal: ' तेव्हा हे खूप वेळा करा'))
-      for: (sequence: (literal: 'सर्व ') (capture: variable) (literal: ' साठी ') (capture: start) (literal: ' पासून ') (capture: last) (literal: ' पर्यंत हे करा'))
-      join: (sequence: (capture: left) (literal: ' नंतर ') (capture: right))
-      equal: (sequence: (capture: left) (literal: ' हे ') (capture: right) (literal: ' सारखेच आहे'))
-      not-equal: (sequence: (capture: left) (literal: ' हे ') (capture: right) (literal: ' सारखेच नाही'))
-      less: (sequence: (capture: left) (literal: ' हे ') (capture: right) (literal: ' पेक्षा कमी आहे'))
-      less-or-equal: (sequence: (capture: left) (literal: ' हे ') (capture: right) (literal: ' पेक्षा जास्त नाही'))
-      greater: (sequence: (capture: left) (literal: ' हे ') (capture: right) (literal: ' पेक्षा जास्त आहे'))
-      greater-or-equal: (sequence: (capture: left) (literal: ' हे ') (capture: right) (literal: ' पेक्षा कमी नाही'))
-      array: (sequence: (literal: 'या गोष्टी (') (capture: elements) (literal: ')'))
-      new-array: (sequence: (capture: fill) (literal: ' सारख्या ') (capture: length) (literal: ' गोष्टी'))
-      length: (sequence: (capture: array) (literal: ' चे किती भाग'))
+      function:
+        sequence:
+          literal: 'कोणीतरी '
+          capture: name
+          literal: ' हे '
+          capture: parameters
+          literal: ' सह असे करते'
+      function-without-parameters:
+        sequence:
+          literal: 'कोणीतरी '
+          capture: name
+          literal: ' हे असे करते'
+      declare:
+        sequence:
+          capture: name
+          literal: ' आहे, ते '
+          capture: value
+          literal: ' आहे'
+      assign:
+        sequence:
+          literal: 'यानंतर '
+          capture: name
+          literal: ' हे '
+          capture: value
+          literal: ' आहे'
+      print-line:
+        sequence:
+          capture: value
+          literal: ' एका ओळीवर म्हणा'
+      print:
+        sequence:
+          capture: value
+          literal: ' म्हणा'
+      return-value:
+        sequence:
+          literal: 'उत्तर '
+          capture: value
+          literal: ' आहे'
+      return:
+        literal: 'इथे थांबा'
+      nothing:
+        literal: 'काहीही करू नका'
+      evaluate:
+        sequence:
+          capture: expression
+          literal: ' करा'
+      if:
+        sequence:
+          literal: 'जर '
+          capture: condition
+          literal: ' तर हे करा'
+      else-if:
+        sequence:
+          literal: 'नाहीतर जर '
+          capture: condition
+          literal: ' तर हे करा'
+      else:
+        literal: 'नाहीतर हे करा'
+      while:
+        sequence:
+          literal: 'जेव्हा '
+          capture: condition
+          literal: ' तेव्हा हे खूप वेळा करा'
+      for:
+        sequence:
+          literal: 'सर्व '
+          capture: variable
+          literal: ' साठी '
+          capture: start
+          literal: ' पासून '
+          capture: last
+          literal: ' पर्यंत हे करा'
+      join:
+        sequence:
+          capture: left
+          literal: ' नंतर '
+          capture: right
+      equal:
+        sequence:
+          capture: left
+          literal: ' हे '
+          capture: right
+          literal: ' सारखेच आहे'
+      not-equal:
+        sequence:
+          capture: left
+          literal: ' हे '
+          capture: right
+          literal: ' सारखेच नाही'
+      less:
+        sequence:
+          capture: left
+          literal: ' हे '
+          capture: right
+          literal: ' पेक्षा कमी आहे'
+      less-or-equal:
+        sequence:
+          capture: left
+          literal: ' हे '
+          capture: right
+          literal: ' पेक्षा जास्त नाही'
+      greater:
+        sequence:
+          capture: left
+          literal: ' हे '
+          capture: right
+          literal: ' पेक्षा जास्त आहे'
+      greater-or-equal:
+        sequence:
+          capture: left
+          literal: ' हे '
+          capture: right
+          literal: ' पेक्षा कमी नाही'
+      array:
+        sequence:
+          literal: 'या गोष्टी ('
+          capture: elements
+          literal: ')'
+      new-array:
+        sequence:
+          capture: fill
+          literal: ' सारख्या '
+          capture: length
+          literal: ' गोष्टी'
+      length:
+        sequence:
+          capture: array
+          literal: ' चे किती भाग'
   rules:
     primes: marathi
     extra-words: सह ओळीवर उत्तर थांबा वेळा साठी पासून पर्यंत पेक्षा चा चे किती किंवा आणि ऋण अधिक वजा गुणिले भागिले मॉड्यूलो खोटे

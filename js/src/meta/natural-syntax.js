@@ -75,6 +75,7 @@ export const productionSchema = new Map(
       id,
       {
         meaning: fields.get('means')[0].id,
+        evaluate: fields.get('evaluate')?.[0].id,
         required: fields.get('required')[0].id === 'yes',
         captures: new Map(
           fields.get('captures').map(({ id, values }) => [id, values[0].id])

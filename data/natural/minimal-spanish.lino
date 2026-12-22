@@ -6,37 +6,155 @@ natural:
   source: 'https://en.wikipedia.org/wiki/Natural_semantic_metalanguage'
   definitions:
     productions:
-      element: (sequence: (literal: 'la parte ') (capture: index) (literal: ' de ') (capture: array))
-      set-element: (sequence: (literal: 'Después de esto, ') (reference: element (array: name)) (literal: ' es ') (capture: value))
+      element:
+        sequence:
+          literal: 'la parte '
+          capture: index
+          literal: ' de '
+          capture: array
+      set-element:
+        sequence:
+          literal: 'Después de esto, '
+          reference: element
+            array: name
+          literal: ' es '
+          capture: value
   definitions:
     productions:
-      function: (sequence: (literal: 'Así es como alguien hace ') (capture: name) (literal: ' con ') (capture: parameters))
-      function-without-parameters: (sequence: (literal: 'Así es como alguien hace ') (capture: name))
-      declare: (sequence: (literal: 'Hay ') (capture: name) (literal: ', es ') (capture: value))
-      assign: (sequence: (literal: 'Después de esto, ') (capture: name) (literal: ' es ') (capture: value))
-      print-line: (sequence: (literal: 'Decir ') (capture: value) (literal: ' en una línea'))
-      print: (sequence: (literal: 'Decir ') (capture: value))
-      return-value: (sequence: (literal: 'La respuesta es ') (capture: value))
-      return: (literal: 'Parar aquí')
-      nothing: (literal: 'No hacer nada')
-      evaluate: (sequence: (literal: 'Hacer ') (capture: expression))
-      if: (sequence: (literal: 'Si ') (capture: condition) (literal: ', hacer esto'))
-      else-if: (sequence: (literal: 'Si no, si ') (capture: condition) (literal: ', hacer esto'))
-      else: (literal: 'Si no, hacer esto')
-      while: (sequence: (literal: 'Cuando ') (capture: condition) (literal: ', hacer esto muchas veces'))
-      for: (sequence: (literal: 'Para todos los ') (capture: variable) (literal: ' desde ') (capture: start) (literal: ' hasta ') (capture: last) (literal: ', hacer esto'))
-      for-stepped: (sequence: (literal: 'Para todos los ') (capture: variable) (literal: ' desde ') (literal: '«range» (') (capture: start) (literal: ') (') (capture: end) (literal: ') (') (capture: step) (literal: '), hacer esto'))
-      call-without-arguments: (sequence: (capture: callee) (literal: ' ( )'))
-      join: (sequence: (capture: left) (literal: ' después ') (capture: right))
-      equal: (sequence: (capture: left) (literal: ' es lo mismo que ') (capture: right))
-      not-equal: (sequence: (capture: left) (literal: ' no es lo mismo que ') (capture: right))
-      less: (sequence: (capture: left) (literal: ' es menos que ') (capture: right))
-      less-or-equal: (sequence: (capture: left) (literal: ' no es más que ') (capture: right))
-      greater: (sequence: (capture: left) (literal: ' es más que ') (capture: right))
-      greater-or-equal: (sequence: (capture: left) (literal: ' no es menos que ') (capture: right))
-      array: (sequence: (literal: 'estas cosas (') (capture: elements) (literal: ')'))
-      new-array: (sequence: (capture: length) (literal: ' cosas como ') (capture: fill))
-      length: (sequence: (literal: 'cuántas partes hay en ') (capture: array))
+      function:
+        sequence:
+          literal: 'Así es como alguien hace '
+          capture: name
+          literal: ' con '
+          capture: parameters
+      function-without-parameters:
+        sequence:
+          literal: 'Así es como alguien hace '
+          capture: name
+      declare:
+        sequence:
+          literal: 'Hay '
+          capture: name
+          literal: ', es '
+          capture: value
+      assign:
+        sequence:
+          literal: 'Después de esto, '
+          capture: name
+          literal: ' es '
+          capture: value
+      print-line:
+        sequence:
+          literal: 'Decir '
+          capture: value
+          literal: ' en una línea'
+      print:
+        sequence:
+          literal: 'Decir '
+          capture: value
+      return-value:
+        sequence:
+          literal: 'La respuesta es '
+          capture: value
+      return:
+        literal: 'Parar aquí'
+      nothing:
+        literal: 'No hacer nada'
+      evaluate:
+        sequence:
+          literal: 'Hacer '
+          capture: expression
+      if:
+        sequence:
+          literal: 'Si '
+          capture: condition
+          literal: ', hacer esto'
+      else-if:
+        sequence:
+          literal: 'Si no, si '
+          capture: condition
+          literal: ', hacer esto'
+      else:
+        literal: 'Si no, hacer esto'
+      while:
+        sequence:
+          literal: 'Cuando '
+          capture: condition
+          literal: ', hacer esto muchas veces'
+      for:
+        sequence:
+          literal: 'Para todos los '
+          capture: variable
+          literal: ' desde '
+          capture: start
+          literal: ' hasta '
+          capture: last
+          literal: ', hacer esto'
+      for-stepped:
+        sequence:
+          literal: 'Para todos los '
+          capture: variable
+          literal: ' desde '
+          literal: '«range» ('
+          capture: start
+          literal: ') ('
+          capture: end
+          literal: ') ('
+          capture: step
+          literal: '), hacer esto'
+      call-without-arguments:
+        sequence:
+          capture: callee
+          literal: ' ( )'
+      join:
+        sequence:
+          capture: left
+          literal: ' después '
+          capture: right
+      equal:
+        sequence:
+          capture: left
+          literal: ' es lo mismo que '
+          capture: right
+      not-equal:
+        sequence:
+          capture: left
+          literal: ' no es lo mismo que '
+          capture: right
+      less:
+        sequence:
+          capture: left
+          literal: ' es menos que '
+          capture: right
+      less-or-equal:
+        sequence:
+          capture: left
+          literal: ' no es más que '
+          capture: right
+      greater:
+        sequence:
+          capture: left
+          literal: ' es más que '
+          capture: right
+      greater-or-equal:
+        sequence:
+          capture: left
+          literal: ' no es menos que '
+          capture: right
+      array:
+        sequence:
+          literal: 'estas cosas ('
+          capture: elements
+          literal: ')'
+      new-array:
+        sequence:
+          capture: length
+          literal: ' cosas como '
+          capture: fill
+      length:
+        sequence:
+          literal: 'cuántas partes hay en '
+          capture: array
   rules:
     primes: spanish
     extra-words: con de en línea la respuesta parar nada veces para los desde hasta lo que el opuesto o y menos por dividido entre módulo falso cuántas

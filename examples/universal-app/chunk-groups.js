@@ -60,6 +60,13 @@ const chunkGroups = [
 ];
 
 export function chunkFor(id) {
+  const natural = /[\\/]data[\\/]natural[\\/]([\w-]+)\.lino\?raw$/u.exec(id);
+  if (natural) {
+    if (natural[1] === 'vocabulary') {
+      return 'natural-vocabulary';
+    }
+    return natural[1] < 'k' ? 'natural-a-j' : 'natural-k-z';
+  }
   const reader = /[\\/]rust-python-([01])\.json$/u.exec(id);
   if (reader) {
     return `rust-python-${reader[1]}`;

@@ -6,7 +6,11 @@
 //     (find '\bvar\b') (replace let) (regex true)
 //   templates:
 //     english:
-//       print: (sequence: (literal: 'Say ') (capture: value) (literal: '.'))
+//       print:
+//         sequence:
+//           literal: 'Say '
+//           capture: value
+//           literal: '.'
 //   names:
 //     (find x) (replace count)
 //   output:
@@ -163,12 +167,17 @@ export function formatRules(rules = {}) {
       const languages = Object.entries(rules.templates ?? {}).filter(
         ([, keys]) => Object.keys(keys ?? {}).length
       );
-      if (languages.length) {
-        lines.push('templates:');
-        for (const [language, keys] of languages) {
-          lines.push(`  ${language}:`);
-          for (const [key, texts] of Object.entries(keys)) {
-            lines.push(`    ${key}: ${formatDefinitions(texts, linoValue)}`);
+      if (!languages.length) {
+        continue;
+      }
+      lines.push('templates:');
+      for (const [language, keys] of languages) {
+        lines.push(`  ${language}:`);
+        for (const [key, texts] of Object.entries(keys)) {
+          lines.push(`    ${key}:`);
+          const definition = formatDefinitions(texts, linoValue, '      ');
+          if (definition) {
+            lines.push(`      ${definition}`);
           }
         }
       }
