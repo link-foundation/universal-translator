@@ -799,6 +799,41 @@ export function createDirectionTranslator(language, settings = {}) {
   });
 }
 
+function capabilityMethods(toMeta, transform, adapt) {
+  // The capabilities a program read by `toMeta` needs that a translation
+  // does not support (data/ontology/support.lino): what `fromMeta` would
+  // refuse, with the reason, or an empty list when the whole program can be
+  // written. The common library route is checked before the target, so its
+  // refusals come first. A program is read once and asked about every
+  // target.
+  const unsupportedConceptsOfMeta = (meta, to, options = {}) => {
+    const { commonLibrary = false, ...rest } = options;
+    const route =
+      commonLibrary && !isNaturalLanguage(to)
+        ? unsupportedConceptsOf(
+            transform(meta, settingsOf(to, options)),
+            to,
+            commonLibraryRoute
+          )
+        : [];
+    const own = unsupportedConceptsOf(adapt(meta, to, rest), to, {
+      readBack: !supportApplies(to, options.from),
+    });
+    return routeFirst(route, own);
+  };
+
+  // What `translate` would refuse, with the reason.
+  const unsupportedConcepts = (source, from, to, options = {}) =>
+    supportsModule(source, from, to, options)
+      ? []
+      : unsupportedConceptsOfMeta(toMeta(source, from), to, {
+          ...options,
+          from,
+        });
+
+  return { unsupportedConcepts, unsupportedConceptsOfMeta };
+}
+
 function buildTranslator(settings, wrapReader = (read) => read) {
   const {
     understanding = understandingRules,
@@ -895,37 +930,6 @@ function buildTranslator(settings, wrapReader = (read) => read) {
   }
   const translate = withModuleFallback(portable);
 
-  // The capabilities a program read by `toMeta` needs that a translation
-  // does not support (data/ontology/support.lino): what `fromMeta` would
-  // refuse, with the reason, or an empty list when the whole program can be
-  // written. The common library route is checked before the target, so its
-  // refusals come first. A program is read once and asked about every
-  // target.
-  const unsupportedConceptsOfMeta = (meta, to, options = {}) => {
-    const { commonLibrary = false, ...rest } = options;
-    const route =
-      commonLibrary && !isNaturalLanguage(to)
-        ? unsupportedConceptsOf(
-            transform(meta, settingsOf(to, options)),
-            to,
-            commonLibraryRoute
-          )
-        : [];
-    const own = unsupportedConceptsOf(adapt(meta, to, rest), to, {
-      readBack: !supportApplies(to, options.from),
-    });
-    return routeFirst(route, own);
-  };
-
-  // What `translate` would refuse, with the reason.
-  const unsupportedConcepts = (source, from, to, options = {}) =>
-    supportsModule(source, from, to, options)
-      ? []
-      : unsupportedConceptsOfMeta(toMeta(source, from), to, {
-          ...options,
-          from,
-        });
-
   // Write an adapted program in a language, a machine target or words.
   const write = (adapted, to, from) =>
     custom.output(writeTarget(stages, adapted, to, from), to);
@@ -965,8 +969,7 @@ function buildTranslator(settings, wrapReader = (read) => read) {
     ...binaryMethods(typeMachine, writeMeta),
     fromMeta,
     translate: styledText(translate),
-    unsupportedConcepts,
-    unsupportedConceptsOfMeta,
+    ...capabilityMethods(toMeta, transform, adapt),
     translatePartial,
     translateCandidates: createCandidateTranslator(translatePartial),
     parsePartial: partial.parsePartial,
