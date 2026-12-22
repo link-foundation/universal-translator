@@ -33,6 +33,10 @@ function enabled(from, to, options) {
   );
 }
 
+export function supportsModule(source, from, to, options) {
+  return enabled(from, to, options) && Boolean(moduleText(source));
+}
+
 // Preserve module context if this recovers more than isolated fragments.
 export function recoverModule(source, from, to, options, fragments) {
   if (!enabled(from, to, options) || fragments.complete) {

@@ -18,6 +18,10 @@ it('translates the Rust storage benchmark and its imported module together', () 
     fragment: true,
   });
   assert.deepEqual(result.errors, []);
+  assert.deepEqual(
+    translator.unsupportedConcepts(source, 'rust', 'python'),
+    []
+  );
   assert.equal(result.coverage, 1);
   assert.equal(result.text, translator.translate(source, 'rust', 'python'));
   assert.equal(

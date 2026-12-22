@@ -668,6 +668,12 @@ fn rust_module_integer_widths_and_imports() {
             .translate(source, "rust", "python", Mode::ContextDependent)
             .unwrap()
     );
+    assert!(
+        translator
+            .unsupported_concepts(source, "rust", "python", Options::default())
+            .unwrap()
+            .is_empty()
+    );
     assert!(result.text.contains("from link_cli import LinkStorage"));
     assert!(result.text.contains("nonlocal seed"));
     assert!(result.text.contains("seed &= (1 << 64) - 1"));

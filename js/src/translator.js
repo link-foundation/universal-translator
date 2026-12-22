@@ -1,4 +1,8 @@
-import { recoverModule, withModuleFallback } from './rust-python.js';
+import {
+  recoverModule,
+  supportsModule,
+  withModuleFallback,
+} from './rust-python.js';
 import { lowerCClosures } from './formal/c-closures.js';
 import { checkFilledArrayLengths } from './formal/arrays.js';
 import {
@@ -915,7 +919,12 @@ function buildTranslator(settings, wrapReader = (read) => read) {
 
   // What `translate` would refuse, with the reason.
   const unsupportedConcepts = (source, from, to, options = {}) =>
-    unsupportedConceptsOfMeta(toMeta(source, from), to, { ...options, from });
+    supportsModule(source, from, to, options)
+      ? []
+      : unsupportedConceptsOfMeta(toMeta(source, from), to, {
+          ...options,
+          from,
+        });
 
   // Write an adapted program in a language, a machine target or words.
   const write = (adapted, to, from) =>

@@ -788,6 +788,9 @@ impl Translator {
         to: &str,
         options: Options,
     ) -> Result<Vec<(String, String)>, GrammarError> {
+        if module_enabled(from, to, options) && crate::rust_python::translate(source).is_some() {
+            return Ok(Vec::new());
+        }
         let meta = self.to_meta(source, from)?;
         self.unsupported_concepts_of_meta(&meta, to, Some(from), options)
     }
