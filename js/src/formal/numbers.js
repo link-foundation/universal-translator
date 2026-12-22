@@ -7,10 +7,11 @@ import { floorDivision, floorModulo } from '../meta/integer-arithmetic.js';
 import { decimalIntegerValue, number, numberType } from '../meta/tree.js';
 
 // A number as written: 1.5, 2.0 and 1e3 are reals, 7 is an integer.
-export function numberLiteral(written, exactIntegers) {
+export function numberLiteral(written, language) {
   if (/[.eE]/.test(written)) {
     return { ...number(Number(written)), type: 'real' };
   }
+  const exactIntegers = ['python', 'c', 'cpp', 'objc'].includes(language);
   return number(exactIntegers ? decimalIntegerValue(written) : Number(written));
 }
 

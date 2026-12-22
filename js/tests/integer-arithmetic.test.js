@@ -81,7 +81,7 @@ it('preserves Python integers in both directions through C fragments', () => {
     '9223372036854775807',
   ]) {
     const written = translator.translatePartial(
-      'i=' + digits,
+      `i=${digits}`,
       'python',
       'c',
       options

@@ -1408,10 +1408,7 @@ class BaseParser {
     const token = this.next();
     switch (token.type) {
       case 'number':
-        return numberLiteral(
-          token.value,
-          ['python', 'c', 'cpp', 'objc'].includes(this.syntax.id)
-        );
+        return numberLiteral(token.value, this.syntax.id);
       case 'text':
         return this.textLiteral(token);
       case 'name':
