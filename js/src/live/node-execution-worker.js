@@ -9,9 +9,11 @@ function createCanvas(width, height) {
   return load('@napi-rs/canvas').createCanvas(width, height);
 }
 
-const result = await execute(
-  workerData,
-  (current) => parentPort.postMessage({ ...current, running: true }),
-  createCanvas
-);
-parentPort.postMessage(result);
+if (parentPort && workerData) {
+  const result = await execute(
+    workerData,
+    (current) => parentPort.postMessage({ ...current, running: true }),
+    createCanvas
+  );
+  parentPort.postMessage(result);
+}

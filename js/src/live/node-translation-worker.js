@@ -89,8 +89,10 @@ function prepare({ task, request, standards = [], selection }) {
   return pair;
 }
 
-try {
-  parentPort.postMessage(await prepare(workerData));
-} catch (error) {
-  parentPort.postMessage({ error: error.message });
+if (parentPort && workerData) {
+  try {
+    parentPort.postMessage(await prepare(workerData));
+  } catch (error) {
+    parentPort.postMessage({ error: error.message });
+  }
 }
