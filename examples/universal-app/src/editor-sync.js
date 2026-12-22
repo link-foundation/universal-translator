@@ -391,6 +391,47 @@ export function linkEditors(api, editors, strip) {
   };
 }
 
+// Textareas use UTF-16 offsets and can display one continuous selection.
+// Only the focused pane drives changes, including when setSelectionRange
+// queues another select event on the other pane.
+function linkPlain(panes) {
+  let link;
+  const handlers = panes.map((pane, side) => () => {
+    if (!link || pane !== globalThis.document.activeElement) {
+      return;
+    }
+    const here = link.positions[side];
+    const there = link.positions[1 - side];
+    const start = here.position(here.byte(pane.selectionStart));
+    const end = here.position(here.byte(pane.selectionEnd));
+    const ranges = link.mapSelection(side, {
+      startLineNumber: start.lineNumber,
+      startColumn: start.column,
+      endLineNumber: end.lineNumber,
+      endColumn: end.column,
+    });
+    if (ranges.length) {
+      panes[1 - side].setSelectionRange(
+        there.offset(ranges[0].start),
+        there.offset(ranges.at(-1).end)
+      );
+    }
+  });
+  panes.forEach((pane, i) => pane.addEventListener('select', handlers[i]));
+  return {
+    update: (_, regions) => {
+      link = regionLink(
+        regions,
+        panes.map((pane) => pane.value)
+      );
+    },
+    dispose: () =>
+      panes.forEach((pane, i) =>
+        pane.removeEventListener('select', handlers[i])
+      ),
+  };
+}
+
 // The React side: `panes` are [source, target] as CodeEditor's onMount
 // gives them ({ editor, api } or undefined); the link is made when both
 // are there and follows `lineMap` and the texts (whose line counts it
@@ -409,11 +450,16 @@ export function useEditorSync(
     if (!sourcePane || !targetPane) {
       return undefined;
     }
-    const linked = linkEditors(
-      sourcePane.api,
-      [sourcePane.editor, targetPane.editor],
-      strip.current
-    );
+    if (Boolean(sourcePane.editor) !== Boolean(targetPane.editor)) {
+      return undefined;
+    }
+    const linked = !sourcePane.editor
+      ? linkPlain([sourcePane, targetPane])
+      : linkEditors(
+          sourcePane.api,
+          [sourcePane.editor, targetPane.editor],
+          strip.current
+        );
     link.current = linked;
     return () => {
       linked.dispose();

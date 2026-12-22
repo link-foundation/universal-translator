@@ -360,6 +360,13 @@ fn syntax_evidence(source: &str, id: &str) -> f64 {
         let pattern = js_regex(&format!(r"(?m)^\s*{}", regex::escape(syntax.line_comment)));
         if pattern.is_ok_and(|pattern| pattern.is_match(source)) {
             score += 1.0;
+            let header = source.trim();
+            if header.starts_with(syntax.line_comment)
+                && !header.contains('\n')
+                && header.ends_with(&format!(" {}", syntax.label))
+            {
+                score += 3.0;
+            }
         }
     }
     score

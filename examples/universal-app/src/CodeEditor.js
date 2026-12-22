@@ -36,9 +36,18 @@ function Coloured({ text, lexicon }) {
   );
 }
 
-function PlainEditor({ id, value, onChange, readOnly, lexicon, className }) {
+function PlainEditor({
+  id,
+  value,
+  onChange,
+  readOnly,
+  lexicon,
+  className,
+  onMount,
+}) {
   if (!readOnly) {
     return h('textarea', {
+      ref: onMount,
       id,
       className,
       spellCheck: false,
@@ -215,7 +224,7 @@ function MonacoEditor({
   }, [lexicon]);
 
   if (failed) {
-    return h(PlainEditor, { id, value, onChange, readOnly, lexicon });
+    return h(PlainEditor, { id, value, onChange, readOnly, lexicon, onMount });
   }
   return h('div', {
     id,

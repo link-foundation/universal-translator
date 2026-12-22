@@ -114,6 +114,16 @@ const contradictions = {
 
 const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
 
+// A standalone header can disambiguate languages sharing a marker.
+function namedHeader(source, syntax) {
+  const header = source.trim();
+  return (
+    header.startsWith(syntax.lineComment) &&
+    !header.includes('\n') &&
+    header.endsWith(` ${syntax.label}`)
+  );
+}
+
 function syntaxEvidence(source, id) {
   const syntax = languageSyntax(id);
   let score = 0;
@@ -145,7 +155,7 @@ function syntaxEvidence(source, id) {
     syntax.lineComment &&
     new RegExp(`^\\s*${escape(syntax.lineComment)}`, 'mu').test(source)
   ) {
-    score += 1;
+    score += namedHeader(source, syntax) ? 4 : 1;
   }
   return score;
 }

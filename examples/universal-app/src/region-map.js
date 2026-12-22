@@ -34,6 +34,8 @@ export function textPositions(text) {
   };
   return {
     valid: (at) => offsets.has(at),
+    offset: (at) => offsets.get(at),
+    byte: (at) => bytes[at],
     byteAt: ({ lineNumber, column }) =>
       bytes[starts[lineNumber - 1] + column - 1],
     position,
@@ -88,6 +90,58 @@ function visibleSegments(groups, side) {
     }
   }
   return segments;
+}
+
+// A translated comment has one semantic owner, even if a single word
+// changes with context. Refine selections inside one-to-one regions where
+// the words align. Keep one-to-many mappings and reordered expressions intact.
+function innerSelection(group, side, positions, texts, start, end) {
+  if (start === end || group.ranges.some((ranges) => ranges.length !== 1)) {
+    return undefined;
+  }
+  const spans = group.ranges.map(([range], i) => {
+    const offset = positions[i].offset(range.start);
+    const text = texts[i].slice(offset, positions[i].offset(range.end));
+    const words = [...text.matchAll(/[\p{L}\p{N}\p{M}_]+/gu)];
+    return { offset, text, words };
+  });
+  const a = spans[side];
+  const b = spans[1 - side];
+  const first = positions[side].offset(start) - a.offset;
+  const last = positions[side].offset(end) - a.offset;
+  const target = positions[1 - side];
+  const range = (left, right) => [
+    { start: target.byte(b.offset + left), end: target.byte(b.offset + right) },
+  ];
+  if (
+    first < 0 ||
+    last > a.text.length ||
+    (first === 0 && last === a.text.length)
+  ) {
+    return undefined;
+  }
+  if (a.text === b.text) {
+    return range(first, last);
+  }
+  if (a.words.length !== b.words.length) {
+    return undefined;
+  }
+  const i = a.words.findIndex((word) => word.index === first);
+  const j = a.words.findIndex((word) => word.index + word[0].length === last);
+  if (i < 0 || j < i) {
+    return undefined;
+  }
+  const aligned = a.words.every(
+    (word, k) => word[0] === b.words[k][0] || (i <= k && k <= j)
+  );
+  if (
+    !aligned &&
+    a.text.slice(first, last) !==
+      b.text.slice(b.words[i].index, b.words[j].index + b.words[j][0].length)
+  ) {
+    return undefined;
+  }
+  return range(b.words[i].index, b.words[j].index + b.words[j][0].length);
 }
 
 export function regionLink(regionMap = [], texts = ['', '']) {
@@ -148,6 +202,19 @@ export function regionLink(regionMap = [], texts = ['', '']) {
             : segment.start < end && segment.end > start
         ) {
           found.add(segment.group);
+        }
+      }
+      if (found.size === 1) {
+        const inner = innerSelection(
+          [...found][0],
+          side,
+          positions,
+          texts,
+          start,
+          end
+        );
+        if (inner) {
+          return inner;
         }
       }
       const selected = [...found]
