@@ -35,6 +35,7 @@ import {
   checkDirections,
   checkDirectionSources,
   coverageOnly,
+  fixtureObserver,
   javascriptEngine,
   priorityGroups,
   prepareChecked,
@@ -913,7 +914,6 @@ it('runs each full dictionary once outside the scalar checks', async () => {
 
 describe('independent programs and expected observations', () => {
   const engine = javascriptEngine();
-
   it('avoids a nested R helper call for each decimal digit on page 12038', async () => {
     const { source } = JSON.parse(
       await readFile(
@@ -967,8 +967,9 @@ describe('independent programs and expected observations', () => {
       if (build) {
         expect(contract).toEqual(build());
       }
+      const observe = fixtureObserver();
       for (const id of priorityLanguages) {
-        verifySource(contract, id, engine);
+        verifySource(contract, id, engine, observe);
       }
     });
   }

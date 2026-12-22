@@ -725,10 +725,10 @@ function taskObserver(runs, runProgram, verbose) {
   };
 }
 
-// Different controlled profiles frequently read back to the same executable.
+// Different inputs frequently read back to the same executable.
 // The fixture includes stdin, argv, random draws, file inputs and output paths.
 // Share only an exact observation within this task, never a comparison.
-function controlledObserver(observe) {
+export function fixtureObserver(observe = observeProgram) {
   const results = new Map();
   return (code, target, fixture) => {
     const key = JSON.stringify([target, code, fixture]);
@@ -825,7 +825,7 @@ export function verifyContract(
   // independently supplied sources can exercise verifySource.
   const executionTargets = new Set([...targets, ...generatedTargets]);
   const outputs = [...new Set([...executionTargets, ...readbackTargets])];
-  const controlled = controlledObserver(observe);
+  const controlled = fixtureObserver(observe);
   for (const original of engines) {
     const engine = prepareChecked(original, test, outputs, direct);
     if (direct) {

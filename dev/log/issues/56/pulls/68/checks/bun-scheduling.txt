@@ -1,0 +1,72 @@
+Bun 1.5.0
+initial case0.test.js, case5.test.js, case1.test.js, case6.test.js, case2.test.js, case7.test.js, case3.test.js, case8.test.js, case4.test.js, case9.test.js slowest case9.test.js
+{
+  "version": 1,
+  "files": {
+    "js/tests/case9.test.js": 151,
+    "js/tests/case4.test.js": 15,
+    "js/tests/case6.test.js": 15,
+    "js/tests/case8.test.js": 15,
+    "js/tests/case7.test.js": 14,
+    "js/tests/case5.test.js": 12,
+    "js/tests/case0.test.js": 11,
+    "js/tests/case1.test.js": 11,
+    "js/tests/case2.test.js": 11,
+    "js/tests/case3.test.js": 10
+  }
+}
+
+1 known case0.test.js, case5.test.js, case1.test.js, case6.test.js, case2.test.js, case7.test.js, case3.test.js, case8.test.js, case9.test.js, case4.test.js slowest position 9
+2 known case0.test.js, case5.test.js, case1.test.js, case6.test.js, case2.test.js, case7.test.js, case3.test.js, case8.test.js, case9.test.js, case4.test.js slowest position 9
+4 known case0.test.js, case9.test.js, case1.test.js, case2.test.js, case3.test.js, case5.test.js, case7.test.js, case4.test.js, case6.test.js, case8.test.js slowest position 2
+8 known case9.test.js, case2.test.js, case3.test.js, case4.test.js, case6.test.js, case8.test.js, case7.test.js, case5.test.js, case0.test.js, case1.test.js slowest position 1
+10 known case4.test.js, case9.test.js, case6.test.js, case8.test.js, case7.test.js, case5.test.js, case0.test.js, case1.test.js, case2.test.js, case3.test.js slowest position 2
+integer: 128 observations, 73 distinct within their own page
+priority: 88 observations, 73 distinct within their own page
+bun test v1.5.0 (9749a871a)
+
+js/tests/ci-runtime.test.js:
+606 |
+607 |     // Bun/Jest: expect(x).toBeGreaterThan(y)
+608 |     toBeGreaterThan(expected, message) {
+609 |       if (!(actual > expected)) {
+610 |         const defaultMessage = `Expected ${JSON.stringify(actual)} to be greater than ${JSON.stringify(expected)}`;
+611 |         throw new Error(message || defaultMessage);
+                                                       ^
+error: Expected 9 to be greater than 109
+      at toBeGreaterThan (/tmp/gh-issue-solver-1797907881093/node_modules/test-anywhere/src/index.js:611:50)
+      at <anonymous> (/tmp/gh-issue-solver-1797907881093/js/tests/ci-runtime.test.js:83:31)
+(fail) Bun coverage verification > starts long suites first with the same worker limit in both modes [0.92ms]
+
+ 0 pass
+ 4 filtered out
+ 1 fail
+Ran 1 test across 1 file. [86.00ms]
+bun test v1.5.0 (9749a871a)
+
+js/tests/rosetta-integer-search.test.js:
+(pass) pinned integer searches > reproduces the independent sources and rows of page 781 [212.80ms]
+(pass) pinned integer searches > reproduces the independent sources and rows of page 3835 [182.64ms]
+(pass) pinned integer searches > reproduces the independent sources and rows of page 2242 [174.80ms]
+
+js/tests/rosetta-progress.test.js:
+(pass) controlled priority inputs > requires independently spelled inputs, with binary and other coverage still outstanding [1.15ms]
+(pass) controlled priority inputs > rejects missing, duplicate, stale and altered controlled recipes [0.74ms]
+(pass) controlled priority inputs > shares execution only for identical controlled readbacks with the same input [0.49ms]
+(pass) runs each distinct stdout-only program once per target and task while checking every translation [0.73ms]
+(pass) independent programs and expected observations > reproduces all four sources for page 5187 [351.58ms]
+(pass) independent programs and expected observations > reproduces all four sources for page 5191 [58.74ms]
+(pass) independent programs and expected observations > reproduces all four sources for page 8013 [185.18ms]
+(pass) independent programs and expected observations > reproduces all four sources for page 10848 [82.07ms]
+
+js/tests/rosetta-conformance.test.js:
+(pass) shares only identical executions within a page and compares every source [0.14ms]
+
+js/tests/ci-runtime.test.js:
+(pass) Bun coverage verification > starts long suites first with the same worker limit in both modes [3.96ms]
+(pass) Bun coverage verification > requires both library and CLI coverage at the configured floor [51.75ms]
+
+ 14 pass
+ 1275 filtered out
+ 0 fail
+Ran 14 tests across 4 files. [4.52s]

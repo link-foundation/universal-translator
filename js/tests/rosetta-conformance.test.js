@@ -27,6 +27,7 @@ import {
   inventoryProblems,
   inventoryReport,
   verificationReport,
+  fixtureObserver,
   javascriptEngine,
   requireMatchingTargets,
   rosettaTargets,
@@ -48,6 +49,37 @@ import empty from '../../examples/rosetta/96.json' with { type: 'json' };
 import greeting from '../../examples/rosetta/19.json' with { type: 'json' };
 import art from '../../examples/rosetta/6452.json' with { type: 'json' };
 import unicode from '../../examples/rosetta/7349.json' with { type: 'json' };
+
+it('shares only identical executions within a page and compares every source', () => {
+  const calls = [];
+  const comparisons = [];
+  const engine = {
+    translate: (text) => text,
+    assertMeaning: (_, __, from) => comparisons.push(from),
+  };
+  const page = {
+    source: 'same',
+    sources: { python: 'same', rust: 'different' },
+    runs: ['a', 'b'].map((input) => ({ input, stdout: input })),
+  };
+  const execute = (code, target, run) => {
+    calls.push([code, target, run.input]);
+    return { stdout: run.input, files: [] };
+  };
+  const observe = fixtureObserver(execute);
+  for (const id of ['javascript', 'python', 'rust']) {
+    verifySource(page, id, engine, observe);
+  }
+  expect(comparisons).toEqual(['javascript', 'python', 'rust']);
+  expect(calls).toEqual([
+    ['same', 'javascript', 'a'],
+    ['same', 'javascript', 'b'],
+    ['different', 'javascript', 'a'],
+    ['different', 'javascript', 'b'],
+  ]);
+  verifySource(page, 'python', engine, fixtureObserver(execute));
+  expect(calls.length).toBe(6);
+});
 
 it('preserves the indentation and line endings of the ASCII lettering', () => {
   const rows = art.runs[0].stdout.split('\n');

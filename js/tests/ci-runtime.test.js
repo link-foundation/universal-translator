@@ -1,6 +1,12 @@
 import { describe, expect } from 'test-anywhere';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve, join } from 'node:path';
 import {
@@ -75,6 +81,14 @@ describe('Bun coverage verification', () => {
         script.match(/bun test --timeout 30000 "\$\{workers\[@\]\}"/gu)?.length
       ).toBe(2);
       expect(timings.version).toBe(1);
+      // Bun may keep discovery order when most suites lack estimates.
+      const suites = readdirSync('js/tests').filter((name) =>
+        name.endsWith('.test.js')
+      );
+      const measured = suites.filter(
+        (name) => timings.files[`js/tests/${name}`]
+      );
+      expect(measured.length).toBeGreaterThan(suites.length / 2);
       expect(
         timings.files['js/tests/rosetta-integer-search.test.js']
       ).toBeGreaterThan(0);

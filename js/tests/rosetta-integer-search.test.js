@@ -10,6 +10,7 @@ import {
 } from '../../examples/rosetta/integer-search/tasks.mjs';
 import { independentSources } from '../../experiments/issue-57-session/integer-fixtures.mjs';
 import {
+  fixtureObserver,
   javascriptEngine,
   selectIntegerTasks,
   verificationReport,
@@ -94,6 +95,7 @@ describe('pinned integer searches', () => {
         independentSources(python, sqlTemporaries)
       );
       expect(fixture.runs).toEqual([{ stdout: [...expected, ''].join('\n') }]);
+      const observe = fixtureObserver();
       for (const target of [
         'javascript',
         'python',
@@ -104,7 +106,7 @@ describe('pinned integer searches', () => {
         'rocq',
         'sql',
       ]) {
-        verifySource(fixture, target, engine);
+        verifySource(fixture, target, engine, observe);
       }
     });
   }
