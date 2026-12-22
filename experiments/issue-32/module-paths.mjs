@@ -10,6 +10,19 @@ export const derivedModules = new Map([
 
 // Explicit pairings for ports that reorganized or combined source modules.
 const portPaths = new Map([
+  ['meta/sql-integers.js', ['meta/sqlite_recurrence.rs']],
+  [
+    'formal/machine-reader-wasm-sections.js',
+    ['formal/machine_reader_wasm_binary.rs'],
+  ],
+  [
+    'formal/machine-reader-jvm-array-ops.js',
+    ['formal/machine_reader_jvm_class.rs'],
+  ],
+  ['formal/print-rules.js', ['formal/rules.rs']],
+  ['formal/function-parser.js', ['formal/parser/mod.rs']],
+  ['formal/emitter-syntax.js', ['formal/emitter.rs']],
+  ['formal/dialects/rocq-control.js', ['formal/dialects/rocq.rs']],
   ['formal/annotations.js', ['formal/parser/annotations.rs']],
   ['formal/array-parser.js', ['formal/parser/arrays.rs']],
   ['formal/callbacks.js', ['formal/parser/callbacks.rs']],
