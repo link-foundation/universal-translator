@@ -296,7 +296,9 @@ fn run_translation(base: &Translator, request: Request<'_>) -> Result<String, St
         Some(rules) => Translator::new().with_rules(rules),
         None => base.clone(),
     };
-    let detected = if request.from == "auto" {
+    let empty =
+        request.from == "auto" && request.source.trim().is_empty() && !request.all_or_nothing;
+    let detected = if request.from == "auto" && !empty {
         let found = translator
             .detect_language(request.source, 5)
             .into_iter()
@@ -306,7 +308,9 @@ fn run_translation(base: &Translator, request: Request<'_>) -> Result<String, St
     } else {
         None
     };
-    let language = detected.as_deref().unwrap_or(request.from);
+    let language = detected
+        .as_deref()
+        .unwrap_or(if empty { request.to } else { request.from });
     let (source, to, options) = (request.source, request.to, request.options);
     let mut fields = if request.all_or_nothing {
         let output = if request.fragment {

@@ -2,6 +2,11 @@ import { describe, expect, it } from 'test-anywhere';
 import { detectLanguage, translatePartial } from '../src/index.js';
 
 describe('editing incomplete programs', () => {
+  it('recognizes browser drawing calls', () => {
+    const source = 'canvas.getContext("2d").fillRect(1,2,3,4);';
+    expect(detectLanguage(source)[0].id).toBe('javascript');
+  });
+
   it('keeps empty input empty', () => {
     const result = translatePartial('', 'javascript', 'perl');
     expect(result.text).toBe('');

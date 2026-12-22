@@ -286,6 +286,18 @@ describe('translation server', () => {
     }
   };
 
+  it('accepts empty auto translations without claiming a detection', async () => {
+    for (const source of ['', '  \n']) {
+      const run = cli(['translate', 'auto', 'python'], source);
+      expect(run).toEqual({ status: 0, output: source, errors: '' });
+      const result = await post({ source, from: 'auto', to: 'python' });
+      expect(result.status).toBe(200);
+      expect(result.body.output).toBe(source);
+      expect(result.body.complete).toBe(true);
+      expect(result.body.detected).toBeUndefined();
+    }
+  });
+
   it('translates partially, detects and applies rules', async () => {
     const partial = await post({
       source: 'x = 1\nwith open(f) as g:\n    y = 2\n',

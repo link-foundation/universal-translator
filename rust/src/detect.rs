@@ -41,7 +41,12 @@ const SIGNATURES: &[(&str, &[&str])] = &[
     ("sql", &[r"(?is)\bselect\b.+\bfrom\b"]),
     (
         "javascript",
-        &[r"\bconsole\.log\s*\(", r"\b(?:let|const)\s+\w+\s*=", "==="],
+        &[
+            r"\bconsole\.log\s*\(",
+            r"\.(?:getContext|querySelector|getElementById)\s*\(",
+            r"\b(?:let|const)\s+\w+\s*=",
+            "===",
+        ],
     ),
     (
         "typescript",

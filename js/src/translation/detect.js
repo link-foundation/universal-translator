@@ -24,10 +24,36 @@ import { isKnownWord, wordsOf } from '../natural/comments.js';
 import { fillOperands } from './partial.js';
 import { codeTaskFrequency } from './corpus-frequencies.js';
 
+// An empty edit has no language evidence. Use the target for an identity
+// translation without reporting a guessed language to API and CLI clients.
+export function translationLanguage(translator, source, from, to, options) {
+  if (from !== 'auto') {
+    return { language: from };
+  }
+  if (
+    !source.trim() &&
+    !options.allOrNothing &&
+    !options.checkEquivalence &&
+    !options.candidates
+  ) {
+    return { language: to };
+  }
+  const detected = translator.detectLanguage?.(source)[0]?.id;
+  if (!detected) {
+    throw new Error('The language of the text could not be detected');
+  }
+  return { language: detected, detected };
+}
+
 // Patterns that only one language (or a small family) writes.
 const signatures = {
   sql: [/\bselect\b[\s\S]+\bfrom\b/iu],
-  javascript: [/\bconsole\.log\s*\(/u, /\b(?:let|const)\s+\w+\s*=/u, /===/u],
+  javascript: [
+    /\bconsole\.log\s*\(/u,
+    /\.(?:getContext|querySelector|getElementById)\s*\(/u,
+    /\b(?:let|const)\s+\w+\s*=/u,
+    /===/u,
+  ],
   typescript: [
     /\b(?:let|const)\s+\w+\s*:\s*\w+/u,
     /\):\s*(?:number|string|void)\b/u,

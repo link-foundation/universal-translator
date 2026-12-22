@@ -566,7 +566,14 @@ fn translate(from: &str, to: &str, arguments: &[&str]) -> Result<String, String>
         .map_err(|error| error.to_string());
     }
     let source = source(file)?;
-    let language = if from == "auto" {
+    let language = if from == "auto"
+        && source.trim().is_empty()
+        && !verify
+        && !candidates
+        && !all_or_nothing
+    {
+        to.to_owned()
+    } else if from == "auto" {
         let detected = translator
             .detect_language(&source, 5)
             .into_iter()

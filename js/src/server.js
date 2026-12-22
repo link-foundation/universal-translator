@@ -4,6 +4,7 @@ import { createServer } from 'node:http';
 import { URL } from 'node:url';
 
 import { createGrammarTranslator } from './translator.js';
+import { translationLanguage } from './translation/detect.js';
 import { readRules } from './translation/rules-notation.js';
 import { checkStyle } from './translation/style.js';
 
@@ -128,15 +129,13 @@ function runTranslation(
     rules && typeof base.withRules === 'function'
       ? base.withRules(rules)
       : base;
-  let language = from;
-  let detected;
-  if (from === 'auto') {
-    detected = translator.detectLanguage?.(source)[0]?.id;
-    if (!detected) {
-      throw new Error('The language of the text could not be detected');
-    }
-    language = detected;
-  }
+  const { language, detected } = translationLanguage(
+    translator,
+    source,
+    from,
+    to,
+    { allOrNothing }
+  );
   const extra = detected ? { detected } : {};
   if (allOrNothing || typeof translator.translatePartial !== 'function') {
     const output =

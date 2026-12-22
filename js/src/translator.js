@@ -532,8 +532,8 @@ function canTranslateInPlace(
 function partialTranslator(translate, fragments, partial, withoutTrace) {
   const mapRegions = createRegionMapper({ ...fragments, ...partial });
   function readAll(source, from, to, options) {
-    if (!source) {
-      return completeResult('', source);
+    if (!source.trim()) {
+      return completeResult(source, source);
     }
     const whole = options.fragment ? fragments.translateFragment : translate;
     try {

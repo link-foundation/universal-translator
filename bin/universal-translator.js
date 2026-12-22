@@ -21,6 +21,7 @@ import {
   readSourceDocument,
   writeSourceDocument,
 } from '../js/src/index.js';
+import { translationLanguage } from '../js/src/translation/detect.js';
 import { linoValue } from '../js/src/translation/rules-notation.js';
 
 const COMMANDS = {
@@ -346,13 +347,15 @@ function translateCommand(
     return;
   }
   const source = read(file);
-  const language =
-    from === 'auto' ? translator.detectLanguage(source)[0]?.id : from;
-  if (!language) {
-    throw new Error('The language of the text could not be detected');
-  }
-  if (from === 'auto') {
-    stderr(`Detected language: ${language}`);
+  const { language, detected } = translationLanguage(
+    translator,
+    source,
+    from,
+    to,
+    options
+  );
+  if (detected) {
+    stderr(`Detected language: ${detected}`);
   }
   if (options.checkEquivalence) {
     writeChecked(source, language);

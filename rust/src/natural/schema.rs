@@ -21,7 +21,7 @@ fn productions() -> &'static [Link] {
 pub(super) fn evaluations() -> impl Iterator<Item = (&'static str, &'static str, Vec<&'static str>)>
 {
     productions().iter().filter_map(|entry| {
-        let field = |key| values_of(entry).iter().find(|field| label_of(field) == key);
+        let field = |key: &str| values_of(entry).iter().find(|field| label_of(field) == key);
         let operation = label_of(&values_of(field("evaluate")?)[0]);
         let captures = values_of(field("captures")?).iter().map(label_of).collect();
         Some((label_of(entry), operation, captures))

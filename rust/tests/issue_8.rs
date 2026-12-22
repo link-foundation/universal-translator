@@ -373,7 +373,32 @@ fn preserves_missing_operands_in_both_directions() {
 }
 
 #[test]
+fn recognizes_browser_drawing_calls() {
+    assert_eq!(
+        detect_language(r#"canvas.getContext("2d").fillRect(1,2,3,4);"#)[0].id,
+        "javascript"
+    );
+}
+
+#[test]
 fn keeps_empty_input_empty() {
+    for source in ["", "  \n"] {
+        let run = cli(&["translate", "auto", "python"], source);
+        assert_eq!(run.status, 0, "{}", run.errors);
+        assert_eq!(run.output, source);
+        assert!(run.errors.is_empty());
+        let request = serde_json::json!({"source": source, "from": "auto", "to": "python"});
+        let body = universal_translator::server::translate_json(
+            &Translator::new(),
+            &request.to_string(),
+            false,
+        )
+        .unwrap();
+        let response: serde_json::Value = serde_json::from_str(&body).unwrap();
+        assert_eq!(response["output"], source);
+        assert_eq!(response["complete"], true);
+        assert!(response.get("detected").is_none());
+    }
     let result = translate_partial("", "javascript", "perl", Options::default()).unwrap();
     assert!(result.complete && result.text.is_empty() && result.line_map.is_empty());
 }
