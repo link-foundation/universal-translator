@@ -1,0 +1,11 @@
+88b67a277 Preserve blank auto translations in the CLI and HTTP API and recognize browser drawing calls
+fdd371d57 Verify execution, drawings and bidirectional Monaco editing in the browser
+208e8bea3 Indent recursive definitions and derive fallback operations from the shared ontology
+105bf5b33 Map context-dependent subexpressions in both directions across editors
+6136ae62f Translate from either editor in a worker and show nested meta, live output and query tools
+bcd36e27a Preserve missing operands and recover nested statement errors through meta translation
+ef216aa19 Translate standalone comment fragments through shared meta comments
+ca11f98b1 Run translated programs in disposable WebAssembly and QuickJS workers
+47cfa4634 Add SQL and GraphQL simplification and document legacy transformer review
+e0a7d639f Prepare isolated execution dependencies and capture the broken editor state
+7e251e00e Initial commit with task details

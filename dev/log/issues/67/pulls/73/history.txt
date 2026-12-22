@@ -1,0 +1,8 @@
+718bc9725 2026-12-22T09:48:07+00:00 Modernize translator navigation and expose shared skins, languages and the release in every workspace
+7cdf0b8c6 2026-11-27T19:48:57+00:00 Rank competing readings using measured corpus frequencies
+e9d44f3be 2026-11-27T02:50:15+00:00 feat: translate scoped selection queries across code and natural grammars
+c94b17816 2026-11-27T01:19:16+00:00 feat: map semantic source regions and precise editor selections
+eee593093 2026-11-27T00:52:54+00:00 fix: count translation coverage after target emission
+34cad0411 2026-11-26T23:30:15+00:00 fix: preserve source mappings across partial translation recovery
+f86d24234 2026-11-26T23:24:26+00:00 feat: retain concrete syntax for words, instructions and incomplete input
+2cb47734c 2026-11-26T21:13:11+00:00 fix: preserve translation context and expression semantics

@@ -1,0 +1,105 @@
+program
+  comments 'Leap year in JavaScript'
+  functions
+    function is-leap-year
+      blank-after true
+      return-type boolean
+      parameters
+        parameter year
+          type integer
+      body
+        return
+          value
+            binary or
+              type boolean
+              left
+                binary and
+                  type boolean
+                  left
+                    binary equal
+                      type boolean
+                      left
+                        binary remainder
+                          type integer
+                          left
+                            name year
+                              type integer
+                          right
+                            number 4
+                              type integer
+                      right
+                        number 0
+                          type integer
+                  right
+                    binary notEqual
+                      type boolean
+                      left
+                        binary remainder
+                          type integer
+                          left
+                            name year
+                              type integer
+                          right
+                            number 100
+                              type integer
+                      right
+                        number 0
+                          type integer
+              right
+                binary equal
+                  type boolean
+                  left
+                    binary remainder
+                      type integer
+                      left
+                        name year
+                          type integer
+                      right
+                        number 400
+                          type integer
+                  right
+                    number 0
+                      type integer
+  main
+    counting-loop year
+      start
+        number 1896
+          type integer
+      end
+        number 1913
+          type integer
+      body
+        if
+          condition
+            call is-leap-year
+              type boolean
+              arguments
+                name year
+                  type integer
+          then
+            evaluate
+              expression
+                call print-line
+                  library standard
+                  arguments
+                    interpolation
+                      type text
+                      parts
+                        name year
+                          type integer
+                        text ' is a leap year'
+                          type text
+            comment 'UNTRANSLATED $%#%#%W%'
+          otherwise
+            evaluate
+              expression
+                call print-line
+                  library standard
+                  arguments
+                    interpolation
+                      type text
+                      parts
+                        name year
+                          type integer
+                        text ' is not a leap year'
+                          type text
