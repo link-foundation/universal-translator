@@ -1,0 +1,5 @@
+ 3 fail
+ 62 pass
+(fail) deploy-pages: creating the deployment > adopts a deployment whose creation response was lost [0.20ms]
+(fail) deploy-pages: creating the deployment > retries a failed creation without adopting an older artifact from the same commit [1.21ms]
+(fail) workflow artifact and writer reliability > serializes main writers and retries generated pushes after rebasing [1.73ms]

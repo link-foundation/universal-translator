@@ -57,8 +57,6 @@ concurrency:
   group: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.event.pull_request.draft && format('commit-{0}', github.ref) || format('run-{0}', github.run_id) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.event.pull_request.draft }}
 
-# Least-privilege default for the highest-value token in the repository.
-# Every job starts read-only; the publishing jobs escalate individually.
 permissions:
   contents: read
 
@@ -93,10 +91,9 @@ jobs:
       release-metadata-changed: ${{ steps.changes.outputs.release-metadata-changed }}
       should-release: ${{ steps.release-plan.outputs.should_release }}
     steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-          persist-credentials: false
+      - &read-history
+        uses: actions/checkout@v7
+        with: { fetch-depth: 0, persist-credentials: false }
       - name: Detect changes
         id: changes
         env:
@@ -128,9 +125,9 @@ jobs:
       !cancelled() && (needs.detect-changes.outputs.js-changed == 'true' ||
         (github.event_name == 'workflow_dispatch' && inputs.release_mode == 'checks'))
     steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
+      - &read-source
+        uses: actions/checkout@v7
+        with: { persist-credentials: false }
       - name: Check tracked JavaScript syntax
         run: bash scripts/check-mjs-syntax.sh
 
@@ -144,19 +141,17 @@ jobs:
         needs.detect-changes.outputs.release-metadata-changed == 'true' ||
         (github.event_name == 'workflow_dispatch' && (inputs.release_mode == 'checks' || inputs.release_mode == 'docs')))
     steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - name: Simulate fresh merge with base branch (PR only)
+      - *read-history
+      - &fresh-merge
+        name: Simulate fresh merge with base branch (PR only)
         if: github.event_name == 'pull_request'
         env:
           BASE_REF: ${{ github.base_ref }}
+        shell: bash
         run: bash scripts/simulate-fresh-merge.sh
       - name: Check file line limits
         run: bash scripts/check-file-line-limits.sh
 
-  # Only the release workflow may change the package version.
   version-check:
     name: Check for Manual Version Changes
     runs-on: ubuntu-24.04
@@ -164,10 +159,7 @@ jobs:
     needs: [detect-changes]
     if: github.event_name == 'pull_request' && needs.detect-changes.outputs.package-metadata-changed == 'true'
     steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-          persist-credentials: false
+      - *read-history
       - name: Check for version changes in package.json
         env:
           GITHUB_HEAD_REF: ${{ github.head_ref }}
@@ -177,7 +169,6 @@ jobs:
           RELEASE_PR_ACTOR: ${{ vars.RELEASE_PR_ACTOR }}
         run: node scripts/check-version.mjs
 
-  # Documentation-only PRs don't require changesets.
   changeset-check:
     name: Check for Changesets
     runs-on: ubuntu-24.04
@@ -187,14 +178,10 @@ jobs:
       github.event_name == 'pull_request' &&
       needs.detect-changes.outputs.any-code-changed == 'true'
     steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-          persist-credentials: false
+      - *read-history
       - name: Setup Node.js
         uses: actions/setup-node@v7
-        with:
-          node-version: '24.x'
+        with: { node-version: '24.x' }
       - &restore-grammar
         uses: actions/cache/restore@v6
         with: &grammar-cache
@@ -229,19 +216,11 @@ jobs:
         needs.detect-changes.outputs.any-code-changed == 'true'
       )
     steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - name: Simulate fresh merge with base branch (PR only)
-        if: github.event_name == 'pull_request'
-        env:
-          BASE_REF: ${{ github.base_ref }}
-        run: bash scripts/simulate-fresh-merge.sh
+      - *read-history
+      - *fresh-merge
       - name: Setup Node.js
         uses: actions/setup-node@v7
-        with:
-          node-version: '24.x'
+        with: { node-version: '24.x' }
       - uses: actions/cache@v6
         with: *grammar-cache
       - name: Install dependencies
@@ -269,13 +248,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     needs:
-      [
-        detect-changes,
-        changeset-check,
-        test-compilation,
-        lint,
-        check-file-line-limits,
-      ]
+      - detect-changes
+      - changeset-check
+      - test-compilation
+      - lint
+      - check-file-line-limits
     if: |
       !cancelled() &&
       (
@@ -291,23 +268,12 @@ jobs:
       (needs.lint.result == 'success' || needs.lint.result == 'skipped') &&
       (needs.check-file-line-limits.result == 'success' || needs.check-file-line-limits.result == 'skipped')
     steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - name: Simulate fresh merge with base branch (PR only)
-        if: github.event_name == 'pull_request'
-        env:
-          BASE_REF: ${{ github.base_ref }}
-        shell: bash
-        run: bash scripts/simulate-fresh-merge.sh
+      - *read-history
+      - *fresh-merge
       - uses: actions/setup-node@v7
-        with:
-          node-version: '24.x'
-          cache: npm
+        with: { node-version: '24.x', cache: npm }
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version: '1.x'
+        with: { bun-version: '1.x' }
       - *restore-grammar
       - name: Install locked dependencies and materialize the grammar
         run: bash scripts/run-with-budget-warning.sh 240 "Bun test dependencies" npm ci --no-audit --no-fund
@@ -316,7 +282,7 @@ jobs:
         env:
           VERIFY_GRAMMAR_SOURCES: '1'
           COLLECT_COVERAGE: ${{ github.event_name != 'pull_request' || github.event.action == 'ready_for_review' }}
-        run: bash scripts/run-with-budget-warning.sh 540 "Bun test suite" bash scripts/test-bun.sh
+        run: bash scripts/run-with-budget-warning.sh 600 "Bun test suite" bash scripts/test-bun.sh
 
   rosetta-inventory:
     name: Rosetta Code task inventory (directions ${{ matrix.shard }})
@@ -332,16 +298,11 @@ jobs:
       shards: ${{ steps.plan.outputs.shards }}
       incomplete: ${{ steps.contracts.outputs.incomplete }}
     steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
+      - *read-source
       - uses: actions/setup-node@v7
-        with:
-          node-version: '24.x'
-          cache: npm
+        with: { node-version: '24.x', cache: npm }
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version: '1.x'
+        with: { bun-version: '1.x' }
       - *restore-grammar
       - name: Install inventory dependencies
         run: bash scripts/run-with-budget-warning.sh 90 "Rosetta Code inventory dependencies" npm ci --no-audit --no-fund
@@ -363,8 +324,7 @@ jobs:
         run: bash scripts/run-with-budget-warning.sh 90 "Rosetta Code live task inventory" bun scripts/rosetta-catalog.mjs check
       - name: Plan verification shards
         id: plan
-        env:
-          ROSETTA_SHARD_COUNT: '64'
+        env: { ROSETTA_SHARD_COUNT: '64' }
         run: |
           node >> "$GITHUB_OUTPUT" <<'JS'
             const count = Number(process.env.ROSETTA_SHARD_COUNT);
@@ -372,19 +332,16 @@ jobs:
             console.log(`shards=${JSON.stringify(shards)}`);
           JS
 
-  # Exercise the shared data with both implementations and an independent oracle.
   translation:
     name: Rust translation and parity
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     needs:
-      [
-        detect-changes,
-        changeset-check,
-        test-compilation,
-        lint,
-        check-file-line-limits,
-      ]
+      - detect-changes
+      - changeset-check
+      - test-compilation
+      - lint
+      - check-file-line-limits
     if: |
       !cancelled() &&
       (github.event_name != 'pull_request' || github.event.action == 'ready_for_review') &&
@@ -410,19 +367,10 @@ jobs:
       CARGO_PROFILE_DEV_DEBUG: '0'
       CARGO_PROFILE_TEST_DEBUG: '0'
     steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - name: Simulate fresh merge with base branch (PR only)
-        if: github.event_name == 'pull_request'
-        env:
-          BASE_REF: ${{ github.base_ref }}
-        run: bash scripts/simulate-fresh-merge.sh
+      - *read-history
+      - *fresh-merge
       - uses: actions/setup-node@v7
-        with:
-          node-version: '24.x'
-          cache: npm
+        with: { node-version: '24.x', cache: npm }
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31
         with:
           toolchain: stable
@@ -430,8 +378,7 @@ jobs:
           targets: wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version: '1.x'
+        with: { bun-version: '1.x' }
       - *restore-grammar
       - run: bash scripts/run-with-budget-warning.sh 240 "Rust parity dependencies" npm ci --no-audit --no-fund
       - name: Check the shared golden translations
@@ -466,8 +413,7 @@ jobs:
       - name: Check packaged Rust test inputs
         run: bun experiments/issue-57-session/check-cargo-fixtures.mjs
       - name: Check Rust documentation
-        env:
-          RUSTDOCFLAGS: -D warnings
+        env: { RUSTDOCFLAGS: -D warnings }
         run: cargo doc --locked --no-deps
       # Budget the cold dependency build separately from test execution.
       - name: Build Rust test executables and the CLI
@@ -507,14 +453,12 @@ jobs:
         # The runner derives "other" from its complete target inventory.
         target-group: [scala-kotlin, groovy-dotnet, other]
     needs:
-      [
-        detect-changes,
-        changeset-check,
-        test-compilation,
-        lint,
-        check-file-line-limits,
-        rosetta-inventory,
-      ]
+      - detect-changes
+      - changeset-check
+      - test-compilation
+      - lint
+      - check-file-line-limits
+      - rosetta-inventory
     env:
       UT_JS_RUNTIME: bun
     if: |
@@ -544,10 +488,7 @@ jobs:
       (needs.lint.result == 'success' || needs.lint.result == 'skipped') &&
       (needs.check-file-line-limits.result == 'success' || needs.check-file-line-limits.result == 'skipped')
     steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-          persist-credentials: false
+      - *read-history
       - name: Simulate fresh merge with base branch (PR only)
         # Full Rosetta shards use the same event SHA as the compiler artifact.
         if: github.event_name == 'pull_request' && (needs.rosetta-inventory.result != 'success' || needs.rosetta-inventory.outputs.incomplete == 'true')
@@ -680,16 +621,11 @@ jobs:
       UT_JS_RUNTIME: bun
       LUA: lua5.4
     steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
+      - *read-source
       - name: Download the Rosetta Code translator
         uses: actions/download-artifact@v8
-        env:
-          NODE_OPTIONS: --disable-warning=DEP0005
-        with:
-          name: rosetta-translator
-          path: target/debug
+        env: { NODE_OPTIONS: --disable-warning=DEP0005 }
+        with: { name: rosetta-translator, path: target/debug }
       - name: Set up native translation toolchains
         uses: ./.github/actions/setup-native-toolchains
         env:
@@ -721,9 +657,7 @@ jobs:
       DOCKER_CONTEXT: ${{ vars.DOCKER_CONTEXT }}
       DOCKERFILE: ${{ vars.DOCKERFILE }}
     steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
+      - *read-source
       - name: Check Docker build configuration
         id: docker_config
         run: node scripts/check-docker-build.mjs
@@ -773,7 +707,6 @@ jobs:
       - name: Check required documentation sections
         run: bash scripts/check-required-docs.sh
 
-  # Prove release credentials before the expensive suites finish.
   release-preflight:
     name: Release Preflight
     needs: [detect-changes]
@@ -790,8 +723,7 @@ jobs:
       id-token: write
     steps:
       - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
+        with: { persist-credentials: false }
       - name: Probe every release credential
         env:
           # Report credential issues on PRs and fail closed for publication.
@@ -861,11 +793,8 @@ jobs:
       published: ${{ steps.publish.outputs.published }}
       published_version: ${{ steps.publish.outputs.published_version }}
     steps:
-      # Keep the token so version-and-commit.mjs can push the version bump.
       - uses: actions/checkout@v7
-        with:
-          persist-credentials: true
-          fetch-depth: 0
+        with: { persist-credentials: true, fetch-depth: 0 }
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
@@ -873,7 +802,6 @@ jobs:
           registry-url: 'https://registry.npmjs.org'
       - name: Remove deprecated npm auth config
         run: node scripts/sanitize-npm-userconfig.mjs
-      # Verify manager selection before changesets can prefer deno.lock.
       - name: Check package manager declaration and lockfiles
         run: node scripts/check-package-manager.mjs
       - name: Install dependencies
@@ -931,7 +859,6 @@ jobs:
           COMMIT_SHA: ${{ github.sha }}
         run: node scripts/format-github-release.mjs --release-version "$PACKAGE_VERSION" --repository "$REPOSITORY" --commit-sha "$COMMIT_SHA"
 
-  # The manual instant release shares the npm trusted publishing workflow.
   instant-release:
     name: Instant Release
     needs:
@@ -982,11 +909,8 @@ jobs:
       published: ${{ steps.publish.outputs.published }}
       published_version: ${{ steps.publish.outputs.published_version }}
     steps:
-      # Keep credentials for version-and-commit.mjs as in the release job.
       - uses: actions/checkout@v7
-        with:
-          persist-credentials: true
-          fetch-depth: 0
+        with: { persist-credentials: true, fetch-depth: 0 }
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
@@ -1051,6 +975,7 @@ jobs:
       contents: read
       pages: read
     outputs:
+      commit: ${{ steps.source.outputs.commit }}
       artifact: ${{ steps.upload.outputs.artifact_id }}
       digest: ${{ steps.build.outputs.digest }}
       version: ${{ steps.build.outputs.version }}
@@ -1058,12 +983,12 @@ jobs:
       RELEASE_VERSION: ${{ needs.release.outputs.published_version || needs.instant-release.outputs.published_version }}
     steps:
       - uses: actions/checkout@v7
+        id: source
         with:
           ref: refs/tags/v${{ env.RELEASE_VERSION }}
           persist-credentials: false
       - uses: actions/setup-node@v7
-        with:
-          node-version: '24.x'
+        with: { node-version: '24.x' }
       - uses: actions/configure-pages@v6
         id: configure-pages
       - name: Explain GitHub Pages configuration failure
@@ -1084,8 +1009,7 @@ jobs:
           echo "digest=$(sha256sum examples/universal-app/dist/index.html | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@v5
         id: upload
-        with:
-          path: examples/universal-app/dist
+        with: { path: examples/universal-app/dist }
 
   release-pages:
     name: Deploy released site and verify public Pages
@@ -1106,22 +1030,19 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
+      - *read-source
       - uses: actions/setup-node@v7
-        with:
-          node-version: '24.x'
+        with: { node-version: '24.x' }
       - name: Deploy tagged Pages artifact
         id: deployment
         env:
           GITHUB_TOKEN: ${{ github.token }}
           ARTIFACT_ID: ${{ needs.release-web.outputs.artifact }}
+          PAGES_COMMIT: ${{ needs.release-web.outputs.commit }}
           PAGES_VERSION: ${{ needs.release-web.outputs.version }}
           PAGES_DIGEST: ${{ needs.release-web.outputs.digest }}
         run: node --throw-deprecation scripts/deploy-pages.mjs
 
-  # Enable with DOCKERHUB_IMAGE, DOCKERHUB_USERNAME and DOCKERHUB_TOKEN.
   docker-publish-config:
     name: Configure Docker Hub Publish
     needs: [release, instant-release, release-preflight]
@@ -1154,9 +1075,7 @@ jobs:
       DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
       RELEASE_VERSION: ${{ needs.release.outputs.published_version || needs.instant-release.outputs.published_version }}
     steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
+      - *read-source
       - name: Check Docker publish configuration
         id: docker_config
         run: node scripts/check-docker-publish.mjs
@@ -1171,7 +1090,6 @@ jobs:
           VERSION: ${{ env.RELEASE_VERSION }}
         run: bash scripts/run-with-budget-warning.sh 1800 "Docker npm availability wait" node scripts/wait-for-npm.mjs --release-version "${VERSION}"
 
-  # Build native platform digests before combining release tags.
   docker-publish-build:
     name: Build Docker Image (${{ matrix.platform }})
     needs: [docker-publish-config]
@@ -1189,9 +1107,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
+      - *read-source
       - name: Build and push platform image by digest
         id: build
         timeout-minutes: 20
@@ -1231,9 +1147,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
+      - *read-source
       - name: Set up Docker Buildx (resilient)
         uses: ./.github/actions/setup-buildx-resilient
       - name: Log in to Docker Hub
@@ -1243,8 +1157,7 @@ jobs:
           password: ${{ secrets.DOCKERHUB_TOKEN }}
       - name: Download image digests
         uses: actions/download-artifact@v8
-        env:
-          NODE_OPTIONS: --disable-warning=DEP0005
+        env: { NODE_OPTIONS: --disable-warning=DEP0005 }
         with:
           path: /tmp/digests
           pattern: docker-digest-*
@@ -1303,9 +1216,7 @@ jobs:
     steps:
       # Only create-pull-request needs the dedicated credential.
       - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-          fetch-depth: 0
+        with: { persist-credentials: false, fetch-depth: 0 }
       - name: Require release pull-request token
         env:
           RELEASE_PR_TOKEN: ${{ secrets.RELEASE_PR_TOKEN }}
@@ -1316,8 +1227,7 @@ jobs:
           fi
       - name: Setup Node.js
         uses: actions/setup-node@v7
-        with:
-          node-version: '24.x'
+        with: { node-version: '24.x' }
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
       - name: Create changeset file
@@ -1403,8 +1313,7 @@ jobs:
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
-        with:
-          node-version: '24.x'
+        with: { node-version: '24.x' }
 
       - name: Require verified Pages delivery after publication
         if: needs.release.outputs.published == 'true' || needs.instant-release.outputs.published == 'true'

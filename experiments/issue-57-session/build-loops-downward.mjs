@@ -264,6 +264,8 @@ const directory = await mkdtemp(join(tmpdir(), 'rosetta-countdown-'));
 let javaClass;
 try {
   execFileSync(process.env.JAVAC || 'javac', [
+    // Preserve Java 8 bytecode for the fixtures on newer JDKs.
+    '-Xlint:-options',
     '--release',
     '8',
     '-g:none',

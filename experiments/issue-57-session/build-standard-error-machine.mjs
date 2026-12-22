@@ -25,6 +25,8 @@ try {
   const javaSource = join(directory, 'Main.java');
   await writeFile(javaSource, contract.sources.java);
   execFileSync(process.env.JAVAC || 'javac', [
+    // Preserve Java 8 bytecode for the fixtures on newer JDKs.
+    '-Xlint:-options',
     '--release',
     '8',
     '-g:none',

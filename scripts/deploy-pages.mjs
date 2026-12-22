@@ -9,9 +9,9 @@
  *   retried a bounded number of times with a growing delay.
  * - A permanent refusal (any other 4xx) fails on the first attempt, with the
  *   status and the GitHub request ID.
- * - Before every retry the deployment of this artifact is looked up. A lost
+ * - Before every retry the deployment for this commit is checked. A lost
  *   response may hide a deployment that was created; it is adopted unless it
- *   already failed, so a retry can recover the same artifact's deployment.
+ *   already finished. Completed deployments may refer to an older upload.
  * - The deployment is polled until a final state, and cancelled on timeout,
  *   on too many polling errors, or when the job is cancelled.
  *
@@ -67,13 +67,13 @@ export function oidcToken({ env = process.env, fetchImpl = fetch } = {}) {
 }
 
 /**
- * The deployment of `buildVersion` a retry adopts so that it does not create
- * another one: any that exists and has not reached a failed state.
+ * Both workflows serialize Pages writes. Recover only an active deployment
+ * under that lock. A completed build of this SHA can have a different digest.
  */
 async function existingDeployment(request, base, buildVersion) {
   try {
     const found = await request('GET', `${base}/deployments/${buildVersion}`);
-    return found?.status && !FAILED[found.status]
+    return found?.status && found.status !== SUCCEEDED && !FAILED[found.status]
       ? { ...found, id: buildVersion }
       : null;
   } catch (error) {
@@ -90,7 +90,7 @@ async function createDeployment(options, attempt) {
     const adopted = await existingDeployment(request, base, buildVersion);
     if (adopted) {
       log(
-        `Adopted the deployment of ${buildVersion} that an earlier attempt created (status ${adopted.status}).`
+        `Adopted the deployment of ${buildVersion} (status ${adopted.status}).`
       );
       return adopted;
     }
@@ -225,13 +225,9 @@ export async function deployPages({
 }) {
   validate({ artifactId, sourceSha, repository });
   const uploadId = Number(artifactId);
-  // Pages status responses have no artifact ID. Bind the version used for
-  // creation and retry lookup to this upload, even when a rebuild shares its SHA.
-  const buildVersion = createHash('sha256')
-    .update(
-      JSON.stringify([repository.toLowerCase(), String(uploadId), sourceSha])
-    )
-    .digest('hex');
+  // Pages resolves this field as a Git commit. The artifact ID identifies
+  // the upload and verifyPages checks the deployed content independently.
+  const buildVersion = sourceSha;
   const options = {
     request,
     getIdToken,
@@ -355,7 +351,9 @@ export async function main(env = process.env) {
   }
   console.log(`Deploying v${version} from artifact ${env.ARTIFACT_ID}`);
   if (env.RUNNER_DEBUG === '1') {
-    console.debug(`Expected Pages entry point: ${env.PAGES_DIGEST}`);
+    console.debug(
+      `Pages commit ${env.PAGES_COMMIT ?? env.GITHUB_SHA}, expected entry point ${env.PAGES_DIGEST}`
+    );
   }
   let pending = null;
   // A cancelled job must not leave a deployment that blocks the next one.
@@ -372,7 +370,7 @@ export async function main(env = process.env) {
     getIdToken: oidcToken({ env }),
     repository: env.GITHUB_REPOSITORY,
     artifactId: env.ARTIFACT_ID,
-    buildVersion: env.GITHUB_SHA,
+    buildVersion: env.PAGES_COMMIT ?? env.GITHUB_SHA,
     onCreated: (id) => {
       pending = id;
     },
