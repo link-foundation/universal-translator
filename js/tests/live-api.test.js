@@ -75,6 +75,29 @@ describe('live translation outside the editor', () => {
     expect(right.selection.ranges).toEqual([{ start: 16, end: 26 }]);
   });
 
+  it('retains the selection in strict mode without recovering broken input', async () => {
+    const request = {
+      from: 'javascript',
+      to: 'perl',
+      allOrNothing: true,
+      execute: false,
+    };
+    const pair = await translateLive({
+      ...request,
+      source: '// Leap year in JavaScript',
+      selection: { side: 'left', start: 16, end: 26 },
+    });
+    expect(pair.selection.ranges).toEqual([{ start: 15, end: 19 }]);
+    expect(pair.lineMap).toEqual([[0, 0]]);
+    let message;
+    try {
+      await translateLive({ ...request, source: 'console.log(1 + );' });
+    } catch (error) {
+      message = error.message;
+    }
+    expect(message).toContain('Unexpected ")" in expression');
+  });
+
   it('executes both readings of a reverse edit through the CLI', async () => {
     const request = { source: 'print(42)', reverse: true };
     const pair = JSON.parse(await cli(['live', '-'], JSON.stringify(request)));

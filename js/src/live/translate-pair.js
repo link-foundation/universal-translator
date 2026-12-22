@@ -29,21 +29,11 @@ function inspect(current, source, language, recovered) {
   }
 }
 
-function readPair(
-  current,
-  input,
-  from,
-  to,
-  { fragment, allOrNothing, ...options }
-) {
+function readPair(current, input, from, to, options) {
   if (!input.trim()) {
     return { text: input, lineMap: [], regionMap: [] };
   }
-  if (allOrNothing) {
-    const run = fragment ? current.translateFragment : current.translate;
-    return { text: run(input, from, to, options) };
-  }
-  return current.translatePartial(input, from, to, { ...options, fragment });
+  return current.translatePartial(input, from, to, options);
 }
 
 export function inspectProgram({ input, from, rules }) {

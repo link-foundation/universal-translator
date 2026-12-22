@@ -539,7 +539,8 @@ function partialTranslator(translate, fragments, partial, withoutTrace) {
     try {
       return completeResult(whole(source, from, to, options), source);
     } catch (error) {
-      if (involvesMachineCode(from, to)) {
+      // Strict editor requests still need mappings for a successful read.
+      if (options.allOrNothing || involvesMachineCode(from, to)) {
         throw error;
       }
       return recoverModule(
