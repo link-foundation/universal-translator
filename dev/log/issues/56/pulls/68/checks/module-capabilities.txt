@@ -1,0 +1,56 @@
+bun test v1.5.0 (9749a871a)
+
+js/tests/ontology.test.js:
+1225 |       for (const target of allTargets) {
+1226 |         const [refusal] = typed.unsupportedConcepts(source, language, target);
+1227 |         const translate = () => typed.translate(source, language, target);
+1228 |         const pair = `${file} (${language} → ${target})`;
+1229 |         if (refusal) {
+1230 |           assert.throws(
+                        ^
+AssertionError: Missing expected exception: collections/record-sorts.rs (rust → python)
+      at <anonymous> (js/tests/ontology.test.js:1230:18)
+(fail) capability reporting and translation of whole examples > reports exactly when translation refuses collections/record-sorts.rs [44.49ms]
+
+ 0 pass
+ 126 filtered out
+ 1 fail
+Ran 1 test across 1 file. [368.00ms]
+bun test v1.5.0 (9749a871a)
+
+js/tests/parity-inventory.test.js:
+(pass) the complete parity inventory > lists public declarations, aliases, destructured bindings and rule sets [4.02ms]
+(pass) the complete parity inventory > retains the declared methods of a public TypeScript interface [1.17ms]
+(pass) the complete parity inventory > lists Rust public functions including methods and crate visibility [0.35ms]
+(pass) the complete parity inventory > keeps Rust declarations after character literals, raw strings and nested comments [0.08ms]
+(pass) the complete parity inventory > includes implicit public trait methods and implementations without nested private functions [0.15ms]
+(pass) regeneration of the parity inventory > regenerates every declaration and shared file without stale entries [319.48ms]
+
+js/tests/ontology.test.js:
+(pass) capability reporting and translation of whole examples > reports exactly when translation refuses collections/record-sorts.rs [80.10ms]
+
+js/tests/rust-python.test.js:
+(pass) translates the Rust storage benchmark and its imported module together [3222.59ms]
+
+ 8 pass
+ 133 filtered out
+ 0 fail
+Ran 8 tests across 3 files. [3.90s]
+bun test v1.5.0 (9749a871a) 4x PARALLEL
+
+js/tests/ci-runtime.test.js:
+(pass) Bun coverage verification > starts long suites first with the same worker limit in both modes [1.52ms]
+
+js/tests/ci-timeouts.test.js:
+(pass) CI timeout policy > documents that the Bun flag bounds a test and not the suite [0.89ms]
+
+js/tests/rosetta-integer-search.test.js:
+(pass) leaves room for slow native runs within the integer job budget [0.25ms]
+
+js/tests/rosetta-progress.test.js:
+(pass) independent programs and expected observations > documents every four-language case once with the matching file [1.58ms]
+
+ 4 pass
+ 1254 filtered out
+ 0 fail
+Ran 4 tests across 4 files. [3.16s]
