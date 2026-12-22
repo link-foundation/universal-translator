@@ -474,6 +474,7 @@ pub fn detect_language(translator: &Translator, source: &str, limit: usize) -> V
     }
     // Read the best of the rest partially: the likeliest programming and
     // natural languages by evidence.
+    let filled = crate::partial::fill_operands(source);
     for natural in [false, true] {
         let mut unread: Vec<usize> = (0..candidates.len())
             .filter(|&index| {
@@ -483,9 +484,18 @@ pub fn detect_language(translator: &Translator, source: &str, limit: usize) -> V
             .collect();
         unread.sort_by(|&a, &b| candidates[b].evidence.total_cmp(&candidates[a].evidence));
         for index in unread.into_iter().take(limit) {
-            candidates[index].coverage = translator
-                .parse_partial(source, &candidates[index].id)
-                .map_or(0.0, |reading| reading.coverage);
+            candidates[index].coverage = if !natural
+                && filled != source
+                && translator
+                    .parse_fragment(&filled, &candidates[index].id)
+                    .is_ok()
+            {
+                1.0
+            } else {
+                translator
+                    .parse_partial(source, &candidates[index].id)
+                    .map_or(0.0, |reading| reading.coverage)
+            };
         }
     }
     for candidate in &mut candidates {

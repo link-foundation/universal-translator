@@ -195,20 +195,205 @@ function assemblePieces(source, to, parts, pieces) {
   return { text, lineMap };
 }
 
+// A temporary identifier carries a missing operand through the normal
+// expression grammar, meta adaptation and target writer. Only accept the
+// result if every placeholder survives exactly once.
+const operand = 'utmissingoperand';
+export function fillOperands(source) {
+  if (source.toLowerCase().includes(operand)) {
+    return source;
+  }
+  return source.replace(
+    /([^+-][+*/%<>=&|^-])([ \t]*)([),;\]])/gu,
+    `$1$2${operand}$3`
+  );
+}
+
+// Keep the diagnostic tree independent of the tree used by the writer.
+// It can be inspected in the editor even when no executable tree exists.
+function diagnosticTree(value, comments) {
+  if (Array.isArray(value)) {
+    return value.map((child) => diagnosticTree(child, comments));
+  }
+  if (!value || typeof value !== 'object') {
+    return typeof value === 'string'
+      ? (comments.get(value) ?? value.replaceAll(operand, ''))
+      : value;
+  }
+  if (value.kind === 'Name' && value.name === operand) {
+    return { kind: 'Missing' };
+  }
+  return Object.fromEntries(
+    Object.entries(value).map(([key, child]) => [
+      key,
+      diagnosticTree(child, comments),
+    ])
+  );
+}
+
+function repairLine(
+  error,
+  { source, lines, patched, comment, target, errors }
+) {
+  const line = Number(/\(line (\d+)\)$/u.exec(error.message)?.[1]);
+  const index = line - 1;
+  const text = lines[index];
+  if (!text || patched[index] !== text) {
+    return false;
+  }
+  const filled = fillOperands(text);
+  if (filled !== text) {
+    patched[index] = filled;
+    return true;
+  }
+  if (
+    !indentOf(text) ||
+    !comment ||
+    closers.test(text) ||
+    bodyEnd(lines, index, lines.length) > index + 1 ||
+    !target.lineComment ||
+    target.lineComment === '(*'
+  ) {
+    return false;
+  }
+  const marker = `utuntranslatedline${line}end`;
+  if (source.includes(marker)) {
+    return false;
+  }
+  patched[index] = `${/^\s*/u.exec(text)[0]}${comment} ${marker}`;
+  errors.push({
+    line,
+    endLine: line,
+    message: error.message,
+    source: `${text.trimStart()}\n`,
+    marker,
+  });
+  return true;
+}
+
+function recoverLines(
+  source,
+  from,
+  to,
+  options,
+  parseFragment,
+  translateFragment
+) {
+  if (
+    isNaturalLanguage(from) ||
+    isNaturalLanguage(to) ||
+    source.toLowerCase().includes(operand)
+  ) {
+    return undefined;
+  }
+  const lines = source.split('\n');
+  const patched = [...lines];
+  const errors = [];
+  const comment = languageSyntax(from).lineComment;
+  const target = languageSyntax(to);
+  // Retry only the line identified by the grammar. Never remove a header
+  // with an indented body, which would change the scope of its statements.
+  for (let attempt = 0; attempt <= maxTries; attempt++) {
+    const input = patched.join('\n');
+    let fragment;
+    try {
+      fragment = parseFragment(input, from);
+    } catch (error) {
+      if (
+        !repairLine(error, { source, lines, patched, comment, target, errors })
+      ) {
+        return undefined;
+      }
+      continue;
+    }
+    if (input === source) {
+      return undefined;
+    }
+    const { result, emissions } = captureEmission(() =>
+      translateFragment(input, from, to, options)
+    );
+    if (result.split(operand).length !== input.split(operand).length) {
+      return undefined;
+    }
+    let text = result.replace(/[$@]?utmissingoperand/gu, '');
+    const comments = new Map();
+    for (const { marker, source: original } of errors) {
+      if (
+        text.split(marker).length !== 2 ||
+        !text.includes(`${target.lineComment} ${marker}`)
+      ) {
+        return undefined;
+      }
+      comments.set(marker, `UNTRANSLATED ${original.slice(0, -1)}`);
+      text = text.replace(
+        marker,
+        () => `UNTRANSLATED ${target.lineComment}  ${original.slice(0, -1)}`
+      );
+    }
+    const language = splitVersion(to).id;
+    const lineMap = emittedMap(emissions, input, result, language, target);
+    recordMapping(source, text, language, lineMap);
+    const count = lines.filter((line) => !blank(line)).length;
+    const readLines = count - errors.length;
+    return {
+      recoveredProgram: diagnosticTree(fragment.program, comments),
+      text,
+      lineMap,
+      complete: !errors.length,
+      lines: count,
+      readLines,
+      coverage: readLines / count,
+      prose: [],
+      errors: errors
+        .map(({ line, endLine, message, source }) => ({
+          line,
+          endLine,
+          message,
+          source,
+        }))
+        .sort((a, b) => a.line - b.line),
+    };
+  }
+  return undefined;
+}
+
+function recover(
+  source,
+  from,
+  to,
+  options,
+  { parseFragment, translateFragment }
+) {
+  try {
+    return recoverLines(
+      source,
+      from,
+      to,
+      options,
+      parseFragment,
+      translateFragment
+    );
+  } catch {
+    // A target may reject the recovered tree. Keep independent parts.
+    return undefined;
+  }
+}
+
+const fragmentReader = (parseFragment) => (lines, from, offset) => {
+  try {
+    return { ok: true, kind: parseFragment(dedented(lines), from).kind };
+  } catch (error) {
+    return { ok: false, message: shiftLines(error.message, offset) };
+  }
+};
+
 export function createPartialTranslator({
   parseFragment,
   translateFragment,
   writeNotes,
   translateProse = () => undefined,
 }) {
-  const read = (lines, from, offset) => {
-    try {
-      return { ok: true, kind: parseFragment(dedented(lines), from).kind };
-    } catch (error) {
-      return { ok: false, message: shiftLines(error.message, offset) };
-    }
-  };
-
+  const read = fragmentReader(parseFragment);
   function segments(lines, from, start, end) {
     const parts = [];
     let line = start;
@@ -316,6 +501,12 @@ export function createPartialTranslator({
   // target that holds the reason and the original text.
   function translatePartial(source, from, to, options = {}) {
     const reading = parsePartial(source, from);
+    const recovered =
+      !reading.complete &&
+      recover(source, from, to, options, { parseFragment, translateFragment });
+    if (recovered) {
+      return recovered;
+    }
     const pieces = reading.parts.map((part) =>
       captureEmission(() => {
         if (part.status === 'read') {

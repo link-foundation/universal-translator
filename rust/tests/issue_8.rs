@@ -358,3 +358,51 @@ fn cut_texts_end_a_dialect_read_instead_of_looping() {
     assert_eq!(reading.lines, 2);
     assert!(started.elapsed().as_secs() < 5);
 }
+
+// Issue #67 extends the partial translation contract to edits inside a line.
+#[test]
+fn preserves_missing_operands_in_both_directions() {
+    let source = "console.log(1 + );";
+    assert_eq!(detect_language(source)[0].id, "javascript");
+    let result = translate_partial(source, "javascript", "python", Options::default()).unwrap();
+    assert_eq!(result.text.trim(), "print(1 + )");
+    assert!(result.errors.is_empty());
+    let reverse =
+        translate_partial(&result.text, "python", "javascript", Options::default()).unwrap();
+    assert_eq!(reverse.text.trim(), source);
+}
+
+#[test]
+fn keeps_empty_input_empty() {
+    let result = translate_partial("", "javascript", "perl", Options::default()).unwrap();
+    assert!(result.complete && result.text.is_empty() && result.line_map.is_empty());
+}
+
+#[test]
+fn preserves_the_loop_and_both_branches_around_a_broken_line() {
+    let source = r#"for (let year = 1896; year < 1913; year++) {
+    if (year % 4 === 0) {
+        console.log(year);
+        $%#%#%W%
+    } else {
+        console.log(0);
+    }
+}"#;
+    let result = translate_partial(source, "javascript", "perl", Options::default()).unwrap();
+    assert_eq!(result.errors.len(), 1);
+    assert_eq!(result.errors[0].line, 4);
+    assert_eq!(result.read_lines, 7);
+    assert!(result.text.contains("for my $year"));
+    assert!(
+        result
+            .text
+            .contains("# UNTRANSLATED #  $%#%#%W%\n    } else {")
+    );
+    assert!(result.text.contains("print(0"));
+    let target = result
+        .text
+        .lines()
+        .position(|line| line.contains("UNTRANSLATED"))
+        .unwrap();
+    assert!(result.line_map.contains(&(3, target)));
+}

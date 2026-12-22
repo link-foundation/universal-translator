@@ -141,6 +141,8 @@ export interface PartialReading {
 }
 
 export interface PartialTranslation {
+  /** Diagnostic meta tree with Missing operands or untranslated comments. */
+  readonly recoveredProgram?: unknown;
   text: string;
   /** Pairs of zero-based source and target lines with shared ownership. */
   lineMap: [number, number][];

@@ -21,6 +21,7 @@ import { machineTargetIds } from '../formal/machine.js';
 import { naturalLanguage, naturalLanguageIds } from '../natural/catalog.js';
 import { tokenize } from '../natural/tokens.js';
 import { isKnownWord, wordsOf } from '../natural/comments.js';
+import { fillOperands } from './partial.js';
 import { codeTaskFrequency } from './corpus-frequencies.js';
 
 // Patterns that only one language (or a small family) writes.
@@ -251,9 +252,13 @@ export function createLanguageDetector({ parseFragment, parsePartial }) {
         .sort((a, b) => b.evidence - a.evidence)
         .slice(0, limit);
     const unread = [...best(false), ...best(true)];
+    const filled = fillOperands(source);
     for (const candidate of unread) {
       try {
-        candidate.coverage = parsePartial(source, candidate.id).coverage;
+        candidate.coverage =
+          !candidate.natural && filled !== source && reads(filled, candidate.id)
+            ? 1
+            : parsePartial(source, candidate.id).coverage;
       } catch {
         candidate.coverage = 0;
       }
