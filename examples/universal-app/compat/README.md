@@ -16,6 +16,8 @@ those chains. The same overrides are used by the
 [JavaScript pipeline template](https://github.com/link-foundation/js-ai-driven-development-pipeline-template)
 that this repository follows:
 
+- `plist` 5.0.1 or later provides the patched property list parser. The compatibility probe exercises the synchronous XML API used by signing and mobile tools.
+- `app-builder-lib` uses the patched semver 7.8 series.
 - `global-agent` ^4 no longer depends on `boolean`.
 - `@electron/asar` 4.3.1 is a released ESM implementation. app-builder-lib
   loads it through a dynamic import, and electron-winstaller loads it through
