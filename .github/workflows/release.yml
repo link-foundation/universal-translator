@@ -1051,6 +1051,7 @@ jobs:
       contents: read
       pages: read
     outputs:
+      commit: ${{ steps.source.outputs.commit }}
       artifact: ${{ steps.upload.outputs.artifact_id }}
       digest: ${{ steps.build.outputs.digest }}
       version: ${{ steps.build.outputs.version }}
@@ -1058,6 +1059,7 @@ jobs:
       RELEASE_VERSION: ${{ needs.release.outputs.published_version || needs.instant-release.outputs.published_version }}
     steps:
       - uses: actions/checkout@v7
+        id: source
         with:
           ref: refs/tags/v${{ env.RELEASE_VERSION }}
           persist-credentials: false
@@ -1117,6 +1119,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           ARTIFACT_ID: ${{ needs.release-web.outputs.artifact }}
+          PAGES_COMMIT: ${{ needs.release-web.outputs.commit }}
           PAGES_VERSION: ${{ needs.release-web.outputs.version }}
           PAGES_DIGEST: ${{ needs.release-web.outputs.digest }}
         run: node --throw-deprecation scripts/deploy-pages.mjs

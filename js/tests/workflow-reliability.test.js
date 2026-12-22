@@ -456,6 +456,10 @@ describe('workflow artifact and writer reliability', () => {
     expect(previewRegenJob).toContain(
       'RELEASE_PR_TOKEN: ${{ secrets.RELEASE_PR_TOKEN }}'
     );
+    expect(previewRegenJob).toContain(
+      'GH_TOKEN: ${{ secrets.RELEASE_PR_TOKEN || github.token }}'
+    );
+    expect(previewRegenJob).not.toContain('if [[ -z "$RELEASE_PR_TOKEN" ]]');
     expect(previewRegenJob).toContain('gh auth setup-git');
     expect(previewRegenJob).not.toContain('preview images [skip ci]');
     expect(changesetPrJob).toContain('token: ${{ secrets.RELEASE_PR_TOKEN }}');
@@ -1270,7 +1274,7 @@ describe('Pages delivery across skipped dependencies', () => {
     expect(deploy).toContain(
       "!cancelled() && needs.release-web.result == 'success'"
     );
-    for (const output of ['artifact', 'digest', 'version']) {
+    for (const output of ['artifact', 'digest', 'version', 'commit']) {
       expect(deploy).toContain(`needs.release-web.outputs.${output}`);
     }
     expect(getJobBlock(workflow, 'pipeline-status')).toContain(

@@ -2,7 +2,7 @@
  * The Pages deployment script, driven by a scripted Pages API: no case waits
  * or reaches GitHub. actions/deploy-pages@v5 created the deployment with one
  * request and failed the job on a single HTTP 500; the script retries
- * transient failures and can recover a deployment by its artifact version.
+ * transient failures and can recover a deployment by its commit.
  */
 import { describe, expect, it } from 'test-anywhere';
 
@@ -18,12 +18,7 @@ import {
   superseded,
 } from '../../scripts/deploy-pages.mjs';
 
-const SHA = 'abc123';
-// SHA-256 of ["owner/site","42","abc123"] and the corresponding artifact 41 key.
-const version =
-  '3b5540032552f071eba541f22d09084811ca35d5336890624e578594211038a9';
-const previousVersion =
-  '41b5972b55bbff928a5a3897fb924995bdac49844286c5e431bce810e7dc453d';
+const version = 'e8c5352b5a000000000000000000000000000000';
 const base = '/repos/owner/site/pages';
 const http = (status, text = '', requestId = undefined) =>
   new HttpError(status, text, {
@@ -63,7 +58,7 @@ function run(request, options = {}) {
     getIdToken: async () => 'oidc',
     repository: 'owner/site',
     artifactId: '42',
-    buildVersion: SHA,
+    buildVersion: version,
     sleep: async (ms) => {
       sleeps.push(ms);
     },
@@ -89,9 +84,8 @@ describe('deploy-pages: creating the deployment', () => {
         http(500, 'Internal Server Error'),
         created,
       ],
-      // A legacy source-SHA lookup would find artifact 41 here.
-      [`GET ${base}/deployments/${SHA}`]: [{ status: 'succeed' }],
-      [`GET ${base}/deployments/${previousVersion}`]: [{ status: 'succeed' }],
+      // A completed deployment for this commit may belong to artifact 41.
+      [`GET ${base}/deployments/${version}`]: [{ status: 'succeed' }],
       [`GET ${base}/deployments/7`]: [
         { status: 'deployment_queued' },
         { status: 'succeed' },
@@ -163,7 +157,6 @@ describe('deploy-pages: creating the deployment', () => {
   it('adopts a deployment whose creation response was lost', async () => {
     const { request, calls, bodies, posts } = api({
       [`POST ${base}/deployments`]: [new TypeError('fetch failed')],
-      [`GET ${base}/deployments/${SHA}`]: [{ status: 'succeed' }],
       [`GET ${base}/deployments/${version}`]: [
         { status: 'deployment_in_progress' },
         { status: 'succeed' },
