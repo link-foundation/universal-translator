@@ -1,3 +1,5 @@
+ead8c90f2 Wait for both rendered Monaco selections to match the exact identifier
+a3545b4b3 Include the Rust semantic mapping failure and app verification in the case study
 7a4034675 Record combined recovery reproductions and worker test discovery evidence
 9588e8d1a Keep missing initializers mapped to the original statement
 a0d676b65 Run the app execution suite only where its browser dependencies are installed

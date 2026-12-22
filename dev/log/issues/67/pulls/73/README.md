@@ -19,6 +19,8 @@ The [Bun job on the first review revision](https://github.com/link-foundation/un
 
 The [Rust run](https://github.com/link-foundation/universal-translator/actions/runs/51110281191/job/157834723698) on the same revision passed the four new recovery, block, drawing and empty-input checks ([job log](ci/rust-job-157834723698.log.gz), lines 12362–12368). Line 13206 locates the same missing-initializer regression at `rust/tests/semantic_mapping.rs:20`. Both engines received the same correction in `9588e8d1a`. The [app job](https://github.com/link-foundation/universal-translator/actions/runs/51114124795) on `7a4034675` passed with the renamed execution suite.
 
+On `a3545b4b3`, the [production selection check](https://github.com/link-foundation/universal-translator/actions/runs/51115335560/job/157846270718) measured 14 pixels after six Shift+Right key events ([job log](ci/app-job-157846270718.log.gz), line 442). The check accepted the first painted selection. Selecting part of a name now maps just those letters. A browser trace caught both panes at 35 pixels immediately after six events and 42 pixels after repainting. Stepping through the keystrokes reproduces [14 pixels for two letters](../../../../../../docs/screenshots/issue-67/identifier-partial.png) and [42 pixels for all six](../../../../../../docs/screenshots/issue-67/identifier.png). The test now compares both edges with the actual highlighted identifier on both sides in one frame. It still checks the mapped line and colour. The [full local browser run](e2e4.log.gz) passed.
+
 ## Requirements, causes and decisions
 
 | Requested behaviour | Cause, options and implementation | Reproduction or check |
