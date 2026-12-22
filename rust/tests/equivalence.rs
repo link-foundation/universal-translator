@@ -247,9 +247,9 @@ fn holds_for_the_example_programs() {
 }
 
 /// The language id and file extension of every committed translation, as
-/// examples/programs/verify-native.mjs lists them (`  python: '.py',`).
+/// examples/programs/native-programs.mjs lists them (`  python: '.py',`).
 fn committed_extensions(root: &Path) -> Vec<(String, String)> {
-    let script = fs::read_to_string(root.join("examples/programs/verify-native.mjs")).unwrap();
+    let script = fs::read_to_string(root.join("examples/programs/native-programs.mjs")).unwrap();
     let start = script.find("export const extensions = {").unwrap();
     let end = start + script[start..].find("};").unwrap();
     script[start..end]
