@@ -44,6 +44,9 @@ fn listing(id: &str, label: &str) -> Vec<(&'static str, String)> {
 pub fn languages_json() -> String {
     let programming = languages().into_iter().map(|language| {
         let mut fields = listing(language.id, language.label);
+        if language.scalar {
+            fields.push(("scalar", "true".to_string()));
+        }
         if !language.versions.is_empty() {
             let versions = language.versions.iter().map(|version| {
                 object(&[

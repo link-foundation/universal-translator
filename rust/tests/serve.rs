@@ -8,6 +8,7 @@ use std::path::Path;
 use std::process::{Child, Command, Stdio};
 
 use serde_json::{Value, json};
+use universal_translator::formal::languages::SCALAR_LANGUAGE_IDS;
 use universal_translator::server::serve_configuration;
 
 const ROOT: &str = env!("CARGO_MANIFEST_DIR");
@@ -178,13 +179,18 @@ fn answers_the_languages_with_a_json_body() {
     let (status, body) = server.get("/languages");
     assert_eq!(status, 200);
     let answer = parsed(&body);
-    let ids: Vec<&str> = answer["languages"]
-        .as_array()
-        .expect("languages")
+    let languages = answer["languages"].as_array().expect("languages");
+    let ids: Vec<&str> = languages
         .iter()
         .filter_map(|language| language["id"].as_str())
         .collect();
     assert!(ids.contains(&"javascript") && ids.contains(&"python"));
+    let scalar_ids: Vec<&str> = languages
+        .iter()
+        .filter(|language| language["scalar"] == true)
+        .filter_map(|language| language["id"].as_str())
+        .collect();
+    assert_eq!(scalar_ids, SCALAR_LANGUAGE_IDS);
     assert!(
         answer["naturalLanguages"]
             .as_array()
