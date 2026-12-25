@@ -75,6 +75,7 @@ pub enum Value {
 pub struct Node {
     pub kind: String,
     pub fields: BTreeMap<String, Value>,
+    pub(crate) syntax: Option<std::sync::Arc<Node>>,
     pub(crate) origin: Option<std::sync::Arc<crate::source_origins::SourceOrigin>>,
 }
 
@@ -179,6 +180,7 @@ impl Node {
         Node {
             kind: kind.to_owned(),
             fields: BTreeMap::new(),
+            syntax: None,
             origin: None,
         }
     }

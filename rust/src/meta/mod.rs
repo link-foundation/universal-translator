@@ -26,6 +26,7 @@ pub(crate) mod question_keys;
 pub(crate) mod questions;
 pub(crate) mod real_reductions;
 pub(crate) mod runtime_operations;
+pub mod source_layout;
 pub(crate) mod sql_values;
 pub(crate) mod sqlite_draw_loop;
 pub(crate) mod sqlite_files;

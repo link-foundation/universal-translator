@@ -468,8 +468,9 @@ impl Translator {
     /// Read a source text into a typed meta program, with what its reading
     /// lost marked.
     pub fn to_meta(&self, text: &str, from: &str) -> Result<Node, GrammarError> {
-        self.read_meta(text, from)
+        crate::emission_map::source_records(|| self.read_source(text, from))
             .map(crate::meta::imprecision::mark_imprecision)
+            .map(|tree| meta::source_layout::retain(tree, text, from))
     }
 
     /// Read the supported WebAssembly version 1 binary instructions.
@@ -491,10 +492,6 @@ impl Translator {
         };
         self.type_machine(machine, None, &settings)
             .map(crate::meta::imprecision::mark_imprecision)
-    }
-
-    fn read_meta(&self, text: &str, from: &str) -> Result<Node, GrammarError> {
-        crate::emission_map::source_records(|| self.read_source(text, from))
     }
 
     fn type_machine(
@@ -563,6 +560,9 @@ impl Translator {
         }
         let source_tree = (self.stages.parse)(source, &syntax)?;
         self.report("parsed", &source_tree);
+        let concrete = (source == text)
+            .then(|| source_tree.node("syntax").cloned())
+            .flatten();
         let meta = apply_rules(source_tree, &self.understanding, &settings);
         self.report("understood", &meta);
         let meta = meta.with("memberLanguage", from);
@@ -583,6 +583,8 @@ impl Translator {
             typed
         };
         self.report("typed", &typed);
+        let mut typed = typed;
+        typed.syntax = concrete.map(Arc::new);
         Ok(typed)
     }
 
@@ -619,6 +621,9 @@ impl Translator {
     /// form (calls to the standard library), hold the readings of its
     /// nested texts and leave out empty lists and types.
     fn complete_meta(&self, meta: &Node, to: &str, from: Option<&str>) -> Node {
+        if meta.is("SequenceProgram") {
+            return self.complete_meta(&meta.to_dictionary(), to, from);
+        }
         let mut special =
             rules::infer_compound_mutability(library::specialize(crate::nesting::unnest(meta)));
         if special.is("Program") {

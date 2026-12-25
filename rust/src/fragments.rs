@@ -574,7 +574,7 @@ pub fn parse_fragment(
                         } else {
                             FragmentKind::Statements
                         },
-                        program: fragment,
+                        program: crate::meta::source_layout::fragment(fragment, source, from),
                     });
                 }
                 Err(problem) => Failure {

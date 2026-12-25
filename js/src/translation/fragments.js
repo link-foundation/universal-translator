@@ -1,3 +1,4 @@
+import { retainLayout } from '../meta/source-layout.js';
 // Fragments: a whole program, one or more function definitions, or one or
 // more statements, read and written on their own.
 //
@@ -497,7 +498,11 @@ export function createFragmentTranslator({
         if (result.fragment) {
           return {
             kind: kind === 'functions' ? kind : 'statements',
-            program: remapOrigins(result.fragment, source, wrapped.origins),
+            program: retainLayout(
+              remapOrigins(result.fragment, source, wrapped.origins),
+              source,
+              from
+            ),
           };
         }
         failure = { message: result.problem, line: 0 };

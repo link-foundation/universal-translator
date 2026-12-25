@@ -191,7 +191,14 @@ export interface GrammarTranslator {
   }[];
   /** Controlled natural languages and profiles (base is the language a profile extends). */
   naturalLanguages(): { id: string; label: string; base?: string }[];
-  toMeta(source: string, from: string): unknown;
+  toMeta(
+    source: string,
+    from: string,
+    options?: {
+      representation?: 'dictionary' | 'sequence';
+      syntax?: 'cst' | 'ast';
+    }
+  ): unknown;
   /** Read the supported WebAssembly version 1 binary instructions. */
   toMetaWasm(source: Uint8Array): unknown;
   /** Read the supported straight-line JVM class file instructions. */
@@ -209,7 +216,7 @@ export interface GrammarTranslator {
   fromMeta(
     meta: unknown,
     to: string,
-    options?: TranslationOptions & { from?: string }
+    options?: TranslationOptions & { from?: string; fragment?: boolean }
   ): string;
   translate(
     source: string,

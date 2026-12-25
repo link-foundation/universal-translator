@@ -1,4 +1,9 @@
 import {
+  dictionaryMeta,
+  retainLayout,
+  materializeMeta,
+} from './meta/source-layout.js';
+import {
   readLookup,
   writeLookup,
   lookupOf,
@@ -890,7 +895,7 @@ function sourceReader({
       trace('parsed', concreteSourceTree(source, from, lookup));
       trace(isNaturalLanguage(from) ? 'read' : 'understood', lookup);
       trace('typed', lookup);
-      return lookup;
+      return { typed: lookup };
     }
     if (isNaturalLanguage(from)) {
       // Sentence reading supplies semantic nodes alongside the concrete record.
@@ -901,12 +906,14 @@ function sourceReader({
       trace('read', read);
       const typed = applyRules(infer(read), meaning, {});
       trace('typed', typed);
-      return typed;
+      return { typed };
     }
     const syntax = languageSyntax(from);
     if (syntax.machine) {
       // Instruction reading and lifting retain their concrete source record.
-      return typeMachine(stages.readMachine(source, from), from, source);
+      return {
+        typed: typeMachine(stages.readMachine(source, from), from, source),
+      };
     }
     const sourceTree = parse(source, syntax);
     trace('parsed', sourceTree);
@@ -914,7 +921,7 @@ function sourceReader({
     trace('understood', meta);
     const typed = typeFormal(infer, meaning, meta, from, true);
     trace('typed', typed);
-    return typed;
+    return { typed, syntax: source === text ? sourceTree.syntax : undefined };
   };
 }
 
@@ -923,7 +930,12 @@ function metaWriter({ infer, meaning, adapt, emit, custom, writeMeta }) {
   // (calls to the standard library) and leave out empty lists and types.
   return function fromMeta(meta, to, options = {}) {
     const from = options.from ?? to;
-    const typed = typeFormal(infer, meaning, completed(meta), from);
+    const typed = typeFormal(
+      infer,
+      meaning,
+      completed(dictionaryMeta(meta)),
+      from
+    );
     if (options.fragment && !isNaturalLanguage(to)) {
       const adapted = adapt(typed, to, options);
       requireSupport(adapted, to, options.from);
@@ -959,9 +971,10 @@ function buildTranslator(settings, wrapReader = (read) => read) {
   const metaLayers = [...layers, ...custom.layers];
 
   // The typed meta program of a text, with what its reading lost marked.
-  const toMeta = wrapReader((text, from) =>
-    markImprecision(readMeta(text, from))
-  );
+  const toMeta = wrapReader((text, from) => {
+    const { typed, syntax } = readMeta(text, from);
+    return retainLayout(markImprecision(typed), text, from, syntax);
+  });
 
   const readMeta = sourceReader({
     understanding,
@@ -1065,7 +1078,10 @@ function buildTranslator(settings, wrapReader = (read) => read) {
   return {
     languages: listLanguages,
     naturalLanguages: listNaturalLanguages,
-    toMeta,
+    toMeta(text, from, options) {
+      const program = toMeta(text, from);
+      return options ? materializeMeta(program, options) : program;
+    },
     ...binaryMethods(typeMachine, writeMeta),
     fromMeta,
     translate: styledText(translate),

@@ -1,0 +1,242 @@
+// Layout is orthogonal to meaning. Non-enumerable accessors keep tokens
+// out of semantic walkers and equality checks. materializeMeta exposes a
+// plain, serializable representation when a client wants the layout data.
+import { sourceOrigin, commentOrigins } from '../translation/source-origins.js';
+import { sourceSyntax } from '../translation/source-syntax.js';
+
+function bounds(origin) {
+  const spans = origin?.covered ?? origin?.spans;
+  return spans?.length
+    ? { start: spans[0][0], end: spans.at(-1)[1] }
+    : undefined;
+}
+
+function boundsOfBlock(block) {
+  const first = bounds(sourceOrigin(block.statements?.[0]));
+  const last = bounds(sourceOrigin(block.statements?.at(-1)));
+  return first && last ? { start: first.start, end: last.end } : undefined;
+}
+
+function reference(field, index, item, origin) {
+  const range =
+    bounds(origin) ??
+    bounds(sourceOrigin(item)) ??
+    (item?.kind === 'Block' ? boundsOfBlock(item) : undefined);
+  return {
+    kind: 'LayoutReference',
+    field,
+    ...(index === undefined ? {} : { index }),
+    ...range,
+  };
+}
+
+function references(value) {
+  const result = [];
+  for (const [key, child] of Object.entries(value)) {
+    if (key === 'layout') {
+      continue;
+    }
+    if (value.kind === 'Program' && key === 'main' && child?.statements) {
+      for (const [i, item] of child.statements.entries()) {
+        result.push(reference('main.statements', i, item));
+      }
+    } else if (Array.isArray(child)) {
+      const origins = commentOrigins(child);
+      child.forEach((item, i) => {
+        if (
+          item?.kind ||
+          ['comments', 'mainComments', 'imports'].includes(key)
+        ) {
+          result.push(reference(key, i, item, origins[i]));
+        }
+      });
+    } else if (child?.kind) {
+      result.push(reference(key, undefined, child));
+    }
+  }
+  return result.sort((a, b) => (a.start ?? Infinity) - (b.start ?? Infinity));
+}
+
+function nodeLayout() {
+  const refs = references(this);
+  const positioned = refs.filter((ref) => ref.start !== undefined);
+  const origin = bounds(sourceOrigin(this));
+  const inherited = positioned.length
+    ? {
+        start: positioned[0].start,
+        end: Math.max(...positioned.map((ref) => ref.end)),
+      }
+    : {};
+  return { kind: 'Layout', ...(origin ?? inherited), references: refs };
+}
+function attach(item) {
+  if (!item || typeof item !== 'object') {
+    return;
+  }
+  if (Array.isArray(item)) {
+    item.forEach(attach);
+    return;
+  }
+  if (
+    item.kind &&
+    !Object.hasOwn(item, 'layout') &&
+    Object.isExtensible(item)
+  ) {
+    Object.defineProperty(item, 'layout', {
+      get: nodeLayout,
+      configurable: true,
+    });
+  }
+  Object.values(item).forEach(attach);
+}
+
+export function retainLayout(program, source, language, syntax) {
+  attach(program);
+  let concrete = syntax;
+  Object.defineProperty(program, 'layout', {
+    configurable: true,
+    get() {
+      concrete ??= sourceSyntax(source, language, program);
+      return {
+        kind: 'Layout',
+        start: 0,
+        end: concrete.end,
+        syntax: concrete,
+        references: references(program),
+      };
+    },
+  });
+  return program;
+}
+
+function section(program, field) {
+  return field === 'main.statements' ? program.main.statements : program[field];
+}
+
+function ordered(program) {
+  const rest = { ...program };
+  delete rest.main;
+  const refs = program.layout?.references ?? references(program);
+  const items = refs.map(({ field, index, start, end }) => {
+    const list = section(program, field);
+    const item = {
+      kind: 'SourceItem',
+      field,
+      value: index === undefined ? list : list[index],
+    };
+    if (index !== undefined) {
+      item.index = index;
+    }
+    if (start !== undefined) {
+      Object.assign(item, { start, end });
+    }
+    if (field !== 'main.statements') {
+      delete rest[field];
+    }
+    return item;
+  });
+  return { ...rest, kind: 'SequenceProgram', items };
+}
+
+function copy(tree, include) {
+  if (!tree || typeof tree !== 'object') {
+    return tree;
+  }
+  if (Array.isArray(tree)) {
+    return tree.map((item) => copy(item, include));
+  }
+  const result = {};
+  for (const [key, value] of Object.entries(tree)) {
+    if (key !== 'layout') {
+      Object.defineProperty(result, key, {
+        value: copy(value, include),
+        enumerable: true,
+        writable: true,
+        configurable: true,
+      });
+    }
+  }
+  if (include) {
+    const { layout } = tree;
+    if (layout) {
+      result.layout = layout;
+    }
+  }
+  return result;
+}
+
+// Both views use the same CST. The sequence owns each source item
+// exactly once, in source order. The dictionary retains typed lists.
+export function materializeMeta(
+  program,
+  { representation = 'dictionary', syntax = 'cst' } = {}
+) {
+  if (!['dictionary', 'sequence'].includes(representation)) {
+    throw new Error(`Unknown Meta representation ${representation}`);
+  }
+  if (!['cst', 'ast'].includes(syntax)) {
+    throw new Error(`Unknown syntax mode ${syntax}`);
+  }
+  if (representation === 'dictionary' || program.kind !== 'Program') {
+    return copy(program, syntax === 'cst');
+  }
+  const sequence = copy(ordered(program), syntax === 'cst');
+  if (syntax === 'cst') {
+    sequence.layout = {
+      ...program.layout,
+      references: sequence.items.map(({ start, end }, index) => ({
+        kind: 'LayoutReference',
+        field: 'items',
+        index,
+        start,
+        end,
+      })),
+    };
+  } else {
+    for (const item of sequence.items) {
+      delete item.start;
+      delete item.end;
+    }
+  }
+  return sequence;
+}
+
+export function dictionaryMeta(meta) {
+  if (meta.kind !== 'SequenceProgram') {
+    return Object.prototype.propertyIsEnumerable.call(meta, 'layout')
+      ? copy(meta, false)
+      : meta;
+  }
+  const { items, ...rest } = copy(meta, false);
+  const program = {
+    ...rest,
+    kind: 'Program',
+    comments: [],
+    imports: [],
+    functions: [],
+    main: { kind: 'Block', statements: [] },
+  };
+  for (const { field, index, value } of items) {
+    if (field === 'main.statements') {
+      program.main.statements.push(value);
+      continue;
+    }
+    if (index === undefined) {
+      Object.defineProperty(program, field, {
+        value,
+        enumerable: true,
+        configurable: true,
+      });
+      continue;
+    }
+    if (!Object.hasOwn(program, field)) {
+      Object.defineProperty(program, field, {
+        value: [],
+        enumerable: true,
+        configurable: true,
+      });
+    }
+    program[field].push(value);
+  }
+  return program;
+}

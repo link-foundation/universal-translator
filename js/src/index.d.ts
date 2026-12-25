@@ -373,7 +373,11 @@ export declare const ruleStages: readonly [
  * node, its kind and plain fields first, child nodes indented below. */
 export declare function formatMeta(
   program: unknown,
-  options?: { nested?: boolean }
+  options?: {
+    nested?: boolean;
+    layout?: boolean;
+    representation?: 'dictionary' | 'sequence';
+  }
 ): string;
 /** One entry of the ontology (data/ontology/concepts.lino): a term and its
  * keys, in file order. A key may repeat. */
@@ -637,3 +641,11 @@ export {
   type QuestionEvidence,
   type QuestionTrial,
 } from './questions/discovery.js';
+
+export declare function materializeMeta(
+  program: unknown,
+  options?: {
+    representation?: 'dictionary' | 'sequence';
+    syntax?: 'cst' | 'ast';
+  }
+): unknown;

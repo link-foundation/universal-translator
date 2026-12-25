@@ -1,3 +1,4 @@
+import { materializeMeta } from './source-layout.js';
 // A meta program as indented Links Notation, for people to read. Every node
 // is one line: its kind, its main value as a plain word and its other plain
 // fields as (name value) links. Every child field is named, so conditions,
@@ -198,6 +199,15 @@ function lines(node, indent, list, out, nested) {
 }
 
 // Meta program (or fragment) -> Links Notation text.
-export function formatMeta(program, { nested = false } = {}) {
+export function formatMeta(
+  program,
+  { nested = false, layout = false, representation } = {}
+) {
+  if (layout || representation) {
+    program = materializeMeta(program, {
+      representation,
+      syntax: layout ? 'cst' : 'ast',
+    });
+  }
   return `${lines(generalize(program), '', '', [], nested).join('\n')}\n`;
 }

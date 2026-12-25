@@ -119,6 +119,7 @@ pub fn effect_of(node: &Node) -> Node {
     Node {
         kind: node.kind.clone(),
         origin: node.origin.clone(),
+        syntax: node.syntax.clone(),
         fields: node
             .fields
             .iter()

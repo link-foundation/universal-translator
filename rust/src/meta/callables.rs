@@ -797,6 +797,7 @@ impl Types {
                 .map(|(key, value)| (key.clone(), annotate_value(self, value)))
                 .collect(),
             origin: original.origin.clone(),
+            syntax: original.syntax.clone(),
         };
         current.remove("localFunction");
         let slot = self.typed.get(&identity).copied();
