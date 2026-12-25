@@ -49,3 +49,21 @@ describe('source scopes and argument passing', () => {
     expect(result).toContain('forward(&mut v, w.clone())');
   });
 });
+
+it('returns ownership on direct replacement and clones a borrowed return', () => {
+  const change = 'function touch(v) { v[0] = 4; return v; } let data = [1]; ';
+  const replace = translator.translate(
+    `${change}data = touch(data);`,
+    'javascript',
+    'rust'
+  );
+  expect(replace).toContain('fn touch(v: Vec<i64>)');
+  expect(replace).not.toContain('&mut');
+  const share = translator.translate(
+    `${change}const out = touch(data); console.log(data[0]);`,
+    'javascript',
+    'rust'
+  );
+  expect(share).toContain('touch(&mut data)');
+  expect(share).toContain('return v.clone()');
+});

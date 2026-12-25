@@ -52,6 +52,18 @@ pub(super) fn infer(mut program: Node, settings: &Settings) -> Node {
     {
         return program;
     }
+    // Replacing a binding with the result of the call already
+    // transfers the changed value back to the caller.
+    let mut replaced = HashMap::new();
+    walk(&program, |item| {
+        if item.is("Assignment")
+            && item.str("operator") == Some("=")
+            && let Some(value) = item.node("value").filter(|item| item.is("Call"))
+            && let Some(name) = item.str("name")
+        {
+            replaced.insert(std::ptr::from_ref(value), name.to_owned());
+        }
+    });
     let mut calls = Signatures::new();
     walk(&program, |item| {
         if item.is("Call")
@@ -59,7 +71,10 @@ pub(super) fn infer(mut program: Node, settings: &Settings) -> Node {
         {
             let actual = calls.entry(name.to_owned()).or_default();
             for (i, arg) in item.nodes("arguments").iter().enumerate() {
-                if arg.is("Name") {
+                if arg.is("Name")
+                    && arg.str("name")
+                        != replaced.get(&std::ptr::from_ref(item)).map(String::as_str)
+                {
                     actual.insert(i);
                 }
             }
@@ -118,6 +133,15 @@ pub(super) fn borrow(mut program: Node, to: &str) -> Node {
     let scope = |body: &Node, params: Vec<&Node>| {
         let written = writes(body, &signatures);
         rewrite(body.clone(), |mut item| {
+            if to == "rust"
+                && item.is("Return")
+                && let Some(value) = item.node("value").filter(|n| n.is("Name"))
+                && params.iter().any(|p| {
+                    p.str("passing") == Some(MUTABLE) && p.str("name") == value.str("name")
+                })
+            {
+                item.set("value", value.clone().with("passing", "clone"));
+            }
             if item.is("Declaration") && item.str("name").is_some_and(|id| written.contains(id)) {
                 item.set("elementsAssigned", true);
             }

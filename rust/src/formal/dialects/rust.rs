@@ -228,6 +228,16 @@ impl EmitterDialect for Rust {
     }
 
     fn return_statement(&self, e: &mut Emitter, statement: &Node) -> Result<String> {
+        if let Some(value) = statement
+            .node("value")
+            .filter(|v| v.str("passing") == Some("clone"))
+        {
+            return e.base_return_statement(
+                &statement
+                    .clone()
+                    .with("value", call(".clone", vec![value.clone()])),
+            );
+        }
         let scope = e.state::<Texts>().scope.clone();
         let Some(value) = statement.node("value").filter(|_| returns_built(e, &scope)) else {
             return e.base_return_statement(statement);

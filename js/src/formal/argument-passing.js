@@ -49,12 +49,24 @@ export function argumentPassing(program, { from } = {}) {
     return program;
   }
   const signatures = new Map();
+  // A direct replacement (v = f(v)) already returns the changed
+  // binding. Keep ownership when no other call needs a shared value.
+  const replaced = new Map();
+  walk(program, (item) => {
+    if (
+      item.kind === 'Assignment' &&
+      item.operator === '=' &&
+      item.value.kind === 'Call'
+    ) {
+      replaced.set(item.value, item.name);
+    }
+  });
   const calls = new Map();
   walk(program, (item) => {
     if (item.kind === 'Call') {
       const actual = calls.get(item.callee) ?? new Set();
       item.arguments.forEach((value, i) => {
-        if (value.kind === 'Name') {
+        if (value.kind === 'Name' && value.name !== replaced.get(item)) {
           actual.add(i);
         }
       });
@@ -115,6 +127,17 @@ export function borrowArguments(program, to) {
         .map((p) => p.name)
     );
     return rewrite(body, (item) => {
+      if (
+        to === 'rust' &&
+        item.kind === 'Return' &&
+        item.value?.kind === 'Name' &&
+        borrowed.has(item.value.name)
+      ) {
+        return {
+          ...item,
+          value: { ...item.value, passing: 'clone' },
+        };
+      }
       if (item.kind === 'Declaration' && written.has(item.name)) {
         return { ...item, elementsAssigned: true };
       }

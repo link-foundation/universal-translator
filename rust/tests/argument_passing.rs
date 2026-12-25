@@ -29,3 +29,13 @@ fn caller_observes_index_writes() {
         );
     }
 }
+
+#[test]
+fn replacing_a_binding_preserves_ownership() {
+    let code = "function touch(v) { v[0] = 4; return v; } let data = [1]; data = touch(data);";
+    let written = Translator::new()
+        .translate(code, "javascript", "rust", Mode::default())
+        .unwrap();
+    assert!(written.contains("fn touch(v: Vec<i64>)"));
+    assert!(!written.contains("&mut"));
+}

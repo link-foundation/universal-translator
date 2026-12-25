@@ -240,6 +240,12 @@ export const withOwnedTexts = (Base) =>
 
     returnStatement(statement) {
       const { value } = statement;
+      if (value?.passing === 'clone') {
+        return super.returnStatement({
+          ...statement,
+          value: call('.clone', [value]),
+        });
+      }
       return super.returnStatement(
         value && this.texts?.returning.has(this.textScope)
           ? { ...statement, value: this.owned(value, { given: true }) }
