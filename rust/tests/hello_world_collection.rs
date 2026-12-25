@@ -18,11 +18,11 @@ fn statuses() -> HashMap<(String, String), String> {
     let (mut language, mut section) = (String::new(), String::new());
     for line in COVERAGE.lines() {
         let line = line.trim();
-        if let Some(value) = line.strip_prefix("language: ") {
+        if let Some(value) = line.strip_prefix("language ") {
             language = value.to_owned();
-        } else if let Some(value) = line.strip_prefix("section: ") {
+        } else if let Some(value) = line.strip_prefix("section ") {
             section = value.trim_matches('\'').to_owned();
-        } else if let Some(value) = line.strip_prefix("status: ")
+        } else if let Some(value) = line.strip_prefix("status ")
             && value != "absent"
         {
             found.insert((language.clone(), section.clone()), value.to_owned());

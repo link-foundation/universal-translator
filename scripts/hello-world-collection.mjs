@@ -211,15 +211,15 @@ const quote = (text) => `'${text.replaceAll("'", '’')}'`;
 export function coverageText(programs, results) {
   const lines = [
     'hello-world-coverage:',
-    "  source: 'http://helloworldcollection.de/'",
-    "  note: 'Programs the translator reads into the meta language, and the programs it does not read with the reason'",
+    "  source 'http://helloworldcollection.de/'",
+    "  note 'Programs the translator reads into the meta language, and the programs it does not read with the reason'",
   ];
   const missing = Object.keys(sections).filter((id) => !programs[id].length);
   for (const id of missing) {
     lines.push(
-      `  ${id}:`,
-      '    status: absent',
-      "    reason: 'The collection has no section for this language'"
+      `  ${id}`,
+      '    status absent',
+      "    reason 'The collection has no section for this language'"
     );
   }
   for (const { id, section, reason } of results) {
@@ -229,16 +229,16 @@ export function coverageText(programs, results) {
       .replaceAll('♯', 'sharp')
       .replace(/[^a-z0-9]+/g, '-')}`;
     lines.push(
-      `  ${key.replace(/-$/, '')}:`,
-      `    language: ${id}`,
-      `    section: ${quote(section)}`,
-      `    status: ${blocked[`${id}/${section}`] ? 'blocked' : reason ? 'failed' : 'read'}`
+      `  ${key.replace(/-$/, '')}`,
+      `    language ${id}`,
+      `    section ${quote(section)}`,
+      `    status ${blocked[`${id}/${section}`] ? 'blocked' : reason ? 'failed' : 'read'}`
     );
     if (reason) {
-      lines.push(`    reason: ${quote(reason)}`);
+      lines.push(`    reason ${quote(reason)}`);
     }
     if (blocked[`${id}/${section}`]) {
-      lines.push(`    blocked: ${quote(blocked[`${id}/${section}`])}`);
+      lines.push(`    blocked ${quote(blocked[`${id}/${section}`])}`);
     }
   }
   return `${lines.join('\n')}\n`;
