@@ -1,180 +1,180 @@
 natural:
-  id: english-plain-language
-  label: 'English (Plain language, ISO 24495-1)'
-  extends: english
-  profile: plain-language
-  source: 'https://www.iso.org/standard/78907.html'
-  definitions:
-    terms:
+  id english-plain-language
+  label 'English (Plain language, ISO 24495-1)'
+  extends english
+  profile plain-language
+  source 'https://www.iso.org/standard/78907.html'
+  definitions
+    terms
       explain-calculation:
-        sequence:
-          literal: 'Here is how to work out '
-          capture: name
+        sequence
+          literal 'Here is how to work out '
+          capture name
       show-value:
-        sequence:
-          literal: 'Show '
-          capture: value
+        sequence
+          literal 'Show '
+          capture value
       if-not:
-        literal: 'If not'
-    productions:
+        literal 'If not'
+    productions
       function:
-        sequence:
-          reference: explain-calculation
-          literal: ' from '
-          capture: parameters
+        sequence
+          reference explain-calculation
+          literal ' from '
+          capture parameters
       function-without-parameters:
-        reference: explain-calculation
+        reference explain-calculation
       print-line:
-        sequence:
-          reference: show-value
-          literal: ' on its own line'
+        sequence
+          reference show-value
+          literal ' on its own line'
       print:
-        reference: show-value
+        reference show-value
       if:
-        sequence:
-          reference: conditional
-          literal: ', '
-          reference: do-this
+        sequence
+          reference conditional
+          literal ', '
+          reference do-this
       else-if:
-        sequence:
-          reference: if-not
-          literal: ', but '
-          capture: condition
-          literal: ', '
-          reference: do-this
+        sequence
+          reference if-not
+          literal ', but '
+          capture condition
+          literal ', '
+          reference do-this
       else:
-        sequence:
-          reference: if-not
-          literal: ', '
-          reference: do-this
+        sequence
+          reference if-not
+          literal ', '
+          reference do-this
       for:
-        sequence:
-          reference: range-loop
-          literal: ', '
-          reference: do-this
+        sequence
+          reference range-loop
+          literal ', '
+          reference do-this
       for-each:
-        sequence:
-          reference: in-loop
-          literal: ', '
-          reference: do-this
+        sequence
+          reference in-loop
+          literal ', '
+          reference do-this
       less:
-        choice:
-          sequence:
-            capture: left
-            literal: ' is '
-            reference: less-than
-            literal: ' '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' < '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' is '
+            reference less-than
+            literal ' '
+            capture right
+          sequence
+            capture left
+            literal ' < '
+            capture right
       set-element:
-        sequence:
-          literal: 'Set '
-          reference: element
-            array: name
-          literal: ' to '
-          capture: value
-  definitions:
-    productions:
+        sequence
+          literal 'Set '
+          reference element
+            array name
+          literal ' to '
+          capture value
+  definitions
+    productions
       declare:
-        sequence:
-          literal: 'Let '
-          capture: name
-          literal: ' start as '
-          capture: value
+        sequence
+          literal 'Let '
+          capture name
+          literal ' start as '
+          capture value
       assign:
-        sequence:
-          literal: 'Set '
-          capture: name
-          literal: ' to '
-          capture: value
+        sequence
+          literal 'Set '
+          capture name
+          literal ' to '
+          capture value
       return-value:
-        sequence:
-          literal: 'The answer is '
-          capture: value
+        sequence
+          literal 'The answer is '
+          capture value
       while:
-        sequence:
-          literal: 'As long as '
-          capture: condition
-          literal: ', keep doing this'
+        sequence
+          literal 'As long as '
+          capture condition
+          literal ', keep doing this'
       join:
-        sequence:
-          capture: left
-          literal: ' then '
-          capture: right
+        sequence
+          capture left
+          literal ' then '
+          capture right
       equal:
-        choice:
-          sequence:
-            capture: left
-            literal: ' is '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' = '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' == '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' is '
+            capture right
+          sequence
+            capture left
+            literal ' = '
+            capture right
+          sequence
+            capture left
+            literal ' == '
+            capture right
       not-equal:
-        choice:
-          sequence:
-            capture: left
-            literal: ' is not '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' != '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' ≠ '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' <> '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' is not '
+            capture right
+          sequence
+            capture left
+            literal ' != '
+            capture right
+          sequence
+            capture left
+            literal ' ≠ '
+            capture right
+          sequence
+            capture left
+            literal ' <> '
+            capture right
       less-or-equal:
-        choice:
-          sequence:
-            capture: left
-            literal: ' is at most '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' <= '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' ≤ '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' is at most '
+            capture right
+          sequence
+            capture left
+            literal ' <= '
+            capture right
+          sequence
+            capture left
+            literal ' ≤ '
+            capture right
       greater:
-        choice:
-          sequence:
-            capture: left
-            literal: ' is more than '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' > '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' is more than '
+            capture right
+          sequence
+            capture left
+            literal ' > '
+            capture right
       greater-or-equal:
-        choice:
-          sequence:
-            capture: left
-            literal: ' is at least '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' >= '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' ≥ '
-            capture: right
-  rules:
-    max-sentence-words: 25
-    average-sentence-words: 20
-    forbidden-words: shall hereby herein thereof whereas aforementioned
+        choice
+          sequence
+            capture left
+            literal ' is at least '
+            capture right
+          sequence
+            capture left
+            literal ' >= '
+            capture right
+          sequence
+            capture left
+            literal ' ≥ '
+            capture right
+  rules
+    max-sentence-words 25
+    average-sentence-words 20
+    forbidden-words shall hereby herein thereof whereas aforementioned

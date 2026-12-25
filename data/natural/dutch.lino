@@ -1,467 +1,467 @@
 natural:
-  id: 'dutch'
-  label: 'Dutch'
-  native-label: 'Nederlands'
-  family: 'Indo-European'
-  speakers: '25 million'
-  sentence-end: '.'
-  block-end: ':'
-  quotes: '“' '”'
-  list-separator: ','
-  list-and: 'en'
-  true: 'waar'
-  false: 'onwaar'
-  note:
-    sequence:
-      literal: 'Opmerking: '
-      capture: text
-  definitions:
-    terms:
+  id dutch
+  label Dutch
+  native-label Nederlands
+  family Indo-European
+  speakers '25 million'
+  sentence-end .
+  block-end ':'
+  quotes “ ”
+  list-separator ,
+  list-and en
+  true waar
+  false onwaar
+  note
+    sequence
+      literal 'Opmerking: '
+      capture text
+  definitions
+    terms
       interrogative:
-        literal: 'Wat is'
+        literal 'Wat is'
       query-scope:
-        sequence:
-          literal: 'voor elke '
-          capture: variable
-          literal: ' in '
-          capture: source
+        sequence
+          literal 'voor elke '
+          capture variable
+          literal ' in '
+          capture source
       query-deferred:
-        literal: “uitgesteld”
-    productions:
+        literal “uitgesteld”
+    productions
       answer-type:
-        sequence:
-          literal: 'het type van '
-          capture: subject
+        sequence
+          literal 'het type van '
+          capture subject
       question-type:
-        sequence:
-          reference: interrogative
-          literal: ' '
-          reference: answer-type
+        sequence
+          reference interrogative
+          literal ' '
+          reference answer-type
       answer-documentation:
-        sequence:
-          literal: 'de documentatie van '
-          capture: subject
+        sequence
+          literal 'de documentatie van '
+          capture subject
       question-documentation:
-        sequence:
-          reference: interrogative
-          literal: ' '
-          reference: answer-documentation
+        sequence
+          reference interrogative
+          literal ' '
+          reference answer-documentation
       answer-source:
-        sequence:
-          literal: 'de broncode van '
-          capture: subject
+        sequence
+          literal 'de broncode van '
+          capture subject
       question-source:
-        sequence:
-          reference: interrogative
-          literal: ' '
-          reference: answer-source
+        sequence
+          reference interrogative
+          literal ' '
+          reference answer-source
       answer-details:
-        sequence:
-          literal: 'de gedetailleerde informatie over '
-          capture: subject
+        sequence
+          literal 'de gedetailleerde informatie over '
+          capture subject
       question-details:
-        sequence:
-          reference: interrogative
-          literal: ' '
-          reference: answer-details
+        sequence
+          reference interrogative
+          literal ' '
+          reference answer-details
       answer-query:
-        sequence:
-          literal: 'de waarden van '
-          capture: projection
-          literal: ' '
-          reference: query-scope
-          literal: ' waarvoor '
-          capture: condition
+        sequence
+          literal 'de waarden van '
+          capture projection
+          literal ' '
+          reference query-scope
+          literal ' waarvoor '
+          capture condition
       question-query:
-        sequence:
-          literal: 'Welke waarden van '
-          capture: projection
-          literal: ' '
-          reference: query-scope
-          literal: ' voldoen aan '
-          capture: condition
+        sequence
+          literal 'Welke waarden van '
+          capture projection
+          literal ' '
+          reference query-scope
+          literal ' voldoen aan '
+          capture condition
       answer-deferred-query:
-        sequence:
-          reference: query-deferred
-          literal: ' '
-          reference: answer-query
+        sequence
+          reference query-deferred
+          literal ' '
+          reference answer-query
       question-deferred-query:
-        sequence:
-          reference: query-deferred
-          literal: ' '
-          reference: question-query
+        sequence
+          reference query-deferred
+          literal ' '
+          reference question-query
       element:
-        sequence:
-          literal: 'element '
-          capture: index
-          literal: ' van '
-          capture: array
+        sequence
+          literal 'element '
+          capture index
+          literal ' van '
+          capture array
       set-element:
-        sequence:
-          literal: 'Verander '
-          reference: element
-            array: name
-          literal: ' in '
-          capture: value
-  definitions:
-    productions:
+        sequence
+          literal 'Verander '
+          reference element
+            array name
+          literal ' in '
+          capture value
+  definitions
+    productions
       documentation:
-        sequence:
-          literal: 'Documentatie is '
-          capture: value
+        sequence
+          literal 'Documentatie is '
+          capture value
       function:
-        sequence:
-          literal: 'Definieer '
-          capture: name
-          literal: ' met '
-          capture: parameters
+        sequence
+          literal 'Definieer '
+          capture name
+          literal ' met '
+          capture parameters
       function-without-parameters:
-        sequence:
-          literal: 'Definieer '
-          capture: name
+        sequence
+          literal 'Definieer '
+          capture name
       declare:
-        choice:
-          sequence:
-            literal: 'Maak '
-            capture: name
-            literal: ' met waarde '
-            capture: value
-          sequence:
-            literal: 'Laat '
-            capture: name
-            literal: ' gelijk zijn aan '
-            capture: value
+        choice
+          sequence
+            literal 'Maak '
+            capture name
+            literal ' met waarde '
+            capture value
+          sequence
+            literal 'Laat '
+            capture name
+            literal ' gelijk zijn aan '
+            capture value
       assign:
-        choice:
-          sequence:
-            literal: 'Verander '
-            capture: name
-            literal: ' in '
-            capture: value
-          sequence:
-            literal: 'Zet '
-            capture: name
-            literal: ' op '
-            capture: value
+        choice
+          sequence
+            literal 'Verander '
+            capture name
+            literal ' in '
+            capture value
+          sequence
+            literal 'Zet '
+            capture name
+            literal ' op '
+            capture value
       increase:
-        choice:
-          sequence:
-            literal: 'Verhoog '
-            capture: name
-            literal: ' met '
-            capture: value
-          sequence:
-            literal: 'Tel '
-            capture: value
-            literal: ' op bij '
-            capture: name
+        choice
+          sequence
+            literal 'Verhoog '
+            capture name
+            literal ' met '
+            capture value
+          sequence
+            literal 'Tel '
+            capture value
+            literal ' op bij '
+            capture name
       decrease:
-        choice:
-          sequence:
-            literal: 'Verlaag '
-            capture: name
-            literal: ' met '
-            capture: value
-          sequence:
-            literal: 'Trek '
-            capture: value
-            literal: ' af van '
-            capture: name
+        choice
+          sequence
+            literal 'Verlaag '
+            capture name
+            literal ' met '
+            capture value
+          sequence
+            literal 'Trek '
+            capture value
+            literal ' af van '
+            capture name
       print-line:
-        choice:
-          sequence:
-            literal: 'Schrijf '
-            capture: value
-            literal: ' en beëindig de regel'
-          sequence:
-            literal: 'Druk '
-            capture: value
-            literal: ' af'
-          sequence:
-            literal: 'Toon '
-            capture: value
+        choice
+          sequence
+            literal 'Schrijf '
+            capture value
+            literal ' en beëindig de regel'
+          sequence
+            literal 'Druk '
+            capture value
+            literal ' af'
+          sequence
+            literal 'Toon '
+            capture value
       print:
-        sequence:
-          literal: 'Schrijf '
-          capture: value
+        sequence
+          literal 'Schrijf '
+          capture value
       return-value:
-        sequence:
-          literal: 'Geef '
-          capture: value
-          literal: ' terug'
+        sequence
+          literal 'Geef '
+          capture value
+          literal ' terug'
       return:
-        literal: 'Stop hier'
+        literal 'Stop hier'
       nothing:
-        literal: 'Doe niets'
+        literal 'Doe niets'
       evaluate:
-        sequence:
-          literal: 'Voer '
-          capture: expression
-          literal: ' uit'
+        sequence
+          literal 'Voer '
+          capture expression
+          literal ' uit'
       if:
-        sequence:
-          literal: 'Als '
-          capture: condition
-          literal: ', doe dit'
+        sequence
+          literal 'Als '
+          capture condition
+          literal ', doe dit'
       else-if:
-        sequence:
-          literal: 'Anders, als '
-          capture: condition
-          literal: ', doe dit'
+        sequence
+          literal 'Anders, als '
+          capture condition
+          literal ', doe dit'
       else:
-        literal: 'Anders, doe dit'
+        literal 'Anders, doe dit'
       while:
-        sequence:
-          literal: 'Zolang '
-          capture: condition
-          literal: ', herhaal dit'
+        sequence
+          literal 'Zolang '
+          capture condition
+          literal ', herhaal dit'
       for:
-        sequence:
-          literal: 'Voor elke '
-          capture: variable
-          literal: ' van '
-          capture: start
-          literal: ' tot en met '
-          capture: last
-          literal: ', herhaal dit'
+        sequence
+          literal 'Voor elke '
+          capture variable
+          literal ' van '
+          capture start
+          literal ' tot en met '
+          capture last
+          literal ', herhaal dit'
       for-stepped:
-        sequence:
-          literal: 'Voor elke '
-          capture: variable
-          literal: ' van '
-          capture: start
-          literal: ' tot '
-          capture: end
-          literal: ' niet inbegrepen, met stapgrootte '
-          capture: step
-          literal: ', herhaal dit'
+        sequence
+          literal 'Voor elke '
+          capture variable
+          literal ' van '
+          capture start
+          literal ' tot '
+          capture end
+          literal ' niet inbegrepen, met stapgrootte '
+          capture step
+          literal ', herhaal dit'
       call:
-        sequence:
-          capture: callee
-          literal: ' van ('
-          capture: arguments
-          literal: ')'
+        sequence
+          capture callee
+          literal ' van ('
+          capture arguments
+          literal ')'
       call-without-arguments:
-        sequence:
-          capture: callee
-          literal: ' zonder argumenten'
+        sequence
+          capture callee
+          literal ' zonder argumenten'
       join:
-        sequence:
-          capture: left
-          literal: ' gevolgd door '
-          capture: right
+        sequence
+          capture left
+          literal ' gevolgd door '
+          capture right
       or:
-        sequence:
-          capture: left
-          literal: ' of '
-          capture: right
+        sequence
+          capture left
+          literal ' of '
+          capture right
       and:
-        sequence:
-          capture: left
-          literal: ' en '
-          capture: right
+        sequence
+          capture left
+          literal ' en '
+          capture right
       not:
-        sequence:
-          literal: 'niet '
-          capture: operand
+        sequence
+          literal 'niet '
+          capture operand
       negate:
-        sequence:
-          literal: 'het tegengestelde van '
-          capture: operand
+        sequence
+          literal 'het tegengestelde van '
+          capture operand
       equal:
-        choice:
-          sequence:
-            capture: left
-            literal: ' is gelijk aan '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' = '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' == '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' is gelijk aan '
+            capture right
+          sequence
+            capture left
+            literal ' = '
+            capture right
+          sequence
+            capture left
+            literal ' == '
+            capture right
       not-equal:
-        choice:
-          sequence:
-            capture: left
-            literal: ' is ongelijk aan '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' != '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' ≠ '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' <> '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' is ongelijk aan '
+            capture right
+          sequence
+            capture left
+            literal ' != '
+            capture right
+          sequence
+            capture left
+            literal ' ≠ '
+            capture right
+          sequence
+            capture left
+            literal ' <> '
+            capture right
       less:
-        choice:
-          sequence:
-            capture: left
-            literal: ' is kleiner dan '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' < '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' is kleiner dan '
+            capture right
+          sequence
+            capture left
+            literal ' < '
+            capture right
       less-or-equal:
-        choice:
-          sequence:
-            capture: left
-            literal: ' is hoogstens '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' is kleiner dan of gelijk aan '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' <= '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' ≤ '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' is hoogstens '
+            capture right
+          sequence
+            capture left
+            literal ' is kleiner dan of gelijk aan '
+            capture right
+          sequence
+            capture left
+            literal ' <= '
+            capture right
+          sequence
+            capture left
+            literal ' ≤ '
+            capture right
       greater:
-        choice:
-          sequence:
-            capture: left
-            literal: ' is groter dan '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' > '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' is groter dan '
+            capture right
+          sequence
+            capture left
+            literal ' > '
+            capture right
       greater-or-equal:
-        choice:
-          sequence:
-            capture: left
-            literal: ' is minstens '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' is groter dan of gelijk aan '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' >= '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' ≥ '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' is minstens '
+            capture right
+          sequence
+            capture left
+            literal ' is groter dan of gelijk aan '
+            capture right
+          sequence
+            capture left
+            literal ' >= '
+            capture right
+          sequence
+            capture left
+            literal ' ≥ '
+            capture right
       add:
-        choice:
-          sequence:
-            capture: left
-            literal: ' plus '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' + '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' plus '
+            capture right
+          sequence
+            capture left
+            literal ' + '
+            capture right
       subtract:
-        choice:
-          sequence:
-            capture: left
-            literal: ' min '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' - '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' min '
+            capture right
+          sequence
+            capture left
+            literal ' - '
+            capture right
       multiply:
-        choice:
-          sequence:
-            capture: left
-            literal: ' maal '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' * '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' maal '
+            capture right
+          sequence
+            capture left
+            literal ' * '
+            capture right
       divide:
-        choice:
-          sequence:
-            capture: left
-            literal: ' gedeeld door '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' / '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' gedeeld door '
+            capture right
+          sequence
+            capture left
+            literal ' / '
+            capture right
       remainder:
-        choice:
-          sequence:
-            capture: left
-            literal: ' modulo '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' % '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' modulo '
+            capture right
+          sequence
+            capture left
+            literal ' % '
+            capture right
       array:
-        sequence:
-          literal: 'de lijst ('
-          capture: elements
-          literal: ')'
+        sequence
+          literal 'de lijst ('
+          capture elements
+          literal ')'
       new-array:
-        sequence:
-          literal: 'een lijst van '
-          capture: length
-          literal: ' kopieën van '
-          capture: fill
+        sequence
+          literal 'een lijst van '
+          capture length
+          literal ' kopieën van '
+          capture fill
       length:
-        sequence:
-          literal: 'de lengte van '
-          capture: array
-  words:
-    ackermann: 'ackermann'
-    bottles: 'flessen'
-    common: 'gemeenschappelijk'
-    count: 'aantal'
-    current: 'huidig'
-    digits: 'cijfers'
-    disks: 'schijven'
-    divisor: 'deler'
-    factorial: 'faculteit'
-    female: 'vrouwelijk'
-    fibonacci: 'fibonacci'
-    first: 'eerste'
-    greatest: 'grootste'
-    hailstone: 'hagelsteen'
-    index: 'index'
-    is: 'is'
-    leap: 'schrikkel'
-    limit: 'limiet'
-    male: 'mannelijk'
-    move: 'verplaats'
-    multiple: 'veelvoud'
-    next: 'volgende'
-    number: 'getal'
-    numbers: 'getallen'
-    of: 'van'
-    pass: 'ronde'
-    perfect: 'volmaakt'
-    position: 'positie'
-    previous: 'vorige'
-    prime: 'priem'
-    product: 'product'
-    remainder: 'rest'
-    second: 'tweede'
-    source: 'bron'
-    spare: 'reserve'
-    squares: 'kwadraten'
-    step: 'stap'
-    steps: 'stappen'
-    sum: 'som'
-    swap: 'wissel'
-    target: 'doel'
-    total: 'totaal'
-    year: 'jaar'
+        sequence
+          literal 'de lengte van '
+          capture array
+  words
+    ackermann ackermann
+    bottles flessen
+    common gemeenschappelijk
+    count aantal
+    current huidig
+    digits cijfers
+    disks schijven
+    divisor deler
+    factorial faculteit
+    female vrouwelijk
+    fibonacci fibonacci
+    first eerste
+    greatest grootste
+    hailstone hagelsteen
+    index index
+    is is
+    leap schrikkel
+    limit limiet
+    male mannelijk
+    move verplaats
+    multiple veelvoud
+    next volgende
+    number getal
+    numbers getallen
+    of van
+    pass ronde
+    perfect volmaakt
+    position positie
+    previous vorige
+    prime priem
+    product product
+    remainder rest
+    second tweede
+    source bron
+    spare reserve
+    squares kwadraten
+    step stap
+    steps stappen
+    sum som
+    swap wissel
+    target doel
+    total totaal
+    year jaar

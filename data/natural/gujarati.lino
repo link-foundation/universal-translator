@@ -1,414 +1,414 @@
 natural:
-  id: 'gujarati'
-  label: 'Gujarati'
-  native-label: 'ગુજરાતી'
-  family: 'Indo-European'
-  speakers: '60 million'
-  sentence-end: '.'
-  block-end: ':'
-  quotes: '“' '”'
-  list-separator: ','
-  list-and: 'અને'
-  true: 'સાચું'
-  false: 'ખોટું'
-  note:
-    sequence:
-      literal: 'નોંધ: '
-      capture: text
-  definitions:
-    terms:
+  id gujarati
+  label Gujarati
+  native-label ગુજરાતી
+  family Indo-European
+  speakers '60 million'
+  sentence-end .
+  block-end ':'
+  quotes “ ”
+  list-separator ,
+  list-and અને
+  true સાચું
+  false ખોટું
+  note
+    sequence
+      literal 'નોંધ: '
+      capture text
+  definitions
+    terms
       interrogative:
-        literal: 'શું છે'
+        literal 'શું છે'
       query-scope:
-        sequence:
-          capture: source
-          literal: ' માં દરેક '
-          capture: variable
-          literal: ' માટે'
+        sequence
+          capture source
+          literal ' માં દરેક '
+          capture variable
+          literal ' માટે'
       query-deferred:
-        literal: “વિલંબિત”
-    productions:
+        literal “વિલંબિત”
+    productions
       answer-type:
-        sequence:
-          capture: subject
-          literal: ' નો પ્રકાર'
+        sequence
+          capture subject
+          literal ' નો પ્રકાર'
       question-type:
-        sequence:
-          reference: answer-type
-          literal: ' '
-          reference: interrogative
+        sequence
+          reference answer-type
+          literal ' '
+          reference interrogative
       answer-documentation:
-        sequence:
-          capture: subject
-          literal: ' નું વર્ણન'
+        sequence
+          capture subject
+          literal ' નું વર્ણન'
       question-documentation:
-        sequence:
-          reference: answer-documentation
-          literal: ' '
-          reference: interrogative
+        sequence
+          reference answer-documentation
+          literal ' '
+          reference interrogative
       answer-source:
-        sequence:
-          capture: subject
-          literal: ' નો સ્રોત કોડ'
+        sequence
+          capture subject
+          literal ' નો સ્રોત કોડ'
       question-source:
-        sequence:
-          reference: answer-source
-          literal: ' '
-          reference: interrogative
+        sequence
+          reference answer-source
+          literal ' '
+          reference interrogative
       answer-details:
-        sequence:
-          capture: subject
-          literal: ' ની વિગતવાર માહિતી'
+        sequence
+          capture subject
+          literal ' ની વિગતવાર માહિતી'
       question-details:
-        sequence:
-          reference: answer-details
-          literal: ' '
-          reference: interrogative
+        sequence
+          reference answer-details
+          literal ' '
+          reference interrogative
       answer-query:
-        sequence:
-          reference: query-scope
-          literal: ' '
-          capture: condition
-          literal: ' હોય ત્યારે '
-          capture: projection
-          literal: ' ના મૂલ્યો'
+        sequence
+          reference query-scope
+          literal ' '
+          capture condition
+          literal ' હોય ત્યારે '
+          capture projection
+          literal ' ના મૂલ્યો'
       question-query:
-        sequence:
-          reference: answer-query
-          literal: ' કયા છે'
+        sequence
+          reference answer-query
+          literal ' કયા છે'
       answer-deferred-query:
-        sequence:
-          reference: query-deferred
-          literal: ' '
-          reference: answer-query
+        sequence
+          reference query-deferred
+          literal ' '
+          reference answer-query
       question-deferred-query:
-        sequence:
-          reference: query-deferred
-          literal: ' '
-          reference: question-query
+        sequence
+          reference query-deferred
+          literal ' '
+          reference question-query
       element:
-        sequence:
-          capture: array
-          literal: ' માં ઘટક '
-          capture: index
+        sequence
+          capture array
+          literal ' માં ઘટક '
+          capture index
       set-element:
-        sequence:
-          reference: element
-            array: name
-          literal: ' ને '
-          capture: value
-          literal: ' માં બદલો'
-  definitions:
-    productions:
+        sequence
+          reference element
+            array name
+          literal ' ને '
+          capture value
+          literal ' માં બદલો'
+  definitions
+    productions
       documentation:
-        sequence:
-          literal: 'વર્ણન છે '
-          capture: value
+        sequence
+          literal 'વર્ણન છે '
+          capture value
       function:
-        sequence:
-          capture: name
-          literal: ' ને '
-          capture: parameters
-          literal: ' વડે વ્યાખ્યાયિત કરો'
+        sequence
+          capture name
+          literal ' ને '
+          capture parameters
+          literal ' વડે વ્યાખ્યાયિત કરો'
       function-without-parameters:
-        sequence:
-          capture: name
-          literal: ' ને વ્યાખ્યાયિત કરો'
+        sequence
+          capture name
+          literal ' ને વ્યાખ્યાયિત કરો'
       declare:
-        sequence:
-          capture: name
-          literal: ' ને કિંમત '
-          capture: value
-          literal: ' સાથે બનાવો'
+        sequence
+          capture name
+          literal ' ને કિંમત '
+          capture value
+          literal ' સાથે બનાવો'
       assign:
-        sequence:
-          capture: name
-          literal: ' ને '
-          capture: value
-          literal: ' માં બદલો'
+        sequence
+          capture name
+          literal ' ને '
+          capture value
+          literal ' માં બદલો'
       increase:
-        sequence:
-          capture: name
-          literal: ' ને '
-          capture: value
-          literal: ' વધારો'
+        sequence
+          capture name
+          literal ' ને '
+          capture value
+          literal ' વધારો'
       decrease:
-        sequence:
-          capture: name
-          literal: ' ને '
-          capture: value
-          literal: ' ઘટાડો'
+        sequence
+          capture name
+          literal ' ને '
+          capture value
+          literal ' ઘટાડો'
       print-line:
-        sequence:
-          capture: value
-          literal: ' લખો અને લીટી પૂરી કરો'
+        sequence
+          capture value
+          literal ' લખો અને લીટી પૂરી કરો'
       print:
-        sequence:
-          capture: value
-          literal: ' લખો'
+        sequence
+          capture value
+          literal ' લખો'
       return-value:
-        sequence:
-          capture: value
-          literal: ' પાછું આપો'
+        sequence
+          capture value
+          literal ' પાછું આપો'
       return:
-        literal: 'અહીં અટકો'
+        literal 'અહીં અટકો'
       nothing:
-        literal: 'કંઈ ન કરો'
+        literal 'કંઈ ન કરો'
       evaluate:
-        sequence:
-          capture: expression
-          literal: ' ચલાવો'
+        sequence
+          capture expression
+          literal ' ચલાવો'
       if:
-        sequence:
-          literal: 'જો '
-          capture: condition
-          literal: ' તો આ કરો'
+        sequence
+          literal 'જો '
+          capture condition
+          literal ' તો આ કરો'
       else-if:
-        sequence:
-          literal: 'નહીંતર જો '
-          capture: condition
-          literal: ' તો આ કરો'
+        sequence
+          literal 'નહીંતર જો '
+          capture condition
+          literal ' તો આ કરો'
       else:
-        literal: 'નહીંતર આ કરો'
+        literal 'નહીંતર આ કરો'
       while:
-        sequence:
-          literal: 'જ્યાં સુધી '
-          capture: condition
-          literal: ' ત્યાં સુધી આ ફરી કરો'
+        sequence
+          literal 'જ્યાં સુધી '
+          capture condition
+          literal ' ત્યાં સુધી આ ફરી કરો'
       for:
-        sequence:
-          literal: 'દરેક '
-          capture: variable
-          literal: ' માટે '
-          capture: start
-          literal: ' થી '
-          capture: last
-          literal: ' સુધી આ ફરી કરો'
+        sequence
+          literal 'દરેક '
+          capture variable
+          literal ' માટે '
+          capture start
+          literal ' થી '
+          capture last
+          literal ' સુધી આ ફરી કરો'
       call:
-        sequence:
-          capture: callee
-          literal: ' ('
-          capture: arguments
-          literal: ')'
+        sequence
+          capture callee
+          literal ' ('
+          capture arguments
+          literal ')'
       call-without-arguments:
-        sequence:
-          capture: callee
-          literal: ' ( )'
+        sequence
+          capture callee
+          literal ' ( )'
       join:
-        sequence:
-          capture: left
-          literal: ' પછી '
-          capture: right
+        sequence
+          capture left
+          literal ' પછી '
+          capture right
       or:
-        sequence:
-          capture: left
-          literal: ' અથવા '
-          capture: right
+        sequence
+          capture left
+          literal ' અથવા '
+          capture right
       and:
-        sequence:
-          capture: left
-          literal: ' અને '
-          capture: right
+        sequence
+          capture left
+          literal ' અને '
+          capture right
       not:
-        sequence:
-          literal: 'નહીં '
-          capture: operand
+        sequence
+          literal 'નહીં '
+          capture operand
       negate:
-        sequence:
-          literal: 'ઋણ '
-          capture: operand
+        sequence
+          literal 'ઋણ '
+          capture operand
       equal:
-        choice:
-          sequence:
-            capture: left
-            literal: ' નું મૂલ્ય '
-            capture: right
-            literal: ' બરાબર છે'
-          sequence:
-            capture: left
-            literal: ' = '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' == '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' નું મૂલ્ય '
+            capture right
+            literal ' બરાબર છે'
+          sequence
+            capture left
+            literal ' = '
+            capture right
+          sequence
+            capture left
+            literal ' == '
+            capture right
       not-equal:
-        choice:
-          sequence:
-            capture: left
-            literal: ' નું મૂલ્ય '
-            capture: right
-            literal: ' બરાબર નથી'
-          sequence:
-            capture: left
-            literal: ' != '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' ≠ '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' <> '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' નું મૂલ્ય '
+            capture right
+            literal ' બરાબર નથી'
+          sequence
+            capture left
+            literal ' != '
+            capture right
+          sequence
+            capture left
+            literal ' ≠ '
+            capture right
+          sequence
+            capture left
+            literal ' <> '
+            capture right
       less:
-        choice:
-          sequence:
-            capture: left
-            literal: ' નું મૂલ્ય '
-            capture: right
-            literal: ' કરતાં ઓછું છે'
-          sequence:
-            capture: left
-            literal: ' < '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' નું મૂલ્ય '
+            capture right
+            literal ' કરતાં ઓછું છે'
+          sequence
+            capture left
+            literal ' < '
+            capture right
       less-or-equal:
-        choice:
-          sequence:
-            capture: left
-            literal: ' નું મૂલ્ય '
-            capture: right
-            literal: ' કરતાં વધુ નથી'
-          sequence:
-            capture: left
-            literal: ' <= '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' ≤ '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' નું મૂલ્ય '
+            capture right
+            literal ' કરતાં વધુ નથી'
+          sequence
+            capture left
+            literal ' <= '
+            capture right
+          sequence
+            capture left
+            literal ' ≤ '
+            capture right
       greater:
-        choice:
-          sequence:
-            capture: left
-            literal: ' નું મૂલ્ય '
-            capture: right
-            literal: ' કરતાં વધુ છે'
-          sequence:
-            capture: left
-            literal: ' > '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' નું મૂલ્ય '
+            capture right
+            literal ' કરતાં વધુ છે'
+          sequence
+            capture left
+            literal ' > '
+            capture right
       greater-or-equal:
-        choice:
-          sequence:
-            capture: left
-            literal: ' નું મૂલ્ય '
-            capture: right
-            literal: ' કરતાં ઓછું નથી'
-          sequence:
-            capture: left
-            literal: ' >= '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' ≥ '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' નું મૂલ્ય '
+            capture right
+            literal ' કરતાં ઓછું નથી'
+          sequence
+            capture left
+            literal ' >= '
+            capture right
+          sequence
+            capture left
+            literal ' ≥ '
+            capture right
       add:
-        choice:
-          sequence:
-            capture: left
-            literal: ' વત્તા '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' + '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' વત્તા '
+            capture right
+          sequence
+            capture left
+            literal ' + '
+            capture right
       subtract:
-        choice:
-          sequence:
-            capture: left
-            literal: ' ઓછા '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' - '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' ઓછા '
+            capture right
+          sequence
+            capture left
+            literal ' - '
+            capture right
       multiply:
-        choice:
-          sequence:
-            capture: left
-            literal: ' ગુણ્યા '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' * '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' ગુણ્યા '
+            capture right
+          sequence
+            capture left
+            literal ' * '
+            capture right
       divide:
-        choice:
-          sequence:
-            capture: left
-            literal: ' ભાગ્યા '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' / '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' ભાગ્યા '
+            capture right
+          sequence
+            capture left
+            literal ' / '
+            capture right
       remainder:
-        choice:
-          sequence:
-            capture: left
-            literal: ' મોડ્યુલો '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' % '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' મોડ્યુલો '
+            capture right
+          sequence
+            capture left
+            literal ' % '
+            capture right
       array:
-        sequence:
-          literal: 'યાદી ('
-          capture: elements
-          literal: ')'
+        sequence
+          literal 'યાદી ('
+          capture elements
+          literal ')'
       new-array:
-        sequence:
-          literal: 'યાદી લંબાઈ '
-          capture: length
-          literal: ' દરેક ઘટક '
-          capture: fill
+        sequence
+          literal 'યાદી લંબાઈ '
+          capture length
+          literal ' દરેક ઘટક '
+          capture fill
       length:
-        sequence:
-          capture: array
-          literal: ' ની લંબાઈ'
-  words:
-    ackermann: 'એકરમેન'
-    bottles: 'બોટલો'
-    common: 'સામાન્ય'
-    count: 'ગણતરી'
-    current: 'વર્તમાન'
-    digits: 'અંકો'
-    disks: 'તકતીઓ'
-    divisor: 'ભાજક'
-    factorial: 'ક્રમગુણિત'
-    female: 'સ્ત્રી'
-    fibonacci: 'ફિબોનાકી'
-    first: 'પ્રથમ'
-    greatest: 'મહત્તમ'
-    hailstone: 'કરા'
-    index: 'અનુક્રમ'
-    is: 'શું'
-    leap: 'લીપ'
-    limit: 'મર્યાદા'
-    male: 'પુરુષ'
-    move: 'ખસેડો'
-    multiple: 'ગુણક'
-    next: 'આગળનું'
-    number: 'સંખ્યા'
-    numbers: 'સંખ્યાઓ'
-    of: 'નો'
-    pass: 'ફેરો'
-    perfect: 'સંપૂર્ણ'
-    position: 'સ્થાન'
-    previous: 'પાછલું'
-    prime: 'અવિભાજ્ય'
-    product: 'ગુણાકાર'
-    remainder: 'શેષ'
-    second: 'બીજું'
-    source: 'સ્રોત'
-    spare: 'વધારાનું'
-    squares: 'વર્ગો'
-    step: 'પગલું'
-    steps: 'પગલાં'
-    sum: 'સરવાળો'
-    swap: 'અદલાબદલી'
-    target: 'લક્ષ્ય'
-    total: 'કુલ'
-    year: 'વર્ષ'
+        sequence
+          capture array
+          literal ' ની લંબાઈ'
+  words
+    ackermann એકરમેન
+    bottles બોટલો
+    common સામાન્ય
+    count ગણતરી
+    current વર્તમાન
+    digits અંકો
+    disks તકતીઓ
+    divisor ભાજક
+    factorial ક્રમગુણિત
+    female સ્ત્રી
+    fibonacci ફિબોનાકી
+    first પ્રથમ
+    greatest મહત્તમ
+    hailstone કરા
+    index અનુક્રમ
+    is શું
+    leap લીપ
+    limit મર્યાદા
+    male પુરુષ
+    move ખસેડો
+    multiple ગુણક
+    next આગળનું
+    number સંખ્યા
+    numbers સંખ્યાઓ
+    of નો
+    pass ફેરો
+    perfect સંપૂર્ણ
+    position સ્થાન
+    previous પાછલું
+    prime અવિભાજ્ય
+    product ગુણાકાર
+    remainder શેષ
+    second બીજું
+    source સ્રોત
+    spare વધારાનું
+    squares વર્ગો
+    step પગલું
+    steps પગલાં
+    sum સરવાળો
+    swap અદલાબદલી
+    target લક્ષ્ય
+    total કુલ
+    year વર્ષ

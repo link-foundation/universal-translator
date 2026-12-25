@@ -1,153 +1,153 @@
 natural:
-  id: minimal-gujarati
-  label: 'Minimal Gujarati (NSM semantic primes)'
-  extends: gujarati
-  profile: minimal-english
-  source: 'https://en.wikipedia.org/wiki/Natural_semantic_metalanguage'
-  definitions:
-    productions:
+  id minimal-gujarati
+  label 'Minimal Gujarati (NSM semantic primes)'
+  extends gujarati
+  profile minimal-english
+  source 'https://en.wikipedia.org/wiki/Natural_semantic_metalanguage'
+  definitions
+    productions
       element:
-        sequence:
-          capture: array
-          literal: ' માં ભાગ '
-          capture: index
+        sequence
+          capture array
+          literal ' માં ભાગ '
+          capture index
       set-element:
-        sequence:
-          literal: 'આ પછી '
-          reference: element
-            array: name
-          literal: ' '
-          capture: value
-          literal: ' છે'
-  definitions:
-    productions:
+        sequence
+          literal 'આ પછી '
+          reference element
+            array name
+          literal ' '
+          capture value
+          literal ' છે'
+  definitions
+    productions
       function:
-        sequence:
-          literal: 'કોઈ '
-          capture: name
-          literal: ' ને '
-          capture: parameters
-          literal: ' સાથે આમ કરે છે'
+        sequence
+          literal 'કોઈ '
+          capture name
+          literal ' ને '
+          capture parameters
+          literal ' સાથે આમ કરે છે'
       function-without-parameters:
-        sequence:
-          literal: 'કોઈ '
-          capture: name
-          literal: ' ને આમ કરે છે'
+        sequence
+          literal 'કોઈ '
+          capture name
+          literal ' ને આમ કરે છે'
       declare:
-        sequence:
-          capture: name
-          literal: ' છે, તે '
-          capture: value
-          literal: ' છે'
+        sequence
+          capture name
+          literal ' છે, તે '
+          capture value
+          literal ' છે'
       assign:
-        sequence:
-          literal: 'આ પછી '
-          capture: name
-          literal: ' '
-          capture: value
-          literal: ' છે'
+        sequence
+          literal 'આ પછી '
+          capture name
+          literal ' '
+          capture value
+          literal ' છે'
       print-line:
-        sequence:
-          capture: value
-          literal: ' એક લીટીમાં કહો'
+        sequence
+          capture value
+          literal ' એક લીટીમાં કહો'
       print:
-        sequence:
-          capture: value
-          literal: ' કહો'
+        sequence
+          capture value
+          literal ' કહો'
       return-value:
-        sequence:
-          literal: 'જવાબ '
-          capture: value
-          literal: ' છે'
+        sequence
+          literal 'જવાબ '
+          capture value
+          literal ' છે'
       return:
-        literal: 'અહીં અટકો'
+        literal 'અહીં અટકો'
       nothing:
-        literal: 'કંઈ ન કરો'
+        literal 'કંઈ ન કરો'
       evaluate:
-        sequence:
-          capture: expression
-          literal: ' કરો'
+        sequence
+          capture expression
+          literal ' કરો'
       if:
-        sequence:
-          literal: 'જો '
-          capture: condition
-          literal: ' તો આ કરો'
+        sequence
+          literal 'જો '
+          capture condition
+          literal ' તો આ કરો'
       else-if:
-        sequence:
-          literal: 'નહીંતર જો '
-          capture: condition
-          literal: ' તો આ કરો'
+        sequence
+          literal 'નહીંતર જો '
+          capture condition
+          literal ' તો આ કરો'
       else:
-        literal: 'નહીંતર આ કરો'
+        literal 'નહીંતર આ કરો'
       while:
-        sequence:
-          literal: 'જ્યારે '
-          capture: condition
-          literal: ' ત્યારે આ ઘણી વાર કરો'
+        sequence
+          literal 'જ્યારે '
+          capture condition
+          literal ' ત્યારે આ ઘણી વાર કરો'
       for:
-        sequence:
-          literal: 'દરેક '
-          capture: variable
-          literal: ' માટે '
-          capture: start
-          literal: ' થી '
-          capture: last
-          literal: ' સુધી આ કરો'
+        sequence
+          literal 'દરેક '
+          capture variable
+          literal ' માટે '
+          capture start
+          literal ' થી '
+          capture last
+          literal ' સુધી આ કરો'
       call-without-arguments:
-        sequence:
-          capture: callee
-          literal: ' ( )'
+        sequence
+          capture callee
+          literal ' ( )'
       equal:
-        sequence:
-          capture: left
-          literal: ' એ '
-          capture: right
-          literal: ' જેવું જ છે'
+        sequence
+          capture left
+          literal ' એ '
+          capture right
+          literal ' જેવું જ છે'
       not-equal:
-        sequence:
-          capture: left
-          literal: ' એ '
-          capture: right
-          literal: ' જેવું નથી'
+        sequence
+          capture left
+          literal ' એ '
+          capture right
+          literal ' જેવું નથી'
       less:
-        sequence:
-          capture: left
-          literal: ' એ '
-          capture: right
-          literal: ' કરતાં ઓછું છે'
+        sequence
+          capture left
+          literal ' એ '
+          capture right
+          literal ' કરતાં ઓછું છે'
       less-or-equal:
-        sequence:
-          capture: left
-          literal: ' એ '
-          capture: right
-          literal: ' કરતાં વધુ નથી'
+        sequence
+          capture left
+          literal ' એ '
+          capture right
+          literal ' કરતાં વધુ નથી'
       greater:
-        sequence:
-          capture: left
-          literal: ' એ '
-          capture: right
-          literal: ' કરતાં વધુ છે'
+        sequence
+          capture left
+          literal ' એ '
+          capture right
+          literal ' કરતાં વધુ છે'
       greater-or-equal:
-        sequence:
-          capture: left
-          literal: ' એ '
-          capture: right
-          literal: ' કરતાં ઓછું નથી'
+        sequence
+          capture left
+          literal ' એ '
+          capture right
+          literal ' કરતાં ઓછું નથી'
       array:
-        sequence:
-          literal: 'આ વસ્તુઓ ('
-          capture: elements
-          literal: ')'
+        sequence
+          literal 'આ વસ્તુઓ ('
+          capture elements
+          literal ')'
       new-array:
-        sequence:
-          capture: fill
-          literal: ' જેવી '
-          capture: length
-          literal: ' વસ્તુઓ'
+        sequence
+          capture fill
+          literal ' જેવી '
+          capture length
+          literal ' વસ્તુઓ'
       length:
-        sequence:
-          capture: array
-          literal: ' માં કેટલા ભાગ'
-  rules:
-    primes: gujarati
-    extra-words: ને સાથે એ જ લીટીમાં જવાબ અટકો તો નહીંતર ત્યારે વાર માટે થી સુધી અથવા અને ઋણ કરતાં વત્તા ઓછા ગુણ્યા ભાગ્યા મોડ્યુલો ખોટું માં કેટલા
+        sequence
+          capture array
+          literal ' માં કેટલા ભાગ'
+  rules
+    primes gujarati
+    extra-words ને સાથે એ જ લીટીમાં જવાબ અટકો તો નહીંતર ત્યારે વાર માટે થી સુધી અથવા અને ઋણ કરતાં વત્તા ઓછા ગુણ્યા ભાગ્યા મોડ્યુલો ખોટું માં કેટલા

@@ -1,630 +1,630 @@
 natural:
-  id: english
-  label: English
-  native-label: English
-  profile: cnl-default
-  sentence-end: '.'
-  block-end: ':'
-  quotes: '“' '”'
-  list-separator: ','
-  list-and: and
-  true: true
-  false: false
-  note:
-    sequence:
-      literal: 'Note: '
-      capture: text
-  definitions:
-    terms:
+  id english
+  label English
+  native-label English
+  profile cnl-default
+  sentence-end .
+  block-end ':'
+  quotes “ ”
+  list-separator ,
+  list-and and
+  true true
+  false false
+  note
+    sequence
+      literal 'Note: '
+      capture text
+  definitions
+    terms
       type-name:
-        choice:
-          literal: type
-          literal: kind
+        choice
+          literal type
+          literal kind
       type-of:
-        sequence:
-          literal: 'the '
-          reference: type-name
-          literal: ' of'
+        sequence
+          literal 'the '
+          reference type-name
+          literal ' of'
       documentation-of:
-        literal: 'the documentation of'
+        literal 'the documentation of'
       source-of:
-        literal: 'the source of'
+        literal 'the source of'
       details-of:
-        literal: 'the detailed information about'
+        literal 'the detailed information about'
       question-open:
-        choice:
-          literal: 'What is'
-          literal: 'Tell me'
+        choice
+          literal 'What is'
+          literal 'Tell me'
       each:
-        sequence:
-          literal: 'each '
-          capture: variable
+        sequence
+          literal 'each '
+          capture variable
       in-source:
-        sequence:
-          reference: each
-          literal: ' in '
-          capture: source
+        sequence
+          reference each
+          literal ' in '
+          capture source
       query-scope:
-        sequence:
-          literal: 'for '
-          reference: in-source
+        sequence
+          literal 'for '
+          reference in-source
       values:
-        sequence:
-          literal: 'values of '
-          capture: projection
+        sequence
+          literal 'values of '
+          capture projection
       deferred-values:
-        sequence:
-          literal: 'deferred '
-          reference: values
+        sequence
+          literal 'deferred '
+          reference values
       conditional:
-        sequence:
-          literal: 'If '
-          capture: condition
+        sequence
+          literal 'If '
+          capture condition
       otherwise:
-        literal: Otherwise
+        literal Otherwise
       do-this:
-        literal: 'do this'
+        literal 'do this'
       repeat-this:
-        literal: 'repeat this'
+        literal 'repeat this'
       collection-loop:
-        sequence:
-          literal: 'For '
-          reference: each
+        sequence
+          literal 'For '
+          reference each
       range-loop:
-        sequence:
-          reference: collection-loop
-          literal: ' from '
-          capture: start
-          literal: ' to '
-          capture: last
+        sequence
+          reference collection-loop
+          literal ' from '
+          capture start
+          literal ' to '
+          capture last
       in-loop:
-        sequence:
-          reference: collection-loop
-          literal: ' in '
-          capture: array
+        sequence
+          reference collection-loop
+          literal ' in '
+          capture array
       write-value:
-        sequence:
-          literal: 'Write '
-          capture: value
+        sequence
+          literal 'Write '
+          capture value
       equal-to:
-        literal: 'equal to'
+        literal 'equal to'
       less-than:
-        literal: 'less than'
+        literal 'less than'
       greater-than:
-        literal: 'greater than'
+        literal 'greater than'
       at-most:
-        sequence:
-          reference: less-than
-          literal: ' or '
-          reference: equal-to
+        sequence
+          reference less-than
+          literal ' or '
+          reference equal-to
       at-least:
-        sequence:
-          reference: greater-than
-          literal: ' or '
-          reference: equal-to
+        sequence
+          reference greater-than
+          literal ' or '
+          reference equal-to
       array-element:
-        sequence:
-          literal: 'item '
-          capture: index
-          literal: ' of'
-    productions:
+        sequence
+          literal 'item '
+          capture index
+          literal ' of'
+    productions
       answer-query:
-        sequence:
-          literal: 'the '
-          reference: values
-          literal: ' '
-          reference: query-scope
-          literal: ' where '
-          capture: condition
+        sequence
+          literal 'the '
+          reference values
+          literal ' '
+          reference query-scope
+          literal ' where '
+          capture condition
       question-query:
-        sequence:
-          literal: 'Which '
-          reference: values
-          literal: ' '
-          reference: query-scope
-          literal: ' satisfy '
-          capture: condition
+        sequence
+          literal 'Which '
+          reference values
+          literal ' '
+          reference query-scope
+          literal ' satisfy '
+          capture condition
       answer-deferred-query:
-        sequence:
-          literal: 'the '
-          reference: deferred-values
-          literal: ' '
-          reference: query-scope
-          literal: ' where '
-          capture: condition
+        sequence
+          literal 'the '
+          reference deferred-values
+          literal ' '
+          reference query-scope
+          literal ' where '
+          capture condition
       question-deferred-query:
-        sequence:
-          literal: 'Which '
-          reference: deferred-values
-          literal: ' '
-          reference: query-scope
-          literal: ' satisfy '
-          capture: condition
+        sequence
+          literal 'Which '
+          reference deferred-values
+          literal ' '
+          reference query-scope
+          literal ' satisfy '
+          capture condition
       answer-type:
-        sequence:
-          reference: type-of
-          literal: ' '
-          capture: subject
+        sequence
+          reference type-of
+          literal ' '
+          capture subject
       question-type:
-        choice:
-          sequence:
-            reference: question-open
-            literal: ' '
-            reference: answer-type
-          sequence:
-            literal: 'What type is '
-            capture: subject
+        choice
+          sequence
+            reference question-open
+            literal ' '
+            reference answer-type
+          sequence
+            literal 'What type is '
+            capture subject
       answer-documentation:
-        sequence:
-          reference: documentation-of
-          literal: ' '
-          capture: subject
+        sequence
+          reference documentation-of
+          literal ' '
+          capture subject
       question-documentation:
-        sequence:
-          reference: question-open
-          literal: ' '
-          reference: answer-documentation
+        sequence
+          reference question-open
+          literal ' '
+          reference answer-documentation
       answer-source:
-        sequence:
-          reference: source-of
-          literal: ' '
-          capture: subject
+        sequence
+          reference source-of
+          literal ' '
+          capture subject
       question-source:
-        sequence:
-          reference: question-open
-          literal: ' '
-          reference: answer-source
+        sequence
+          reference question-open
+          literal ' '
+          reference answer-source
       answer-details:
-        sequence:
-          reference: details-of
-          literal: ' '
-          capture: subject
+        sequence
+          reference details-of
+          literal ' '
+          capture subject
       question-details:
-        sequence:
-          reference: question-open
-          literal: ' '
-          reference: answer-details
+        sequence
+          reference question-open
+          literal ' '
+          reference answer-details
       documentation:
-        sequence:
-          literal: 'Documentation is '
-          capture: value
+        sequence
+          literal 'Documentation is '
+          capture value
       function:
-        sequence:
-          literal: 'Define '
-          capture: name
-          literal: ' using '
-          capture: parameters
+        sequence
+          literal 'Define '
+          capture name
+          literal ' using '
+          capture parameters
       function-without-parameters:
-        sequence:
-          literal: 'Define '
-          capture: name
+        sequence
+          literal 'Define '
+          capture name
       declare:
-        choice:
-          sequence:
-            literal: 'Create '
-            capture: name
-            literal: ' with value '
-            capture: value
-          sequence:
-            literal: 'Let '
-            capture: name
-            literal: ' be '
-            capture: value
+        choice
+          sequence
+            literal 'Create '
+            capture name
+            literal ' with value '
+            capture value
+          sequence
+            literal 'Let '
+            capture name
+            literal ' be '
+            capture value
       assign:
-        choice:
-          sequence:
-            literal: 'Change '
-            capture: name
-            literal: ' to '
-            capture: value
-          sequence:
-            literal: 'Set '
-            capture: name
-            literal: ' to '
-            capture: value
+        choice
+          sequence
+            literal 'Change '
+            capture name
+            literal ' to '
+            capture value
+          sequence
+            literal 'Set '
+            capture name
+            literal ' to '
+            capture value
       increase:
-        choice:
-          sequence:
-            literal: 'Increase '
-            capture: name
-            literal: ' by '
-            capture: value
-          sequence:
-            literal: 'Add '
-            capture: value
-            literal: ' to '
-            capture: name
+        choice
+          sequence
+            literal 'Increase '
+            capture name
+            literal ' by '
+            capture value
+          sequence
+            literal 'Add '
+            capture value
+            literal ' to '
+            capture name
       decrease:
-        choice:
-          sequence:
-            literal: 'Decrease '
-            capture: name
-            literal: ' by '
-            capture: value
-          sequence:
-            literal: 'Subtract '
-            capture: value
-            literal: ' from '
-            capture: name
+        choice
+          sequence
+            literal 'Decrease '
+            capture name
+            literal ' by '
+            capture value
+          sequence
+            literal 'Subtract '
+            capture value
+            literal ' from '
+            capture name
       print-line:
-        choice:
-          sequence:
-            reference: write-value
-            literal: ' and end the line'
-          sequence:
-            literal: 'Print '
-            capture: value
-          sequence:
-            literal: 'Display '
-            capture: value
-          sequence:
-            literal: 'Show '
-            capture: value
+        choice
+          sequence
+            reference write-value
+            literal ' and end the line'
+          sequence
+            literal 'Print '
+            capture value
+          sequence
+            literal 'Display '
+            capture value
+          sequence
+            literal 'Show '
+            capture value
       print:
-        reference: write-value
+        reference write-value
       return-value:
-        choice:
-          sequence:
-            literal: 'Give back '
-            capture: value
-          sequence:
-            literal: 'Return '
-            capture: value
+        choice
+          sequence
+            literal 'Give back '
+            capture value
+          sequence
+            literal 'Return '
+            capture value
       return:
-        literal: 'Stop here'
+        literal 'Stop here'
       nothing:
-        literal: 'Do nothing'
+        literal 'Do nothing'
       evaluate:
-        sequence:
-          literal: 'Run '
-          capture: expression
+        sequence
+          literal 'Run '
+          capture expression
       if:
-        choice:
-          sequence:
-            reference: conditional
-            literal: ', '
-            reference: do-this
-          sequence:
-            reference: conditional
-            literal: ', then'
-          sequence:
-            reference: conditional
-            literal: ' then'
-          reference: conditional
+        choice
+          sequence
+            reference conditional
+            literal ', '
+            reference do-this
+          sequence
+            reference conditional
+            literal ', then'
+          sequence
+            reference conditional
+            literal ' then'
+          reference conditional
       else-if:
-        choice:
-          sequence:
-            reference: otherwise
-            literal: ', if '
-            capture: condition
-            literal: ', '
-            reference: do-this
-          sequence:
-            literal: 'Else if '
-            capture: condition
-          sequence:
-            reference: otherwise
-            literal: ', if '
-            capture: condition
+        choice
+          sequence
+            reference otherwise
+            literal ', if '
+            capture condition
+            literal ', '
+            reference do-this
+          sequence
+            literal 'Else if '
+            capture condition
+          sequence
+            reference otherwise
+            literal ', if '
+            capture condition
       else:
-        choice:
-          sequence:
-            reference: otherwise
-            literal: ', '
-            reference: do-this
-          literal: Else
-          reference: otherwise
+        choice
+          sequence
+            reference otherwise
+            literal ', '
+            reference do-this
+          literal Else
+          reference otherwise
       while:
-        choice:
-          sequence:
-            literal: 'While '
-            capture: condition
-            literal: ', '
-            reference: repeat-this
-          sequence:
-            literal: 'While '
-            capture: condition
-            literal: ', '
-            reference: do-this
-          sequence:
-            literal: 'While '
-            capture: condition
+        choice
+          sequence
+            literal 'While '
+            capture condition
+            literal ', '
+            reference repeat-this
+          sequence
+            literal 'While '
+            capture condition
+            literal ', '
+            reference do-this
+          sequence
+            literal 'While '
+            capture condition
       for:
-        choice:
-          sequence:
-            reference: range-loop
-            literal: ', '
-            reference: repeat-this
-          sequence:
-            reference: range-loop
-            literal: ', '
-            reference: do-this
-          reference: range-loop
+        choice
+          sequence
+            reference range-loop
+            literal ', '
+            reference repeat-this
+          sequence
+            reference range-loop
+            literal ', '
+            reference do-this
+          reference range-loop
       for-stepped:
-        sequence:
-          reference: collection-loop
-          literal: ' from '
-          capture: start
-          literal: ' to '
-          capture: end
-          literal: ' exclusive in steps of '
-          capture: step
-          literal: ', '
-          reference: repeat-this
+        sequence
+          reference collection-loop
+          literal ' from '
+          capture start
+          literal ' to '
+          capture end
+          literal ' exclusive in steps of '
+          capture step
+          literal ', '
+          reference repeat-this
       for-each:
-        choice:
-          sequence:
-            reference: in-loop
-            literal: ', '
-            reference: repeat-this
-          sequence:
-            reference: in-loop
-            literal: ', '
-            reference: do-this
-          reference: in-loop
+        choice
+          sequence
+            reference in-loop
+            literal ', '
+            reference repeat-this
+          sequence
+            reference in-loop
+            literal ', '
+            reference do-this
+          reference in-loop
       call:
-        sequence:
-          capture: callee
-          literal: ' of ('
-          capture: arguments
-          literal: ')'
+        sequence
+          capture callee
+          literal ' of ('
+          capture arguments
+          literal ')'
       call-without-arguments:
-        sequence:
-          capture: callee
-          literal: ' of nothing'
+        sequence
+          capture callee
+          literal ' of nothing'
       join:
-        sequence:
-          capture: left
-          literal: ' followed by '
-          capture: right
+        sequence
+          capture left
+          literal ' followed by '
+          capture right
       or:
-        sequence:
-          capture: left
-          literal: ' or '
-          capture: right
+        sequence
+          capture left
+          literal ' or '
+          capture right
       and:
-        sequence:
-          capture: left
-          literal: ' and '
-          capture: right
+        sequence
+          capture left
+          literal ' and '
+          capture right
       not:
-        sequence:
-          literal: 'not '
-          capture: operand
+        sequence
+          literal 'not '
+          capture operand
       negate:
-        sequence:
-          literal: 'the negative of '
-          capture: operand
+        sequence
+          literal 'the negative of '
+          capture operand
       equal:
-        choice:
-          sequence:
-            capture: left
-            literal: ' equals '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' is '
-            reference: equal-to
-            literal: ' '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' is equal '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' = '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' == '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' equals '
+            capture right
+          sequence
+            capture left
+            literal ' is '
+            reference equal-to
+            literal ' '
+            capture right
+          sequence
+            capture left
+            literal ' is equal '
+            capture right
+          sequence
+            capture left
+            literal ' = '
+            capture right
+          sequence
+            capture left
+            literal ' == '
+            capture right
       not-equal:
-        choice:
-          sequence:
-            capture: left
-            literal: ' does not equal '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' is not '
-            reference: equal-to
-            literal: ' '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' != '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' ≠ '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' <> '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' does not equal '
+            capture right
+          sequence
+            capture left
+            literal ' is not '
+            reference equal-to
+            literal ' '
+            capture right
+          sequence
+            capture left
+            literal ' != '
+            capture right
+          sequence
+            capture left
+            literal ' ≠ '
+            capture right
+          sequence
+            capture left
+            literal ' <> '
+            capture right
       less:
-        choice:
-          sequence:
-            capture: left
-            literal: ' falls below '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' is '
-            reference: less-than
-            literal: ' '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' is smaller than '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' < '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' falls below '
+            capture right
+          sequence
+            capture left
+            literal ' is '
+            reference less-than
+            literal ' '
+            capture right
+          sequence
+            capture left
+            literal ' is smaller than '
+            capture right
+          sequence
+            capture left
+            literal ' < '
+            capture right
       less-or-equal:
-        choice:
-          sequence:
-            capture: left
-            literal: ' does not exceed '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' is '
-            reference: at-most
-            literal: ' '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' is at most '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' is not more than '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' is not '
-            reference: greater-than
-            literal: ' '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' <= '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' ≤ '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' does not exceed '
+            capture right
+          sequence
+            capture left
+            literal ' is '
+            reference at-most
+            literal ' '
+            capture right
+          sequence
+            capture left
+            literal ' is at most '
+            capture right
+          sequence
+            capture left
+            literal ' is not more than '
+            capture right
+          sequence
+            capture left
+            literal ' is not '
+            reference greater-than
+            literal ' '
+            capture right
+          sequence
+            capture left
+            literal ' <= '
+            capture right
+          sequence
+            capture left
+            literal ' ≤ '
+            capture right
       greater:
-        choice:
-          sequence:
-            capture: left
-            literal: ' exceeds '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' is '
-            reference: greater-than
-            literal: ' '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' is more than '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' is larger than '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' > '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' exceeds '
+            capture right
+          sequence
+            capture left
+            literal ' is '
+            reference greater-than
+            literal ' '
+            capture right
+          sequence
+            capture left
+            literal ' is more than '
+            capture right
+          sequence
+            capture left
+            literal ' is larger than '
+            capture right
+          sequence
+            capture left
+            literal ' > '
+            capture right
       greater-or-equal:
-        choice:
-          sequence:
-            capture: left
-            literal: ' does not fall below '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' is '
-            reference: at-least
-            literal: ' '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' is at least '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' is not '
-            reference: less-than
-            literal: ' '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' >= '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' ≥ '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' does not fall below '
+            capture right
+          sequence
+            capture left
+            literal ' is '
+            reference at-least
+            literal ' '
+            capture right
+          sequence
+            capture left
+            literal ' is at least '
+            capture right
+          sequence
+            capture left
+            literal ' is not '
+            reference less-than
+            literal ' '
+            capture right
+          sequence
+            capture left
+            literal ' >= '
+            capture right
+          sequence
+            capture left
+            literal ' ≥ '
+            capture right
       add:
-        choice:
-          sequence:
-            capture: left
-            literal: ' plus '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' + '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' plus '
+            capture right
+          sequence
+            capture left
+            literal ' + '
+            capture right
       subtract:
-        choice:
-          sequence:
-            capture: left
-            literal: ' minus '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' - '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' minus '
+            capture right
+          sequence
+            capture left
+            literal ' - '
+            capture right
       multiply:
-        choice:
-          sequence:
-            capture: left
-            literal: ' times '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' * '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' times '
+            capture right
+          sequence
+            capture left
+            literal ' * '
+            capture right
       divide:
-        choice:
-          sequence:
-            capture: left
-            literal: ' divided by '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' / '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' divided by '
+            capture right
+          sequence
+            capture left
+            literal ' / '
+            capture right
       remainder:
-        choice:
-          sequence:
-            capture: left
-            literal: ' modulo '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' % '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' modulo '
+            capture right
+          sequence
+            capture left
+            literal ' % '
+            capture right
       array:
-        sequence:
-          literal: 'the list ('
-          capture: elements
-          literal: ')'
+        sequence
+          literal 'the list ('
+          capture elements
+          literal ')'
       new-array:
-        sequence:
-          literal: 'a list of '
-          capture: length
-          literal: ' copies of '
-          capture: fill
+        sequence
+          literal 'a list of '
+          capture length
+          literal ' copies of '
+          capture fill
       element:
-        sequence:
-          reference: array-element
-          literal: ' '
-          capture: array
+        sequence
+          reference array-element
+          literal ' '
+          capture array
       length:
-        sequence:
-          literal: 'the length of '
-          capture: array
+        sequence
+          literal 'the length of '
+          capture array
       set-element:
-        sequence:
-          literal: 'Change '
-          reference: element
-            array: name
-          literal: ' to '
-          capture: value
+        sequence
+          literal 'Change '
+          reference element
+            array name
+          literal ' to '
+          capture value

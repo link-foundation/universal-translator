@@ -15,7 +15,7 @@
 // unknown word of that definition the same way, recursively, and adds the
 // word when its definition is made only of words of the standard.
 
-import { parseLinks } from '../meta/links.js';
+import { parseLinks, readRelations } from '../meta/links.js';
 import { naturalLanguage, naturalLanguageIds } from './catalog.js';
 import { formatDefinitions } from './definitions.js';
 import { semanticPrimes } from './rules.js';
@@ -472,19 +472,19 @@ export function writeDefinitionCache(cache) {
 // The standard as a list of definitions, to save it:
 //
 //   standard:
-//     id: my-standard
-//     language: english
-//     words:
-//       twice: 'two times'
+//     id my-standard
+//     language english
+//     words
+//       twice 'two times'
 export function writeStandard(standard) {
   const lines = [
     'standard:',
-    `  id: ${quote(standard.id)}`,
-    `  language: ${standard.language}`,
-    `  limit: ${standard.limit}`,
-    '  words:',
+    `  id ${quote(standard.id)}`,
+    `  language ${standard.language}`,
+    `  limit ${standard.limit}`,
+    '  words',
     ...[...standard.definitions].map(
-      ([word, definition]) => `    ${quote(word)}: ${quote(definition)}`
+      ([word, definition]) => `    ${quote(word)} ${quote(definition)}`
     ),
   ];
   return `${lines.join('\n')}\n`;
@@ -492,7 +492,7 @@ export function writeStandard(standard) {
 
 // Links Notation -> definition cache (a Map for wikidataLookup).
 export function readDefinitionCache(source) {
-  const [root] = parseLinks(source);
+  const [root] = readRelations(parseLinks(source));
   if (root?.id !== 'definitions') {
     throw new Error('A definition cache starts with "definitions:"');
   }
@@ -506,7 +506,7 @@ export function readDefinitionCache(source) {
 
 // Links Notation -> standard, its words added in the order they were saved.
 export function readStandard(source) {
-  const [root] = parseLinks(source);
+  const [root] = readRelations(parseLinks(source));
   if (root?.id !== 'standard') {
     throw new Error('A standard starts with "standard:"');
   }
@@ -534,6 +534,7 @@ export function naturalStandardSource({ id, label, base, entries }) {
     naturalVocabulary(base).map((entry) => [entry.concept, entry.words])
   );
   const definitions = [];
+  const productions = new Set();
   const words = [];
   const values = [];
   for (const { concept, words: spelled } of entries) {
@@ -555,24 +556,28 @@ export function naturalStandardSource({ id, label, base, entries }) {
       throw new Error(`"${concept}" needs words`);
     }
     if (kind === 'template') {
+      if (productions.has(key)) {
+        throw new Error(`Duplicate production "${key}"`);
+      }
+      productions.add(key);
       const expression = formatDefinitions(spelled, quote, '        ');
       definitions.push(`      ${key}:`, `        ${expression}`);
     } else if (kind === 'word') {
-      words.push(`    ${key}: ${spelled.map(quote).join(' ')}`);
+      words.push(`    ${key} ${spelled.map(quote).join(' ')}`);
     } else {
-      values.push(`  ${key}: ${quote(spelled[0])}`);
+      values.push(`  ${key} ${quote(spelled[0])}`);
     }
   }
   const lines = [
     'natural:',
-    `  id: ${id}`,
-    `  label: ${quote(label ?? id)}`,
-    `  extends: ${base}`,
+    `  id ${id}`,
+    `  label ${quote(label ?? id)}`,
+    `  extends ${base}`,
     ...values,
     ...(definitions.length
-      ? ['  definitions:', '    productions:', ...definitions]
+      ? ['  definitions', '    productions', ...definitions]
       : []),
-    ...(words.length ? ['  words:', ...words] : []),
+    ...(words.length ? ['  words', ...words] : []),
   ];
   return `${lines.join('\n')}\n`;
 }

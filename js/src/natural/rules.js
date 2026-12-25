@@ -22,7 +22,7 @@
 // Notes ("Note: ...") copy comments of the program and quoted texts are the
 // program's own data, so neither is checked.
 
-import { parseLinks } from '../meta/links.js';
+import { parseLinks, readRelations } from '../meta/links.js';
 import { naturalLanguage } from './catalog.js';
 import { naturalSources } from './sources.js';
 import { tokenize } from './tokens.js';
@@ -34,7 +34,9 @@ let primes;
 // exponents (word forms) in several languages.
 export function semanticPrimes() {
   if (!primes) {
-    const [root] = parseLinks(naturalSources['semantic-primes.lino']);
+    const [root] = readRelations(
+      parseLinks(naturalSources['semantic-primes.lino'])
+    );
     primes = root.values.map(({ id, values }) => {
       const fields = Object.fromEntries(
         values.map((field) => [field.id, field.values.map((value) => value.id)])

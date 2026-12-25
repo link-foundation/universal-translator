@@ -21,7 +21,7 @@ function alternatives(kind, pieces, indent) {
     return pieces[0];
   }
   const next = `\n${indent}  `;
-  return `${kind}:${next}${pieces.join(next)}`;
+  return `${kind}${next}${pieces.join(next)}`;
 }
 
 export function formatDefinition(text, quote, indent = '') {
@@ -29,17 +29,17 @@ export function formatDefinition(text, quote, indent = '') {
   let offset = 0;
   for (const match of text.matchAll(/\{([a-zA-Z][a-zA-Z0-9-]*)\}/gu)) {
     if (match.index > offset) {
-      pieces.push(`literal: ${quote(text.slice(offset, match.index))}`);
+      pieces.push(`literal ${quote(text.slice(offset, match.index))}`);
     }
-    pieces.push(`capture: ${match[1]}`);
+    pieces.push(`capture ${match[1]}`);
     offset = match.index + match[0].length;
   }
   if (offset < text.length) {
-    pieces.push(`literal: ${quote(text.slice(offset))}`);
+    pieces.push(`literal ${quote(text.slice(offset))}`);
   }
   return pieces.length
     ? alternatives('sequence', pieces, indent)
-    : `literal: ${quote('')}`;
+    : `literal ${quote('')}`;
 }
 
 export function formatDefinitions(texts, quote, indent = '') {
