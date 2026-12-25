@@ -1,0 +1,145 @@
+modules:
+  'rule-set:data/runtime/sql-between.json':
+    kind: rule-set
+    files:
+      shared:
+        data/runtime/sql-between.json:
+          sha256: cc83d08c5161cd898596990448083734232abb43b0311dc96ab5469d62090970
+  'rule-set:data/runtime/sql-in.json':
+    kind: rule-set
+    files:
+      shared:
+        data/runtime/sql-in.json:
+          sha256: cabf17905226b1dfb1ca8548610fd74f78f07fe58e2f58a37c7ecac01bb4ee00
+  'rule-set:data/runtime/sql-values.json':
+    kind: rule-set
+    files:
+      shared:
+        data/runtime/sql-values.json:
+          sha256: 630f5b85c80bf1c934c36f93f69a259f62c2264829f41f7de97982a6e274fba7
+  'rule-set:data/runtime/stateful-closures.json':
+    kind: rule-set
+    files:
+      shared:
+        data/runtime/stateful-closures.json:
+          sha256: c183fa794e2b0242b9673f1f4ee74a9d4536aeae388f6cdf361387f1b8514924
+  'rule-set:data/runtime/stepped-range.json':
+    kind: rule-set
+    files:
+      shared:
+        data/runtime/stepped-range.json:
+          sha256: 9dcb51c5ce4dad514c939cee27642171359daef7708e2b8477dbde724191455c
+  'rule-set:data/runtime/subprogram-closures.json':
+    kind: rule-set
+    files:
+      shared:
+        data/runtime/subprogram-closures.json:
+          sha256: 47ac8add6c84c7a4edf65ec92f05e8666bc064164725c77a7ed9f3389f1ad89d
+  'rule-set:data/runtime/text-building.json':
+    kind: rule-set
+    files:
+      shared:
+        data/runtime/text-building.json:
+          sha256: f710b588127f9f22b9de92813a6e5600358b1620cbe00ea9a47005b26837e9c9
+  'rule-set:data/runtime/wasm-array.json':
+    kind: rule-set
+    files:
+      shared:
+        data/runtime/wasm-array.json:
+          sha256: 3a29239c3c773e3f885ebbbf3bb137824ef324364a3499e96b27aa1f0b55ae5a
+  'rule-set:data/runtime/wasm-remainder.json':
+    kind: rule-set
+    files:
+      shared:
+        data/runtime/wasm-remainder.json:
+          sha256: 18e23d01bfcfe768e15af07ee8118cf546f0830563f844d5d6247d4586964ddd
+  'rule-set:data/sqlite-draw-loop.json':
+    kind: rule-set
+    files:
+      shared:
+        data/sqlite-draw-loop.json:
+          sha256: 460bc7c91c1f5061d3e8c3e5e5190501c8153d701bdbb508780a23a1959c32b9
+  'rule-set:data/sqlite-indexed-array.json':
+    kind: rule-set
+    files:
+      shared:
+        data/sqlite-indexed-array.json:
+          sha256: d0fdfc3edd57a904f76c288e5b2eb640f39021b6a07816a4aea5fd6e8f210114
+  'rule-set:data/sqlite-lookup.json':
+    kind: rule-set
+    files:
+      shared:
+        data/sqlite-lookup.json:
+          sha256: a92043dcc0182e6298a25f94770e8aa6f6751f180f6a6e0123f975d379089226
+  'rule-set:data/text-repetition-cases.json':
+    kind: rule-set
+    files:
+      shared:
+        data/text-repetition-cases.json:
+          sha256: 21a8c0fffe1f58ab49cea980880db478f569d51858abb159fd39684df05afeb7
+  'rule-set:data/text-repetition-meta.lino':
+    kind: rule-set
+    files:
+      shared:
+        data/text-repetition-meta.lino:
+          sha256: d2eb951fce85bf506ed9645845ff968e1d0e509931bb0e22e66182d3a55c0297
+  'rule-set:data/translation/comment-glossary.lino':
+    kind: rule-set
+    files:
+      shared:
+        data/translation/comment-glossary.lino:
+          sha256: 23a513f902e2f163a236012dffc7faf83e93ed86c65dda50620347dc21dcef35
+  'rule-set:data/translation/corpus-frequencies.json':
+    kind: rule-set
+    files:
+      shared:
+        data/translation/corpus-frequencies.json:
+          sha256: 0b135a06c7494fbd7b17760153d9af3085664331a25df125fc4ad4739272fcee
+  'rule-set:data/translation/question-context.json':
+    kind: rule-set
+    files:
+      shared:
+        data/translation/question-context.json:
+          sha256: 0bdc687c172f82a5c889a6c11b0c41ac8b61519d3bd8d28ee353349e432c7e2c
+  'rule-set:data/translation/questions.json':
+    kind: rule-set
+    files:
+      shared:
+        data/translation/questions.json:
+          sha256: 466cda323d8191be3c42be7430a19b7d5ee7fc6ea305a91565acaa5d018b03a4
+  'rule-set:data/translation/questions.lino':
+    kind: rule-set
+    files:
+      shared:
+        data/translation/questions.lino:
+          sha256: 78379394dc8380bb73e58684bc656d020976fabaae2105cfdd54110780c71a08
+  'rule-set:data/translation/ranked-grammar-programs.lino':
+    kind: rule-set
+    files:
+      shared:
+        data/translation/ranked-grammar-programs.lino:
+          sha256: 8cc0ccecba82dfc0841148e28ad95584f9c03da748302fc33813097340a233ef
+  'rule-set:data/translation/referent-input.lino':
+    kind: rule-set
+    files:
+      shared:
+        data/translation/referent-input.lino:
+          sha256: fb26727470ba6a8e41782a44c9e2bad40a14eab8d6ebfb436fdfc9c68acfb811
+  'rule-set:data/translation/referents.lino':
+    kind: rule-set
+    files:
+      shared:
+        data/translation/referents.lino:
+          sha256: b93ab920c194ee204f01b3cf9b1b7c58baf378730d7c22224d61f88d9419216b
+  'rule-set:data/unicode-simple-folding.json':
+    kind: rule-set
+    files:
+      shared:
+        data/unicode-simple-folding.json:
+          sha256: 229c912775f56087ba779c48f783b9c8e16390fb2e840369310a2479dc9a2c32
+  'rule-set:examples/rules/russian-at-most.lino':
+    kind: rule-set
+    files:
+      shared:
+        examples/rules/russian-at-most.lino:
+          sha256: 0add6b71a1f56a976801bccc04ae394d27085443f4f3b96a8b83d8d0a26db166

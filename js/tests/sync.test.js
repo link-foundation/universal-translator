@@ -15,8 +15,15 @@ import {
   fingerprint,
   inspectSync,
   readInventory,
+  readManifest,
   repositoryPath,
 } from '../../bin/sync.js';
+import {
+  formatManifest,
+  formatModule,
+  parseManifest,
+  parseShard,
+} from '../../bin/parity.js';
 import { runCli } from '../../bin/universal-translator.js';
 
 const digest = fingerprint('original');
@@ -183,9 +190,7 @@ describe('repository synchronization', () => {
 
   it('checks this repository against the committed inventory', () => {
     const root = fileURLToPath(new URL('../../', import.meta.url));
-    const manifest = JSON.parse(
-      readFileSync(join(root, 'parity.json'), 'utf8')
-    );
+    const manifest = readManifest(root);
     const report = inspectSync(root, manifest);
     assert.equal(report.clean, true, JSON.stringify(report.drift));
     assert.ok(report.modules > 3500);
@@ -201,5 +206,57 @@ describe('repository synchronization', () => {
         )
       );
     }
+  });
+});
+
+describe('parity documents', () => {
+  it('prefers nested manifests and reads the old default when necessary', () =>
+    fixture((root, manifest) => {
+      writeFileSync(join(root, 'parity.json'), JSON.stringify(manifest));
+      assert.deepEqual(readManifest(root), manifest);
+      const [entry] = manifest.modules;
+      entry.id = "parser: John's example";
+      const shard = `modules:\n${formatModule(entry)}`;
+      writeFileSync(join(root, 'js/inventory.lino'), shard);
+      manifest.inventory = [
+        { path: 'js/inventory.lino', sha256: fingerprint(shard) },
+      ];
+      manifest.modules = [{ id: 'extra', files: entry.files }];
+      writeFileSync(join(root, 'parity.lino'), formatManifest(manifest));
+      assert.deepEqual(readManifest(root), manifest);
+      assert.deepEqual(parseShard(shard), [entry]);
+      assert.match(cli(['--root', root]).output, /In sync: 2 modules/u);
+      writeFileSync(join(root, 'js/inventory.lino'), 'broken');
+      assert.throws(
+        () => inspectSync(root, manifest),
+        /Inventory hash mismatch/u
+      );
+    }));
+
+  it('rejects malformed or ambiguous nested parity records', () => {
+    assert.throws(() => parseManifest('manifest: wrong'), /one parity link/u);
+    assert.throws(
+      () => parseManifest('parity:\n  unknown: field'),
+      /Unknown parity field/u
+    );
+    assert.throws(
+      () => parseManifest('parity:\n  version: 1\n  version: 1'),
+      /unique field/u
+    );
+    assert.throws(
+      () => parseShard('modules:\n  anonymous module'),
+      /Expected parity id/u
+    );
+    assert.throws(
+      () =>
+        parseShard(`modules:
+  parser:
+    api:
+      read:
+        implementations:
+          js:
+            parser.js: function read NaN`),
+      /line number/u
+    );
   });
 });

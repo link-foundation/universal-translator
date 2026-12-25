@@ -1,7 +1,8 @@
 // A read-only inventory check. Hashes detect unreviewed changes; shared
 // conformance tests provide the evidence about behavior.
+import { parseManifest, parseShard } from './parity.js';
 import { createHash } from 'node:crypto';
-import { readFileSync, readdirSync, realpathSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import { isAbsolute, relative, resolve, sep } from 'node:path';
 
 export const fingerprint = (bytes) =>
@@ -60,13 +61,15 @@ export function readInventory(root, manifest) {
     if (fingerprint(source) !== sha256) {
       throw new Error(`Inventory hash mismatch: ${path}`);
     }
-    modules.push(
-      ...source
-        .trim()
-        .split('\n')
-        .filter(Boolean)
-        .map((line) => JSON.parse(line))
-    );
+    // Existing third-party manifests can still reference JSON Lines.
+    const records = source.trimStart().startsWith('{')
+      ? source
+          .trim()
+          .split('\n')
+          .filter(Boolean)
+          .map((line) => JSON.parse(line))
+      : parseShard(source);
+    modules.push(...records);
   }
   if (!modules.length) {
     throw new Error('The parity inventory must contain modules');
@@ -164,7 +167,8 @@ export function inspectSync(root, manifest) {
   const drift = [];
   const gaps = [];
   const apiGaps = [];
-  const tracked = new Set();
+  // The manifest already checksums each shard, even under a watched tree.
+  const tracked = new Set((manifest.inventory ?? []).map(({ path }) => path));
   const hashes = new Map();
   for (const module of modules) {
     for (const engine of manifest.engines) {
@@ -196,9 +200,19 @@ export function inspectSync(root, manifest) {
   };
 }
 
+export function readManifest(root, path) {
+  const filename =
+    path ??
+    (existsSync(resolve(root, 'parity.lino')) ? 'parity.lino' : 'parity.json');
+  const source = readFileSync(repositoryPath(root, filename), 'utf8');
+  return source.trimStart().startsWith('{')
+    ? JSON.parse(source)
+    : parseManifest(source);
+}
+
 export function runSync(args, { write, stderr }) {
   let root = process.cwd();
-  let manifestPath = 'parity.json';
+  let manifestPath;
   let json = false;
   const seen = new Set();
   for (let index = 0; index < args.length; index++) {
@@ -223,9 +237,7 @@ export function runSync(args, { write, stderr }) {
       throw new Error(`Unexpected sync argument: ${argument}`);
     }
   }
-  const manifest = JSON.parse(
-    readFileSync(repositoryPath(root, manifestPath), 'utf8')
-  );
+  const manifest = readManifest(root, manifestPath);
   const report = inspectSync(root, manifest);
   if (json) {
     write(`${JSON.stringify(report, null, 2)}\n`);

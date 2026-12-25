@@ -1,0 +1,87 @@
+modules:
+  'module:js/src/rust-python.js':
+    kind: module
+    files:
+      javascript:
+        js/src/rust-python.js:
+          sha256: a2290e0f88387a352812961d0fd81a6334bc697ef16ec401f7630195d77eabad
+          reexports:
+      rust:
+        rust/src/rust_python.rs:
+          sha256: 7ff56216af2a46d14c6b493132a0a43465bdf4a37afe4c1b68580400ddc7fd58
+          reexports:
+    api:
+      readmodule:
+        implementations:
+          rust:
+            rust/src/rust_python.rs: function read_module 1128
+      recovermodule:
+        implementations:
+          javascript:
+            js/src/rust-python.js: function recoverModule 41
+      supportsmodule:
+        implementations:
+          javascript:
+            js/src/rust-python.js: function supportsModule 36
+      translate:
+        implementations:
+          rust:
+            rust/src/rust_python.rs: function translate 1123
+      visitexprassign:
+        implementations:
+          rust:
+            rust/src/rust_python.rs: trait-method visit_expr_assign 1077
+      visitexprbinary:
+        implementations:
+          rust:
+            rust/src/rust_python.rs: trait-method visit_expr_binary 1083
+      withmodulefallback:
+        implementations:
+          javascript:
+            js/src/rust-python.js: function withModuleFallback 85
+  'module:js/src/server.js':
+    kind: module
+    files:
+      javascript:
+        js/src/server.js:
+          sha256: 80fbf04d55e3b44c4be03feb3cba57bf65ef7b1fa287ff30ae0e4c074b212f6d
+          reexports:
+      rust:
+        rust/src/server/api.rs:
+          sha256: 8e848d3bfab52e12924e98068c052bfbef218358f3b7765ad949961759de4555
+          reexports:
+        rust/src/server/config.rs:
+          sha256: 7689e1a3a49eea9ee5d40fef4fbfc93507a30fcb2320209cc7b2a632a7f6c739
+          reexports:
+        rust/src/server/mod.rs:
+          sha256: fbae6af55cc89a9fb9654cadbc559e2a9648976b8a49b4958e75086da4b15a13
+          reexports:
+    api:
+      createtranslationserver:
+        implementations:
+          javascript:
+            js/src/server.js: function createTranslationServer 105
+      errorjson:
+        implementations:
+          rust:
+            rust/src/server/api.rs: function error_json 79
+      languagesjson:
+        implementations:
+          rust:
+            rust/src/server/api.rs: function languages_json 44
+      readlenv:
+        implementations:
+          rust:
+            rust/src/server/config.rs: function read_lenv 19
+      serve:
+        implementations:
+          rust:
+            rust/src/server/mod.rs: function serve 201
+      serveconfiguration:
+        implementations:
+          rust:
+            rust/src/server/config.rs: function serve_configuration 65
+      translatejson:
+        implementations:
+          rust:
+            rust/src/server/api.rs: function translate_json 371

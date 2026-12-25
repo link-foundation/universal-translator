@@ -1,0 +1,1390 @@
+modules:
+  'module:js/src/formal/machine-shared.js':
+    kind: module
+    files:
+      javascript:
+        js/src/formal/machine-shared.js:
+          sha256: 4e4413c5a521829e7a350c9abbf45900ee03c24049aabd663f3dc700167236c1
+          reexports:
+            mappedText
+        js/src/formal/machine-source.js:
+          sha256: 48996b6376532c4c1af03f63761df8e48c779baee72e1c5959ea6e40fa3cc213
+          reexports:
+      rust:
+        rust/src/formal/machine_shared.rs:
+          sha256: b82b22eb7211eb4df38fcab9bde02a2f773b6959faf6e298628efa46346deb82
+          reexports:
+    api:
+      allfunctions:
+        implementations:
+          javascript:
+            js/src/formal/machine-shared.js: function allFunctions 50
+          rust:
+            rust/src/formal/machine_shared.rs: function all_functions 44
+      comments:
+        implementations:
+          javascript:
+            js/src/formal/machine-shared.js: function comments 36
+          rust:
+            rust/src/formal/machine_shared.rs: function comments 22
+      createsarrays:
+        implementations:
+          javascript:
+            js/src/formal/machine-shared.js: function createsArrays 30
+          rust:
+            rust/src/formal/machine_shared.rs: function creates_arrays 10
+      expandlines:
+        implementations:
+          javascript:
+            js/src/formal/machine-source.js: function expandLines 76
+      hex:
+        implementations:
+          javascript:
+            js/src/formal/machine-shared.js: function hex 69
+      includeline:
+        implementations:
+          javascript:
+            js/src/formal/machine-source.js: function includeLine 90
+      labelnames:
+        implementations:
+          javascript:
+            js/src/formal/machine-shared.js: function labelNames 57
+          rust:
+            rust/src/formal/machine_shared.rs: function label_names 58
+      linesorigin:
+        implementations:
+          javascript:
+            js/src/formal/machine-source.js: function linesOrigin 63
+      mapinstructions:
+        implementations:
+          javascript:
+            js/src/formal/machine-shared.js: function mapInstructions 15
+      printable:
+        implementations:
+          javascript:
+            js/src/formal/machine-shared.js: function printable 66
+          rust:
+            rust/src/formal/machine_shared.rs: function printable 69
+      rendermachine:
+        implementations:
+          javascript:
+            js/src/formal/machine-shared.js: function renderMachine 25
+      returnsbyname:
+        implementations:
+          javascript:
+            js/src/formal/machine-shared.js: function returnsByName 53
+          rust:
+            rust/src/formal/machine_shared.rs: function returns_by_name 49
+      sourcelines:
+        implementations:
+          javascript:
+            js/src/formal/machine-source.js: function sourceLines 54
+      textindex:
+        implementations:
+          rust:
+            rust/src/formal/machine_shared.rs: function text_index 75
+      utf8:
+        implementations:
+          javascript:
+            js/src/formal/machine-shared.js: function utf8 63
+  'module:js/src/formal/machine-stepped-range.js':
+    kind: module
+    files:
+      javascript:
+        js/src/formal/machine-stepped-range.js:
+          sha256: 341e73ad390db87ea270f3ab66361ddaa90993247fa97832a84de57567e07ae6
+          reexports:
+      rust:
+        rust/src/formal/machine_stepped_range.rs:
+          sha256: e79d96ef3712f5c4f0bed8b1b8c6a3ac5f34ca89e467944f7ffb0c441c0fe6a9
+          reexports:
+    api:
+      readmachinerange:
+        implementations:
+          javascript:
+            js/src/formal/machine-stepped-range.js: function readMachineRange 61
+          rust:
+            rust/src/formal/machine_stepped_range.rs: function read_machine_range 63
+      saferange:
+        implementations:
+          javascript:
+            js/src/formal/machine-stepped-range.js: function safeRange 4
+          rust:
+            rust/src/formal/machine_stepped_range.rs: function safe_range 7
+      slotmentions:
+        implementations:
+          javascript:
+            js/src/formal/machine-stepped-range.js: function slotMentions 7
+          rust:
+            rust/src/formal/machine_stepped_range.rs: function slot_mentions 11
+      slotspans:
+        implementations:
+          javascript:
+            js/src/formal/machine-stepped-range.js: function slotSpans 19
+          rust:
+            rust/src/formal/machine_stepped_range.rs: function slot_spans 31
+  'module:js/src/formal/machine-targets.js':
+    kind: module
+    files:
+      javascript:
+        js/src/formal/machine-targets.js:
+          sha256: 5a2f361d8ddbbdca204492fa6400c2dd52a44c8001ff1463d8888a3383ff4226
+          reexports:
+      rust:
+        rust/src/formal/machine_languages.rs:
+          sha256: 20ebdb3c113ad500a596a4fd66bd63fbd4e0faaecea7b1e7ea21675e333d8a67
+          reexports:
+    api:
+      machinetargetids:
+        implementations:
+          javascript:
+            js/src/formal/machine-targets.js: VariableDeclarator machineTargetIds 61
+      machinetargets:
+        implementations:
+          javascript:
+            js/src/formal/machine-targets.js: VariableDeclarator machineTargets 2
+      supportsmachinearrayparameters:
+        implementations:
+          javascript:
+            js/src/formal/machine-targets.js: function supportsMachineArrayParameters 63
+  'module:js/src/formal/machine.js':
+    kind: module
+    files:
+      javascript:
+        js/src/formal/machine.js:
+          sha256: 15ec6c8826e7ae2660330bcb9c5ae896df4c43681e441e0e865a252a15502b59
+          reexports:
+            machineTargetIds
+            machineTargets
+      rust:
+        rust/src/formal/machine.rs:
+          sha256: 1902118920141034c37fe29d85d658aaf797629d412421a77138e9cd332fccbc
+          reexports:
+    api:
+      emitmachine:
+        implementations:
+          javascript:
+            js/src/formal/machine.js: function emitMachine 821
+          rust:
+            rust/src/formal/machine.rs: function emit_machine 1087
+      isjasminword:
+        implementations:
+          javascript:
+            js/src/formal/machine.js: function isJasminWord 77
+      jasminname:
+        implementations:
+          javascript:
+            js/src/formal/machine.js: function jasminName 79
+      jasminvariable:
+        implementations:
+          javascript:
+            js/src/formal/machine.js: function jasminVariable 81
+          rust:
+            rust/src/formal/machine.rs: function jasmin_variable 836
+      jvmparameterlayout:
+        implementations:
+          javascript:
+            js/src/formal/machine.js: function jvmParameterLayout 408
+          rust:
+            rust/src/formal/machine.rs: function jvm_parameter_layout 461
+      writemachine:
+        implementations:
+          rust:
+            rust/src/formal/machine.rs: function write_machine 1070
+  'module:js/src/formal/named-parameters.js':
+    kind: module
+    files:
+      javascript:
+        js/src/formal/named-parameters.js:
+          sha256: eb00efc6c8e0410f9a87044259ad31c6af440f9cd093e95a4e90080caa258010
+          reexports:
+      rust:
+        rust/src/formal/named_parameters.rs:
+          sha256: 59df8b7321b1ad4ce50fdddd468a3c562d13bbeaa49bb346119a0b0f37dd4238
+          reexports:
+    api:
+      lower:
+        implementations:
+          rust:
+            rust/src/formal/named_parameters.rs: function lower 251
+      lowernamedparameters:
+        implementations:
+          javascript:
+            js/src/formal/named-parameters.js: function lowerNamedParameters 227
+  'module:js/src/formal/names.js':
+    kind: module
+    files:
+      javascript:
+        js/src/formal/names.js:
+          sha256: 40ab9b4368fdce862b145fe73689acc7b9f8c69860d75482b067f2817b271924
+          reexports:
+            declaredNames
+            nameWords
+            neutralName
+      rust:
+        rust/src/formal/names.rs:
+          sha256: 4fd15fe842b5601ccc4503012b8202f6f71813756ab725ac209ecd6394937865
+          reexports:
+    api:
+      asciiname:
+        implementations:
+          javascript:
+            js/src/formal/names.js: function asciiName 334
+          rust:
+            rust/src/formal/names.rs: function ascii_name 435
+      asciinames:
+        implementations:
+          javascript:
+            js/src/formal/names.js: function asciiNames 297
+          rust:
+            rust/src/formal/names.rs: function ascii_names 382
+      avoidreserved:
+        implementations:
+          javascript:
+            js/src/formal/names.js: function avoidReserved 240
+          rust:
+            rust/src/formal/names.rs: function avoid_reserved 312
+      conventions:
+        implementations:
+          javascript:
+            js/src/formal/names.js: VariableDeclarator conventions 18
+      encodedsymbol:
+        implementations:
+          javascript:
+            js/src/formal/names.js: function encodedSymbol 49
+          rust:
+            rust/src/formal/names.rs: function encoded_symbol 460
+      foreachnamepart:
+        implementations:
+          javascript:
+            js/src/formal/names.js: function forEachNamePart 344
+          rust:
+            rust/src/formal/names.rs: function for_each_name_part 496
+      isreserved:
+        implementations:
+          rust:
+            rust/src/formal/names.rs: function is_reserved 356
+      machinesymbol:
+        implementations:
+          javascript:
+            js/src/formal/names.js: function machineSymbol 38
+          rust:
+            rust/src/formal/names.rs: function machine_symbol 453
+      readmachinesymbol:
+        implementations:
+          javascript:
+            js/src/formal/names.js: function readMachineSymbol 53
+          rust:
+            rust/src/formal/names.rs: function read_machine_symbol 469
+      renamedeclared:
+        implementations:
+          javascript:
+            js/src/formal/names.js: function renameDeclared 73
+          rust:
+            rust/src/formal/names.rs: function rename_declared 54
+      renamedeclaredwithmemberspelling:
+        implementations:
+          rust:
+            rust/src/formal/names.rs: function rename_declared_with_member_spelling 58
+      reservedwords:
+        implementations:
+          javascript:
+            js/src/formal/names.js: VariableDeclarator reservedWords 229
+      restorereserved:
+        implementations:
+          javascript:
+            js/src/formal/names.js: function restoreReserved 266
+          rust:
+            rust/src/formal/names.rs: function restore_reserved 338
+      spellname:
+        implementations:
+          javascript:
+            js/src/formal/names.js: function spellName 28
+          rust:
+            rust/src/formal/names.rs: function spell_name 47
+      spellwords:
+        implementations:
+          rust:
+            rust/src/formal/names.rs: function spell_words 23
+  'module:js/src/formal/numbers.js':
+    kind: module
+    files:
+      javascript:
+        js/src/formal/numbers.js:
+          sha256: 6d3b977dbb17f85e259aa2d53b8035c0b105b125d9979ad0b90de08542259718
+          reexports:
+      rust:
+        rust/src/formal/numbers.rs:
+          sha256: f56ac33b753476b0be61c2f89058ba4161e5c9386f64f2ea9cc42b3264f7b8fc
+          reexports:
+    api:
+      approximatenumber:
+        implementations:
+          rust:
+            rust/src/formal/numbers.rs: function approximate_number 213
+      arithmeticoperator:
+        implementations:
+          javascript:
+            js/src/formal/numbers.js: function arithmeticOperator 98
+          rust:
+            rust/src/formal/numbers.rs: function arithmetic_operator 110
+      binarylevels:
+        implementations:
+          javascript:
+            js/src/formal/numbers.js: function binaryLevels 54
+      casttext:
+        implementations:
+          javascript:
+            js/src/formal/numbers.js: function castText 330
+      comparisons:
+        implementations:
+          javascript:
+            js/src/formal/numbers.js: VariableDeclarator comparisons 193
+      gmlprecedence:
+        implementations:
+          javascript:
+            js/src/formal/numbers.js: function gmlPrecedence 46
+          rust:
+            rust/src/formal/numbers.rs: function gml_precedence 45
+      gmlprecedencestep:
+        implementations:
+          javascript:
+            js/src/formal/numbers.js: VariableDeclarator gmlPrecedenceStep 44
+      initialvalue:
+        implementations:
+          rust:
+            rust/src/formal/numbers.rs: function initial_value 480
+      isreal:
+        implementations:
+          javascript:
+            js/src/formal/numbers.js: function isReal 217
+          rust:
+            rust/src/formal/numbers.rs: function is_real 238
+      needsbinary64operands:
+        implementations:
+          javascript:
+            js/src/formal/numbers.js: function needsBinary64Operands 286
+          rust:
+            rust/src/formal/numbers.rs: function needs_binary64_operands 323
+      negateliteral:
+        implementations:
+          javascript:
+            js/src/formal/numbers.js: function negateLiteral 18
+      numberliteral:
+        implementations:
+          javascript:
+            js/src/formal/numbers.js: function numberLiteral 10
+      numbertext:
+        implementations:
+          rust:
+            rust/src/formal/numbers.rs: function number_text 206
+      plaindivision:
+        implementations:
+          rust:
+            rust/src/formal/numbers.rs: function plain_division 381
+      realexpression:
+        implementations:
+          rust:
+            rust/src/formal/numbers.rs: function real_expression 396
+      realnumbertext:
+        implementations:
+          rust:
+            rust/src/formal/numbers.rs: function real_number_text 230
+      realtext:
+        implementations:
+          javascript:
+            js/src/formal/numbers.js: function realText 203
+          rust:
+            rust/src/formal/numbers.rs: function real_text 220
+      realtype:
+        implementations:
+          rust:
+            rust/src/formal/numbers.rs: function real_type 166
+      realtypename:
+        implementations:
+          rust:
+            rust/src/formal/numbers.rs: function real_type_name 443
+      realtypes:
+        implementations:
+          javascript:
+            js/src/formal/numbers.js: VariableDeclarator realTypes 151
+      realvalue:
+        implementations:
+          javascript:
+            js/src/formal/numbers.js: function realValue 319
+          rust:
+            rust/src/formal/numbers.rs: function real_value 360
+      roundgoproduct:
+        implementations:
+          javascript:
+            js/src/formal/numbers.js: function roundGoProduct 274
+          rust:
+            rust/src/formal/numbers.rs: function round_go_product 307
+      rusttype:
+        implementations:
+          rust:
+            rust/src/formal/numbers.rs: function rust_type 368
+      slashisreal:
+        implementations:
+          javascript:
+            js/src/formal/numbers.js: function slashIsReal 86
+          rust:
+            rust/src/formal/numbers.rs: function slash_is_real 95
+      slashoperator:
+        implementations:
+          javascript:
+            js/src/formal/numbers.js: function slashOperator 91
+          rust:
+            rust/src/formal/numbers.rs: function slash_operator 100
+      symbol:
+        implementations:
+          rust:
+            rust/src/formal/numbers.rs: function symbol 57
+      withbinary64operands:
+        implementations:
+          rust:
+            rust/src/formal/numbers.rs: function with_binary64_operands 334
+      withrealoperands:
+        implementations:
+          javascript:
+            js/src/formal/numbers.js: function withRealOperands 257
+          rust:
+            rust/src/formal/numbers.rs: function with_real_operands 288
+      withreals:
+        implementations:
+          javascript:
+            js/src/formal/numbers.js: function withReals 337
+  'module:js/src/formal/objects.js':
+    kind: module
+    files:
+      javascript:
+        js/src/formal/objects.js:
+          sha256: 42b39f180fa6be1045b5d0bd96aa64c21a33c46edabaa7dd67e1c26f5541dbf8
+          reexports:
+      rust:
+        rust/src/formal/objects.rs:
+          sha256: d3c41b9c3131c8edc244c19086dbab3d6ba10d8563b716ba304e076f4d4571e9
+          reexports:
+    api:
+      classdefinition:
+        implementations:
+          javascript:
+            js/src/formal/objects.js: function classDefinition 134
+          rust:
+            rust/src/formal/objects.rs: function class_definition 103
+      normalizemethod:
+        implementations:
+          rust:
+            rust/src/formal/objects.rs: function normalize_method 22
+      readinstancemethods:
+        implementations:
+          javascript:
+            js/src/formal/objects.js: function readInstanceMethods 32
+      recognize:
+        implementations:
+          rust:
+            rust/src/formal/objects.rs: function recognize 205
+      recognizeobjects:
+        implementations:
+          javascript:
+            js/src/formal/objects.js: function recognizeObjects 209
+      supports:
+        implementations:
+          rust:
+            rust/src/formal/objects.rs: function supports 10
+      supportsobjects:
+        implementations:
+          javascript:
+            js/src/formal/objects.js: function supportsObjects 11
+      writeclass:
+        implementations:
+          javascript:
+            js/src/formal/objects.js: function writeClass 265
+          rust:
+            rust/src/formal/objects.rs: function write_class 287
+      writeexpression:
+        implementations:
+          rust:
+            rust/src/formal/objects.rs: function write_expression 366
+      writeobjectexpression:
+        implementations:
+          javascript:
+            js/src/formal/objects.js: function writeObjectExpression 317
+  'module:js/src/formal/objpak-expressions.js':
+    kind: module
+    files:
+      javascript:
+        js/src/formal/objpak-expressions.js:
+          sha256: 8d90eed62369e21b0133a5d4763bca4a24ebaf49f6e1d7f3738a27d7c0e0b451
+          reexports:
+      rust:
+        rust/src/formal/objpak_objc.rs:
+          sha256: e20299962402904bfd94ddda09898453b004e56e515c0eaeea3912131a8e52f8
+          reexports:
+    api:
+      collection:
+        implementations:
+          rust:
+            rust/src/formal/objpak_objc.rs: function collection 16
+      declaration:
+        implementations:
+          rust:
+            rust/src/formal/objpak_objc.rs: function declaration 49
+      expression:
+        implementations:
+          rust:
+            rust/src/formal/objpak_objc.rs: function expression 25
+      foreach:
+        implementations:
+          rust:
+            rust/src/formal/objpak_objc.rs: function for_each 76
+      main:
+        implementations:
+          rust:
+            rust/src/formal/objpak_objc.rs: function main 60
+      objpakexpression:
+        implementations:
+          javascript:
+            js/src/formal/objpak-expressions.js: function objpakExpression 127
+  'module:js/src/formal/objpak-reader.js':
+    kind: module
+    files:
+      javascript:
+        js/src/formal/objpak-reader.js:
+          sha256: 4c75350dc221e0ff5d7a1fb5bb79549f2236e555d3c34202bd0f6ff984331343
+          reexports:
+      rust:
+        rust/src/formal/objpak_reader.rs:
+          sha256: 30b0e5be3cdbd725c113e60b7f54c19f1e085d291796953d8f02853f6bf0d7e6
+          reexports:
+    api:
+      concrete:
+        implementations:
+          rust:
+            rust/src/formal/objpak_reader.rs: function concrete 219
+      libraryend:
+        implementations:
+          javascript:
+            js/src/formal/objpak-reader.js: function libraryEnd 48
+          rust:
+            rust/src/formal/objpak_reader.rs: function library_end 43
+      maskdefinitions:
+        implementations:
+          rust:
+            rust/src/formal/objpak_reader.rs: function mask_definitions 202
+      objpakconcrete:
+        implementations:
+          javascript:
+            js/src/formal/objpak-reader.js: function objpakConcrete 153
+      objpakprimary:
+        implementations:
+          rust:
+            rust/src/formal/objpak_reader.rs: function objpak_primary 337
+      objpaksource:
+        implementations:
+          javascript:
+            js/src/formal/objpak-reader.js: function objpakSource 111
+      prepare:
+        implementations:
+          rust:
+            rust/src/formal/objpak_reader.rs: function prepare 135
+      toplevel:
+        implementations:
+          javascript:
+            js/src/formal/objpak-reader.js: function topLevel 88
+          rust:
+            rust/src/formal/objpak_reader.rs: function top_level 107
+      withobjpakparser:
+        implementations:
+          javascript:
+            js/src/formal/objpak-reader.js: function withObjpakParser 312
+  'module:js/src/formal/objpak-runtime.js':
+    kind: module
+    files:
+      javascript:
+        js/src/formal/objpak-runtime.js:
+          sha256: 2f0ff027aaae98f534f067c33465de6827ca2b45113b24fccca352a4a2cb6d44
+          reexports:
+      rust:
+        rust/src/formal/objpak_runtime.rs:
+          sha256: 5c799f1132be26f191bfc05d0e78512cb10a968c0f11cec98b56f21379442074
+          reexports:
+    api:
+      objpakruntime:
+        implementations:
+          javascript:
+            js/src/formal/objpak-runtime.js: VariableDeclarator objpakRuntime 5
+  'module:js/src/formal/objpak-writer.js':
+    kind: module
+    files:
+      javascript:
+        js/src/formal/objpak-writer.js:
+          sha256: 442cc6643cced0d16c7a31dbe71d72145926a4a7d44921a385847c1a0bdde03d
+          reexports:
+      rust:
+        rust/src/formal/objpak_writer.rs:
+          sha256: a953756257b19df4beca9977bf34d1910c91663d4a71496e9e40477d4b182a71
+          reexports:
+    api:
+      argumentmain:
+        implementations:
+          rust:
+            rust/src/formal/objpak_writer.rs: function argument_main 56
+      expression:
+        implementations:
+          rust:
+            rust/src/formal/objpak_writer.rs: function expression 108
+      prelude:
+        implementations:
+          rust:
+            rust/src/formal/objpak_writer.rs: function prelude 247
+      prepare:
+        implementations:
+          rust:
+            rust/src/formal/objpak_writer.rs: function prepare 7
+      withobjpakwriter:
+        implementations:
+          javascript:
+            js/src/formal/objpak-writer.js: function withObjpakWriter 110
+  'module:js/src/formal/objpak.js':
+    kind: module
+    files:
+      javascript:
+        js/src/formal/objpak.js:
+          sha256: d5e979ca537493dc9209bbecf42dc23be1c0b1cf0ef54690083274a3a66ef241
+          reexports:
+      rust:
+        rust/src/formal/objpak.rs:
+          sha256: 7f28533d54d226bd6a02deec15d1fc6a453de6fd5baf45632946be95f71cfe50
+          reexports:
+    api:
+      normalizeobjcconditions:
+        implementations:
+          rust:
+            rust/src/formal/objpak.rs: function normalize_objc_conditions 484
+      normalizeobjectivecconditions:
+        implementations:
+          javascript:
+            js/src/formal/objpak.js: function normalizeObjectiveCConditions 359
+      recognizeobjpak:
+        implementations:
+          javascript:
+            js/src/formal/objpak.js: function recognizeObjpak 339
+          rust:
+            rust/src/formal/objpak.rs: function recognize_objpak 459
+      validateentries:
+        implementations:
+          rust:
+            rust/src/formal/objpak.rs: function validate_entries 380
+  'module:js/src/formal/pointer-aliases.js':
+    kind: module
+    files:
+      javascript:
+        js/src/formal/pointer-aliases.js:
+          sha256: 0bbf82f6ee248205b1f637caf4e358903a79a3ddbf88a8b2eebc5a2634b708f2
+          reexports:
+      rust:
+        rust/src/formal/pointer_aliases.rs:
+          sha256: 6f56a2878b551aba99b98c11cbe956e422a872159cfeea7e019f96b3e8936013
+          reexports:
+    api:
+      fragment:
+        implementations:
+          rust:
+            rust/src/formal/pointer_aliases.rs: function fragment 126
+      lower:
+        implementations:
+          rust:
+            rust/src/formal/pointer_aliases.rs: function lower 88
+      pointeraliases:
+        implementations:
+          javascript:
+            js/src/formal/pointer-aliases.js: function pointerAliases 88
+      referencefragment:
+        implementations:
+          javascript:
+            js/src/formal/pointer-aliases.js: function referenceFragment 165
+      write:
+        implementations:
+          rust:
+            rust/src/formal/pointer_aliases.rs: function write 185
+      writereferencefragment:
+        implementations:
+          javascript:
+            js/src/formal/pointer-aliases.js: function writeReferenceFragment 182
+  'module:js/src/formal/power.js':
+    kind: module
+    files:
+      javascript:
+        js/src/formal/power.js:
+          sha256: dd3950d988925cf2aaad8cc2e7151c5843da4841bd8d6aa17b30d697dd0e7ca0
+          reexports:
+      rust:
+        rust/src/formal/power.rs:
+          sha256: e6f47589e2a967b881d2a645876db3c2973904720a3ae5b51f6345b8cb76c3f7
+          reexports:
+    api:
+      powersymbol:
+        implementations:
+          javascript:
+            js/src/formal/power.js: function powerSymbol 18
+          rust:
+            rust/src/formal/power.rs: function power_symbol 6
+      writepower:
+        implementations:
+          javascript:
+            js/src/formal/power.js: function writePower 22
+          rust:
+            rust/src/formal/power.rs: function write_power 15
+  'module:js/src/formal/print-rules.js':
+    kind: module
+    files:
+      javascript:
+        js/src/formal/print-rules.js:
+          sha256: 8d0f6aa4855c3a499e354851ea85fc8bbdda5e3404e313c9421a87586965d2c8
+          reexports:
+            readPercentFormat
+        js/src/formal/rules.js:
+          sha256: 0118eb14afe1c95594f2d624cf69f7e192b63ac1b2244baf181c67bc9856e14f
+          reexports:
+            partsToValue
+            recognizePrint
+            raiseCountingLoops
+            declareOnFirstAssignment
+        js/src/formal/vocabulary.js:
+          sha256: baa48f22ee62f9b38ab6ce1abf56065226fa79837472b1134a7cbcdefe842990
+          reexports:
+      rust:
+        rust/src/formal/rules.rs:
+          sha256: cb56e121b81948092680e8b3496d356ea69e4bd6a06d401ed767ce395777f44f
+          reexports:
+    api:
+      adaptcomments:
+        implementations:
+          javascript:
+            js/src/formal/rules.js: function adaptComments 1034
+          rust:
+            rust/src/formal/rules.rs: function adapt_comments 1588
+      adaptcommenttext:
+        implementations:
+          javascript:
+            js/src/formal/rules.js: function adaptCommentText 1015
+          rust:
+            rust/src/formal/rules.rs: function adapt_comment_text 1524
+      commentglossary:
+        implementations:
+          javascript:
+            js/src/formal/rules.js: function commentGlossary 1082
+      concatenationoperator:
+        implementations:
+          javascript:
+            js/src/formal/rules.js: function concatenationOperator 598
+          rust:
+            rust/src/formal/rules.rs: function concatenation_operator 1139
+      concatenationtointerpolation:
+        implementations:
+          javascript:
+            js/src/formal/rules.js: function concatenationToInterpolation 947
+          rust:
+            rust/src/formal/rules.rs: function concatenation_to_interpolation 1431
+      contextrules:
+        implementations:
+          javascript:
+            js/src/formal/rules.js: rule-set contextRules 1234
+          rust:
+            rust/src/formal/rules.rs: function context_rules 167
+      copyreassignedparameters:
+        implementations:
+          javascript:
+            js/src/formal/rules.js: function copyReassignedParameters 1100
+          rust:
+            rust/src/formal/rules.rs: function copy_reassigned_parameters 1639
+      dropemptystatements:
+        implementations:
+          javascript:
+            js/src/formal/rules.js: function dropEmptyStatements 884
+          rust:
+            rust/src/formal/rules.rs: function drop_empty_statements 791
+      dropparametercopies:
+        implementations:
+          javascript:
+            js/src/formal/rules.js: function dropParameterCopies 623
+          rust:
+            rust/src/formal/rules.rs: function drop_parameter_copies 1250
+      dropsourcedetails:
+        implementations:
+          javascript:
+            js/src/formal/rules.js: function dropSourceDetails 536
+          rust:
+            rust/src/formal/rules.rs: function drop_source_details 1066
+      droptextconversions:
+        implementations:
+          javascript:
+            js/src/formal/rules.js: function dropTextConversions 361
+          rust:
+            rust/src/formal/rules.rs: function drop_text_conversions 843
+      expandcompoundassignment:
+        implementations:
+          javascript:
+            js/src/formal/rules.js: function expandCompoundAssignment 562
+          rust:
+            rust/src/formal/rules.rs: function expand_compound_assignment 1097
+      findentrypoint:
+        implementations:
+          javascript:
+            js/src/formal/rules.js: function findEntryPoint 283
+          rust:
+            rust/src/formal/rules.rs: function find_entry_point 392
+      infercompoundmutability:
+        implementations:
+          javascript:
+            js/src/formal/rules.js: function inferCompoundMutability 460
+          rust:
+            rust/src/formal/rules.rs: function infer_compound_mutability 982
+      infermutability:
+        implementations:
+          javascript:
+            js/src/formal/rules.js: function inferMutability 517
+          rust:
+            rust/src/formal/rules.rs: function infer_mutability 1047
+      integerdivisioncalls:
+        implementations:
+          javascript:
+            js/src/formal/rules.js: function integerDivisionCalls 698
+          rust:
+            rust/src/formal/rules.rs: function integer_division_calls 1206
+      languagevocabulary:
+        implementations:
+          javascript:
+            js/src/formal/vocabulary.js: function languageVocabulary 68
+      loadlanguageversion:
+        implementations:
+          javascript:
+            js/src/formal/vocabulary.js: function loadLanguageVersion 176
+      mapcomments:
+        implementations:
+          javascript:
+            js/src/formal/rules.js: function mapComments 1059
+          rust:
+            rust/src/formal/rules.rs: function map_comments 1560
+      meaningrules:
+        implementations:
+          javascript:
+            js/src/formal/rules.js: rule-set meaningRules 993
+          rust:
+            rust/src/formal/rules.rs: function meaning_rules 125
+      neutralnames:
+        implementations:
+          javascript:
+            js/src/formal/rules.js: function neutralNames 756
+          rust:
+            rust/src/formal/rules.rs: function neutral_names 1328
+      partstovalue:
+        implementations:
+          javascript:
+            js/src/formal/print-rules.js: function partsToValue 60
+          rust:
+            rust/src/formal/rules.rs: function parts_to_value 580
+      raisetruthvalues:
+        implementations:
+          javascript:
+            js/src/formal/rules.js: function raiseTruthValues 857
+          rust:
+            rust/src/formal/rules.rs: function raise_truth_values 197
+      readlanguageversion:
+        implementations:
+          javascript:
+            js/src/formal/vocabulary.js: function readLanguageVersion 151
+      readpercentformat:
+        implementations:
+          javascript:
+            js/src/formal/print-rules.js: function readPercentFormat 30
+          rust:
+            rust/src/formal/rules.rs: function read_percent_format 538
+      recognizeoutput:
+        implementations:
+          rust:
+            rust/src/formal/rules.rs: function recognize_output 814
+      recognizeprint:
+        implementations:
+          javascript:
+            js/src/formal/print-rules.js: function recognizePrint 231
+          rust:
+            rust/src/formal/rules.rs: function recognize_print 809
+      spellnames:
+        implementations:
+          javascript:
+            js/src/formal/rules.js: function spellNames 1197
+          rust:
+            rust/src/formal/rules.rs: function spell_names 1765
+      understandingrules:
+        implementations:
+          javascript:
+            js/src/formal/rules.js: rule-set understandingRules 899
+          rust:
+            rust/src/formal/rules.rs: function understanding_rules 42
+      vocabularychanges:
+        implementations:
+          javascript:
+            js/src/formal/vocabulary.js: function vocabularyChanges 75
+      writelanguageversion:
+        implementations:
+          javascript:
+            js/src/formal/vocabulary.js: function writeLanguageVersion 129
+  'module:js/src/formal/python-defaults.js':
+    kind: module
+    files:
+      javascript:
+        js/src/formal/python-defaults.js:
+          sha256: b96ab44a9802336a57fc8738600a25b5d16799a9191311675a6205ead8cc640b
+          reexports:
+      rust:
+        rust/src/formal/parser/python_defaults.rs:
+          sha256: 5fe2cf75e51da68e69debde78bc471b3a2084ff2ef33abaaed13ac89c9d2f9f8
+          reexports:
+    api:
+      completepythondefaults:
+        implementations:
+          rust:
+            rust/src/formal/parser/python_defaults.rs: function complete_python_defaults 189
+      withpythondefaults:
+        implementations:
+          javascript:
+            js/src/formal/python-defaults.js: function withPythonDefaults 215
+  'module:js/src/formal/python-recovery.js':
+    kind: module
+    files:
+      javascript:
+        js/src/formal/python-recovery.js:
+          sha256: 5993892ce572230d7f125863926a1b63f912ca5736ffe132a0a90d9beae9c65a
+          reexports:
+      rust:
+    api:
+      recoverpythontests:
+        implementations:
+          javascript:
+            js/src/formal/python-recovery.js: function recoverPythonTests 4
+  'module:js/src/formal/query-parser.js':
+    kind: module
+    files:
+      javascript:
+        js/src/formal/query-parser.js:
+          sha256: 2d86de827b75f5ac3273ad8bdfcd5e4fc20a24baebd114c1177126d8dd56e5c0
+          reexports:
+      rust:
+        rust/src/formal/parser/queries.rs:
+          sha256: c9d21ece7df723ccaca0b3e7c32c00287b46d73132d2243612619ebcddadbc0c
+          reexports:
+    api:
+      mergepurequeries:
+        implementations:
+          javascript:
+            js/src/formal/query-parser.js: function mergePureQueries 70
+      query:
+        implementations:
+          javascript:
+            js/src/formal/query-parser.js: function query 5
+      querycall:
+        implementations:
+          rust:
+            rust/src/formal/parser/queries.rs: function query_call 28
+      queryprimary:
+        implementations:
+          rust:
+            rust/src/formal/parser/queries.rs: function query_primary 102
+      withqueryparser:
+        implementations:
+          javascript:
+            js/src/formal/query-parser.js: function withQueryParser 193
+  'module:js/src/formal/query-writer.js':
+    kind: module
+    files:
+      javascript:
+        js/src/formal/query-writer.js:
+          sha256: a86a860c31ce8f885ce9fdfb9b41d3af7dabcb65d05f03eea089a9f9555e215a
+          reexports:
+      rust:
+        rust/src/formal/query_writer.rs:
+          sha256: 3f1fd78c5a468cb949a967152b13fc4cc8fd973aed1fe1bab4965c869a0d21c0
+          reexports:
+    api:
+      csharpquerynames:
+        implementations:
+          rust:
+            rust/src/formal/query_writer.rs: function csharp_query_names 80
+      mergepurequeries:
+        implementations:
+          rust:
+            rust/src/formal/query_writer.rs: function merge_pure_queries 34
+      typename:
+        implementations:
+          rust:
+            rust/src/formal/query_writer.rs: function type_name 172
+      withquerywriter:
+        implementations:
+          javascript:
+            js/src/formal/query-writer.js: function withQueryWriter 131
+      writelambda:
+        implementations:
+          rust:
+            rust/src/formal/query_writer.rs: function write_lambda 280
+      writequery:
+        implementations:
+          javascript:
+            js/src/formal/query-writer.js: function writeQuery 95
+          rust:
+            rust/src/formal/query_writer.rs: function write_query 200
+  'module:js/src/formal/question-parser.js':
+    kind: module
+    files:
+      javascript:
+        js/src/formal/question-parser.js:
+          sha256: 814e998d1c64f5b9a2e5f7f7816b79bf60efe3a90ad742bfa7fa0def2478242a
+          reexports:
+      rust:
+        rust/src/formal/parser/questions.rs:
+          sha256: 97b7b7ddfe2aaae21c2de58b2903087c54da0a6de26bf38bc9082d7ac68bc4a7
+          reexports:
+    api:
+      propertyassignment:
+        implementations:
+          javascript:
+            js/src/formal/question-parser.js: function propertyAssignment 19
+          rust:
+            rust/src/formal/parser/questions.rs: function property_assignment 22
+      questionsuffix:
+        implementations:
+          javascript:
+            js/src/formal/question-parser.js: function questionSuffix 5
+          rust:
+            rust/src/formal/parser/questions.rs: function question_suffix 6
+  'module:js/src/formal/questions.js':
+    kind: module
+    files:
+      javascript:
+        js/src/formal/questions.js:
+          sha256: b885c3820e8c6735edc64505385fe177fdf6e7a1950c98b16b2f78f832c4941c
+          reexports:
+      rust:
+        rust/src/formal/questions.rs:
+          sha256: cebe98007ab3855a624a0ca4174baba3525616194d47224d00fede6cc6e50876
+          reexports:
+    api:
+      recognizequestions:
+        implementations:
+          javascript:
+            js/src/formal/questions.js: function recognizeQuestions 171
+          rust:
+            rust/src/formal/questions.rs: function recognize_questions 161
+      writepropertyaccess:
+        implementations:
+          javascript:
+            js/src/formal/questions.js: function writePropertyAccess 252
+      writequestion:
+        implementations:
+          javascript:
+            js/src/formal/questions.js: function writeQuestion 220
+          rust:
+            rust/src/formal/questions.rs: function write_question 218
+  'module:js/src/formal/random-integers.js':
+    kind: module
+    files:
+      javascript:
+        js/src/formal/random-integers.js:
+          sha256: 5c1f7b2d6e2fdd8a01c10f89be13472f6f8ee8f1f02e1302a231e450e85fb0c9
+          reexports:
+      rust:
+        rust/src/formal/random_integers.rs:
+          sha256: 75558f3d2a15861ecbb309500e51a3cf4f6fded21e9b00b82627d4bddb86030b
+          reexports:
+    api:
+      recognize:
+        implementations:
+          rust:
+            rust/src/formal/random_integers.rs: function recognize 170
+      recognizerandomintegers:
+        implementations:
+          javascript:
+            js/src/formal/random-integers.js: function recognizeRandomIntegers 151
+  'module:js/src/formal/real-printing.js':
+    kind: module
+    files:
+      javascript:
+        js/src/formal/real-printing.js:
+          sha256: 5fd5ab3fa1f5b9179fe694520ca2ee87d38f50f0d0a03270391ce5514c263be7
+          reexports:
+      rust:
+        rust/src/formal/real_printing.rs:
+          sha256: 5e523adc6a68843aa094405b71b6bd0d22adc0d253a40bcdd66350c81c9ae840
+          reexports:
+    api:
+      binary64source:
+        implementations:
+          javascript:
+            js/src/formal/real-printing.js: function binary64Source 81
+      findruntime:
+        implementations:
+          rust:
+            rust/src/formal/real_printing.rs: function find_runtime 85
+      materializebinary64:
+        implementations:
+          rust:
+            rust/src/formal/real_printing.rs: function materialize_binary64 408
+      namesof:
+        implementations:
+          javascript:
+            js/src/formal/real-printing.js: function namesOf 91
+          rust:
+            rust/src/formal/real_printing.rs: function names_of 128
+      prelude:
+        implementations:
+          rust:
+            rust/src/formal/real_printing.rs: function prelude 415
+      preparebinary64source:
+        implementations:
+          rust:
+            rust/src/formal/real_printing.rs: function prepare_binary64_source 78
+      prepareemitter:
+        implementations:
+          rust:
+            rust/src/formal/real_printing.rs: function prepare_emitter 345
+      preparesource:
+        implementations:
+          rust:
+            rust/src/formal/real_printing.rs: function prepare_source 73
+      printed:
+        implementations:
+          rust:
+            rust/src/formal/real_printing.rs: function printed 366
+      realprintingsource:
+        implementations:
+          javascript:
+            js/src/formal/real-printing.js: function realPrintingSource 76
+      recognize:
+        implementations:
+          rust:
+            rust/src/formal/real_printing.rs: function recognize 283
+      recognizebinary64:
+        implementations:
+          javascript:
+            js/src/formal/real-printing.js: function recognizeBinary64 114
+      recognizerealprinting:
+        implementations:
+          javascript:
+            js/src/formal/real-printing.js: function recognizeRealPrinting 146
+      routinelines:
+        implementations:
+          rust:
+            rust/src/formal/real_printing.rs: function routine_lines 393
+      validate:
+        implementations:
+          rust:
+            rust/src/formal/real_printing.rs: function validate 263
+      validatebinary64:
+        implementations:
+          rust:
+            rust/src/formal/real_printing.rs: function validate_binary64 314
+      withrealprinting:
+        implementations:
+          javascript:
+            js/src/formal/real-printing.js: function withRealPrinting 209
+  'module:js/src/formal/real-reductions.js':
+    kind: module
+    files:
+      javascript:
+        js/src/formal/real-reductions.js:
+          sha256: 2221a667cf2f1ebdf8e7604b18dae2fec97be792776283617a52f4e49469e93f
+          reexports:
+      rust:
+        rust/src/formal/real_reductions.rs:
+          sha256: 024b289907b08860091e71ef0be494abba3408add9e3c525cf8c869bfecf876c
+          reexports:
+    api:
+      read:
+        implementations:
+          rust:
+            rust/src/formal/real_reductions.rs: function read 126
+      readreduction:
+        implementations:
+          javascript:
+            js/src/formal/real-reductions.js: function readReduction 60
+      write:
+        implementations:
+          rust:
+            rust/src/formal/real_reductions.rs: function write 38
+      writereduction:
+        implementations:
+          javascript:
+            js/src/formal/real-reductions.js: function writeReduction 20
+  'module:js/src/formal/record-instances.js':
+    kind: module
+    files:
+      javascript:
+        js/src/formal/record-instances.js:
+          sha256: 3824f561bff6034c008b853e1493899b78b26d8031cb9b6f85cd86fa827781df
+          reexports:
+      rust:
+        rust/src/formal/record_instances.rs:
+          sha256: 8af31f7a0ea6da7faebec750331753eb3d60cec284b4a9360835eaaa06fd6a98
+          reexports:
+    api:
+      literaltype:
+        implementations:
+          rust:
+            rust/src/formal/record_instances.rs: function literal_type 9
+      recognize:
+        implementations:
+          rust:
+            rust/src/formal/record_instances.rs: function recognize 327
+      recognizerecordinstances:
+        implementations:
+          javascript:
+            js/src/formal/record-instances.js: function recognizeRecordInstances 301
+      recordliteraltype:
+        implementations:
+          javascript:
+            js/src/formal/record-instances.js: function recordLiteralType 7
+  'module:js/src/formal/record-model.js':
+    kind: module
+    files:
+      javascript:
+        js/src/formal/record-model.js:
+          sha256: 1453ef1f5cc787a1cc75793b22922059d1b33d3470a16e26aa588c42573bbb8f
+          reexports:
+        js/src/formal/record-writer.js:
+          sha256: 87f8c9794161828e908bbf9721238ace00a8fcab1b157770d7b1547e3089f298
+          reexports:
+      rust:
+        rust/src/formal/records.rs:
+          sha256: 01e83e3609619e6d2cb924955a43fe61622608970773a1302cb552844558de28
+          reexports:
+    api:
+      fieldline:
+        implementations:
+          rust:
+            rust/src/formal/records.rs: function field_line 100
+      portablename:
+        implementations:
+          rust:
+            rust/src/formal/records.rs: function portable_name 23
+      portablerecordname:
+        implementations:
+          javascript:
+            js/src/formal/record-model.js: function portableRecordName 8
+      recordsorts:
+        implementations:
+          javascript:
+            js/src/formal/record-model.js: VariableDeclarator recordSorts 27
+      supportsrecords:
+        implementations:
+          javascript:
+            js/src/formal/record-model.js: function supportsRecords 20
+          rust:
+            rust/src/formal/records.rs: function supports_records 6
+      validrecord:
+        implementations:
+          javascript:
+            js/src/formal/record-model.js: function validRecord 42
+          rust:
+            rust/src/formal/records.rs: function valid_record 60
+      validrecordwith:
+        implementations:
+          rust:
+            rust/src/formal/records.rs: function valid_record_with 64
+      writeexpression:
+        implementations:
+          rust:
+            rust/src/formal/records.rs: function write_expression 206
+      writefield:
+        implementations:
+          rust:
+            rust/src/formal/records.rs: function write_field 190
+      writerecord:
+        implementations:
+          javascript:
+            js/src/formal/record-writer.js: function writeRecord 8
+          rust:
+            rust/src/formal/records.rs: function write_record 105
+      writerecordexpression:
+        implementations:
+          javascript:
+            js/src/formal/record-writer.js: function writeRecordExpression 74
+      writerecordfield:
+        implementations:
+          javascript:
+            js/src/formal/record-writer.js: function writeRecordField 67
+  'module:js/src/formal/record-parser.js':
+    kind: module
+    files:
+      javascript:
+        js/src/formal/record-parser.js:
+          sha256: 97bc95734911752968c890e0cd5051a27999a61267fe05484cb0e66cf16ae3e3
+          reexports:
+      rust:
+        rust/src/formal/parser/records.rs:
+          sha256: 6d8bda47fa7ffb8003ac58ac42531b8cf2c033c983b7b99fca454b986639554d
+          reexports:
+    api:
+      classdefinition:
+        implementations:
+          rust:
+            rust/src/formal/parser/records.rs: function class_definition 16
+      isnamespaceorclass:
+        implementations:
+          javascript:
+            js/src/formal/record-parser.js: function isNamespaceOrClass 34
+          rust:
+            rust/src/formal/parser/records.rs: function is_namespace_or_class 10
+      readclass:
+        implementations:
+          javascript:
+            js/src/formal/record-parser.js: function readClass 46
+      readrustrecord:
+        implementations:
+          javascript:
+            js/src/formal/record-parser.js: function readRustRecord 210
+      rustrecord:
+        implementations:
+          rust:
+            rust/src/formal/parser/records.rs: function rust_record 231
+  'module:js/src/formal/rectangular-arrays.js':
+    kind: module
+    files:
+      javascript:
+        js/src/formal/rectangular-arrays.js:
+          sha256: 8fb879f7dd666d54197734d0f1a34dc55cbda58988fd266dce0355f2c3e3ec19
+          reexports:
+      rust:
+        rust/src/formal/rectangular_arrays.rs:
+          sha256: a938eeefc5d9dd1417c00ec0529018903dceca9399a4b593c8bb308ebd87da08
+          reexports:
+    api:
+      flatten:
+        implementations:
+          rust:
+            rust/src/formal/rectangular_arrays.rs: function flatten 144
+      flattenrectangles:
+        implementations:
+          javascript:
+            js/src/formal/rectangular-arrays.js: function flattenRectangles 130
+  'module:js/src/formal/rocq-runtime.js':
+    kind: module
+    files:
+      javascript:
+        js/src/formal/rocq-runtime.js:
+          sha256: e6745ddc6a9a87a6af873663f71b96517aec62af692ed9e722cfb391bea9d96c
+          reexports:
+            rocqReals
+      rust:
+        rust/src/formal/rocq_runtime.rs:
+          sha256: 1f402526c5467b57bd8d34e1ad10d4d47885016a2394831b16ca77a970758075
+          reexports:
+    api:
+      rocqreals:
+        implementations:
+          rust:
+            rust/src/formal/rocq_runtime.rs: function rocq_reals 92
+      rocqruntime:
+        implementations:
+          javascript:
+            js/src/formal/rocq-runtime.js: VariableDeclarator rocqRuntime 5

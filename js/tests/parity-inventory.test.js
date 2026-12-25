@@ -9,7 +9,7 @@ import {
 import { ontologySources } from '../src/meta/ontology-sources.js';
 import { naturalSources } from '../src/natural/sources.js';
 import { buildInventory } from '../../scripts/parity/inventory.mjs';
-import { readInventory } from '../../bin/sync.js';
+import { readInventory, readManifest } from '../../bin/sync.js';
 
 const root = new URL('../../', import.meta.url);
 
@@ -96,9 +96,7 @@ impl Parser { fn hidden(&self) {} pub fn visible(&self) {} }
 
 describe('parity between implementation files', () => {
   it('pairs TypeScript declarations with their implementation module and Rust methods', () => {
-    const manifest = JSON.parse(
-      readFileSync(new URL('parity.json', root), 'utf8')
-    );
+    const manifest = readManifest(fileURLToPath(root));
     const modules = readInventory(fileURLToPath(root), manifest);
     const translator = modules.find((module) =>
       module.files.javascript?.some(
@@ -126,9 +124,7 @@ describe('parity between implementation files', () => {
   });
 
   it('connects split ports without losing indirect siblings or unpaired files', () => {
-    const manifest = JSON.parse(
-      readFileSync(new URL('parity.json', root), 'utf8')
-    );
+    const manifest = readManifest(fileURLToPath(root));
     const modules = readInventory(fileURLToPath(root), manifest);
     const owners = new Map();
     for (const entry of modules.filter(({ kind }) => kind === 'module')) {
@@ -213,10 +209,14 @@ describe('parity between implementation files', () => {
 
 describe('regeneration of the parity inventory', () => {
   it('regenerates every declaration and shared file without stale entries', () => {
-    const manifest = JSON.parse(
-      readFileSync(new URL('parity.json', root), 'utf8')
-    );
+    const manifest = readManifest(fileURLToPath(root));
     const recorded = readInventory(fileURLToPath(root), manifest);
+    for (const { path } of manifest.inventory) {
+      assert.match(path, /\.lino$/u);
+      const source = readFileSync(new URL(path, root), 'utf8');
+      assert.ok(source.startsWith('modules:\n  '));
+      assert.ok(source.split('\n').length - 1 <= 1500);
+    }
     assert.deepEqual(buildInventory(root), recorded);
     const declarations = new Set();
     const owned = new Set();

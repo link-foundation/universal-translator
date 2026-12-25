@@ -1,0 +1,255 @@
+modules:
+  'module:js/src/live/api.js':
+    kind: module
+    files:
+      javascript:
+        js/src/live/api.js:
+          sha256: dfc8683f297a3f2113ba0d6ad2f345eed4670081c573e5cc806735afa5aa049b
+          reexports:
+        js/src/live/bridge.js:
+          sha256: 768b8a8a96db662e5518b61f3348b68544559d6560e7b21c9328f4cbdc06239f
+          reexports:
+        js/src/live/direction.js:
+          sha256: 918102fc07a79bf0271cb8d6824421dbfb649d5077f72cc0fda9a736959a66d5
+          reexports:
+        js/src/live/execution-javascript.js:
+          sha256: f89a741a55a576bf5d9545c7d81d7aedc21392c9d8c6b21cb753767dada9e787
+          reexports:
+        js/src/live/execution-runtime.js:
+          sha256: 2009a2e0007faeccae80005ecb02b90ddcd9cf515ae1866b8b9ffb28e1184952
+          reexports:
+        js/src/live/line-map.js:
+          sha256: 257a9864c8dd448549b0c951974ef2fc424ca992038f22b8e0d3d28c02c6f043
+          reexports:
+        js/src/live/node-execution-worker.js:
+          sha256: af88f13d541299fb4d79f69c3db5ae20e9d6b16d9da4975afbd408e8369da69e
+          reexports:
+        js/src/live/node-execution.js:
+          sha256: 38e6d28ca01e80099617e0e096f01eacf676271d60af90e7fe161fb65ecd189c
+          reexports:
+        js/src/live/node-translation-worker.js:
+          sha256: d79f90252b5329be38ac059d33bbede68b75b888fd84392896ee59ea39bf847a
+          reexports:
+        js/src/live/region-map.js:
+          sha256: 43cc87bb530c8ac3e903e84cd56aaa876a6166780f0b88f148d5ebf6e3871c42
+          reexports:
+        js/src/live/request.js:
+          sha256: 59a01ceb23add973b08040354eb502cb017d09f5ffa91833d729827b2ede684f
+          reexports:
+        js/src/live/saved-standards.js:
+          sha256: 587fd0b233738e74410a304ad71a9d519a502394da3f22d29885321c34d873e3
+          reexports:
+        js/src/live/simplify.js:
+          sha256: b33edd03ff75c3df2543afe8d80c2066116853550f0ab378d00ebc45fd48b236
+          reexports:
+        js/src/live/standards.js:
+          sha256: e8c8e55da5ae5322715cde5f1db573074718b70352177d69f4e60f09b4312770
+          reexports:
+        js/src/live/translate-pair.js:
+          sha256: 7d6f5d77293d6d9cdaecf4e087e1e9d5eacd654f989a56b6d147c1fed16a8c58
+          reexports:
+      rust:
+        rust/src/live.rs:
+          sha256: 477d60ae386af1e62c48857143d923ee1ea6a75dbd65df7fcc49bfa36dfaf0bc
+          reexports:
+    api:
+      checkrequest:
+        implementations:
+          javascript:
+            js/src/live/request.js: function checkRequest 47
+      checkrules:
+        implementations:
+          javascript:
+            js/src/live/request.js: rule-set checkRules 19
+      defaultstorage:
+        implementations:
+          javascript:
+            js/src/live/saved-standards.js: function defaultStorage 49
+      definitionskey:
+        implementations:
+          javascript:
+            js/src/live/saved-standards.js: VariableDeclarator definitionsKey 45
+      direction:
+        implementations:
+          javascript:
+            js/src/live/direction.js: function direction 29
+      editrules:
+        implementations:
+          javascript:
+            js/src/live/api.js: rule-set editRules 219
+      editstandards:
+        implementations:
+          javascript:
+            js/src/live/api.js: function editStandards 217
+      editvocabulary:
+        implementations:
+          javascript:
+            js/src/live/standards.js: function editVocabulary 28
+      editwords:
+        implementations:
+          javascript:
+            js/src/live/standards.js: function editWords 78
+      execute:
+        implementations:
+          javascript:
+            js/src/live/execution-runtime.js: function execute 88
+      executejson:
+        implementations:
+          rust:
+            rust/src/live.rs: function execute_json 118
+      executeprogram:
+        implementations:
+          javascript:
+            js/src/live/api.js: function executeProgram 214
+      inspectprogram:
+        implementations:
+          javascript:
+            js/src/live/translate-pair.js: function inspectProgram 39
+      isobject:
+        implementations:
+          javascript:
+            js/src/live/request.js: function isObject 14
+      languageoptions:
+        implementations:
+          javascript:
+            js/src/live/direction.js: function languageOptions 2
+      linelink:
+        implementations:
+          javascript:
+            js/src/live/line-map.js: function lineLink 127
+      livejson:
+        implementations:
+          rust:
+            rust/src/live.rs: function live_json 113
+      liverequest:
+        implementations:
+          javascript:
+            js/src/live/api.js: function liveRequest 105
+      loaddefinitions:
+        implementations:
+          javascript:
+            js/src/live/saved-standards.js: function loadDefinitions 257
+      loadsavedstandards:
+        implementations:
+          javascript:
+            js/src/live/saved-standards.js: function loadSavedStandards 149
+      loadwordstandard:
+        implementations:
+          javascript:
+            js/src/live/saved-standards.js: function loadWordStandard 237
+      mapposition:
+        implementations:
+          javascript:
+            js/src/live/line-map.js: function mapPosition 106
+      palettesize:
+        implementations:
+          javascript:
+            js/src/live/line-map.js: VariableDeclarator paletteSize 18
+      readrecords:
+        implementations:
+          javascript:
+            js/src/live/saved-standards.js: function readRecords 64
+      regiondecorations:
+        implementations:
+          javascript:
+            js/src/live/region-map.js: function regionDecorations 237
+      regionlink:
+        implementations:
+          javascript:
+            js/src/live/region-map.js: function regionLink 147
+      registerstandard:
+        implementations:
+          javascript:
+            js/src/live/saved-standards.js: function registerStandard 138
+      removestandard:
+        implementations:
+          javascript:
+            js/src/live/saved-standards.js: function removeStandard 202
+      rulesjson:
+        implementations:
+          rust:
+            rust/src/live.rs: function rules_json 128
+      runcli:
+        implementations:
+          rust:
+            rust/src/live.rs: function run_cli 54
+      runjavascript:
+        implementations:
+          javascript:
+            js/src/live/execution-javascript.js: function runJavaScript 118
+      runprogram:
+        implementations:
+          javascript:
+            js/src/live/node-execution.js: function runProgram 65
+      runworker:
+        implementations:
+          javascript:
+            js/src/live/node-execution.js: function runWorker 20
+      savedefinitions:
+        implementations:
+          javascript:
+            js/src/live/saved-standards.js: function saveDefinitions 270
+      savedstandards:
+        implementations:
+          javascript:
+            js/src/live/saved-standards.js: function savedStandards 115
+      savestandard:
+        implementations:
+          javascript:
+            js/src/live/saved-standards.js: function saveStandard 171
+      savewordstandard:
+        implementations:
+          javascript:
+            js/src/live/saved-standards.js: function saveWordStandard 246
+      simplify:
+        implementations:
+          javascript:
+            js/src/live/simplify.js: function simplify 136
+      simplifyjson:
+        implementations:
+          rust:
+            rust/src/live.rs: function simplify_json 123
+      standardsfromlino:
+        implementations:
+          javascript:
+            js/src/live/saved-standards.js: function standardsFromLino 111
+      standardsjson:
+        implementations:
+          rust:
+            rust/src/live.rs: function standards_json 133
+      standardskey:
+        implementations:
+          javascript:
+            js/src/live/saved-standards.js: VariableDeclarator standardsKey 43
+      standardstext:
+        implementations:
+          javascript:
+            js/src/live/saved-standards.js: function standardsText 120
+      swappedlanguages:
+        implementations:
+          javascript:
+            js/src/live/direction.js: function swappedLanguages 19
+      textpositions:
+        implementations:
+          javascript:
+            js/src/live/region-map.js: function textPositions 5
+      translatelive:
+        implementations:
+          javascript:
+            js/src/live/api.js: function translateLive 171
+      translatepair:
+        implementations:
+          javascript:
+            js/src/live/translate-pair.js: function translatePair 69
+      wordstandardskey:
+        implementations:
+          javascript:
+            js/src/live/saved-standards.js: VariableDeclarator wordStandardsKey 44
+      wordstandardstext:
+        implementations:
+          javascript:
+            js/src/live/saved-standards.js: function wordStandardsText 232
+      writerecords:
+        implementations:
+          javascript:
+            js/src/live/saved-standards.js: function writeRecords 84

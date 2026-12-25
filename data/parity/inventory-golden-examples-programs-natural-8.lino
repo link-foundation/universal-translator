@@ -1,0 +1,1495 @@
+modules:
+  'golden:examples/programs/natural/string-comparison/string-comparison.swahili.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-comparison/string-comparison.swahili.txt:
+          sha256: cbb49e7ec1dd373c5f5a49e1426d95b3d8aee3b99c20fb52cb2830c736906de7
+  'golden:examples/programs/natural/string-comparison/string-comparison.tagalog.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-comparison/string-comparison.tagalog.txt:
+          sha256: f547f76b3a289ce35092616f1b781024d62c78c69bbc700bf105b79f75c18b9a
+  'golden:examples/programs/natural/string-comparison/string-comparison.tamil.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-comparison/string-comparison.tamil.txt:
+          sha256: 62206f16baee8d885884e06c10337d7b3fac932735d38bb74423bedfc1866290
+  'golden:examples/programs/natural/string-comparison/string-comparison.telugu.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-comparison/string-comparison.telugu.txt:
+          sha256: 54b09e79354020d5746ebf460db33afb8d7cce5e438200e2d03e0819f13b28a3
+  'golden:examples/programs/natural/string-comparison/string-comparison.thai.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-comparison/string-comparison.thai.txt:
+          sha256: 908a43b1b9a7a37b36d46bce7e4406392d5b7e5b0e7cda7bb04ab86962258037
+  'golden:examples/programs/natural/string-comparison/string-comparison.turkish.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-comparison/string-comparison.turkish.txt:
+          sha256: 0b4df252b1d9758e85057e7f30e1b4e716d03bbf1229809d83dbdd789fa428c5
+  'golden:examples/programs/natural/string-comparison/string-comparison.ukrainian.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-comparison/string-comparison.ukrainian.txt:
+          sha256: 9a97fb7c4736a52a4afcac873dcf8551490fd6e465721bda1ad6845bf4b8363d
+  'golden:examples/programs/natural/string-comparison/string-comparison.urdu.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-comparison/string-comparison.urdu.txt:
+          sha256: 7726bcf025a0e644a8364ea4a463cfa020b224a00d250db8cb6c84f16094080f
+  'golden:examples/programs/natural/string-comparison/string-comparison.vietnamese.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-comparison/string-comparison.vietnamese.txt:
+          sha256: 3e92367cfe7d4455bc3345e498b5ef4d9df10b73eff0395d08b1a8eff0d6e7da
+  'golden:examples/programs/natural/string-length/string-length.arabic.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.arabic.txt:
+          sha256: 84374542f20901116c06e7aaa82e543cb51519a793607e9b00e3e6b7ceafd2d9
+  'golden:examples/programs/natural/string-length/string-length.bengali.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.bengali.txt:
+          sha256: b4d0c3b987d109831fc5295e086c8ed8f6eeae69e9cbfd5c93abf52c4e7f20ce
+  'golden:examples/programs/natural/string-length/string-length.chinese.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.chinese.txt:
+          sha256: 33a4abba5acba9089adc4fc6a691c2e76539e8a4c271d69254ac2eb0381f5fff
+  'golden:examples/programs/natural/string-length/string-length.dutch-gellish.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.dutch-gellish.txt:
+          sha256: ed1ee5d10aefc9a013818c40e32b648ce949b82695cdf623ca2f484ff51f2e2b
+  'golden:examples/programs/natural/string-length/string-length.dutch.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.dutch.txt:
+          sha256: 700b5908ba245d8bfd26d052ddbb90a719c075bd5c38088b7f79ea5e688e0276
+  'golden:examples/programs/natural/string-length/string-length.english-ace.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.english-ace.txt:
+          sha256: 9d5df2f2697746e7ce469fdeddc3e04f8e20c84ee7aa181a2776c4f93224f9b5
+  'golden:examples/programs/natural/string-length/string-length.english-asd-ste100.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.english-asd-ste100.txt:
+          sha256: d749c7b92e28636120e664ff71e0ff8345033cd4961eaf413f3fb41898fd1a3f
+  'golden:examples/programs/natural/string-length/string-length.english-basic-english.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.english-basic-english.txt:
+          sha256: 5824e23472cba105b6bb23b580783825bf1bfa0e39ea0fc4bf70716ad88f6349
+  'golden:examples/programs/natural/string-length/string-length.english-british.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.english-british.txt:
+          sha256: 7edb3fddf8896269792a5a958b337440ccc7b26297b16f5628fe837cef5aed03
+  'golden:examples/programs/natural/string-length/string-length.english-e-prime.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.english-e-prime.txt:
+          sha256: 3d7f51a883fde03113ee23e253c316a510f0d1a9709642f6f85880499accd5d5
+  'golden:examples/programs/natural/string-length/string-length.english-gellish.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.english-gellish.txt:
+          sha256: 5d0643a38f8fcd5d652ef349b4188ca0950fc1b706453f5089e16465efc1ee2e
+  'golden:examples/programs/natural/string-length/string-length.english-globish.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.english-globish.txt:
+          sha256: a9e6f8c4e848b83a513d855457c5a34968aa57ffa7ad0cf9262e7e7b964a748b
+  'golden:examples/programs/natural/string-length/string-length.english-plain-language.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.english-plain-language.txt:
+          sha256: 4a88820219afb20fd83042d2afcc00ba79de8cab3c7b6d60fc3d2633d302208f
+  'golden:examples/programs/natural/string-length/string-length.english-sbvr.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.english-sbvr.txt:
+          sha256: 34acb2cb43109d3ca4e208c69f3a5e933891de51ae7b9bf95299c14dc7dec9e9
+  'golden:examples/programs/natural/string-length/string-length.english-special-english.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.english-special-english.txt:
+          sha256: 2409f06c347a491c767f969323629146c00d74f702c2c55c18454427ab7c2791
+  'golden:examples/programs/natural/string-length/string-length.english.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.english.txt:
+          sha256: 3d7f51a883fde03113ee23e253c316a510f0d1a9709642f6f85880499accd5d5
+  'golden:examples/programs/natural/string-length/string-length.french.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.french.txt:
+          sha256: aa91e848f2b57f4f88b72f2bfc350cb97201f608f7c68bcb2e8eb33db4c5987a
+  'golden:examples/programs/natural/string-length/string-length.german.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.german.txt:
+          sha256: be0d509b28bb34affa8487fc2eed61acab19b8418bb7926a3f809897fb42294c
+  'golden:examples/programs/natural/string-length/string-length.gujarati.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.gujarati.txt:
+          sha256: 5cd8cc4cbb01f6f9e9a8ff97977feb754acebb3390f7c00ca23c4fcb97fa0838
+  'golden:examples/programs/natural/string-length/string-length.hausa.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.hausa.txt:
+          sha256: 3d93e11f356e711a686808923bc649ee212e00af2c6e4c60efdd9026a9d7564d
+  'golden:examples/programs/natural/string-length/string-length.hebrew.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.hebrew.txt:
+          sha256: d8c0d9e6cf98c7f91ca87bb9ed2e49bdcc9901c06dc54a2c3b21fc0ca181f848
+  'golden:examples/programs/natural/string-length/string-length.hindi.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.hindi.txt:
+          sha256: f488d21b8ce8c37fc53550dfe6e7f103625d86e6f724fa7b6d98391e2eedf222
+  'golden:examples/programs/natural/string-length/string-length.indonesian.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.indonesian.txt:
+          sha256: 01c9cb4684f846f7d956ab9ec78cbe6f7fe3cf5f470df3df7aa358fb9922e502
+  'golden:examples/programs/natural/string-length/string-length.italian.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.italian.txt:
+          sha256: 076c25f749f7ddd7d7575a71f196f2090e5f2ba5c6716ac8c6cb856f7b8b76fd
+  'golden:examples/programs/natural/string-length/string-length.japanese.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.japanese.txt:
+          sha256: 1bc0ed998b05f5a6b0e28d7ac0fb78928cfd106875fb78a66e87699728862936
+  'golden:examples/programs/natural/string-length/string-length.korean.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.korean.txt:
+          sha256: c852923f6e1a8219b8c9c34e393cce25159ca9e2c10cfb9635e960db937ba9b5
+  'golden:examples/programs/natural/string-length/string-length.marathi.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.marathi.txt:
+          sha256: c7335c9df92d3ba3cb1cb68083e51cc0b08cf352ce32ea0202750d732a61993b
+  'golden:examples/programs/natural/string-length/string-length.minimal-arabic.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.minimal-arabic.txt:
+          sha256: eab52635b889123387bf8e858fce5d4167c089a0cc1537fb00a12b053f109780
+  'golden:examples/programs/natural/string-length/string-length.minimal-bengali.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.minimal-bengali.txt:
+          sha256: dada060f153be6be1366d9c21d578fe2d656470b75b2264d113fc20aba0b8e63
+  'golden:examples/programs/natural/string-length/string-length.minimal-chinese.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.minimal-chinese.txt:
+          sha256: 67baf01d6c825e457c97ad25aec0ad8e732fd2a5236cfbe85b1b8bc2022fa917
+  'golden:examples/programs/natural/string-length/string-length.minimal-dutch.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.minimal-dutch.txt:
+          sha256: 60793ef2da58d87178674d3b8fa223983a3662cf0b2edc5b49701c9294dcef72
+  'golden:examples/programs/natural/string-length/string-length.minimal-english.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.minimal-english.txt:
+          sha256: 5a02b4f4a2a8ce259dd08c50944336008f6eb0bcb19e94d063cc4facf53c9d0e
+  'golden:examples/programs/natural/string-length/string-length.minimal-french.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.minimal-french.txt:
+          sha256: 1077aa4434b592e17e580e9ade64c901d46f95fdc98b8e2e938532131f3f7353
+  'golden:examples/programs/natural/string-length/string-length.minimal-german.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.minimal-german.txt:
+          sha256: ed7179661715ef2b1a44da9d8fa163d64aa7013e37a11616666586f97472f1af
+  'golden:examples/programs/natural/string-length/string-length.minimal-gujarati.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.minimal-gujarati.txt:
+          sha256: ae847b3cebd67263d2fd674e4e14359d1484cfc13e76b908c0381b6a79ed5bb4
+  'golden:examples/programs/natural/string-length/string-length.minimal-hausa.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.minimal-hausa.txt:
+          sha256: d1c41a6b5a621481b2cb0c5eaf924df6408c5b381d95229bf0aa7e1ed156cc64
+  'golden:examples/programs/natural/string-length/string-length.minimal-hebrew.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.minimal-hebrew.txt:
+          sha256: 7a805b09737e2727471b56136515df4d63bdf032a081e37652192715fc3470fb
+  'golden:examples/programs/natural/string-length/string-length.minimal-hindi.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.minimal-hindi.txt:
+          sha256: ffe396b1a86b7a8b09f5bdd02e02883f3e74d67f97bdabe147c30793d06f712b
+  'golden:examples/programs/natural/string-length/string-length.minimal-indonesian.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.minimal-indonesian.txt:
+          sha256: 089701037ea750605cbdbc4780f100fd7be00471b44f67912fd7b552eeb373b0
+  'golden:examples/programs/natural/string-length/string-length.minimal-italian.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.minimal-italian.txt:
+          sha256: c04c4252d376bb23c66f1c4cec961eab8fd1b90f2529628aeeea5c071b2e90d9
+  'golden:examples/programs/natural/string-length/string-length.minimal-japanese.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.minimal-japanese.txt:
+          sha256: fb09438d98c258bb88ba015756af41a2c92cad9cf2ab5c6f1d16288c602892db
+  'golden:examples/programs/natural/string-length/string-length.minimal-korean.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.minimal-korean.txt:
+          sha256: 72d5711c8ed5520f4d0a1558d1afe2191a27b128be51325478047cb702ece84e
+  'golden:examples/programs/natural/string-length/string-length.minimal-marathi.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.minimal-marathi.txt:
+          sha256: caca47669087e15b622448606cbf1c5e2ebe826eb203f40d5bc2142b4fc2b7e1
+  'golden:examples/programs/natural/string-length/string-length.minimal-persian.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.minimal-persian.txt:
+          sha256: ec15a7126b72ad9a8c1626a8d5ead461a29b349b65f7ffae491ed1bf121b21da
+  'golden:examples/programs/natural/string-length/string-length.minimal-polish.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.minimal-polish.txt:
+          sha256: cdc21b11bf3f0deb055b317bf4f50570b753b0b0c198343789284d6c96436048
+  'golden:examples/programs/natural/string-length/string-length.minimal-portuguese.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.minimal-portuguese.txt:
+          sha256: 6a3fe125ee6dd5ec7c7f933bc086e4cc996f8f1d13501acd82aa7821d0bb8a48
+  'golden:examples/programs/natural/string-length/string-length.minimal-punjabi.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.minimal-punjabi.txt:
+          sha256: dab640724a3e4623fa47b6b69528db8b9c86b04190553dbe7e081394ee995336
+  'golden:examples/programs/natural/string-length/string-length.minimal-russian.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.minimal-russian.txt:
+          sha256: d41cfed62d29a75cf7bae4f6eceaca5e40d3c89954a41a2be2384fbb9cfc78b7
+  'golden:examples/programs/natural/string-length/string-length.minimal-spanish.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.minimal-spanish.txt:
+          sha256: 56c9964a8df373369f4f15c1b2e0d5bd3709ef4e7fa23d203fff4042b6fbc719
+  'golden:examples/programs/natural/string-length/string-length.minimal-swahili.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.minimal-swahili.txt:
+          sha256: b41b27fca08c4fe81755339fb216cc256448af81fc478a05245ed97adc6e31f6
+  'golden:examples/programs/natural/string-length/string-length.minimal-tagalog.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.minimal-tagalog.txt:
+          sha256: a7e19ca178c9e9c7991ebd1a76bbc0eddbfa749917c141e139f559c541e9e4ab
+  'golden:examples/programs/natural/string-length/string-length.minimal-tamil.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.minimal-tamil.txt:
+          sha256: ce01487f90d4bdeaedfe8a87a8baa48f7080ad353766341b13c9e212be2c001a
+  'golden:examples/programs/natural/string-length/string-length.minimal-telugu.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.minimal-telugu.txt:
+          sha256: 75eaf346bba7f28d35c4948358e5bd812566045c16377a47652a67302e5ba29c
+  'golden:examples/programs/natural/string-length/string-length.minimal-thai.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.minimal-thai.txt:
+          sha256: ad430c6ee97e06a2685acb01ddaf7ef9bd0f21610ff2eed9b22142f456654751
+  'golden:examples/programs/natural/string-length/string-length.minimal-turkish.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.minimal-turkish.txt:
+          sha256: 53ae95764e8aa372b0acf446a07b54159c620ab61d4062951e21074f25fd49a3
+  'golden:examples/programs/natural/string-length/string-length.minimal-ukrainian.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.minimal-ukrainian.txt:
+          sha256: d137cb482fc22d17e52811cd95dee97bd8254475ea0618f6c1d30916956f29f3
+  'golden:examples/programs/natural/string-length/string-length.minimal-urdu.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.minimal-urdu.txt:
+          sha256: d8df861b95d54b88cab328bcbe093c0eff167f61985fb79d7e6c37ae6b60c98a
+  'golden:examples/programs/natural/string-length/string-length.minimal-vietnamese.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.minimal-vietnamese.txt:
+          sha256: 8f0a7d41b2e271a30e87e23842b5caaf092bc950c395f858fbbfe8406db55050
+  'golden:examples/programs/natural/string-length/string-length.persian.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.persian.txt:
+          sha256: 00dd39e58d8625ba1446dd65463e3457e06d235a980c77ea314af2e34d94e8fb
+  'golden:examples/programs/natural/string-length/string-length.polish.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.polish.txt:
+          sha256: 4c9ae6aa970ed2849794f21b6c2cb0c8be85befe5759c05b1a2b3fe5a176d89c
+  'golden:examples/programs/natural/string-length/string-length.portuguese.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.portuguese.txt:
+          sha256: b1543b393d01e81bf062a294a59510178c24cbc44c4d921df15dca8d6e9a8384
+  'golden:examples/programs/natural/string-length/string-length.punjabi.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.punjabi.txt:
+          sha256: 3775fdbf12d6f0040e44a7255edcd1f12cb2819440540b4c02870ec9286e30db
+  'golden:examples/programs/natural/string-length/string-length.russian.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.russian.txt:
+          sha256: cf7aeb94704d28060685dc01617ee808d38f288848da25eb298ddfad3473b5af
+  'golden:examples/programs/natural/string-length/string-length.spanish.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.spanish.txt:
+          sha256: 0323ff3e95c2c57f19879a11e6ecfa7579a6e2bad7193b9a6fb502112e9511bc
+  'golden:examples/programs/natural/string-length/string-length.swahili.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.swahili.txt:
+          sha256: f90eae5aecc8f53106d5de68a0146295f89420f878928039550b1ff2519ae586
+  'golden:examples/programs/natural/string-length/string-length.tagalog.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.tagalog.txt:
+          sha256: c7459c1000367a4da19c1728772e3a7d8802f50c67b4b694f59d9e90798eb252
+  'golden:examples/programs/natural/string-length/string-length.tamil.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.tamil.txt:
+          sha256: dcceae72c4b7ff44f7114ab8cf06f6ab4b7ebdfdf8861269d3f174540d99f844
+  'golden:examples/programs/natural/string-length/string-length.telugu.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.telugu.txt:
+          sha256: 68b1cc2a008ffad66d2f2146cdedbc6b9c58ff32e7b9bfff2404e9463095b7d1
+  'golden:examples/programs/natural/string-length/string-length.thai.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.thai.txt:
+          sha256: 53ec6b1de894b7bc5a4ebf4ee357a9f291d72fafeb0b5c86a26e3fcc1d1a302f
+  'golden:examples/programs/natural/string-length/string-length.turkish.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.turkish.txt:
+          sha256: 426281e76789415cdda000abd86a60eb08e8d272d804ca8cb3be46a20a880bf6
+  'golden:examples/programs/natural/string-length/string-length.ukrainian.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.ukrainian.txt:
+          sha256: 366a555a945235b124e5be5cfb861d795d45842bafcb8b2f28b149ce5155e5ec
+  'golden:examples/programs/natural/string-length/string-length.urdu.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.urdu.txt:
+          sha256: 5052a04517b5d02d87411b9842eaa716f7394ece03cf775a48d5ab420c95bde1
+  'golden:examples/programs/natural/string-length/string-length.vietnamese.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/string-length/string-length.vietnamese.txt:
+          sha256: 8e25ad31aec91875c872c3741be51e5a770333f0581d8b9ecbc683a64888bf93
+  'golden:examples/programs/natural/substring/substring.arabic.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.arabic.txt:
+          sha256: b55a24382b6ddb600d66cca762b871865de312c55057f8e25755b9d120569203
+  'golden:examples/programs/natural/substring/substring.bengali.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.bengali.txt:
+          sha256: e365ab6f26a02e890a241e17c2767ead9da6b8cf5fb9512a3b1eda45d5cfca4f
+  'golden:examples/programs/natural/substring/substring.chinese.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.chinese.txt:
+          sha256: fc17997d5ecab67322cd329e7b49d36cc48b9374bce93487ddcd7669a252a60a
+  'golden:examples/programs/natural/substring/substring.dutch-gellish.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.dutch-gellish.txt:
+          sha256: a351b0f6971b3f3adb8d8743f53650bab4be618767acc3a8e92fd23ab14c8b77
+  'golden:examples/programs/natural/substring/substring.dutch.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.dutch.txt:
+          sha256: 31f2f11929018a17eb7c8b2002a1a2e2160eb5a221c198f6e8b7e53115cde2f8
+  'golden:examples/programs/natural/substring/substring.english-ace.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.english-ace.txt:
+          sha256: ec14b60d9a0d0af18ff24b2ba4af617bf21eb39b43f014e0b58975b70e4d1071
+  'golden:examples/programs/natural/substring/substring.english-asd-ste100.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.english-asd-ste100.txt:
+          sha256: 67e986c79bd93c7789972cf900475e60e364485ad0fe0926ea1d108c3e6a483d
+  'golden:examples/programs/natural/substring/substring.english-basic-english.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.english-basic-english.txt:
+          sha256: 0aecfb6fbb1848a25929b65f515b856fbc7e5c63eec33dbacda063f08e6b56c2
+  'golden:examples/programs/natural/substring/substring.english-british.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.english-british.txt:
+          sha256: c5ff19167925d6162217e2fb5a1ad267a99264e855c3ba50ec1e46974f3236c1
+  'golden:examples/programs/natural/substring/substring.english-e-prime.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.english-e-prime.txt:
+          sha256: 502ecd78802ba5a72d9f14665117aca5d1adf5f9ea96a061f0f2cb78c3a75b2c
+  'golden:examples/programs/natural/substring/substring.english-gellish.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.english-gellish.txt:
+          sha256: 67e0a57dd1184859eeca641400006e10c308b02c865032a4e2c9752c03d0da2c
+  'golden:examples/programs/natural/substring/substring.english-globish.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.english-globish.txt:
+          sha256: a22fd3c673590e6bbb00b27d01dabe2d4dda536663c7f8b6c01519e4db2245e0
+  'golden:examples/programs/natural/substring/substring.english-plain-language.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.english-plain-language.txt:
+          sha256: cb3d1c5dc1ea9580f4079d01d7dbfa08a1d46fc7a4f7b6227d070fa3b50f8cf9
+  'golden:examples/programs/natural/substring/substring.english-sbvr.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.english-sbvr.txt:
+          sha256: a0f2de4957164eaf9bbea09818935ebe0bdf8d9517cac729bbd30cba0a2ca3a2
+  'golden:examples/programs/natural/substring/substring.english-special-english.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.english-special-english.txt:
+          sha256: fd8d5bc9b80428bb1c495ca0edf295466833e8b676bce773f7c9e780518a1f2a
+  'golden:examples/programs/natural/substring/substring.english.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.english.txt:
+          sha256: 502ecd78802ba5a72d9f14665117aca5d1adf5f9ea96a061f0f2cb78c3a75b2c
+  'golden:examples/programs/natural/substring/substring.french.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.french.txt:
+          sha256: 905d1085bd28d4beba138f03ac3a6cda3bd8f22bc2545ccf6cf7d24cf1926659
+  'golden:examples/programs/natural/substring/substring.german.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.german.txt:
+          sha256: bde850788a70be3e561487077bba086caaf6467d25780117d03f5325b162b189
+  'golden:examples/programs/natural/substring/substring.gujarati.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.gujarati.txt:
+          sha256: d712d32e93bd1b2fafaac30d0de753e2d64e6f66c270363ee7117fbbe2068fde
+  'golden:examples/programs/natural/substring/substring.hausa.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.hausa.txt:
+          sha256: 3354e7903c87b2c17155685c82a73d799a82441188c4c19f897a7d7b9b752986
+  'golden:examples/programs/natural/substring/substring.hebrew.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.hebrew.txt:
+          sha256: 302f5d03c62a49f79ea6d269a1cb41d43b5abf00de76ebab3bcf767204d2034f
+  'golden:examples/programs/natural/substring/substring.hindi.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.hindi.txt:
+          sha256: ea89358b03cf32db30e656f80870655bbdc1086bb62e6c5f62538b778390bb20
+  'golden:examples/programs/natural/substring/substring.indonesian.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.indonesian.txt:
+          sha256: b07fb9f1beb8f88e88ac1f67801f07889122c6916d8458d9666bb5f6eed029a3
+  'golden:examples/programs/natural/substring/substring.italian.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.italian.txt:
+          sha256: 97c0a39c6193135c9a264001d65dbf6d86a27ebba0e4823741726469c388e187
+  'golden:examples/programs/natural/substring/substring.japanese.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.japanese.txt:
+          sha256: 92990fac8466fa85df6c3bfbb15be7b6f47275b326f2e4ba9613637b68a478b5
+  'golden:examples/programs/natural/substring/substring.korean.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.korean.txt:
+          sha256: d2ce1bef5b5d5a0abcb01d94567369ab9d43bf02457811626619b1b441967e8d
+  'golden:examples/programs/natural/substring/substring.marathi.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.marathi.txt:
+          sha256: 27c25ec2523800d24652dbfe46394e73b8af1b77eaf7c58b08b598a25c59a5f0
+  'golden:examples/programs/natural/substring/substring.minimal-arabic.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.minimal-arabic.txt:
+          sha256: b499954030810a0fe27f6c2144f4aaffda4376d81d5bf285c8e99107fd1b8ea7
+  'golden:examples/programs/natural/substring/substring.minimal-bengali.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.minimal-bengali.txt:
+          sha256: 7fb4c1b549e7335920988ab4a9ee7dd76a11b5e9a86e4b4077fee930d4fa2bb0
+  'golden:examples/programs/natural/substring/substring.minimal-chinese.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.minimal-chinese.txt:
+          sha256: 10944ffbac001f897523ae7efc1bbc346c0379d6258718c4894e09d4ce3ac6b5
+  'golden:examples/programs/natural/substring/substring.minimal-dutch.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.minimal-dutch.txt:
+          sha256: 34ea194ba1cee0f53f25cc8b11eb6434e02a25b53c7c8e4097cd0979fcb22a20
+  'golden:examples/programs/natural/substring/substring.minimal-english.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.minimal-english.txt:
+          sha256: 0e7d12114d47ab36472481b9bd9581ec1d1d0e21a696d32f44190659e392bc1f
+  'golden:examples/programs/natural/substring/substring.minimal-french.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.minimal-french.txt:
+          sha256: 44cd5f14ac2ac2c07a41374154bafc7ad04c64cd6dd95e22e5df2c28f1c7c5d2
+  'golden:examples/programs/natural/substring/substring.minimal-german.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.minimal-german.txt:
+          sha256: 95a9c7fdd06b2a3b2f3bf6f29d60aede6072e7526f25f73081e54357654cda8c
+  'golden:examples/programs/natural/substring/substring.minimal-gujarati.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.minimal-gujarati.txt:
+          sha256: e7be781e0bf0bfc68c9103174ff8419488bec363115ff431948871d69f246a21
+  'golden:examples/programs/natural/substring/substring.minimal-hausa.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.minimal-hausa.txt:
+          sha256: e012903512ba0c3581e8de10f754e7b593da4237a3ffd5ddc5555cd4a3d2a249
+  'golden:examples/programs/natural/substring/substring.minimal-hebrew.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.minimal-hebrew.txt:
+          sha256: 632c660e786ab2d175de3be22bac40a11421ba826d6985877f3b836f126f4930
+  'golden:examples/programs/natural/substring/substring.minimal-hindi.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.minimal-hindi.txt:
+          sha256: 674add2d64b9b8c9c34963aaed182269b422e3e279c602c710bb534e1a37165d
+  'golden:examples/programs/natural/substring/substring.minimal-indonesian.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.minimal-indonesian.txt:
+          sha256: 8f4b6518b3793ed706a4e4c46db2b25dd9450b734ba423b997744eb10fecd74f
+  'golden:examples/programs/natural/substring/substring.minimal-italian.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.minimal-italian.txt:
+          sha256: 31782c381374b7de92aef88ceac8674766270ceefed4ef4ef02fcac66dfecc95
+  'golden:examples/programs/natural/substring/substring.minimal-japanese.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.minimal-japanese.txt:
+          sha256: b290295b9bbf1ab3c493078f5734fd8a16228caaecc3569d9a86f8082567e718
+  'golden:examples/programs/natural/substring/substring.minimal-korean.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.minimal-korean.txt:
+          sha256: 972e03c76035cc80ffc4e1dc0403d368fa6bf515be6b888b29a96c20570cc2b9
+  'golden:examples/programs/natural/substring/substring.minimal-marathi.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.minimal-marathi.txt:
+          sha256: d74f7781feb3ce0d5cabedac9907a31ef711e00d14fb773392e2667d433d4d7d
+  'golden:examples/programs/natural/substring/substring.minimal-persian.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.minimal-persian.txt:
+          sha256: 3b319c58e35ee283dfab875528878c29aa6a38f98ca1c715a7a6271b86f373e3
+  'golden:examples/programs/natural/substring/substring.minimal-polish.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.minimal-polish.txt:
+          sha256: ae4b6c53f0b89eadf8824d76d922513849fb726c91070102f7ba22d68633bec4
+  'golden:examples/programs/natural/substring/substring.minimal-portuguese.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.minimal-portuguese.txt:
+          sha256: 1dc46d4aa480e9397bf7432dbe9e2d6b8f6a6a64b606fadc89b294df73005807
+  'golden:examples/programs/natural/substring/substring.minimal-punjabi.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.minimal-punjabi.txt:
+          sha256: b070a060233df41a87e409b3daf56af40402ba66792d91fc3af95da6e2339668
+  'golden:examples/programs/natural/substring/substring.minimal-russian.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.minimal-russian.txt:
+          sha256: 63b5039aa18d89ace0459817c22237f4dcf4f1af03e95ca6b9c57d01b0e4722e
+  'golden:examples/programs/natural/substring/substring.minimal-spanish.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.minimal-spanish.txt:
+          sha256: de8f8bd3143405f1cc1453178fef3b337392adaf804d64ba0be9b90c14a47e0a
+  'golden:examples/programs/natural/substring/substring.minimal-swahili.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.minimal-swahili.txt:
+          sha256: 2761affdd9b76859690e22925234596a4753e540f1557c542f98e25f495eb727
+  'golden:examples/programs/natural/substring/substring.minimal-tagalog.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.minimal-tagalog.txt:
+          sha256: 469f7cc9b84257805fec724053778840964010980bf45e1176c1a6648c45ed7b
+  'golden:examples/programs/natural/substring/substring.minimal-tamil.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.minimal-tamil.txt:
+          sha256: e4b350350c431f74a651fd676c17d7d08e645b2a8ad36a11ad5a9cd2eac24fe0
+  'golden:examples/programs/natural/substring/substring.minimal-telugu.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.minimal-telugu.txt:
+          sha256: 70b963e2dca882b49f9ea56cd0ea05bdf323a018fc8d0cfc286a383177b5a187
+  'golden:examples/programs/natural/substring/substring.minimal-thai.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.minimal-thai.txt:
+          sha256: 847c2b13e9ee8ac95cdedefef59534b6e2c19d4cee867082114455c70eeab648
+  'golden:examples/programs/natural/substring/substring.minimal-turkish.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.minimal-turkish.txt:
+          sha256: 89fc3894568264b30f2df10649023c763e6e81365680575d89ded3755559d4f0
+  'golden:examples/programs/natural/substring/substring.minimal-ukrainian.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.minimal-ukrainian.txt:
+          sha256: e24c163e2450ff80cbe5386357553eda86f25a93581158dea5b70f4272f3fb5e
+  'golden:examples/programs/natural/substring/substring.minimal-urdu.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.minimal-urdu.txt:
+          sha256: de1f2d42b49ba703064127376702506b587d04d6a52517150bb2bbc3c84d1b92
+  'golden:examples/programs/natural/substring/substring.minimal-vietnamese.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.minimal-vietnamese.txt:
+          sha256: 1b502522eda5b26bf21ac8246d6742b33bbccd1fb14856b7c1d3f349f21b8ae9
+  'golden:examples/programs/natural/substring/substring.persian.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.persian.txt:
+          sha256: 57a1056311844b43e144286210c5b22ec1554c17b131eb09bb6372b87724e9b2
+  'golden:examples/programs/natural/substring/substring.polish.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.polish.txt:
+          sha256: 960005cbf2699eca6ff7945ed4356adbb544699ca126df92b04e792836a94e1b
+  'golden:examples/programs/natural/substring/substring.portuguese.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.portuguese.txt:
+          sha256: 67baa465955960894eb10a9b0f8c81420d2d9455d1e8bd6cf6f5b18c34317feb
+  'golden:examples/programs/natural/substring/substring.punjabi.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.punjabi.txt:
+          sha256: 3eea75b3e7bdaf1253540cf5b07c27c70f370605f41f08973785a9581329f95a
+  'golden:examples/programs/natural/substring/substring.russian.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.russian.txt:
+          sha256: 0b3b3f57896dbc874e2419b1a32c0e47bbb9aa67d4cd60c0dff9a26610efd3c5
+  'golden:examples/programs/natural/substring/substring.spanish.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.spanish.txt:
+          sha256: d61c5634e900f07ddbdfb9a2646f908daa6993f5639e24926ee671657160885f
+  'golden:examples/programs/natural/substring/substring.swahili.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.swahili.txt:
+          sha256: d74232e87010583c81f1bceadc49efa6a74a0ebfa3906622a1d18d04480b8c52
+  'golden:examples/programs/natural/substring/substring.tagalog.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.tagalog.txt:
+          sha256: 2ec7bc147d5e9cb9955fcd5d11a57d40cd4c0d29a90bba5dcc22ddcc1faf43c4
+  'golden:examples/programs/natural/substring/substring.tamil.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.tamil.txt:
+          sha256: b2a29a1797ae8aa17682d1ff8373f0bad9fcfe864ee137a60b12ed4257ce6234
+  'golden:examples/programs/natural/substring/substring.telugu.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.telugu.txt:
+          sha256: 2b0c8e457b35176f6b266a3688a7d66aac5abfbbad826a9562ba43de61f9b41e
+  'golden:examples/programs/natural/substring/substring.thai.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.thai.txt:
+          sha256: 665a6b4e8c078764e90305b976e64d2f912ca509c9d25274c297f921032f95ea
+  'golden:examples/programs/natural/substring/substring.turkish.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.turkish.txt:
+          sha256: 3bfc1c7311156281bb0791975130eb08c4b5f74d2aa6a38968a746780a9624b5
+  'golden:examples/programs/natural/substring/substring.ukrainian.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.ukrainian.txt:
+          sha256: 2c889c42c47275ff16b40d52d12df4afef4fafe686ce9b321a0bddeb6713bfc5
+  'golden:examples/programs/natural/substring/substring.urdu.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.urdu.txt:
+          sha256: c6622382b6bf12c84fdb10b9c1f2f3559ad07a1279e0cc27f82e32b9649f8f2c
+  'golden:examples/programs/natural/substring/substring.vietnamese.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/substring/substring.vietnamese.txt:
+          sha256: 50948177828e7786603da22145b790061df33f9d98555dc9d02c7276a2dace98
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.arabic.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.arabic.txt:
+          sha256: 50b2c0d6541fa72e511f79f35c9a72975d2b61c61e75d619e11368b267e822c5
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.bengali.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.bengali.txt:
+          sha256: 0d16b917fe6761501bf4b4227b51e50e0afa58443e4deb485aa56772a0037bdb
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.chinese.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.chinese.txt:
+          sha256: 5d6ba0893bd10d8e1ebc521f61b60da5ecec1966c9cd78ba5fab99101b500c42
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.dutch-gellish.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.dutch-gellish.txt:
+          sha256: aab8402ac1090601aae366cfe8cef3d3f02870562d0a287f99ece7db4cfc4c15
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.dutch.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.dutch.txt:
+          sha256: 2ef055c2d892d70590d346515b6af5bc7e951a09acad45f3eb59a900325e9353
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.english-ace.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.english-ace.txt:
+          sha256: 72543934bbd5bbab734515a38bf4b9ea68334bf8d61f91185088ebc235ff9efc
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.english-asd-ste100.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.english-asd-ste100.txt:
+          sha256: d5c665c62a68b4a23205abf0e2d6a0432b69e1df06cda0e937aa62141578bb33
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.english-basic-english.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.english-basic-english.txt:
+          sha256: 50069ce40f35baa9f10a2d9b7f2433cb70872ff2818691886bcf0589ba71c456
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.english-british.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.english-british.txt:
+          sha256: f92c8c30b2d26bcff7b6d65acfe1b26620d44236e2838df577de5c1d6bfd6449
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.english-e-prime.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.english-e-prime.txt:
+          sha256: 3dd8941da668c2cee3063e72facec355b489446a6070d77a6324153c394c4d8b
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.english-gellish.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.english-gellish.txt:
+          sha256: 7712df866bc5c71015ff2c0340861580c89857140b845eb890b9fdba75ba1c18
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.english-globish.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.english-globish.txt:
+          sha256: 014140be80baddac7f6c1b7ed4e89d251ccfcea63fd6fe3e39249c45c09ae8ab
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.english-plain-language.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.english-plain-language.txt:
+          sha256: a950044e2e6b2ea1caa0dfe1a6dd6c3298cd69f2de410357dd5f83210b19f71d
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.english-sbvr.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.english-sbvr.txt:
+          sha256: 259f433c94d3357f18b10a51473b902151683d6b12964c4d95397fa2c8bed557
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.english-special-english.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.english-special-english.txt:
+          sha256: fa5a18560243e8e2f7f30a0c3f2ab4476009d2a9cc055039aa1400b9ec073923
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.english.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.english.txt:
+          sha256: 3dd8941da668c2cee3063e72facec355b489446a6070d77a6324153c394c4d8b
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.french.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.french.txt:
+          sha256: 14d5c3879dd86918a27d930d8c65900bd3d6992f8af8cf2277f371994815c929
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.german.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.german.txt:
+          sha256: e74cdd293ca126ff69f5ffc13d755636a2fa18ff27247fc1069ea88f7d0a4cc6
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.gujarati.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.gujarati.txt:
+          sha256: 1b7add4099cca72af9779be734526691e62133451909ed1b64718f29f5fa61ae
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.hausa.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.hausa.txt:
+          sha256: 0a998bb2618bb9e0ac198def01401809b99abe1bf07966e99573577e01af80ab
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.hebrew.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.hebrew.txt:
+          sha256: a80c0f259a4370faf67c75eacbad1a1168a3f176497898ec8fc8010640329617
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.hindi.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.hindi.txt:
+          sha256: 82d2e157954a15a27656b77c38b2a5f8506474133338f59704c670f460b5fe4e
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.indonesian.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.indonesian.txt:
+          sha256: 88fd3b58b57ce8f63e6473e5434af263a6247807d86ed6fe825c7ed66affe6dd
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.italian.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.italian.txt:
+          sha256: be60021581c2fe78459a805e7ca77e533be3222010e014da72f518228de6c670
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.japanese.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.japanese.txt:
+          sha256: 0646bab33da0d1d65cf26af010f9afbb94f0f66f959279d19760aa506c49cdc5
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.korean.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.korean.txt:
+          sha256: 2ffef9cab2a0444d05c44ac414ca54316091973e855d1fd0a9b372bdfa1d0745
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.marathi.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.marathi.txt:
+          sha256: ccc9720dc39f7543852da52fbb3d6f4eba576689cf12dfc3d0ad9b241d582bc6
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-arabic.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-arabic.txt:
+          sha256: df0c4db6795ba66af3186af8232fe6e902ccde8ed3307c0ddb260a8b10294a0d
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-bengali.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-bengali.txt:
+          sha256: de5a38d755d7ede0486a4bcebf9ef422f1c7c879d7a34edae7c010eac4c58536
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-chinese.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-chinese.txt:
+          sha256: 7e934394b1b46552efa223552e09175f4257d0a2b0d8361185d4679b69099f45
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-dutch.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-dutch.txt:
+          sha256: 45991136227bae25dadbfc008434cf219e7e7b4b180c2be3f23e3009e63974a2
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-english.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-english.txt:
+          sha256: a227bcd1f0c42b93df66ce1404f6efe41152060e2de039b66d46750c1d185350
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-french.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-french.txt:
+          sha256: 4c56d06a755557c3a5976dbeda4500c7a3ad7f37ae85c1c116286f8c6a50201b
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-german.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-german.txt:
+          sha256: 8261d28ba2b7de8ef80f9d2855b0a1263b835d82ada405de31b70ae4a324757d
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-gujarati.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-gujarati.txt:
+          sha256: 484386d080a0cfb3ad9f0052c1bf7e8e69917fcfb9d56759f2e18979f75436de
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-hausa.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-hausa.txt:
+          sha256: 38ea61528bb97ada12acf56a43c9f2db12ce29fab4aa68dbd98efa0fd9f0db27
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-hebrew.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-hebrew.txt:
+          sha256: 1356d1345c4dbf01c8c7fc5de234721ac7d99d3e557da2a256de0ff2ee2b710d
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-hindi.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-hindi.txt:
+          sha256: 5d4667e558ebafb03e8f3fe3b1088216f6451870054066fd54cb564cf717e684
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-indonesian.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-indonesian.txt:
+          sha256: 9ad34a40cc3be638e8cef416d9ca94f55be01a9bee58b9c9fe0af341acdc2399
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-italian.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-italian.txt:
+          sha256: 74003142d6ab4905879403ba774f47ed1c7397739daa9ae2297cae2630f42f8c
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-japanese.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-japanese.txt:
+          sha256: f8c973510b5eac645f574f7e277e915e85ce66d7e8fcc3991da274227e8b3ff2
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-korean.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-korean.txt:
+          sha256: ddf1739e3373ba17abcab107cc4448437512c4f1f0d6f2671a8cffb06626263e
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-marathi.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-marathi.txt:
+          sha256: b0e179127568563e27fcb23c2b34b43f151660670c5b678eb280d10a4db5b5cc
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-persian.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-persian.txt:
+          sha256: 4a110b0b89e9e3b0629b7e083212ab67d1d402a0e5fc9bf4ea357fb3e5d0f222
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-polish.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-polish.txt:
+          sha256: c80824701886358de4adcff391edb95715b66330052b2d08471e900172a36705
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-portuguese.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-portuguese.txt:
+          sha256: 7ec2fe3153fb5092ed240be47c314fe236ab2f41157cff7605c8fffabcec0557
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-punjabi.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-punjabi.txt:
+          sha256: 7124528bff1f51fbb80437e95d176f23957532dd7d5d56949da99662ddd4888e
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-russian.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-russian.txt:
+          sha256: bdf9a28c7d5b0eed7106e92e9c69cc0d235c0663e96a754f533d47fe0407d39e
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-spanish.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-spanish.txt:
+          sha256: dade224150338e0245f0188b711057400be3f128a45b1f79c5f1c94d70e3156d
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-swahili.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-swahili.txt:
+          sha256: dc4637535299580ed2226245eea6f2c4e7a87bb947427ee56ecc0326b4e29090
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-tagalog.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-tagalog.txt:
+          sha256: da95a3493f5ba7c9977ac880563fdfe06ff135342bd08048ce3f9d7553a44783
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-tamil.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-tamil.txt:
+          sha256: 5eaa9b536cf743cf74a3cdebb62b108efdcce657b0ab667d4cee3a181a69cd6f
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-telugu.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-telugu.txt:
+          sha256: 8aca6fb887094f7aebb2b98d42cfcb4446da0a362feb436a3ef11187e7787fd9
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-thai.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-thai.txt:
+          sha256: 1f9fb44021d8c7f986a68d9c4ecd318e1b383400a8f7b462c4387f20646574fa
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-turkish.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-turkish.txt:
+          sha256: 36f2a95c0d61eea4f42feb660119d939e3390d9c1c06a21980a974b9ce7220a2
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-ukrainian.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-ukrainian.txt:
+          sha256: ac8ff75a644aa5b6d4c65f06e9fea501758accab1bf74697fe291de0ac56f6e0
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-urdu.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-urdu.txt:
+          sha256: b993dd656aa0103f61eb62403318f1c3a29fa337b0af4e0f86e1cb74d1cace6b
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-vietnamese.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.minimal-vietnamese.txt:
+          sha256: 867747534e79f938788ce46d35521b3773646b86a48a94df398afba0827af524
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.persian.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.persian.txt:
+          sha256: 0e47a896928c0ef43febf9abddc0a0df2458ddd316f5ea90d5748b7c36163865
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.polish.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.polish.txt:
+          sha256: 60f57176b9b082f6dfbf27c15c331b5f819a98c5bade8ce09c3636322a8dedfa
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.portuguese.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.portuguese.txt:
+          sha256: 34acd6bee6f0b1617484efb5a318c76c00ccacfbc472beb2a4adc7578c5f1f1c
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.punjabi.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.punjabi.txt:
+          sha256: eb15aef2d7be9434d4210cc4053fe1ddc3bda84a146c2fc2685f3f41c7b5e4b7
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.russian.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.russian.txt:
+          sha256: a08679377a6166c60e12d0731c6c484b82b4ce4427ff4b19d2c1f38cd1aa39c3
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.spanish.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.spanish.txt:
+          sha256: 2047cbb4aa687bc04a8e2938b758786b3e3f67d7657d6cf4f8d2d6cbbddf9db4
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.swahili.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.swahili.txt:
+          sha256: 454c2b819aa05b84317cfeedf7e4f5d72d04486354d3f87a05fc32f1c193fb08
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.tagalog.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.tagalog.txt:
+          sha256: 6cc5135bf97ef52d1c5c5a562f2b98a7a808dd84abeee3ad9d123c19b1f7cd36
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.tamil.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.tamil.txt:
+          sha256: 7c1ac169d4969072e5148570a81cee18834cc9788cd5643089c712c991544c7d
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.telugu.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.telugu.txt:
+          sha256: 126a680ecf3b60b7350c19bb2ffff371b55086a433e3f309ffe95b91ad8a57f0
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.thai.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.thai.txt:
+          sha256: a5d84fc73c8f940a48d15820c5282cbfd4390a71f82cb849889e6d7c46a669f3
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.turkish.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.turkish.txt:
+          sha256: 1a3f1d4a6968394da28b64bde1b282dff362773e7b8f3791f3089d8a9e70c08d
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.ukrainian.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.ukrainian.txt:
+          sha256: d5dd4bf3e453044545222c0d4fc32fff5755be478a2cbe8648a1b203bbbef758
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.urdu.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.urdu.txt:
+          sha256: d38fd7839585736048286a51add3c549ae89af9e0401ec238b7dfb371d0567bc
+  'golden:examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.vietnamese.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-and-product-of-an-array/sum-and-product-of-an-array.vietnamese.txt:
+          sha256: ab12e881e3b78a158eaa34727e41d1c16188af9c58bc2f0ec01e8597a961fa8f
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.arabic.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.arabic.txt:
+          sha256: 9bb53357ab77dcb14fadae5b23d6b455646ef4cb5fc4d19ca358570ff85670cc
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.bengali.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.bengali.txt:
+          sha256: 2c5192b923083ff314aa39945c7b0b8f1a1810f86e9c51b8cab3f2d6b81af50b
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.chinese.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.chinese.txt:
+          sha256: 5a88f59b2de76b7242b8c6db7bf8661a27d79e3ce100e408856a76b3ddf3ee34
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.dutch-gellish.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.dutch-gellish.txt:
+          sha256: 1f90fa8f8569cadf11d4e404033e95caecac680d6606fe5c30df5bb095e15117
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.dutch.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.dutch.txt:
+          sha256: 00d59477bc357b686afd86aa5cd5d0c91bf54a6c195a11fe0161b33fead462b0
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.english-ace.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.english-ace.txt:
+          sha256: a0807aa46774cda21d6672cee64433adff9df3366e9eb22b20565d7db9465b08
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.english-asd-ste100.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.english-asd-ste100.txt:
+          sha256: e8ad8c08886b3ceafa8c673d478a55b3871986d687a3752af5756745c43296f8
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.english-basic-english.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.english-basic-english.txt:
+          sha256: 3cb74e4a1196757db677b43c766a50e16acd783e772e83e6b52f1a37d819ca95
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.english-british.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.english-british.txt:
+          sha256: 70d32f2012db5ff7a19f157b7d350f880b8b70ddd4ae3e898baa9b4c40f0880a
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.english-e-prime.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.english-e-prime.txt:
+          sha256: 61416be7f06234437d8bf29d7a288e0b6cf12b38c0ac0f8b515f3771b4209e98
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.english-gellish.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.english-gellish.txt:
+          sha256: 913ce94f05c7ef140ea847780fbf0581c0cdc0136b9cd8966ba77f90593149d0
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.english-globish.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.english-globish.txt:
+          sha256: 7b20e5c073e48adc73b2b07b9c1dbf5e45ffde9e974c018790eab4b12622eb7e
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.english-plain-language.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.english-plain-language.txt:
+          sha256: 7299b5bacd611404c08b61d82deadd81d7f54920883648323851632ac6611ceb
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.english-sbvr.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.english-sbvr.txt:
+          sha256: c92525fe988e3c4873840b254328d2d52c014994c52ffe6e0ba88f17fba87e86
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.english-special-english.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.english-special-english.txt:
+          sha256: 98a349f5248da77d2e4849a6c1ee6f4c5a4913b56ad1f8f18248ceb312946935
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.english.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.english.txt:
+          sha256: 61416be7f06234437d8bf29d7a288e0b6cf12b38c0ac0f8b515f3771b4209e98
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.french.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.french.txt:
+          sha256: 64e862a943f68059eda194a2a55a81407b98cb8fadf7fe3f6052dd6b10d3fe68
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.german.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.german.txt:
+          sha256: 426ba9bd5da1fd23a1e7d764cd032becd9d303d4fdda0f05f098c083325f720a
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.gujarati.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.gujarati.txt:
+          sha256: 40853f980eea626bef9cf59b1cf1864d7bfd7df1389a38b499a568d4c4bd8677
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.hausa.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.hausa.txt:
+          sha256: 8a6982a2a8968aa3c55dad280783edd01d3ce83e7cbeec5c5c735355d0301aa6
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.hebrew.txt':
+    kind: golden
+    files:
+      shared:
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.hebrew.txt:
+          sha256: bc189f4b0f3dd73bfc578920d210c7521fdeb0824c37644f90ed7ee0e20e79e5

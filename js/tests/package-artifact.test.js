@@ -45,6 +45,7 @@ function expectPackedFiles(files) {
   );
   expect(paths.some((path) => path.startsWith('js/tests/'))).toBe(false);
   expect(paths.filter((path) => path.startsWith('bin/'))).toEqual([
+    'bin/parity.js',
     'bin/sync.js',
     'bin/universal-translator.js',
   ]);
@@ -151,26 +152,17 @@ describe('published package artifact', () => {
     const input = join(workspace, 'source.py');
     writeFileSync(input, 'print("Hello, World!")\n');
     writeFileSync(
-      join(workspace, 'parity.json'),
-      JSON.stringify({
-        version: 1,
-        engines: ['python'],
-        modules: [
-          {
-            id: 'greeting',
-            files: {
-              python: [
-                {
-                  path: 'source.py',
-                  sha256: createHash('sha256')
-                    .update(readFileSync(input))
-                    .digest('hex'),
-                },
-              ],
-            },
-          },
-        ],
-      })
+      join(workspace, 'parity.lino'),
+      `parity:
+  version: 1
+  engines: python
+  modules:
+    greeting:
+      files:
+        python:
+          source.py:
+            sha256: ${createHash('sha256').update(readFileSync(input)).digest('hex')}
+`
     );
     expect(JSON.parse(cli('sync', '--json')).clean).toBe(true);
     expect(cli('translate', 'python', 'javascript', input)).toBe(

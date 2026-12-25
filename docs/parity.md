@@ -6,7 +6,7 @@ engine. Run it from a repository checkout:
 
 ```sh
 universal-translator sync
-universal-translator sync --root /path/to/repository --manifest parity.json --json
+universal-translator sync --root /path/to/repository --manifest parity.lino --json
 ```
 
 Exit status is 0 for an unchanged inventory and 1 for changed, missing or unlisted
@@ -19,10 +19,27 @@ shared tests.
 
 ## Universal Translator's inventory
 
-[parity.json](../parity.json) defines the engines, watched trees and checksummed
-inventory shards in [data/parity](../data/parity). Each JSON Lines record owns one
+[parity.lino](../parity.lino) defines the engines, watched trees and checksummed
+inventory shards in [data/parity](../data/parity). Each nested Links Notation record owns one
 logical module, rule set, golden, or capability/target support declaration.
-Shards have at most 1,000 records to keep files within the repository line limit.
+The generator groups records by kind and source tree before splitting at
+module boundaries. Each shard stays within 1,500 lines. An edit to one tree
+keeps unrelated shards stable. The same schema reads inline and sharded modules.
+
+Each module id links to its files by engine and to its API by normalized
+name. An implementation refers back to its file path and records the symbol
+kind, original name and line number. Repeated paths retain overloads. For
+example, a pair of implementations in an API entry can read as follows.
+
+```lino
+api:
+  readline:
+    implementations:
+      javascript:
+        js/src/parser.js: function readLine 12
+      rust:
+        rust/src/parser.rs: function read_line 24
+```
 
 Code modules retain SHA-256 fingerprints of their JavaScript and Rust files.
 The inventory includes the CLI, the common library's ES module, CommonJS and
@@ -47,8 +64,8 @@ exported rule arrays and callable values remain visible.
 Every JSON and Links Notation file under `data/` (including ontology, natural,
 translation, grammar, definition and runtime contracts), and every file under
 `examples/rules/`, `examples/programs/translated/`, `examples/programs/natural/`,
-and fragment goldens is tracked. Generated JSON Lines inventory shards are
-excluded from that tree to avoid self-reference. Every support
+and fragment goldens is tracked. Generated inventory shards are
+checksummed directly by the manifest to avoid self-reference. Every support
 capability/target pair is a separate record with its reason and source file.
 New declarations and files are found by regeneration, so updating a hash alone
 cannot hide an omitted public function.
@@ -90,43 +107,51 @@ For meta-language, map a logical grammar module to its implementations and track
 its conformance data. Neither requires Universal Translator's source layout or
 a compiler. The CLI has no network access or external-tool dependency.
 
-A minimal `parity.json` uses inline modules; replace the example fingerprints with
+A minimal `parity.lino` uses inline modules; replace the example fingerprints with
 SHA-256 hashes of the corresponding file bytes:
 
-```json
-{
-  "version": 1,
-  "engines": ["javascript", "rust", "python"],
-  "trees": [
-    { "path": "js/src", "engine": "javascript", "extensions": [".js"] },
-    { "path": "rust/src", "engine": "rust", "extensions": [".rs"] }
-  ],
-  "modules": [
-    {
-      "id": "parser",
-      "files": {
-        "javascript": [
-          { "path": "js/src/parser.js", "sha256": "<64 hex digits>" }
-        ],
-        "rust": [{ "path": "rust/src/parser.rs", "sha256": "<64 hex digits>" }]
-      }
-    },
-    {
-      "id": "syntax-fixtures",
-      "files": {
-        "shared": [
-          { "path": "parity/syntax.json", "sha256": "<64 hex digits>" }
-        ]
-      }
-    }
-  ]
-}
+```lino
+parity:
+  version: 1
+  engines: javascript rust python
+  trees:
+    js/src:
+      engine: javascript
+      extensions: .js
+    rust/src:
+      engine: rust
+      extensions: .rs
+  modules:
+    parser:
+      files:
+        javascript:
+          js/src/parser.js:
+            sha256: '<64 hex digits>'
+        rust:
+          rust/src/parser.rs:
+            sha256: '<64 hex digits>'
+    syntax-fixtures:
+      files:
+        shared:
+          parity/syntax.lino:
+            sha256: '<64 hex digits>'
 ```
 
 This explicitly reports the missing Python parser. `shared` records apply to all
 engines. Optional `api` rows use the same schema as this repository. Large
-repositories can replace `modules` with `inventory`, an array of
-`{ "path": "parity/inventory.jsonl", "sha256": "<64 hex digits>" }` records.
+repositories can move the entire `modules:` branch into a separate file.
+Reference the file and its SHA-256 digest under the manifest's `parity:` link.
+
+```lino
+inventory:
+  parity/inventory.lino:
+    sha256: '<64 hex digits>'
+```
+
+The CLI looks for `parity.lino` first and falls back to `parity.json` in
+older repositories. Legacy JSON manifests and JSON Lines shards remain
+readable. The `--json` flag controls the report format independently.
+
 Inline and sharded modules may coexist; ids must be unique. All paths are
 relative to `--root`, including `--manifest`. Paths escaping the repository and
 symlinks in watched trees are rejected.

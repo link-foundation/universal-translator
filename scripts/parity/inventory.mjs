@@ -1,3 +1,4 @@
+import { isShard } from './shards.mjs';
 import { readFileSync } from 'node:fs';
 import { javascriptSymbols, rustSymbols } from './symbols.mjs';
 import { fileURLToPath } from 'node:url';
@@ -121,6 +122,9 @@ export function buildInventory(root) {
     modules.push(moduleRecord(group, file));
   }
   for (const path of paths.shared) {
+    if (isShard(path)) {
+      continue;
+    }
     const shared = file(path);
     if (path === 'data/ontology/support.lino') {
       const [support] = parseLinks(readFileSync(new URL(path, root), 'utf8'));
