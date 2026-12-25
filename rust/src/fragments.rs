@@ -410,6 +410,12 @@ fn statements(meta: &Node) -> Vec<Node> {
 
 /// What a whole program read from the source holds.
 fn program_kind(meta: &Node) -> Option<FragmentKind> {
+    if statements(meta)
+        .first()
+        .is_some_and(|s| matches!(s.kind.as_str(), "CTranslationUnit" | "ReferenceFragment"))
+    {
+        return Some(FragmentKind::Program);
+    }
     let has_functions = !meta.nodes("functions").is_empty();
     let has_definitions = !meta.nodes("definitions").is_empty();
     let body = statements(meta);
@@ -715,7 +721,11 @@ fn write_between_markers(
             helpers.push(String::new());
         }
     }
-    let above = if kind == FragmentKind::Statements {
+    let above = if kind == FragmentKind::Statements
+        && matches!(to.split('@').next(), Some("javascript" | "typescript"))
+    {
+        Vec::new()
+    } else if kind == FragmentKind::Statements {
         let declared: Vec<String> = adapted
             .node("main")
             .map(|main| {

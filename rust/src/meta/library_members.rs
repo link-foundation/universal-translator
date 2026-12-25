@@ -1226,7 +1226,7 @@ pub(super) fn resolve_expression(
     }
     if has_spelling(ABS, "call", callee, language) {
         if let [value] = args.as_slice()
-            && numeric(value)
+            && (numeric(value) || (value.is("Name") && type_of(value).is_none()))
         {
             return absolute_value("absolute-value", vec![(*value).clone()])
                 .map(|value| value.with("sourceMember", callee));

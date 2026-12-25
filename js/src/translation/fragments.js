@@ -230,8 +230,15 @@ function declarationLines(lines, emptyLines, declared) {
 const notComplete = (message) =>
   new Error(`The fragment is not complete: ${message}`);
 
+const nativeUnit = (meta) =>
+  ['CTranslationUnit', 'ReferenceFragment'].includes(
+    meta.main.statements[0]?.kind
+  );
 // What a whole program read from the source holds.
 function programKind(meta) {
+  if (nativeUnit(meta)) {
+    return 'program';
+  }
   const hasFunctions = meta.functions.length > 0;
   const hasDefinitions = meta.definitions?.length > 0;
   const hasDeclarations = hasFunctions || hasDefinitions;
@@ -254,7 +261,7 @@ function programKind(meta) {
     return 'functions';
   }
   // Standalone comments are translatable even without executable code.
-  return meta.main.statements.length || meta.comments?.length
+  return meta.main.statements.length || meta.comments.length
     ? 'statements'
     : undefined;
 }
@@ -306,7 +313,7 @@ function emptyLines(shape, to, emit) {
 }
 
 // The adapted fragment written in the target, between marker comments.
-function writeBetweenMarkers(adapted, kind, to, emit) {
+export function writeBetweenMarkers(adapted, kind, to, emit) {
   const comments = (adapted.comments ?? []).map(comment);
   const shape =
     kind === 'statements'
@@ -364,11 +371,13 @@ function writeBetweenMarkers(adapted, kind, to, emit) {
   }
   const helpers = textHelpersForFragment(source, to);
   if (kind === 'statements') {
-    const declarations = declarationLines(
-      lines.slice(0, start),
-      emptyLines(shape, to, emit),
-      [...declaredVariables(adapted.main).keys()]
-    );
+    const declarations = ['javascript', 'typescript'].includes(
+      languageSyntax(to).id
+    )
+      ? []
+      : declarationLines(lines.slice(0, start), emptyLines(shape, to, emit), [
+          ...declaredVariables(adapted.main).keys(),
+        ]);
     const parts = declarations.length
       ? [...dedent(declarations), '', ...dedent(inner)]
       : dedent(inner);

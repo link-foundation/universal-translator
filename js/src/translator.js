@@ -116,7 +116,10 @@ import {
   translateProgramIdentifiers,
 } from './translation/identifier-language.js';
 import { declaredNames } from './formal/names.js';
-import { createFragmentTranslator } from './translation/fragments.js';
+import {
+  createFragmentTranslator,
+  writeBetweenMarkers,
+} from './translation/fragments.js';
 import { createPartialTranslator } from './translation/partial.js';
 import { createRegionMapper } from './translation/region-map.js';
 import { createCandidateTranslator } from './translation/candidates.js';
@@ -870,29 +873,16 @@ function capabilityMethods(toMeta, transform, adapt) {
   return { unsupportedConcepts, unsupportedConceptsOfMeta };
 }
 
-function buildTranslator(settings, wrapReader = (read) => read) {
-  const {
-    understanding = understandingRules,
-    meaning = meaningRules,
-    context = contextRules,
-    layers = [],
-    trace: reportTrace = () => {},
-    rules = {},
-  } = settings;
-  const { trace, withoutTrace } = scopedTrace(reportTrace);
-  const stages = buildStages(settings);
-  const { parse, infer, emit } = stages;
-  const typeMachine = createMachineTyper(stages, meaning, trace);
-  // Rules given as data (see translation/custom-rules.js).
-  const custom = compileCustomRules(rules);
-  const metaLayers = [...layers, ...custom.layers];
-
-  // The typed meta program of a text, with what its reading lost marked.
-  const toMeta = wrapReader((text, from) =>
-    markImprecision(readMeta(text, from))
-  );
-
-  function readMeta(text, from) {
+function sourceReader({
+  custom,
+  stages,
+  typeMachine,
+  parse,
+  trace,
+  meaning,
+  infer,
+}) {
+  return function readMeta(text, from) {
     const source = custom.source(text, from);
     const lookup = readLookup(source, from);
     if (lookup) {
@@ -924,7 +914,63 @@ function buildTranslator(settings, wrapReader = (read) => read) {
     const typed = typeFormal(infer, meaning, meta, from, true);
     trace('typed', typed);
     return typed;
-  }
+  };
+}
+
+function metaWriter({ infer, meaning, adapt, emit, custom, writeMeta }) {
+  // A meta program given from outside may be written in its general form
+  // (calls to the standard library) and leave out empty lists and types.
+  return function fromMeta(meta, to, options = {}) {
+    const from = options.from ?? to;
+    const typed = typeFormal(infer, meaning, completed(meta), from);
+    if (options.fragment && !isNaturalLanguage(to)) {
+      const adapted = adapt(typed, to, options);
+      requireSupport(adapted, to, options.from);
+      return custom.output(
+        writeBetweenMarkers(
+          adapted,
+          typed.functions.length ? 'functions' : 'statements',
+          to,
+          emit
+        ),
+        to
+      );
+    }
+    return writeMeta(typed, to, options);
+  };
+}
+
+function buildTranslator(settings, wrapReader = (read) => read) {
+  const {
+    understanding = understandingRules,
+    meaning = meaningRules,
+    context = contextRules,
+    layers = [],
+    trace: reportTrace = () => {},
+    rules = {},
+  } = settings;
+  const { trace, withoutTrace } = scopedTrace(reportTrace);
+  const stages = buildStages(settings);
+  const { parse, infer, emit } = stages;
+  const typeMachine = createMachineTyper(stages, meaning, trace);
+  // Rules given as data (see translation/custom-rules.js).
+  const custom = compileCustomRules(rules);
+  const metaLayers = [...layers, ...custom.layers];
+
+  // The typed meta program of a text, with what its reading lost marked.
+  const toMeta = wrapReader((text, from) =>
+    markImprecision(readMeta(text, from))
+  );
+
+  const readMeta = sourceReader({
+    custom,
+    stages,
+    typeMachine,
+    parse,
+    trace,
+    meaning,
+    infer,
+  });
 
   // The program after the custom layers and the meta layers: meta -> meta
   // transformations, which see the target independent program before the
@@ -990,14 +1036,14 @@ function buildTranslator(settings, wrapReader = (read) => read) {
     return write(adapt(meta, to, options), to, options.from, options);
   }
 
-  // A meta program given from outside may be written in its general form
-  // (calls to the standard library) and leave out empty lists and types.
-  function fromMeta(meta, to, options = {}) {
-    const from = options.from ?? to;
-    const typed = typeFormal(infer, meaning, completed(meta), from);
-    return writeMeta(typed, to, options);
-  }
-
+  const fromMeta = metaWriter({
+    infer,
+    meaning,
+    adapt,
+    emit,
+    custom,
+    writeMeta,
+  });
   const fragments = createFragmentTranslator({
     toMeta,
     adapt,
