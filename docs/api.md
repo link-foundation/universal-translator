@@ -161,7 +161,7 @@ createTranslator({
 ```
 
 A rule file is indented Links Notation. Each stage groups its rules in
-order. Each `rule:` contains a dictionary of fields. A natural language
+order. Each anonymous link starts with the reference `rule` and groups its fields. A natural language
 definition can nest sequences, literals and captures.
 `readRules` and `formatRules` (in Rust, `custom_rules::read_rules` and
 `format_rules`) convert between the text and the object above. The readers
@@ -173,31 +173,31 @@ shows all four stages.
 
 ```
 source:
-  rule:
-    find: ничего
-    replace: Ничего
-    language: russian
+  rule
+    find ничего
+    replace Ничего
+    language russian
 templates:
-  russian:
-    less-or-equal:
-      sequence:
-        capture: left
-        literal: ' самое большее '
-        capture: right
+  russian
+    less-or-equal
+      sequence
+        capture left
+        literal ' самое большее '
+        capture right
 names:
-  rule:
-    find: n
-    replace: count
+  rule
+    find n
+    replace count
 output:
-  rule:
-    find: pass
-    replace: 'pass  # ничего'
-    language: python
-  rule:
-    find: '(\d+)'
-    replace: '[$1]'
-    regex: true
-    language: javascript
+  rule
+    find pass
+    replace 'pass  # ничего'
+    language python
+  rule
+    find '(\d+)'
+    replace '[$1]'
+    regex true
+    language javascript
 ```
 
 `POST /translate` takes `rules` as this text or as the object.

@@ -6,12 +6,12 @@
 //   words         a standard of words defined through other words
 //
 // The list of standards is one record per standard, named by its id (a
-// unique name, so "id:"), with one named field per line:
+// unique name, so "id:"), with one relation per line:
 //
 //   'python@spoken-python':
-//     kind: programming
-//     label: 'Spoken Python'
-//     source: 'language: python
+//     kind programming
+//     label 'Spoken Python'
+//     source 'language: python
 //   ...'
 //
 // The word standards are one text per natural language: "english: '…'".
@@ -87,7 +87,7 @@ export function writeRecords(records) {
       ({ id, fields }) =>
         `${linoValue(id)}:\n${fields
           .flat()
-          .map(([name, value]) => `  ${linoValue(name)}: ${linoValue(value)}`)
+          .map(([name, value]) => `  ${linoValue(name)} ${linoValue(value)}`)
           .join('\n')}\n`
     )
     .join('');

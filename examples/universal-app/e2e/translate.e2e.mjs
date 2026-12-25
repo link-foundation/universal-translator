@@ -256,7 +256,7 @@ async function editsRulesAsLinksNotation() {
   );
   assert.equal(
     saved,
-    'output:\n  rule:\n    find: console.log\n    replace: say\n',
+    'output:\n  rule\n    find console.log\n    replace say\n',
     'rules are kept as nested Links Notation'
   );
   assert.doesNotMatch(saved, /^[[{]/u, 'not JSON');

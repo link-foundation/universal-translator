@@ -170,7 +170,7 @@ describe('issue 12: standards stored as Links Notation', () => {
     expect(text.trimStart().startsWith('{')).toBe(false);
     expect(text.trimStart().startsWith('[')).toBe(false);
     expect(text).toContain(
-      "\n  kind: programming\n  label: 'Spoken ''Python'''\n  source:"
+      "\n  kind programming\n  label 'Spoken ''Python'''\n  source "
     );
     const storage = memoryStorage({ [standardsKey]: text });
     expect(savedStandards(storage)).toEqual([
