@@ -39,3 +39,23 @@ it('releases the OCR worker after success or failure', async () => {
     expect(terminated).toBe(true);
   }
 });
+
+it('skips an editor tab and keeps nearby glyphs in the same column', () => {
+  const line = (number, source, x0) => ({
+    text: `${number} ${source}`,
+    words: [
+      { text: number, bbox: { x0: 0, x1: 20 } },
+      { text: source, bbox: { x0, x1: x0 + source.length * 25 } },
+    ],
+  });
+  const lines = [
+    line('●', 'editor.py', 40),
+    line('1', 'def f():', 185),
+    line('2', 'a = 1', 292),
+    line('B', 'b = 2', 300),
+    line('4', 'f()', 185),
+  ];
+  expect(recognizedSource({ blocks: [{ paragraphs: [{ lines }] }] })).toBe(
+    'def f():\n    a = 1\n    b = 2\nf()'
+  );
+});
