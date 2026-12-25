@@ -244,13 +244,13 @@ describe('the language pickers of the example app', () => {
     const entries = languageEntries(createGrammarTranslator());
     const machine = entries.filter((entry) => entry.machine).map((it) => it.id);
     expect(machine).toEqual([
-      'nasm',
-      'gas',
       'arm64',
       'cil',
       'jvm',
       'llvm',
       'wat',
+      'gas',
+      'nasm',
     ]);
     expect(entries.find((it) => it.id === 'python').machine).toBe(undefined);
     const picker = readText(`${exampleRoot}/src/LanguagePicker.js`);
