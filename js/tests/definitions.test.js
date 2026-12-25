@@ -98,6 +98,21 @@ describe('recursive concept definitions', () => {
       librarySpellings('library-array-length', 'call', 'python')
     ).toContain('len');
   });
+  it('rejects a spelling bound to an undeclared language and a non-language term', () => {
+    const { keys } = ontology().get('library-array-length');
+    keys.push({ key: 'binding', values: ['call', 'len', 'pythno', 'integer'] });
+    try {
+      const problems = validateOntology();
+      for (const id of ['pythno', 'integer']) {
+        expect(problems).toContain(
+          `library-array-length: binding language ${id} is not defined`
+        );
+      }
+    } finally {
+      keys.pop();
+    }
+  });
+
   it('rejects stray binding fields and preserves literal punctuation', () => {
     const row = (source) =>
       bindingValues(

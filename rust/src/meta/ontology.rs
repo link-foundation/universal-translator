@@ -1224,3 +1224,24 @@ mod tests {
         assert!(!terms_of(&library).contains("unknown-member"));
     }
 }
+
+#[cfg(test)]
+mod validation_tests {
+    #[test]
+    fn source_bindings_require_a_registered_language() {
+        let mut ontology = super::load().unwrap();
+        let entry = ontology.entries.get_mut("library-array-length").unwrap();
+        entry.keys.push((
+            "binding".into(),
+            ["call", "len", "pythno", "integer"]
+                .map(String::from)
+                .to_vec(),
+        ));
+        let problems = ontology.validate();
+        for id in ["pythno", "integer"] {
+            assert!(problems.contains(&format!(
+                "library-array-length: binding language {id} is not defined"
+            )));
+        }
+    }
+}
