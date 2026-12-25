@@ -185,7 +185,8 @@ describe('older versions of Lua, PHP and C#', () => {
 describe('natural language versions', () => {
   it('lists each natural language once', () => {
     const ids = baseNaturalLanguageIds();
-    expect(ids.length).toBe(30);
+    expect(ids.length).toBe(31);
+    expect(ids).toContain('hebrew');
     expect(ids).toContain('english');
     expect(ids).not.toContain('english-british');
     expect(ids).not.toContain('minimal-english');
