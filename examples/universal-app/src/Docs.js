@@ -1,5 +1,7 @@
 import { createElement as h } from 'react';
 
+import { targetPath } from './targets.js';
+
 const guides = [
   ['CLI & API', ''],
   ['Web • Electron • Android • iOS', '/tree/main/examples/universal-app'],
@@ -10,7 +12,7 @@ const guides = [
   ['Contributing', '/blob/main/docs/CONTRIBUTING.md'],
 ];
 
-export function Docs({ repositoryUrl, t }) {
+export function Docs({ repositoryUrl, entries, target, t }) {
   const commands = [
     `git clone ${repositoryUrl}.git universal-translator`,
     'cd universal-translator',
@@ -27,6 +29,24 @@ export function Docs({ repositoryUrl, t }) {
     h('h3', null, t('docs.install')),
     h('p', null, t('docs.node')),
     h('pre', { dir: 'ltr' }, h('code', null, commands.join('\n'))),
+    h('h3', null, t('docs.pages')),
+    h(
+      'nav',
+      { className: 'target-list', 'aria-label': t('docs.pages') },
+      entries.map(({ id, label }) =>
+        h(
+          'a',
+          {
+            key: id,
+            href:
+              (target?.root ?? './') +
+              targetPath(id) +
+              (globalThis.location.protocol === 'file:' ? 'index.html' : ''),
+          },
+          label
+        )
+      )
+    ),
     h('h3', null, t('docs.guides')),
     h(
       'ul',

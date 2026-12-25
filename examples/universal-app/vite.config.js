@@ -132,12 +132,32 @@ function resolveBasePath() {
   return repository ? `/${repository}/` : './';
 }
 
+// Defer loading the translation catalog until the main bundle is written.
+// Worker builds never generate HTML. The static pages also work from disk.
+function landingPages() {
+  return {
+    name: 'translator-landing-pages',
+    apply: 'build',
+    async writeBundle({ dir }) {
+      const repository =
+        process.env.GITHUB_REPOSITORY ?? 'link-foundation/universal-translator';
+      const [owner, project] = repository.split('/');
+      const origin =
+        process.env.VITE_SITE_URL ?? `https://${owner}.github.io/${project}/`;
+      const generator = new URL('./landing-pages.js', import.meta.url);
+      const { writePages } = await import(generator.href);
+      await writePages(dir, origin);
+    },
+  };
+}
+
 export default defineConfig({
   base: resolveBasePath(),
   worker: { format: 'es', plugins: () => [browserWabt(), naturalSources()] },
   customLogger: logger,
   plugins: [
     react(),
+    landingPages(),
     naturalSources(),
     bundleThemeFiles(),
     limitChunkSizes(),

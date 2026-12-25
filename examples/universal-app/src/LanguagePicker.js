@@ -17,6 +17,7 @@ export function LanguagePicker({
   value,
   entries,
   onChange,
+  locked,
   auto,
   t,
 }) {
@@ -38,6 +39,7 @@ export function LanguagePicker({
         'select',
         {
           id: `${id}-language`,
+          disabled: locked,
           value: detecting ? 'auto' : entry.id,
           onChange: (event) =>
             onChange(
@@ -73,7 +75,7 @@ export function LanguagePicker({
           id: `${id}-version`,
           title: entry?.versions.find((item) => item.id === value)?.label,
           value: entry ? value : '',
-          disabled: !entry || entry.versions.length < 2,
+          disabled: locked || !entry || entry.versions.length < 2,
           onChange: (event) => onChange(event.target.value),
         },
         entry

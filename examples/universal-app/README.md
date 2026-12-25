@@ -168,3 +168,18 @@ submission requires the normal Google Play signing and service account setup.
 Set the repository variable `EXAMPLE_APP_ENABLE_ANDROID_BUILD=true` to
 enable the Android CI build. The hosted desktop job packages the Ubuntu
 app. Use the local Xcode steps above to build the iOS app.
+
+## Dedicated language pages
+
+Open **Docs** to browse the target pages. For example, share
+[Translate to Blood](https://link-foundation.github.io/universal-translator/to/blood/)
+or [Translate to Rust](https://link-foundation.github.io/universal-translator/to/rust/).
+The right language stays fixed when you edit either side or choose an example.
+Follow the app name to return to the unlocked translator.
+
+The web build generates one directory per picker entry under `dist/to/`
+with a translated example, canonical URL, social metadata and JSON-LD.
+`dist/sitemap.xml` lists the pages. GitHub Pages derives the public base URL
+from the repository. Set `VITE_SITE_URL` to an absolute URL ending in a slash
+to override it on another host. Language marks ship locally with
+[source notices](public/brands/NOTICE.txt).

@@ -32,6 +32,7 @@ function icon(name) {
 const tabs = Object.keys(icons);
 
 export function AppHeader({
+  target,
   tab,
   setTab,
   schema,
@@ -82,12 +83,35 @@ export function AppHeader({
     h(
       'div',
       { className: 'brand' },
-      h('span', { className: 'brand-mark' }, icon('translate')),
+      target
+        ? h(
+            'a',
+            {
+              className: 'brand-mark',
+              href: target.root,
+              title: t('app.title'),
+              'aria-label': t('app.title'),
+            },
+            target.image
+              ? h('img', { src: target.root + target.image, alt: '' })
+              : target.mark
+          )
+        : h('span', { className: 'brand-mark' }, icon('translate')),
       h(
         'div',
         null,
-        h('h1', { id: 'translator-title' }, t('app.title')),
-        h('p', { className: 'eyebrow' }, t('app.eyebrow'))
+        h(
+          'h1',
+          { id: 'translator-title' },
+          target ? t('docs.target', { language: target.label }) : t('app.title')
+        ),
+        h(
+          'p',
+          { className: 'eyebrow' },
+          target
+            ? h('a', { href: target.root }, t('app.title'))
+            : t('app.eyebrow')
+        )
       )
     ),
     h(
