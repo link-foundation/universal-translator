@@ -874,6 +874,7 @@ function capabilityMethods(toMeta, transform, adapt) {
 }
 
 function sourceReader({
+  understanding,
   custom,
   stages,
   typeMachine,
@@ -963,6 +964,7 @@ function buildTranslator(settings, wrapReader = (read) => read) {
   );
 
   const readMeta = sourceReader({
+    understanding,
     custom,
     stages,
     typeMachine,
