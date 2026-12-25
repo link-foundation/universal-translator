@@ -1301,6 +1301,10 @@ button.link {
 .pane > .monaco {
   contain: size;
 }
+/* A partially scrolled first line still accepts taps under the shadow. */
+.code-editor .monaco-editor .scroll-decoration {
+  pointer-events: none;
+}
 .painted-input {
   position: relative;
 }

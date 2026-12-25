@@ -1150,6 +1150,13 @@ async function linkedScrolling(tab) {
         .map((it) => Number(it.textContent));
       return Math.min(...seen);
     });
+  const shadow = tab.locator('#source-text .scroll-decoration');
+  assert.equal(
+    await shadow.evaluate(
+      (node) => globalThis.getComputedStyle(node).pointerEvents
+    ),
+    'none'
+  );
   await tab.click('#source-text .view-line >> nth=0');
   await tab.keyboard.press('ControlOrMeta+Home');
   const box = await tab.locator('#source-text .monaco-editor').boundingBox();
