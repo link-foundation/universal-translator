@@ -1,1495 +1,1495 @@
 modules:
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.dutch.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.dutch.txt:
-          sha256: 544961dc4fd7c560d7816a45809bb92289b554205c8168160eb39c16248dc0c4
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.english-ace.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.english-ace.txt:
-          sha256: 72d29c56f313d0f4efb5fa66299992617b077fa6e44e983fce39c1fd7637527c
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.english-asd-ste100.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.english-asd-ste100.txt:
-          sha256: f5d7f2338dc33926779a831e1663a0d0916f8a5acb45a9600eefb14cec2eb8c9
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.english-basic-english.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.english-basic-english.txt:
-          sha256: 6a267ac75ee84a3553a3f925951edcba8c323ef7a5f29240f073fa75234adc15
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.english-british.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.english-british.txt:
-          sha256: 50d76ca9f124190ba2829aff029a2e7a53de606d8f75bda71a244686bb090fda
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.english-e-prime.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.english-e-prime.txt:
-          sha256: c487bf11b457617680be2f347c103fab32c0e687654459dbd33ceeeaba2e79d4
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.english-gellish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.english-gellish.txt:
-          sha256: cebbd41a596584585bbf0b56a282934bca2326c274491255c672352210f61806
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.english-globish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.english-globish.txt:
-          sha256: 9c9baf23443cd3f2ce045792e25068230d9714a2f19c9c2a747efb322c2c5ae9
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.english-plain-language.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.english-plain-language.txt:
-          sha256: becb365b9408c822b2ece95a0c978321c8755f38a83b6c1e064fad293b9317c7
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.english-sbvr.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.english-sbvr.txt:
-          sha256: d13ef4798cd2634ca1abd3e38614c325bef0584425c49c0d8b76c48177fc872e
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.english-special-english.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.english-special-english.txt:
-          sha256: 82d62320e6f90329c0205f567c29d4fa50360cabe6ea2caa1c8615c2471e5ea0
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.english.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.english.txt:
-          sha256: 50d76ca9f124190ba2829aff029a2e7a53de606d8f75bda71a244686bb090fda
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.french.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.french.txt:
-          sha256: 0ed6bed027778d2766c93a0c70de8df589112a0d1cfd0e4cd97b5cfb4000802a
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.german.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.german.txt:
-          sha256: 6851d414f26f3460bec3adc2c71af696b11404c7ff1a674fc39675adaa375052
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.gujarati.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.gujarati.txt:
-          sha256: d7286b5a219ed353783e5150501683d8d1af9f3eb1e832c22b5fe48ce0e75384
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.hausa.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.hausa.txt:
-          sha256: ecda2ed98cac18efc13515ca3755e5f31193f8000dd0624ac54e6cdf19800662
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.hebrew.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.hebrew.txt:
-          sha256: ee6f84c56fe878d53ae2d0b2f6f2023ebadd1bd646836026de685361be624e94
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.hindi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.hindi.txt:
-          sha256: ec3f12e3b0afc7f2fec92c66c6b5631702aade4a34236120b4b5b24bfb976025
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.indonesian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.indonesian.txt:
-          sha256: c107f04069f9f8622d01800cf91f6bb02f1cf3a12f1fda4b3c39d989d04d1233
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.italian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.italian.txt:
-          sha256: 81d43310cec5ab1a5a439b98ade40a814189cb762f9f02082946fb381bb63231
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.japanese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.japanese.txt:
-          sha256: 34981702d0d721b5e8fe0d872dfae89838dcc417c55b309b0c16ad307d72af72
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.korean.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.korean.txt:
-          sha256: b850335cdb3cd2fd8a103c34744628c2d3c3cb06e4d878dcc120d5109eb12c2b
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.marathi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.marathi.txt:
-          sha256: 833d15c17dca939428ba7595a06edb1d32770de203988f986aed900a1944eda7
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-arabic.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-arabic.txt:
-          sha256: bb5049b14481fa63d97e3444d2f04f7d098228e06a4db5a04cef4f34498566ce
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-bengali.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-bengali.txt:
-          sha256: f3f73af7e0d300e1505515f506bbf10bed5f3c1f0e163bcff5e8fd67d598dead
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-chinese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-chinese.txt:
-          sha256: 85499f916ced284a17e8a51441f3ed72288f07331bed609d4bd25528a039f479
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-dutch.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-dutch.txt:
-          sha256: dddd711c04901ee669eb750cdc5c7c7d9a6e08ce9a0dd375d6c76897839d8aeb
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-english.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-english.txt:
-          sha256: 96218c913534f215e1abb41c048a25e6edb89c7a4a7c391e793f33c80b02c8eb
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-french.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-french.txt:
-          sha256: 6c591c066011c62b42fa03717fd543c97f0e8477144bc2498d6072213e12bef5
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-german.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-german.txt:
-          sha256: 7932d6648b35bc8f69317f01bf28fa79c965e910b6b4749ead9dd637a30c8ea3
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-gujarati.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-gujarati.txt:
-          sha256: a2684497c89aa2e2758273200be606a90aaccfb4e2be8f73ac2a46bc31ee2b6d
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-hausa.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-hausa.txt:
-          sha256: 5dadc71554ca486d83c03902340acef0131b15b4d0cc0c0cd51f95a887d9e34b
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-hebrew.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-hebrew.txt:
-          sha256: e4108be7ce7b636e01ad12ad2827292e0fd594fd7749b1dccb081070c8dea04c
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-hindi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-hindi.txt:
-          sha256: eb644c731d5ebacbd6ce8e9e6ff50476f90be9ee535e049b670297729bd179c2
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-indonesian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-indonesian.txt:
-          sha256: 85c776ef4193af455f72e7b0639c9034440c92451c93261d9d761cece02eb686
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-italian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-italian.txt:
-          sha256: 88f78035824510d99f34e14f7eeccd74042e819afaf6e59d2f50a996397b4cbb
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-japanese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-japanese.txt:
-          sha256: 8386625165c5090e6ed7fcffa46d2e1e23ce1455d7239f6ca55e4e0ef31ccd49
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-korean.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-korean.txt:
-          sha256: 8f697ed7f69d206405c77ee157b8e7a1de87cf49c7124e193bc2edba116ce862
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-marathi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-marathi.txt:
-          sha256: 75e90893eecb88cd0080ee5b2f76a1e3ff3b4d8c5b1ec9ae5f07c1033a04d4cd
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-persian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-persian.txt:
-          sha256: b380122dd678ab0ee3f88c96144963fca1855eacbba7910dc36aa2bd7b174539
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-polish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-polish.txt:
-          sha256: d2ffca1978dfb80feb0fd0d6ed81d7e7d86318d7d4d2d13a6765ff1f5222f039
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-portuguese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-portuguese.txt:
-          sha256: 4a18878d8f120f8c4379e35f55865d3d05d1c98427dd37b0ea654a462bdbfc7b
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-punjabi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-punjabi.txt:
-          sha256: 23a6500cf3d13b859597214fc94b27c6820f9abd67db9448f6548a8a4452f9d5
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-russian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-russian.txt:
-          sha256: c64e5de2ca96bbdbf197bd7e3a590d8f9e945037e85cb033c8640fe624fb98cc
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-spanish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-spanish.txt:
-          sha256: 5133eaa80ae88998e5771c1d5562178de0d2a6c4504e6ef7606023e899ef045b
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-swahili.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-swahili.txt:
-          sha256: 0c6a79f41150fe8811c1f10a4976c75d427c7ccc7f7f7fa24e947eb740cb1649
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-tagalog.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-tagalog.txt:
-          sha256: c4c6cdfa732e9c9e5de187b11e01f9f0de715777d1b666c11521a7fcd7c37f3d
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-tamil.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-tamil.txt:
-          sha256: f26abca9bf48493568591e3b5bb5d0075725ab672c61729bdc1037662261c266
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-telugu.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-telugu.txt:
-          sha256: 884a15aef3daefc385a822a223be35738fc2b3f37e5eaf533692f761a4108369
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-thai.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-thai.txt:
-          sha256: 55f8cfad38b3c382e65f248e6cb3097245f810118cf06ff9c87f9be5546c55ab
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-turkish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-turkish.txt:
-          sha256: cb1283a2678a1cc5db223eeaadeaedd65bc2bb0eedd1c097105f25d90f975019
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-ukrainian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-ukrainian.txt:
-          sha256: e480ccc35427607ef0ae7a4334682845d097e60dcf8596fda0a42ff908401212
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-urdu.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-urdu.txt:
-          sha256: 5082ff05eda0159dc5620fe9af64fec97d69689acd490ab01397d391cabf22a5
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-vietnamese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-vietnamese.txt:
-          sha256: c4a4cb8399a52f2eca479981348a36940927dd43670f2b17192c9c15e722af2d
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.persian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.persian.txt:
-          sha256: c780ac61c52c3ab6e1d928b038ed3f6c42d99c95aaf95a0bd1e6109d073816b5
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.polish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.polish.txt:
-          sha256: 7bf2707b188050f6071254c4c8b82b73ae1244e731b5ce08db94658303f0a65b
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.portuguese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.portuguese.txt:
-          sha256: 24f2bd1473bb406f6df3bc9e6d320fe0094b9f96bfb231404fd868b088e359da
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.punjabi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.punjabi.txt:
-          sha256: b0da9e5bbd817207543323d9271f014aa1aa9d7bdfc7943eed3f88621792f4f1
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.russian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.russian.txt:
-          sha256: 384eee75438752b44b9d0193503768347a975fac9a0e3717fba924ea296d83b0
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.spanish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.spanish.txt:
-          sha256: 65026adbc9bfa2bebd216e47bfaa2126ee197d8fe49253d83295f17701e9f27d
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.swahili.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.swahili.txt:
-          sha256: 0ab9bb190d011d519fc9b79bad1b15d3177deeaa28c7525de2acc86d342cd68f
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.tagalog.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.tagalog.txt:
-          sha256: ab7cb036c0d3a4d44746487dbba8e51e09dae775134263dcdfbc1d4e28915815
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.tamil.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.tamil.txt:
-          sha256: ceefffa24874061a6caff9b9a91d8612dba2ee4e619565c2c0038cfc2666aa7d
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.telugu.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.telugu.txt:
-          sha256: 4d28d700d9c7a33fe988aa0b5de7a9aac1474deaaeacbdd2cdc388cceb7f756c
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.thai.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.thai.txt:
-          sha256: ae37e58dd59bc88099ce94f90c13608093fb09d0d6bac7cdb1e40d484918dcb3
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.turkish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.turkish.txt:
-          sha256: c6377694ffdb0a0bde19abd0a17536c71f2faf12dbfb0d069162fd3ab560acff
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.ukrainian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.ukrainian.txt:
-          sha256: 30150f786deb722aad0f0ed2ef79b773443a98ed0404783ecedc830dd1d3d70c
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.urdu.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.urdu.txt:
-          sha256: 1c524aa2c583168a32595bb3b962e5d4fbacb85b180452e8bc31a9c529fe9a87
-  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.vietnamese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/perfect-numbers/perfect-numbers.vietnamese.txt:
-          sha256: b07adf2d91185e908b04d4611d8c67a574f7e649e0af809aefac504dca8d4d88
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.arabic.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.arabic.txt:
-          sha256: 8894efca9e6c2315d17157926be83fda401ec383ca4f73c331f968b89349108c
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.bengali.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.bengali.txt:
-          sha256: 1c71972b4071a21aa6441684afb9741bde290bc89250d15a19b88cd3bbdecf76
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.chinese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.chinese.txt:
-          sha256: 8944d2a118d87af688bcc89a7a1082a6e361cbc2925e357be3b15992a9a3aba9
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.dutch-gellish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.dutch-gellish.txt:
-          sha256: e81e3592393a6de2c0ade08bc2d7db9c5a48b22400a4b4a83b975c5c7ea1addb
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.dutch.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.dutch.txt:
-          sha256: b18f27ab99adb61db4741e1ef6709bf4741f9ee86ec0963a8874a61402cdb141
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.english-ace.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.english-ace.txt:
-          sha256: 5f01adaf5dffc24cc83eaaf6280c5bbc64a8dfd523420cbade66c1d290652102
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.english-asd-ste100.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.english-asd-ste100.txt:
-          sha256: 3fb29ac4fdc0214684bf9be6b1277733ac26a5fdb09b876a4b41b282c22736ac
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.english-basic-english.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.english-basic-english.txt:
-          sha256: ee461cdd862e0bff4c979c68add0b4d27713578420c26f3bed004889a8b6a036
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.english-british.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.english-british.txt:
-          sha256: 211f4b9e9a1bad34fe441ef0382f05017d79407ebae3f50506a8b3666a013e21
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.english-e-prime.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.english-e-prime.txt:
-          sha256: 5c881f02db56a19a4ab4df8d542bf904aa7a592a7130426a77c6ee05f976537e
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.english-gellish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.english-gellish.txt:
-          sha256: 0935104383c6731dab84e1591e7ad18d6c058731ec8171a61d6890c9bc8175c5
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.english-globish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.english-globish.txt:
-          sha256: f79f73c05c44ba600c1d984d2aa846239f77f43a28e7c1ab645dffd22fc7c7c0
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.english-plain-language.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.english-plain-language.txt:
-          sha256: 11cb04aea087be1fee7aceb186b4f5625add9818943bd4d58e8909f089965665
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.english-sbvr.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.english-sbvr.txt:
-          sha256: 64b73c44982952d61cb1a56556e67cc559a9381171712cc6f8ffa6903f4cd4fe
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.english-special-english.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.english-special-english.txt:
-          sha256: c2b4dfe1e0236ca1a7480483e34fd60f978eee24a2a6a8febedab5a0ea502129
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.english.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.english.txt:
-          sha256: 211f4b9e9a1bad34fe441ef0382f05017d79407ebae3f50506a8b3666a013e21
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.french.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.french.txt:
-          sha256: 18fae7bb417542c48547820ed235211ed1da91f850ef770c760f2276de6bff25
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.german.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.german.txt:
-          sha256: 618225ceed92b3fa161b4bde501b37210e356933f5f13201ca579dcf5ec328cb
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.gujarati.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.gujarati.txt:
-          sha256: 182b93b8a1e0489b44f431d07e021402343bfc6a4520845d055f859688831e0d
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.hausa.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.hausa.txt:
-          sha256: a2a88f798802026b23eef2e5577b90c44b59355db63a39c38add87188e1d810a
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.hebrew.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.hebrew.txt:
-          sha256: dca4fb8e6ee7928db96a253f22d2dbf0f9b5d1b5cfa081793ea4673dbc175c33
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.hindi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.hindi.txt:
-          sha256: ca2b2bd75816df1edec02449bfdf6a7a02c730a81c1fb5c87d9c63d7a6e8fbc8
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.indonesian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.indonesian.txt:
-          sha256: c3497aeb3524fa8e4e9d5f7c061428d7b4c778657ec519c730714e8ca430e693
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.italian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.italian.txt:
-          sha256: 0e806bb594dd557f3135a14bf9d6448ee36157a1ac7946925954be92aed712dd
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.japanese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.japanese.txt:
-          sha256: 697a812c90f4475072451e8d18f48945d54cf035658362ec1e1320de4bcfa0c9
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.korean.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.korean.txt:
-          sha256: 0b12939438cd42415ffdc142b74e8074133d2bcad6fa2befcd00fc9a18ca35a5
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.marathi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.marathi.txt:
-          sha256: 13e86b7315422a03d1949cc221c5a717e2b86cdd53e24297c2557ce5a4e7215c
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-arabic.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-arabic.txt:
-          sha256: a6d56abd504b2c4fea31c431f03b38b12160308c79ce3d5b4aa1341e501eec9f
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-bengali.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-bengali.txt:
-          sha256: 8c8cd724dd2c1c92d93421fe30a4ac08faefadbb95b6a7a763aa9200cf6dca6a
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-chinese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-chinese.txt:
-          sha256: f4f973bc68b4b3b4c313de5c2a8f26aeb1a352f64faf752b4d53d0c13db4b855
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-dutch.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-dutch.txt:
-          sha256: 053ef2cee27b8a04813a4f25765bf6c53e8064c594a0b990ddf4456593263eab
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-english.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-english.txt:
-          sha256: 0056bf3af71796b6c37d8d122e1d0df8ef439a35c10f781b98a4227e3c5dd9d7
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-french.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-french.txt:
-          sha256: b7180869e790b9fee13eb60fb4f9e92fb3d04fab26ce25f9de412b084aea35df
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-german.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-german.txt:
-          sha256: 971aad48d08cdc7b1fc28b8cf88185d3a63e0535c8907c354f524afdb807d1ab
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-gujarati.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-gujarati.txt:
-          sha256: ca7c74e580d4a04bc14cf336505962b84f80a1e085af8c2fbf5db6effe2956fd
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-hausa.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-hausa.txt:
-          sha256: 2f88cbaa6601447cdb6c488c55580e833ec1006076e4f18af6640c5d10624a7f
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-hebrew.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-hebrew.txt:
-          sha256: f3f70584152a64a39a0438d1d2472cae9cadaa275b7c6e80fb87af54f4144d55
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-hindi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-hindi.txt:
-          sha256: 1dd49c26e88d0569558adcc9bc9da33b5c30d55ce40a4df9a17fe5376cbce179
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-indonesian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-indonesian.txt:
-          sha256: 18cf633ff0a9572d9dc93dd715f391d487f898ec19121424097784771dcdd597
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-italian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-italian.txt:
-          sha256: 6c8391fa7d5aa1255891ed84bebebedef5a18c29a1eef2e4cdcf2d5b3528f459
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-japanese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-japanese.txt:
-          sha256: a4e36589769d46ef17a511ec2b6e84fd3dd2425b41266ac7ab441c0c2276f6ab
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-korean.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-korean.txt:
-          sha256: 5d734dc4c860fb275880fe713b8ee47be35a9c933dbcf28a37fe9adf430b2238
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-marathi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-marathi.txt:
-          sha256: 167a0950c39fb6012bfa3eb0cb5ec9945580984433f12ca82eed8204ae9f2051
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-persian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-persian.txt:
-          sha256: fc70798998c08f8e33f66aa530495de063411e2219220b1daf7358e8c01766c8
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-polish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-polish.txt:
-          sha256: c6b5f530b24e6dca8ba3d817d8afae73e5afe33c1dc8871f24a03131e6b8d8c7
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-portuguese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-portuguese.txt:
-          sha256: 504cfa12bd6ef2d1c766ebaffdcca5f55b9194b6cdcf17a1a4fd8cb00d8b67ad
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-punjabi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-punjabi.txt:
-          sha256: b3a1f0c2ec53e6fc63306019bf3ce3bc27f176d07a8d6178fd1e8d2abea2889d
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-russian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-russian.txt:
-          sha256: 48597f7b8f1e794d1cdfcd4571dbd69d39767a4a74adcd828c4d9e1971e27867
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-spanish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-spanish.txt:
-          sha256: 505e2e44e4087d1dbc3883bb3948b1968474eecf5e922e49d6df49a09dff49ae
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-swahili.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-swahili.txt:
-          sha256: 172086ac9f46dc6c1921c70ad50feae64bcdf3d2a91394387462ec33e964fec7
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-tagalog.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-tagalog.txt:
-          sha256: d5ab26675a5818c2451e3311c76ea15523da2c5b4250e5439a353871044616f2
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-tamil.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-tamil.txt:
-          sha256: 87c34e3d0b59a651d506b4b34bed3c562f6d4792db9fb99b65c552505f54a023
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-telugu.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-telugu.txt:
-          sha256: ab6184711b433d8cce38177cfd1cf31ce213973709444791f8b80fed12059732
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-thai.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-thai.txt:
-          sha256: 2e42f85440895630aefefd9f0250a65433e1559928421acb60e8da8ab6674cf9
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-turkish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-turkish.txt:
-          sha256: a05a60d0dbe914ccca0416fb47cd20039f8b21552d10f154a9f64aa48420a97b
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-ukrainian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-ukrainian.txt:
-          sha256: 289a3f693fb02f024b3278574806070901baf957a6167dfea2f4c90babdd536d
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-urdu.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-urdu.txt:
-          sha256: f60bcfd77152d0526bfadaf5021e24b241dfde3d7ecbfce446423070441e6042
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-vietnamese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-vietnamese.txt:
-          sha256: 3119e33d04cf1e6dd04f75f762f50b031a5ea40ff9bd9d8523e28ad0f5e59a11
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.persian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.persian.txt:
-          sha256: 7b536e50b71c2e22b0eea161e50074f76f59c333e26dedff38af20bf457990aa
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.polish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.polish.txt:
-          sha256: 8fe20007e34f68523ca3f93349623e4fcfdcf3b0bdc7c0e6f8b4b08b1fb327de
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.portuguese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.portuguese.txt:
-          sha256: 8ddaee97d4c9ce50cf22cd0ef1087b5a032196cded70f9713fb537539cf62746
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.punjabi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.punjabi.txt:
-          sha256: 52181a3e219e67e182bd87064174899ec7ea167b36fcd1fd38ad063d5239984f
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.russian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.russian.txt:
-          sha256: cbaec81b360af38b7907c188a84dc61bed5a3d6bb9f1377d4c61cf37332a5ce7
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.spanish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.spanish.txt:
-          sha256: 50244e22bf89095799efd3aa74e7dc5775221df998230b84294d3c0210f7a304
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.swahili.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.swahili.txt:
-          sha256: d029e9915200a2d5d559014ef2fa40d91aff84a1058371f70abef81af43f05ae
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.tagalog.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.tagalog.txt:
-          sha256: c6f1e03caf57c1a341a7cfe3f8cd534a6ae57019b9a79185efa9bfddb82feed7
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.tamil.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.tamil.txt:
-          sha256: 780c06ba3ebd550c0e31836ddfc9a8dc146e3087b795c87a25a97c683e17aabf
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.telugu.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.telugu.txt:
-          sha256: 4379155a28bc9ba7e7e5fc852e6994a16d322937f8b07ba614cf9a2a6327fe05
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.thai.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.thai.txt:
-          sha256: 06a7f3b052854ea2f04ef25bfeed3fcc531567a2eba767ca49c0f25a1f6de67a
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.turkish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.turkish.txt:
-          sha256: fc856d6b5d9d17171efb16c4fcd38fb3728ef4931a16041c49de1c702efdcc1c
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.ukrainian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.ukrainian.txt:
-          sha256: 79f852643eb20bf5819e40d306ff960fdf2a546858274c19ac61bf9a6d9bed73
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.urdu.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.urdu.txt:
-          sha256: 37a7a41d01c79b9e1e792e1d12c71188e1d54dfbf42219131f6ce86b4f863cba
-  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.vietnamese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.vietnamese.txt:
-          sha256: 8e6e40d733430ebb2ffe71ccfcc966438963e78ad6f6b6e51f45ace91fb479a7
-  'golden:examples/programs/natural/real-array/real-array.arabic.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.arabic.txt:
-          sha256: 011314e532a72a812a33281ca1c7238f6bf8550cda5a67264d4ba3adf4a4cf15
-  'golden:examples/programs/natural/real-array/real-array.bengali.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.bengali.txt:
-          sha256: 3b3ad52004364ba6feeb34bb7d1d6308ecf4bdb31b4c2aee79f752f3777f17ed
-  'golden:examples/programs/natural/real-array/real-array.chinese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.chinese.txt:
-          sha256: b75ee861e57ec63577d5280a4f479f93cd0fbb88f1b510e3079c01f2bb2c6399
-  'golden:examples/programs/natural/real-array/real-array.dutch-gellish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.dutch-gellish.txt:
-          sha256: df973560443d60be16dd1ddfff26572517da251dbdbcf9dffd219fe4e32c97d8
-  'golden:examples/programs/natural/real-array/real-array.dutch.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.dutch.txt:
-          sha256: 03c44da2751c362d00c227ee60ab219466ec3f85ffdd28e702cd165dd2f3c55b
-  'golden:examples/programs/natural/real-array/real-array.english-ace.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.english-ace.txt:
-          sha256: a3201756b2a997f727108dc6633971b175532e62fc2c343ec4852d651aa5a14d
-  'golden:examples/programs/natural/real-array/real-array.english-asd-ste100.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.english-asd-ste100.txt:
-          sha256: a6c68b9370e047bf47cf2724ea8dab0e6d33fd4126fd10585bf9ec74ed97b5f9
-  'golden:examples/programs/natural/real-array/real-array.english-basic-english.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.english-basic-english.txt:
-          sha256: ee90b92817a2244fa919f3203ab8d8dd4192fa004e45813ac78ee3d2859eb49c
-  'golden:examples/programs/natural/real-array/real-array.english-british.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.english-british.txt:
-          sha256: a3eaef66c7cd1ed32d4c9f62e112656913aa016c3b387c41e7b7ca81c8769de0
-  'golden:examples/programs/natural/real-array/real-array.english-e-prime.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.english-e-prime.txt:
-          sha256: a3eaef66c7cd1ed32d4c9f62e112656913aa016c3b387c41e7b7ca81c8769de0
-  'golden:examples/programs/natural/real-array/real-array.english-gellish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.english-gellish.txt:
-          sha256: e600f0aae55f769ab65c1c263274666733a1fc50759b309036e4bb9222895467
-  'golden:examples/programs/natural/real-array/real-array.english-globish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.english-globish.txt:
-          sha256: 4fc9c18288e5b8909c920ae525e5cb83c5189d26b5a43a421a0c6e66d99a8181
-  'golden:examples/programs/natural/real-array/real-array.english-plain-language.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.english-plain-language.txt:
-          sha256: 02bdad59957c9f67a800ede64c82ff892e4091bb4c478884911fec29d9603af5
-  'golden:examples/programs/natural/real-array/real-array.english-sbvr.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.english-sbvr.txt:
-          sha256: 2b8ff6afcb0cd3b514642f457abaf98314327f370558fd7e85cbedf41b81bb28
-  'golden:examples/programs/natural/real-array/real-array.english-special-english.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.english-special-english.txt:
-          sha256: 9bc1cf20b7185494201b0edff839b281c5a0fd362da2d5dbab5b26fbb215dd5f
-  'golden:examples/programs/natural/real-array/real-array.english.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.english.txt:
-          sha256: a3eaef66c7cd1ed32d4c9f62e112656913aa016c3b387c41e7b7ca81c8769de0
-  'golden:examples/programs/natural/real-array/real-array.french.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.french.txt:
-          sha256: 3da95d411e638b3ebf2103241c0546d73aa0f77d40a519a41e5f46e9b785e0e6
-  'golden:examples/programs/natural/real-array/real-array.german.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.german.txt:
-          sha256: eea45439e84d321785f5d8f302068f503e088470f1c8c780142ad485a87dec65
-  'golden:examples/programs/natural/real-array/real-array.gujarati.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.gujarati.txt:
-          sha256: 9218b1452aecedf218cac53b759a8aa3aeef096883ed9916d76fd5cc92436cec
-  'golden:examples/programs/natural/real-array/real-array.hausa.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.hausa.txt:
-          sha256: 73f9b20530d259012ae47e73a9934d6a6d3938a8ffc5bc668359f0c5d1073b33
-  'golden:examples/programs/natural/real-array/real-array.hebrew.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.hebrew.txt:
-          sha256: 6eec2c572655302913c3c426334ae052d3c9bc378ea507507c41a6bb828305e6
-  'golden:examples/programs/natural/real-array/real-array.hindi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.hindi.txt:
-          sha256: 94f9b22401813589364c17f39d008a6579979816c416a1eeecf44d2654cc072a
-  'golden:examples/programs/natural/real-array/real-array.indonesian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.indonesian.txt:
-          sha256: f3cb2acbddcd510762953e72c07922b70e25de0514f8cff32684911c2728151d
-  'golden:examples/programs/natural/real-array/real-array.italian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.italian.txt:
-          sha256: 41708547128a586d9b9d3ea20fb67fe96c543b4bcdf35ebb9a10a39ed487acda
-  'golden:examples/programs/natural/real-array/real-array.japanese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.japanese.txt:
-          sha256: b0eed683f2c06d0f81c81e23ad399bdb6d218b82c32b96b112b6d0e844e670c5
-  'golden:examples/programs/natural/real-array/real-array.korean.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.korean.txt:
-          sha256: 37b55422e5d029c81069a60186d458c6f99cd85c49e2492449774635318b996b
-  'golden:examples/programs/natural/real-array/real-array.marathi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.marathi.txt:
-          sha256: 97924f3a82596dfc1a948f70391d64876cd8367f7dde654c8f26dc8fb156c3fb
-  'golden:examples/programs/natural/real-array/real-array.minimal-arabic.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.minimal-arabic.txt:
-          sha256: 7035e9092bcc4c60a098de781be1154d49a8f7820a5cf1ae5bc568d485f23bef
-  'golden:examples/programs/natural/real-array/real-array.minimal-bengali.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.minimal-bengali.txt:
-          sha256: bc8044cb22d80414f3932023ff9722aec6d31d7c888bced295c10765af1ca622
-  'golden:examples/programs/natural/real-array/real-array.minimal-chinese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.minimal-chinese.txt:
-          sha256: d77f87fed0aad594c2f6310f77f59f1bbc56cc0dba654433d86c9af67415b1f4
-  'golden:examples/programs/natural/real-array/real-array.minimal-dutch.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.minimal-dutch.txt:
-          sha256: 49577595c2ce8e351752eb85afa704b46fe69678501f36eb7e745f9a5bbe111c
-  'golden:examples/programs/natural/real-array/real-array.minimal-english.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.minimal-english.txt:
-          sha256: d2d569029b170ac51312b084ca7a8a9a0cf295a9229a069f491dfa4461c100bc
-  'golden:examples/programs/natural/real-array/real-array.minimal-french.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.minimal-french.txt:
-          sha256: 3805db06145dc08c184b1a5b00fe3942502688b5b87d800b06760dc855afb324
-  'golden:examples/programs/natural/real-array/real-array.minimal-german.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.minimal-german.txt:
-          sha256: dd174f22d750370b55bc390071df589488f4cd26d9983511ee4102d2fe9b2605
-  'golden:examples/programs/natural/real-array/real-array.minimal-gujarati.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.minimal-gujarati.txt:
-          sha256: 08a5bd9641db609a5f80ba28247349a853ed1f50d126f802a83c9f00fd636062
-  'golden:examples/programs/natural/real-array/real-array.minimal-hausa.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.minimal-hausa.txt:
-          sha256: 80d81552f80fa756b60587268be4056446bb64ac8ff4d71ca26c5f67c06fcdd8
-  'golden:examples/programs/natural/real-array/real-array.minimal-hebrew.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.minimal-hebrew.txt:
-          sha256: 58553131b5b8a01bb2eaec0921c8e6ef207f0602a35a46056a084f99742110e2
-  'golden:examples/programs/natural/real-array/real-array.minimal-hindi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.minimal-hindi.txt:
-          sha256: 668a81943a5716e876c559b0309d110e3c857d429ec1ee414b342d1271220928
-  'golden:examples/programs/natural/real-array/real-array.minimal-indonesian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.minimal-indonesian.txt:
-          sha256: c5b6e6307795457a6a954711fd92d4a84e3647d3104ddf5b103de0a1b4453a8f
-  'golden:examples/programs/natural/real-array/real-array.minimal-italian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.minimal-italian.txt:
-          sha256: f7c22da123782328b59f915079d2bb15cf54cc44252143dbb05a47a1c7472c8e
-  'golden:examples/programs/natural/real-array/real-array.minimal-japanese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.minimal-japanese.txt:
-          sha256: 81b447ac2e2724c11f9e717588a2d7465072b410b04f313ad6f9dad368c44b19
-  'golden:examples/programs/natural/real-array/real-array.minimal-korean.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.minimal-korean.txt:
-          sha256: cc3f06856a9049099b3cb9a997bdcd4f75554892528b45b68f89eb1ee86102ac
-  'golden:examples/programs/natural/real-array/real-array.minimal-marathi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.minimal-marathi.txt:
-          sha256: 3999b5589f78b9aeed9224ba58777344a6042d74a4e1a6146d57dc32deb12f2c
-  'golden:examples/programs/natural/real-array/real-array.minimal-persian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.minimal-persian.txt:
-          sha256: 111a46477c7768ae84c5c045a8d8f932ef0c7fb4d973a3fa64bc4e5e0c4157a3
-  'golden:examples/programs/natural/real-array/real-array.minimal-polish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.minimal-polish.txt:
-          sha256: c7fd5d1fce1dd926f692d5f7254599cf49f7708b3261f9fb89c31345d253f78f
-  'golden:examples/programs/natural/real-array/real-array.minimal-portuguese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.minimal-portuguese.txt:
-          sha256: d9af27eea0b8aa84e5a49e87acf1db553c1389fa7580f897376e1d93946bf09c
-  'golden:examples/programs/natural/real-array/real-array.minimal-punjabi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.minimal-punjabi.txt:
-          sha256: ce7f36597faeaf0d00627118f5f86212b2585bf9bedf7c43f2242919289fc836
-  'golden:examples/programs/natural/real-array/real-array.minimal-russian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.minimal-russian.txt:
-          sha256: 1359b285776f41aa79857fa20fcd9934773898268b0c75eb0d75a61f37c0a676
-  'golden:examples/programs/natural/real-array/real-array.minimal-spanish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.minimal-spanish.txt:
-          sha256: aa536d07ce21b672656aac8390ccfabea8234e355183ecac628c8b36a4440c11
-  'golden:examples/programs/natural/real-array/real-array.minimal-swahili.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.minimal-swahili.txt:
-          sha256: 819d73c8643e53db89b4eb8c88092e65f4cbab0c0af74e7029a1c5fa92933b62
-  'golden:examples/programs/natural/real-array/real-array.minimal-tagalog.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.minimal-tagalog.txt:
-          sha256: bc58a51e1f5d9b0213142259e239b675b250f3835922bf376ed2d2ab6bdfd041
-  'golden:examples/programs/natural/real-array/real-array.minimal-tamil.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.minimal-tamil.txt:
-          sha256: 0db24c1b43a014adfaf8c651b400803ea8968cf5325da7ef4572ebbaa21dc573
-  'golden:examples/programs/natural/real-array/real-array.minimal-telugu.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.minimal-telugu.txt:
-          sha256: 796e83469ee471007363bd9d1563bccc298c044e5d6565bbd9e8c50928b7646a
-  'golden:examples/programs/natural/real-array/real-array.minimal-thai.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.minimal-thai.txt:
-          sha256: 44fb1e85af2010988571ae00121702f66bc40c204cf3db2dcd6dfecb89fddd60
-  'golden:examples/programs/natural/real-array/real-array.minimal-turkish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.minimal-turkish.txt:
-          sha256: 5c56178ca19329b73219395f382e41545156d27b4706856345df4073ed5d89ee
-  'golden:examples/programs/natural/real-array/real-array.minimal-ukrainian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.minimal-ukrainian.txt:
-          sha256: b168dbb6dc037c4387ca891c60ff4fc8331ce46ad3bc33c7079b1f636a0ee7ac
-  'golden:examples/programs/natural/real-array/real-array.minimal-urdu.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.minimal-urdu.txt:
-          sha256: 4cd0d68bd19535954cc18e0153d74e5959517e5e807a6bb830b94c51fcfb1e1f
-  'golden:examples/programs/natural/real-array/real-array.minimal-vietnamese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.minimal-vietnamese.txt:
-          sha256: 05e3447ce3fa69a079ac8ecb8019836a59511b956a66fff50a3a58059a04f3fd
-  'golden:examples/programs/natural/real-array/real-array.persian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.persian.txt:
-          sha256: 669ce3b2c3553ff81c178e8ac4d75dd074057b31c394cd6a178eaa0f68c8fab6
-  'golden:examples/programs/natural/real-array/real-array.polish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.polish.txt:
-          sha256: 35b2c804d0356c0e19331865304aaea37b6c20b304f7e3519a3b008f5b089ef6
-  'golden:examples/programs/natural/real-array/real-array.portuguese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.portuguese.txt:
-          sha256: bf8d03570e180caa329502aa5d726ea11ceeef75df3afb6944f441ec423416e9
-  'golden:examples/programs/natural/real-array/real-array.punjabi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.punjabi.txt:
-          sha256: 1950b95cd5205048e14deb07067a4f3e208229d4b6282a943371eab0c204ac8f
-  'golden:examples/programs/natural/real-array/real-array.russian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.russian.txt:
-          sha256: a1689974362f6cc9e7569ca79b03e6d57865a9f9f810dfc48a34d1190727eea5
-  'golden:examples/programs/natural/real-array/real-array.spanish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.spanish.txt:
-          sha256: f51949bd022342e9371e8e1b6e3a05bf2c660a03e99743aaf0c580d108e1523d
-  'golden:examples/programs/natural/real-array/real-array.swahili.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.swahili.txt:
-          sha256: cbb931bac264e3557fdfa040441ab948fe55d23031a50a0f181a9431bf298b6c
-  'golden:examples/programs/natural/real-array/real-array.tagalog.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.tagalog.txt:
-          sha256: 99279137bb676c767f226033035f7ec176885b9f0f031702ac97a74fd8807e1d
-  'golden:examples/programs/natural/real-array/real-array.tamil.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.tamil.txt:
-          sha256: b5018a78df2a2a8ed16c1380b978dcc305c7505a2c57f02f5b0f68f2234a2828
-  'golden:examples/programs/natural/real-array/real-array.telugu.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.telugu.txt:
-          sha256: 4aa6e46279e68ec18f961d4d3d58cd05f51ac623467f1a1f93f5931787d121dd
-  'golden:examples/programs/natural/real-array/real-array.thai.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.thai.txt:
-          sha256: be79f3846dd41a71e56b71528b0307bb0ba84d9b9459007fe1929dc488dabf9e
-  'golden:examples/programs/natural/real-array/real-array.turkish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.turkish.txt:
-          sha256: bce6cc68fae9214b729ee57580db609f6965804a463c65a8e88ad130bc607472
-  'golden:examples/programs/natural/real-array/real-array.ukrainian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.ukrainian.txt:
-          sha256: 43e400447874b957786db5babd91c3bca97d00b4c865680dd1ac303d5842e1c7
-  'golden:examples/programs/natural/real-array/real-array.urdu.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.urdu.txt:
-          sha256: 688ca7435dd3f4977c9fc9a300eef8e7d47a6a4b2757a7509135a52823da6253
-  'golden:examples/programs/natural/real-array/real-array.vietnamese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/real-array/real-array.vietnamese.txt:
-          sha256: 1f68f4858ec2716f206e08d15b71be87ec5aa6e218b0a8466e540bfc6cc78a60
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.arabic.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.arabic.txt:
-          sha256: 2289d65ed82a6e06dc835db2da86859d5f499ce778f5244708fe3c2215bb9b97
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.bengali.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.bengali.txt:
-          sha256: 515835f3fd5187d6766002c16531beef2b5a974c92d96d3d6c4762c5309ffa55
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.chinese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.chinese.txt:
-          sha256: 34de0282e90e46a142cd4a13ece36d95dcb2c7f064499ccbc65f7a19abc38819
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.dutch-gellish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.dutch-gellish.txt:
-          sha256: 70080cf294958f3421d43d61476b4f9415485041ee32509a06a038ebff323dbd
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.dutch.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.dutch.txt:
-          sha256: 03c4d1b14456e7e4ad0753e3de24b4f3fc954a32e5a4016ba777296b33312e9b
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.english-ace.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.english-ace.txt:
-          sha256: 4d09b516084bc3bfc2ce3f3fe0b38e4e03b845f5802a628564e50495d05f0031
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.english-asd-ste100.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.english-asd-ste100.txt:
-          sha256: 6cb4bd15a081ffa19c816b75061b5526f0d9aa15474f95620e6bf96ca265885c
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.english-basic-english.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.english-basic-english.txt:
-          sha256: 1adc7ef8b53b2c13d6abb83fda0ee685784f965e5daa5951b51416ed394c19a5
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.english-british.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.english-british.txt:
-          sha256: 3aac29d416e259793c52d1ad6413b9cefa1d03dc7f3851dda4b254eebcdc2a01
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.english-e-prime.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.english-e-prime.txt:
-          sha256: 70e73a3834fd6bb826e7231517c979c659308e4390fac0b7b91fefa1b6bef1e9
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.english-gellish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.english-gellish.txt:
-          sha256: 97db330ad6aa3eea47e108d890953deb9d4c88bf454e97f578f326518b27ae7a
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.english-globish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.english-globish.txt:
-          sha256: 0493fd187b8d4400f5f2df68499c4cfb96e2499e1274f86b9b82794a1c3578b1
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.english-plain-language.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.english-plain-language.txt:
-          sha256: 79653159aac945305741c1a616d59d3adc0e254a535446854c63ec2e44a67f0c
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.english-sbvr.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.english-sbvr.txt:
-          sha256: d6c43553e2e5025649b1631ed4f395a561039a2293771bbf80a5de6d22989cba
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.english-special-english.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.english-special-english.txt:
-          sha256: 6a03ab34ccebed2345c7be85d59a05beafe20dd6341c026f4764585fb460fb09
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.english.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.english.txt:
-          sha256: 70e73a3834fd6bb826e7231517c979c659308e4390fac0b7b91fefa1b6bef1e9
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.french.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.french.txt:
-          sha256: e38486bccd35d3514f69fb1942ea3ae4812ec7961956d27cf05317ae62bd7704
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.german.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.german.txt:
-          sha256: e846a4ec5f40186d054e2c501d0fc78f1a658d3265e94ad02c3d99e6b2a42f48
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.gujarati.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.gujarati.txt:
-          sha256: 0b23d8d053c3c6529c9ad993b5393ae904451f22975562dd28204f88634f58a0
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.hausa.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.hausa.txt:
-          sha256: c2a6ed9616187e2e1d8c9fa9616ba2ee5b1f5e0c24f6c6eb641f4fb354f43a5a
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.hebrew.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.hebrew.txt:
-          sha256: 64a17082711f3687c9126d1112ec0d5a3cb35019af78335c3a4825b5c584eb0b
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.hindi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.hindi.txt:
-          sha256: 91e1358f5ac48efad117d108a8fce6b8cc52542e4cb20eb46fdac68ab551a35e
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.indonesian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.indonesian.txt:
-          sha256: 6610ac0c9015a70a6ac481c1ee3be6add97be8e796063a7988e04374183672e5
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.italian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.italian.txt:
-          sha256: cc25ea8d67db7c345949c8ba161a2afba07fc70c815772b8dffc972cdf8b052d
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.japanese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.japanese.txt:
-          sha256: 3350c2958b05899031ef7d1aa68695d89ac20b2478db3af71e130938487ed5dd
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.korean.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.korean.txt:
-          sha256: 347f2030f0f977fe369b796b1516d2cfb78480fbf1da5fe22b43d13c273d0c78
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.marathi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.marathi.txt:
-          sha256: 59eb452c614ad418debda08d8514dd4f6e8d86935298de74f5de3c9b6598545f
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-arabic.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-arabic.txt:
-          sha256: 0afd09da3c5e6a9133b4f4d83c9c365c364c9c181589faf8c35941cfa97713da
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-bengali.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-bengali.txt:
-          sha256: de304584970b7d66eb8c8e030f8f6c0b2e12b60d36888a467d0c134738adb397
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-chinese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-chinese.txt:
-          sha256: 5e5d81dc3daa79b463ea197bb2fdff2c087c8a765a154403c35229aee72135c4
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-dutch.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-dutch.txt:
-          sha256: 258df8596c0d566075bf443dd07cb377de5cfd46c60e7606f7aba4a9c501b6ca
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-english.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-english.txt:
-          sha256: e713d6991279cad99f533f80f4e93e224bd9a5835cae9791e7e77c972f97c1d8
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-french.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-french.txt:
-          sha256: ef62263b2d48625647cf92935e4b780fd4398099511250eea324f15aa850e2c2
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-german.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-german.txt:
-          sha256: 64ba63d7bfe67aa0b86939cdd42ebcc0167ac328cc45154491a9c5df3d372f86
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.dutch.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.dutch.txt
+          sha256 544961dc4fd7c560d7816a45809bb92289b554205c8168160eb39c16248dc0c4
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.english-ace.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.english-ace.txt
+          sha256 72d29c56f313d0f4efb5fa66299992617b077fa6e44e983fce39c1fd7637527c
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.english-asd-ste100.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.english-asd-ste100.txt
+          sha256 f5d7f2338dc33926779a831e1663a0d0916f8a5acb45a9600eefb14cec2eb8c9
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.english-basic-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.english-basic-english.txt
+          sha256 6a267ac75ee84a3553a3f925951edcba8c323ef7a5f29240f073fa75234adc15
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.english-british.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.english-british.txt
+          sha256 50d76ca9f124190ba2829aff029a2e7a53de606d8f75bda71a244686bb090fda
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.english-e-prime.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.english-e-prime.txt
+          sha256 c487bf11b457617680be2f347c103fab32c0e687654459dbd33ceeeaba2e79d4
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.english-gellish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.english-gellish.txt
+          sha256 cebbd41a596584585bbf0b56a282934bca2326c274491255c672352210f61806
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.english-globish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.english-globish.txt
+          sha256 9c9baf23443cd3f2ce045792e25068230d9714a2f19c9c2a747efb322c2c5ae9
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.english-plain-language.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.english-plain-language.txt
+          sha256 becb365b9408c822b2ece95a0c978321c8755f38a83b6c1e064fad293b9317c7
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.english-sbvr.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.english-sbvr.txt
+          sha256 d13ef4798cd2634ca1abd3e38614c325bef0584425c49c0d8b76c48177fc872e
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.english-special-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.english-special-english.txt
+          sha256 82d62320e6f90329c0205f567c29d4fa50360cabe6ea2caa1c8615c2471e5ea0
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.english.txt
+          sha256 50d76ca9f124190ba2829aff029a2e7a53de606d8f75bda71a244686bb090fda
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.french.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.french.txt
+          sha256 0ed6bed027778d2766c93a0c70de8df589112a0d1cfd0e4cd97b5cfb4000802a
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.german.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.german.txt
+          sha256 6851d414f26f3460bec3adc2c71af696b11404c7ff1a674fc39675adaa375052
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.gujarati.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.gujarati.txt
+          sha256 d7286b5a219ed353783e5150501683d8d1af9f3eb1e832c22b5fe48ce0e75384
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.hausa.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.hausa.txt
+          sha256 ecda2ed98cac18efc13515ca3755e5f31193f8000dd0624ac54e6cdf19800662
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.hebrew.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.hebrew.txt
+          sha256 ee6f84c56fe878d53ae2d0b2f6f2023ebadd1bd646836026de685361be624e94
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.hindi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.hindi.txt
+          sha256 ec3f12e3b0afc7f2fec92c66c6b5631702aade4a34236120b4b5b24bfb976025
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.indonesian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.indonesian.txt
+          sha256 c107f04069f9f8622d01800cf91f6bb02f1cf3a12f1fda4b3c39d989d04d1233
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.italian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.italian.txt
+          sha256 81d43310cec5ab1a5a439b98ade40a814189cb762f9f02082946fb381bb63231
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.japanese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.japanese.txt
+          sha256 34981702d0d721b5e8fe0d872dfae89838dcc417c55b309b0c16ad307d72af72
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.korean.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.korean.txt
+          sha256 b850335cdb3cd2fd8a103c34744628c2d3c3cb06e4d878dcc120d5109eb12c2b
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.marathi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.marathi.txt
+          sha256 833d15c17dca939428ba7595a06edb1d32770de203988f986aed900a1944eda7
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-arabic.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-arabic.txt
+          sha256 bb5049b14481fa63d97e3444d2f04f7d098228e06a4db5a04cef4f34498566ce
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-bengali.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-bengali.txt
+          sha256 f3f73af7e0d300e1505515f506bbf10bed5f3c1f0e163bcff5e8fd67d598dead
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-chinese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-chinese.txt
+          sha256 85499f916ced284a17e8a51441f3ed72288f07331bed609d4bd25528a039f479
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-dutch.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-dutch.txt
+          sha256 dddd711c04901ee669eb750cdc5c7c7d9a6e08ce9a0dd375d6c76897839d8aeb
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-english.txt
+          sha256 96218c913534f215e1abb41c048a25e6edb89c7a4a7c391e793f33c80b02c8eb
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-french.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-french.txt
+          sha256 6c591c066011c62b42fa03717fd543c97f0e8477144bc2498d6072213e12bef5
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-german.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-german.txt
+          sha256 7932d6648b35bc8f69317f01bf28fa79c965e910b6b4749ead9dd637a30c8ea3
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-gujarati.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-gujarati.txt
+          sha256 a2684497c89aa2e2758273200be606a90aaccfb4e2be8f73ac2a46bc31ee2b6d
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-hausa.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-hausa.txt
+          sha256 5dadc71554ca486d83c03902340acef0131b15b4d0cc0c0cd51f95a887d9e34b
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-hebrew.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-hebrew.txt
+          sha256 e4108be7ce7b636e01ad12ad2827292e0fd594fd7749b1dccb081070c8dea04c
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-hindi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-hindi.txt
+          sha256 eb644c731d5ebacbd6ce8e9e6ff50476f90be9ee535e049b670297729bd179c2
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-indonesian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-indonesian.txt
+          sha256 85c776ef4193af455f72e7b0639c9034440c92451c93261d9d761cece02eb686
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-italian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-italian.txt
+          sha256 88f78035824510d99f34e14f7eeccd74042e819afaf6e59d2f50a996397b4cbb
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-japanese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-japanese.txt
+          sha256 8386625165c5090e6ed7fcffa46d2e1e23ce1455d7239f6ca55e4e0ef31ccd49
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-korean.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-korean.txt
+          sha256 8f697ed7f69d206405c77ee157b8e7a1de87cf49c7124e193bc2edba116ce862
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-marathi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-marathi.txt
+          sha256 75e90893eecb88cd0080ee5b2f76a1e3ff3b4d8c5b1ec9ae5f07c1033a04d4cd
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-persian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-persian.txt
+          sha256 b380122dd678ab0ee3f88c96144963fca1855eacbba7910dc36aa2bd7b174539
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-polish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-polish.txt
+          sha256 d2ffca1978dfb80feb0fd0d6ed81d7e7d86318d7d4d2d13a6765ff1f5222f039
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-portuguese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-portuguese.txt
+          sha256 4a18878d8f120f8c4379e35f55865d3d05d1c98427dd37b0ea654a462bdbfc7b
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-punjabi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-punjabi.txt
+          sha256 23a6500cf3d13b859597214fc94b27c6820f9abd67db9448f6548a8a4452f9d5
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-russian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-russian.txt
+          sha256 c64e5de2ca96bbdbf197bd7e3a590d8f9e945037e85cb033c8640fe624fb98cc
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-spanish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-spanish.txt
+          sha256 5133eaa80ae88998e5771c1d5562178de0d2a6c4504e6ef7606023e899ef045b
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-swahili.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-swahili.txt
+          sha256 0c6a79f41150fe8811c1f10a4976c75d427c7ccc7f7f7fa24e947eb740cb1649
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-tagalog.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-tagalog.txt
+          sha256 c4c6cdfa732e9c9e5de187b11e01f9f0de715777d1b666c11521a7fcd7c37f3d
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-tamil.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-tamil.txt
+          sha256 f26abca9bf48493568591e3b5bb5d0075725ab672c61729bdc1037662261c266
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-telugu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-telugu.txt
+          sha256 884a15aef3daefc385a822a223be35738fc2b3f37e5eaf533692f761a4108369
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-thai.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-thai.txt
+          sha256 55f8cfad38b3c382e65f248e6cb3097245f810118cf06ff9c87f9be5546c55ab
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-turkish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-turkish.txt
+          sha256 cb1283a2678a1cc5db223eeaadeaedd65bc2bb0eedd1c097105f25d90f975019
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-ukrainian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-ukrainian.txt
+          sha256 e480ccc35427607ef0ae7a4334682845d097e60dcf8596fda0a42ff908401212
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-urdu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-urdu.txt
+          sha256 5082ff05eda0159dc5620fe9af64fec97d69689acd490ab01397d391cabf22a5
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.minimal-vietnamese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.minimal-vietnamese.txt
+          sha256 c4a4cb8399a52f2eca479981348a36940927dd43670f2b17192c9c15e722af2d
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.persian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.persian.txt
+          sha256 c780ac61c52c3ab6e1d928b038ed3f6c42d99c95aaf95a0bd1e6109d073816b5
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.polish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.polish.txt
+          sha256 7bf2707b188050f6071254c4c8b82b73ae1244e731b5ce08db94658303f0a65b
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.portuguese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.portuguese.txt
+          sha256 24f2bd1473bb406f6df3bc9e6d320fe0094b9f96bfb231404fd868b088e359da
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.punjabi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.punjabi.txt
+          sha256 b0da9e5bbd817207543323d9271f014aa1aa9d7bdfc7943eed3f88621792f4f1
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.russian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.russian.txt
+          sha256 384eee75438752b44b9d0193503768347a975fac9a0e3717fba924ea296d83b0
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.spanish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.spanish.txt
+          sha256 65026adbc9bfa2bebd216e47bfaa2126ee197d8fe49253d83295f17701e9f27d
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.swahili.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.swahili.txt
+          sha256 0ab9bb190d011d519fc9b79bad1b15d3177deeaa28c7525de2acc86d342cd68f
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.tagalog.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.tagalog.txt
+          sha256 ab7cb036c0d3a4d44746487dbba8e51e09dae775134263dcdfbc1d4e28915815
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.tamil.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.tamil.txt
+          sha256 ceefffa24874061a6caff9b9a91d8612dba2ee4e619565c2c0038cfc2666aa7d
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.telugu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.telugu.txt
+          sha256 4d28d700d9c7a33fe988aa0b5de7a9aac1474deaaeacbdd2cdc388cceb7f756c
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.thai.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.thai.txt
+          sha256 ae37e58dd59bc88099ce94f90c13608093fb09d0d6bac7cdb1e40d484918dcb3
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.turkish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.turkish.txt
+          sha256 c6377694ffdb0a0bde19abd0a17536c71f2faf12dbfb0d069162fd3ab560acff
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.ukrainian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.ukrainian.txt
+          sha256 30150f786deb722aad0f0ed2ef79b773443a98ed0404783ecedc830dd1d3d70c
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.urdu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.urdu.txt
+          sha256 1c524aa2c583168a32595bb3b962e5d4fbacb85b180452e8bc31a9c529fe9a87
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.vietnamese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.vietnamese.txt
+          sha256 b07adf2d91185e908b04d4611d8c67a574f7e649e0af809aefac504dca8d4d88
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.arabic.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.arabic.txt
+          sha256 8894efca9e6c2315d17157926be83fda401ec383ca4f73c331f968b89349108c
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.bengali.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.bengali.txt
+          sha256 1c71972b4071a21aa6441684afb9741bde290bc89250d15a19b88cd3bbdecf76
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.chinese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.chinese.txt
+          sha256 8944d2a118d87af688bcc89a7a1082a6e361cbc2925e357be3b15992a9a3aba9
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.dutch-gellish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.dutch-gellish.txt
+          sha256 e81e3592393a6de2c0ade08bc2d7db9c5a48b22400a4b4a83b975c5c7ea1addb
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.dutch.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.dutch.txt
+          sha256 b18f27ab99adb61db4741e1ef6709bf4741f9ee86ec0963a8874a61402cdb141
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.english-ace.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.english-ace.txt
+          sha256 5f01adaf5dffc24cc83eaaf6280c5bbc64a8dfd523420cbade66c1d290652102
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.english-asd-ste100.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.english-asd-ste100.txt
+          sha256 3fb29ac4fdc0214684bf9be6b1277733ac26a5fdb09b876a4b41b282c22736ac
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.english-basic-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.english-basic-english.txt
+          sha256 ee461cdd862e0bff4c979c68add0b4d27713578420c26f3bed004889a8b6a036
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.english-british.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.english-british.txt
+          sha256 211f4b9e9a1bad34fe441ef0382f05017d79407ebae3f50506a8b3666a013e21
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.english-e-prime.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.english-e-prime.txt
+          sha256 5c881f02db56a19a4ab4df8d542bf904aa7a592a7130426a77c6ee05f976537e
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.english-gellish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.english-gellish.txt
+          sha256 0935104383c6731dab84e1591e7ad18d6c058731ec8171a61d6890c9bc8175c5
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.english-globish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.english-globish.txt
+          sha256 f79f73c05c44ba600c1d984d2aa846239f77f43a28e7c1ab645dffd22fc7c7c0
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.english-plain-language.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.english-plain-language.txt
+          sha256 11cb04aea087be1fee7aceb186b4f5625add9818943bd4d58e8909f089965665
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.english-sbvr.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.english-sbvr.txt
+          sha256 64b73c44982952d61cb1a56556e67cc559a9381171712cc6f8ffa6903f4cd4fe
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.english-special-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.english-special-english.txt
+          sha256 c2b4dfe1e0236ca1a7480483e34fd60f978eee24a2a6a8febedab5a0ea502129
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.english.txt
+          sha256 211f4b9e9a1bad34fe441ef0382f05017d79407ebae3f50506a8b3666a013e21
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.french.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.french.txt
+          sha256 18fae7bb417542c48547820ed235211ed1da91f850ef770c760f2276de6bff25
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.german.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.german.txt
+          sha256 618225ceed92b3fa161b4bde501b37210e356933f5f13201ca579dcf5ec328cb
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.gujarati.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.gujarati.txt
+          sha256 182b93b8a1e0489b44f431d07e021402343bfc6a4520845d055f859688831e0d
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.hausa.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.hausa.txt
+          sha256 a2a88f798802026b23eef2e5577b90c44b59355db63a39c38add87188e1d810a
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.hebrew.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.hebrew.txt
+          sha256 dca4fb8e6ee7928db96a253f22d2dbf0f9b5d1b5cfa081793ea4673dbc175c33
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.hindi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.hindi.txt
+          sha256 ca2b2bd75816df1edec02449bfdf6a7a02c730a81c1fb5c87d9c63d7a6e8fbc8
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.indonesian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.indonesian.txt
+          sha256 c3497aeb3524fa8e4e9d5f7c061428d7b4c778657ec519c730714e8ca430e693
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.italian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.italian.txt
+          sha256 0e806bb594dd557f3135a14bf9d6448ee36157a1ac7946925954be92aed712dd
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.japanese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.japanese.txt
+          sha256 697a812c90f4475072451e8d18f48945d54cf035658362ec1e1320de4bcfa0c9
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.korean.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.korean.txt
+          sha256 0b12939438cd42415ffdc142b74e8074133d2bcad6fa2befcd00fc9a18ca35a5
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.marathi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.marathi.txt
+          sha256 13e86b7315422a03d1949cc221c5a717e2b86cdd53e24297c2557ce5a4e7215c
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-arabic.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-arabic.txt
+          sha256 a6d56abd504b2c4fea31c431f03b38b12160308c79ce3d5b4aa1341e501eec9f
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-bengali.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-bengali.txt
+          sha256 8c8cd724dd2c1c92d93421fe30a4ac08faefadbb95b6a7a763aa9200cf6dca6a
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-chinese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-chinese.txt
+          sha256 f4f973bc68b4b3b4c313de5c2a8f26aeb1a352f64faf752b4d53d0c13db4b855
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-dutch.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-dutch.txt
+          sha256 053ef2cee27b8a04813a4f25765bf6c53e8064c594a0b990ddf4456593263eab
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-english.txt
+          sha256 0056bf3af71796b6c37d8d122e1d0df8ef439a35c10f781b98a4227e3c5dd9d7
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-french.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-french.txt
+          sha256 b7180869e790b9fee13eb60fb4f9e92fb3d04fab26ce25f9de412b084aea35df
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-german.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-german.txt
+          sha256 971aad48d08cdc7b1fc28b8cf88185d3a63e0535c8907c354f524afdb807d1ab
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-gujarati.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-gujarati.txt
+          sha256 ca7c74e580d4a04bc14cf336505962b84f80a1e085af8c2fbf5db6effe2956fd
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-hausa.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-hausa.txt
+          sha256 2f88cbaa6601447cdb6c488c55580e833ec1006076e4f18af6640c5d10624a7f
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-hebrew.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-hebrew.txt
+          sha256 f3f70584152a64a39a0438d1d2472cae9cadaa275b7c6e80fb87af54f4144d55
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-hindi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-hindi.txt
+          sha256 1dd49c26e88d0569558adcc9bc9da33b5c30d55ce40a4df9a17fe5376cbce179
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-indonesian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-indonesian.txt
+          sha256 18cf633ff0a9572d9dc93dd715f391d487f898ec19121424097784771dcdd597
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-italian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-italian.txt
+          sha256 6c8391fa7d5aa1255891ed84bebebedef5a18c29a1eef2e4cdcf2d5b3528f459
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-japanese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-japanese.txt
+          sha256 a4e36589769d46ef17a511ec2b6e84fd3dd2425b41266ac7ab441c0c2276f6ab
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-korean.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-korean.txt
+          sha256 5d734dc4c860fb275880fe713b8ee47be35a9c933dbcf28a37fe9adf430b2238
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-marathi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-marathi.txt
+          sha256 167a0950c39fb6012bfa3eb0cb5ec9945580984433f12ca82eed8204ae9f2051
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-persian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-persian.txt
+          sha256 fc70798998c08f8e33f66aa530495de063411e2219220b1daf7358e8c01766c8
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-polish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-polish.txt
+          sha256 c6b5f530b24e6dca8ba3d817d8afae73e5afe33c1dc8871f24a03131e6b8d8c7
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-portuguese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-portuguese.txt
+          sha256 504cfa12bd6ef2d1c766ebaffdcca5f55b9194b6cdcf17a1a4fd8cb00d8b67ad
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-punjabi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-punjabi.txt
+          sha256 b3a1f0c2ec53e6fc63306019bf3ce3bc27f176d07a8d6178fd1e8d2abea2889d
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-russian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-russian.txt
+          sha256 48597f7b8f1e794d1cdfcd4571dbd69d39767a4a74adcd828c4d9e1971e27867
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-spanish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-spanish.txt
+          sha256 505e2e44e4087d1dbc3883bb3948b1968474eecf5e922e49d6df49a09dff49ae
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-swahili.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-swahili.txt
+          sha256 172086ac9f46dc6c1921c70ad50feae64bcdf3d2a91394387462ec33e964fec7
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-tagalog.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-tagalog.txt
+          sha256 d5ab26675a5818c2451e3311c76ea15523da2c5b4250e5439a353871044616f2
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-tamil.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-tamil.txt
+          sha256 87c34e3d0b59a651d506b4b34bed3c562f6d4792db9fb99b65c552505f54a023
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-telugu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-telugu.txt
+          sha256 ab6184711b433d8cce38177cfd1cf31ce213973709444791f8b80fed12059732
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-thai.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-thai.txt
+          sha256 2e42f85440895630aefefd9f0250a65433e1559928421acb60e8da8ab6674cf9
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-turkish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-turkish.txt
+          sha256 a05a60d0dbe914ccca0416fb47cd20039f8b21552d10f154a9f64aa48420a97b
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-ukrainian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-ukrainian.txt
+          sha256 289a3f693fb02f024b3278574806070901baf957a6167dfea2f4c90babdd536d
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-urdu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-urdu.txt
+          sha256 f60bcfd77152d0526bfadaf5021e24b241dfde3d7ecbfce446423070441e6042
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-vietnamese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.minimal-vietnamese.txt
+          sha256 3119e33d04cf1e6dd04f75f762f50b031a5ea40ff9bd9d8523e28ad0f5e59a11
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.persian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.persian.txt
+          sha256 7b536e50b71c2e22b0eea161e50074f76f59c333e26dedff38af20bf457990aa
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.polish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.polish.txt
+          sha256 8fe20007e34f68523ca3f93349623e4fcfdcf3b0bdc7c0e6f8b4b08b1fb327de
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.portuguese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.portuguese.txt
+          sha256 8ddaee97d4c9ce50cf22cd0ef1087b5a032196cded70f9713fb537539cf62746
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.punjabi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.punjabi.txt
+          sha256 52181a3e219e67e182bd87064174899ec7ea167b36fcd1fd38ad063d5239984f
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.russian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.russian.txt
+          sha256 cbaec81b360af38b7907c188a84dc61bed5a3d6bb9f1377d4c61cf37332a5ce7
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.spanish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.spanish.txt
+          sha256 50244e22bf89095799efd3aa74e7dc5775221df998230b84294d3c0210f7a304
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.swahili.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.swahili.txt
+          sha256 d029e9915200a2d5d559014ef2fa40d91aff84a1058371f70abef81af43f05ae
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.tagalog.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.tagalog.txt
+          sha256 c6f1e03caf57c1a341a7cfe3f8cd534a6ae57019b9a79185efa9bfddb82feed7
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.tamil.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.tamil.txt
+          sha256 780c06ba3ebd550c0e31836ddfc9a8dc146e3087b795c87a25a97c683e17aabf
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.telugu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.telugu.txt
+          sha256 4379155a28bc9ba7e7e5fc852e6994a16d322937f8b07ba614cf9a2a6327fe05
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.thai.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.thai.txt
+          sha256 06a7f3b052854ea2f04ef25bfeed3fcc531567a2eba767ca49c0f25a1f6de67a
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.turkish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.turkish.txt
+          sha256 fc856d6b5d9d17171efb16c4fcd38fb3728ef4931a16041c49de1c702efdcc1c
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.ukrainian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.ukrainian.txt
+          sha256 79f852643eb20bf5819e40d306ff960fdf2a546858274c19ac61bf9a6d9bed73
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.urdu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.urdu.txt
+          sha256 37a7a41d01c79b9e1e792e1d12c71188e1d54dfbf42219131f6ce86b4f863cba
+  'golden:examples/programs/natural/primality-by-trial-division/primality-by-trial-division.vietnamese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/primality-by-trial-division/primality-by-trial-division.vietnamese.txt
+          sha256 8e6e40d733430ebb2ffe71ccfcc966438963e78ad6f6b6e51f45ace91fb479a7
+  'golden:examples/programs/natural/real-array/real-array.arabic.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.arabic.txt
+          sha256 011314e532a72a812a33281ca1c7238f6bf8550cda5a67264d4ba3adf4a4cf15
+  'golden:examples/programs/natural/real-array/real-array.bengali.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.bengali.txt
+          sha256 3b3ad52004364ba6feeb34bb7d1d6308ecf4bdb31b4c2aee79f752f3777f17ed
+  'golden:examples/programs/natural/real-array/real-array.chinese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.chinese.txt
+          sha256 b75ee861e57ec63577d5280a4f479f93cd0fbb88f1b510e3079c01f2bb2c6399
+  'golden:examples/programs/natural/real-array/real-array.dutch-gellish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.dutch-gellish.txt
+          sha256 df973560443d60be16dd1ddfff26572517da251dbdbcf9dffd219fe4e32c97d8
+  'golden:examples/programs/natural/real-array/real-array.dutch.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.dutch.txt
+          sha256 03c44da2751c362d00c227ee60ab219466ec3f85ffdd28e702cd165dd2f3c55b
+  'golden:examples/programs/natural/real-array/real-array.english-ace.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.english-ace.txt
+          sha256 a3201756b2a997f727108dc6633971b175532e62fc2c343ec4852d651aa5a14d
+  'golden:examples/programs/natural/real-array/real-array.english-asd-ste100.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.english-asd-ste100.txt
+          sha256 a6c68b9370e047bf47cf2724ea8dab0e6d33fd4126fd10585bf9ec74ed97b5f9
+  'golden:examples/programs/natural/real-array/real-array.english-basic-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.english-basic-english.txt
+          sha256 ee90b92817a2244fa919f3203ab8d8dd4192fa004e45813ac78ee3d2859eb49c
+  'golden:examples/programs/natural/real-array/real-array.english-british.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.english-british.txt
+          sha256 a3eaef66c7cd1ed32d4c9f62e112656913aa016c3b387c41e7b7ca81c8769de0
+  'golden:examples/programs/natural/real-array/real-array.english-e-prime.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.english-e-prime.txt
+          sha256 a3eaef66c7cd1ed32d4c9f62e112656913aa016c3b387c41e7b7ca81c8769de0
+  'golden:examples/programs/natural/real-array/real-array.english-gellish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.english-gellish.txt
+          sha256 e600f0aae55f769ab65c1c263274666733a1fc50759b309036e4bb9222895467
+  'golden:examples/programs/natural/real-array/real-array.english-globish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.english-globish.txt
+          sha256 4fc9c18288e5b8909c920ae525e5cb83c5189d26b5a43a421a0c6e66d99a8181
+  'golden:examples/programs/natural/real-array/real-array.english-plain-language.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.english-plain-language.txt
+          sha256 02bdad59957c9f67a800ede64c82ff892e4091bb4c478884911fec29d9603af5
+  'golden:examples/programs/natural/real-array/real-array.english-sbvr.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.english-sbvr.txt
+          sha256 2b8ff6afcb0cd3b514642f457abaf98314327f370558fd7e85cbedf41b81bb28
+  'golden:examples/programs/natural/real-array/real-array.english-special-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.english-special-english.txt
+          sha256 9bc1cf20b7185494201b0edff839b281c5a0fd362da2d5dbab5b26fbb215dd5f
+  'golden:examples/programs/natural/real-array/real-array.english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.english.txt
+          sha256 a3eaef66c7cd1ed32d4c9f62e112656913aa016c3b387c41e7b7ca81c8769de0
+  'golden:examples/programs/natural/real-array/real-array.french.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.french.txt
+          sha256 3da95d411e638b3ebf2103241c0546d73aa0f77d40a519a41e5f46e9b785e0e6
+  'golden:examples/programs/natural/real-array/real-array.german.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.german.txt
+          sha256 eea45439e84d321785f5d8f302068f503e088470f1c8c780142ad485a87dec65
+  'golden:examples/programs/natural/real-array/real-array.gujarati.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.gujarati.txt
+          sha256 9218b1452aecedf218cac53b759a8aa3aeef096883ed9916d76fd5cc92436cec
+  'golden:examples/programs/natural/real-array/real-array.hausa.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.hausa.txt
+          sha256 73f9b20530d259012ae47e73a9934d6a6d3938a8ffc5bc668359f0c5d1073b33
+  'golden:examples/programs/natural/real-array/real-array.hebrew.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.hebrew.txt
+          sha256 6eec2c572655302913c3c426334ae052d3c9bc378ea507507c41a6bb828305e6
+  'golden:examples/programs/natural/real-array/real-array.hindi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.hindi.txt
+          sha256 94f9b22401813589364c17f39d008a6579979816c416a1eeecf44d2654cc072a
+  'golden:examples/programs/natural/real-array/real-array.indonesian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.indonesian.txt
+          sha256 f3cb2acbddcd510762953e72c07922b70e25de0514f8cff32684911c2728151d
+  'golden:examples/programs/natural/real-array/real-array.italian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.italian.txt
+          sha256 41708547128a586d9b9d3ea20fb67fe96c543b4bcdf35ebb9a10a39ed487acda
+  'golden:examples/programs/natural/real-array/real-array.japanese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.japanese.txt
+          sha256 b0eed683f2c06d0f81c81e23ad399bdb6d218b82c32b96b112b6d0e844e670c5
+  'golden:examples/programs/natural/real-array/real-array.korean.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.korean.txt
+          sha256 37b55422e5d029c81069a60186d458c6f99cd85c49e2492449774635318b996b
+  'golden:examples/programs/natural/real-array/real-array.marathi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.marathi.txt
+          sha256 97924f3a82596dfc1a948f70391d64876cd8367f7dde654c8f26dc8fb156c3fb
+  'golden:examples/programs/natural/real-array/real-array.minimal-arabic.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.minimal-arabic.txt
+          sha256 7035e9092bcc4c60a098de781be1154d49a8f7820a5cf1ae5bc568d485f23bef
+  'golden:examples/programs/natural/real-array/real-array.minimal-bengali.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.minimal-bengali.txt
+          sha256 bc8044cb22d80414f3932023ff9722aec6d31d7c888bced295c10765af1ca622
+  'golden:examples/programs/natural/real-array/real-array.minimal-chinese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.minimal-chinese.txt
+          sha256 d77f87fed0aad594c2f6310f77f59f1bbc56cc0dba654433d86c9af67415b1f4
+  'golden:examples/programs/natural/real-array/real-array.minimal-dutch.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.minimal-dutch.txt
+          sha256 49577595c2ce8e351752eb85afa704b46fe69678501f36eb7e745f9a5bbe111c
+  'golden:examples/programs/natural/real-array/real-array.minimal-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.minimal-english.txt
+          sha256 d2d569029b170ac51312b084ca7a8a9a0cf295a9229a069f491dfa4461c100bc
+  'golden:examples/programs/natural/real-array/real-array.minimal-french.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.minimal-french.txt
+          sha256 3805db06145dc08c184b1a5b00fe3942502688b5b87d800b06760dc855afb324
+  'golden:examples/programs/natural/real-array/real-array.minimal-german.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.minimal-german.txt
+          sha256 dd174f22d750370b55bc390071df589488f4cd26d9983511ee4102d2fe9b2605
+  'golden:examples/programs/natural/real-array/real-array.minimal-gujarati.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.minimal-gujarati.txt
+          sha256 08a5bd9641db609a5f80ba28247349a853ed1f50d126f802a83c9f00fd636062
+  'golden:examples/programs/natural/real-array/real-array.minimal-hausa.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.minimal-hausa.txt
+          sha256 80d81552f80fa756b60587268be4056446bb64ac8ff4d71ca26c5f67c06fcdd8
+  'golden:examples/programs/natural/real-array/real-array.minimal-hebrew.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.minimal-hebrew.txt
+          sha256 58553131b5b8a01bb2eaec0921c8e6ef207f0602a35a46056a084f99742110e2
+  'golden:examples/programs/natural/real-array/real-array.minimal-hindi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.minimal-hindi.txt
+          sha256 668a81943a5716e876c559b0309d110e3c857d429ec1ee414b342d1271220928
+  'golden:examples/programs/natural/real-array/real-array.minimal-indonesian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.minimal-indonesian.txt
+          sha256 c5b6e6307795457a6a954711fd92d4a84e3647d3104ddf5b103de0a1b4453a8f
+  'golden:examples/programs/natural/real-array/real-array.minimal-italian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.minimal-italian.txt
+          sha256 f7c22da123782328b59f915079d2bb15cf54cc44252143dbb05a47a1c7472c8e
+  'golden:examples/programs/natural/real-array/real-array.minimal-japanese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.minimal-japanese.txt
+          sha256 81b447ac2e2724c11f9e717588a2d7465072b410b04f313ad6f9dad368c44b19
+  'golden:examples/programs/natural/real-array/real-array.minimal-korean.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.minimal-korean.txt
+          sha256 cc3f06856a9049099b3cb9a997bdcd4f75554892528b45b68f89eb1ee86102ac
+  'golden:examples/programs/natural/real-array/real-array.minimal-marathi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.minimal-marathi.txt
+          sha256 3999b5589f78b9aeed9224ba58777344a6042d74a4e1a6146d57dc32deb12f2c
+  'golden:examples/programs/natural/real-array/real-array.minimal-persian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.minimal-persian.txt
+          sha256 111a46477c7768ae84c5c045a8d8f932ef0c7fb4d973a3fa64bc4e5e0c4157a3
+  'golden:examples/programs/natural/real-array/real-array.minimal-polish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.minimal-polish.txt
+          sha256 c7fd5d1fce1dd926f692d5f7254599cf49f7708b3261f9fb89c31345d253f78f
+  'golden:examples/programs/natural/real-array/real-array.minimal-portuguese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.minimal-portuguese.txt
+          sha256 d9af27eea0b8aa84e5a49e87acf1db553c1389fa7580f897376e1d93946bf09c
+  'golden:examples/programs/natural/real-array/real-array.minimal-punjabi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.minimal-punjabi.txt
+          sha256 ce7f36597faeaf0d00627118f5f86212b2585bf9bedf7c43f2242919289fc836
+  'golden:examples/programs/natural/real-array/real-array.minimal-russian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.minimal-russian.txt
+          sha256 1359b285776f41aa79857fa20fcd9934773898268b0c75eb0d75a61f37c0a676
+  'golden:examples/programs/natural/real-array/real-array.minimal-spanish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.minimal-spanish.txt
+          sha256 aa536d07ce21b672656aac8390ccfabea8234e355183ecac628c8b36a4440c11
+  'golden:examples/programs/natural/real-array/real-array.minimal-swahili.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.minimal-swahili.txt
+          sha256 819d73c8643e53db89b4eb8c88092e65f4cbab0c0af74e7029a1c5fa92933b62
+  'golden:examples/programs/natural/real-array/real-array.minimal-tagalog.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.minimal-tagalog.txt
+          sha256 bc58a51e1f5d9b0213142259e239b675b250f3835922bf376ed2d2ab6bdfd041
+  'golden:examples/programs/natural/real-array/real-array.minimal-tamil.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.minimal-tamil.txt
+          sha256 0db24c1b43a014adfaf8c651b400803ea8968cf5325da7ef4572ebbaa21dc573
+  'golden:examples/programs/natural/real-array/real-array.minimal-telugu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.minimal-telugu.txt
+          sha256 796e83469ee471007363bd9d1563bccc298c044e5d6565bbd9e8c50928b7646a
+  'golden:examples/programs/natural/real-array/real-array.minimal-thai.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.minimal-thai.txt
+          sha256 44fb1e85af2010988571ae00121702f66bc40c204cf3db2dcd6dfecb89fddd60
+  'golden:examples/programs/natural/real-array/real-array.minimal-turkish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.minimal-turkish.txt
+          sha256 5c56178ca19329b73219395f382e41545156d27b4706856345df4073ed5d89ee
+  'golden:examples/programs/natural/real-array/real-array.minimal-ukrainian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.minimal-ukrainian.txt
+          sha256 b168dbb6dc037c4387ca891c60ff4fc8331ce46ad3bc33c7079b1f636a0ee7ac
+  'golden:examples/programs/natural/real-array/real-array.minimal-urdu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.minimal-urdu.txt
+          sha256 4cd0d68bd19535954cc18e0153d74e5959517e5e807a6bb830b94c51fcfb1e1f
+  'golden:examples/programs/natural/real-array/real-array.minimal-vietnamese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.minimal-vietnamese.txt
+          sha256 05e3447ce3fa69a079ac8ecb8019836a59511b956a66fff50a3a58059a04f3fd
+  'golden:examples/programs/natural/real-array/real-array.persian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.persian.txt
+          sha256 669ce3b2c3553ff81c178e8ac4d75dd074057b31c394cd6a178eaa0f68c8fab6
+  'golden:examples/programs/natural/real-array/real-array.polish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.polish.txt
+          sha256 35b2c804d0356c0e19331865304aaea37b6c20b304f7e3519a3b008f5b089ef6
+  'golden:examples/programs/natural/real-array/real-array.portuguese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.portuguese.txt
+          sha256 bf8d03570e180caa329502aa5d726ea11ceeef75df3afb6944f441ec423416e9
+  'golden:examples/programs/natural/real-array/real-array.punjabi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.punjabi.txt
+          sha256 1950b95cd5205048e14deb07067a4f3e208229d4b6282a943371eab0c204ac8f
+  'golden:examples/programs/natural/real-array/real-array.russian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.russian.txt
+          sha256 a1689974362f6cc9e7569ca79b03e6d57865a9f9f810dfc48a34d1190727eea5
+  'golden:examples/programs/natural/real-array/real-array.spanish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.spanish.txt
+          sha256 f51949bd022342e9371e8e1b6e3a05bf2c660a03e99743aaf0c580d108e1523d
+  'golden:examples/programs/natural/real-array/real-array.swahili.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.swahili.txt
+          sha256 cbb931bac264e3557fdfa040441ab948fe55d23031a50a0f181a9431bf298b6c
+  'golden:examples/programs/natural/real-array/real-array.tagalog.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.tagalog.txt
+          sha256 99279137bb676c767f226033035f7ec176885b9f0f031702ac97a74fd8807e1d
+  'golden:examples/programs/natural/real-array/real-array.tamil.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.tamil.txt
+          sha256 b5018a78df2a2a8ed16c1380b978dcc305c7505a2c57f02f5b0f68f2234a2828
+  'golden:examples/programs/natural/real-array/real-array.telugu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.telugu.txt
+          sha256 4aa6e46279e68ec18f961d4d3d58cd05f51ac623467f1a1f93f5931787d121dd
+  'golden:examples/programs/natural/real-array/real-array.thai.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.thai.txt
+          sha256 be79f3846dd41a71e56b71528b0307bb0ba84d9b9459007fe1929dc488dabf9e
+  'golden:examples/programs/natural/real-array/real-array.turkish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.turkish.txt
+          sha256 bce6cc68fae9214b729ee57580db609f6965804a463c65a8e88ad130bc607472
+  'golden:examples/programs/natural/real-array/real-array.ukrainian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.ukrainian.txt
+          sha256 43e400447874b957786db5babd91c3bca97d00b4c865680dd1ac303d5842e1c7
+  'golden:examples/programs/natural/real-array/real-array.urdu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.urdu.txt
+          sha256 688ca7435dd3f4977c9fc9a300eef8e7d47a6a4b2757a7509135a52823da6253
+  'golden:examples/programs/natural/real-array/real-array.vietnamese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/real-array/real-array.vietnamese.txt
+          sha256 1f68f4858ec2716f206e08d15b71be87ec5aa6e218b0a8466e540bfc6cc78a60
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.arabic.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.arabic.txt
+          sha256 2289d65ed82a6e06dc835db2da86859d5f499ce778f5244708fe3c2215bb9b97
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.bengali.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.bengali.txt
+          sha256 515835f3fd5187d6766002c16531beef2b5a974c92d96d3d6c4762c5309ffa55
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.chinese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.chinese.txt
+          sha256 34de0282e90e46a142cd4a13ece36d95dcb2c7f064499ccbc65f7a19abc38819
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.dutch-gellish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.dutch-gellish.txt
+          sha256 70080cf294958f3421d43d61476b4f9415485041ee32509a06a038ebff323dbd
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.dutch.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.dutch.txt
+          sha256 03c4d1b14456e7e4ad0753e3de24b4f3fc954a32e5a4016ba777296b33312e9b
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.english-ace.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.english-ace.txt
+          sha256 4d09b516084bc3bfc2ce3f3fe0b38e4e03b845f5802a628564e50495d05f0031
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.english-asd-ste100.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.english-asd-ste100.txt
+          sha256 6cb4bd15a081ffa19c816b75061b5526f0d9aa15474f95620e6bf96ca265885c
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.english-basic-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.english-basic-english.txt
+          sha256 1adc7ef8b53b2c13d6abb83fda0ee685784f965e5daa5951b51416ed394c19a5
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.english-british.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.english-british.txt
+          sha256 3aac29d416e259793c52d1ad6413b9cefa1d03dc7f3851dda4b254eebcdc2a01
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.english-e-prime.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.english-e-prime.txt
+          sha256 70e73a3834fd6bb826e7231517c979c659308e4390fac0b7b91fefa1b6bef1e9
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.english-gellish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.english-gellish.txt
+          sha256 97db330ad6aa3eea47e108d890953deb9d4c88bf454e97f578f326518b27ae7a
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.english-globish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.english-globish.txt
+          sha256 0493fd187b8d4400f5f2df68499c4cfb96e2499e1274f86b9b82794a1c3578b1
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.english-plain-language.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.english-plain-language.txt
+          sha256 79653159aac945305741c1a616d59d3adc0e254a535446854c63ec2e44a67f0c
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.english-sbvr.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.english-sbvr.txt
+          sha256 d6c43553e2e5025649b1631ed4f395a561039a2293771bbf80a5de6d22989cba
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.english-special-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.english-special-english.txt
+          sha256 6a03ab34ccebed2345c7be85d59a05beafe20dd6341c026f4764585fb460fb09
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.english.txt
+          sha256 70e73a3834fd6bb826e7231517c979c659308e4390fac0b7b91fefa1b6bef1e9
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.french.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.french.txt
+          sha256 e38486bccd35d3514f69fb1942ea3ae4812ec7961956d27cf05317ae62bd7704
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.german.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.german.txt
+          sha256 e846a4ec5f40186d054e2c501d0fc78f1a658d3265e94ad02c3d99e6b2a42f48
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.gujarati.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.gujarati.txt
+          sha256 0b23d8d053c3c6529c9ad993b5393ae904451f22975562dd28204f88634f58a0
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.hausa.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.hausa.txt
+          sha256 c2a6ed9616187e2e1d8c9fa9616ba2ee5b1f5e0c24f6c6eb641f4fb354f43a5a
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.hebrew.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.hebrew.txt
+          sha256 64a17082711f3687c9126d1112ec0d5a3cb35019af78335c3a4825b5c584eb0b
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.hindi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.hindi.txt
+          sha256 91e1358f5ac48efad117d108a8fce6b8cc52542e4cb20eb46fdac68ab551a35e
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.indonesian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.indonesian.txt
+          sha256 6610ac0c9015a70a6ac481c1ee3be6add97be8e796063a7988e04374183672e5
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.italian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.italian.txt
+          sha256 cc25ea8d67db7c345949c8ba161a2afba07fc70c815772b8dffc972cdf8b052d
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.japanese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.japanese.txt
+          sha256 3350c2958b05899031ef7d1aa68695d89ac20b2478db3af71e130938487ed5dd
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.korean.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.korean.txt
+          sha256 347f2030f0f977fe369b796b1516d2cfb78480fbf1da5fe22b43d13c273d0c78
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.marathi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.marathi.txt
+          sha256 59eb452c614ad418debda08d8514dd4f6e8d86935298de74f5de3c9b6598545f
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-arabic.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-arabic.txt
+          sha256 0afd09da3c5e6a9133b4f4d83c9c365c364c9c181589faf8c35941cfa97713da
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-bengali.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-bengali.txt
+          sha256 de304584970b7d66eb8c8e030f8f6c0b2e12b60d36888a467d0c134738adb397
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-chinese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-chinese.txt
+          sha256 5e5d81dc3daa79b463ea197bb2fdff2c087c8a765a154403c35229aee72135c4
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-dutch.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-dutch.txt
+          sha256 258df8596c0d566075bf443dd07cb377de5cfd46c60e7606f7aba4a9c501b6ca
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-english.txt
+          sha256 e713d6991279cad99f533f80f4e93e224bd9a5835cae9791e7e77c972f97c1d8
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-french.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-french.txt
+          sha256 ef62263b2d48625647cf92935e4b780fd4398099511250eea324f15aa850e2c2
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-german.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-german.txt
+          sha256 64ba63d7bfe67aa0b86939cdd42ebcc0167ac328cc45154491a9c5df3d372f86

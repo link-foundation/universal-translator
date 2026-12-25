@@ -1,9 +1,11 @@
 // The same schema reads and writes manifests, inline modules and shards.
-// Paths and names are link identifiers. Lists preserve order and overloads.
+// Only the document root is defined. Nested heads are references, including
+// repeated engine names, paths and implementation labels.
 import { formatBinaryReference as quote } from 'links-notation';
 import {
   linkFields,
   parseLinks,
+  readRelations,
   reference,
   references,
 } from '../js/src/meta/links.js';
@@ -15,9 +17,9 @@ const atoms = {
 const atom = { write: (value) => atoms.write([value]), read: reference };
 const version = { ...atom, read: (values) => Number(reference(values)) };
 
-function branch(id, codec, value) {
+function branch(id, codec, value, root = false) {
   const child = codec.write(value);
-  const label = `${quote(id)}:`;
+  const label = root ? `${quote(id)}:` : quote(id);
   if (typeof child === 'string') {
     return [child ? `${label} ${child}` : label];
   }
@@ -104,7 +106,7 @@ const manifest = record({
 });
 
 function document(source, name, codec) {
-  const links = parseLinks(source);
+  const links = readRelations(parseLinks(source));
   if (links.length !== 1 || links[0].id !== name) {
     throw new Error(`Expected one ${name} link`);
   }
@@ -112,7 +114,7 @@ function document(source, name, codec) {
 }
 
 export const formatManifest = (value) =>
-  `${branch('parity', manifest, value).join('\n')}\n`;
+  `${branch('parity', manifest, value, true).join('\n')}\n`;
 export const formatModule = (entry) =>
   modules
     .write([entry])

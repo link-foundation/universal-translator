@@ -1,1495 +1,1495 @@
 modules:
-  'golden:examples/programs/translated/ackermann-function/ackermann-function.R':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/ackermann-function/ackermann-function.R:
-          sha256: 31fe089acd1f5e8ba3fde5606afdad0619ef2f3d7750e7c412d4f8d1a9026ebc
-  'golden:examples/programs/translated/ackermann-function/ackermann-function.adb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/ackermann-function/ackermann-function.adb:
-          sha256: 0b5daad83635accb3f8fa29d2497a65af154ef2b91ef5916128df524801b615c
-  'golden:examples/programs/translated/ackermann-function/ackermann-function.arm64':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/ackermann-function/ackermann-function.arm64:
-          sha256: ad0d99695d202119ad8dbf776a1050eca6ee3741858a1013e4ae432e263b5363
-  'golden:examples/programs/translated/ackermann-function/ackermann-function.asm':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/ackermann-function/ackermann-function.asm:
-          sha256: aa45e2cbae0b41ec75d5a572bf299fab4e75d1482ceb722c216294aee513f16f
-  'golden:examples/programs/translated/ackermann-function/ackermann-function.c':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/ackermann-function/ackermann-function.c:
-          sha256: 4c931184a8e43fdb06de194e1cf5141c30400164cbe7389da27a522f34ba66b0
-  'golden:examples/programs/translated/ackermann-function/ackermann-function.cpp':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/ackermann-function/ackermann-function.cpp:
-          sha256: bda3044f5a9dccf4a60e7766a7d9d2169a2c02b80afd9022b831f91941c2d8c4
-  'golden:examples/programs/translated/ackermann-function/ackermann-function.cs':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/ackermann-function/ackermann-function.cs:
-          sha256: 80517218d006d9d26537c80d938282462aa55e3d2d50b210e6db0eac1a5c0487
-  'golden:examples/programs/translated/ackermann-function/ackermann-function.d':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/ackermann-function/ackermann-function.d:
-          sha256: d47df953b21521d8f08b4cd4ac3b5d57058b50a19eca3d039df30acd932c0895
-  'golden:examples/programs/translated/ackermann-function/ackermann-function.dart':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/ackermann-function/ackermann-function.dart:
-          sha256: 9452c083bd4057a53eb5ebe0e093cc1fa6de0288c9ff1d9f289ca20b9249ce22
-  'golden:examples/programs/translated/ackermann-function/ackermann-function.f90':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/ackermann-function/ackermann-function.f90:
-          sha256: 35f6e791ac53865057b4324f75e59d774194bf92ffce28bbde2031850fe15240
-  'golden:examples/programs/translated/ackermann-function/ackermann-function.gml':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/ackermann-function/ackermann-function.gml:
-          sha256: ab3777c977fac84008e8d1b207807eb8128b4fc668802f9999f8b00f4e35931d
-  'golden:examples/programs/translated/ackermann-function/ackermann-function.go':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/ackermann-function/ackermann-function.go:
-          sha256: e3e81d29b4315d3060694f975a5872e1be106654cb73990813b4196836ea78e6
-  'golden:examples/programs/translated/ackermann-function/ackermann-function.groovy':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/ackermann-function/ackermann-function.groovy:
-          sha256: 2619dcdb6044c21256e393e2d128114ffb10c7fd6bc46615af2082cb2e947a27
-  'golden:examples/programs/translated/ackermann-function/ackermann-function.il':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/ackermann-function/ackermann-function.il:
-          sha256: e66149ca501e9566afc30986e4455c87f75f5bc390f0c2d7b0e7b3aaa4dc4ea4
-  'golden:examples/programs/translated/ackermann-function/ackermann-function.j':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/ackermann-function/ackermann-function.j:
-          sha256: 934285fec6fc75c69aa46ebe6467ff4d43f307a913a2a67472920dd49a49dd22
-  'golden:examples/programs/translated/ackermann-function/ackermann-function.java':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/ackermann-function/ackermann-function.java:
-          sha256: 657e0c141f4de162a020418ed9e7f665aef48b2293dc381aa66b8d3fb3895c32
-  'golden:examples/programs/translated/ackermann-function/ackermann-function.jl':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/ackermann-function/ackermann-function.jl:
-          sha256: 680155f05af2810dee4d0bbf8b2b53ab0ff9a8a953180df547ed7225b8a8a642
-  'golden:examples/programs/translated/ackermann-function/ackermann-function.js':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/ackermann-function/ackermann-function.js:
-          sha256: 53d4854be92d4ba579be89bad10ba1bddf219b46bad12b35854a85ca5d5c46e3
-  'golden:examples/programs/translated/ackermann-function/ackermann-function.kt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/ackermann-function/ackermann-function.kt:
-          sha256: 0834cfb9c770599c784be41a2c4eb04a9b007744872b630be917595e9d4df9bd
-  'golden:examples/programs/translated/ackermann-function/ackermann-function.lean':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/ackermann-function/ackermann-function.lean:
-          sha256: 1aa752432957907e1767a466bd34bf9a91e47510e77e07bd63ae2c861298aa0c
-  'golden:examples/programs/translated/ackermann-function/ackermann-function.ll':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/ackermann-function/ackermann-function.ll:
-          sha256: abdf38724258ef4cc9459d5f959b468836b5d25dc5c3ed6af53ec7b85082d6d0
-  'golden:examples/programs/translated/ackermann-function/ackermann-function.lua':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/ackermann-function/ackermann-function.lua:
-          sha256: 3ab553a573c5f6e4e0b28ff5e50f883cbc5df0982569c10c2aad4e27511d9d46
-  'golden:examples/programs/translated/ackermann-function/ackermann-function.m':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/ackermann-function/ackermann-function.m:
-          sha256: 68e22acd3d589bd4717887885a59d131b9327975ea943c7809aceab0fa2e0df8
-  'golden:examples/programs/translated/ackermann-function/ackermann-function.matlab':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/ackermann-function/ackermann-function.matlab:
-          sha256: 3ba568c0e88185e115a18a69da446f1bdfffd05ed0b32cb64a897a471812eed8
-  'golden:examples/programs/translated/ackermann-function/ackermann-function.nim':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/ackermann-function/ackermann-function.nim:
-          sha256: 05f5d697cc5f0d35983e3b208834fa030b7426a067a1b74dcef44202ee140241
-  'golden:examples/programs/translated/ackermann-function/ackermann-function.pas':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/ackermann-function/ackermann-function.pas:
-          sha256: 55cfff5e7adcdaa20cd9f83ac0fa9a7ab85db1943866dec05025218f4f7c5bd2
-  'golden:examples/programs/translated/ackermann-function/ackermann-function.php':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/ackermann-function/ackermann-function.php:
-          sha256: 7a3f7b5f772451e110696fe0c8ab5a78595399a16bc670ebdf269e0d1cbf8389
-  'golden:examples/programs/translated/ackermann-function/ackermann-function.pl':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/ackermann-function/ackermann-function.pl:
-          sha256: 5d918ad40b5de52dfb0274d0bda8c2aaa1c2f3886d3af0f8eaa2bcf31e71578a
-  'golden:examples/programs/translated/ackermann-function/ackermann-function.py':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/ackermann-function/ackermann-function.py:
-          sha256: 80679368f07460224c5328479cee9f17b2893284ace4b9ab5c7007ee73806202
-  'golden:examples/programs/translated/ackermann-function/ackermann-function.rb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/ackermann-function/ackermann-function.rb:
-          sha256: 443cede7b1e78a23f6a4b2ba50534e1773952852dfb44e9a25a6a6bf93351cc5
-  'golden:examples/programs/translated/ackermann-function/ackermann-function.rs':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/ackermann-function/ackermann-function.rs:
-          sha256: 00626835ce2bc8327cd5cc008b09468ad5ad764f33cf355d30039383c8f2782c
-  'golden:examples/programs/translated/ackermann-function/ackermann-function.s':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/ackermann-function/ackermann-function.s:
-          sha256: e8e6c530a20396e540b98c3ba53db5638533e7066d1e972e1ff676849ba735e8
-  'golden:examples/programs/translated/ackermann-function/ackermann-function.scala':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/ackermann-function/ackermann-function.scala:
-          sha256: bd949c68ddb924761dbf6c2608c019f3084b5905ea8afe79aa35a64da7733763
-  'golden:examples/programs/translated/ackermann-function/ackermann-function.sh':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/ackermann-function/ackermann-function.sh:
-          sha256: 35f8464ac54570646526a3c8b5b59009f2ac8aac73f9ffad24447580653252a5
-  'golden:examples/programs/translated/ackermann-function/ackermann-function.swift':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/ackermann-function/ackermann-function.swift:
-          sha256: 4767b33d98bdb203dec86f538a65d21d9dcbce17a9dc3e096b2028290ee38629
-  'golden:examples/programs/translated/ackermann-function/ackermann-function.ts':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/ackermann-function/ackermann-function.ts:
-          sha256: 5f73dfdf4dfe3ebc9541f96e5d89e63781a8dc092e8e46ee65351b8b2f4ccb11
-  'golden:examples/programs/translated/ackermann-function/ackermann-function.v':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/ackermann-function/ackermann-function.v:
-          sha256: afa0b4762a83e127550f3f7789fc9aa28d3dee11d305eb3502d7303dc4337984
-  'golden:examples/programs/translated/ackermann-function/ackermann-function.vb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/ackermann-function/ackermann-function.vb:
-          sha256: 3c0afd566435a4ae966839a46c40ead63dc080e2fe2b7a5fb3384284d11d43aa
-  'golden:examples/programs/translated/ackermann-function/ackermann-function.wat':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/ackermann-function/ackermann-function.wat:
-          sha256: 705ec84b97d6a54f4558e539872b1779a18bb8351b6f4a07c618754d4d6a3bee
-  'golden:examples/programs/translated/ackermann-function/ackermann-function.zig':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/ackermann-function/ackermann-function.zig:
-          sha256: c86560fe2ac3a3371c6466655ccc1f263ba2fe4eadbd503b296d884e1be0e810
-  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.R':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.R:
-          sha256: 20a6699a64a24f0d444f026777655f26ff3daa0635c94e370e67289398a4e373
-  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.adb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.adb:
-          sha256: 2b62f1da94d3651beae692ea795ba5f82b9e5a96650aba5cbcd71d4ebdff4b29
-  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.c':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.c:
-          sha256: 9f3fad9935d2ed9c9daac291aaebc53b6fc25e114d5c43ba8c7d2cba7d838b91
-  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.cpp':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.cpp:
-          sha256: 4b3a636adff8e92bff30107dee71616fe4133457cdcf7a7f819e988632c7bbb8
-  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.cs':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.cs:
-          sha256: 1c22e5c95ac9f45695d75cb4364b0703557f628c1fe964ceee726a849140ea31
-  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.d':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.d:
-          sha256: 06183869a053ada6b6ed638f01684161c2ac886e2a2d64f52f458b77934d023b
-  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.dart':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.dart:
-          sha256: e5b254b06c188e8c0c8fd954975b02ddcba50062d9ce8bd73d083bab67aa4748
-  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.go':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.go:
-          sha256: 0769e257dfbf5e31b3762f61494fbf899858c72ad211918e3f60c92a8021c206
-  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.groovy':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.groovy:
-          sha256: 3f528a4f82750a749b06881dccab4eddb02c4c158868ea0ca15d37e82a2eefbe
-  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.java':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.java:
-          sha256: 7f83ac44d17173540e179fe5b508f987133028fcc5075af69bd7db40de483207
-  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.jl':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.jl:
-          sha256: faf712a665f7e03d998fe9bc84a4469497729f35aaa94ebbb05c359c011ab0b5
-  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.js':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.js:
-          sha256: a5971b387f6ec25a2c6d3f97dc953c3a295c3b7f2a54dc7762985f9023dd67b3
-  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.kt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.kt:
-          sha256: be066223b92cf5e8ab7fde1a9c46f0ba4791270a54fc6719687111c5ca937a9e
-  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.lean':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.lean:
-          sha256: 2494599994e0353aedaf6fd9778352070bef05f59c43526e27fa98218b835bb4
-  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.lua':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.lua:
-          sha256: 604bdef17defa24761ceaee4d4410f4b068c8780bc07ab48b735fb48306d7463
-  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.matlab':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.matlab:
-          sha256: efb878da3a7d42e5c2dc633dc0a4d3b23ede5b54b6692417f0cd968485a536b8
-  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.nim':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.nim:
-          sha256: d22643760f6ea73e2047710708623c1e2e4a21bb9b5c89bf604d718acf629b04
-  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.pas':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.pas:
-          sha256: f04ccb80871ee7024bef93709b7d61ac051a44e5732b388e8256d02637ead12c
-  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.php':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.php:
-          sha256: 7a4baf0e5af511358fed825e5b4ecc1b89ba66b2fa50ad31c0452635e5009ec5
-  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.pl':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.pl:
-          sha256: eb01b7f2f653cc149ebfa50324fac8596e124dba44e1e0ea5e790e014ffe1f11
-  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.py':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.py:
-          sha256: e4f8384a31faebd47c6c4a9c9f19aa956085feaaf747f331185adbd0f6a04881
-  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.rb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.rb:
-          sha256: 948ff4bb3ca6a747ba8fbc0495aea40ec0994e96060cc048041cfcad36da6b9b
-  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.rs':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.rs:
-          sha256: 711e528af28fa37ea7a9ffccd201c98435ae410bf12b1a361ce28e5ee51c5696
-  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.scala':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.scala:
-          sha256: 680e5a6f2a6fe994ef5a32f86f7d7a30088500fc336dd94692390b57bc22b9a1
-  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.swift':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.swift:
-          sha256: b98b0dbaa344736305f04cf8b1e22a352a19a457c4b1683a18ee19851987ad86
-  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.ts':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.ts:
-          sha256: 2456e4575ef45f144c902a5409b4c07576fc2e75f123cf525d4bed7e5f035fd2
-  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.v':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.v:
-          sha256: 98b3315d37e162420f5f2d2a391776b2c0585e2e02d66aa4d6265ac261c78a26
-  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.vb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.vb:
-          sha256: 8e55330ee0a8f0e15112e2e524d826ce9da24a510ea97c359f4e98cca91d2771
-  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.zig':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.zig:
-          sha256: e670f28df91a4db0db9b2e3cdb51ce85cffe52022c6c245a13cfdba4b4d02f28
-  'golden:examples/programs/translated/associative-array-creation/associative-array-creation.js':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/associative-array-creation/associative-array-creation.js:
-          sha256: e1eb2320d0a01fe91563565a10043cf11e92609cdc9578eda3f7221f206868ab
-  'golden:examples/programs/translated/associative-array-creation/associative-array-creation.py':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/associative-array-creation/associative-array-creation.py:
-          sha256: 511d47f882c9fc9b9682fc67d15ccadd9b5fa2dae45b10a57ef78567e8a3695f
-  'golden:examples/programs/translated/associative-array-creation/associative-array-creation.rb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/associative-array-creation/associative-array-creation.rb:
-          sha256: 3674ab544cca93296bde74d77f85723f7bf172ef227812e0d7e9ef2b6f64c28c
-  'golden:examples/programs/translated/associative-array-creation/associative-array-creation.rs':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/associative-array-creation/associative-array-creation.rs:
-          sha256: 85fc9383ea91e1b647ca96b0c951b7c2825f795782181b2d4b2010b98e17a956
-  'golden:examples/programs/translated/associative-array-creation/associative-array-creation.ts':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/associative-array-creation/associative-array-creation.ts:
-          sha256: fadf1ce5fabd165a2c592df67b5f6b5a8e26c10d93f408e2192ac35882443bb8
-  'golden:examples/programs/translated/associative-array-iteration/associative-array-iteration.js':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/associative-array-iteration/associative-array-iteration.js:
-          sha256: cb64498d4b40056cd9f791dd93bda6dd109fd28b51a480af14b59f86ee155f67
-  'golden:examples/programs/translated/associative-array-iteration/associative-array-iteration.py':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/associative-array-iteration/associative-array-iteration.py:
-          sha256: 4e0146ce20ce61c1f995d516308cfcccae22ad891ca03fe7c087bb4f94853a8f
-  'golden:examples/programs/translated/associative-array-iteration/associative-array-iteration.rb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/associative-array-iteration/associative-array-iteration.rb:
-          sha256: baff89169f92b7c189b79b72da286f843c3235f859749c345364cd955b301348
-  'golden:examples/programs/translated/associative-array-iteration/associative-array-iteration.rs':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/associative-array-iteration/associative-array-iteration.rs:
-          sha256: f997f8d0b6c05a7d245259ad3a0963fc86afd1e280c33f92df634ea7490b7c9c
-  'golden:examples/programs/translated/associative-array-iteration/associative-array-iteration.ts':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/associative-array-iteration/associative-array-iteration.ts:
-          sha256: 04b9fac3f544ca7d57290c73d4eeddd8930df1c208e7cc6c5f89be097820bc96
-  'golden:examples/programs/translated/bubble-sort/bubble-sort.R':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/bubble-sort/bubble-sort.R:
-          sha256: 7b49a76e67757190ab44dee46bd186f5dcd7ad5fab48a3073a00733ea3519307
-  'golden:examples/programs/translated/bubble-sort/bubble-sort.adb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/bubble-sort/bubble-sort.adb:
-          sha256: 4d9f6926f8d74946a12244d7d40f85160462d8c429e551b73cb66d555d833373
-  'golden:examples/programs/translated/bubble-sort/bubble-sort.arm64':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/bubble-sort/bubble-sort.arm64:
-          sha256: 516e1c955674cfe1b8ac959159597559671da7d5d7bb5a68875e1324314a44d4
-  'golden:examples/programs/translated/bubble-sort/bubble-sort.asm':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/bubble-sort/bubble-sort.asm:
-          sha256: cdd467de86361dd8a18ad050774e6662da468b7478e091ff09b17e2f89d14a45
-  'golden:examples/programs/translated/bubble-sort/bubble-sort.c':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/bubble-sort/bubble-sort.c:
-          sha256: a577afd8394065a35f624b2ebf15540871f8307a56e67fd4e9ae9713eae462c6
-  'golden:examples/programs/translated/bubble-sort/bubble-sort.cpp':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/bubble-sort/bubble-sort.cpp:
-          sha256: ec1f019f3ad392c8d01108a6a4bfe840d69635d583dd01299f7f6dd859e004e3
-  'golden:examples/programs/translated/bubble-sort/bubble-sort.cs':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/bubble-sort/bubble-sort.cs:
-          sha256: 9d2c652a3529fb6a4c29b2709b2bcd91528daf9b2bb05ba6cfe010ed9bf163af
-  'golden:examples/programs/translated/bubble-sort/bubble-sort.d':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/bubble-sort/bubble-sort.d:
-          sha256: 58db35d567e9f46bc9942ca6afcb475979924051331f14a8d1b17d01dee4505e
-  'golden:examples/programs/translated/bubble-sort/bubble-sort.dart':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/bubble-sort/bubble-sort.dart:
-          sha256: 11186d0c069e397830becc829c081fac1b2264d6493cd9c6b062e9a38208e197
-  'golden:examples/programs/translated/bubble-sort/bubble-sort.f90':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/bubble-sort/bubble-sort.f90:
-          sha256: 86d066ca3dd65a026cbda8b6181de0a39d10943c953ccc3d418eb1bed20400e8
-  'golden:examples/programs/translated/bubble-sort/bubble-sort.gml':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/bubble-sort/bubble-sort.gml:
-          sha256: cd2e4278f02675b5725f2c147ba7688e3fa1f07def09f036d6d13b82deb77c7f
-  'golden:examples/programs/translated/bubble-sort/bubble-sort.go':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/bubble-sort/bubble-sort.go:
-          sha256: 77cd4e2372776f282054fed5b4aa45c3be5f2e1105181326c83d4205193d3fef
-  'golden:examples/programs/translated/bubble-sort/bubble-sort.groovy':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/bubble-sort/bubble-sort.groovy:
-          sha256: 0ace31e2c6375d23af2add3092bba998b54c13eb1c5504bd66a8ba5e350fbbab
-  'golden:examples/programs/translated/bubble-sort/bubble-sort.il':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/bubble-sort/bubble-sort.il:
-          sha256: 7c79befb924b0fd14502752ab2b77dbbee0b1fb0443832814079b2881e5f5a34
-  'golden:examples/programs/translated/bubble-sort/bubble-sort.j':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/bubble-sort/bubble-sort.j:
-          sha256: 82fcc8f0578723585df6e13482fbd6d357729fba04a04df0600f8c71f28c0d5f
-  'golden:examples/programs/translated/bubble-sort/bubble-sort.java':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/bubble-sort/bubble-sort.java:
-          sha256: 089b2f60fdd9ad692b4d19dafe2e433c370cb9ebf57c5c15b9295c43eaf38c71
-  'golden:examples/programs/translated/bubble-sort/bubble-sort.jl':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/bubble-sort/bubble-sort.jl:
-          sha256: 1869bd8b224eff3997c05f91d6480d51faa2514001ff2e78e12c78a77cda1287
-  'golden:examples/programs/translated/bubble-sort/bubble-sort.js':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/bubble-sort/bubble-sort.js:
-          sha256: 6cea8b6daa83d1c76e89d00afd0050e801f5d364d8da160c7edf2ec6b646d86c
-  'golden:examples/programs/translated/bubble-sort/bubble-sort.kt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/bubble-sort/bubble-sort.kt:
-          sha256: 842ef3c632a613e413d8e8555d7a658553be3096ac341cc2922ad328da2fa50d
-  'golden:examples/programs/translated/bubble-sort/bubble-sort.lean':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/bubble-sort/bubble-sort.lean:
-          sha256: fecbdb20f82dbc04f566e29bdf087d964cb45357a15a750ffd83c551ea2cf83e
-  'golden:examples/programs/translated/bubble-sort/bubble-sort.ll':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/bubble-sort/bubble-sort.ll:
-          sha256: 0951f9ada2ce09da83be07517c1bb0fed3b9a543eba34d268faccafd0e1b7e45
-  'golden:examples/programs/translated/bubble-sort/bubble-sort.lua':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/bubble-sort/bubble-sort.lua:
-          sha256: b56d7df9ac777f00ef697e71d0f396711b144609857e1a83b9306cb4ba733118
-  'golden:examples/programs/translated/bubble-sort/bubble-sort.m':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/bubble-sort/bubble-sort.m:
-          sha256: f0adfb1dd3ac60e60427c710e6ce96f892aee488c19421ec19e60b399e44b808
-  'golden:examples/programs/translated/bubble-sort/bubble-sort.matlab':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/bubble-sort/bubble-sort.matlab:
-          sha256: 54f2a6f7957b0a932aa30db550d7360c0ee9d2fb77b1ae0f705fc67951612fee
-  'golden:examples/programs/translated/bubble-sort/bubble-sort.nim':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/bubble-sort/bubble-sort.nim:
-          sha256: e46d5141046ed5a370baa3ac8cda600133ceb749476c7d5062b0a1aae177ec7c
-  'golden:examples/programs/translated/bubble-sort/bubble-sort.pas':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/bubble-sort/bubble-sort.pas:
-          sha256: 43a0bea7a8930a5704981e6c965aaf246a438720dce1b41655163a7b02f3e450
-  'golden:examples/programs/translated/bubble-sort/bubble-sort.php':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/bubble-sort/bubble-sort.php:
-          sha256: 5e1ae3815febd596959a7258337f0471ef0f8abbff20a179290a72725740301c
-  'golden:examples/programs/translated/bubble-sort/bubble-sort.pl':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/bubble-sort/bubble-sort.pl:
-          sha256: f5c7fc47baf3defa36141399d04718f2bc5b26b501f674f6b5457f69a30ec769
-  'golden:examples/programs/translated/bubble-sort/bubble-sort.py':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/bubble-sort/bubble-sort.py:
-          sha256: a787332c3a3fe913ab8402384ffb09502036e15df2a779a6fb7a4b293ef25ada
-  'golden:examples/programs/translated/bubble-sort/bubble-sort.rb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/bubble-sort/bubble-sort.rb:
-          sha256: 2122d6a6f8bf5352d4383dc002572f737a16b5d7d5664ae741e326aecb859ea0
-  'golden:examples/programs/translated/bubble-sort/bubble-sort.rs':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/bubble-sort/bubble-sort.rs:
-          sha256: 63c541008d1f9e8a5efa116eec51ee5a753a9e4ad34d5dddd49620090eceac08
-  'golden:examples/programs/translated/bubble-sort/bubble-sort.s':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/bubble-sort/bubble-sort.s:
-          sha256: e60d9bdfac8cdf059695333903c519d367858538c67fc68646d9b5a68d6dd470
-  'golden:examples/programs/translated/bubble-sort/bubble-sort.scala':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/bubble-sort/bubble-sort.scala:
-          sha256: 25dea675f299dc92694628394e39c8a953552ad7ea3eb3fa69df18bf740560e6
-  'golden:examples/programs/translated/bubble-sort/bubble-sort.sh':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/bubble-sort/bubble-sort.sh:
-          sha256: 10ece18d408ef3c9a32eb8f547371a52e440610257f850d5ef92751a7370b1ab
-  'golden:examples/programs/translated/bubble-sort/bubble-sort.swift':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/bubble-sort/bubble-sort.swift:
-          sha256: 821afdd56db7026c9614f4a3009e114f82b6afbfbdc42bb0df979a2598fa2aca
-  'golden:examples/programs/translated/bubble-sort/bubble-sort.ts':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/bubble-sort/bubble-sort.ts:
-          sha256: 5e9698f89f141399df8d3ad7a72409569fb9541e523dd02116bcbdac804e14ce
-  'golden:examples/programs/translated/bubble-sort/bubble-sort.v':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/bubble-sort/bubble-sort.v:
-          sha256: ff07ecacc51d20a9c0110d8965e926eccc138b9b80a7a971d2bdfa0a80899359
-  'golden:examples/programs/translated/bubble-sort/bubble-sort.vb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/bubble-sort/bubble-sort.vb:
-          sha256: c4561dd4e9672ccc7f8d5c4fa7721a12c77a746727321b5efff67814df7711fb
-  'golden:examples/programs/translated/bubble-sort/bubble-sort.wat':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/bubble-sort/bubble-sort.wat:
-          sha256: 28c46602b133ad9c149edb7cbd864e676a44b624e2c2021c7f7658521f590b94
-  'golden:examples/programs/translated/bubble-sort/bubble-sort.zig':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/bubble-sort/bubble-sort.zig:
-          sha256: 6104747914589972ccd636542fdcdaa1ec7974559510353c891ca19842e0abfd
-  'golden:examples/programs/translated/classes/classes.js':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/classes/classes.js:
-          sha256: 9f325f854c45565aeff49e9f072bff8c6eebfe5fccbf5c30c188bdd97f43e812
-  'golden:examples/programs/translated/classes/classes.py':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/classes/classes.py:
-          sha256: 29d4fd6103b7a1f10ece845c081270da6dcf633dccaee358b15cdaaed5c1c15a
-  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.R':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/closures-value-capture/closures-value-capture.R:
-          sha256: 3244d63490d7f9664b1868ed5eedf2c694f70dfcd387f8f3831db9c46fb08cd6
-  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.adb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/closures-value-capture/closures-value-capture.adb:
-          sha256: c1c50193d6378c77654122990513196316ae965acb8a0f96d9c2fbd587f229ae
-  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.c':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/closures-value-capture/closures-value-capture.c:
-          sha256: 43c6c2a6e8eae2a701c74dc5e8b53095a6b1793b834f785767af31ce17677018
-  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.cpp':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/closures-value-capture/closures-value-capture.cpp:
-          sha256: f4d7f3274d6305db4c3647cd50c1bbfe7871428ac7b0434f70a0e5c98b30cf6a
-  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.cs':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/closures-value-capture/closures-value-capture.cs:
-          sha256: 6ae1c93c32da16aaa44481d51ce8347055cde7ee9a608de9bba77d4f6f4fbca0
-  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.d':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/closures-value-capture/closures-value-capture.d:
-          sha256: 190629082fd44c20b6305efbeb057e789adb1d183c2286f7ae054d4137daa648
-  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.dart':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/closures-value-capture/closures-value-capture.dart:
-          sha256: 0489b48c986e6df30613574028e3c6983bec9e874dce214739dc7fdd6a038763
-  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.go':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/closures-value-capture/closures-value-capture.go:
-          sha256: 597dfbaf6120bd26263bcf083cdfcc35a646f24afdfc60e6290ddc368550c61f
-  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.groovy':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/closures-value-capture/closures-value-capture.groovy:
-          sha256: f19df03a12dfdff1a4cefc0b17253268df40dcf492cfe2ac6bd51c834aec7133
-  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.java':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/closures-value-capture/closures-value-capture.java:
-          sha256: 589edd58b0e120943538e114e4d68e7111766535e2270bd99af41d6d75808a2f
-  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.jl':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/closures-value-capture/closures-value-capture.jl:
-          sha256: b73086647033c366bf88d0796674473687cbd5ca7ff371cd3725a5a3369d20ec
-  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.js':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/closures-value-capture/closures-value-capture.js:
-          sha256: c62004720e902c28fc8060e3ddaa9136bd9b626cae7983ce8223bc7e4d54a9f0
-  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.kt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/closures-value-capture/closures-value-capture.kt:
-          sha256: fe2e8998a9a07c9f7cab21792ecaa393c8fbc93af35164236587a9191d1971ab
-  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.lean':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/closures-value-capture/closures-value-capture.lean:
-          sha256: 4a26135bbfc75bab4160cd5fc3f41351423562050d76479fca2ad339153f9c4f
-  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.lua':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/closures-value-capture/closures-value-capture.lua:
-          sha256: 489cb1fbab352edafe0b9e8f287fffc28d5c30f23bed58767a7df92d62508b4c
-  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.matlab':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/closures-value-capture/closures-value-capture.matlab:
-          sha256: cb8362315f2daf55e2c2f632b0dc8563b20953cb3d88173ca8fda6b786d89bf6
-  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.nim':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/closures-value-capture/closures-value-capture.nim:
-          sha256: c81d456c84a6355c18e238f26c39c213e60673227dd153e82dc8f5579d63e9ed
-  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.pas':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/closures-value-capture/closures-value-capture.pas:
-          sha256: c4aba6968be4567dc4ccfefc51a48a20e54a0c288bfd4adafc90b13ea1dd812b
-  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.php':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/closures-value-capture/closures-value-capture.php:
-          sha256: 35a29aad63a7601294fbd1a6b47c642c423fb36aee4a81b01b9563ed1a3c3103
-  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.pl':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/closures-value-capture/closures-value-capture.pl:
-          sha256: af9abbe6d106a4e8acb2093c8447314b7ef465f26e6d81cb95344b5cb4268e52
-  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.py':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/closures-value-capture/closures-value-capture.py:
-          sha256: ee3e5004e4aaf5290fa1422dff6bd2069dedaf1538cb90589da8cdc0efd60488
-  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.rb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/closures-value-capture/closures-value-capture.rb:
-          sha256: b69052b4faf6574366f1b20345c641320fc7aa462fc1e0cb11ce55eefa3f373b
-  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.rs':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/closures-value-capture/closures-value-capture.rs:
-          sha256: 16f674052c9834e2e66c75fe6f5ac7a77fe7be8321bf048e48a2ededbefae127
-  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.scala':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/closures-value-capture/closures-value-capture.scala:
-          sha256: 67643135eb9bc99f54389c668c5bc790cf20dd6cc21737bf0f9e5bdefbbf861d
-  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.swift':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/closures-value-capture/closures-value-capture.swift:
-          sha256: 43170163a31d4fec662d08dc382aade88c83c3e22498573df7f5da0b548761b9
-  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.ts':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/closures-value-capture/closures-value-capture.ts:
-          sha256: 31f06aca151efaf2d516ff1639f21d30aacfa8d5889a23affe50c200b563fd19
-  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.v':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/closures-value-capture/closures-value-capture.v:
-          sha256: 13aef45ead10089264bb4e8f4d7aa59a7380a571bf55b7bb8000f052e0f72bc7
-  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.vb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/closures-value-capture/closures-value-capture.vb:
-          sha256: fac9d2fc969d510cf32c939340c124407cb85a2704c404154a627435c533dd87
-  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.zig':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/closures-value-capture/closures-value-capture.zig:
-          sha256: 6b0e01372ba1d6205d98ca8b46663c477783274a6426db3c5e890b94ed35f239
-  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.R':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/command-line-arguments/command-line-arguments.R:
-          sha256: 9e1e36e1058c807876d8b279498830e04ed5470e16257c024418da81c870a2aa
-  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.adb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/command-line-arguments/command-line-arguments.adb:
-          sha256: 6a018c7adddc8250a6d612e2b4d0b8f1d44d516f9099fbf1fa9857e49caa9765
-  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.arm64':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/command-line-arguments/command-line-arguments.arm64:
-          sha256: efc430a990fd3fe747abbc276debbcaa6bb86ce6059322bb260c64612057d1bb
-  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.asm':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/command-line-arguments/command-line-arguments.asm:
-          sha256: 495540e5ac685b161332cfc2ab42adc8529f0b6b22c415906d15c37a8a8215a9
-  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.c':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/command-line-arguments/command-line-arguments.c:
-          sha256: ec8249bbcec3c367298791e7f0141be309da02e0af55cd76474ad51082bab438
-  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.cpp':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/command-line-arguments/command-line-arguments.cpp:
-          sha256: db02afdf026a3caf6f982e263427942a544d3b007b9d8addc07889d2a0a63098
-  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.cs':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/command-line-arguments/command-line-arguments.cs:
-          sha256: b051307b8a3a702572450b735d994a0631668dd569cc6fa7d9b40b37ea36f89a
-  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.d':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/command-line-arguments/command-line-arguments.d:
-          sha256: c7971e80955cf54a7a6fab534e5d90b21984f3fe459108edb940d3b0c835a8fd
-  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.dart':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/command-line-arguments/command-line-arguments.dart:
-          sha256: 322fecd894c36f477392e493409253fe306b5c034aa302848c6259c5ee8ff8ca
-  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.go':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/command-line-arguments/command-line-arguments.go:
-          sha256: 536b460e6ea96f861f99aea42796d297bbe11c175fd35dc6cb28d2944a05fc8e
-  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.groovy':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/command-line-arguments/command-line-arguments.groovy:
-          sha256: f3168ad83074e9336ae11f5822213032e27f66ebbf3c3bd1ac3201ec074573d9
-  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.il':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/command-line-arguments/command-line-arguments.il:
-          sha256: 95f7e97ef2479359a7a13a6819d6ba0a50704e93abe00798c0220c3c167660a9
-  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.j':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/command-line-arguments/command-line-arguments.j:
-          sha256: a18156f34e610cacb5d25ce61e889cf2546d88242bb4af2961304ff1269a3423
-  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.java':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/command-line-arguments/command-line-arguments.java:
-          sha256: a7b6f6d53791f4180ac873c2b04e5b1d62da02e8991c72609c30c3d40f43d987
-  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.jl':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/command-line-arguments/command-line-arguments.jl:
-          sha256: 11951881c248c0b6b086ee5dd76a73e2cce4806c87c11200ddc16f9ab865ef27
-  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.js':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/command-line-arguments/command-line-arguments.js:
-          sha256: 3f719f3f8151b04b87e1b9a45cbd4916887d9beeeaf3198d90c25aea1e3d1402
-  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.kt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/command-line-arguments/command-line-arguments.kt:
-          sha256: ccbde5857a490bdc3c20b580dd8544fb7920addc652a69c833cd081d1d12c63c
-  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.lean':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/command-line-arguments/command-line-arguments.lean:
-          sha256: 966b34e602d6346248639aace28c347be287332f00c7efd65c44795ba06df413
-  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.ll':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/command-line-arguments/command-line-arguments.ll:
-          sha256: 4162adceaf363038bc38955b38d66529ebb492671362da2663d85458e4cfd19d
-  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.lua':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/command-line-arguments/command-line-arguments.lua:
-          sha256: e19c5b05c4c8d14ed931e2bec49fa0e4ef5092bfdd4bd5a31d8b84887e20492e
-  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.m':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/command-line-arguments/command-line-arguments.m:
-          sha256: ac5f4ab420a2f1c15cf6141384bdea1a877f23bbca08d04c801381234bbb9122
-  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.nim':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/command-line-arguments/command-line-arguments.nim:
-          sha256: 50c95e61e4c487ca8ded674ceae17e0212bc3adc761e0da79dc6a7925dec4cc1
-  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.pas':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/command-line-arguments/command-line-arguments.pas:
-          sha256: ce03e36199b2903bde60af50d0f20e0f7f1d3c22f81ac6af0bb268f43b2d2c01
-  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.php':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/command-line-arguments/command-line-arguments.php:
-          sha256: ba64213e61598d41b2445ec9a7e3faba739458b36fd1bc6502828a279e2126bf
-  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.pl':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/command-line-arguments/command-line-arguments.pl:
-          sha256: c0a9841e80334180bdb618ae19efbfb1b6f365330169271024895bbf5c847106
-  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.py':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/command-line-arguments/command-line-arguments.py:
-          sha256: 3f5d06389b2168c92fc7a91be16afbb844ba06a23e15ea3a70c2b3cfbffb48db
-  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.rb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/command-line-arguments/command-line-arguments.rb:
-          sha256: 17ae40617d70a78260d78957b8560c7eb67a4cf674aa96957ef7794dc219e452
-  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.rs':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/command-line-arguments/command-line-arguments.rs:
-          sha256: d981fd08fc17cced6894135a20ff1e02cef89037c80dc1165aaae4ed2248ba8b
-  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.s':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/command-line-arguments/command-line-arguments.s:
-          sha256: 61c2c0124461ecc16a8ea0474cf126fc8644dabbeb0963d29b59ccd2fe8c7ed7
-  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.scala':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/command-line-arguments/command-line-arguments.scala:
-          sha256: 7d734605a0d675f4e02bcfd8ed83f8d7113b13180dc5b589874372a5e31a6c6e
-  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.swift':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/command-line-arguments/command-line-arguments.swift:
-          sha256: d363d612a1cb1c1d8eaccdc6cfc33109c7f2e0ed805e55eea802d5bd9ee857c4
-  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.ts':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/command-line-arguments/command-line-arguments.ts:
-          sha256: 79403a5a7ca3a3f9663dec54ed1729ffc597cbcf4575fbd5d2938d865e12b195
-  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.v':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/command-line-arguments/command-line-arguments.v:
-          sha256: 9570a154d6729b328b9255463857e0d0eacaadeb2c42d913280cbbc6f3c38915
-  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.vb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/command-line-arguments/command-line-arguments.vb:
-          sha256: e09cb4386151c7040e20ce02d18406557b80af96f4cb03bfa31a46c3957e338e
-  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.wat':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/command-line-arguments/command-line-arguments.wat:
-          sha256: 5fe253948f7f0f234770e8cc312383a4f80c736883fc71dd8649eae9f23fdce7
-  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.zig':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/command-line-arguments/command-line-arguments.zig:
-          sha256: ff80c97b2076f8b98feffca3d232096b399af447822ec90d3e077160f34c2b45
-  'golden:examples/programs/translated/concurrent-computing/concurrent-computing.py':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/concurrent-computing/concurrent-computing.py:
-          sha256: 8e9e671e9c8dac99851d555aede06d9e8b1f733d82d4b95e969b856dbcc370f3
-  'golden:examples/programs/translated/concurrent-computing/concurrent-computing.rs':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/concurrent-computing/concurrent-computing.rs:
-          sha256: 22cbecd95e076f6b7c49c6ca147522eb25d0ddcceb2b03fad615150f4bd06cc9
-  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.R':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.R:
-          sha256: 78cec5e319d41c4e79da297b33748bf6df1d744dcf153246978cd6367ed123ca
-  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.adb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.adb:
-          sha256: b19e0b953bc35d74ed5e64e76623d6460c1ad5d81eafc5341740ddf1bac9b36f
-  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.arm64':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.arm64:
-          sha256: dfb75ef099a3dae2e328f698bef9ce892ea9ae506de6c773d18e2b28f5de552e
-  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.asm':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.asm:
-          sha256: 944f08b74fe7cce3f1be67f6cd78e1b08dfbce967946a18e4bb48961ceb74ec5
-  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.c':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.c:
-          sha256: b561f0e766c2fe76f779bc8aa3e8b5ca80dbd8fc61712ad83e51262148994aef
-  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.cpp':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.cpp:
-          sha256: f1f91915ed0387db6e34bd2ec7fc8fb0e18fed60fc9786a313d1794bdb6478f5
-  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.cs':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.cs:
-          sha256: 8697952144ee3820ee22e42c655f0278bee7aa60960b90b38ada98ed2a3e8437
-  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.d':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.d:
-          sha256: 0d30866ffbe78c7cf1fab6f488b6570c7d9ea2a3b0bafc750ed703a3ce593388
-  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.dart':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.dart:
-          sha256: d0cb40afbd4a2af7a6ec2db32d26fcc4fc5cc39ea77e47494d7a6ffb92a59823
-  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.f90':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.f90:
-          sha256: 00d0ddb80393e2be93356957af6994606c2662a2ef0e1ea34852294b7dabd971
-  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.gml':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.gml:
-          sha256: 35aa693a3f4e3ece23ba93ab34fe4e3f4c7157d97ac8aec1d008e7cd1982e446
-  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.go':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.go:
-          sha256: a46f647d56dd69ee4e924f600efc7882ca8ee3bf7c125257d762da4890dbebd7
-  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.groovy':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.groovy:
-          sha256: 77b988d82b7a5e3206a7cea6ad1317b3660d7994a5d21950a8cfe61859e0d3cf
-  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.il':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.il:
-          sha256: d23536eab774fe4399b8294580eb455de474dd832c9cf2301dc207e740cca2fc
-  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.j':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.j:
-          sha256: fdb60b043e56dfc6dfe0943d0e7b5aeba94170e66b7e624de6ea24e1a37966e3
-  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.java':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.java:
-          sha256: c7b831ae99d8c15e4315c25429f30215570b8d12d73d8a6a20094b97aa11f4b3
-  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.jl':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.jl:
-          sha256: f4b26bb46c5e3c923c5a43a45077cbb709540fd5dbdb81fa8b241f91f84c6110
-  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.js':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.js:
-          sha256: 20afb1efec2b869477f871852d4a867d0216d869c49752a8df8423323762a508
-  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.kt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.kt:
-          sha256: 9bba79529415ecba0cf03686efda5f4d510c044dab8366b3c3683ca89321ba1d
-  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.lean':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.lean:
-          sha256: 5f37de6640a2bc3d019bf387f342b79b5b07afbe1ad8efa2906ba84e47216593
-  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.ll':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.ll:
-          sha256: e9153b3e3d0205caeb479bf8247a0aa983b63b2eeede0b0a9574d151750657bc
-  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.lua':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.lua:
-          sha256: 4acc574a2858ec7cd1f2864627252cc2edaf46fecae88b8ec4529d1fa84d826c
-  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.m':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.m:
-          sha256: 80e06628e9af0a20f51b52bfc469bc704e93cdea72567264f183ab3cc373d69f
-  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.matlab':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.matlab:
-          sha256: 6fbf5a87c4c32fc72f6ef405688cc215f1e1548ebffd159a72ebce673838eb7f
-  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.nim':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.nim:
-          sha256: 4030024b70867e04eaabb6cb3318ee7840b61cbcd1dac4a71a7d40bc5df78bb4
-  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.pas':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.pas:
-          sha256: 7d2d98f48f0ec176f16e07ad3840ee36f06d1ef970624298a46904706c24b3c5
-  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.php':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.php:
-          sha256: dc30568fde09daa481e3096cd3a8b19f791d0804cf99f681908846506477f239
-  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.pl':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.pl:
-          sha256: 8673dac06b7cc795e012e4e872859103176f838a13ff419d1e03f72763a150d0
-  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.py':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.py:
-          sha256: 139795cb85427846a747374e1a48561082bbc34626ae0bf78908f1040a9f1a4c
-  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.rb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.rb:
-          sha256: 2d52619b351e55cc3aadc33778bf17ec6dcea4ea24dc3fdc9e0f3cab93586b4d
-  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.rs':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.rs:
-          sha256: ebfe2adbe602eef2e737a9d1bd008ba39256e4f5aa72febf1d4fe50c24dbe1e3
-  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.s':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.s:
-          sha256: ea7875083ca0c10726b305b5d10d31e7fd02f9c0a273357a74663a7f3aece322
-  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.scala':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.scala:
-          sha256: e496fa734eb90c31c2a828609dd14ea5b81a15871cfabd008ee7c3450d994bc2
-  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.sh':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.sh:
-          sha256: b39fd89a29027a08cfa47da44820f3cb6e397018b763695ad9de2867ffa519fa
-  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.swift':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.swift:
-          sha256: d164e337b841001e41e84d3848f29e55e02981507c88e22cd271ef2823881127
-  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.ts':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.ts:
-          sha256: 0ff083c347b015365f682e158822ebf31b584716d1d5483d3a08262d67612867
-  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.v':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.v:
-          sha256: 4ada0def0d86d5f5b01a99f340cb5c08398a16cd4a1ad08dfb914b4c48318dab
-  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.vb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.vb:
-          sha256: 4903dbf58af5573dc12ad408c9b43b67facdca35e380cb983523671ff4a31262
-  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.wat':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.wat:
-          sha256: 752bb5cddb7bbf9a5f2d14775b0619425d521e81078ad7305cc99ebd7c86b2e6
-  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.zig':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.zig:
-          sha256: 4bd8c13d8122beb91915c8f0a5ac4736a9ddca4006f9b91ff0b2f14876283052
-  'golden:examples/programs/translated/factorial/factorial.R':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/factorial/factorial.R:
-          sha256: 64e07377bface0b8051f96d7123efc05b424ced52b229d827017582377f6f7a5
-  'golden:examples/programs/translated/factorial/factorial.adb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/factorial/factorial.adb:
-          sha256: ca2568a8f5686f3e7c7f1c04bee5848c11facb102c7a19da2c12fdaaade9e9e3
-  'golden:examples/programs/translated/factorial/factorial.arm64':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/factorial/factorial.arm64:
-          sha256: 47db3508bdd024e52fcc87154f07fb3d16d8712ccac8dd5fd5d2f59162aa40f2
-  'golden:examples/programs/translated/factorial/factorial.asm':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/factorial/factorial.asm:
-          sha256: 605b5bd9065693ea706ad799cb1755ac5afe44ea303560df63040bc8dc446031
-  'golden:examples/programs/translated/factorial/factorial.c':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/factorial/factorial.c:
-          sha256: c3d9e2da59896c752803f18068d0108e9acb044751c3bdcade31a2a7dd5fe256
-  'golden:examples/programs/translated/factorial/factorial.cpp':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/factorial/factorial.cpp:
-          sha256: c8fb46eff7c374960cf1f42103c348251a71afc64263a5a41275c4c456422a92
-  'golden:examples/programs/translated/factorial/factorial.cs':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/factorial/factorial.cs:
-          sha256: 2133308ba3551e60b783efcd8a36297acea193de20c6d8c671d2807a7c438d0e
-  'golden:examples/programs/translated/factorial/factorial.d':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/factorial/factorial.d:
-          sha256: 861d2bca5a5ee61e0cc45f96f01c80edaf0fcadd62a8d04b617ee8f64e61275e
-  'golden:examples/programs/translated/factorial/factorial.dart':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/factorial/factorial.dart:
-          sha256: e5ca70566bfbe15c9f9820c222b11476032e2d2776390ddfa57bb0559a828a1b
-  'golden:examples/programs/translated/factorial/factorial.f90':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/factorial/factorial.f90:
-          sha256: dcf3f7b6997da9b5400eb882e93e1928f00707968b9dd17ac473347b3b26f561
-  'golden:examples/programs/translated/factorial/factorial.gml':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/factorial/factorial.gml:
-          sha256: 9eccf9dccdb835ac05d0b75ad2fcc1aa7702144f82e5b9fae2dbb7e980c7ac0c
-  'golden:examples/programs/translated/factorial/factorial.go':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/factorial/factorial.go:
-          sha256: 303b6bc15378312169215f674aefcc2d0ecc39e487125547fcb97b9d5361816d
-  'golden:examples/programs/translated/factorial/factorial.groovy':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/factorial/factorial.groovy:
-          sha256: 920c62dd2ceae584bac5621c71de45d276ad10d4c89d168f7b982a387a6ced00
-  'golden:examples/programs/translated/factorial/factorial.il':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/factorial/factorial.il:
-          sha256: 15376a5dba4a9e912bcf626e0138eeff39df6c74e33dace227660fe3a69f6c2a
-  'golden:examples/programs/translated/factorial/factorial.j':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/factorial/factorial.j:
-          sha256: ba48ad7322aed721629529244c93031435a8341889c6197db42af366495451be
-  'golden:examples/programs/translated/factorial/factorial.java':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/factorial/factorial.java:
-          sha256: e5bcf9ec6f6936ed30eb2f3ae39be9055e262915d45f8b4c9461b55f31948788
-  'golden:examples/programs/translated/factorial/factorial.jl':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/factorial/factorial.jl:
-          sha256: 798a139ee3cf75b754bdd9294045a09eee567fc4c15290fe54c4b47d2cd1e5a3
-  'golden:examples/programs/translated/factorial/factorial.js':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/factorial/factorial.js:
-          sha256: 3a16495e57b63f2cc3f6a249023b4c0d21c195970d4061ff2dc10fc1fdaf4357
-  'golden:examples/programs/translated/factorial/factorial.kt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/factorial/factorial.kt:
-          sha256: 4969d018ffa41a29ac3fee2ed582300164f2330313aa72fa34ad09afd24e01fc
-  'golden:examples/programs/translated/factorial/factorial.lean':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/factorial/factorial.lean:
-          sha256: cfd7bdd7bee4291492dc1a7fe2fd1d7b950c7992229021dc370981381e7bae6d
-  'golden:examples/programs/translated/factorial/factorial.ll':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/factorial/factorial.ll:
-          sha256: cd67a36d7d72d2bcad0ed78ba1daf0f2f9b7f836a9eb80c59e490ec33660bc8c
+  'golden:examples/programs/translated/ackermann-function/ackermann-function.R'
+    kind golden
+    files
+      shared
+        examples/programs/translated/ackermann-function/ackermann-function.R
+          sha256 31fe089acd1f5e8ba3fde5606afdad0619ef2f3d7750e7c412d4f8d1a9026ebc
+  'golden:examples/programs/translated/ackermann-function/ackermann-function.adb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/ackermann-function/ackermann-function.adb
+          sha256 0b5daad83635accb3f8fa29d2497a65af154ef2b91ef5916128df524801b615c
+  'golden:examples/programs/translated/ackermann-function/ackermann-function.arm64'
+    kind golden
+    files
+      shared
+        examples/programs/translated/ackermann-function/ackermann-function.arm64
+          sha256 ad0d99695d202119ad8dbf776a1050eca6ee3741858a1013e4ae432e263b5363
+  'golden:examples/programs/translated/ackermann-function/ackermann-function.asm'
+    kind golden
+    files
+      shared
+        examples/programs/translated/ackermann-function/ackermann-function.asm
+          sha256 aa45e2cbae0b41ec75d5a572bf299fab4e75d1482ceb722c216294aee513f16f
+  'golden:examples/programs/translated/ackermann-function/ackermann-function.c'
+    kind golden
+    files
+      shared
+        examples/programs/translated/ackermann-function/ackermann-function.c
+          sha256 4c931184a8e43fdb06de194e1cf5141c30400164cbe7389da27a522f34ba66b0
+  'golden:examples/programs/translated/ackermann-function/ackermann-function.cpp'
+    kind golden
+    files
+      shared
+        examples/programs/translated/ackermann-function/ackermann-function.cpp
+          sha256 bda3044f5a9dccf4a60e7766a7d9d2169a2c02b80afd9022b831f91941c2d8c4
+  'golden:examples/programs/translated/ackermann-function/ackermann-function.cs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/ackermann-function/ackermann-function.cs
+          sha256 80517218d006d9d26537c80d938282462aa55e3d2d50b210e6db0eac1a5c0487
+  'golden:examples/programs/translated/ackermann-function/ackermann-function.d'
+    kind golden
+    files
+      shared
+        examples/programs/translated/ackermann-function/ackermann-function.d
+          sha256 d47df953b21521d8f08b4cd4ac3b5d57058b50a19eca3d039df30acd932c0895
+  'golden:examples/programs/translated/ackermann-function/ackermann-function.dart'
+    kind golden
+    files
+      shared
+        examples/programs/translated/ackermann-function/ackermann-function.dart
+          sha256 9452c083bd4057a53eb5ebe0e093cc1fa6de0288c9ff1d9f289ca20b9249ce22
+  'golden:examples/programs/translated/ackermann-function/ackermann-function.f90'
+    kind golden
+    files
+      shared
+        examples/programs/translated/ackermann-function/ackermann-function.f90
+          sha256 35f6e791ac53865057b4324f75e59d774194bf92ffce28bbde2031850fe15240
+  'golden:examples/programs/translated/ackermann-function/ackermann-function.gml'
+    kind golden
+    files
+      shared
+        examples/programs/translated/ackermann-function/ackermann-function.gml
+          sha256 ab3777c977fac84008e8d1b207807eb8128b4fc668802f9999f8b00f4e35931d
+  'golden:examples/programs/translated/ackermann-function/ackermann-function.go'
+    kind golden
+    files
+      shared
+        examples/programs/translated/ackermann-function/ackermann-function.go
+          sha256 e3e81d29b4315d3060694f975a5872e1be106654cb73990813b4196836ea78e6
+  'golden:examples/programs/translated/ackermann-function/ackermann-function.groovy'
+    kind golden
+    files
+      shared
+        examples/programs/translated/ackermann-function/ackermann-function.groovy
+          sha256 2619dcdb6044c21256e393e2d128114ffb10c7fd6bc46615af2082cb2e947a27
+  'golden:examples/programs/translated/ackermann-function/ackermann-function.il'
+    kind golden
+    files
+      shared
+        examples/programs/translated/ackermann-function/ackermann-function.il
+          sha256 e66149ca501e9566afc30986e4455c87f75f5bc390f0c2d7b0e7b3aaa4dc4ea4
+  'golden:examples/programs/translated/ackermann-function/ackermann-function.j'
+    kind golden
+    files
+      shared
+        examples/programs/translated/ackermann-function/ackermann-function.j
+          sha256 934285fec6fc75c69aa46ebe6467ff4d43f307a913a2a67472920dd49a49dd22
+  'golden:examples/programs/translated/ackermann-function/ackermann-function.java'
+    kind golden
+    files
+      shared
+        examples/programs/translated/ackermann-function/ackermann-function.java
+          sha256 657e0c141f4de162a020418ed9e7f665aef48b2293dc381aa66b8d3fb3895c32
+  'golden:examples/programs/translated/ackermann-function/ackermann-function.jl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/ackermann-function/ackermann-function.jl
+          sha256 680155f05af2810dee4d0bbf8b2b53ab0ff9a8a953180df547ed7225b8a8a642
+  'golden:examples/programs/translated/ackermann-function/ackermann-function.js'
+    kind golden
+    files
+      shared
+        examples/programs/translated/ackermann-function/ackermann-function.js
+          sha256 53d4854be92d4ba579be89bad10ba1bddf219b46bad12b35854a85ca5d5c46e3
+  'golden:examples/programs/translated/ackermann-function/ackermann-function.kt'
+    kind golden
+    files
+      shared
+        examples/programs/translated/ackermann-function/ackermann-function.kt
+          sha256 0834cfb9c770599c784be41a2c4eb04a9b007744872b630be917595e9d4df9bd
+  'golden:examples/programs/translated/ackermann-function/ackermann-function.lean'
+    kind golden
+    files
+      shared
+        examples/programs/translated/ackermann-function/ackermann-function.lean
+          sha256 1aa752432957907e1767a466bd34bf9a91e47510e77e07bd63ae2c861298aa0c
+  'golden:examples/programs/translated/ackermann-function/ackermann-function.ll'
+    kind golden
+    files
+      shared
+        examples/programs/translated/ackermann-function/ackermann-function.ll
+          sha256 abdf38724258ef4cc9459d5f959b468836b5d25dc5c3ed6af53ec7b85082d6d0
+  'golden:examples/programs/translated/ackermann-function/ackermann-function.lua'
+    kind golden
+    files
+      shared
+        examples/programs/translated/ackermann-function/ackermann-function.lua
+          sha256 3ab553a573c5f6e4e0b28ff5e50f883cbc5df0982569c10c2aad4e27511d9d46
+  'golden:examples/programs/translated/ackermann-function/ackermann-function.m'
+    kind golden
+    files
+      shared
+        examples/programs/translated/ackermann-function/ackermann-function.m
+          sha256 68e22acd3d589bd4717887885a59d131b9327975ea943c7809aceab0fa2e0df8
+  'golden:examples/programs/translated/ackermann-function/ackermann-function.matlab'
+    kind golden
+    files
+      shared
+        examples/programs/translated/ackermann-function/ackermann-function.matlab
+          sha256 3ba568c0e88185e115a18a69da446f1bdfffd05ed0b32cb64a897a471812eed8
+  'golden:examples/programs/translated/ackermann-function/ackermann-function.nim'
+    kind golden
+    files
+      shared
+        examples/programs/translated/ackermann-function/ackermann-function.nim
+          sha256 05f5d697cc5f0d35983e3b208834fa030b7426a067a1b74dcef44202ee140241
+  'golden:examples/programs/translated/ackermann-function/ackermann-function.pas'
+    kind golden
+    files
+      shared
+        examples/programs/translated/ackermann-function/ackermann-function.pas
+          sha256 55cfff5e7adcdaa20cd9f83ac0fa9a7ab85db1943866dec05025218f4f7c5bd2
+  'golden:examples/programs/translated/ackermann-function/ackermann-function.php'
+    kind golden
+    files
+      shared
+        examples/programs/translated/ackermann-function/ackermann-function.php
+          sha256 7a3f7b5f772451e110696fe0c8ab5a78595399a16bc670ebdf269e0d1cbf8389
+  'golden:examples/programs/translated/ackermann-function/ackermann-function.pl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/ackermann-function/ackermann-function.pl
+          sha256 5d918ad40b5de52dfb0274d0bda8c2aaa1c2f3886d3af0f8eaa2bcf31e71578a
+  'golden:examples/programs/translated/ackermann-function/ackermann-function.py'
+    kind golden
+    files
+      shared
+        examples/programs/translated/ackermann-function/ackermann-function.py
+          sha256 80679368f07460224c5328479cee9f17b2893284ace4b9ab5c7007ee73806202
+  'golden:examples/programs/translated/ackermann-function/ackermann-function.rb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/ackermann-function/ackermann-function.rb
+          sha256 443cede7b1e78a23f6a4b2ba50534e1773952852dfb44e9a25a6a6bf93351cc5
+  'golden:examples/programs/translated/ackermann-function/ackermann-function.rs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/ackermann-function/ackermann-function.rs
+          sha256 00626835ce2bc8327cd5cc008b09468ad5ad764f33cf355d30039383c8f2782c
+  'golden:examples/programs/translated/ackermann-function/ackermann-function.s'
+    kind golden
+    files
+      shared
+        examples/programs/translated/ackermann-function/ackermann-function.s
+          sha256 e8e6c530a20396e540b98c3ba53db5638533e7066d1e972e1ff676849ba735e8
+  'golden:examples/programs/translated/ackermann-function/ackermann-function.scala'
+    kind golden
+    files
+      shared
+        examples/programs/translated/ackermann-function/ackermann-function.scala
+          sha256 bd949c68ddb924761dbf6c2608c019f3084b5905ea8afe79aa35a64da7733763
+  'golden:examples/programs/translated/ackermann-function/ackermann-function.sh'
+    kind golden
+    files
+      shared
+        examples/programs/translated/ackermann-function/ackermann-function.sh
+          sha256 35f8464ac54570646526a3c8b5b59009f2ac8aac73f9ffad24447580653252a5
+  'golden:examples/programs/translated/ackermann-function/ackermann-function.swift'
+    kind golden
+    files
+      shared
+        examples/programs/translated/ackermann-function/ackermann-function.swift
+          sha256 4767b33d98bdb203dec86f538a65d21d9dcbce17a9dc3e096b2028290ee38629
+  'golden:examples/programs/translated/ackermann-function/ackermann-function.ts'
+    kind golden
+    files
+      shared
+        examples/programs/translated/ackermann-function/ackermann-function.ts
+          sha256 5f73dfdf4dfe3ebc9541f96e5d89e63781a8dc092e8e46ee65351b8b2f4ccb11
+  'golden:examples/programs/translated/ackermann-function/ackermann-function.v'
+    kind golden
+    files
+      shared
+        examples/programs/translated/ackermann-function/ackermann-function.v
+          sha256 afa0b4762a83e127550f3f7789fc9aa28d3dee11d305eb3502d7303dc4337984
+  'golden:examples/programs/translated/ackermann-function/ackermann-function.vb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/ackermann-function/ackermann-function.vb
+          sha256 3c0afd566435a4ae966839a46c40ead63dc080e2fe2b7a5fb3384284d11d43aa
+  'golden:examples/programs/translated/ackermann-function/ackermann-function.wat'
+    kind golden
+    files
+      shared
+        examples/programs/translated/ackermann-function/ackermann-function.wat
+          sha256 705ec84b97d6a54f4558e539872b1779a18bb8351b6f4a07c618754d4d6a3bee
+  'golden:examples/programs/translated/ackermann-function/ackermann-function.zig'
+    kind golden
+    files
+      shared
+        examples/programs/translated/ackermann-function/ackermann-function.zig
+          sha256 c86560fe2ac3a3371c6466655ccc1f263ba2fe4eadbd503b296d884e1be0e810
+  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.R'
+    kind golden
+    files
+      shared
+        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.R
+          sha256 20a6699a64a24f0d444f026777655f26ff3daa0635c94e370e67289398a4e373
+  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.adb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.adb
+          sha256 2b62f1da94d3651beae692ea795ba5f82b9e5a96650aba5cbcd71d4ebdff4b29
+  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.c'
+    kind golden
+    files
+      shared
+        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.c
+          sha256 9f3fad9935d2ed9c9daac291aaebc53b6fc25e114d5c43ba8c7d2cba7d838b91
+  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.cpp'
+    kind golden
+    files
+      shared
+        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.cpp
+          sha256 4b3a636adff8e92bff30107dee71616fe4133457cdcf7a7f819e988632c7bbb8
+  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.cs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.cs
+          sha256 1c22e5c95ac9f45695d75cb4364b0703557f628c1fe964ceee726a849140ea31
+  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.d'
+    kind golden
+    files
+      shared
+        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.d
+          sha256 06183869a053ada6b6ed638f01684161c2ac886e2a2d64f52f458b77934d023b
+  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.dart'
+    kind golden
+    files
+      shared
+        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.dart
+          sha256 e5b254b06c188e8c0c8fd954975b02ddcba50062d9ce8bd73d083bab67aa4748
+  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.go'
+    kind golden
+    files
+      shared
+        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.go
+          sha256 0769e257dfbf5e31b3762f61494fbf899858c72ad211918e3f60c92a8021c206
+  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.groovy'
+    kind golden
+    files
+      shared
+        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.groovy
+          sha256 3f528a4f82750a749b06881dccab4eddb02c4c158868ea0ca15d37e82a2eefbe
+  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.java'
+    kind golden
+    files
+      shared
+        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.java
+          sha256 7f83ac44d17173540e179fe5b508f987133028fcc5075af69bd7db40de483207
+  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.jl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.jl
+          sha256 faf712a665f7e03d998fe9bc84a4469497729f35aaa94ebbb05c359c011ab0b5
+  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.js'
+    kind golden
+    files
+      shared
+        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.js
+          sha256 a5971b387f6ec25a2c6d3f97dc953c3a295c3b7f2a54dc7762985f9023dd67b3
+  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.kt'
+    kind golden
+    files
+      shared
+        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.kt
+          sha256 be066223b92cf5e8ab7fde1a9c46f0ba4791270a54fc6719687111c5ca937a9e
+  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.lean'
+    kind golden
+    files
+      shared
+        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.lean
+          sha256 2494599994e0353aedaf6fd9778352070bef05f59c43526e27fa98218b835bb4
+  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.lua'
+    kind golden
+    files
+      shared
+        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.lua
+          sha256 604bdef17defa24761ceaee4d4410f4b068c8780bc07ab48b735fb48306d7463
+  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.matlab'
+    kind golden
+    files
+      shared
+        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.matlab
+          sha256 efb878da3a7d42e5c2dc633dc0a4d3b23ede5b54b6692417f0cd968485a536b8
+  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.nim'
+    kind golden
+    files
+      shared
+        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.nim
+          sha256 d22643760f6ea73e2047710708623c1e2e4a21bb9b5c89bf604d718acf629b04
+  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.pas'
+    kind golden
+    files
+      shared
+        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.pas
+          sha256 f04ccb80871ee7024bef93709b7d61ac051a44e5732b388e8256d02637ead12c
+  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.php'
+    kind golden
+    files
+      shared
+        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.php
+          sha256 7a4baf0e5af511358fed825e5b4ecc1b89ba66b2fa50ad31c0452635e5009ec5
+  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.pl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.pl
+          sha256 eb01b7f2f653cc149ebfa50324fac8596e124dba44e1e0ea5e790e014ffe1f11
+  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.py'
+    kind golden
+    files
+      shared
+        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.py
+          sha256 e4f8384a31faebd47c6c4a9c9f19aa956085feaaf747f331185adbd0f6a04881
+  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.rb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.rb
+          sha256 948ff4bb3ca6a747ba8fbc0495aea40ec0994e96060cc048041cfcad36da6b9b
+  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.rs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.rs
+          sha256 711e528af28fa37ea7a9ffccd201c98435ae410bf12b1a361ce28e5ee51c5696
+  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.scala'
+    kind golden
+    files
+      shared
+        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.scala
+          sha256 680e5a6f2a6fe994ef5a32f86f7d7a30088500fc336dd94692390b57bc22b9a1
+  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.swift'
+    kind golden
+    files
+      shared
+        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.swift
+          sha256 b98b0dbaa344736305f04cf8b1e22a352a19a457c4b1683a18ee19851987ad86
+  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.ts'
+    kind golden
+    files
+      shared
+        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.ts
+          sha256 2456e4575ef45f144c902a5409b4c07576fc2e75f123cf525d4bed7e5f035fd2
+  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.v'
+    kind golden
+    files
+      shared
+        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.v
+          sha256 98b3315d37e162420f5f2d2a391776b2c0585e2e02d66aa4d6265ac261c78a26
+  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.vb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.vb
+          sha256 8e55330ee0a8f0e15112e2e524d826ce9da24a510ea97c359f4e98cca91d2771
+  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.zig'
+    kind golden
+    files
+      shared
+        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.zig
+          sha256 e670f28df91a4db0db9b2e3cdb51ce85cffe52022c6c245a13cfdba4b4d02f28
+  'golden:examples/programs/translated/associative-array-creation/associative-array-creation.js'
+    kind golden
+    files
+      shared
+        examples/programs/translated/associative-array-creation/associative-array-creation.js
+          sha256 e1eb2320d0a01fe91563565a10043cf11e92609cdc9578eda3f7221f206868ab
+  'golden:examples/programs/translated/associative-array-creation/associative-array-creation.py'
+    kind golden
+    files
+      shared
+        examples/programs/translated/associative-array-creation/associative-array-creation.py
+          sha256 511d47f882c9fc9b9682fc67d15ccadd9b5fa2dae45b10a57ef78567e8a3695f
+  'golden:examples/programs/translated/associative-array-creation/associative-array-creation.rb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/associative-array-creation/associative-array-creation.rb
+          sha256 3674ab544cca93296bde74d77f85723f7bf172ef227812e0d7e9ef2b6f64c28c
+  'golden:examples/programs/translated/associative-array-creation/associative-array-creation.rs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/associative-array-creation/associative-array-creation.rs
+          sha256 85fc9383ea91e1b647ca96b0c951b7c2825f795782181b2d4b2010b98e17a956
+  'golden:examples/programs/translated/associative-array-creation/associative-array-creation.ts'
+    kind golden
+    files
+      shared
+        examples/programs/translated/associative-array-creation/associative-array-creation.ts
+          sha256 fadf1ce5fabd165a2c592df67b5f6b5a8e26c10d93f408e2192ac35882443bb8
+  'golden:examples/programs/translated/associative-array-iteration/associative-array-iteration.js'
+    kind golden
+    files
+      shared
+        examples/programs/translated/associative-array-iteration/associative-array-iteration.js
+          sha256 cb64498d4b40056cd9f791dd93bda6dd109fd28b51a480af14b59f86ee155f67
+  'golden:examples/programs/translated/associative-array-iteration/associative-array-iteration.py'
+    kind golden
+    files
+      shared
+        examples/programs/translated/associative-array-iteration/associative-array-iteration.py
+          sha256 4e0146ce20ce61c1f995d516308cfcccae22ad891ca03fe7c087bb4f94853a8f
+  'golden:examples/programs/translated/associative-array-iteration/associative-array-iteration.rb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/associative-array-iteration/associative-array-iteration.rb
+          sha256 baff89169f92b7c189b79b72da286f843c3235f859749c345364cd955b301348
+  'golden:examples/programs/translated/associative-array-iteration/associative-array-iteration.rs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/associative-array-iteration/associative-array-iteration.rs
+          sha256 f997f8d0b6c05a7d245259ad3a0963fc86afd1e280c33f92df634ea7490b7c9c
+  'golden:examples/programs/translated/associative-array-iteration/associative-array-iteration.ts'
+    kind golden
+    files
+      shared
+        examples/programs/translated/associative-array-iteration/associative-array-iteration.ts
+          sha256 04b9fac3f544ca7d57290c73d4eeddd8930df1c208e7cc6c5f89be097820bc96
+  'golden:examples/programs/translated/bubble-sort/bubble-sort.R'
+    kind golden
+    files
+      shared
+        examples/programs/translated/bubble-sort/bubble-sort.R
+          sha256 7b49a76e67757190ab44dee46bd186f5dcd7ad5fab48a3073a00733ea3519307
+  'golden:examples/programs/translated/bubble-sort/bubble-sort.adb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/bubble-sort/bubble-sort.adb
+          sha256 4d9f6926f8d74946a12244d7d40f85160462d8c429e551b73cb66d555d833373
+  'golden:examples/programs/translated/bubble-sort/bubble-sort.arm64'
+    kind golden
+    files
+      shared
+        examples/programs/translated/bubble-sort/bubble-sort.arm64
+          sha256 516e1c955674cfe1b8ac959159597559671da7d5d7bb5a68875e1324314a44d4
+  'golden:examples/programs/translated/bubble-sort/bubble-sort.asm'
+    kind golden
+    files
+      shared
+        examples/programs/translated/bubble-sort/bubble-sort.asm
+          sha256 cdd467de86361dd8a18ad050774e6662da468b7478e091ff09b17e2f89d14a45
+  'golden:examples/programs/translated/bubble-sort/bubble-sort.c'
+    kind golden
+    files
+      shared
+        examples/programs/translated/bubble-sort/bubble-sort.c
+          sha256 a577afd8394065a35f624b2ebf15540871f8307a56e67fd4e9ae9713eae462c6
+  'golden:examples/programs/translated/bubble-sort/bubble-sort.cpp'
+    kind golden
+    files
+      shared
+        examples/programs/translated/bubble-sort/bubble-sort.cpp
+          sha256 ec1f019f3ad392c8d01108a6a4bfe840d69635d583dd01299f7f6dd859e004e3
+  'golden:examples/programs/translated/bubble-sort/bubble-sort.cs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/bubble-sort/bubble-sort.cs
+          sha256 9d2c652a3529fb6a4c29b2709b2bcd91528daf9b2bb05ba6cfe010ed9bf163af
+  'golden:examples/programs/translated/bubble-sort/bubble-sort.d'
+    kind golden
+    files
+      shared
+        examples/programs/translated/bubble-sort/bubble-sort.d
+          sha256 58db35d567e9f46bc9942ca6afcb475979924051331f14a8d1b17d01dee4505e
+  'golden:examples/programs/translated/bubble-sort/bubble-sort.dart'
+    kind golden
+    files
+      shared
+        examples/programs/translated/bubble-sort/bubble-sort.dart
+          sha256 11186d0c069e397830becc829c081fac1b2264d6493cd9c6b062e9a38208e197
+  'golden:examples/programs/translated/bubble-sort/bubble-sort.f90'
+    kind golden
+    files
+      shared
+        examples/programs/translated/bubble-sort/bubble-sort.f90
+          sha256 86d066ca3dd65a026cbda8b6181de0a39d10943c953ccc3d418eb1bed20400e8
+  'golden:examples/programs/translated/bubble-sort/bubble-sort.gml'
+    kind golden
+    files
+      shared
+        examples/programs/translated/bubble-sort/bubble-sort.gml
+          sha256 cd2e4278f02675b5725f2c147ba7688e3fa1f07def09f036d6d13b82deb77c7f
+  'golden:examples/programs/translated/bubble-sort/bubble-sort.go'
+    kind golden
+    files
+      shared
+        examples/programs/translated/bubble-sort/bubble-sort.go
+          sha256 77cd4e2372776f282054fed5b4aa45c3be5f2e1105181326c83d4205193d3fef
+  'golden:examples/programs/translated/bubble-sort/bubble-sort.groovy'
+    kind golden
+    files
+      shared
+        examples/programs/translated/bubble-sort/bubble-sort.groovy
+          sha256 0ace31e2c6375d23af2add3092bba998b54c13eb1c5504bd66a8ba5e350fbbab
+  'golden:examples/programs/translated/bubble-sort/bubble-sort.il'
+    kind golden
+    files
+      shared
+        examples/programs/translated/bubble-sort/bubble-sort.il
+          sha256 7c79befb924b0fd14502752ab2b77dbbee0b1fb0443832814079b2881e5f5a34
+  'golden:examples/programs/translated/bubble-sort/bubble-sort.j'
+    kind golden
+    files
+      shared
+        examples/programs/translated/bubble-sort/bubble-sort.j
+          sha256 82fcc8f0578723585df6e13482fbd6d357729fba04a04df0600f8c71f28c0d5f
+  'golden:examples/programs/translated/bubble-sort/bubble-sort.java'
+    kind golden
+    files
+      shared
+        examples/programs/translated/bubble-sort/bubble-sort.java
+          sha256 089b2f60fdd9ad692b4d19dafe2e433c370cb9ebf57c5c15b9295c43eaf38c71
+  'golden:examples/programs/translated/bubble-sort/bubble-sort.jl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/bubble-sort/bubble-sort.jl
+          sha256 1869bd8b224eff3997c05f91d6480d51faa2514001ff2e78e12c78a77cda1287
+  'golden:examples/programs/translated/bubble-sort/bubble-sort.js'
+    kind golden
+    files
+      shared
+        examples/programs/translated/bubble-sort/bubble-sort.js
+          sha256 6cea8b6daa83d1c76e89d00afd0050e801f5d364d8da160c7edf2ec6b646d86c
+  'golden:examples/programs/translated/bubble-sort/bubble-sort.kt'
+    kind golden
+    files
+      shared
+        examples/programs/translated/bubble-sort/bubble-sort.kt
+          sha256 842ef3c632a613e413d8e8555d7a658553be3096ac341cc2922ad328da2fa50d
+  'golden:examples/programs/translated/bubble-sort/bubble-sort.lean'
+    kind golden
+    files
+      shared
+        examples/programs/translated/bubble-sort/bubble-sort.lean
+          sha256 fecbdb20f82dbc04f566e29bdf087d964cb45357a15a750ffd83c551ea2cf83e
+  'golden:examples/programs/translated/bubble-sort/bubble-sort.ll'
+    kind golden
+    files
+      shared
+        examples/programs/translated/bubble-sort/bubble-sort.ll
+          sha256 0951f9ada2ce09da83be07517c1bb0fed3b9a543eba34d268faccafd0e1b7e45
+  'golden:examples/programs/translated/bubble-sort/bubble-sort.lua'
+    kind golden
+    files
+      shared
+        examples/programs/translated/bubble-sort/bubble-sort.lua
+          sha256 b56d7df9ac777f00ef697e71d0f396711b144609857e1a83b9306cb4ba733118
+  'golden:examples/programs/translated/bubble-sort/bubble-sort.m'
+    kind golden
+    files
+      shared
+        examples/programs/translated/bubble-sort/bubble-sort.m
+          sha256 f0adfb1dd3ac60e60427c710e6ce96f892aee488c19421ec19e60b399e44b808
+  'golden:examples/programs/translated/bubble-sort/bubble-sort.matlab'
+    kind golden
+    files
+      shared
+        examples/programs/translated/bubble-sort/bubble-sort.matlab
+          sha256 54f2a6f7957b0a932aa30db550d7360c0ee9d2fb77b1ae0f705fc67951612fee
+  'golden:examples/programs/translated/bubble-sort/bubble-sort.nim'
+    kind golden
+    files
+      shared
+        examples/programs/translated/bubble-sort/bubble-sort.nim
+          sha256 e46d5141046ed5a370baa3ac8cda600133ceb749476c7d5062b0a1aae177ec7c
+  'golden:examples/programs/translated/bubble-sort/bubble-sort.pas'
+    kind golden
+    files
+      shared
+        examples/programs/translated/bubble-sort/bubble-sort.pas
+          sha256 43a0bea7a8930a5704981e6c965aaf246a438720dce1b41655163a7b02f3e450
+  'golden:examples/programs/translated/bubble-sort/bubble-sort.php'
+    kind golden
+    files
+      shared
+        examples/programs/translated/bubble-sort/bubble-sort.php
+          sha256 5e1ae3815febd596959a7258337f0471ef0f8abbff20a179290a72725740301c
+  'golden:examples/programs/translated/bubble-sort/bubble-sort.pl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/bubble-sort/bubble-sort.pl
+          sha256 f5c7fc47baf3defa36141399d04718f2bc5b26b501f674f6b5457f69a30ec769
+  'golden:examples/programs/translated/bubble-sort/bubble-sort.py'
+    kind golden
+    files
+      shared
+        examples/programs/translated/bubble-sort/bubble-sort.py
+          sha256 a787332c3a3fe913ab8402384ffb09502036e15df2a779a6fb7a4b293ef25ada
+  'golden:examples/programs/translated/bubble-sort/bubble-sort.rb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/bubble-sort/bubble-sort.rb
+          sha256 2122d6a6f8bf5352d4383dc002572f737a16b5d7d5664ae741e326aecb859ea0
+  'golden:examples/programs/translated/bubble-sort/bubble-sort.rs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/bubble-sort/bubble-sort.rs
+          sha256 63c541008d1f9e8a5efa116eec51ee5a753a9e4ad34d5dddd49620090eceac08
+  'golden:examples/programs/translated/bubble-sort/bubble-sort.s'
+    kind golden
+    files
+      shared
+        examples/programs/translated/bubble-sort/bubble-sort.s
+          sha256 e60d9bdfac8cdf059695333903c519d367858538c67fc68646d9b5a68d6dd470
+  'golden:examples/programs/translated/bubble-sort/bubble-sort.scala'
+    kind golden
+    files
+      shared
+        examples/programs/translated/bubble-sort/bubble-sort.scala
+          sha256 25dea675f299dc92694628394e39c8a953552ad7ea3eb3fa69df18bf740560e6
+  'golden:examples/programs/translated/bubble-sort/bubble-sort.sh'
+    kind golden
+    files
+      shared
+        examples/programs/translated/bubble-sort/bubble-sort.sh
+          sha256 10ece18d408ef3c9a32eb8f547371a52e440610257f850d5ef92751a7370b1ab
+  'golden:examples/programs/translated/bubble-sort/bubble-sort.swift'
+    kind golden
+    files
+      shared
+        examples/programs/translated/bubble-sort/bubble-sort.swift
+          sha256 821afdd56db7026c9614f4a3009e114f82b6afbfbdc42bb0df979a2598fa2aca
+  'golden:examples/programs/translated/bubble-sort/bubble-sort.ts'
+    kind golden
+    files
+      shared
+        examples/programs/translated/bubble-sort/bubble-sort.ts
+          sha256 5e9698f89f141399df8d3ad7a72409569fb9541e523dd02116bcbdac804e14ce
+  'golden:examples/programs/translated/bubble-sort/bubble-sort.v'
+    kind golden
+    files
+      shared
+        examples/programs/translated/bubble-sort/bubble-sort.v
+          sha256 ff07ecacc51d20a9c0110d8965e926eccc138b9b80a7a971d2bdfa0a80899359
+  'golden:examples/programs/translated/bubble-sort/bubble-sort.vb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/bubble-sort/bubble-sort.vb
+          sha256 c4561dd4e9672ccc7f8d5c4fa7721a12c77a746727321b5efff67814df7711fb
+  'golden:examples/programs/translated/bubble-sort/bubble-sort.wat'
+    kind golden
+    files
+      shared
+        examples/programs/translated/bubble-sort/bubble-sort.wat
+          sha256 28c46602b133ad9c149edb7cbd864e676a44b624e2c2021c7f7658521f590b94
+  'golden:examples/programs/translated/bubble-sort/bubble-sort.zig'
+    kind golden
+    files
+      shared
+        examples/programs/translated/bubble-sort/bubble-sort.zig
+          sha256 6104747914589972ccd636542fdcdaa1ec7974559510353c891ca19842e0abfd
+  'golden:examples/programs/translated/classes/classes.js'
+    kind golden
+    files
+      shared
+        examples/programs/translated/classes/classes.js
+          sha256 9f325f854c45565aeff49e9f072bff8c6eebfe5fccbf5c30c188bdd97f43e812
+  'golden:examples/programs/translated/classes/classes.py'
+    kind golden
+    files
+      shared
+        examples/programs/translated/classes/classes.py
+          sha256 29d4fd6103b7a1f10ece845c081270da6dcf633dccaee358b15cdaaed5c1c15a
+  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.R'
+    kind golden
+    files
+      shared
+        examples/programs/translated/closures-value-capture/closures-value-capture.R
+          sha256 3244d63490d7f9664b1868ed5eedf2c694f70dfcd387f8f3831db9c46fb08cd6
+  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.adb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/closures-value-capture/closures-value-capture.adb
+          sha256 c1c50193d6378c77654122990513196316ae965acb8a0f96d9c2fbd587f229ae
+  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.c'
+    kind golden
+    files
+      shared
+        examples/programs/translated/closures-value-capture/closures-value-capture.c
+          sha256 43c6c2a6e8eae2a701c74dc5e8b53095a6b1793b834f785767af31ce17677018
+  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.cpp'
+    kind golden
+    files
+      shared
+        examples/programs/translated/closures-value-capture/closures-value-capture.cpp
+          sha256 f4d7f3274d6305db4c3647cd50c1bbfe7871428ac7b0434f70a0e5c98b30cf6a
+  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.cs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/closures-value-capture/closures-value-capture.cs
+          sha256 6ae1c93c32da16aaa44481d51ce8347055cde7ee9a608de9bba77d4f6f4fbca0
+  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.d'
+    kind golden
+    files
+      shared
+        examples/programs/translated/closures-value-capture/closures-value-capture.d
+          sha256 190629082fd44c20b6305efbeb057e789adb1d183c2286f7ae054d4137daa648
+  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.dart'
+    kind golden
+    files
+      shared
+        examples/programs/translated/closures-value-capture/closures-value-capture.dart
+          sha256 0489b48c986e6df30613574028e3c6983bec9e874dce214739dc7fdd6a038763
+  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.go'
+    kind golden
+    files
+      shared
+        examples/programs/translated/closures-value-capture/closures-value-capture.go
+          sha256 597dfbaf6120bd26263bcf083cdfcc35a646f24afdfc60e6290ddc368550c61f
+  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.groovy'
+    kind golden
+    files
+      shared
+        examples/programs/translated/closures-value-capture/closures-value-capture.groovy
+          sha256 f19df03a12dfdff1a4cefc0b17253268df40dcf492cfe2ac6bd51c834aec7133
+  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.java'
+    kind golden
+    files
+      shared
+        examples/programs/translated/closures-value-capture/closures-value-capture.java
+          sha256 589edd58b0e120943538e114e4d68e7111766535e2270bd99af41d6d75808a2f
+  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.jl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/closures-value-capture/closures-value-capture.jl
+          sha256 b73086647033c366bf88d0796674473687cbd5ca7ff371cd3725a5a3369d20ec
+  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.js'
+    kind golden
+    files
+      shared
+        examples/programs/translated/closures-value-capture/closures-value-capture.js
+          sha256 c62004720e902c28fc8060e3ddaa9136bd9b626cae7983ce8223bc7e4d54a9f0
+  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.kt'
+    kind golden
+    files
+      shared
+        examples/programs/translated/closures-value-capture/closures-value-capture.kt
+          sha256 fe2e8998a9a07c9f7cab21792ecaa393c8fbc93af35164236587a9191d1971ab
+  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.lean'
+    kind golden
+    files
+      shared
+        examples/programs/translated/closures-value-capture/closures-value-capture.lean
+          sha256 4a26135bbfc75bab4160cd5fc3f41351423562050d76479fca2ad339153f9c4f
+  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.lua'
+    kind golden
+    files
+      shared
+        examples/programs/translated/closures-value-capture/closures-value-capture.lua
+          sha256 489cb1fbab352edafe0b9e8f287fffc28d5c30f23bed58767a7df92d62508b4c
+  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.matlab'
+    kind golden
+    files
+      shared
+        examples/programs/translated/closures-value-capture/closures-value-capture.matlab
+          sha256 cb8362315f2daf55e2c2f632b0dc8563b20953cb3d88173ca8fda6b786d89bf6
+  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.nim'
+    kind golden
+    files
+      shared
+        examples/programs/translated/closures-value-capture/closures-value-capture.nim
+          sha256 c81d456c84a6355c18e238f26c39c213e60673227dd153e82dc8f5579d63e9ed
+  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.pas'
+    kind golden
+    files
+      shared
+        examples/programs/translated/closures-value-capture/closures-value-capture.pas
+          sha256 c4aba6968be4567dc4ccfefc51a48a20e54a0c288bfd4adafc90b13ea1dd812b
+  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.php'
+    kind golden
+    files
+      shared
+        examples/programs/translated/closures-value-capture/closures-value-capture.php
+          sha256 35a29aad63a7601294fbd1a6b47c642c423fb36aee4a81b01b9563ed1a3c3103
+  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.pl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/closures-value-capture/closures-value-capture.pl
+          sha256 af9abbe6d106a4e8acb2093c8447314b7ef465f26e6d81cb95344b5cb4268e52
+  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.py'
+    kind golden
+    files
+      shared
+        examples/programs/translated/closures-value-capture/closures-value-capture.py
+          sha256 ee3e5004e4aaf5290fa1422dff6bd2069dedaf1538cb90589da8cdc0efd60488
+  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.rb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/closures-value-capture/closures-value-capture.rb
+          sha256 b69052b4faf6574366f1b20345c641320fc7aa462fc1e0cb11ce55eefa3f373b
+  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.rs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/closures-value-capture/closures-value-capture.rs
+          sha256 16f674052c9834e2e66c75fe6f5ac7a77fe7be8321bf048e48a2ededbefae127
+  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.scala'
+    kind golden
+    files
+      shared
+        examples/programs/translated/closures-value-capture/closures-value-capture.scala
+          sha256 67643135eb9bc99f54389c668c5bc790cf20dd6cc21737bf0f9e5bdefbbf861d
+  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.swift'
+    kind golden
+    files
+      shared
+        examples/programs/translated/closures-value-capture/closures-value-capture.swift
+          sha256 43170163a31d4fec662d08dc382aade88c83c3e22498573df7f5da0b548761b9
+  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.ts'
+    kind golden
+    files
+      shared
+        examples/programs/translated/closures-value-capture/closures-value-capture.ts
+          sha256 31f06aca151efaf2d516ff1639f21d30aacfa8d5889a23affe50c200b563fd19
+  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.v'
+    kind golden
+    files
+      shared
+        examples/programs/translated/closures-value-capture/closures-value-capture.v
+          sha256 13aef45ead10089264bb4e8f4d7aa59a7380a571bf55b7bb8000f052e0f72bc7
+  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.vb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/closures-value-capture/closures-value-capture.vb
+          sha256 fac9d2fc969d510cf32c939340c124407cb85a2704c404154a627435c533dd87
+  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.zig'
+    kind golden
+    files
+      shared
+        examples/programs/translated/closures-value-capture/closures-value-capture.zig
+          sha256 6b0e01372ba1d6205d98ca8b46663c477783274a6426db3c5e890b94ed35f239
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.R'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.R
+          sha256 9e1e36e1058c807876d8b279498830e04ed5470e16257c024418da81c870a2aa
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.adb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.adb
+          sha256 6a018c7adddc8250a6d612e2b4d0b8f1d44d516f9099fbf1fa9857e49caa9765
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.arm64'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.arm64
+          sha256 efc430a990fd3fe747abbc276debbcaa6bb86ce6059322bb260c64612057d1bb
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.asm'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.asm
+          sha256 495540e5ac685b161332cfc2ab42adc8529f0b6b22c415906d15c37a8a8215a9
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.c'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.c
+          sha256 ec8249bbcec3c367298791e7f0141be309da02e0af55cd76474ad51082bab438
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.cpp'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.cpp
+          sha256 db02afdf026a3caf6f982e263427942a544d3b007b9d8addc07889d2a0a63098
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.cs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.cs
+          sha256 b051307b8a3a702572450b735d994a0631668dd569cc6fa7d9b40b37ea36f89a
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.d'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.d
+          sha256 c7971e80955cf54a7a6fab534e5d90b21984f3fe459108edb940d3b0c835a8fd
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.dart'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.dart
+          sha256 322fecd894c36f477392e493409253fe306b5c034aa302848c6259c5ee8ff8ca
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.go'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.go
+          sha256 536b460e6ea96f861f99aea42796d297bbe11c175fd35dc6cb28d2944a05fc8e
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.groovy'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.groovy
+          sha256 f3168ad83074e9336ae11f5822213032e27f66ebbf3c3bd1ac3201ec074573d9
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.il'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.il
+          sha256 95f7e97ef2479359a7a13a6819d6ba0a50704e93abe00798c0220c3c167660a9
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.j'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.j
+          sha256 a18156f34e610cacb5d25ce61e889cf2546d88242bb4af2961304ff1269a3423
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.java'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.java
+          sha256 a7b6f6d53791f4180ac873c2b04e5b1d62da02e8991c72609c30c3d40f43d987
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.jl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.jl
+          sha256 11951881c248c0b6b086ee5dd76a73e2cce4806c87c11200ddc16f9ab865ef27
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.js'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.js
+          sha256 3f719f3f8151b04b87e1b9a45cbd4916887d9beeeaf3198d90c25aea1e3d1402
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.kt'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.kt
+          sha256 ccbde5857a490bdc3c20b580dd8544fb7920addc652a69c833cd081d1d12c63c
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.lean'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.lean
+          sha256 966b34e602d6346248639aace28c347be287332f00c7efd65c44795ba06df413
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.ll'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.ll
+          sha256 4162adceaf363038bc38955b38d66529ebb492671362da2663d85458e4cfd19d
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.lua'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.lua
+          sha256 e19c5b05c4c8d14ed931e2bec49fa0e4ef5092bfdd4bd5a31d8b84887e20492e
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.m'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.m
+          sha256 ac5f4ab420a2f1c15cf6141384bdea1a877f23bbca08d04c801381234bbb9122
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.nim'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.nim
+          sha256 50c95e61e4c487ca8ded674ceae17e0212bc3adc761e0da79dc6a7925dec4cc1
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.pas'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.pas
+          sha256 ce03e36199b2903bde60af50d0f20e0f7f1d3c22f81ac6af0bb268f43b2d2c01
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.php'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.php
+          sha256 ba64213e61598d41b2445ec9a7e3faba739458b36fd1bc6502828a279e2126bf
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.pl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.pl
+          sha256 c0a9841e80334180bdb618ae19efbfb1b6f365330169271024895bbf5c847106
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.py'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.py
+          sha256 3f5d06389b2168c92fc7a91be16afbb844ba06a23e15ea3a70c2b3cfbffb48db
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.rb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.rb
+          sha256 17ae40617d70a78260d78957b8560c7eb67a4cf674aa96957ef7794dc219e452
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.rs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.rs
+          sha256 d981fd08fc17cced6894135a20ff1e02cef89037c80dc1165aaae4ed2248ba8b
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.s'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.s
+          sha256 61c2c0124461ecc16a8ea0474cf126fc8644dabbeb0963d29b59ccd2fe8c7ed7
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.scala'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.scala
+          sha256 7d734605a0d675f4e02bcfd8ed83f8d7113b13180dc5b589874372a5e31a6c6e
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.swift'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.swift
+          sha256 d363d612a1cb1c1d8eaccdc6cfc33109c7f2e0ed805e55eea802d5bd9ee857c4
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.ts'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.ts
+          sha256 79403a5a7ca3a3f9663dec54ed1729ffc597cbcf4575fbd5d2938d865e12b195
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.v'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.v
+          sha256 9570a154d6729b328b9255463857e0d0eacaadeb2c42d913280cbbc6f3c38915
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.vb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.vb
+          sha256 e09cb4386151c7040e20ce02d18406557b80af96f4cb03bfa31a46c3957e338e
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.wat'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.wat
+          sha256 5fe253948f7f0f234770e8cc312383a4f80c736883fc71dd8649eae9f23fdce7
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.zig'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.zig
+          sha256 ff80c97b2076f8b98feffca3d232096b399af447822ec90d3e077160f34c2b45
+  'golden:examples/programs/translated/concurrent-computing/concurrent-computing.py'
+    kind golden
+    files
+      shared
+        examples/programs/translated/concurrent-computing/concurrent-computing.py
+          sha256 8e9e671e9c8dac99851d555aede06d9e8b1f733d82d4b95e969b856dbcc370f3
+  'golden:examples/programs/translated/concurrent-computing/concurrent-computing.rs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/concurrent-computing/concurrent-computing.rs
+          sha256 22cbecd95e076f6b7c49c6ca147522eb25d0ddcceb2b03fad615150f4bd06cc9
+  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.R'
+    kind golden
+    files
+      shared
+        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.R
+          sha256 78cec5e319d41c4e79da297b33748bf6df1d744dcf153246978cd6367ed123ca
+  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.adb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.adb
+          sha256 b19e0b953bc35d74ed5e64e76623d6460c1ad5d81eafc5341740ddf1bac9b36f
+  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.arm64'
+    kind golden
+    files
+      shared
+        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.arm64
+          sha256 dfb75ef099a3dae2e328f698bef9ce892ea9ae506de6c773d18e2b28f5de552e
+  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.asm'
+    kind golden
+    files
+      shared
+        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.asm
+          sha256 944f08b74fe7cce3f1be67f6cd78e1b08dfbce967946a18e4bb48961ceb74ec5
+  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.c'
+    kind golden
+    files
+      shared
+        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.c
+          sha256 b561f0e766c2fe76f779bc8aa3e8b5ca80dbd8fc61712ad83e51262148994aef
+  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.cpp'
+    kind golden
+    files
+      shared
+        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.cpp
+          sha256 f1f91915ed0387db6e34bd2ec7fc8fb0e18fed60fc9786a313d1794bdb6478f5
+  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.cs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.cs
+          sha256 8697952144ee3820ee22e42c655f0278bee7aa60960b90b38ada98ed2a3e8437
+  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.d'
+    kind golden
+    files
+      shared
+        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.d
+          sha256 0d30866ffbe78c7cf1fab6f488b6570c7d9ea2a3b0bafc750ed703a3ce593388
+  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.dart'
+    kind golden
+    files
+      shared
+        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.dart
+          sha256 d0cb40afbd4a2af7a6ec2db32d26fcc4fc5cc39ea77e47494d7a6ffb92a59823
+  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.f90'
+    kind golden
+    files
+      shared
+        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.f90
+          sha256 00d0ddb80393e2be93356957af6994606c2662a2ef0e1ea34852294b7dabd971
+  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.gml'
+    kind golden
+    files
+      shared
+        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.gml
+          sha256 35aa693a3f4e3ece23ba93ab34fe4e3f4c7157d97ac8aec1d008e7cd1982e446
+  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.go'
+    kind golden
+    files
+      shared
+        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.go
+          sha256 a46f647d56dd69ee4e924f600efc7882ca8ee3bf7c125257d762da4890dbebd7
+  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.groovy'
+    kind golden
+    files
+      shared
+        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.groovy
+          sha256 77b988d82b7a5e3206a7cea6ad1317b3660d7994a5d21950a8cfe61859e0d3cf
+  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.il'
+    kind golden
+    files
+      shared
+        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.il
+          sha256 d23536eab774fe4399b8294580eb455de474dd832c9cf2301dc207e740cca2fc
+  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.j'
+    kind golden
+    files
+      shared
+        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.j
+          sha256 fdb60b043e56dfc6dfe0943d0e7b5aeba94170e66b7e624de6ea24e1a37966e3
+  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.java'
+    kind golden
+    files
+      shared
+        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.java
+          sha256 c7b831ae99d8c15e4315c25429f30215570b8d12d73d8a6a20094b97aa11f4b3
+  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.jl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.jl
+          sha256 f4b26bb46c5e3c923c5a43a45077cbb709540fd5dbdb81fa8b241f91f84c6110
+  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.js'
+    kind golden
+    files
+      shared
+        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.js
+          sha256 20afb1efec2b869477f871852d4a867d0216d869c49752a8df8423323762a508
+  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.kt'
+    kind golden
+    files
+      shared
+        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.kt
+          sha256 9bba79529415ecba0cf03686efda5f4d510c044dab8366b3c3683ca89321ba1d
+  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.lean'
+    kind golden
+    files
+      shared
+        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.lean
+          sha256 5f37de6640a2bc3d019bf387f342b79b5b07afbe1ad8efa2906ba84e47216593
+  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.ll'
+    kind golden
+    files
+      shared
+        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.ll
+          sha256 e9153b3e3d0205caeb479bf8247a0aa983b63b2eeede0b0a9574d151750657bc
+  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.lua'
+    kind golden
+    files
+      shared
+        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.lua
+          sha256 4acc574a2858ec7cd1f2864627252cc2edaf46fecae88b8ec4529d1fa84d826c
+  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.m'
+    kind golden
+    files
+      shared
+        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.m
+          sha256 80e06628e9af0a20f51b52bfc469bc704e93cdea72567264f183ab3cc373d69f
+  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.matlab'
+    kind golden
+    files
+      shared
+        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.matlab
+          sha256 6fbf5a87c4c32fc72f6ef405688cc215f1e1548ebffd159a72ebce673838eb7f
+  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.nim'
+    kind golden
+    files
+      shared
+        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.nim
+          sha256 4030024b70867e04eaabb6cb3318ee7840b61cbcd1dac4a71a7d40bc5df78bb4
+  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.pas'
+    kind golden
+    files
+      shared
+        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.pas
+          sha256 7d2d98f48f0ec176f16e07ad3840ee36f06d1ef970624298a46904706c24b3c5
+  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.php'
+    kind golden
+    files
+      shared
+        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.php
+          sha256 dc30568fde09daa481e3096cd3a8b19f791d0804cf99f681908846506477f239
+  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.pl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.pl
+          sha256 8673dac06b7cc795e012e4e872859103176f838a13ff419d1e03f72763a150d0
+  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.py'
+    kind golden
+    files
+      shared
+        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.py
+          sha256 139795cb85427846a747374e1a48561082bbc34626ae0bf78908f1040a9f1a4c
+  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.rb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.rb
+          sha256 2d52619b351e55cc3aadc33778bf17ec6dcea4ea24dc3fdc9e0f3cab93586b4d
+  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.rs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.rs
+          sha256 ebfe2adbe602eef2e737a9d1bd008ba39256e4f5aa72febf1d4fe50c24dbe1e3
+  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.s'
+    kind golden
+    files
+      shared
+        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.s
+          sha256 ea7875083ca0c10726b305b5d10d31e7fd02f9c0a273357a74663a7f3aece322
+  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.scala'
+    kind golden
+    files
+      shared
+        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.scala
+          sha256 e496fa734eb90c31c2a828609dd14ea5b81a15871cfabd008ee7c3450d994bc2
+  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.sh'
+    kind golden
+    files
+      shared
+        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.sh
+          sha256 b39fd89a29027a08cfa47da44820f3cb6e397018b763695ad9de2867ffa519fa
+  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.swift'
+    kind golden
+    files
+      shared
+        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.swift
+          sha256 d164e337b841001e41e84d3848f29e55e02981507c88e22cd271ef2823881127
+  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.ts'
+    kind golden
+    files
+      shared
+        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.ts
+          sha256 0ff083c347b015365f682e158822ebf31b584716d1d5483d3a08262d67612867
+  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.v'
+    kind golden
+    files
+      shared
+        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.v
+          sha256 4ada0def0d86d5f5b01a99f340cb5c08398a16cd4a1ad08dfb914b4c48318dab
+  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.vb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.vb
+          sha256 4903dbf58af5573dc12ad408c9b43b67facdca35e380cb983523671ff4a31262
+  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.wat'
+    kind golden
+    files
+      shared
+        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.wat
+          sha256 752bb5cddb7bbf9a5f2d14775b0619425d521e81078ad7305cc99ebd7c86b2e6
+  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.zig'
+    kind golden
+    files
+      shared
+        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.zig
+          sha256 4bd8c13d8122beb91915c8f0a5ac4736a9ddca4006f9b91ff0b2f14876283052
+  'golden:examples/programs/translated/factorial/factorial.R'
+    kind golden
+    files
+      shared
+        examples/programs/translated/factorial/factorial.R
+          sha256 64e07377bface0b8051f96d7123efc05b424ced52b229d827017582377f6f7a5
+  'golden:examples/programs/translated/factorial/factorial.adb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/factorial/factorial.adb
+          sha256 ca2568a8f5686f3e7c7f1c04bee5848c11facb102c7a19da2c12fdaaade9e9e3
+  'golden:examples/programs/translated/factorial/factorial.arm64'
+    kind golden
+    files
+      shared
+        examples/programs/translated/factorial/factorial.arm64
+          sha256 47db3508bdd024e52fcc87154f07fb3d16d8712ccac8dd5fd5d2f59162aa40f2
+  'golden:examples/programs/translated/factorial/factorial.asm'
+    kind golden
+    files
+      shared
+        examples/programs/translated/factorial/factorial.asm
+          sha256 605b5bd9065693ea706ad799cb1755ac5afe44ea303560df63040bc8dc446031
+  'golden:examples/programs/translated/factorial/factorial.c'
+    kind golden
+    files
+      shared
+        examples/programs/translated/factorial/factorial.c
+          sha256 c3d9e2da59896c752803f18068d0108e9acb044751c3bdcade31a2a7dd5fe256
+  'golden:examples/programs/translated/factorial/factorial.cpp'
+    kind golden
+    files
+      shared
+        examples/programs/translated/factorial/factorial.cpp
+          sha256 c8fb46eff7c374960cf1f42103c348251a71afc64263a5a41275c4c456422a92
+  'golden:examples/programs/translated/factorial/factorial.cs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/factorial/factorial.cs
+          sha256 2133308ba3551e60b783efcd8a36297acea193de20c6d8c671d2807a7c438d0e
+  'golden:examples/programs/translated/factorial/factorial.d'
+    kind golden
+    files
+      shared
+        examples/programs/translated/factorial/factorial.d
+          sha256 861d2bca5a5ee61e0cc45f96f01c80edaf0fcadd62a8d04b617ee8f64e61275e
+  'golden:examples/programs/translated/factorial/factorial.dart'
+    kind golden
+    files
+      shared
+        examples/programs/translated/factorial/factorial.dart
+          sha256 e5ca70566bfbe15c9f9820c222b11476032e2d2776390ddfa57bb0559a828a1b
+  'golden:examples/programs/translated/factorial/factorial.f90'
+    kind golden
+    files
+      shared
+        examples/programs/translated/factorial/factorial.f90
+          sha256 dcf3f7b6997da9b5400eb882e93e1928f00707968b9dd17ac473347b3b26f561
+  'golden:examples/programs/translated/factorial/factorial.gml'
+    kind golden
+    files
+      shared
+        examples/programs/translated/factorial/factorial.gml
+          sha256 9eccf9dccdb835ac05d0b75ad2fcc1aa7702144f82e5b9fae2dbb7e980c7ac0c
+  'golden:examples/programs/translated/factorial/factorial.go'
+    kind golden
+    files
+      shared
+        examples/programs/translated/factorial/factorial.go
+          sha256 303b6bc15378312169215f674aefcc2d0ecc39e487125547fcb97b9d5361816d
+  'golden:examples/programs/translated/factorial/factorial.groovy'
+    kind golden
+    files
+      shared
+        examples/programs/translated/factorial/factorial.groovy
+          sha256 920c62dd2ceae584bac5621c71de45d276ad10d4c89d168f7b982a387a6ced00
+  'golden:examples/programs/translated/factorial/factorial.il'
+    kind golden
+    files
+      shared
+        examples/programs/translated/factorial/factorial.il
+          sha256 15376a5dba4a9e912bcf626e0138eeff39df6c74e33dace227660fe3a69f6c2a
+  'golden:examples/programs/translated/factorial/factorial.j'
+    kind golden
+    files
+      shared
+        examples/programs/translated/factorial/factorial.j
+          sha256 ba48ad7322aed721629529244c93031435a8341889c6197db42af366495451be
+  'golden:examples/programs/translated/factorial/factorial.java'
+    kind golden
+    files
+      shared
+        examples/programs/translated/factorial/factorial.java
+          sha256 e5bcf9ec6f6936ed30eb2f3ae39be9055e262915d45f8b4c9461b55f31948788
+  'golden:examples/programs/translated/factorial/factorial.jl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/factorial/factorial.jl
+          sha256 798a139ee3cf75b754bdd9294045a09eee567fc4c15290fe54c4b47d2cd1e5a3
+  'golden:examples/programs/translated/factorial/factorial.js'
+    kind golden
+    files
+      shared
+        examples/programs/translated/factorial/factorial.js
+          sha256 3a16495e57b63f2cc3f6a249023b4c0d21c195970d4061ff2dc10fc1fdaf4357
+  'golden:examples/programs/translated/factorial/factorial.kt'
+    kind golden
+    files
+      shared
+        examples/programs/translated/factorial/factorial.kt
+          sha256 4969d018ffa41a29ac3fee2ed582300164f2330313aa72fa34ad09afd24e01fc
+  'golden:examples/programs/translated/factorial/factorial.lean'
+    kind golden
+    files
+      shared
+        examples/programs/translated/factorial/factorial.lean
+          sha256 cfd7bdd7bee4291492dc1a7fe2fd1d7b950c7992229021dc370981381e7bae6d
+  'golden:examples/programs/translated/factorial/factorial.ll'
+    kind golden
+    files
+      shared
+        examples/programs/translated/factorial/factorial.ll
+          sha256 cd67a36d7d72d2bcad0ed78ba1daf0f2f9b7f836a9eb80c59e490ec33660bc8c

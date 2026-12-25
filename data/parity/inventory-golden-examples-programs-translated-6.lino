@@ -1,1495 +1,1495 @@
 modules:
-  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.wat':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.wat:
-          sha256: 2ddc32bfb8c613248eb48c68795cdac86c0d17df20cd1352a8202c666d0b69cc
-  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.zig':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.zig:
-          sha256: 997ffff27f06526bd729d4e4cce3d7805950931f399be084ebb24dad7212f08d
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.R':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.R:
-          sha256: 6821fb2ba190631364dfe1f7a9eb0592d5c04f22cf4b590b1c4aae7a92c39d7a
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.adb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.adb:
-          sha256: 7b52fa763908e901d4e9a0bde6574d8a70e67bc9e27272f293a268145630299d
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.arm64':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.arm64:
-          sha256: 5615a83865b33dce79d1c103fea095a62a7e20976892ffe5578959281f17e163
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.asm':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.asm:
-          sha256: 3bd6bbb3761498b9e8faa4b7f3ba8564ffbe803fb79c2b17ae92bd2aa94b515f
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.c':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.c:
-          sha256: 907630028d0936609bbc840a5c23205085e25acc56d49a39dc823e02e73e88fc
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.cpp':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.cpp:
-          sha256: 51e2428b346709a16476236c8bba3539ca7c1aac8ffc8fe0079be2e0e1022c46
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.cs':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.cs:
-          sha256: 32cb9c0ccf816c61bbee0e0d8c77fa54d7f6a66f2a53e392941a2b699ea80a00
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.d':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.d:
-          sha256: 5273c97418a80b318ec328410a6b60d8b9c716078dd8dffbd5a425dc2b2d7c37
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.dart':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.dart:
-          sha256: 4aa5e8a7bd70e521b4e800249113e1af93233659ae1c95374bda602a8dbdd549
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.f90':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.f90:
-          sha256: d6bb03d923c017733c0d81046888a99edd50c40b71cd9fbf1283180a5f93a320
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.gml':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.gml:
-          sha256: 516d938dabf090358c7bb551dae5adbe4400e15dca74c9f715a62a89f180291d
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.go':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.go:
-          sha256: bf6084466980f9b19e905b07c8f0cf09970ab5111d9851609279786566b7dba0
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.groovy':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.groovy:
-          sha256: 1f31c14d2800748851a4cb69d5e45324fd5d607f41a636406499a4ee643e28d9
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.il':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.il:
-          sha256: 5eede2d9a60bfb944327460ef510a7aac1f11193739376a6d1218ea03cf25c94
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.j':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.j:
-          sha256: c5e29e4e453536c406d255045c80625e86c25234444da5aef7f1addd21b4d53c
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.java':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.java:
-          sha256: 948fa13d9385bec130ab388cbd7c33b8c955005a0547adeba75e47911d61a841
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.jl':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.jl:
-          sha256: fa66a22cbc13e011d48078f00958ff3ed7188cada4743ae025c1bbf245ab3f4b
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.js':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.js:
-          sha256: 198071ec86d17787b47313896c00dd9b5c63aecd53e725b9b8446b7d0468a834
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.kt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.kt:
-          sha256: 404767b0c19ac73ba231a1c4b39eaa6d9dffa4db44b7cb17c4787107a03e74d7
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.lean':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.lean:
-          sha256: ac11be655419029732b1b2e163eafb947b287aeb27bfe19e5ebe206262325df7
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.ll':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.ll:
-          sha256: 8f2265d969d221929fa5bd4425e35d760ff434baa6261b8b7b01c617257fc8d1
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.lua':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.lua:
-          sha256: e1731641312b8b5e87f8383b22a6a7237b61e3155e40af68e8b0a9dd195d9b36
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.m':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.m:
-          sha256: 852f57fbb1d9ed3caa39c2e253e56a81502d2b7a336e4384b8a65d688fd84f6c
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.matlab':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.matlab:
-          sha256: 88b3e70fde461fb158b1082cebf1fc1bd62a3fc1f20e28616be3bd2196c8af58
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.nim':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.nim:
-          sha256: a699bb2e3e5a2ee4c488700ecab83653d55ddf5f5b930a81b1d009f6804b25bc
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.pas':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.pas:
-          sha256: 68cc839ef3d046af2558aba961136b581b6392b96d5c2b6bdee1d1bb3978ec26
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.php':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.php:
-          sha256: 4c984faeb826603b86c602c3a7af06b643dcc73291957d0884efd8cd962aaaae
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.pl':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.pl:
-          sha256: 4a8452ae014b137ffb44a208f3baeb3802ee7882114d6d3072f14b302fe095c3
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.py':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.py:
-          sha256: 83df8e3e30990ad4d0349396aaa992126d0419abbebfe3e196c0b7c21fbc2528
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.rb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.rb:
-          sha256: 0582c34addaff129948242c288a7893afa26cf08cf92122ea8e9e596cd2678e9
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.rs':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.rs:
-          sha256: 16c9a3069f88ad278c1052c69bf87311f8f53500d1bb0afb801c03c7df66f550
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.s':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.s:
-          sha256: 09fcb96e74bdded274c2e2a0f050eae429b846e332b728de721cc56feeda9fe6
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.scala':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.scala:
-          sha256: b15b8759c4cf15dee7be046bc066ef0ffcad98824d1db242015ce493870678ef
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.sh':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.sh:
-          sha256: ebe7bde8f0b84bf4419ab6fe975946b1059384d0e5e7545627d13067c3aca312
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.swift':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.swift:
-          sha256: 117a4dceb9adb0d4fb47d812e74577ac9b6d342350bd277db1038c5242cbbf88
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.ts':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.ts:
-          sha256: 00d489d4a5d685ff81782d41d5ac16badc3bf78042667a7996cd4a1c427351ad
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.v':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.v:
-          sha256: 6a3789d0c96945a66bf89edda5a926fee6f0b20c2a3e3c6a849e164a0ed0abbe
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.vb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.vb:
-          sha256: 27f9dae82f0b7563de440e74cca40617e1d8d7a64d6fa2c8a017525a5f710a91
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.wat':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.wat:
-          sha256: 69fe6cb3da78d0e9f718205d7c865baf3898afa48bc09aa8e44ab2096f377571
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.zig':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.zig:
-          sha256: 13685f06deab1f567a867add46ea315c136b464fe06f3e5b843273d6c54c7e84
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.R':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.R:
-          sha256: 60d898fbe34dfa461bbe0aa30b9c189d9b682e0ec7dcb85d4e7266340f65ea9f
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.adb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.adb:
-          sha256: c93aa9abf1c6e30499610f809a309c349e7d0beb0f584a69ab015404dd047195
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.arm64':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.arm64:
-          sha256: 5c9e8c205c93e841ad68eaee7229a8dd5778ca3e589528ed30f9cf312c5739d1
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.asm':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.asm:
-          sha256: 751ea53096c7795078e13319e97078f122405f14dbb1e5a59696f215bad9240d
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.c':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.c:
-          sha256: acac8bd381ff789b682369f0fc08bb4c04624180b390747f4a6374c6cf97d7ec
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.cpp':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.cpp:
-          sha256: b56c48f31903f420f2821917a8e69c7afe0e1004762787c7e860f5d14c1d6e30
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.cs':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.cs:
-          sha256: 7392f63b865da12a0d256c611d10791468f2195a158491e67d2311dde1b193bb
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.d':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.d:
-          sha256: 716c6924b6d541beae4faa05194ec87b8a9cab637cb0ffd68a20571cccd7b6ea
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.dart':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.dart:
-          sha256: 632d0155bd599d632d22571feec888744ed4652a1c05aa30df7e4184c09b037f
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.f90':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.f90:
-          sha256: 78fd150355d916efbcd68778284d217f5b86b85d4fe41f2b501ed843d76092ab
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.gml':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.gml:
-          sha256: c180a4309b931ee5c794d87e54078483735051b79fd1bf3539cba72cc3c81f59
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.go':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.go:
-          sha256: 75e40cf6bf08053a688adb7996c2badce7a9912a9ff28a3d59abefd8e6bf394c
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.groovy':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.groovy:
-          sha256: c038d2989c86b222694c22ec1678ea8c7e749edfb07d68364409032c721ae4a7
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.il':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.il:
-          sha256: 285d0ce05bd1d547d504c56380fb3af3bc89039c8ad90120277017de50185e0b
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.j':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.j:
-          sha256: 5976298589a98d950ec1b8951cc3c7319ad027b22b9b7cbed9af4975d6f7ee4d
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.java':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.java:
-          sha256: 8f468ab597278abd019d2471fd2a4d71902de0f746531c2ae217e5120626567c
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.jl':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.jl:
-          sha256: d82a876a43ce07c08581928ab4df3a4737b63936d12b0e3f117a0687f88a0ade
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.js':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.js:
-          sha256: 3ed08fe15403baffcba01aaa52c3ee5eb240d4c77fbddac143766201fe16d321
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.kt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.kt:
-          sha256: aa6de8d1518a8bde64f0468cfd47a3768509826928d18f0d073a62052514a237
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.lean':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.lean:
-          sha256: cf5ac4ebf123bad29eeee2ee4724bca737ed76200aa16d4548ffbf16355dd78e
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.ll':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.ll:
-          sha256: 4c59402168f2507a35b24dd05d844829efe65ca2f4ce8f3dabff09c9978782e6
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.lua':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.lua:
-          sha256: d26d70754a7b1cf17f4570184606d45cc4b24f3975207443945ef469b2c88b2b
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.m':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.m:
-          sha256: 7dc01a4b2d196d5e63539ac81d5e465f2d388b997fd2bb3f4f9465fb7c3c03b0
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.matlab':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.matlab:
-          sha256: 5bcfe82c96148c9be921d28fd28d8e97a24d8d9f41e8847fddcc7964d8d0c373
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.nim':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.nim:
-          sha256: 4e2d0d678b26d3c0f5bd0a66803b8712bfeb55af1faed22991f2ba0b4d397e77
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.pas':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.pas:
-          sha256: b2f9d8be06f89d1eaaaa3aa13831f2eba027f4f15c4c0d942b446da34590472c
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.php':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.php:
-          sha256: 1ef97fb78270d0d090353d642e502bf76cc14e999f621a5425f2dca727460d4b
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.pl':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.pl:
-          sha256: 5354f93802af2f284198d1d1b6aa57918c18b07d65866eb4ec633667bf8a411e
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.py':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.py:
-          sha256: 5cae8fface5261ddd10b6c5078e1050678c8a8bb7717de1387881f80c36aaae7
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.rb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.rb:
-          sha256: 5f4a572624e84e1a093ee2bab9d3eaa91a6258ea8da74a4e25359b9f33c2dc86
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.rs':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.rs:
-          sha256: 26796ee57fee51bcd1d619e6352696589fee70429e5296ccc9db1e6e1a9ac93a
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.s':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.s:
-          sha256: 4806720226f580806d2fd473b4e4fa7b4ab70c9aab706c7aa9aa99ba8fd44718
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.scala':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.scala:
-          sha256: 558ece8f56290c5eab7215499862c7e2dbdb63743d9b67ff96bcb1426105f567
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.sh':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.sh:
-          sha256: 6c193633c1af75d126b9693a686c07d6648c235c16b6b5fa23095e845b39b0d1
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.swift':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.swift:
-          sha256: 68b0e35b95b0324cc94fe98988ba2a02d274a5b849923071615aa5459d0425e5
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.ts':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.ts:
-          sha256: 6674922f865a471f525ccfaf78f4db1530b4e226a8f057679f22c5fe684470a3
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.v':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.v:
-          sha256: 9789aa676c6122cded82597d09a494294d17c15344faa01bd16bd0cbee34e2a3
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.vb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.vb:
-          sha256: 1f6d0c1de32d3f677dbf1b9d3f725420e5d520359c0d5bc40fe4fd48aaa317f9
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.wat':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.wat:
-          sha256: 372f10fd2841514b5141290f7cd0fe317f19f3732a2224c59c9ac4f13e98ce1c
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.zig':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.zig:
-          sha256: 51743a322e5f24bc814d51494078a8ffa99e18053d5a9c08bca7019728be5214
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.R':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-of-squares/sum-of-squares.R:
-          sha256: 1f875b4bf55915b7a911dd8af19bff39a2a0a6260ec024806aa137ac64db400a
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.adb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-of-squares/sum-of-squares.adb:
-          sha256: bfb4165ec073548ffd6172e99842dc64c2288ea1769192aa805cfce7e9f29883
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.arm64':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-of-squares/sum-of-squares.arm64:
-          sha256: 10663ea43e3bd2b7fa8e9d3d34f029bcdb812c470d4d5d0a2154d95b94bcb535
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.asm':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-of-squares/sum-of-squares.asm:
-          sha256: f309195054ca2eca23cc849a1afe2363296a990c8b5591ee7ed7e0dfe3fdcb92
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.c':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-of-squares/sum-of-squares.c:
-          sha256: 92b33a24f8018918c19a722d79050a80304741e0020dcbdd7bb33720b7ef4ade
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.cpp':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-of-squares/sum-of-squares.cpp:
-          sha256: 43349e5c6d7af1963eca4b4c11ff66f84f9baa4908bed67d27a973e7fa881bb9
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.cs':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-of-squares/sum-of-squares.cs:
-          sha256: 8228358e7e7c7709fd1f45ad50ce2192ec3569b4bff3213507743fc4c2390a25
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.d':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-of-squares/sum-of-squares.d:
-          sha256: 505f0feb3f3c7182f7424fca5ec3848cd21c8973030cf55c7ca514d6c5ab1c72
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.dart':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-of-squares/sum-of-squares.dart:
-          sha256: 309a133646edd47d1c92203af152d6cdf79f28589bdb3062610c23a39f96fb67
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.f90':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-of-squares/sum-of-squares.f90:
-          sha256: b96a45ece34d088544fa93221ccb66cf6f3b48660eea0437bd95c12481e76d15
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.gml':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-of-squares/sum-of-squares.gml:
-          sha256: d7f5be327f8381175b3ff2928222d94f9e2fb25a2bd53cc3be0a6e598cedd9db
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.go':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-of-squares/sum-of-squares.go:
-          sha256: 3abde8c45d842a090a7aa7dcfe4556d895564faeb09649a47879ffa3f06d3c24
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.groovy':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-of-squares/sum-of-squares.groovy:
-          sha256: fee0f594150bd620814f74669ec9afcd4b1d5a9b492559aa18c13393a15deae9
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.il':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-of-squares/sum-of-squares.il:
-          sha256: 8e404c6d177a4df281b2905f8a452609c6e09d1588345a011353cff9e4d166c5
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.j':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-of-squares/sum-of-squares.j:
-          sha256: 61081b2d2af246c235c1929af926d345d4c3cb8c4569645aaaf5f7e3e41be95d
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.java':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-of-squares/sum-of-squares.java:
-          sha256: 5984294353dd4db50bae2792e1aba5381242471e75631b8314ba202d93846ae9
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.jl':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-of-squares/sum-of-squares.jl:
-          sha256: 85f8f0f2c7d9a035208b6f66612f5a28b7efe9801bc1b266f2f2abb2afbc46ce
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.js':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-of-squares/sum-of-squares.js:
-          sha256: 0d94ea80c0105d5689dac1541f8b168b95c44a991d671532013b46427f2a7fc1
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.kt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-of-squares/sum-of-squares.kt:
-          sha256: 930c8b2c1794d225100fa4ec493486379aa27a758a5d8ba8433ecd06729ce695
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.lean':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-of-squares/sum-of-squares.lean:
-          sha256: e583b2b39311063cb1c1c13377a4bb8b0f846150273c6119f17123c9cab1a114
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.ll':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-of-squares/sum-of-squares.ll:
-          sha256: 8f6b5f1d06e8c962d14b67e2eb30448d60af470c3006a07953005461c347f8d5
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.lua':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-of-squares/sum-of-squares.lua:
-          sha256: 5837f98ecdea3f552f5d3e95ee18f18c98eb4c169e15ff71043936e242df8ddd
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.m':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-of-squares/sum-of-squares.m:
-          sha256: c998ae43b4302856936ea47b992831725966c3a0f64213662ec3d425ee1d6ffe
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.matlab':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-of-squares/sum-of-squares.matlab:
-          sha256: 9e4ef470881f27be9cc1185c3c5137095800209796afd906c706d8539b7ae1ba
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.nim':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-of-squares/sum-of-squares.nim:
-          sha256: 427c54c353a8922d1711a059ae96a5e35147e4fff559cb781cda6293c7dd40e6
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.pas':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-of-squares/sum-of-squares.pas:
-          sha256: d2b211624784b100d1062cb621210e19915b8e715e554d2a5ff74ced950112dc
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.php':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-of-squares/sum-of-squares.php:
-          sha256: 1fe3abcec64194fd130420f0196b190897ada2395640ff3e1f1a95cc105d29c4
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.pl':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-of-squares/sum-of-squares.pl:
-          sha256: cb75bc6395b533fc655bfe3d402a585f31b67b629cf5f1abf3c8f13bb72f16ef
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.py':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-of-squares/sum-of-squares.py:
-          sha256: 0d643c507cdef201d6ed848ec4309bbbde40a4eae28d11a729e9f746a808c625
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.rb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-of-squares/sum-of-squares.rb:
-          sha256: 70b9abbc5c9358d58d47a63491155d8e8c2d043c6cc5205a392a5d9211908e75
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.rs':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-of-squares/sum-of-squares.rs:
-          sha256: 4647f6d7595f71f325bf60aa650dafa8da73ad688d631b26ac361437a41dd20a
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.s':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-of-squares/sum-of-squares.s:
-          sha256: 539493b01aef6f9974ae4966b139a007e5029199c8bccad5ede84db61cc8a272
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.scala':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-of-squares/sum-of-squares.scala:
-          sha256: 63d66c494e7537b384d8c22538e4b17342d4479729d317a55836a2c2853d9d0b
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.sh':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-of-squares/sum-of-squares.sh:
-          sha256: 7391e3730585947c756a15c5fd80a0054bcab6a22571f545bd64f9d02cab3a26
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.swift':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-of-squares/sum-of-squares.swift:
-          sha256: f193989e7a72204793c0c253ddb14ac85459c99a754ef930edbc0c930dc185d1
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.ts':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-of-squares/sum-of-squares.ts:
-          sha256: 04c74495ac86aa79653dac0e1a0483c1c0d364c45d433cf41f1f667ea5a6947e
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.v':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-of-squares/sum-of-squares.v:
-          sha256: 106ce569fec62fbced44a002f93386b964ef81396712cd097465c5c4b8ecd8e4
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.vb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-of-squares/sum-of-squares.vb:
-          sha256: 478a322d6aebbea558be7e9ac91405dc0a283e9bf7fd455a251a579e2062669f
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.wat':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-of-squares/sum-of-squares.wat:
-          sha256: 4b2d58953ef842ea33cf159a30c3033550531248ee1104521d097d1fcbf6ac2a
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.zig':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/sum-of-squares/sum-of-squares.zig:
-          sha256: dadca1594c8bd2183f04763596702fcde38e533beb2aa3c9ee6104a31b082cd2
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.R':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/temperature-conversion/temperature-conversion.R:
-          sha256: b0648caa6769bc77ecd88717fd431220283024973a485684e51ae1d8c2f98aee
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.adb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/temperature-conversion/temperature-conversion.adb:
-          sha256: 6dac87313d0c4376eeb9492a99948a1d1e398e9198183691bac7a53180f9a791
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.arm64':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/temperature-conversion/temperature-conversion.arm64:
-          sha256: a9c9503a9cc5bfaff3df2fc639e54f543ce73cf79fd5323bcca161a90f12342d
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.asm':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/temperature-conversion/temperature-conversion.asm:
-          sha256: c1543de7e8bf887ff6e65de26efc32bc046ee2ef2f15ad63bd2ea1555451dd5a
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.c':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/temperature-conversion/temperature-conversion.c:
-          sha256: c35ba4329a0c726be90f33adb0de95f48a388f97df59111fbf62503d78812875
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.cpp':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/temperature-conversion/temperature-conversion.cpp:
-          sha256: 66644ee241f0691381fb26dba39ff346034db046c9ff6c82d9d1fba99139796b
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.cs':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/temperature-conversion/temperature-conversion.cs:
-          sha256: 202c786ac52c984cdbd2280d5b58c3282501f5c471f7e23142b48ea39eb4a873
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.d':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/temperature-conversion/temperature-conversion.d:
-          sha256: 40ef307b1bebf84a8819a0bd5d057fdc57786068e4757912d584fd9ee50dc01a
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.dart':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/temperature-conversion/temperature-conversion.dart:
-          sha256: 2893623bb3801d6a7111dc1f33d0e2c4c7de27b2133e5e3228d1143bb4e029ee
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.f90':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/temperature-conversion/temperature-conversion.f90:
-          sha256: 2d9a79d62698bd93016d43a7823f88b34a08706678ed587539ef49c812e74138
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.gml':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/temperature-conversion/temperature-conversion.gml:
-          sha256: cf112673c814e81f1896f45c0573d8040a304a7df84d4f32100b040e73c93239
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.go':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/temperature-conversion/temperature-conversion.go:
-          sha256: 1a1acf097d6ee2f0da7ebfe0bbe7b134df9c8dae2fb5372da0e8e403986ca29c
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.groovy':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/temperature-conversion/temperature-conversion.groovy:
-          sha256: 682df9475ed9598648c0390ee0ca99aeff0856a1295ba185b147f4ef355f5768
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.il':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/temperature-conversion/temperature-conversion.il:
-          sha256: 16acc3012e34322b8ecc5d751c0160c2911bae3d56b7b612f101a1230e41d656
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.j':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/temperature-conversion/temperature-conversion.j:
-          sha256: 378e209f8ace13b73693ef6bdd19677296fcbb8f870327a2f67274e365aea6f8
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.java':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/temperature-conversion/temperature-conversion.java:
-          sha256: 08e351a18d5df10122c075d77a5c79ee81b63486b3ecb84870eb3b6776793279
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.jl':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/temperature-conversion/temperature-conversion.jl:
-          sha256: e91d580fb4837766f5044bd1d238591b82c853b83422344fb72cd6f355ed6403
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.js':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/temperature-conversion/temperature-conversion.js:
-          sha256: 85af0e8f7bfa6afd7b8c74aca5b0bc1f4c9fc8a38286cdf5e94d138f022e62e7
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.kt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/temperature-conversion/temperature-conversion.kt:
-          sha256: 97c827a6bb700eac8a7fa1357d4e7476fc15f7700f69791965b23762f8858d7c
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.lean':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/temperature-conversion/temperature-conversion.lean:
-          sha256: 7ce7e8ff095e2c2cf67a83e870008fda6bc4fd3ca30525f1bfb6aac2db427683
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.ll':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/temperature-conversion/temperature-conversion.ll:
-          sha256: d42b82cbf002cbe97fdc6a42eb8c568cd46d81b7e8067acf6db650dc1a79ef59
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.lua':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/temperature-conversion/temperature-conversion.lua:
-          sha256: f6f8b975743889a58e2170ea33d18a061fd97df44410cab908b1f98459dfad02
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.m':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/temperature-conversion/temperature-conversion.m:
-          sha256: 16920f297239947c0b13f921aca7445420b2c973bf34648c0970a55246469c1c
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.matlab':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/temperature-conversion/temperature-conversion.matlab:
-          sha256: 680e75de6e6baf4dedda63ff6aec954aabb420ece317618f3926bff99db29ed7
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.nim':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/temperature-conversion/temperature-conversion.nim:
-          sha256: 6a4bb8a77585ebcd250b5878a57aebc90fd38d60fef636d0c666db63df798833
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.pas':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/temperature-conversion/temperature-conversion.pas:
-          sha256: cb69469973cdf6d6feae7ac6025f4ad749000ea314ae2e198007c919b71ddbdc
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.php':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/temperature-conversion/temperature-conversion.php:
-          sha256: 7d10da618946b7c9706e5f23b77473b00ede5bbf9af807382ddbb187239e1fa6
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.pl':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/temperature-conversion/temperature-conversion.pl:
-          sha256: fc82e1ba578f6ba95209072066ad84f8cb2540b4b475561c0bac2e83f83e7088
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.py':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/temperature-conversion/temperature-conversion.py:
-          sha256: c06fa4d71f8bd0f9758a92c1f9ecc2353fbbca75d9d882a0be9393df340cb95c
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.rb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/temperature-conversion/temperature-conversion.rb:
-          sha256: 80b2121f3db45e36d5d852750861c31a5b21268e625b44f50d68a1e1bf93f3f4
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.rs':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/temperature-conversion/temperature-conversion.rs:
-          sha256: 5e558123bea9d9465e138250655cde81e10b39de5a88675a0ce0db8af941713b
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.s':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/temperature-conversion/temperature-conversion.s:
-          sha256: 7ce23e1557e7dc7c3f5abddedc2517596a8ab582e03a7b72d5937b57887c9799
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.scala':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/temperature-conversion/temperature-conversion.scala:
-          sha256: 22399653554c5835d0d78184393c3f4a01344edf677692f6c58efbf830e8ee43
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.swift':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/temperature-conversion/temperature-conversion.swift:
-          sha256: 2cd089ce5a89ca26e0e462ec8e9c8a443902c3f1aaf4734a2cb69779af1d8bb2
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.ts':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/temperature-conversion/temperature-conversion.ts:
-          sha256: 917ddfa2e74d90184f1215beba88215a184266289a1e897379c3cb8bbef903ed
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.v':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/temperature-conversion/temperature-conversion.v:
-          sha256: 7d15ec1288a938d1bcd2e85583ee0361e0fe527ff47688a329361bdab42fa548
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.vb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/temperature-conversion/temperature-conversion.vb:
-          sha256: 1123bbd76400603bbd8eb6eba1ba0145f0788e2cfa338b79598c892b0c7685dd
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.wat':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/temperature-conversion/temperature-conversion.wat:
-          sha256: 55510e13e393ef30aa17d5c81d3cbb4599bba7a73296b621f25579814e002b34
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.zig':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/temperature-conversion/temperature-conversion.zig:
-          sha256: ce63199387712920b1a6ab9a908737bb73178f32147d3c58ec6b207d3bc64c5d
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.R':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.R:
-          sha256: 22fea6bd827a3267ef843236c50d11985072d5a25810cdf0946d3fe3b90ea417
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.adb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.adb:
-          sha256: e0e05ed93f9afe847928149369605e6009d35e7ab79895751c8b5e1859c3a967
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.arm64':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.arm64:
-          sha256: 7c063377de146d56e803f221a2d3d80f608bbd29c33cab498ae6cfb9a19150b4
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.asm':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.asm:
-          sha256: 5e61001651d97bcd1fc865555431e16e5572487a4aa4e1911f239e579fce8487
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.c':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.c:
-          sha256: 079968e443169f523d0014836e2b8278f41d22b20f8e09f9cf23e2cd75282ac6
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.cpp':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.cpp:
-          sha256: 177f69691f21040a5b40d5a4fbad9d677d57dc880fb66349fe7570d395803dbc
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.cs':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.cs:
-          sha256: 65310d5316f16823a29c0af3896fb186a6da5b5456e78b091f4ebc77786f378e
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.d':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.d:
-          sha256: da798004e4a786d743e8f747b34b5f8444fe9d188522c8bfe5699e180ea89c53
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.dart':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.dart:
-          sha256: 3334294d0ba32f8370680bcf8cb68a3d8aac3b3a31eb4987da36cb4656cafe40
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.f90':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.f90:
-          sha256: 724c5681c37d5364d2ad58050eac861d2eb9c37d58624a3c5577a2cc43240cfe
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.gml':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.gml:
-          sha256: 7218f7678045a1326e9c51ec0b582381967bfd46b074568e1ce1f3881b2d9bf9
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.go':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.go:
-          sha256: 91b777207192eda00fa43b5d4a1872440fd5870756d132e744569a962d83a5c5
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.groovy':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.groovy:
-          sha256: d2de6258de068991d2e0238f8e89744f1b12ad3ffef39fbd77c1a7b431e564cb
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.il':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.il:
-          sha256: 577548ae859e1239297153795c1607dcfb7fb9ff26cac9f64097872ec5f73406
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.j':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.j:
-          sha256: 40d214fbf683062a504a2dd044115f5a8ec59cb5a1756c7646c0c9e43746e3dc
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.java':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.java:
-          sha256: dbb86bf125ec120b9e196bfdca5a6b6d436771d4de1f8d6bc212ff9db9301e5f
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.jl':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.jl:
-          sha256: d1dfcc37882e422210209538372ba82bc5adb93640c083b14d7f44aba60ba644
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.js':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.js:
-          sha256: ef0d7eca6e06c79343ae55e0fcebd0b73fa47ac3b496688763e71c03efeb9ab2
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.kt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.kt:
-          sha256: ea86c1db1f55bb0235b562bc53ed59e315be3acaae0db21b6ad766d1185906f1
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.lean':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.lean:
-          sha256: fdf3a233c1438c85a896b804a7cf1541a4afdc5797e0ab69d7abede0153c3d3d
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.ll':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.ll:
-          sha256: c1146534bbefff95e135caedda40fe306135bcdc6e85a4c6fa3521df257f6fdf
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.lua':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.lua:
-          sha256: f9c8c7ed379a2875a953e7e04f926023ebe184d36240a78428d680d9da38f791
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.m':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.m:
-          sha256: a194d291c09708a4de6ea2eae38108585f9a127022a728caa12e875998aa689e
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.matlab':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.matlab:
-          sha256: 8f704503f68474bdd5ccc81e1ced625cb31d78705f670fbfbc435604494d0ff6
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.nim':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.nim:
-          sha256: 20b9c7c552c590abde3752ed989fc5fb803581d796db27b71c3bad1b19ee15b3
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.pas':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.pas:
-          sha256: f78108c577b93bfa84c6e14b82b2202c8960e6015495b3742e5cc00c3dcc09aa
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.php':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.php:
-          sha256: 0712a2b505f068c7526b046892ef02dc0bdfb9fe47ce8819b4bfd46c7792f6ed
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.pl':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.pl:
-          sha256: eb2d9b9d270b938261cc5e33448f0e9e2213913b311373495679abcfa63c8d2b
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.py':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.py:
-          sha256: 73c770661a3b93f22cbf1081f394a4e02572c05123499bc53ec8e0570cd300c5
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.rb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.rb:
-          sha256: ef349bcdc489e1d83099af02f66631794f128136b12101805a735853d7bcf4c8
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.rs':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.rs:
-          sha256: 9054dcbef8dc67b7d6f5881ff608c728c648e0186bbef03b0644242a0b2e4847
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.s':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.s:
-          sha256: 79aefd9097cb57dc63970705ef2d56a800b5d4b0dcf9ad8811ab8526274ae78d
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.scala':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.scala:
-          sha256: 25b7d1d206b1037204a92ba396f8bb57dddef7662fffbc620b15f4d3fe3bc76e
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.sh':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.sh:
-          sha256: 786ec9e2fe79a997234ad83e0fcb27ef495dc080c165ab3ddf9ff38d5354ec8c
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.swift':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.swift:
-          sha256: 68cf3438f34897cea5b179984e3b630519cfb393ebb3a97c5a676ba359261c65
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.ts':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.ts:
-          sha256: 5b970d5e469472f326fecb3df6eae6cd3a9a305685023323978d9a32f5a2287a
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.v':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.v:
-          sha256: b2f9ff172f3b2b5ad13b2c2b399c4b71a7b732e694e50a22cb4dc15e74479ce8
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.vb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.vb:
-          sha256: 1aee57c0e69b61327b8ea170bc618e865fa673b20adb8ba6b10aca6d95f2c0eb
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.wat':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.wat:
-          sha256: d75af9a9813057fcbdfe3f24b6e42d54ad80bcce2911eb4b99126adc3591df7c
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.zig':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.zig:
-          sha256: 5fad8f611c22314027311a84996ccd5c848c010e9ac21f09199744b4cb1e4b47
-  'golden:examples/programs/translated/user-input-text/user-input-text.R':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/user-input-text/user-input-text.R:
-          sha256: a3b45312903ee717f7c957aab936d3b7a0e1d3879a92888667cae05bfc5d36b5
-  'golden:examples/programs/translated/user-input-text/user-input-text.adb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/user-input-text/user-input-text.adb:
-          sha256: d11f1dc2d634526e136974886ab1fde75952d28b381f6f3061894559cdd5dd44
-  'golden:examples/programs/translated/user-input-text/user-input-text.arm64':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/user-input-text/user-input-text.arm64:
-          sha256: f3c5789f857fcf564dc7b9297bb9b0a6e4ff048a115bf6f6467fba72e4367e10
-  'golden:examples/programs/translated/user-input-text/user-input-text.asm':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/user-input-text/user-input-text.asm:
-          sha256: b62ec2de18715f9e99d76bb2981732d557f314beba8d3faabd57a11142cb1388
-  'golden:examples/programs/translated/user-input-text/user-input-text.c':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/user-input-text/user-input-text.c:
-          sha256: afe2b2e8963cdc75d86a8c068098054d05b972fefdfe67d050c2b9d26f0f61be
-  'golden:examples/programs/translated/user-input-text/user-input-text.cpp':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/user-input-text/user-input-text.cpp:
-          sha256: bbc641b374ba8207e8c2ef4c9d615c43bd7e15fd2e9459cdc78647adfc0300c9
-  'golden:examples/programs/translated/user-input-text/user-input-text.cs':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/user-input-text/user-input-text.cs:
-          sha256: 1355042c126238b4e96ee38570f982ca248afd125a97c54742c5dc44cd66b636
-  'golden:examples/programs/translated/user-input-text/user-input-text.d':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/user-input-text/user-input-text.d:
-          sha256: a4d1bbf84121dcd9cfcb83aaf254d30471209adb59203a22cb5ed412d270124f
-  'golden:examples/programs/translated/user-input-text/user-input-text.dart':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/user-input-text/user-input-text.dart:
-          sha256: b111d5bad165f1152d7c3e2e0634c89f020faaac7068bdf4e0ad91e406440956
-  'golden:examples/programs/translated/user-input-text/user-input-text.f90':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/user-input-text/user-input-text.f90:
-          sha256: b3946ed279041f35e1a8fd63d83b1d19946a0e364332f1a18b4bc37cc592f410
-  'golden:examples/programs/translated/user-input-text/user-input-text.gml':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/user-input-text/user-input-text.gml:
-          sha256: 6e3c27be10381b63769958c446a009c5582e5d10dfb8e53f351003337510b80e
-  'golden:examples/programs/translated/user-input-text/user-input-text.go':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/user-input-text/user-input-text.go:
-          sha256: cd951474b27cd3c10c4a32cdca6815056acee524c95bf15315ad3933d9332122
-  'golden:examples/programs/translated/user-input-text/user-input-text.groovy':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/user-input-text/user-input-text.groovy:
-          sha256: da5f9f8eadc2e5ee96c29b56c8683fb526fa9bcdb13f0bea34a7309c77538f88
-  'golden:examples/programs/translated/user-input-text/user-input-text.il':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/user-input-text/user-input-text.il:
-          sha256: 9a55ceb7dbfe687287d0807526e25a3ed59798c5b4a8354c102e31c8e1289d98
-  'golden:examples/programs/translated/user-input-text/user-input-text.j':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/user-input-text/user-input-text.j:
-          sha256: 34d42410f50769b207c6488507286442b3292f5ca60e5da4c70a98500762d540
-  'golden:examples/programs/translated/user-input-text/user-input-text.java':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/user-input-text/user-input-text.java:
-          sha256: cf4947e90857db376e9430bd00b67755085aef010da051ae95c7ed37092a0695
-  'golden:examples/programs/translated/user-input-text/user-input-text.jl':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/user-input-text/user-input-text.jl:
-          sha256: e49342953f676cf60bec43c8354e28224646ee6d742e938e10a81b6514038fcb
-  'golden:examples/programs/translated/user-input-text/user-input-text.js':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/user-input-text/user-input-text.js:
-          sha256: 47755c51d63bf058419041e09e91e4d9f1d1fbc60a8a4f4b2cb829df76628210
-  'golden:examples/programs/translated/user-input-text/user-input-text.kt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/user-input-text/user-input-text.kt:
-          sha256: c3a794029ed15ba59ba730df26bea6efbdc21c17284994d5b8d6607cf67baaba
-  'golden:examples/programs/translated/user-input-text/user-input-text.lean':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/user-input-text/user-input-text.lean:
-          sha256: ab8c76102e99569dad225086f5dd120f313a6ee4d77430c2a964fb09604dbe4f
-  'golden:examples/programs/translated/user-input-text/user-input-text.ll':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/user-input-text/user-input-text.ll:
-          sha256: 1379cac97c26f0a15e7defbc2ce0a4d903c3d29cd957b308a0faa70416edb55f
-  'golden:examples/programs/translated/user-input-text/user-input-text.lua':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/user-input-text/user-input-text.lua:
-          sha256: 8b1949c32f77757e7f5d6a8bea08d892ca410e5ad6b7bce1fd076ebecab1eb8c
-  'golden:examples/programs/translated/user-input-text/user-input-text.m':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/user-input-text/user-input-text.m:
-          sha256: 1d97a670db77ea0cd3591c79bc0f5329f17a7b302cbb8bb620b8fd3ec8faeea8
-  'golden:examples/programs/translated/user-input-text/user-input-text.matlab':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/user-input-text/user-input-text.matlab:
-          sha256: 9fa4151691d09c76daaa61fbe88e46bf31f5a61998df0430ee6aef0b554284af
-  'golden:examples/programs/translated/user-input-text/user-input-text.nim':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/user-input-text/user-input-text.nim:
-          sha256: e2d057f10130386c57536d0fc7f6029ddd9099e384da6d0abb50ffb3067046ef
-  'golden:examples/programs/translated/user-input-text/user-input-text.pas':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/user-input-text/user-input-text.pas:
-          sha256: f4451791a764667f152930345fe010f9718d17e183182d9f42df9857182eb3c0
-  'golden:examples/programs/translated/user-input-text/user-input-text.php':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/user-input-text/user-input-text.php:
-          sha256: 3b8a93f6ab61c460f316b263f9871cf3ad62007df007d13432a379feadfc659d
-  'golden:examples/programs/translated/user-input-text/user-input-text.pl':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/user-input-text/user-input-text.pl:
-          sha256: e1a42ecc89ccb0e3663a8391e7fe35f8735fc3f0e825f30b671094cc5cee3c13
-  'golden:examples/programs/translated/user-input-text/user-input-text.py':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/user-input-text/user-input-text.py:
-          sha256: 3505d816d5dfb64bd764ad772aef89aae5a2b9a39e8f6c686a24781d1897feeb
-  'golden:examples/programs/translated/user-input-text/user-input-text.rb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/user-input-text/user-input-text.rb:
-          sha256: 233ecad47c934277b1fcee26ada5856ef8c3fb3717560402d96397bb3cddfb26
-  'golden:examples/programs/translated/user-input-text/user-input-text.rs':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/user-input-text/user-input-text.rs:
-          sha256: 39a142b0c366b96c821c3184b39d2a71b6c19488beca979bd4b5f4d0a72a33f2
-  'golden:examples/programs/translated/user-input-text/user-input-text.s':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/user-input-text/user-input-text.s:
-          sha256: 04591dfd7154e42a6f85105431ef796e2b33cf388f6bc60e310799db15dabd14
-  'golden:examples/programs/translated/user-input-text/user-input-text.scala':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/user-input-text/user-input-text.scala:
-          sha256: 8f59727f2573233e186ee63ec461b99bf9274e33f4cbc24a80326993f18a11ca
-  'golden:examples/programs/translated/user-input-text/user-input-text.sh':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/user-input-text/user-input-text.sh:
-          sha256: f2e2e556ede6eb087b24d4826d0ff75fe2120113f3865d793f6584154b3cfb8d
-  'golden:examples/programs/translated/user-input-text/user-input-text.swift':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/user-input-text/user-input-text.swift:
-          sha256: 7444cd66364fd82a3d498351e994ef0dfa92e60371b22ba221e0d8eb8d51a7d5
-  'golden:examples/programs/translated/user-input-text/user-input-text.ts':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/user-input-text/user-input-text.ts:
-          sha256: 6c1b3262855185e32f9b2ef913ccddccb3b856a2f16651b031901fcb9cd8934a
-  'golden:examples/programs/translated/user-input-text/user-input-text.v':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/user-input-text/user-input-text.v:
-          sha256: cee3c5dfb620eb41fb83cdb42c3c61e405e652bfcf4c0fd64db5c16a524bc8c4
-  'golden:examples/programs/translated/user-input-text/user-input-text.vb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/user-input-text/user-input-text.vb:
-          sha256: 202b9443c800a6eb3bb5faa42fdbd78b1afd9f838d3e6b5918e4045b9e4ca414
-  'golden:examples/programs/translated/user-input-text/user-input-text.wat':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/user-input-text/user-input-text.wat:
-          sha256: f766a20a8f519c909646dbf2d122168bcb1fd0c791b9f3df39277c9ab0e61852
-  'golden:examples/programs/translated/user-input-text/user-input-text.zig':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/user-input-text/user-input-text.zig:
-          sha256: 1d5feffcc958f37017f2f35ed246aebc16a268f9e9ae37cc958cdb5489f360ee
-  'golden:examples/programs/translated/write-entire-file/write-entire-file.R':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/write-entire-file/write-entire-file.R:
-          sha256: 920f9db13e4ba0b94270154a5d201fde49d4a5f1b04367df99bccd62cd6bf6b0
-  'golden:examples/programs/translated/write-entire-file/write-entire-file.adb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/write-entire-file/write-entire-file.adb:
-          sha256: 04d821080294391becf933c81aaf654eb5d4bd82fc737d9ae5d8bffd7264386d
-  'golden:examples/programs/translated/write-entire-file/write-entire-file.arm64':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/write-entire-file/write-entire-file.arm64:
-          sha256: a5050d044798622f3b5fead9195862a14fc8acbf85b5a96afe40ee66c4dfe278
-  'golden:examples/programs/translated/write-entire-file/write-entire-file.asm':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/write-entire-file/write-entire-file.asm:
-          sha256: 71f6ae747ddab4fed6ea86992a6bdbf56ef5216b7ef98db82369d184906ee7b2
-  'golden:examples/programs/translated/write-entire-file/write-entire-file.c':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/write-entire-file/write-entire-file.c:
-          sha256: 630ea73c98ddf203292922b9c1dd6179ded92bf87a754780f8a29a9385f9da3d
-  'golden:examples/programs/translated/write-entire-file/write-entire-file.cpp':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/write-entire-file/write-entire-file.cpp:
-          sha256: fa70375ce4dc506ab116b66c9403099652d380afbd4cc437d9ca6733c59725b7
-  'golden:examples/programs/translated/write-entire-file/write-entire-file.cs':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/write-entire-file/write-entire-file.cs:
-          sha256: 2474670b2149cd2ef314ca0bd5118fb3e59f20865f39032d94513f6869ed5c5c
-  'golden:examples/programs/translated/write-entire-file/write-entire-file.d':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/write-entire-file/write-entire-file.d:
-          sha256: 1675a6533183d18bd99bafcca97080be2aee8018aeff19be89f57e71fdd7686a
+  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.wat'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.wat
+          sha256 2ddc32bfb8c613248eb48c68795cdac86c0d17df20cd1352a8202c666d0b69cc
+  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.zig'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.zig
+          sha256 997ffff27f06526bd729d4e4cce3d7805950931f399be084ebb24dad7212f08d
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.R'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.R
+          sha256 6821fb2ba190631364dfe1f7a9eb0592d5c04f22cf4b590b1c4aae7a92c39d7a
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.adb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.adb
+          sha256 7b52fa763908e901d4e9a0bde6574d8a70e67bc9e27272f293a268145630299d
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.arm64'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.arm64
+          sha256 5615a83865b33dce79d1c103fea095a62a7e20976892ffe5578959281f17e163
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.asm'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.asm
+          sha256 3bd6bbb3761498b9e8faa4b7f3ba8564ffbe803fb79c2b17ae92bd2aa94b515f
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.c'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.c
+          sha256 907630028d0936609bbc840a5c23205085e25acc56d49a39dc823e02e73e88fc
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.cpp'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.cpp
+          sha256 51e2428b346709a16476236c8bba3539ca7c1aac8ffc8fe0079be2e0e1022c46
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.cs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.cs
+          sha256 32cb9c0ccf816c61bbee0e0d8c77fa54d7f6a66f2a53e392941a2b699ea80a00
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.d'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.d
+          sha256 5273c97418a80b318ec328410a6b60d8b9c716078dd8dffbd5a425dc2b2d7c37
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.dart'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.dart
+          sha256 4aa5e8a7bd70e521b4e800249113e1af93233659ae1c95374bda602a8dbdd549
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.f90'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.f90
+          sha256 d6bb03d923c017733c0d81046888a99edd50c40b71cd9fbf1283180a5f93a320
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.gml'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.gml
+          sha256 516d938dabf090358c7bb551dae5adbe4400e15dca74c9f715a62a89f180291d
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.go'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.go
+          sha256 bf6084466980f9b19e905b07c8f0cf09970ab5111d9851609279786566b7dba0
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.groovy'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.groovy
+          sha256 1f31c14d2800748851a4cb69d5e45324fd5d607f41a636406499a4ee643e28d9
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.il'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.il
+          sha256 5eede2d9a60bfb944327460ef510a7aac1f11193739376a6d1218ea03cf25c94
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.j'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.j
+          sha256 c5e29e4e453536c406d255045c80625e86c25234444da5aef7f1addd21b4d53c
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.java'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.java
+          sha256 948fa13d9385bec130ab388cbd7c33b8c955005a0547adeba75e47911d61a841
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.jl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.jl
+          sha256 fa66a22cbc13e011d48078f00958ff3ed7188cada4743ae025c1bbf245ab3f4b
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.js'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.js
+          sha256 198071ec86d17787b47313896c00dd9b5c63aecd53e725b9b8446b7d0468a834
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.kt'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.kt
+          sha256 404767b0c19ac73ba231a1c4b39eaa6d9dffa4db44b7cb17c4787107a03e74d7
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.lean'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.lean
+          sha256 ac11be655419029732b1b2e163eafb947b287aeb27bfe19e5ebe206262325df7
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.ll'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.ll
+          sha256 8f2265d969d221929fa5bd4425e35d760ff434baa6261b8b7b01c617257fc8d1
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.lua'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.lua
+          sha256 e1731641312b8b5e87f8383b22a6a7237b61e3155e40af68e8b0a9dd195d9b36
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.m'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.m
+          sha256 852f57fbb1d9ed3caa39c2e253e56a81502d2b7a336e4384b8a65d688fd84f6c
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.matlab'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.matlab
+          sha256 88b3e70fde461fb158b1082cebf1fc1bd62a3fc1f20e28616be3bd2196c8af58
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.nim'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.nim
+          sha256 a699bb2e3e5a2ee4c488700ecab83653d55ddf5f5b930a81b1d009f6804b25bc
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.pas'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.pas
+          sha256 68cc839ef3d046af2558aba961136b581b6392b96d5c2b6bdee1d1bb3978ec26
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.php'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.php
+          sha256 4c984faeb826603b86c602c3a7af06b643dcc73291957d0884efd8cd962aaaae
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.pl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.pl
+          sha256 4a8452ae014b137ffb44a208f3baeb3802ee7882114d6d3072f14b302fe095c3
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.py'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.py
+          sha256 83df8e3e30990ad4d0349396aaa992126d0419abbebfe3e196c0b7c21fbc2528
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.rb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.rb
+          sha256 0582c34addaff129948242c288a7893afa26cf08cf92122ea8e9e596cd2678e9
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.rs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.rs
+          sha256 16c9a3069f88ad278c1052c69bf87311f8f53500d1bb0afb801c03c7df66f550
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.s'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.s
+          sha256 09fcb96e74bdded274c2e2a0f050eae429b846e332b728de721cc56feeda9fe6
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.scala'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.scala
+          sha256 b15b8759c4cf15dee7be046bc066ef0ffcad98824d1db242015ce493870678ef
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.sh'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.sh
+          sha256 ebe7bde8f0b84bf4419ab6fe975946b1059384d0e5e7545627d13067c3aca312
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.swift'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.swift
+          sha256 117a4dceb9adb0d4fb47d812e74577ac9b6d342350bd277db1038c5242cbbf88
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.ts'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.ts
+          sha256 00d489d4a5d685ff81782d41d5ac16badc3bf78042667a7996cd4a1c427351ad
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.v'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.v
+          sha256 6a3789d0c96945a66bf89edda5a926fee6f0b20c2a3e3c6a849e164a0ed0abbe
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.vb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.vb
+          sha256 27f9dae82f0b7563de440e74cca40617e1d8d7a64d6fa2c8a017525a5f710a91
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.wat'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.wat
+          sha256 69fe6cb3da78d0e9f718205d7c865baf3898afa48bc09aa8e44ab2096f377571
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.zig'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.zig
+          sha256 13685f06deab1f567a867add46ea315c136b464fe06f3e5b843273d6c54c7e84
+  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.R'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.R
+          sha256 60d898fbe34dfa461bbe0aa30b9c189d9b682e0ec7dcb85d4e7266340f65ea9f
+  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.adb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.adb
+          sha256 c93aa9abf1c6e30499610f809a309c349e7d0beb0f584a69ab015404dd047195
+  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.arm64'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.arm64
+          sha256 5c9e8c205c93e841ad68eaee7229a8dd5778ca3e589528ed30f9cf312c5739d1
+  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.asm'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.asm
+          sha256 751ea53096c7795078e13319e97078f122405f14dbb1e5a59696f215bad9240d
+  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.c'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.c
+          sha256 acac8bd381ff789b682369f0fc08bb4c04624180b390747f4a6374c6cf97d7ec
+  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.cpp'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.cpp
+          sha256 b56c48f31903f420f2821917a8e69c7afe0e1004762787c7e860f5d14c1d6e30
+  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.cs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.cs
+          sha256 7392f63b865da12a0d256c611d10791468f2195a158491e67d2311dde1b193bb
+  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.d'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.d
+          sha256 716c6924b6d541beae4faa05194ec87b8a9cab637cb0ffd68a20571cccd7b6ea
+  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.dart'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.dart
+          sha256 632d0155bd599d632d22571feec888744ed4652a1c05aa30df7e4184c09b037f
+  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.f90'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.f90
+          sha256 78fd150355d916efbcd68778284d217f5b86b85d4fe41f2b501ed843d76092ab
+  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.gml'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.gml
+          sha256 c180a4309b931ee5c794d87e54078483735051b79fd1bf3539cba72cc3c81f59
+  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.go'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.go
+          sha256 75e40cf6bf08053a688adb7996c2badce7a9912a9ff28a3d59abefd8e6bf394c
+  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.groovy'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.groovy
+          sha256 c038d2989c86b222694c22ec1678ea8c7e749edfb07d68364409032c721ae4a7
+  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.il'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.il
+          sha256 285d0ce05bd1d547d504c56380fb3af3bc89039c8ad90120277017de50185e0b
+  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.j'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.j
+          sha256 5976298589a98d950ec1b8951cc3c7319ad027b22b9b7cbed9af4975d6f7ee4d
+  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.java'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.java
+          sha256 8f468ab597278abd019d2471fd2a4d71902de0f746531c2ae217e5120626567c
+  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.jl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.jl
+          sha256 d82a876a43ce07c08581928ab4df3a4737b63936d12b0e3f117a0687f88a0ade
+  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.js'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.js
+          sha256 3ed08fe15403baffcba01aaa52c3ee5eb240d4c77fbddac143766201fe16d321
+  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.kt'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.kt
+          sha256 aa6de8d1518a8bde64f0468cfd47a3768509826928d18f0d073a62052514a237
+  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.lean'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.lean
+          sha256 cf5ac4ebf123bad29eeee2ee4724bca737ed76200aa16d4548ffbf16355dd78e
+  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.ll'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.ll
+          sha256 4c59402168f2507a35b24dd05d844829efe65ca2f4ce8f3dabff09c9978782e6
+  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.lua'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.lua
+          sha256 d26d70754a7b1cf17f4570184606d45cc4b24f3975207443945ef469b2c88b2b
+  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.m'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.m
+          sha256 7dc01a4b2d196d5e63539ac81d5e465f2d388b997fd2bb3f4f9465fb7c3c03b0
+  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.matlab'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.matlab
+          sha256 5bcfe82c96148c9be921d28fd28d8e97a24d8d9f41e8847fddcc7964d8d0c373
+  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.nim'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.nim
+          sha256 4e2d0d678b26d3c0f5bd0a66803b8712bfeb55af1faed22991f2ba0b4d397e77
+  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.pas'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.pas
+          sha256 b2f9d8be06f89d1eaaaa3aa13831f2eba027f4f15c4c0d942b446da34590472c
+  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.php'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.php
+          sha256 1ef97fb78270d0d090353d642e502bf76cc14e999f621a5425f2dca727460d4b
+  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.pl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.pl
+          sha256 5354f93802af2f284198d1d1b6aa57918c18b07d65866eb4ec633667bf8a411e
+  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.py'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.py
+          sha256 5cae8fface5261ddd10b6c5078e1050678c8a8bb7717de1387881f80c36aaae7
+  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.rb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.rb
+          sha256 5f4a572624e84e1a093ee2bab9d3eaa91a6258ea8da74a4e25359b9f33c2dc86
+  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.rs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.rs
+          sha256 26796ee57fee51bcd1d619e6352696589fee70429e5296ccc9db1e6e1a9ac93a
+  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.s'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.s
+          sha256 4806720226f580806d2fd473b4e4fa7b4ab70c9aab706c7aa9aa99ba8fd44718
+  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.scala'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.scala
+          sha256 558ece8f56290c5eab7215499862c7e2dbdb63743d9b67ff96bcb1426105f567
+  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.sh'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.sh
+          sha256 6c193633c1af75d126b9693a686c07d6648c235c16b6b5fa23095e845b39b0d1
+  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.swift'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.swift
+          sha256 68b0e35b95b0324cc94fe98988ba2a02d274a5b849923071615aa5459d0425e5
+  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.ts'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.ts
+          sha256 6674922f865a471f525ccfaf78f4db1530b4e226a8f057679f22c5fe684470a3
+  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.v'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.v
+          sha256 9789aa676c6122cded82597d09a494294d17c15344faa01bd16bd0cbee34e2a3
+  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.vb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.vb
+          sha256 1f6d0c1de32d3f677dbf1b9d3f725420e5d520359c0d5bc40fe4fd48aaa317f9
+  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.wat'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.wat
+          sha256 372f10fd2841514b5141290f7cd0fe317f19f3732a2224c59c9ac4f13e98ce1c
+  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.zig'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.zig
+          sha256 51743a322e5f24bc814d51494078a8ffa99e18053d5a9c08bca7019728be5214
+  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.R'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-of-squares/sum-of-squares.R
+          sha256 1f875b4bf55915b7a911dd8af19bff39a2a0a6260ec024806aa137ac64db400a
+  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.adb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-of-squares/sum-of-squares.adb
+          sha256 bfb4165ec073548ffd6172e99842dc64c2288ea1769192aa805cfce7e9f29883
+  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.arm64'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-of-squares/sum-of-squares.arm64
+          sha256 10663ea43e3bd2b7fa8e9d3d34f029bcdb812c470d4d5d0a2154d95b94bcb535
+  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.asm'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-of-squares/sum-of-squares.asm
+          sha256 f309195054ca2eca23cc849a1afe2363296a990c8b5591ee7ed7e0dfe3fdcb92
+  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.c'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-of-squares/sum-of-squares.c
+          sha256 92b33a24f8018918c19a722d79050a80304741e0020dcbdd7bb33720b7ef4ade
+  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.cpp'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-of-squares/sum-of-squares.cpp
+          sha256 43349e5c6d7af1963eca4b4c11ff66f84f9baa4908bed67d27a973e7fa881bb9
+  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.cs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-of-squares/sum-of-squares.cs
+          sha256 8228358e7e7c7709fd1f45ad50ce2192ec3569b4bff3213507743fc4c2390a25
+  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.d'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-of-squares/sum-of-squares.d
+          sha256 505f0feb3f3c7182f7424fca5ec3848cd21c8973030cf55c7ca514d6c5ab1c72
+  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.dart'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-of-squares/sum-of-squares.dart
+          sha256 309a133646edd47d1c92203af152d6cdf79f28589bdb3062610c23a39f96fb67
+  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.f90'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-of-squares/sum-of-squares.f90
+          sha256 b96a45ece34d088544fa93221ccb66cf6f3b48660eea0437bd95c12481e76d15
+  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.gml'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-of-squares/sum-of-squares.gml
+          sha256 d7f5be327f8381175b3ff2928222d94f9e2fb25a2bd53cc3be0a6e598cedd9db
+  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.go'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-of-squares/sum-of-squares.go
+          sha256 3abde8c45d842a090a7aa7dcfe4556d895564faeb09649a47879ffa3f06d3c24
+  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.groovy'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-of-squares/sum-of-squares.groovy
+          sha256 fee0f594150bd620814f74669ec9afcd4b1d5a9b492559aa18c13393a15deae9
+  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.il'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-of-squares/sum-of-squares.il
+          sha256 8e404c6d177a4df281b2905f8a452609c6e09d1588345a011353cff9e4d166c5
+  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.j'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-of-squares/sum-of-squares.j
+          sha256 61081b2d2af246c235c1929af926d345d4c3cb8c4569645aaaf5f7e3e41be95d
+  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.java'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-of-squares/sum-of-squares.java
+          sha256 5984294353dd4db50bae2792e1aba5381242471e75631b8314ba202d93846ae9
+  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.jl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-of-squares/sum-of-squares.jl
+          sha256 85f8f0f2c7d9a035208b6f66612f5a28b7efe9801bc1b266f2f2abb2afbc46ce
+  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.js'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-of-squares/sum-of-squares.js
+          sha256 0d94ea80c0105d5689dac1541f8b168b95c44a991d671532013b46427f2a7fc1
+  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.kt'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-of-squares/sum-of-squares.kt
+          sha256 930c8b2c1794d225100fa4ec493486379aa27a758a5d8ba8433ecd06729ce695
+  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.lean'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-of-squares/sum-of-squares.lean
+          sha256 e583b2b39311063cb1c1c13377a4bb8b0f846150273c6119f17123c9cab1a114
+  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.ll'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-of-squares/sum-of-squares.ll
+          sha256 8f6b5f1d06e8c962d14b67e2eb30448d60af470c3006a07953005461c347f8d5
+  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.lua'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-of-squares/sum-of-squares.lua
+          sha256 5837f98ecdea3f552f5d3e95ee18f18c98eb4c169e15ff71043936e242df8ddd
+  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.m'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-of-squares/sum-of-squares.m
+          sha256 c998ae43b4302856936ea47b992831725966c3a0f64213662ec3d425ee1d6ffe
+  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.matlab'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-of-squares/sum-of-squares.matlab
+          sha256 9e4ef470881f27be9cc1185c3c5137095800209796afd906c706d8539b7ae1ba
+  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.nim'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-of-squares/sum-of-squares.nim
+          sha256 427c54c353a8922d1711a059ae96a5e35147e4fff559cb781cda6293c7dd40e6
+  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.pas'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-of-squares/sum-of-squares.pas
+          sha256 d2b211624784b100d1062cb621210e19915b8e715e554d2a5ff74ced950112dc
+  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.php'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-of-squares/sum-of-squares.php
+          sha256 1fe3abcec64194fd130420f0196b190897ada2395640ff3e1f1a95cc105d29c4
+  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.pl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-of-squares/sum-of-squares.pl
+          sha256 cb75bc6395b533fc655bfe3d402a585f31b67b629cf5f1abf3c8f13bb72f16ef
+  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.py'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-of-squares/sum-of-squares.py
+          sha256 0d643c507cdef201d6ed848ec4309bbbde40a4eae28d11a729e9f746a808c625
+  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.rb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-of-squares/sum-of-squares.rb
+          sha256 70b9abbc5c9358d58d47a63491155d8e8c2d043c6cc5205a392a5d9211908e75
+  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.rs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-of-squares/sum-of-squares.rs
+          sha256 4647f6d7595f71f325bf60aa650dafa8da73ad688d631b26ac361437a41dd20a
+  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.s'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-of-squares/sum-of-squares.s
+          sha256 539493b01aef6f9974ae4966b139a007e5029199c8bccad5ede84db61cc8a272
+  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.scala'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-of-squares/sum-of-squares.scala
+          sha256 63d66c494e7537b384d8c22538e4b17342d4479729d317a55836a2c2853d9d0b
+  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.sh'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-of-squares/sum-of-squares.sh
+          sha256 7391e3730585947c756a15c5fd80a0054bcab6a22571f545bd64f9d02cab3a26
+  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.swift'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-of-squares/sum-of-squares.swift
+          sha256 f193989e7a72204793c0c253ddb14ac85459c99a754ef930edbc0c930dc185d1
+  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.ts'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-of-squares/sum-of-squares.ts
+          sha256 04c74495ac86aa79653dac0e1a0483c1c0d364c45d433cf41f1f667ea5a6947e
+  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.v'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-of-squares/sum-of-squares.v
+          sha256 106ce569fec62fbced44a002f93386b964ef81396712cd097465c5c4b8ecd8e4
+  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.vb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-of-squares/sum-of-squares.vb
+          sha256 478a322d6aebbea558be7e9ac91405dc0a283e9bf7fd455a251a579e2062669f
+  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.wat'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-of-squares/sum-of-squares.wat
+          sha256 4b2d58953ef842ea33cf159a30c3033550531248ee1104521d097d1fcbf6ac2a
+  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.zig'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-of-squares/sum-of-squares.zig
+          sha256 dadca1594c8bd2183f04763596702fcde38e533beb2aa3c9ee6104a31b082cd2
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.R'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.R
+          sha256 b0648caa6769bc77ecd88717fd431220283024973a485684e51ae1d8c2f98aee
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.adb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.adb
+          sha256 6dac87313d0c4376eeb9492a99948a1d1e398e9198183691bac7a53180f9a791
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.arm64'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.arm64
+          sha256 a9c9503a9cc5bfaff3df2fc639e54f543ce73cf79fd5323bcca161a90f12342d
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.asm'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.asm
+          sha256 c1543de7e8bf887ff6e65de26efc32bc046ee2ef2f15ad63bd2ea1555451dd5a
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.c'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.c
+          sha256 c35ba4329a0c726be90f33adb0de95f48a388f97df59111fbf62503d78812875
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.cpp'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.cpp
+          sha256 66644ee241f0691381fb26dba39ff346034db046c9ff6c82d9d1fba99139796b
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.cs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.cs
+          sha256 202c786ac52c984cdbd2280d5b58c3282501f5c471f7e23142b48ea39eb4a873
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.d'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.d
+          sha256 40ef307b1bebf84a8819a0bd5d057fdc57786068e4757912d584fd9ee50dc01a
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.dart'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.dart
+          sha256 2893623bb3801d6a7111dc1f33d0e2c4c7de27b2133e5e3228d1143bb4e029ee
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.f90'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.f90
+          sha256 2d9a79d62698bd93016d43a7823f88b34a08706678ed587539ef49c812e74138
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.gml'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.gml
+          sha256 cf112673c814e81f1896f45c0573d8040a304a7df84d4f32100b040e73c93239
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.go'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.go
+          sha256 1a1acf097d6ee2f0da7ebfe0bbe7b134df9c8dae2fb5372da0e8e403986ca29c
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.groovy'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.groovy
+          sha256 682df9475ed9598648c0390ee0ca99aeff0856a1295ba185b147f4ef355f5768
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.il'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.il
+          sha256 16acc3012e34322b8ecc5d751c0160c2911bae3d56b7b612f101a1230e41d656
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.j'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.j
+          sha256 378e209f8ace13b73693ef6bdd19677296fcbb8f870327a2f67274e365aea6f8
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.java'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.java
+          sha256 08e351a18d5df10122c075d77a5c79ee81b63486b3ecb84870eb3b6776793279
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.jl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.jl
+          sha256 e91d580fb4837766f5044bd1d238591b82c853b83422344fb72cd6f355ed6403
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.js'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.js
+          sha256 85af0e8f7bfa6afd7b8c74aca5b0bc1f4c9fc8a38286cdf5e94d138f022e62e7
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.kt'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.kt
+          sha256 97c827a6bb700eac8a7fa1357d4e7476fc15f7700f69791965b23762f8858d7c
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.lean'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.lean
+          sha256 7ce7e8ff095e2c2cf67a83e870008fda6bc4fd3ca30525f1bfb6aac2db427683
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.ll'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.ll
+          sha256 d42b82cbf002cbe97fdc6a42eb8c568cd46d81b7e8067acf6db650dc1a79ef59
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.lua'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.lua
+          sha256 f6f8b975743889a58e2170ea33d18a061fd97df44410cab908b1f98459dfad02
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.m'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.m
+          sha256 16920f297239947c0b13f921aca7445420b2c973bf34648c0970a55246469c1c
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.matlab'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.matlab
+          sha256 680e75de6e6baf4dedda63ff6aec954aabb420ece317618f3926bff99db29ed7
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.nim'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.nim
+          sha256 6a4bb8a77585ebcd250b5878a57aebc90fd38d60fef636d0c666db63df798833
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.pas'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.pas
+          sha256 cb69469973cdf6d6feae7ac6025f4ad749000ea314ae2e198007c919b71ddbdc
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.php'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.php
+          sha256 7d10da618946b7c9706e5f23b77473b00ede5bbf9af807382ddbb187239e1fa6
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.pl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.pl
+          sha256 fc82e1ba578f6ba95209072066ad84f8cb2540b4b475561c0bac2e83f83e7088
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.py'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.py
+          sha256 c06fa4d71f8bd0f9758a92c1f9ecc2353fbbca75d9d882a0be9393df340cb95c
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.rb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.rb
+          sha256 80b2121f3db45e36d5d852750861c31a5b21268e625b44f50d68a1e1bf93f3f4
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.rs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.rs
+          sha256 5e558123bea9d9465e138250655cde81e10b39de5a88675a0ce0db8af941713b
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.s'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.s
+          sha256 7ce23e1557e7dc7c3f5abddedc2517596a8ab582e03a7b72d5937b57887c9799
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.scala'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.scala
+          sha256 22399653554c5835d0d78184393c3f4a01344edf677692f6c58efbf830e8ee43
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.swift'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.swift
+          sha256 2cd089ce5a89ca26e0e462ec8e9c8a443902c3f1aaf4734a2cb69779af1d8bb2
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.ts'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.ts
+          sha256 917ddfa2e74d90184f1215beba88215a184266289a1e897379c3cb8bbef903ed
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.v'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.v
+          sha256 7d15ec1288a938d1bcd2e85583ee0361e0fe527ff47688a329361bdab42fa548
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.vb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.vb
+          sha256 1123bbd76400603bbd8eb6eba1ba0145f0788e2cfa338b79598c892b0c7685dd
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.wat'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.wat
+          sha256 55510e13e393ef30aa17d5c81d3cbb4599bba7a73296b621f25579814e002b34
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.zig'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.zig
+          sha256 ce63199387712920b1a6ab9a908737bb73178f32147d3c58ec6b207d3bc64c5d
+  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.R'
+    kind golden
+    files
+      shared
+        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.R
+          sha256 22fea6bd827a3267ef843236c50d11985072d5a25810cdf0946d3fe3b90ea417
+  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.adb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.adb
+          sha256 e0e05ed93f9afe847928149369605e6009d35e7ab79895751c8b5e1859c3a967
+  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.arm64'
+    kind golden
+    files
+      shared
+        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.arm64
+          sha256 7c063377de146d56e803f221a2d3d80f608bbd29c33cab498ae6cfb9a19150b4
+  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.asm'
+    kind golden
+    files
+      shared
+        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.asm
+          sha256 5e61001651d97bcd1fc865555431e16e5572487a4aa4e1911f239e579fce8487
+  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.c'
+    kind golden
+    files
+      shared
+        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.c
+          sha256 079968e443169f523d0014836e2b8278f41d22b20f8e09f9cf23e2cd75282ac6
+  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.cpp'
+    kind golden
+    files
+      shared
+        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.cpp
+          sha256 177f69691f21040a5b40d5a4fbad9d677d57dc880fb66349fe7570d395803dbc
+  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.cs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.cs
+          sha256 65310d5316f16823a29c0af3896fb186a6da5b5456e78b091f4ebc77786f378e
+  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.d'
+    kind golden
+    files
+      shared
+        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.d
+          sha256 da798004e4a786d743e8f747b34b5f8444fe9d188522c8bfe5699e180ea89c53
+  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.dart'
+    kind golden
+    files
+      shared
+        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.dart
+          sha256 3334294d0ba32f8370680bcf8cb68a3d8aac3b3a31eb4987da36cb4656cafe40
+  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.f90'
+    kind golden
+    files
+      shared
+        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.f90
+          sha256 724c5681c37d5364d2ad58050eac861d2eb9c37d58624a3c5577a2cc43240cfe
+  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.gml'
+    kind golden
+    files
+      shared
+        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.gml
+          sha256 7218f7678045a1326e9c51ec0b582381967bfd46b074568e1ce1f3881b2d9bf9
+  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.go'
+    kind golden
+    files
+      shared
+        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.go
+          sha256 91b777207192eda00fa43b5d4a1872440fd5870756d132e744569a962d83a5c5
+  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.groovy'
+    kind golden
+    files
+      shared
+        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.groovy
+          sha256 d2de6258de068991d2e0238f8e89744f1b12ad3ffef39fbd77c1a7b431e564cb
+  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.il'
+    kind golden
+    files
+      shared
+        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.il
+          sha256 577548ae859e1239297153795c1607dcfb7fb9ff26cac9f64097872ec5f73406
+  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.j'
+    kind golden
+    files
+      shared
+        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.j
+          sha256 40d214fbf683062a504a2dd044115f5a8ec59cb5a1756c7646c0c9e43746e3dc
+  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.java'
+    kind golden
+    files
+      shared
+        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.java
+          sha256 dbb86bf125ec120b9e196bfdca5a6b6d436771d4de1f8d6bc212ff9db9301e5f
+  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.jl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.jl
+          sha256 d1dfcc37882e422210209538372ba82bc5adb93640c083b14d7f44aba60ba644
+  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.js'
+    kind golden
+    files
+      shared
+        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.js
+          sha256 ef0d7eca6e06c79343ae55e0fcebd0b73fa47ac3b496688763e71c03efeb9ab2
+  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.kt'
+    kind golden
+    files
+      shared
+        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.kt
+          sha256 ea86c1db1f55bb0235b562bc53ed59e315be3acaae0db21b6ad766d1185906f1
+  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.lean'
+    kind golden
+    files
+      shared
+        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.lean
+          sha256 fdf3a233c1438c85a896b804a7cf1541a4afdc5797e0ab69d7abede0153c3d3d
+  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.ll'
+    kind golden
+    files
+      shared
+        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.ll
+          sha256 c1146534bbefff95e135caedda40fe306135bcdc6e85a4c6fa3521df257f6fdf
+  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.lua'
+    kind golden
+    files
+      shared
+        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.lua
+          sha256 f9c8c7ed379a2875a953e7e04f926023ebe184d36240a78428d680d9da38f791
+  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.m'
+    kind golden
+    files
+      shared
+        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.m
+          sha256 a194d291c09708a4de6ea2eae38108585f9a127022a728caa12e875998aa689e
+  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.matlab'
+    kind golden
+    files
+      shared
+        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.matlab
+          sha256 8f704503f68474bdd5ccc81e1ced625cb31d78705f670fbfbc435604494d0ff6
+  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.nim'
+    kind golden
+    files
+      shared
+        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.nim
+          sha256 20b9c7c552c590abde3752ed989fc5fb803581d796db27b71c3bad1b19ee15b3
+  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.pas'
+    kind golden
+    files
+      shared
+        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.pas
+          sha256 f78108c577b93bfa84c6e14b82b2202c8960e6015495b3742e5cc00c3dcc09aa
+  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.php'
+    kind golden
+    files
+      shared
+        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.php
+          sha256 0712a2b505f068c7526b046892ef02dc0bdfb9fe47ce8819b4bfd46c7792f6ed
+  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.pl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.pl
+          sha256 eb2d9b9d270b938261cc5e33448f0e9e2213913b311373495679abcfa63c8d2b
+  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.py'
+    kind golden
+    files
+      shared
+        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.py
+          sha256 73c770661a3b93f22cbf1081f394a4e02572c05123499bc53ec8e0570cd300c5
+  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.rb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.rb
+          sha256 ef349bcdc489e1d83099af02f66631794f128136b12101805a735853d7bcf4c8
+  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.rs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.rs
+          sha256 9054dcbef8dc67b7d6f5881ff608c728c648e0186bbef03b0644242a0b2e4847
+  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.s'
+    kind golden
+    files
+      shared
+        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.s
+          sha256 79aefd9097cb57dc63970705ef2d56a800b5d4b0dcf9ad8811ab8526274ae78d
+  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.scala'
+    kind golden
+    files
+      shared
+        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.scala
+          sha256 25b7d1d206b1037204a92ba396f8bb57dddef7662fffbc620b15f4d3fe3bc76e
+  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.sh'
+    kind golden
+    files
+      shared
+        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.sh
+          sha256 786ec9e2fe79a997234ad83e0fcb27ef495dc080c165ab3ddf9ff38d5354ec8c
+  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.swift'
+    kind golden
+    files
+      shared
+        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.swift
+          sha256 68cf3438f34897cea5b179984e3b630519cfb393ebb3a97c5a676ba359261c65
+  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.ts'
+    kind golden
+    files
+      shared
+        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.ts
+          sha256 5b970d5e469472f326fecb3df6eae6cd3a9a305685023323978d9a32f5a2287a
+  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.v'
+    kind golden
+    files
+      shared
+        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.v
+          sha256 b2f9ff172f3b2b5ad13b2c2b399c4b71a7b732e694e50a22cb4dc15e74479ce8
+  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.vb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.vb
+          sha256 1aee57c0e69b61327b8ea170bc618e865fa673b20adb8ba6b10aca6d95f2c0eb
+  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.wat'
+    kind golden
+    files
+      shared
+        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.wat
+          sha256 d75af9a9813057fcbdfe3f24b6e42d54ad80bcce2911eb4b99126adc3591df7c
+  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.zig'
+    kind golden
+    files
+      shared
+        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.zig
+          sha256 5fad8f611c22314027311a84996ccd5c848c010e9ac21f09199744b4cb1e4b47
+  'golden:examples/programs/translated/user-input-text/user-input-text.R'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.R
+          sha256 a3b45312903ee717f7c957aab936d3b7a0e1d3879a92888667cae05bfc5d36b5
+  'golden:examples/programs/translated/user-input-text/user-input-text.adb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.adb
+          sha256 d11f1dc2d634526e136974886ab1fde75952d28b381f6f3061894559cdd5dd44
+  'golden:examples/programs/translated/user-input-text/user-input-text.arm64'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.arm64
+          sha256 f3c5789f857fcf564dc7b9297bb9b0a6e4ff048a115bf6f6467fba72e4367e10
+  'golden:examples/programs/translated/user-input-text/user-input-text.asm'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.asm
+          sha256 b62ec2de18715f9e99d76bb2981732d557f314beba8d3faabd57a11142cb1388
+  'golden:examples/programs/translated/user-input-text/user-input-text.c'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.c
+          sha256 afe2b2e8963cdc75d86a8c068098054d05b972fefdfe67d050c2b9d26f0f61be
+  'golden:examples/programs/translated/user-input-text/user-input-text.cpp'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.cpp
+          sha256 bbc641b374ba8207e8c2ef4c9d615c43bd7e15fd2e9459cdc78647adfc0300c9
+  'golden:examples/programs/translated/user-input-text/user-input-text.cs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.cs
+          sha256 1355042c126238b4e96ee38570f982ca248afd125a97c54742c5dc44cd66b636
+  'golden:examples/programs/translated/user-input-text/user-input-text.d'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.d
+          sha256 a4d1bbf84121dcd9cfcb83aaf254d30471209adb59203a22cb5ed412d270124f
+  'golden:examples/programs/translated/user-input-text/user-input-text.dart'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.dart
+          sha256 b111d5bad165f1152d7c3e2e0634c89f020faaac7068bdf4e0ad91e406440956
+  'golden:examples/programs/translated/user-input-text/user-input-text.f90'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.f90
+          sha256 b3946ed279041f35e1a8fd63d83b1d19946a0e364332f1a18b4bc37cc592f410
+  'golden:examples/programs/translated/user-input-text/user-input-text.gml'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.gml
+          sha256 6e3c27be10381b63769958c446a009c5582e5d10dfb8e53f351003337510b80e
+  'golden:examples/programs/translated/user-input-text/user-input-text.go'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.go
+          sha256 cd951474b27cd3c10c4a32cdca6815056acee524c95bf15315ad3933d9332122
+  'golden:examples/programs/translated/user-input-text/user-input-text.groovy'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.groovy
+          sha256 da5f9f8eadc2e5ee96c29b56c8683fb526fa9bcdb13f0bea34a7309c77538f88
+  'golden:examples/programs/translated/user-input-text/user-input-text.il'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.il
+          sha256 9a55ceb7dbfe687287d0807526e25a3ed59798c5b4a8354c102e31c8e1289d98
+  'golden:examples/programs/translated/user-input-text/user-input-text.j'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.j
+          sha256 34d42410f50769b207c6488507286442b3292f5ca60e5da4c70a98500762d540
+  'golden:examples/programs/translated/user-input-text/user-input-text.java'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.java
+          sha256 cf4947e90857db376e9430bd00b67755085aef010da051ae95c7ed37092a0695
+  'golden:examples/programs/translated/user-input-text/user-input-text.jl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.jl
+          sha256 e49342953f676cf60bec43c8354e28224646ee6d742e938e10a81b6514038fcb
+  'golden:examples/programs/translated/user-input-text/user-input-text.js'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.js
+          sha256 47755c51d63bf058419041e09e91e4d9f1d1fbc60a8a4f4b2cb829df76628210
+  'golden:examples/programs/translated/user-input-text/user-input-text.kt'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.kt
+          sha256 c3a794029ed15ba59ba730df26bea6efbdc21c17284994d5b8d6607cf67baaba
+  'golden:examples/programs/translated/user-input-text/user-input-text.lean'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.lean
+          sha256 ab8c76102e99569dad225086f5dd120f313a6ee4d77430c2a964fb09604dbe4f
+  'golden:examples/programs/translated/user-input-text/user-input-text.ll'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.ll
+          sha256 1379cac97c26f0a15e7defbc2ce0a4d903c3d29cd957b308a0faa70416edb55f
+  'golden:examples/programs/translated/user-input-text/user-input-text.lua'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.lua
+          sha256 8b1949c32f77757e7f5d6a8bea08d892ca410e5ad6b7bce1fd076ebecab1eb8c
+  'golden:examples/programs/translated/user-input-text/user-input-text.m'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.m
+          sha256 1d97a670db77ea0cd3591c79bc0f5329f17a7b302cbb8bb620b8fd3ec8faeea8
+  'golden:examples/programs/translated/user-input-text/user-input-text.matlab'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.matlab
+          sha256 9fa4151691d09c76daaa61fbe88e46bf31f5a61998df0430ee6aef0b554284af
+  'golden:examples/programs/translated/user-input-text/user-input-text.nim'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.nim
+          sha256 e2d057f10130386c57536d0fc7f6029ddd9099e384da6d0abb50ffb3067046ef
+  'golden:examples/programs/translated/user-input-text/user-input-text.pas'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.pas
+          sha256 f4451791a764667f152930345fe010f9718d17e183182d9f42df9857182eb3c0
+  'golden:examples/programs/translated/user-input-text/user-input-text.php'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.php
+          sha256 3b8a93f6ab61c460f316b263f9871cf3ad62007df007d13432a379feadfc659d
+  'golden:examples/programs/translated/user-input-text/user-input-text.pl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.pl
+          sha256 e1a42ecc89ccb0e3663a8391e7fe35f8735fc3f0e825f30b671094cc5cee3c13
+  'golden:examples/programs/translated/user-input-text/user-input-text.py'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.py
+          sha256 3505d816d5dfb64bd764ad772aef89aae5a2b9a39e8f6c686a24781d1897feeb
+  'golden:examples/programs/translated/user-input-text/user-input-text.rb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.rb
+          sha256 233ecad47c934277b1fcee26ada5856ef8c3fb3717560402d96397bb3cddfb26
+  'golden:examples/programs/translated/user-input-text/user-input-text.rs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.rs
+          sha256 39a142b0c366b96c821c3184b39d2a71b6c19488beca979bd4b5f4d0a72a33f2
+  'golden:examples/programs/translated/user-input-text/user-input-text.s'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.s
+          sha256 04591dfd7154e42a6f85105431ef796e2b33cf388f6bc60e310799db15dabd14
+  'golden:examples/programs/translated/user-input-text/user-input-text.scala'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.scala
+          sha256 8f59727f2573233e186ee63ec461b99bf9274e33f4cbc24a80326993f18a11ca
+  'golden:examples/programs/translated/user-input-text/user-input-text.sh'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.sh
+          sha256 f2e2e556ede6eb087b24d4826d0ff75fe2120113f3865d793f6584154b3cfb8d
+  'golden:examples/programs/translated/user-input-text/user-input-text.swift'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.swift
+          sha256 7444cd66364fd82a3d498351e994ef0dfa92e60371b22ba221e0d8eb8d51a7d5
+  'golden:examples/programs/translated/user-input-text/user-input-text.ts'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.ts
+          sha256 6c1b3262855185e32f9b2ef913ccddccb3b856a2f16651b031901fcb9cd8934a
+  'golden:examples/programs/translated/user-input-text/user-input-text.v'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.v
+          sha256 cee3c5dfb620eb41fb83cdb42c3c61e405e652bfcf4c0fd64db5c16a524bc8c4
+  'golden:examples/programs/translated/user-input-text/user-input-text.vb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.vb
+          sha256 202b9443c800a6eb3bb5faa42fdbd78b1afd9f838d3e6b5918e4045b9e4ca414
+  'golden:examples/programs/translated/user-input-text/user-input-text.wat'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.wat
+          sha256 f766a20a8f519c909646dbf2d122168bcb1fd0c791b9f3df39277c9ab0e61852
+  'golden:examples/programs/translated/user-input-text/user-input-text.zig'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.zig
+          sha256 1d5feffcc958f37017f2f35ed246aebc16a268f9e9ae37cc958cdb5489f360ee
+  'golden:examples/programs/translated/write-entire-file/write-entire-file.R'
+    kind golden
+    files
+      shared
+        examples/programs/translated/write-entire-file/write-entire-file.R
+          sha256 920f9db13e4ba0b94270154a5d201fde49d4a5f1b04367df99bccd62cd6bf6b0
+  'golden:examples/programs/translated/write-entire-file/write-entire-file.adb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/write-entire-file/write-entire-file.adb
+          sha256 04d821080294391becf933c81aaf654eb5d4bd82fc737d9ae5d8bffd7264386d
+  'golden:examples/programs/translated/write-entire-file/write-entire-file.arm64'
+    kind golden
+    files
+      shared
+        examples/programs/translated/write-entire-file/write-entire-file.arm64
+          sha256 a5050d044798622f3b5fead9195862a14fc8acbf85b5a96afe40ee66c4dfe278
+  'golden:examples/programs/translated/write-entire-file/write-entire-file.asm'
+    kind golden
+    files
+      shared
+        examples/programs/translated/write-entire-file/write-entire-file.asm
+          sha256 71f6ae747ddab4fed6ea86992a6bdbf56ef5216b7ef98db82369d184906ee7b2
+  'golden:examples/programs/translated/write-entire-file/write-entire-file.c'
+    kind golden
+    files
+      shared
+        examples/programs/translated/write-entire-file/write-entire-file.c
+          sha256 630ea73c98ddf203292922b9c1dd6179ded92bf87a754780f8a29a9385f9da3d
+  'golden:examples/programs/translated/write-entire-file/write-entire-file.cpp'
+    kind golden
+    files
+      shared
+        examples/programs/translated/write-entire-file/write-entire-file.cpp
+          sha256 fa70375ce4dc506ab116b66c9403099652d380afbd4cc437d9ca6733c59725b7
+  'golden:examples/programs/translated/write-entire-file/write-entire-file.cs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/write-entire-file/write-entire-file.cs
+          sha256 2474670b2149cd2ef314ca0bd5118fb3e59f20865f39032d94513f6869ed5c5c
+  'golden:examples/programs/translated/write-entire-file/write-entire-file.d'
+    kind golden
+    files
+      shared
+        examples/programs/translated/write-entire-file/write-entire-file.d
+          sha256 1675a6533183d18bd99bafcca97080be2aee8018aeff19be89f57e71fdd7686a

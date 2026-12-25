@@ -1,901 +1,901 @@
 modules:
-  'module:js/src/natural/agreement.js':
-    kind: module
-    files:
-      javascript:
-        js/src/natural/agreement.js:
-          sha256: 84b137bdace9495f9ed3f06be5797913dc5745a6196b691c87ff7c623d6f0bf1
-          reexports:
-      rust:
-        rust/src/natural/agreement.rs:
-          sha256: 85e40c6486951f293a501ce11f210e83d21547fb2645d1baf4f55afbe77c59e4
-          reexports:
-    api:
-      agree:
-        implementations:
-          javascript:
-            js/src/natural/agreement.js: function agree 62
-          rust:
-            rust/src/natural/agreement.rs: function agree 59
-      inflect:
-        implementations:
-          javascript:
-            js/src/natural/agreement.js: function inflect 27
-      lemma:
-        implementations:
-          javascript:
-            js/src/natural/agreement.js: function lemma 44
-      normalize:
-        implementations:
-          javascript:
-            js/src/natural/agreement.js: function normalize 79
-          rust:
-            rust/src/natural/agreement.rs: function normalize 82
-      slotcase:
-        implementations:
-          javascript:
-            js/src/natural/agreement.js: function slotCase 12
-          rust:
-            rust/src/natural/agreement.rs: function slot_case 13
-  'module:js/src/natural/catalog.js':
-    kind: module
-    files:
-      javascript:
-        js/src/natural/catalog.js:
-          sha256: 3e09351fc0436052a4fef6e0f6c7d8f4bc7276f594c0f5e7e511c0348ab78036
-          reexports:
-        js/src/natural/sources-vocabulary.js:
-          sha256: 9735a2c3cad1ab8203b02ca1600de3daeadccca29b98fdbfb2f97f0b8e2dbab6
-          reexports:
-        js/src/natural/sources.js:
-          sha256: 1478b54862d10b4029981dd2988bf1ace20bea40e447f1eb74df38418233e028
-          reexports:
-      rust:
-        rust/src/natural/catalog.rs:
-          sha256: f27b26c11d0cfec826bf46ee02a0c7c4fa6a6b20049984c6c1b25b4aae0aaefa
-          reexports:
-    api:
-      compilenaturallanguage:
-        implementations:
-          rust:
-            rust/src/natural/catalog.rs: function compile_natural_language 950
-      default:
-        implementations:
-          javascript:
-            js/src/natural/sources-vocabulary.js: StringLiteral default 4
-      get:
-        implementations:
-          rust:
-            rust/src/natural/catalog.rs: function get 431
-      insert:
-        implementations:
-          rust:
-            rust/src/natural/catalog.rs: function insert 438
-      isnaturallanguage:
-        implementations:
-          javascript:
-            js/src/natural/catalog.js: function isNaturalLanguage 443
-          rust:
-            rust/src/natural/catalog.rs: function is_natural_language 937
-      isownnaturallanguage:
-        implementations:
-          javascript:
-            js/src/natural/catalog.js: function isOwnNaturalLanguage 433
-      naturallanguage:
-        implementations:
-          javascript:
-            js/src/natural/catalog.js: function naturalLanguage 435
-          rust:
-            rust/src/natural/catalog.rs: function natural_language 929
-      naturallanguageids:
-        implementations:
-          javascript:
-            js/src/natural/catalog.js: function naturalLanguageIds 445
-          rust:
-            rust/src/natural/catalog.rs: function natural_language_ids 942
-      naturallanguagesource:
-        implementations:
-          javascript:
-            js/src/natural/catalog.js: function naturalLanguageSource 421
-      naturalsources:
-        implementations:
-          javascript:
-            js/src/natural/sources.js: VariableDeclarator naturalSources 5
-      optionaltemplatekeys:
-        implementations:
-          javascript:
-            js/src/natural/catalog.js: VariableDeclarator optionalTemplateKeys 32
-      plain:
-        implementations:
-          rust:
-            rust/src/natural/catalog.rs: function plain 524
-      registernaturallanguage:
-        implementations:
-          javascript:
-            js/src/natural/catalog.js: function registerNaturalLanguage 370
-      rule:
-        implementations:
-          rust:
-            rust/src/natural/catalog.rs: function rule 519
-      spelling:
-        implementations:
-          rust:
-            rust/src/natural/catalog.rs: function spelling 497
-      templatekeys:
-        implementations:
-          javascript:
-            js/src/natural/catalog.js: VariableDeclarator templateKeys 24
-      tokenize:
-        implementations:
-          rust:
-            rust/src/natural/catalog.rs: function tokenize 506
-      unregisternaturallanguage:
-        implementations:
-          javascript:
-            js/src/natural/catalog.js: function unregisterNaturalLanguage 406
-      variants:
-        implementations:
-          rust:
-            rust/src/natural/catalog.rs: function variants 511
-      withtemplates:
-        implementations:
-          javascript:
-            js/src/natural/catalog.js: function withTemplates 449
-          rust:
-            rust/src/natural/catalog.rs: function with_templates 970
-  'module:js/src/natural/comments.js':
-    kind: module
-    files:
-      javascript:
-        js/src/natural/comments.js:
-          sha256: b9bc4d97b4d55f85127cdaebf0bfe567f639690b9e4ba5300e437c1107afe462
-          reexports:
-      rust:
-        rust/src/natural/comments.rs:
-          sha256: 72294f06d7d0549062964e001377d6bc502b30f6d70c929f933ec5f0b5492b0d
-          reexports:
-    api:
-      commentdictionary:
-        implementations:
-          javascript:
-            js/src/natural/comments.js: function commentDictionary 223
-          rust:
-            rust/src/natural/comments.rs: function comment_dictionary 328
-      detectcommentlanguage:
-        implementations:
-          javascript:
-            js/src/natural/comments.js: function detectCommentLanguage 729
-          rust:
-            rust/src/natural/comments.rs: function detect_comment_language 1000
-      fold:
-        implementations:
-          rust:
-            rust/src/natural/comments.rs: function fold 48
-      isknownword:
-        implementations:
-          javascript:
-            js/src/natural/comments.js: function isKnownWord 713
-          rust:
-            rust/src/natural/comments.rs: function is_known_word 980
-      likely:
-        implementations:
-          javascript:
-            js/src/natural/comments.js: function likely 146
-          rust:
-            rust/src/natural/comments.rs: function likely 188
-      meaningkeys:
-        implementations:
-          javascript:
-            js/src/natural/comments.js: function meaningKeys 592
-      meaningsof:
-        implementations:
-          javascript:
-            js/src/natural/comments.js: function meaningsOf 74
-          rust:
-            rust/src/natural/comments.rs: function meanings_of 120
-      part:
-        implementations:
-          rust:
-            rust/src/natural/comments.rs: function part 115
-      pieces:
-        implementations:
-          javascript:
-            js/src/natural/comments.js: function pieces 238
-          rust:
-            rust/src/natural/comments.rs: function pieces 357
-      rankprose:
-        implementations:
-          javascript:
-            js/src/natural/comments.js: function rankProse 638
-          rust:
-            rust/src/natural/comments.rs: function rank_prose 903
-      translatecommenttext:
-        implementations:
-          javascript:
-            js/src/natural/comments.js: function translateCommentText 681
-          rust:
-            rust/src/natural/comments.rs: function translate_comment_text 947
-      translateprose:
-        implementations:
-          javascript:
-            js/src/natural/comments.js: function translateProse 692
-      translatewords:
-        implementations:
-          javascript:
-            js/src/natural/comments.js: function translateWords 537
-      wordsof:
-        implementations:
-          javascript:
-            js/src/natural/comments.js: function wordsOf 722
-          rust:
-            rust/src/natural/comments.rs: function words_of 989
-  'module:js/src/natural/definitions.js':
-    kind: module
-    files:
-      javascript:
-        js/src/natural/definitions.js:
-          sha256: 98ce2175a7e76b8ca8a08c2243c2b40e2e0a209e787026136f58ae676986cf67
-          reexports:
-      rust:
-        rust/src/natural/definitions.rs:
-          sha256: 4301a728ac47fd67e239c6a73a966738424478cf9705a89f2c4f3f7b12e68f2f
-          reexports:
-    api:
-      candidates:
-        implementations:
-          rust:
-            rust/src/natural/definitions.rs: function candidates 658
-      compile:
-        implementations:
-          rust:
-            rust/src/natural/definitions.rs: function compile 204
-      compiledefinitions:
-        implementations:
-          javascript:
-            js/src/natural/definitions.js: function compileDefinitions 271
-      definitiontokens:
-        implementations:
-          javascript:
-            js/src/natural/definitions.js: function definitionTokens 354
-      formatdefinition:
-        implementations:
-          javascript:
-            js/src/natural/definitions.js: function formatDefinition 27
-      formatdefinitions:
-        implementations:
-          javascript:
-            js/src/natural/definitions.js: function formatDefinitions 45
-      literaltokens:
-        implementations:
-          rust:
-            rust/src/natural/definitions.rs: function literal_tokens 626
-      matchdefinition:
-        implementations:
-          javascript:
-            js/src/natural/definitions.js: function matchDefinition 385
-      recursivedefinitions:
-        implementations:
-          javascript:
-            js/src/natural/definitions.js: function recursiveDefinitions 322
-      recursivegrammars:
-        implementations:
-          rust:
-            rust/src/natural/definitions.rs: function recursive_grammars 414
-  'module:js/src/natural/grammar.js':
-    kind: module
-    files:
-      javascript:
-        js/src/natural/grammar.js:
-          sha256: b578b17f5c522118b3cff82dfcc81a02716c6d5e266f5ee74fcc28408ce108bf
-          reexports:
-      rust:
-        rust/src/natural/grammar.rs:
-          sha256: e1478b9090d287f4119a91ad3901b68f3268f027349ba33c5edeca85bd45a420
-          reexports:
-    api:
-      define:
-        implementations:
-          rust:
-            rust/src/natural/grammar.rs: function define 177
-      grammarproductions:
-        implementations:
-          javascript:
-            js/src/natural/grammar.js: function grammarProductions 108
-      productions:
-        implementations:
-          rust:
-            rust/src/natural/grammar.rs: function productions 212
-  'module:js/src/natural/levels.js':
-    kind: module
-    files:
-      javascript:
-        js/src/natural/levels.js:
-          sha256: 1f9c60879cc9232cdfcb2faa7c0f9a8d0234897d4d4d8dba69354eb2dddf849b
-          reexports:
-      rust:
-        rust/src/natural/levels.rs:
-          sha256: 0b824277e671d922a2fbc5d50b4e4273356bf2b387e601743c0c966b52a36170
-          reexports:
-    api:
-      binarytemplate:
-        implementations:
-          rust:
-            rust/src/natural/levels.rs: function binary_template 116
-      binarytemplates:
-        implementations:
-          javascript:
-            js/src/natural/levels.js: VariableDeclarator binaryTemplates 41
-      levelindex:
-        implementations:
-          javascript:
-            js/src/natural/levels.js: VariableDeclarator levelIndex 36
-          rust:
-            rust/src/natural/levels.rs: function level_index 81
-      leveloftemplate:
-        implementations:
-          javascript:
-            js/src/natural/levels.js: VariableDeclarator levelOfTemplate 67
-          rust:
-            rust/src/natural/levels.rs: function level_of_template 89
-      levels:
-        implementations:
-          javascript:
-            js/src/natural/levels.js: VariableDeclarator levels 9
-      operatoroftemplate:
-        implementations:
-          javascript:
-            js/src/natural/levels.js: VariableDeclarator operatorOfTemplate 61
-          rust:
-            rust/src/natural/levels.rs: function operator_of_template 132
-      unarytemplate:
-        implementations:
-          rust:
-            rust/src/natural/levels.rs: function unary_template 124
-      unarytemplates:
-        implementations:
-          javascript:
-            js/src/natural/levels.js: VariableDeclarator unaryTemplates 59
-  'module:js/src/natural/lines.js':
-    kind: module
-    files:
-      javascript:
-        js/src/natural/lines.js:
-          sha256: 56de5472925092d79dd0308fe652e4cc22d79dd7f3121b4cc32166790300629a
-          reexports:
-      rust:
-        rust/src/natural/lines.rs:
-          sha256: 51d0c29cc2bc05297bcf58b760eaa330cbf6df5b23f2031e37c042b4e41020b1
-          reexports:
-    api:
-      notepattern:
-        implementations:
-          javascript:
-            js/src/natural/lines.js: function notePattern 3
-          rust:
-            rust/src/natural/lines.rs: function note_pattern 5
-      notespans:
-        implementations:
-          javascript:
-            js/src/natural/lines.js: function noteSpans 11
-          rust:
-            rust/src/natural/lines.rs: function note_spans 19
-      sentencelines:
-        implementations:
-          javascript:
-            js/src/natural/lines.js: function sentenceLines 32
-          rust:
-            rust/src/natural/lines.rs: function sentence_lines 40
-  'module:js/src/natural/probability.js':
-    kind: module
-    files:
-      javascript:
-        js/src/natural/probability.js:
-          sha256: d3d60d4ddc09b3cc5c82daaeecf35ec4448b9fa1725f784421303be80532539f
-          reexports:
-      rust:
-        rust/src/natural/probability.rs:
-          sha256: 74d0a9dde5a29fa82366060595f0ca7bbc1b6085d6bb250a9f41413b76e96d50
-          reexports:
-    api:
-      priors:
-        implementations:
-          javascript:
-            js/src/natural/probability.js: function priors 34
-          rust:
-            rust/src/natural/probability.rs: function priors 31
-      product:
-        implementations:
-          javascript:
-            js/src/natural/probability.js: function product 29
-          rust:
-            rust/src/natural/probability.rs: function product 24
-      readingpriors:
-        implementations:
-          javascript:
-            js/src/natural/probability.js: function readingPriors 43
-          rust:
-            rust/src/natural/probability.rs: function reading_priors 39
-      similarity:
-        implementations:
-          javascript:
-            js/src/natural/probability.js: function similarity 54
-          rust:
-            rust/src/natural/probability.rs: function similarity 53
-      truth:
-        implementations:
-          javascript:
-            js/src/natural/probability.js: function truth 19
-          rust:
-            rust/src/natural/probability.rs: function truth 19
-  'module:js/src/natural/prose-reading.js':
-    kind: module
-    files:
-      javascript:
-        js/src/natural/prose-reading.js:
-          sha256: 3c8e8b127c85dd4849aedb6a3a4185822e9d1a1a832984d615a9ade242dc00d1
-          reexports:
-      rust:
-        rust/src/natural/prose_reading.rs:
-          sha256: 5789b2f4b58c2ef623a048176cf1db884f64520988370a061650b2099b6053a6
-          reexports:
-    api:
-      readprose:
-        implementations:
-          javascript:
-            js/src/natural/prose-reading.js: function readProse 220
-          rust:
-            rust/src/natural/prose_reading.rs: function read_prose 257
-  'module:js/src/natural/reader.js':
-    kind: module
-    files:
-      javascript:
-        js/src/natural/reader.js:
-          sha256: 3990b24cb526bd2d7348857b1050db81f65d3d82dceff25587b8964a1020e21d
-          reexports:
-      rust:
-        rust/src/natural/reader.rs:
-          sha256: 0ca46c5627ecbb45105ad1d8f1f31568efc646e76f20908544119b9edb0992d2
-          reexports:
-    api:
-      arguments:
-        implementations:
-          javascript:
-            js/src/natural/reader.js: ClassMethod SentenceReader.arguments 214
-      atom:
-        implementations:
-          javascript:
-            js/src/natural/reader.js: ClassMethod SentenceReader.atom 306
-      constructor:
-        implementations:
-          javascript:
-            js/src/natural/reader.js: ClassMethod SentenceReader.constructor 60
-      expression:
-        implementations:
-          javascript:
-            js/src/natural/reader.js: ClassMethod SentenceReader.expression 142
-      match:
-        implementations:
-          javascript:
-            js/src/natural/reader.js: ClassMethod SentenceReader.match 88
-      names:
-        implementations:
-          javascript:
-            js/src/natural/reader.js: ClassMethod SentenceReader.names 352
-      new:
-        implementations:
-          rust:
-            rust/src/natural/reader.rs: function new 131
-      operator:
-        implementations:
-          javascript:
-            js/src/natural/reader.js: ClassMethod SentenceReader.operator 174
-      parseexpression:
-        implementations:
-          javascript:
-            js/src/natural/reader.js: ClassMethod SentenceReader.parseExpression 155
-      primary:
-        implementations:
-          javascript:
-            js/src/natural/reader.js: ClassMethod SentenceReader.primary 235
-      readname:
-        implementations:
-          javascript:
-            js/src/natural/reader.js: ClassMethod SentenceReader.readName 65
-          rust:
-            rust/src/natural/reader.rs: function read_name 140
-      readnatural:
-        implementations:
-          javascript:
-            js/src/natural/reader.js: function readNatural 813
-          rust:
-            rust/src/natural/reader.rs: function read_natural 1201
-      readnaturalwith:
-        implementations:
-          rust:
-            rust/src/natural/reader.rs: function read_natural_with 1207
-      sentence:
-        implementations:
-          javascript:
-            js/src/natural/reader.js: ClassMethod SentenceReader.sentence 407
-          rust:
-            rust/src/natural/reader.rs: function sentence 603
-      sentencereader:
-        implementations:
-          javascript:
-            js/src/natural/reader.js: ClassDeclaration SentenceReader 59
-      slot:
-        implementations:
-          javascript:
-            js/src/natural/reader.js: ClassMethod SentenceReader.slot 385
-      slotexpression:
-        implementations:
-          javascript:
-            js/src/natural/reader.js: ClassMethod SentenceReader.slotExpression 331
-  'module:js/src/natural/rules.js':
-    kind: module
-    files:
-      javascript:
-        js/src/natural/rules.js:
-          sha256: da64175acd1fad8c7f7995dc550cb0be239d4aafd75db3c3f3a7b06f2533f9c5
-          reexports:
-      rust:
-        rust/src/natural/rules.rs:
-          sha256: 636eacf42f776daf1c64e791cdff1ba19665d5c01e5fd9a2cc7371be744750c4
-          reexports:
-    api:
-      checkdescription:
-        implementations:
-          javascript:
-            js/src/natural/rules.js: function checkDescription 117
-          rust:
-            rust/src/natural/rules.rs: function check_description 190
-      checktext:
-        implementations:
-          javascript:
-            js/src/natural/rules.js: function checkText 168
-          rust:
-            rust/src/natural/rules.rs: function check_text 286
-      semanticprimes:
-        implementations:
-          javascript:
-            js/src/natural/rules.js: function semanticPrimes 35
-          rust:
-            rust/src/natural/rules.rs: function semantic_primes 95
-  'module:js/src/natural/standards.js':
-    kind: module
-    files:
-      javascript:
-        js/src/natural/standards.js:
-          sha256: 01c5a9ba1a092590c2a20cacd168ee31542602e960a7553145549a19e73b8fc7
-          reexports:
-      rust:
-        rust/src/natural/standards.rs:
-          sha256: f71da6e3a79403875e8d6388a8d984ad848556beffd2c6aff96d36e6846d42b3
-          reexports:
-    api:
-      adddefinition:
-        implementations:
-          javascript:
-            js/src/natural/standards.js: function addDefinition 184
-          rust:
-            rust/src/natural/standards.rs: function add_definition 242
-      cachedlookup:
-        implementations:
-          javascript:
-            js/src/natural/standards.js: function cachedLookup 316
-      createstandard:
-        implementations:
-          javascript:
-            js/src/natural/standards.js: function createStandard 143
-      defineword:
-        implementations:
-          javascript:
-            js/src/natural/standards.js: function defineWord 252
-          rust:
-            rust/src/natural/standards.rs: function define_word 411
-      definition:
-        implementations:
-          rust:
-            rust/src/natural/standards.rs: function definition 217
-      expandword:
-        implementations:
-          javascript:
-            js/src/natural/standards.js: function expandWord 228
-          rust:
-            rust/src/natural/standards.rs: function expand_word 280
-      hasdefinition:
-        implementations:
-          rust:
-            rust/src/natural/standards.rs: function has_definition 212
-      isprimitive:
-        implementations:
-          rust:
-            rust/src/natural/standards.rs: function is_primitive 208
-      knownform:
-        implementations:
-          javascript:
-            js/src/natural/standards.js: function knownForm 171
-          rust:
-            rust/src/natural/standards.rs: function known_form 225
-      lemmacandidates:
-        implementations:
-          javascript:
-            js/src/natural/standards.js: function lemmaCandidates 100
-          rust:
-            rust/src/natural/standards.rs: function lemma_candidates 140
-      lexemeglosses:
-        implementations:
-          javascript:
-            js/src/natural/standards.js: function lexemeGlosses 433
-          rust:
-            rust/src/natural/standards.rs: function lexeme_glosses 502
-      naturalstandardsource:
-        implementations:
-          javascript:
-            js/src/natural/standards.js: function naturalStandardSource 532
-      naturalvocabulary:
-        implementations:
-          javascript:
-            js/src/natural/standards.js: function naturalVocabulary 75
-      new:
-        implementations:
-          rust:
-            rust/src/natural/standards.rs: function new 181
-      oflanguage:
-        implementations:
-          rust:
-            rust/src/natural/standards.rs: function of_language 200
-      precacheddefinitions:
-        implementations:
-          rust:
-            rust/src/natural/standards.rs: function precached_definitions 576
-      primitivewords:
-        implementations:
-          javascript:
-            js/src/natural/standards.js: function primitiveWords 44
-          rust:
-            rust/src/natural/standards.rs: function primitive_words 81
-      readdefinitioncache:
-        implementations:
-          javascript:
-            js/src/natural/standards.js: function readDefinitionCache 494
-          rust:
-            rust/src/natural/standards.rs: function read_definition_cache 554
-      readstandard:
-        implementations:
-          javascript:
-            js/src/natural/standards.js: function readStandard 508
-      size:
-        implementations:
-          rust:
-            rust/src/natural/standards.rs: function size 204
-      standardentries:
-        implementations:
-          javascript:
-            js/src/natural/standards.js: function standardEntries 211
-      standardsize:
-        implementations:
-          javascript:
-            js/src/natural/standards.js: function standardSize 167
-      standardwordlimit:
-        implementations:
-          javascript:
-            js/src/natural/standards.js: VariableDeclarator standardWordLimit 23
-      unknownwords:
-        implementations:
-          javascript:
-            js/src/natural/standards.js: function unknownWords 178
-          rust:
-            rust/src/natural/standards.rs: function unknown_words 232
-      wikidatalanguagecode:
-        implementations:
-          rust:
-            rust/src/natural/standards.rs: function wikidata_language_code 445
-      wikidatalanguagecodes:
-        implementations:
-          javascript:
-            js/src/natural/standards.js: VariableDeclarator wikidataLanguageCodes 320
-      wikidatalookup:
-        implementations:
-          javascript:
-            js/src/natural/standards.js: function wikidataLookup 364
-          rust:
-            rust/src/natural/standards.rs: function wikidata_lookup 489
-      wordsoftext:
-        implementations:
-          javascript:
-            js/src/natural/standards.js: function wordsOfText 30
-          rust:
-            rust/src/natural/standards.rs: function words_of_text 53
-      writedefinitioncache:
-        implementations:
-          javascript:
-            js/src/natural/standards.js: function writeDefinitionCache 460
-          rust:
-            rust/src/natural/standards.rs: function write_definition_cache 540
-      writestandard:
-        implementations:
-          javascript:
-            js/src/natural/standards.js: function writeStandard 479
-  'module:js/src/natural/tokens.js':
-    kind: module
-    files:
-      javascript:
-        js/src/natural/tokens.js:
-          sha256: 3addf7d96c9ee41432f864042cac08c0f543cd506860891682572701d5c7b492
-          reexports:
-      rust:
-        rust/src/natural/tokens.rs:
-          sha256: c9126c67d9214472c481f025c09b67c81bfce8fbe125802a646b894ddc46851e
-          reexports:
-    api:
-      fold:
-        implementations:
-          rust:
-            rust/src/natural/tokens.rs: function fold 106
-      foldword:
-        implementations:
-          javascript:
-            js/src/natural/tokens.js: VariableDeclarator foldWord 179
-      isletter:
-        implementations:
-          rust:
-            rust/src/natural/tokens.rs: function is_letter 100
-      literalnameprefix:
-        implementations:
-          javascript:
-            js/src/natural/tokens.js: VariableDeclarator literalNamePrefix 16
-      new:
-        implementations:
-          rust:
-            rust/src/natural/tokens.rs: function new 51
-      number:
-        implementations:
-          rust:
-            rust/src/natural/tokens.rs: function number 73
-      real:
-        implementations:
-          rust:
-            rust/src/natural/tokens.rs: function real 86
-      tokenize:
-        implementations:
-          javascript:
-            js/src/natural/tokens.js: function tokenize 153
-          rust:
-            rust/src/natural/tokens.rs: function tokenize 272
-      word:
-        implementations:
-          rust:
-            rust/src/natural/tokens.rs: function word 69
-  'module:js/src/natural/variants.js':
-    kind: module
-    files:
-      javascript:
-        js/src/natural/variants.js:
-          sha256: 87b6c5b7f357a9015100b792ec74e837a0c8d08061854a024b941eba817493e1
-          reexports:
-      rust:
-        rust/src/natural/variants.rs:
-          sha256: 961a3f083bcaa76f262615abf32879e73c8328fdeae74b57f48356048076de1d
-          reexports:
-    api:
-      asstr:
-        implementations:
-          rust:
-            rust/src/natural/variants.rs: function as_str 28
-      basenaturallanguageids:
-        implementations:
-          javascript:
-            js/src/natural/variants.js: function baseNaturalLanguageIds 46
-          rust:
-            rust/src/natural/variants.rs: function base_natural_language_ids 80
-      baseof:
-        implementations:
-          javascript:
-            js/src/natural/variants.js: function baseOf 43
-          rust:
-            rust/src/natural/variants.rs: function base_of 71
-      naturallanguageversions:
-        implementations:
-          javascript:
-            js/src/natural/variants.js: function naturalLanguageVersions 61
-          rust:
-            rust/src/natural/variants.rs: function natural_language_versions 90
-      preferrednaturalversion:
-        implementations:
-          javascript:
-            js/src/natural/variants.js: function preferredNaturalVersion 88
-          rust:
-            rust/src/natural/variants.rs: function preferred_natural_version 129
-      primesversion:
-        implementations:
-          javascript:
-            js/src/natural/variants.js: function primesVersion 112
-          rust:
-            rust/src/natural/variants.rs: function primes_version 162
-  'module:js/src/natural/vocabulary.js':
-    kind: module
-    files:
-      javascript:
-        js/src/natural/vocabulary.js:
-          sha256: 04ec03c75f5379469365c56a65aa586823fd2f1785129fd8a67f4b3d8b76eccd
-          reexports:
-      rust:
-        rust/src/natural/vocabulary.rs:
-          sha256: ad9ff2453d109c0664e7733c63c3f74f044ece794ef29007b31e80c653988d10
-          reexports:
-    api:
-      default:
-        implementations:
-          rust:
-            rust/src/natural/vocabulary.rs: trait-method default 69
-      grammarof:
-        implementations:
-          javascript:
-            js/src/natural/vocabulary.js: function grammarOf 82
-          rust:
-            rust/src/natural/vocabulary.rs: function grammar_of 189
-      knownform:
-        implementations:
-          javascript:
-            js/src/natural/vocabulary.js: function knownForm 166
-          rust:
-            rust/src/natural/vocabulary.rs: function known_form 232
-      stemindex:
-        implementations:
-          javascript:
-            js/src/natural/vocabulary.js: function stemIndex 150
-          rust:
-            rust/src/natural/vocabulary.rs: function stem_index 214
-      stemsof:
-        implementations:
-          javascript:
-            js/src/natural/vocabulary.js: function stemsOf 136
-          rust:
-            rust/src/natural/vocabulary.rs: function stems_of 201
-      vocabularyconcepts:
-        implementations:
-          javascript:
-            js/src/natural/vocabulary.js: function vocabularyConcepts 44
-          rust:
-            rust/src/natural/vocabulary.rs: function vocabulary_concepts 122
-  'module:js/src/natural/writer.js':
-    kind: module
-    files:
-      javascript:
-        js/src/natural/writer.js:
-          sha256: bdca829b285ea8769fdd1fe2379afca3fe7c4e5e1edfcc4e525b1eb5a93ac4d4
-          reexports:
-      rust:
-        rust/src/natural/writer.rs:
-          sha256: 0fc18e140da66f93f13fb7a8bee7ed55ce8acfd702b9cee44b40e960e17eeb63
-          reexports:
-    api:
-      rendertokens:
-        implementations:
-          javascript:
-            js/src/natural/writer.js: function renderTokens 368
-          rust:
-            rust/src/natural/writer.rs: function render_tokens 466
-      writeexpression:
-        implementations:
-          javascript:
-            js/src/natural/writer.js: function writeExpression 338
-          rust:
-            rust/src/natural/writer.rs: function write_expression 416
-      writename:
-        implementations:
-          javascript:
-            js/src/natural/writer.js: function writeName 35
-          rust:
-            rust/src/natural/writer.rs: function write_name 25
-      writenatural:
-        implementations:
-          javascript:
-            js/src/natural/writer.js: function writeNatural 645
-          rust:
-            rust/src/natural/writer.rs: function write_natural 808
-      writenaturalwith:
-        implementations:
-          rust:
-            rust/src/natural/writer.rs: function write_natural_with 813
+  'module:js/src/natural/agreement.js'
+    kind module
+    files
+      javascript
+        js/src/natural/agreement.js
+          sha256 84b137bdace9495f9ed3f06be5797913dc5745a6196b691c87ff7c623d6f0bf1
+          reexports
+      rust
+        rust/src/natural/agreement.rs
+          sha256 85e40c6486951f293a501ce11f210e83d21547fb2645d1baf4f55afbe77c59e4
+          reexports
+    api
+      agree
+        implementations
+          javascript
+            js/src/natural/agreement.js function agree 62
+          rust
+            rust/src/natural/agreement.rs function agree 59
+      inflect
+        implementations
+          javascript
+            js/src/natural/agreement.js function inflect 27
+      lemma
+        implementations
+          javascript
+            js/src/natural/agreement.js function lemma 44
+      normalize
+        implementations
+          javascript
+            js/src/natural/agreement.js function normalize 79
+          rust
+            rust/src/natural/agreement.rs function normalize 82
+      slotcase
+        implementations
+          javascript
+            js/src/natural/agreement.js function slotCase 12
+          rust
+            rust/src/natural/agreement.rs function slot_case 13
+  'module:js/src/natural/catalog.js'
+    kind module
+    files
+      javascript
+        js/src/natural/catalog.js
+          sha256 3e09351fc0436052a4fef6e0f6c7d8f4bc7276f594c0f5e7e511c0348ab78036
+          reexports
+        js/src/natural/sources-vocabulary.js
+          sha256 9735a2c3cad1ab8203b02ca1600de3daeadccca29b98fdbfb2f97f0b8e2dbab6
+          reexports
+        js/src/natural/sources.js
+          sha256 1478b54862d10b4029981dd2988bf1ace20bea40e447f1eb74df38418233e028
+          reexports
+      rust
+        rust/src/natural/catalog.rs
+          sha256 f27b26c11d0cfec826bf46ee02a0c7c4fa6a6b20049984c6c1b25b4aae0aaefa
+          reexports
+    api
+      compilenaturallanguage
+        implementations
+          rust
+            rust/src/natural/catalog.rs function compile_natural_language 950
+      default
+        implementations
+          javascript
+            js/src/natural/sources-vocabulary.js StringLiteral default 4
+      get
+        implementations
+          rust
+            rust/src/natural/catalog.rs function get 431
+      insert
+        implementations
+          rust
+            rust/src/natural/catalog.rs function insert 438
+      isnaturallanguage
+        implementations
+          javascript
+            js/src/natural/catalog.js function isNaturalLanguage 443
+          rust
+            rust/src/natural/catalog.rs function is_natural_language 937
+      isownnaturallanguage
+        implementations
+          javascript
+            js/src/natural/catalog.js function isOwnNaturalLanguage 433
+      naturallanguage
+        implementations
+          javascript
+            js/src/natural/catalog.js function naturalLanguage 435
+          rust
+            rust/src/natural/catalog.rs function natural_language 929
+      naturallanguageids
+        implementations
+          javascript
+            js/src/natural/catalog.js function naturalLanguageIds 445
+          rust
+            rust/src/natural/catalog.rs function natural_language_ids 942
+      naturallanguagesource
+        implementations
+          javascript
+            js/src/natural/catalog.js function naturalLanguageSource 421
+      naturalsources
+        implementations
+          javascript
+            js/src/natural/sources.js VariableDeclarator naturalSources 5
+      optionaltemplatekeys
+        implementations
+          javascript
+            js/src/natural/catalog.js VariableDeclarator optionalTemplateKeys 32
+      plain
+        implementations
+          rust
+            rust/src/natural/catalog.rs function plain 524
+      registernaturallanguage
+        implementations
+          javascript
+            js/src/natural/catalog.js function registerNaturalLanguage 370
+      rule
+        implementations
+          rust
+            rust/src/natural/catalog.rs function rule 519
+      spelling
+        implementations
+          rust
+            rust/src/natural/catalog.rs function spelling 497
+      templatekeys
+        implementations
+          javascript
+            js/src/natural/catalog.js VariableDeclarator templateKeys 24
+      tokenize
+        implementations
+          rust
+            rust/src/natural/catalog.rs function tokenize 506
+      unregisternaturallanguage
+        implementations
+          javascript
+            js/src/natural/catalog.js function unregisterNaturalLanguage 406
+      variants
+        implementations
+          rust
+            rust/src/natural/catalog.rs function variants 511
+      withtemplates
+        implementations
+          javascript
+            js/src/natural/catalog.js function withTemplates 449
+          rust
+            rust/src/natural/catalog.rs function with_templates 970
+  'module:js/src/natural/comments.js'
+    kind module
+    files
+      javascript
+        js/src/natural/comments.js
+          sha256 b9bc4d97b4d55f85127cdaebf0bfe567f639690b9e4ba5300e437c1107afe462
+          reexports
+      rust
+        rust/src/natural/comments.rs
+          sha256 72294f06d7d0549062964e001377d6bc502b30f6d70c929f933ec5f0b5492b0d
+          reexports
+    api
+      commentdictionary
+        implementations
+          javascript
+            js/src/natural/comments.js function commentDictionary 223
+          rust
+            rust/src/natural/comments.rs function comment_dictionary 328
+      detectcommentlanguage
+        implementations
+          javascript
+            js/src/natural/comments.js function detectCommentLanguage 729
+          rust
+            rust/src/natural/comments.rs function detect_comment_language 1000
+      fold
+        implementations
+          rust
+            rust/src/natural/comments.rs function fold 48
+      isknownword
+        implementations
+          javascript
+            js/src/natural/comments.js function isKnownWord 713
+          rust
+            rust/src/natural/comments.rs function is_known_word 980
+      likely
+        implementations
+          javascript
+            js/src/natural/comments.js function likely 146
+          rust
+            rust/src/natural/comments.rs function likely 188
+      meaningkeys
+        implementations
+          javascript
+            js/src/natural/comments.js function meaningKeys 592
+      meaningsof
+        implementations
+          javascript
+            js/src/natural/comments.js function meaningsOf 74
+          rust
+            rust/src/natural/comments.rs function meanings_of 120
+      part
+        implementations
+          rust
+            rust/src/natural/comments.rs function part 115
+      pieces
+        implementations
+          javascript
+            js/src/natural/comments.js function pieces 238
+          rust
+            rust/src/natural/comments.rs function pieces 357
+      rankprose
+        implementations
+          javascript
+            js/src/natural/comments.js function rankProse 638
+          rust
+            rust/src/natural/comments.rs function rank_prose 903
+      translatecommenttext
+        implementations
+          javascript
+            js/src/natural/comments.js function translateCommentText 681
+          rust
+            rust/src/natural/comments.rs function translate_comment_text 947
+      translateprose
+        implementations
+          javascript
+            js/src/natural/comments.js function translateProse 692
+      translatewords
+        implementations
+          javascript
+            js/src/natural/comments.js function translateWords 537
+      wordsof
+        implementations
+          javascript
+            js/src/natural/comments.js function wordsOf 722
+          rust
+            rust/src/natural/comments.rs function words_of 989
+  'module:js/src/natural/definitions.js'
+    kind module
+    files
+      javascript
+        js/src/natural/definitions.js
+          sha256 98ce2175a7e76b8ca8a08c2243c2b40e2e0a209e787026136f58ae676986cf67
+          reexports
+      rust
+        rust/src/natural/definitions.rs
+          sha256 4301a728ac47fd67e239c6a73a966738424478cf9705a89f2c4f3f7b12e68f2f
+          reexports
+    api
+      candidates
+        implementations
+          rust
+            rust/src/natural/definitions.rs function candidates 658
+      compile
+        implementations
+          rust
+            rust/src/natural/definitions.rs function compile 204
+      compiledefinitions
+        implementations
+          javascript
+            js/src/natural/definitions.js function compileDefinitions 271
+      definitiontokens
+        implementations
+          javascript
+            js/src/natural/definitions.js function definitionTokens 354
+      formatdefinition
+        implementations
+          javascript
+            js/src/natural/definitions.js function formatDefinition 27
+      formatdefinitions
+        implementations
+          javascript
+            js/src/natural/definitions.js function formatDefinitions 45
+      literaltokens
+        implementations
+          rust
+            rust/src/natural/definitions.rs function literal_tokens 626
+      matchdefinition
+        implementations
+          javascript
+            js/src/natural/definitions.js function matchDefinition 385
+      recursivedefinitions
+        implementations
+          javascript
+            js/src/natural/definitions.js function recursiveDefinitions 322
+      recursivegrammars
+        implementations
+          rust
+            rust/src/natural/definitions.rs function recursive_grammars 414
+  'module:js/src/natural/grammar.js'
+    kind module
+    files
+      javascript
+        js/src/natural/grammar.js
+          sha256 b578b17f5c522118b3cff82dfcc81a02716c6d5e266f5ee74fcc28408ce108bf
+          reexports
+      rust
+        rust/src/natural/grammar.rs
+          sha256 e1478b9090d287f4119a91ad3901b68f3268f027349ba33c5edeca85bd45a420
+          reexports
+    api
+      define
+        implementations
+          rust
+            rust/src/natural/grammar.rs function define 177
+      grammarproductions
+        implementations
+          javascript
+            js/src/natural/grammar.js function grammarProductions 108
+      productions
+        implementations
+          rust
+            rust/src/natural/grammar.rs function productions 212
+  'module:js/src/natural/levels.js'
+    kind module
+    files
+      javascript
+        js/src/natural/levels.js
+          sha256 1f9c60879cc9232cdfcb2faa7c0f9a8d0234897d4d4d8dba69354eb2dddf849b
+          reexports
+      rust
+        rust/src/natural/levels.rs
+          sha256 0b824277e671d922a2fbc5d50b4e4273356bf2b387e601743c0c966b52a36170
+          reexports
+    api
+      binarytemplate
+        implementations
+          rust
+            rust/src/natural/levels.rs function binary_template 116
+      binarytemplates
+        implementations
+          javascript
+            js/src/natural/levels.js VariableDeclarator binaryTemplates 41
+      levelindex
+        implementations
+          javascript
+            js/src/natural/levels.js VariableDeclarator levelIndex 36
+          rust
+            rust/src/natural/levels.rs function level_index 81
+      leveloftemplate
+        implementations
+          javascript
+            js/src/natural/levels.js VariableDeclarator levelOfTemplate 67
+          rust
+            rust/src/natural/levels.rs function level_of_template 89
+      levels
+        implementations
+          javascript
+            js/src/natural/levels.js VariableDeclarator levels 9
+      operatoroftemplate
+        implementations
+          javascript
+            js/src/natural/levels.js VariableDeclarator operatorOfTemplate 61
+          rust
+            rust/src/natural/levels.rs function operator_of_template 132
+      unarytemplate
+        implementations
+          rust
+            rust/src/natural/levels.rs function unary_template 124
+      unarytemplates
+        implementations
+          javascript
+            js/src/natural/levels.js VariableDeclarator unaryTemplates 59
+  'module:js/src/natural/lines.js'
+    kind module
+    files
+      javascript
+        js/src/natural/lines.js
+          sha256 56de5472925092d79dd0308fe652e4cc22d79dd7f3121b4cc32166790300629a
+          reexports
+      rust
+        rust/src/natural/lines.rs
+          sha256 51d0c29cc2bc05297bcf58b760eaa330cbf6df5b23f2031e37c042b4e41020b1
+          reexports
+    api
+      notepattern
+        implementations
+          javascript
+            js/src/natural/lines.js function notePattern 3
+          rust
+            rust/src/natural/lines.rs function note_pattern 5
+      notespans
+        implementations
+          javascript
+            js/src/natural/lines.js function noteSpans 11
+          rust
+            rust/src/natural/lines.rs function note_spans 19
+      sentencelines
+        implementations
+          javascript
+            js/src/natural/lines.js function sentenceLines 32
+          rust
+            rust/src/natural/lines.rs function sentence_lines 40
+  'module:js/src/natural/probability.js'
+    kind module
+    files
+      javascript
+        js/src/natural/probability.js
+          sha256 d3d60d4ddc09b3cc5c82daaeecf35ec4448b9fa1725f784421303be80532539f
+          reexports
+      rust
+        rust/src/natural/probability.rs
+          sha256 74d0a9dde5a29fa82366060595f0ca7bbc1b6085d6bb250a9f41413b76e96d50
+          reexports
+    api
+      priors
+        implementations
+          javascript
+            js/src/natural/probability.js function priors 34
+          rust
+            rust/src/natural/probability.rs function priors 31
+      product
+        implementations
+          javascript
+            js/src/natural/probability.js function product 29
+          rust
+            rust/src/natural/probability.rs function product 24
+      readingpriors
+        implementations
+          javascript
+            js/src/natural/probability.js function readingPriors 43
+          rust
+            rust/src/natural/probability.rs function reading_priors 39
+      similarity
+        implementations
+          javascript
+            js/src/natural/probability.js function similarity 54
+          rust
+            rust/src/natural/probability.rs function similarity 53
+      truth
+        implementations
+          javascript
+            js/src/natural/probability.js function truth 19
+          rust
+            rust/src/natural/probability.rs function truth 19
+  'module:js/src/natural/prose-reading.js'
+    kind module
+    files
+      javascript
+        js/src/natural/prose-reading.js
+          sha256 3c8e8b127c85dd4849aedb6a3a4185822e9d1a1a832984d615a9ade242dc00d1
+          reexports
+      rust
+        rust/src/natural/prose_reading.rs
+          sha256 5789b2f4b58c2ef623a048176cf1db884f64520988370a061650b2099b6053a6
+          reexports
+    api
+      readprose
+        implementations
+          javascript
+            js/src/natural/prose-reading.js function readProse 220
+          rust
+            rust/src/natural/prose_reading.rs function read_prose 257
+  'module:js/src/natural/reader.js'
+    kind module
+    files
+      javascript
+        js/src/natural/reader.js
+          sha256 3990b24cb526bd2d7348857b1050db81f65d3d82dceff25587b8964a1020e21d
+          reexports
+      rust
+        rust/src/natural/reader.rs
+          sha256 0ca46c5627ecbb45105ad1d8f1f31568efc646e76f20908544119b9edb0992d2
+          reexports
+    api
+      arguments
+        implementations
+          javascript
+            js/src/natural/reader.js ClassMethod SentenceReader.arguments 214
+      atom
+        implementations
+          javascript
+            js/src/natural/reader.js ClassMethod SentenceReader.atom 306
+      constructor
+        implementations
+          javascript
+            js/src/natural/reader.js ClassMethod SentenceReader.constructor 60
+      expression
+        implementations
+          javascript
+            js/src/natural/reader.js ClassMethod SentenceReader.expression 142
+      match
+        implementations
+          javascript
+            js/src/natural/reader.js ClassMethod SentenceReader.match 88
+      names
+        implementations
+          javascript
+            js/src/natural/reader.js ClassMethod SentenceReader.names 352
+      new
+        implementations
+          rust
+            rust/src/natural/reader.rs function new 131
+      operator
+        implementations
+          javascript
+            js/src/natural/reader.js ClassMethod SentenceReader.operator 174
+      parseexpression
+        implementations
+          javascript
+            js/src/natural/reader.js ClassMethod SentenceReader.parseExpression 155
+      primary
+        implementations
+          javascript
+            js/src/natural/reader.js ClassMethod SentenceReader.primary 235
+      readname
+        implementations
+          javascript
+            js/src/natural/reader.js ClassMethod SentenceReader.readName 65
+          rust
+            rust/src/natural/reader.rs function read_name 140
+      readnatural
+        implementations
+          javascript
+            js/src/natural/reader.js function readNatural 813
+          rust
+            rust/src/natural/reader.rs function read_natural 1201
+      readnaturalwith
+        implementations
+          rust
+            rust/src/natural/reader.rs function read_natural_with 1207
+      sentence
+        implementations
+          javascript
+            js/src/natural/reader.js ClassMethod SentenceReader.sentence 407
+          rust
+            rust/src/natural/reader.rs function sentence 603
+      sentencereader
+        implementations
+          javascript
+            js/src/natural/reader.js ClassDeclaration SentenceReader 59
+      slot
+        implementations
+          javascript
+            js/src/natural/reader.js ClassMethod SentenceReader.slot 385
+      slotexpression
+        implementations
+          javascript
+            js/src/natural/reader.js ClassMethod SentenceReader.slotExpression 331
+  'module:js/src/natural/rules.js'
+    kind module
+    files
+      javascript
+        js/src/natural/rules.js
+          sha256 da64175acd1fad8c7f7995dc550cb0be239d4aafd75db3c3f3a7b06f2533f9c5
+          reexports
+      rust
+        rust/src/natural/rules.rs
+          sha256 636eacf42f776daf1c64e791cdff1ba19665d5c01e5fd9a2cc7371be744750c4
+          reexports
+    api
+      checkdescription
+        implementations
+          javascript
+            js/src/natural/rules.js function checkDescription 117
+          rust
+            rust/src/natural/rules.rs function check_description 190
+      checktext
+        implementations
+          javascript
+            js/src/natural/rules.js function checkText 168
+          rust
+            rust/src/natural/rules.rs function check_text 286
+      semanticprimes
+        implementations
+          javascript
+            js/src/natural/rules.js function semanticPrimes 35
+          rust
+            rust/src/natural/rules.rs function semantic_primes 95
+  'module:js/src/natural/standards.js'
+    kind module
+    files
+      javascript
+        js/src/natural/standards.js
+          sha256 01c5a9ba1a092590c2a20cacd168ee31542602e960a7553145549a19e73b8fc7
+          reexports
+      rust
+        rust/src/natural/standards.rs
+          sha256 f71da6e3a79403875e8d6388a8d984ad848556beffd2c6aff96d36e6846d42b3
+          reexports
+    api
+      adddefinition
+        implementations
+          javascript
+            js/src/natural/standards.js function addDefinition 184
+          rust
+            rust/src/natural/standards.rs function add_definition 242
+      cachedlookup
+        implementations
+          javascript
+            js/src/natural/standards.js function cachedLookup 316
+      createstandard
+        implementations
+          javascript
+            js/src/natural/standards.js function createStandard 143
+      defineword
+        implementations
+          javascript
+            js/src/natural/standards.js function defineWord 252
+          rust
+            rust/src/natural/standards.rs function define_word 411
+      definition
+        implementations
+          rust
+            rust/src/natural/standards.rs function definition 217
+      expandword
+        implementations
+          javascript
+            js/src/natural/standards.js function expandWord 228
+          rust
+            rust/src/natural/standards.rs function expand_word 280
+      hasdefinition
+        implementations
+          rust
+            rust/src/natural/standards.rs function has_definition 212
+      isprimitive
+        implementations
+          rust
+            rust/src/natural/standards.rs function is_primitive 208
+      knownform
+        implementations
+          javascript
+            js/src/natural/standards.js function knownForm 171
+          rust
+            rust/src/natural/standards.rs function known_form 225
+      lemmacandidates
+        implementations
+          javascript
+            js/src/natural/standards.js function lemmaCandidates 100
+          rust
+            rust/src/natural/standards.rs function lemma_candidates 140
+      lexemeglosses
+        implementations
+          javascript
+            js/src/natural/standards.js function lexemeGlosses 433
+          rust
+            rust/src/natural/standards.rs function lexeme_glosses 502
+      naturalstandardsource
+        implementations
+          javascript
+            js/src/natural/standards.js function naturalStandardSource 532
+      naturalvocabulary
+        implementations
+          javascript
+            js/src/natural/standards.js function naturalVocabulary 75
+      new
+        implementations
+          rust
+            rust/src/natural/standards.rs function new 181
+      oflanguage
+        implementations
+          rust
+            rust/src/natural/standards.rs function of_language 200
+      precacheddefinitions
+        implementations
+          rust
+            rust/src/natural/standards.rs function precached_definitions 576
+      primitivewords
+        implementations
+          javascript
+            js/src/natural/standards.js function primitiveWords 44
+          rust
+            rust/src/natural/standards.rs function primitive_words 81
+      readdefinitioncache
+        implementations
+          javascript
+            js/src/natural/standards.js function readDefinitionCache 494
+          rust
+            rust/src/natural/standards.rs function read_definition_cache 554
+      readstandard
+        implementations
+          javascript
+            js/src/natural/standards.js function readStandard 508
+      size
+        implementations
+          rust
+            rust/src/natural/standards.rs function size 204
+      standardentries
+        implementations
+          javascript
+            js/src/natural/standards.js function standardEntries 211
+      standardsize
+        implementations
+          javascript
+            js/src/natural/standards.js function standardSize 167
+      standardwordlimit
+        implementations
+          javascript
+            js/src/natural/standards.js VariableDeclarator standardWordLimit 23
+      unknownwords
+        implementations
+          javascript
+            js/src/natural/standards.js function unknownWords 178
+          rust
+            rust/src/natural/standards.rs function unknown_words 232
+      wikidatalanguagecode
+        implementations
+          rust
+            rust/src/natural/standards.rs function wikidata_language_code 445
+      wikidatalanguagecodes
+        implementations
+          javascript
+            js/src/natural/standards.js VariableDeclarator wikidataLanguageCodes 320
+      wikidatalookup
+        implementations
+          javascript
+            js/src/natural/standards.js function wikidataLookup 364
+          rust
+            rust/src/natural/standards.rs function wikidata_lookup 489
+      wordsoftext
+        implementations
+          javascript
+            js/src/natural/standards.js function wordsOfText 30
+          rust
+            rust/src/natural/standards.rs function words_of_text 53
+      writedefinitioncache
+        implementations
+          javascript
+            js/src/natural/standards.js function writeDefinitionCache 460
+          rust
+            rust/src/natural/standards.rs function write_definition_cache 540
+      writestandard
+        implementations
+          javascript
+            js/src/natural/standards.js function writeStandard 479
+  'module:js/src/natural/tokens.js'
+    kind module
+    files
+      javascript
+        js/src/natural/tokens.js
+          sha256 3addf7d96c9ee41432f864042cac08c0f543cd506860891682572701d5c7b492
+          reexports
+      rust
+        rust/src/natural/tokens.rs
+          sha256 c9126c67d9214472c481f025c09b67c81bfce8fbe125802a646b894ddc46851e
+          reexports
+    api
+      fold
+        implementations
+          rust
+            rust/src/natural/tokens.rs function fold 106
+      foldword
+        implementations
+          javascript
+            js/src/natural/tokens.js VariableDeclarator foldWord 179
+      isletter
+        implementations
+          rust
+            rust/src/natural/tokens.rs function is_letter 100
+      literalnameprefix
+        implementations
+          javascript
+            js/src/natural/tokens.js VariableDeclarator literalNamePrefix 16
+      new
+        implementations
+          rust
+            rust/src/natural/tokens.rs function new 51
+      number
+        implementations
+          rust
+            rust/src/natural/tokens.rs function number 73
+      real
+        implementations
+          rust
+            rust/src/natural/tokens.rs function real 86
+      tokenize
+        implementations
+          javascript
+            js/src/natural/tokens.js function tokenize 153
+          rust
+            rust/src/natural/tokens.rs function tokenize 272
+      word
+        implementations
+          rust
+            rust/src/natural/tokens.rs function word 69
+  'module:js/src/natural/variants.js'
+    kind module
+    files
+      javascript
+        js/src/natural/variants.js
+          sha256 87b6c5b7f357a9015100b792ec74e837a0c8d08061854a024b941eba817493e1
+          reexports
+      rust
+        rust/src/natural/variants.rs
+          sha256 961a3f083bcaa76f262615abf32879e73c8328fdeae74b57f48356048076de1d
+          reexports
+    api
+      asstr
+        implementations
+          rust
+            rust/src/natural/variants.rs function as_str 28
+      basenaturallanguageids
+        implementations
+          javascript
+            js/src/natural/variants.js function baseNaturalLanguageIds 46
+          rust
+            rust/src/natural/variants.rs function base_natural_language_ids 80
+      baseof
+        implementations
+          javascript
+            js/src/natural/variants.js function baseOf 43
+          rust
+            rust/src/natural/variants.rs function base_of 71
+      naturallanguageversions
+        implementations
+          javascript
+            js/src/natural/variants.js function naturalLanguageVersions 61
+          rust
+            rust/src/natural/variants.rs function natural_language_versions 90
+      preferrednaturalversion
+        implementations
+          javascript
+            js/src/natural/variants.js function preferredNaturalVersion 88
+          rust
+            rust/src/natural/variants.rs function preferred_natural_version 129
+      primesversion
+        implementations
+          javascript
+            js/src/natural/variants.js function primesVersion 112
+          rust
+            rust/src/natural/variants.rs function primes_version 162
+  'module:js/src/natural/vocabulary.js'
+    kind module
+    files
+      javascript
+        js/src/natural/vocabulary.js
+          sha256 04ec03c75f5379469365c56a65aa586823fd2f1785129fd8a67f4b3d8b76eccd
+          reexports
+      rust
+        rust/src/natural/vocabulary.rs
+          sha256 ad9ff2453d109c0664e7733c63c3f74f044ece794ef29007b31e80c653988d10
+          reexports
+    api
+      default
+        implementations
+          rust
+            rust/src/natural/vocabulary.rs trait-method default 69
+      grammarof
+        implementations
+          javascript
+            js/src/natural/vocabulary.js function grammarOf 82
+          rust
+            rust/src/natural/vocabulary.rs function grammar_of 189
+      knownform
+        implementations
+          javascript
+            js/src/natural/vocabulary.js function knownForm 166
+          rust
+            rust/src/natural/vocabulary.rs function known_form 232
+      stemindex
+        implementations
+          javascript
+            js/src/natural/vocabulary.js function stemIndex 150
+          rust
+            rust/src/natural/vocabulary.rs function stem_index 214
+      stemsof
+        implementations
+          javascript
+            js/src/natural/vocabulary.js function stemsOf 136
+          rust
+            rust/src/natural/vocabulary.rs function stems_of 201
+      vocabularyconcepts
+        implementations
+          javascript
+            js/src/natural/vocabulary.js function vocabularyConcepts 44
+          rust
+            rust/src/natural/vocabulary.rs function vocabulary_concepts 122
+  'module:js/src/natural/writer.js'
+    kind module
+    files
+      javascript
+        js/src/natural/writer.js
+          sha256 bdca829b285ea8769fdd1fe2379afca3fe7c4e5e1edfcc4e525b1eb5a93ac4d4
+          reexports
+      rust
+        rust/src/natural/writer.rs
+          sha256 0fc18e140da66f93f13fb7a8bee7ed55ce8acfd702b9cee44b40e960e17eeb63
+          reexports
+    api
+      rendertokens
+        implementations
+          javascript
+            js/src/natural/writer.js function renderTokens 368
+          rust
+            rust/src/natural/writer.rs function render_tokens 466
+      writeexpression
+        implementations
+          javascript
+            js/src/natural/writer.js function writeExpression 338
+          rust
+            rust/src/natural/writer.rs function write_expression 416
+      writename
+        implementations
+          javascript
+            js/src/natural/writer.js function writeName 35
+          rust
+            rust/src/natural/writer.rs function write_name 25
+      writenatural
+        implementations
+          javascript
+            js/src/natural/writer.js function writeNatural 645
+          rust
+            rust/src/natural/writer.rs function write_natural 808
+      writenaturalwith
+        implementations
+          rust
+            rust/src/natural/writer.rs function write_natural_with 813

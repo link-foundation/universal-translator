@@ -1,1393 +1,1393 @@
 modules:
-  'golden:examples/programs/fragments/translated/.shellcheckrc':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/.shellcheckrc:
-          sha256: 6614fed38e66a7cc422b0721b652d5f0a4e53f08708fd7c92a6b0bfc819c81f2
-  'golden:examples/programs/fragments/translated/block/block.R':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/block/block.R:
-          sha256: ecb59bb901195d8c07bc0a3f9e4ff48abeabcd959b5ade8f903ceb3b6f0310db
-  'golden:examples/programs/fragments/translated/block/block.adb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/block/block.adb:
-          sha256: b81c9e43f7cf7ffa1552b5c5a85e2967096fe9839d3669e1055343257bc3de1a
-  'golden:examples/programs/fragments/translated/block/block.c':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/block/block.c:
-          sha256: 9a636fba252a35d5c38e7868ffeab7db595ec6649c4364985505e47e83ae6cec
-  'golden:examples/programs/fragments/translated/block/block.cpp':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/block/block.cpp:
-          sha256: 643f0f4d682a274bcc47c32d5245648cca016086661c00e4a3c32d51d77fa1ba
-  'golden:examples/programs/fragments/translated/block/block.cs':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/block/block.cs:
-          sha256: b840c732658b1ae2d8c30b81f57f247636cde1e3aa078aec814bc934488a65f9
-  'golden:examples/programs/fragments/translated/block/block.d':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/block/block.d:
-          sha256: b1d77175c6da7f2e5de7ad7d67bbb6a650180b3b5127d3217cd926b79edc4f38
-  'golden:examples/programs/fragments/translated/block/block.dart':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/block/block.dart:
-          sha256: 658259a5f741b5c4d27f3c897a0a88a401f7b1c60faaed2e4cec64ada67f7e46
-  'golden:examples/programs/fragments/translated/block/block.f90':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/block/block.f90:
-          sha256: 5bc1501e2cc28789e7415bed1b3999889f5570152f95fbed35575a1015a3990d
-  'golden:examples/programs/fragments/translated/block/block.gml':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/block/block.gml:
-          sha256: 84cf44c1b818d34ba5c442137ff61dbff9f27c8b0ed9173d6c1adf4f14ecfe8d
-  'golden:examples/programs/fragments/translated/block/block.go':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/block/block.go:
-          sha256: f6d1ad73e7b44ee6d8458ff56f45751b80996b4cd5705d689ec961d79788e11e
-  'golden:examples/programs/fragments/translated/block/block.groovy':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/block/block.groovy:
-          sha256: 3c0946f68e2a4946f322d3f7b13269bc2c31d1b32b83eb2610d5d1a0f1b872cc
-  'golden:examples/programs/fragments/translated/block/block.java':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/block/block.java:
-          sha256: 6cc35a263664d3a47d0510cff34216d60998cea8109e7124460cdd8014ec605a
-  'golden:examples/programs/fragments/translated/block/block.jl':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/block/block.jl:
-          sha256: fb38b2d765111186173d93132091fbd088d6eba3f47acc980562b92a02125d67
-  'golden:examples/programs/fragments/translated/block/block.js':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/block/block.js:
-          sha256: 12fa6b36d57c94a7127bb15a7e6708dc8a2c1f8a41b94102697fc6da5702b09b
-  'golden:examples/programs/fragments/translated/block/block.kt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/block/block.kt:
-          sha256: 3c0946f68e2a4946f322d3f7b13269bc2c31d1b32b83eb2610d5d1a0f1b872cc
-  'golden:examples/programs/fragments/translated/block/block.lean':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/block/block.lean:
-          sha256: 075729b5585b0a64af6ff2b4374913122201cd49fcfe608705ea81fbf052bb28
-  'golden:examples/programs/fragments/translated/block/block.lua':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/block/block.lua:
-          sha256: 8a36da132d517075e8110839ae74867015afdaea88102b0a6d6690f083ff2e36
-  'golden:examples/programs/fragments/translated/block/block.m':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/block/block.m:
-          sha256: 9a636fba252a35d5c38e7868ffeab7db595ec6649c4364985505e47e83ae6cec
-  'golden:examples/programs/fragments/translated/block/block.matlab':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/block/block.matlab:
-          sha256: bb057891d45473231a2ee3c10b7f4900ab940a71a890b1a31f9f68180750e812
-  'golden:examples/programs/fragments/translated/block/block.nim':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/block/block.nim:
-          sha256: dd955d4fc303da0939df6a99967ca6f115747675d105fd52528a85106bcc3a17
-  'golden:examples/programs/fragments/translated/block/block.pas':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/block/block.pas:
-          sha256: 1dc70436d9bbbf2fe107a25fce0cafba063f3b28460e740bf0165022f09c9463
-  'golden:examples/programs/fragments/translated/block/block.php':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/block/block.php:
-          sha256: dc66479d6d5c113bd2f248a5b07b8151872e22e1ba2999dff20dc2573f106100
-  'golden:examples/programs/fragments/translated/block/block.pl':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/block/block.pl:
-          sha256: 70a97d900719557591a38288abe5710dc8c072db711a44ea0513f8d6c136021f
-  'golden:examples/programs/fragments/translated/block/block.py':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/block/block.py:
-          sha256: 539de5f3d975426c3ae7bc2103d70eae82ea3939018b4974891dd1ea72eb42ed
-  'golden:examples/programs/fragments/translated/block/block.rb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/block/block.rb:
-          sha256: 018bb2e8162d801b9f5b656271ece59823f7712cefa1b390cbd7e40f17f118c4
-  'golden:examples/programs/fragments/translated/block/block.rs':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/block/block.rs:
-          sha256: 71df4c00fbf604950b17a912db6c4de01336a5042ef0f00a3dd5275b96cf6beb
-  'golden:examples/programs/fragments/translated/block/block.scala':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/block/block.scala:
-          sha256: 3c0946f68e2a4946f322d3f7b13269bc2c31d1b32b83eb2610d5d1a0f1b872cc
-  'golden:examples/programs/fragments/translated/block/block.sh':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/block/block.sh:
-          sha256: 0e76ee7ce0f32d77c65f89727eae102683e3a589cd46233e59c7767efb41955a
-  'golden:examples/programs/fragments/translated/block/block.swift':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/block/block.swift:
-          sha256: 862d54b9edfe0c13037be37a220a67fa7c926ca59992e0be1677bdc1c38fe392
-  'golden:examples/programs/fragments/translated/block/block.ts':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/block/block.ts:
-          sha256: 12fa6b36d57c94a7127bb15a7e6708dc8a2c1f8a41b94102697fc6da5702b09b
-  'golden:examples/programs/fragments/translated/block/block.v':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/block/block.v:
-          sha256: 52323041ba012f2e1429fe4b97605e4917339bc70213770733f5ef8aa1efeb81
-  'golden:examples/programs/fragments/translated/block/block.vb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/block/block.vb:
-          sha256: 3869ababc711ef3e92c4bf6f72f58c694d5c8871bb21b4d2ffe360cd8a5e3697
-  'golden:examples/programs/fragments/translated/block/block.zig':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/block/block.zig:
-          sha256: b638cd5c910aa9712b8cf716528037c034a276280747a1199b32ed72219419b1
-  'golden:examples/programs/fragments/translated/declaration/declaration.R':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/declaration/declaration.R:
-          sha256: 449d30923ff6a33eb40ba4b7fb7e91949a22af1105a5f01ebec41ec502be0c80
-  'golden:examples/programs/fragments/translated/declaration/declaration.adb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/declaration/declaration.adb:
-          sha256: a3e9182a2eef58df993322965d281485c8e4a549689f4381d306d530d3cf0d16
-  'golden:examples/programs/fragments/translated/declaration/declaration.c':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/declaration/declaration.c:
-          sha256: 558b3ca05ce1702d4330aef1ea69774b5253b52c7af339bbfc17a3c16c550a4a
-  'golden:examples/programs/fragments/translated/declaration/declaration.cpp':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/declaration/declaration.cpp:
-          sha256: 9ce9d35e5e13725b9e1453705f8eb0dd3c5fb13a7f0042d80152e25dbdd32842
-  'golden:examples/programs/fragments/translated/declaration/declaration.cs':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/declaration/declaration.cs:
-          sha256: a1d74de0000fb58700845e20a7d9233701cfc230fa33994fad832fad11032679
-  'golden:examples/programs/fragments/translated/declaration/declaration.d':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/declaration/declaration.d:
-          sha256: 58c4e5f3e6b05c44573c3dc55cf60f9c84a5dbcb6a207228f57da28529a5f8be
-  'golden:examples/programs/fragments/translated/declaration/declaration.dart':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/declaration/declaration.dart:
-          sha256: a7fe88020a3b77701240f84e9b345ca615fc333c2f475aa0bef06f7af4259ce0
-  'golden:examples/programs/fragments/translated/declaration/declaration.f90':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/declaration/declaration.f90:
-          sha256: 360270418837ba54eeeb8a829063e1916169a5e39d715f017051eb6812f0bc3b
-  'golden:examples/programs/fragments/translated/declaration/declaration.gml':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/declaration/declaration.gml:
-          sha256: 1c5d6a223d927e344a4259f470e8f92c32d44831a98bd593f8788dc1be546354
-  'golden:examples/programs/fragments/translated/declaration/declaration.go':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/declaration/declaration.go:
-          sha256: 285955b7d45ae7d0030462d39545df530c348f32d8626c098bfa522778e7441b
-  'golden:examples/programs/fragments/translated/declaration/declaration.groovy':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/declaration/declaration.groovy:
-          sha256: 981917166601004dfa5c94841157bd4cfea4ede6e10e71fe2489508eb6c092f1
-  'golden:examples/programs/fragments/translated/declaration/declaration.java':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/declaration/declaration.java:
-          sha256: 76368038a65a6bba9c030bdc74a6a56014d60948c41bfe4c1a7d78f696307657
-  'golden:examples/programs/fragments/translated/declaration/declaration.jl':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/declaration/declaration.jl:
-          sha256: fcad867cb338818d56974e003e0386d17d1c8ee56f386f019045af6933255418
-  'golden:examples/programs/fragments/translated/declaration/declaration.js':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/declaration/declaration.js:
-          sha256: 07511c9f2e7c475d24726b3e26a3972aa9b8232133118f1259beb09bb4365d12
-  'golden:examples/programs/fragments/translated/declaration/declaration.kt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/declaration/declaration.kt:
-          sha256: cb46ee50f24b535e5c1378a4d5a0e01557abc50547b45ebb291b19764e2f964b
-  'golden:examples/programs/fragments/translated/declaration/declaration.lean':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/declaration/declaration.lean:
-          sha256: 7b938ab70990c61bafd79f6e96d1c6743f866484973c2b85f25161406698f801
-  'golden:examples/programs/fragments/translated/declaration/declaration.lua':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/declaration/declaration.lua:
-          sha256: af69cd13722aa85c7cac8abaf689bdf17edd93ba6a71d3cef95ba11bd3c268af
-  'golden:examples/programs/fragments/translated/declaration/declaration.m':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/declaration/declaration.m:
-          sha256: 558b3ca05ce1702d4330aef1ea69774b5253b52c7af339bbfc17a3c16c550a4a
-  'golden:examples/programs/fragments/translated/declaration/declaration.matlab':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/declaration/declaration.matlab:
-          sha256: 75b484e2c58a9927ec6b9566845333b3ac47432805058d7e50171ae659b33bef
-  'golden:examples/programs/fragments/translated/declaration/declaration.nim':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/declaration/declaration.nim:
-          sha256: afa6201d1dd110018a60e0cb84dae91063ad4bc260af4464f094de416c6e939a
-  'golden:examples/programs/fragments/translated/declaration/declaration.pas':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/declaration/declaration.pas:
-          sha256: 7842e1b750f0fe84ac76c78f3523c66aebd483163ded8dd3feda0f37f73c1294
-  'golden:examples/programs/fragments/translated/declaration/declaration.php':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/declaration/declaration.php:
-          sha256: 8c8f96c875d03120af6bc13fc7f5399e29b2961be772081f168ffc26d40a3357
-  'golden:examples/programs/fragments/translated/declaration/declaration.pl':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/declaration/declaration.pl:
-          sha256: 6a04b6f91e5b856da3a41021eb680b3a689f9e35906ccde5a58456f39c647e5a
-  'golden:examples/programs/fragments/translated/declaration/declaration.py':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/declaration/declaration.py:
-          sha256: 7a431b26c562a1e10c75b61377d5b7e351fbe0c27941a41d97af2e630d942691
-  'golden:examples/programs/fragments/translated/declaration/declaration.rb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/declaration/declaration.rb:
-          sha256: 85dd4ed0b7903a6e3085bd2cc7f3791c988c5f3bf06d526014833c3f54ddde4a
-  'golden:examples/programs/fragments/translated/declaration/declaration.rs':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/declaration/declaration.rs:
-          sha256: 71fe5dcc121d3797318c676a78519a08233c64096bf01e133da9b8d4735098bd
-  'golden:examples/programs/fragments/translated/declaration/declaration.scala':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/declaration/declaration.scala:
-          sha256: 2c69fbcd20687110cece7f5f8477c43eb5b7b6a35e215970e724016fb960e01a
-  'golden:examples/programs/fragments/translated/declaration/declaration.sh':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/declaration/declaration.sh:
-          sha256: b1c3d224861c5f64c61dce1ac39ee94d0a9d46b429a030a4cbdd2c5d072f824a
-  'golden:examples/programs/fragments/translated/declaration/declaration.swift':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/declaration/declaration.swift:
-          sha256: ca5a6f9a546ba0d82aed9f022f7772b7c3f1e39ef53a89de7ea1529550f2b327
-  'golden:examples/programs/fragments/translated/declaration/declaration.ts':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/declaration/declaration.ts:
-          sha256: 07511c9f2e7c475d24726b3e26a3972aa9b8232133118f1259beb09bb4365d12
-  'golden:examples/programs/fragments/translated/declaration/declaration.v':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/declaration/declaration.v:
-          sha256: 32d35df0b10dfa4dd738c908c44c075be0c27cb2d6ee1ffe8e0ac2e71a8d966c
-  'golden:examples/programs/fragments/translated/declaration/declaration.vb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/declaration/declaration.vb:
-          sha256: e1d9705041db981f07fabca263247acb13a647a7d8a5bb1145b363b830c17121
-  'golden:examples/programs/fragments/translated/declaration/declaration.zig':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/declaration/declaration.zig:
-          sha256: b2533473f16576ed661d000a4c1856349695a2453b9b7b9d8e769de53000d0dd
-  'golden:examples/programs/fragments/translated/function/function.R':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/function/function.R:
-          sha256: 9f29a975b070231b7b9f1c808deebb092a2a7cbfe7a426b21b73eb5001ba9cb6
-  'golden:examples/programs/fragments/translated/function/function.adb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/function/function.adb:
-          sha256: b40d942989cd3297295f0ba982883a4f685ec57e54f9b4682ad7dbfe4d9f7449
-  'golden:examples/programs/fragments/translated/function/function.c':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/function/function.c:
-          sha256: 512087958ede1ca3a2e5a14aaab796765f923d28d1a7e76487b477cb1ea96178
-  'golden:examples/programs/fragments/translated/function/function.cpp':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/function/function.cpp:
-          sha256: 512087958ede1ca3a2e5a14aaab796765f923d28d1a7e76487b477cb1ea96178
-  'golden:examples/programs/fragments/translated/function/function.cs':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/function/function.cs:
-          sha256: 863bab1a907e234be7aaa87d37215c0ee1d859722a47759c86ea1f1004c4fb0a
-  'golden:examples/programs/fragments/translated/function/function.d':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/function/function.d:
-          sha256: bc6846cbbfa2e2aa3d154c7e36c651ab7405b00087621520326ebdda98ca892f
-  'golden:examples/programs/fragments/translated/function/function.dart':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/function/function.dart:
-          sha256: 512087958ede1ca3a2e5a14aaab796765f923d28d1a7e76487b477cb1ea96178
-  'golden:examples/programs/fragments/translated/function/function.f90':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/function/function.f90:
-          sha256: 47bf9d9867f5751b0fc64392c3fe913273480a353790e5ec1d44377850067951
-  'golden:examples/programs/fragments/translated/function/function.gml':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/function/function.gml:
-          sha256: 3b8a46e7c213823bae4eb4b43d2b410b7b72904db65844d37be3092012228581
-  'golden:examples/programs/fragments/translated/function/function.go':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/function/function.go:
-          sha256: 5be614665bde30a5145107130d891346c7ba99efe8149e46c09ed048f66ec4ae
-  'golden:examples/programs/fragments/translated/function/function.groovy':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/function/function.groovy:
-          sha256: 81dc9ff20cb9f41c37a2ab91d96577a168ee637d0ea7a53546de82b63f3e0b79
-  'golden:examples/programs/fragments/translated/function/function.java':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/function/function.java:
-          sha256: 4ad3311aecfc40aa235096e2c1a7bbbcca351275f775f34700b79fb09ecc58a7
-  'golden:examples/programs/fragments/translated/function/function.jl':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/function/function.jl:
-          sha256: 37b717cde4c1d1a768a6e618715f1a29bd46dabdd6a0b738d346ee598a99021a
-  'golden:examples/programs/fragments/translated/function/function.js':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/function/function.js:
-          sha256: 3b8a46e7c213823bae4eb4b43d2b410b7b72904db65844d37be3092012228581
-  'golden:examples/programs/fragments/translated/function/function.kt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/function/function.kt:
-          sha256: d605b53b8fbf3ebd744ceb0d0b742af515d00c4b7baa3e4d95f9dce5162bb878
-  'golden:examples/programs/fragments/translated/function/function.lean':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/function/function.lean:
-          sha256: f3a178bb5c894f104e10647148487d455fffc51c8e80d51f8702e21f74dbfebc
-  'golden:examples/programs/fragments/translated/function/function.lua':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/function/function.lua:
-          sha256: 1527b36c01a8f280e9f13569bac47d1e352776aae4db0bb89951d8c3b8178b84
-  'golden:examples/programs/fragments/translated/function/function.m':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/function/function.m:
-          sha256: 512087958ede1ca3a2e5a14aaab796765f923d28d1a7e76487b477cb1ea96178
-  'golden:examples/programs/fragments/translated/function/function.matlab':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/function/function.matlab:
-          sha256: bb4deb88f77e167e83b012b73b031be17d40ce01c0d76e7aaa5a30fd275c5ac3
-  'golden:examples/programs/fragments/translated/function/function.nim':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/function/function.nim:
-          sha256: 22e42e1d15a4e8485b2494e3f677f2a9c11ed985de25c8153fe49e63b39dc598
-  'golden:examples/programs/fragments/translated/function/function.pas':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/function/function.pas:
-          sha256: ecf3d7b27f15fa8859e7e99572cd168ab4dc8fd6683dfcde14d1142d64f95255
-  'golden:examples/programs/fragments/translated/function/function.php':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/function/function.php:
-          sha256: 615073bc1d1ec5dd4cc995f663a99e0a394a62724d12955b89c3e71f27d9017e
-  'golden:examples/programs/fragments/translated/function/function.pl':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/function/function.pl:
-          sha256: b14b6b6f88277387c8935f5ab950b6ce583ca0d8dbc8ada99fb272e5578474b3
-  'golden:examples/programs/fragments/translated/function/function.py':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/function/function.py:
-          sha256: 5f18e6721c5c11cabeaee4c53bb0514950330c9bad5ee9ae256c59ec82ea3957
-  'golden:examples/programs/fragments/translated/function/function.rb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/function/function.rb:
-          sha256: b960bdae5d0e386f43aeb008ccd39b88ec5974dbd69ac25266fc2789ee21baa6
-  'golden:examples/programs/fragments/translated/function/function.rs':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/function/function.rs:
-          sha256: 79396bdcb8256a7bdd8d5432fd8fd6722cca51e134a39ca52c178cc9ae87ed26
-  'golden:examples/programs/fragments/translated/function/function.scala':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/function/function.scala:
-          sha256: 2ebab14053f7f6e34d1a827e9aabd4e1be83d3c1db42e719515387ece450e2ba
-  'golden:examples/programs/fragments/translated/function/function.sh':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/function/function.sh:
-          sha256: c25a479d368cfc479c9d661429c3d734f8b3785f6a8050e94226d4c90de4e645
-  'golden:examples/programs/fragments/translated/function/function.swift':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/function/function.swift:
-          sha256: c69b77b7e8a68fbd48fdb854e86a97a0ea281d7a9ea2872584f4be1601a5e4f6
-  'golden:examples/programs/fragments/translated/function/function.ts':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/function/function.ts:
-          sha256: b7bf6fe38456db7cac357504b212584c7d4f803af7d3c2e7bfefe12f7ce77f1e
-  'golden:examples/programs/fragments/translated/function/function.v':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/function/function.v:
-          sha256: 40b8b3ce4337cae364e94f3c3b07170c98d3fc32030e0c2238f5c00e03cf1562
-  'golden:examples/programs/fragments/translated/function/function.vb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/function/function.vb:
-          sha256: 951f6af62dc724331927dfdcddbb5c2e57fa6a14d21a29bf7ef0e466ae85b49f
-  'golden:examples/programs/fragments/translated/function/function.zig':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/function/function.zig:
-          sha256: 69399b476b25d37e8044f9d0651791c52d6c15bc804d81e6bac9be14db1c486a
-  'golden:examples/programs/fragments/translated/functions/functions.R':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/functions/functions.R:
-          sha256: 838104a67d2c1432693f632f007b26cf4fb5f866ef487534b4d20163bb864e08
-  'golden:examples/programs/fragments/translated/functions/functions.adb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/functions/functions.adb:
-          sha256: 422abe14ae7c55ce0b3173e9c92ce15ac9248956e496437d9f06d630a10ac5f5
-  'golden:examples/programs/fragments/translated/functions/functions.c':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/functions/functions.c:
-          sha256: 9333afcb40dfed92e058a512352b5e803ffbb734793329ab52b023d4d8cbd26f
-  'golden:examples/programs/fragments/translated/functions/functions.cpp':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/functions/functions.cpp:
-          sha256: 9333afcb40dfed92e058a512352b5e803ffbb734793329ab52b023d4d8cbd26f
-  'golden:examples/programs/fragments/translated/functions/functions.cs':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/functions/functions.cs:
-          sha256: a43c37c7499aefe2c87c50fac492b67ece3f0cc9afb90550c683e7dcebc454bd
-  'golden:examples/programs/fragments/translated/functions/functions.d':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/functions/functions.d:
-          sha256: f146207fb63d3eb1e41a620d59bb2ec2904b8b8fafd52003af6be6dba49ae62e
-  'golden:examples/programs/fragments/translated/functions/functions.dart':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/functions/functions.dart:
-          sha256: 765faf2944bcbf92577485d1f769221bbfa3db98c1d809ea6924551889d6ddb9
-  'golden:examples/programs/fragments/translated/functions/functions.f90':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/functions/functions.f90:
-          sha256: 5cc0b01469e1288a5277269464d7c7a07af389e2a01dbffd47418ea4e9aaa544
-  'golden:examples/programs/fragments/translated/functions/functions.gml':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/functions/functions.gml:
-          sha256: 7da7f460eb356a7d03570488d9ff667db24d30c2b2ddd15e55b266e1fd51ab8d
-  'golden:examples/programs/fragments/translated/functions/functions.go':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/functions/functions.go:
-          sha256: a46672aed2fa2939f6cfd3f2a87b9c2608b97150179f0410e910140729a9194d
-  'golden:examples/programs/fragments/translated/functions/functions.groovy':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/functions/functions.groovy:
-          sha256: cbe87e222da6b15e4308142c9dad5e735480fada3c901c608cf8ad276eae5511
-  'golden:examples/programs/fragments/translated/functions/functions.java':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/functions/functions.java:
-          sha256: c342ecc42f7e9e4a61018eea6f355bfe722b33db23224e06b974cc7c3bbcd25f
-  'golden:examples/programs/fragments/translated/functions/functions.jl':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/functions/functions.jl:
-          sha256: 1c7f2f9a4c883d279243515351a72056dee174a9008047e94baf66ca3efcb5d3
-  'golden:examples/programs/fragments/translated/functions/functions.js':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/functions/functions.js:
-          sha256: 1fbb1fe6a110732dd13779c299d8f035fbcbae8e9bdea500adc0216a34cdfc6e
-  'golden:examples/programs/fragments/translated/functions/functions.kt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/functions/functions.kt:
-          sha256: ca7cd7be50018384b849b44096f014fa9312fbd0ad6ef4acedbb21094e0a1ecc
-  'golden:examples/programs/fragments/translated/functions/functions.lean':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/functions/functions.lean:
-          sha256: f461a460d014fe9274a8a6aebccf4e51fc16ab781ca261123928b1350da2dfca
-  'golden:examples/programs/fragments/translated/functions/functions.lua':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/functions/functions.lua:
-          sha256: 492a2bfa306d86ba79cefaae52769bd4c38eed3fe60a7da45c9b5de132f61fa6
-  'golden:examples/programs/fragments/translated/functions/functions.m':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/functions/functions.m:
-          sha256: 685a8cba20975b5b27564e04eb4d1aab4759312ce4500773583d846aafd28767
-  'golden:examples/programs/fragments/translated/functions/functions.matlab':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/functions/functions.matlab:
-          sha256: 5ab320d9ccff9f257e965a146e881a045a23fc4fe3cf2fa334eed7efdbcd7d5c
-  'golden:examples/programs/fragments/translated/functions/functions.nim':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/functions/functions.nim:
-          sha256: fdd38e7659cc5425488eb15478396ca2dbdce77b381e34b8bb3ae2471effad3a
-  'golden:examples/programs/fragments/translated/functions/functions.pas':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/functions/functions.pas:
-          sha256: aeaaf50c9b17070d510dd34f99eb06ca95c74e874890bb80071a31067d7fffec
-  'golden:examples/programs/fragments/translated/functions/functions.php':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/functions/functions.php:
-          sha256: 7f335ca167abcf72d594c70604798f73a9c27a4dd5c5b6fcb1bf4b7a4ca34fd8
-  'golden:examples/programs/fragments/translated/functions/functions.pl':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/functions/functions.pl:
-          sha256: 38b93c293c0e18555886675cd69a70bbca2ea8ba8242e9ae75a3c9cd594098c2
-  'golden:examples/programs/fragments/translated/functions/functions.py':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/functions/functions.py:
-          sha256: 4fc062c5ab0290629659f88c67dfe67f215369e9e057abeae26098e76af378d9
-  'golden:examples/programs/fragments/translated/functions/functions.rb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/functions/functions.rb:
-          sha256: 1b1bef55753006e3250665d3dbda28c971145a508e96dc7bdce8f67c7c3aad5d
-  'golden:examples/programs/fragments/translated/functions/functions.rs':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/functions/functions.rs:
-          sha256: 67d89c6c3abef1c951185aa88f1b415c39cca4695807c8607eec2fa3f5685603
-  'golden:examples/programs/fragments/translated/functions/functions.scala':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/functions/functions.scala:
-          sha256: 056a495206c603d7ec8f66d734d38ce37383c0d71e607328fe5246b30c1b0d5a
-  'golden:examples/programs/fragments/translated/functions/functions.sh':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/functions/functions.sh:
-          sha256: 353c5688f61847b4ca59d777c3c781ddde237af10fba2b79e868f5418aeb348b
-  'golden:examples/programs/fragments/translated/functions/functions.swift':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/functions/functions.swift:
-          sha256: df799410b61809cf02084c212eefa76100701fc2e5bb2948f1da097113ed492b
-  'golden:examples/programs/fragments/translated/functions/functions.ts':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/functions/functions.ts:
-          sha256: 20f50629d540b296030c4a62a8a3c603824c994afa3740a892e9b6adb753ea46
-  'golden:examples/programs/fragments/translated/functions/functions.v':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/functions/functions.v:
-          sha256: 989655a169b3dd10fb1c61e2b16fcd5754ea7d8c2a27f449017c6b49f891f1c9
-  'golden:examples/programs/fragments/translated/functions/functions.vb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/functions/functions.vb:
-          sha256: 1d9aaa4bb883fe3019ad3e21e1cb6bc46ec570cbdc23a24ad4e26da65b4a8e5b
-  'golden:examples/programs/fragments/translated/functions/functions.zig':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/functions/functions.zig:
-          sha256: 64af58cff45f7debd47a322a3eaf5946bb8dee4bdc59569cce14280783d75d19
-  'golden:examples/programs/fragments/translated/print/print.R':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/print/print.R:
-          sha256: ae26fe34bcbd940dcedec9639f65b2a642cb7461a27a71c989360c0842ef995d
-  'golden:examples/programs/fragments/translated/print/print.adb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/print/print.adb:
-          sha256: 73ada716c2b0052f861473298a358f38709c8816cf5393051fb372e8754f61ab
-  'golden:examples/programs/fragments/translated/print/print.c':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/print/print.c:
-          sha256: e08a4f475fa113a6556131f8875d02248ce84f2d59b50056f09a9b88be9d8773
-  'golden:examples/programs/fragments/translated/print/print.cpp':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/print/print.cpp:
-          sha256: 29168461192290f332614d166925d0e93a6c7ccba94a33e2476bb8d5538525b5
-  'golden:examples/programs/fragments/translated/print/print.cs':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/print/print.cs:
-          sha256: a30e0ffd0ab770e46c7d24682de00111788df4d48a2fc4092872b214d6d1fa6b
-  'golden:examples/programs/fragments/translated/print/print.d':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/print/print.d:
-          sha256: fe8757dc2a0d9bbbb6641cfb9ad42aeee0a5f175368481ca4e0392abf1fdec73
-  'golden:examples/programs/fragments/translated/print/print.dart':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/print/print.dart:
-          sha256: 01e761be51872d71e56c08d2c5ecf91aa8fd3969fea9551fe534a84977d02e88
-  'golden:examples/programs/fragments/translated/print/print.f90':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/print/print.f90:
-          sha256: 1aa2ec1978d80c21d1316e0b3bb6ea56b1fb9ac8b09ae0a8b8725694cac14b6e
-  'golden:examples/programs/fragments/translated/print/print.gml':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/print/print.gml:
-          sha256: 7f09731e47015273ccd285f2cb111e5962b827020fa478c76b32804ebbe8fb52
-  'golden:examples/programs/fragments/translated/print/print.go':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/print/print.go:
-          sha256: 49821b3aa557ce01092a8fcbaa418faaeab53f4e38bd948134fbb7ce180b6f9f
-  'golden:examples/programs/fragments/translated/print/print.groovy':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/print/print.groovy:
-          sha256: d9fac93a3b295d2c3f961f30301a307ed56830a5f59403f79fbb577c64933b8c
-  'golden:examples/programs/fragments/translated/print/print.java':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/print/print.java:
-          sha256: 1981231f12ad64852f521c483f460f7b9dfef3a7a620bbbae77932089689495f
-  'golden:examples/programs/fragments/translated/print/print.jl':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/print/print.jl:
-          sha256: 8650744d558f60aa87283c68d6a591d631634f6042cb38f27fa2a36e426d56a1
-  'golden:examples/programs/fragments/translated/print/print.js':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/print/print.js:
-          sha256: e60cc8d0324c79b8bcd645e7af93c06bb45c72e62d3c1eca81451c58e4d211dd
-  'golden:examples/programs/fragments/translated/print/print.kt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/print/print.kt:
-          sha256: d9fac93a3b295d2c3f961f30301a307ed56830a5f59403f79fbb577c64933b8c
-  'golden:examples/programs/fragments/translated/print/print.lean':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/print/print.lean:
-          sha256: 898f0646027457692c1c09a960ef032893c4938168c8acf65afc18986e26bc14
-  'golden:examples/programs/fragments/translated/print/print.lua':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/print/print.lua:
-          sha256: 469545ab2e5f48a59d65b54ca7a9845e235fe8543e08f93707693073d0e17a7d
-  'golden:examples/programs/fragments/translated/print/print.m':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/print/print.m:
-          sha256: e08a4f475fa113a6556131f8875d02248ce84f2d59b50056f09a9b88be9d8773
-  'golden:examples/programs/fragments/translated/print/print.matlab':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/print/print.matlab:
-          sha256: 1c78ead262d190a6ba97131713f4f9eb43c27ea8fe85f9729e4d9515906a2675
-  'golden:examples/programs/fragments/translated/print/print.nim':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/print/print.nim:
-          sha256: 304073fd56b80517df6bffa550766512b0b46706d1ba59e088091269417d1828
-  'golden:examples/programs/fragments/translated/print/print.pas':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/print/print.pas:
-          sha256: 16ca0fb70b22d58c75c5e59077628f6109cbaca926f0c20ec68c90ee711a96a8
-  'golden:examples/programs/fragments/translated/print/print.php':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/print/print.php:
-          sha256: 7540a87c885479bce2bd5b88232b92c8db83eaa3b033f2a0b6267324cc0b636d
-  'golden:examples/programs/fragments/translated/print/print.pl':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/print/print.pl:
-          sha256: cc98751c66d2291873c2e2977d92a572c8ce811cc1704c7bff0ea1e774467a2a
-  'golden:examples/programs/fragments/translated/print/print.py':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/print/print.py:
-          sha256: 02d6e98fb28437da711a3e2f3d13c61e83c87016772348dd0d8f0832179850d1
-  'golden:examples/programs/fragments/translated/print/print.rb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/print/print.rb:
-          sha256: e7f7c7119aa1001c7767b3d0be179c49984521718f48287b70f9476721f59ee5
-  'golden:examples/programs/fragments/translated/print/print.rs':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/print/print.rs:
-          sha256: 37d85b925bb2e26b3755cf096488d9c3169a1bfe1a5a5b9a86581daad8f4018e
-  'golden:examples/programs/fragments/translated/print/print.scala':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/print/print.scala:
-          sha256: cb9d7e7889b75f4b3c34dd557703d2f08ef753f640916e7a78cfaf65b621a0f1
-  'golden:examples/programs/fragments/translated/print/print.sh':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/print/print.sh:
-          sha256: b87b7b47e873c0234db774270f55154184cc0357bd8107af90c1b61f9f3c8abb
-  'golden:examples/programs/fragments/translated/print/print.swift':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/print/print.swift:
-          sha256: 21a2858c1053f39e2da56050932a55f0b363a82e8dc0cb3578b3301ed0fd77ea
-  'golden:examples/programs/fragments/translated/print/print.ts':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/print/print.ts:
-          sha256: e60cc8d0324c79b8bcd645e7af93c06bb45c72e62d3c1eca81451c58e4d211dd
-  'golden:examples/programs/fragments/translated/print/print.v':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/print/print.v:
-          sha256: a6173d4714bb7c7dd19e7dae59365494fab10ba0a40191ff3411e6ab40481446
-  'golden:examples/programs/fragments/translated/print/print.vb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/print/print.vb:
-          sha256: cfccf058d78e09190b5806d1a8a6a4c07a6329f747047c4c0ea2c83c59acd79c
-  'golden:examples/programs/fragments/translated/print/print.zig':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/print/print.zig:
-          sha256: 9e1039c38f29521d739c9eea52c56e5ee8c2ca52055698f7ce6b5a0a295b211b
-  'golden:examples/programs/fragments/translated/program/program.R':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/program/program.R:
-          sha256: 7c5cc0c576aed18d8420e0b187144214d4ab319598cba68ee0ee10e8e5e7cc33
-  'golden:examples/programs/fragments/translated/program/program.adb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/program/program.adb:
-          sha256: 327e9172f610a740b2d2a768240675b04e0128c5a0708960e73ac5d90cab3ca1
-  'golden:examples/programs/fragments/translated/program/program.c':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/program/program.c:
-          sha256: 659f4b3990b09f0c429e9502a44e8f6371ebcfe85dd12811fa01835a554cd9a9
-  'golden:examples/programs/fragments/translated/program/program.cpp':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/program/program.cpp:
-          sha256: 98099c9504425b164cead3b565739d36e5cd21802c2207b1353f4bab8d9451bb
-  'golden:examples/programs/fragments/translated/program/program.cs':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/program/program.cs:
-          sha256: f4cd1345b409b052b806c51c43e431575975b44592a3fb4b539700cea72a1f59
-  'golden:examples/programs/fragments/translated/program/program.d':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/program/program.d:
-          sha256: a7c03cf429a55e9fecc8f66fd5f49d8170b98896e6a1379c24269db0981cd366
-  'golden:examples/programs/fragments/translated/program/program.dart':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/program/program.dart:
-          sha256: fe8eb5f3e3224d71acf5f0d4678727a432c5c25adb7754dd944c498568053bdd
-  'golden:examples/programs/fragments/translated/program/program.f90':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/program/program.f90:
-          sha256: c68eee6b73b27240f1007286687919f46a59f9f07f3039856d12c4b33b83c2f5
-  'golden:examples/programs/fragments/translated/program/program.gml':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/program/program.gml:
-          sha256: a95f204cc646e6f8cf1b3d047f6c65d2294711983bea0cfb4f01acae88f69089
-  'golden:examples/programs/fragments/translated/program/program.go':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/program/program.go:
-          sha256: 39b085dd611cb28b273687b3e653a8fbcf57c073ad67e643a6e93a0ef9cf28c3
-  'golden:examples/programs/fragments/translated/program/program.groovy':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/program/program.groovy:
-          sha256: 9a0f0ae2114ee280c3862e1948e53c5d0eed6e359185d02fd88a0c79c08d923f
-  'golden:examples/programs/fragments/translated/program/program.java':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/program/program.java:
-          sha256: cb4bcd74b78e5f56cff60bb635e30530f2795db3325b0dca54415a097cc6e67e
-  'golden:examples/programs/fragments/translated/program/program.jl':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/program/program.jl:
-          sha256: 248a8edbfc5988a852f73487a6b7160e252c1f06676182530aeee6c0f8b15d9f
-  'golden:examples/programs/fragments/translated/program/program.js':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/program/program.js:
-          sha256: c24a479becfe68a5eebf0010762b597eed992ea039702af57ceba02708a7ce70
-  'golden:examples/programs/fragments/translated/program/program.kt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/program/program.kt:
-          sha256: e593b310ee9e6f2661f86eb7c43026e0339d4e8b6f27f494fdac9e387580fadd
-  'golden:examples/programs/fragments/translated/program/program.lean':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/program/program.lean:
-          sha256: 75a214411033f9f83053771f3cf58ed67792cfef4cd35909a124cd3fe2113619
-  'golden:examples/programs/fragments/translated/program/program.lua':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/program/program.lua:
-          sha256: f1d76bef6212ca31adf9896f244b06532912f453c7b134a12e0a772307e8ef30
-  'golden:examples/programs/fragments/translated/program/program.m':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/program/program.m:
-          sha256: 6e2339997c6f43bb2d77c9e2bde9c503a853cdc957a0ab6e85eb6cacddd89bc0
-  'golden:examples/programs/fragments/translated/program/program.matlab':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/program/program.matlab:
-          sha256: 386816dfe1a4f6f43225226dbac4d7b71ef962b25d4395e41f66502d6c50d8d6
-  'golden:examples/programs/fragments/translated/program/program.nim':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/program/program.nim:
-          sha256: 9fc66f125694fd69976369e1bef0069c39ca6228e6a655a7a8dd590e30bfd8a2
-  'golden:examples/programs/fragments/translated/program/program.pas':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/program/program.pas:
-          sha256: 14a8b9398df1ef2b6df7f144414ad76e971f4268d0aaf1ee96d3862cc60138fb
-  'golden:examples/programs/fragments/translated/program/program.php':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/program/program.php:
-          sha256: cda94c3b4dd8ee450290e1da498c816654e78ed35ac74375d282b45008ddd84d
-  'golden:examples/programs/fragments/translated/program/program.pl':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/program/program.pl:
-          sha256: 822cb182be4cff6d007e9784d6029d975f4f32a549ebdb5067ad5146cc59ea5b
-  'golden:examples/programs/fragments/translated/program/program.py':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/program/program.py:
-          sha256: 31af7ac83c0b42e8d0376b5ca5ba0b21e53a7b416c3f6e4a142934aa87619317
-  'golden:examples/programs/fragments/translated/program/program.rb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/program/program.rb:
-          sha256: 4a3f008ad2609af856bf6e4c300737e058142c6410c3963d7a3a6efad41a28d5
-  'golden:examples/programs/fragments/translated/program/program.rs':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/program/program.rs:
-          sha256: 97bc7214e3abc07dc258b969629581fc8ec3bedbaf4faca5baacc50a730ead45
-  'golden:examples/programs/fragments/translated/program/program.scala':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/program/program.scala:
-          sha256: bb8cfcf7e19511f0c9ccac83eaf32668c1cf16c3eb677e2bf781d94080b45534
-  'golden:examples/programs/fragments/translated/program/program.sh':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/program/program.sh:
-          sha256: b381f6bc7578d4a471723ceaae6d5c6a0ba6ba50c7ea866928967ef53045f3e2
-  'golden:examples/programs/fragments/translated/program/program.swift':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/program/program.swift:
-          sha256: a1955b3b519c680a4f663f9ede1782aa2bfe6d966b2b798b60090760a3b13398
-  'golden:examples/programs/fragments/translated/program/program.ts':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/program/program.ts:
-          sha256: 8c649c31e2bb85bddf99fc20ed6327c43308deac72237a49594f1a07e4b4c86a
-  'golden:examples/programs/fragments/translated/program/program.v':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/program/program.v:
-          sha256: 99c39dc7ed57c2c8af75e82ec8b0f13caf22674122a28d83543d5b11a2403b5e
-  'golden:examples/programs/fragments/translated/program/program.vb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/program/program.vb:
-          sha256: 1c3c3dda67607307cf6be2b4d3d9eee70609b4210f8b0c6cbf2be38b4d376654
-  'golden:examples/programs/fragments/translated/program/program.zig':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/program/program.zig:
-          sha256: 23fbd7784bea6e0fca5249c70af1fb9cee8e6fb1b8d930cdf22e703b90cc4f5a
-  'golden:examples/programs/fragments/translated/statement/statement.R':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/statement/statement.R:
-          sha256: d579455961f83642d47864061e6100f547875031958f6cb825441878cbb79ffb
-  'golden:examples/programs/fragments/translated/statement/statement.adb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/statement/statement.adb:
-          sha256: 1d8cfd72e952fed93df8be56dbd4e5d2827c333686493c7017b4a7103515bfb2
-  'golden:examples/programs/fragments/translated/statement/statement.c':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/statement/statement.c:
-          sha256: 3f9dcd2df1cff4119199c189af049c9155fc592a50c0d120c65b3ee331f6e093
-  'golden:examples/programs/fragments/translated/statement/statement.cpp':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/statement/statement.cpp:
-          sha256: 3f9dcd2df1cff4119199c189af049c9155fc592a50c0d120c65b3ee331f6e093
-  'golden:examples/programs/fragments/translated/statement/statement.cs':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/statement/statement.cs:
-          sha256: 3f9dcd2df1cff4119199c189af049c9155fc592a50c0d120c65b3ee331f6e093
-  'golden:examples/programs/fragments/translated/statement/statement.d':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/statement/statement.d:
-          sha256: 3f9dcd2df1cff4119199c189af049c9155fc592a50c0d120c65b3ee331f6e093
-  'golden:examples/programs/fragments/translated/statement/statement.dart':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/statement/statement.dart:
-          sha256: 3f9dcd2df1cff4119199c189af049c9155fc592a50c0d120c65b3ee331f6e093
-  'golden:examples/programs/fragments/translated/statement/statement.f90':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/statement/statement.f90:
-          sha256: fc79daa06d3b2cffceb61afac5261678956eec1e42c5f9cd5cc18d2120584e91
-  'golden:examples/programs/fragments/translated/statement/statement.gml':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/statement/statement.gml:
-          sha256: 3f9dcd2df1cff4119199c189af049c9155fc592a50c0d120c65b3ee331f6e093
-  'golden:examples/programs/fragments/translated/statement/statement.go':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/statement/statement.go:
-          sha256: f073760316ef4e38e5786a8ebf21bf8848571450e04c5fbee1c244a80463e544
-  'golden:examples/programs/fragments/translated/statement/statement.groovy':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/statement/statement.groovy:
-          sha256: f073760316ef4e38e5786a8ebf21bf8848571450e04c5fbee1c244a80463e544
-  'golden:examples/programs/fragments/translated/statement/statement.java':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/statement/statement.java:
-          sha256: 3f9dcd2df1cff4119199c189af049c9155fc592a50c0d120c65b3ee331f6e093
-  'golden:examples/programs/fragments/translated/statement/statement.jl':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/statement/statement.jl:
-          sha256: f073760316ef4e38e5786a8ebf21bf8848571450e04c5fbee1c244a80463e544
-  'golden:examples/programs/fragments/translated/statement/statement.js':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/statement/statement.js:
-          sha256: 3f9dcd2df1cff4119199c189af049c9155fc592a50c0d120c65b3ee331f6e093
-  'golden:examples/programs/fragments/translated/statement/statement.kt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/statement/statement.kt:
-          sha256: f073760316ef4e38e5786a8ebf21bf8848571450e04c5fbee1c244a80463e544
-  'golden:examples/programs/fragments/translated/statement/statement.lean':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/statement/statement.lean:
-          sha256: 41bb5f77c5e95db680fabc82c89141957b42d35ecf83a6b7435f8a368ac7633f
-  'golden:examples/programs/fragments/translated/statement/statement.lua':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/statement/statement.lua:
-          sha256: fc79daa06d3b2cffceb61afac5261678956eec1e42c5f9cd5cc18d2120584e91
-  'golden:examples/programs/fragments/translated/statement/statement.m':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/statement/statement.m:
-          sha256: 3f9dcd2df1cff4119199c189af049c9155fc592a50c0d120c65b3ee331f6e093
-  'golden:examples/programs/fragments/translated/statement/statement.matlab':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/statement/statement.matlab:
-          sha256: 355863c8fc49aa4a058656aa4609e3b2ae10458af8b4479c98d27d2976608341
-  'golden:examples/programs/fragments/translated/statement/statement.nim':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/statement/statement.nim:
-          sha256: f073760316ef4e38e5786a8ebf21bf8848571450e04c5fbee1c244a80463e544
-  'golden:examples/programs/fragments/translated/statement/statement.pas':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/statement/statement.pas:
-          sha256: 1d8cfd72e952fed93df8be56dbd4e5d2827c333686493c7017b4a7103515bfb2
-  'golden:examples/programs/fragments/translated/statement/statement.php':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/statement/statement.php:
-          sha256: 347e0ecea8035f2314507e43153ec066058890d852031b586157b173c12e74ca
-  'golden:examples/programs/fragments/translated/statement/statement.pl':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/statement/statement.pl:
-          sha256: 347e0ecea8035f2314507e43153ec066058890d852031b586157b173c12e74ca
-  'golden:examples/programs/fragments/translated/statement/statement.py':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/statement/statement.py:
-          sha256: f073760316ef4e38e5786a8ebf21bf8848571450e04c5fbee1c244a80463e544
-  'golden:examples/programs/fragments/translated/statement/statement.rb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/statement/statement.rb:
-          sha256: f073760316ef4e38e5786a8ebf21bf8848571450e04c5fbee1c244a80463e544
-  'golden:examples/programs/fragments/translated/statement/statement.rs':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/statement/statement.rs:
-          sha256: 3f9dcd2df1cff4119199c189af049c9155fc592a50c0d120c65b3ee331f6e093
-  'golden:examples/programs/fragments/translated/statement/statement.scala':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/statement/statement.scala:
-          sha256: f073760316ef4e38e5786a8ebf21bf8848571450e04c5fbee1c244a80463e544
-  'golden:examples/programs/fragments/translated/statement/statement.sh':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/statement/statement.sh:
-          sha256: a7d9c4867eba65c8e286816613b94f2dadf0ef39d5922775f7f4ee56c0674212
-  'golden:examples/programs/fragments/translated/statement/statement.swift':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/statement/statement.swift:
-          sha256: f073760316ef4e38e5786a8ebf21bf8848571450e04c5fbee1c244a80463e544
-  'golden:examples/programs/fragments/translated/statement/statement.ts':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/statement/statement.ts:
-          sha256: 3f9dcd2df1cff4119199c189af049c9155fc592a50c0d120c65b3ee331f6e093
-  'golden:examples/programs/fragments/translated/statement/statement.v':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/statement/statement.v:
-          sha256: d1a135e0e12ee94f1a5af70ecfd03cf8173e7810c97a5a82713c6adfe7cbf0f3
-  'golden:examples/programs/fragments/translated/statement/statement.vb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/statement/statement.vb:
-          sha256: f073760316ef4e38e5786a8ebf21bf8848571450e04c5fbee1c244a80463e544
-  'golden:examples/programs/fragments/translated/statement/statement.zig':
-    kind: golden
-    files:
-      shared:
-        examples/programs/fragments/translated/statement/statement.zig:
-          sha256: 3f9dcd2df1cff4119199c189af049c9155fc592a50c0d120c65b3ee331f6e093
+  'golden:examples/programs/fragments/translated/.shellcheckrc'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/.shellcheckrc
+          sha256 6614fed38e66a7cc422b0721b652d5f0a4e53f08708fd7c92a6b0bfc819c81f2
+  'golden:examples/programs/fragments/translated/block/block.R'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/block/block.R
+          sha256 ecb59bb901195d8c07bc0a3f9e4ff48abeabcd959b5ade8f903ceb3b6f0310db
+  'golden:examples/programs/fragments/translated/block/block.adb'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/block/block.adb
+          sha256 b81c9e43f7cf7ffa1552b5c5a85e2967096fe9839d3669e1055343257bc3de1a
+  'golden:examples/programs/fragments/translated/block/block.c'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/block/block.c
+          sha256 9a636fba252a35d5c38e7868ffeab7db595ec6649c4364985505e47e83ae6cec
+  'golden:examples/programs/fragments/translated/block/block.cpp'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/block/block.cpp
+          sha256 643f0f4d682a274bcc47c32d5245648cca016086661c00e4a3c32d51d77fa1ba
+  'golden:examples/programs/fragments/translated/block/block.cs'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/block/block.cs
+          sha256 b840c732658b1ae2d8c30b81f57f247636cde1e3aa078aec814bc934488a65f9
+  'golden:examples/programs/fragments/translated/block/block.d'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/block/block.d
+          sha256 b1d77175c6da7f2e5de7ad7d67bbb6a650180b3b5127d3217cd926b79edc4f38
+  'golden:examples/programs/fragments/translated/block/block.dart'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/block/block.dart
+          sha256 658259a5f741b5c4d27f3c897a0a88a401f7b1c60faaed2e4cec64ada67f7e46
+  'golden:examples/programs/fragments/translated/block/block.f90'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/block/block.f90
+          sha256 5bc1501e2cc28789e7415bed1b3999889f5570152f95fbed35575a1015a3990d
+  'golden:examples/programs/fragments/translated/block/block.gml'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/block/block.gml
+          sha256 84cf44c1b818d34ba5c442137ff61dbff9f27c8b0ed9173d6c1adf4f14ecfe8d
+  'golden:examples/programs/fragments/translated/block/block.go'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/block/block.go
+          sha256 f6d1ad73e7b44ee6d8458ff56f45751b80996b4cd5705d689ec961d79788e11e
+  'golden:examples/programs/fragments/translated/block/block.groovy'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/block/block.groovy
+          sha256 3c0946f68e2a4946f322d3f7b13269bc2c31d1b32b83eb2610d5d1a0f1b872cc
+  'golden:examples/programs/fragments/translated/block/block.java'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/block/block.java
+          sha256 6cc35a263664d3a47d0510cff34216d60998cea8109e7124460cdd8014ec605a
+  'golden:examples/programs/fragments/translated/block/block.jl'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/block/block.jl
+          sha256 fb38b2d765111186173d93132091fbd088d6eba3f47acc980562b92a02125d67
+  'golden:examples/programs/fragments/translated/block/block.js'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/block/block.js
+          sha256 12fa6b36d57c94a7127bb15a7e6708dc8a2c1f8a41b94102697fc6da5702b09b
+  'golden:examples/programs/fragments/translated/block/block.kt'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/block/block.kt
+          sha256 3c0946f68e2a4946f322d3f7b13269bc2c31d1b32b83eb2610d5d1a0f1b872cc
+  'golden:examples/programs/fragments/translated/block/block.lean'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/block/block.lean
+          sha256 075729b5585b0a64af6ff2b4374913122201cd49fcfe608705ea81fbf052bb28
+  'golden:examples/programs/fragments/translated/block/block.lua'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/block/block.lua
+          sha256 8a36da132d517075e8110839ae74867015afdaea88102b0a6d6690f083ff2e36
+  'golden:examples/programs/fragments/translated/block/block.m'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/block/block.m
+          sha256 9a636fba252a35d5c38e7868ffeab7db595ec6649c4364985505e47e83ae6cec
+  'golden:examples/programs/fragments/translated/block/block.matlab'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/block/block.matlab
+          sha256 bb057891d45473231a2ee3c10b7f4900ab940a71a890b1a31f9f68180750e812
+  'golden:examples/programs/fragments/translated/block/block.nim'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/block/block.nim
+          sha256 dd955d4fc303da0939df6a99967ca6f115747675d105fd52528a85106bcc3a17
+  'golden:examples/programs/fragments/translated/block/block.pas'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/block/block.pas
+          sha256 1dc70436d9bbbf2fe107a25fce0cafba063f3b28460e740bf0165022f09c9463
+  'golden:examples/programs/fragments/translated/block/block.php'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/block/block.php
+          sha256 dc66479d6d5c113bd2f248a5b07b8151872e22e1ba2999dff20dc2573f106100
+  'golden:examples/programs/fragments/translated/block/block.pl'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/block/block.pl
+          sha256 70a97d900719557591a38288abe5710dc8c072db711a44ea0513f8d6c136021f
+  'golden:examples/programs/fragments/translated/block/block.py'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/block/block.py
+          sha256 539de5f3d975426c3ae7bc2103d70eae82ea3939018b4974891dd1ea72eb42ed
+  'golden:examples/programs/fragments/translated/block/block.rb'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/block/block.rb
+          sha256 018bb2e8162d801b9f5b656271ece59823f7712cefa1b390cbd7e40f17f118c4
+  'golden:examples/programs/fragments/translated/block/block.rs'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/block/block.rs
+          sha256 71df4c00fbf604950b17a912db6c4de01336a5042ef0f00a3dd5275b96cf6beb
+  'golden:examples/programs/fragments/translated/block/block.scala'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/block/block.scala
+          sha256 3c0946f68e2a4946f322d3f7b13269bc2c31d1b32b83eb2610d5d1a0f1b872cc
+  'golden:examples/programs/fragments/translated/block/block.sh'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/block/block.sh
+          sha256 0e76ee7ce0f32d77c65f89727eae102683e3a589cd46233e59c7767efb41955a
+  'golden:examples/programs/fragments/translated/block/block.swift'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/block/block.swift
+          sha256 862d54b9edfe0c13037be37a220a67fa7c926ca59992e0be1677bdc1c38fe392
+  'golden:examples/programs/fragments/translated/block/block.ts'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/block/block.ts
+          sha256 12fa6b36d57c94a7127bb15a7e6708dc8a2c1f8a41b94102697fc6da5702b09b
+  'golden:examples/programs/fragments/translated/block/block.v'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/block/block.v
+          sha256 52323041ba012f2e1429fe4b97605e4917339bc70213770733f5ef8aa1efeb81
+  'golden:examples/programs/fragments/translated/block/block.vb'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/block/block.vb
+          sha256 3869ababc711ef3e92c4bf6f72f58c694d5c8871bb21b4d2ffe360cd8a5e3697
+  'golden:examples/programs/fragments/translated/block/block.zig'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/block/block.zig
+          sha256 b638cd5c910aa9712b8cf716528037c034a276280747a1199b32ed72219419b1
+  'golden:examples/programs/fragments/translated/declaration/declaration.R'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/declaration/declaration.R
+          sha256 449d30923ff6a33eb40ba4b7fb7e91949a22af1105a5f01ebec41ec502be0c80
+  'golden:examples/programs/fragments/translated/declaration/declaration.adb'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/declaration/declaration.adb
+          sha256 a3e9182a2eef58df993322965d281485c8e4a549689f4381d306d530d3cf0d16
+  'golden:examples/programs/fragments/translated/declaration/declaration.c'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/declaration/declaration.c
+          sha256 558b3ca05ce1702d4330aef1ea69774b5253b52c7af339bbfc17a3c16c550a4a
+  'golden:examples/programs/fragments/translated/declaration/declaration.cpp'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/declaration/declaration.cpp
+          sha256 9ce9d35e5e13725b9e1453705f8eb0dd3c5fb13a7f0042d80152e25dbdd32842
+  'golden:examples/programs/fragments/translated/declaration/declaration.cs'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/declaration/declaration.cs
+          sha256 a1d74de0000fb58700845e20a7d9233701cfc230fa33994fad832fad11032679
+  'golden:examples/programs/fragments/translated/declaration/declaration.d'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/declaration/declaration.d
+          sha256 58c4e5f3e6b05c44573c3dc55cf60f9c84a5dbcb6a207228f57da28529a5f8be
+  'golden:examples/programs/fragments/translated/declaration/declaration.dart'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/declaration/declaration.dart
+          sha256 a7fe88020a3b77701240f84e9b345ca615fc333c2f475aa0bef06f7af4259ce0
+  'golden:examples/programs/fragments/translated/declaration/declaration.f90'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/declaration/declaration.f90
+          sha256 360270418837ba54eeeb8a829063e1916169a5e39d715f017051eb6812f0bc3b
+  'golden:examples/programs/fragments/translated/declaration/declaration.gml'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/declaration/declaration.gml
+          sha256 1c5d6a223d927e344a4259f470e8f92c32d44831a98bd593f8788dc1be546354
+  'golden:examples/programs/fragments/translated/declaration/declaration.go'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/declaration/declaration.go
+          sha256 285955b7d45ae7d0030462d39545df530c348f32d8626c098bfa522778e7441b
+  'golden:examples/programs/fragments/translated/declaration/declaration.groovy'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/declaration/declaration.groovy
+          sha256 981917166601004dfa5c94841157bd4cfea4ede6e10e71fe2489508eb6c092f1
+  'golden:examples/programs/fragments/translated/declaration/declaration.java'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/declaration/declaration.java
+          sha256 76368038a65a6bba9c030bdc74a6a56014d60948c41bfe4c1a7d78f696307657
+  'golden:examples/programs/fragments/translated/declaration/declaration.jl'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/declaration/declaration.jl
+          sha256 fcad867cb338818d56974e003e0386d17d1c8ee56f386f019045af6933255418
+  'golden:examples/programs/fragments/translated/declaration/declaration.js'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/declaration/declaration.js
+          sha256 07511c9f2e7c475d24726b3e26a3972aa9b8232133118f1259beb09bb4365d12
+  'golden:examples/programs/fragments/translated/declaration/declaration.kt'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/declaration/declaration.kt
+          sha256 cb46ee50f24b535e5c1378a4d5a0e01557abc50547b45ebb291b19764e2f964b
+  'golden:examples/programs/fragments/translated/declaration/declaration.lean'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/declaration/declaration.lean
+          sha256 7b938ab70990c61bafd79f6e96d1c6743f866484973c2b85f25161406698f801
+  'golden:examples/programs/fragments/translated/declaration/declaration.lua'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/declaration/declaration.lua
+          sha256 af69cd13722aa85c7cac8abaf689bdf17edd93ba6a71d3cef95ba11bd3c268af
+  'golden:examples/programs/fragments/translated/declaration/declaration.m'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/declaration/declaration.m
+          sha256 558b3ca05ce1702d4330aef1ea69774b5253b52c7af339bbfc17a3c16c550a4a
+  'golden:examples/programs/fragments/translated/declaration/declaration.matlab'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/declaration/declaration.matlab
+          sha256 75b484e2c58a9927ec6b9566845333b3ac47432805058d7e50171ae659b33bef
+  'golden:examples/programs/fragments/translated/declaration/declaration.nim'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/declaration/declaration.nim
+          sha256 afa6201d1dd110018a60e0cb84dae91063ad4bc260af4464f094de416c6e939a
+  'golden:examples/programs/fragments/translated/declaration/declaration.pas'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/declaration/declaration.pas
+          sha256 7842e1b750f0fe84ac76c78f3523c66aebd483163ded8dd3feda0f37f73c1294
+  'golden:examples/programs/fragments/translated/declaration/declaration.php'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/declaration/declaration.php
+          sha256 8c8f96c875d03120af6bc13fc7f5399e29b2961be772081f168ffc26d40a3357
+  'golden:examples/programs/fragments/translated/declaration/declaration.pl'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/declaration/declaration.pl
+          sha256 6a04b6f91e5b856da3a41021eb680b3a689f9e35906ccde5a58456f39c647e5a
+  'golden:examples/programs/fragments/translated/declaration/declaration.py'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/declaration/declaration.py
+          sha256 7a431b26c562a1e10c75b61377d5b7e351fbe0c27941a41d97af2e630d942691
+  'golden:examples/programs/fragments/translated/declaration/declaration.rb'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/declaration/declaration.rb
+          sha256 85dd4ed0b7903a6e3085bd2cc7f3791c988c5f3bf06d526014833c3f54ddde4a
+  'golden:examples/programs/fragments/translated/declaration/declaration.rs'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/declaration/declaration.rs
+          sha256 71fe5dcc121d3797318c676a78519a08233c64096bf01e133da9b8d4735098bd
+  'golden:examples/programs/fragments/translated/declaration/declaration.scala'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/declaration/declaration.scala
+          sha256 2c69fbcd20687110cece7f5f8477c43eb5b7b6a35e215970e724016fb960e01a
+  'golden:examples/programs/fragments/translated/declaration/declaration.sh'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/declaration/declaration.sh
+          sha256 b1c3d224861c5f64c61dce1ac39ee94d0a9d46b429a030a4cbdd2c5d072f824a
+  'golden:examples/programs/fragments/translated/declaration/declaration.swift'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/declaration/declaration.swift
+          sha256 ca5a6f9a546ba0d82aed9f022f7772b7c3f1e39ef53a89de7ea1529550f2b327
+  'golden:examples/programs/fragments/translated/declaration/declaration.ts'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/declaration/declaration.ts
+          sha256 07511c9f2e7c475d24726b3e26a3972aa9b8232133118f1259beb09bb4365d12
+  'golden:examples/programs/fragments/translated/declaration/declaration.v'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/declaration/declaration.v
+          sha256 32d35df0b10dfa4dd738c908c44c075be0c27cb2d6ee1ffe8e0ac2e71a8d966c
+  'golden:examples/programs/fragments/translated/declaration/declaration.vb'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/declaration/declaration.vb
+          sha256 e1d9705041db981f07fabca263247acb13a647a7d8a5bb1145b363b830c17121
+  'golden:examples/programs/fragments/translated/declaration/declaration.zig'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/declaration/declaration.zig
+          sha256 b2533473f16576ed661d000a4c1856349695a2453b9b7b9d8e769de53000d0dd
+  'golden:examples/programs/fragments/translated/function/function.R'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/function/function.R
+          sha256 9f29a975b070231b7b9f1c808deebb092a2a7cbfe7a426b21b73eb5001ba9cb6
+  'golden:examples/programs/fragments/translated/function/function.adb'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/function/function.adb
+          sha256 b40d942989cd3297295f0ba982883a4f685ec57e54f9b4682ad7dbfe4d9f7449
+  'golden:examples/programs/fragments/translated/function/function.c'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/function/function.c
+          sha256 512087958ede1ca3a2e5a14aaab796765f923d28d1a7e76487b477cb1ea96178
+  'golden:examples/programs/fragments/translated/function/function.cpp'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/function/function.cpp
+          sha256 512087958ede1ca3a2e5a14aaab796765f923d28d1a7e76487b477cb1ea96178
+  'golden:examples/programs/fragments/translated/function/function.cs'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/function/function.cs
+          sha256 863bab1a907e234be7aaa87d37215c0ee1d859722a47759c86ea1f1004c4fb0a
+  'golden:examples/programs/fragments/translated/function/function.d'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/function/function.d
+          sha256 bc6846cbbfa2e2aa3d154c7e36c651ab7405b00087621520326ebdda98ca892f
+  'golden:examples/programs/fragments/translated/function/function.dart'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/function/function.dart
+          sha256 512087958ede1ca3a2e5a14aaab796765f923d28d1a7e76487b477cb1ea96178
+  'golden:examples/programs/fragments/translated/function/function.f90'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/function/function.f90
+          sha256 47bf9d9867f5751b0fc64392c3fe913273480a353790e5ec1d44377850067951
+  'golden:examples/programs/fragments/translated/function/function.gml'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/function/function.gml
+          sha256 3b8a46e7c213823bae4eb4b43d2b410b7b72904db65844d37be3092012228581
+  'golden:examples/programs/fragments/translated/function/function.go'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/function/function.go
+          sha256 5be614665bde30a5145107130d891346c7ba99efe8149e46c09ed048f66ec4ae
+  'golden:examples/programs/fragments/translated/function/function.groovy'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/function/function.groovy
+          sha256 81dc9ff20cb9f41c37a2ab91d96577a168ee637d0ea7a53546de82b63f3e0b79
+  'golden:examples/programs/fragments/translated/function/function.java'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/function/function.java
+          sha256 4ad3311aecfc40aa235096e2c1a7bbbcca351275f775f34700b79fb09ecc58a7
+  'golden:examples/programs/fragments/translated/function/function.jl'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/function/function.jl
+          sha256 37b717cde4c1d1a768a6e618715f1a29bd46dabdd6a0b738d346ee598a99021a
+  'golden:examples/programs/fragments/translated/function/function.js'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/function/function.js
+          sha256 3b8a46e7c213823bae4eb4b43d2b410b7b72904db65844d37be3092012228581
+  'golden:examples/programs/fragments/translated/function/function.kt'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/function/function.kt
+          sha256 d605b53b8fbf3ebd744ceb0d0b742af515d00c4b7baa3e4d95f9dce5162bb878
+  'golden:examples/programs/fragments/translated/function/function.lean'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/function/function.lean
+          sha256 f3a178bb5c894f104e10647148487d455fffc51c8e80d51f8702e21f74dbfebc
+  'golden:examples/programs/fragments/translated/function/function.lua'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/function/function.lua
+          sha256 1527b36c01a8f280e9f13569bac47d1e352776aae4db0bb89951d8c3b8178b84
+  'golden:examples/programs/fragments/translated/function/function.m'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/function/function.m
+          sha256 512087958ede1ca3a2e5a14aaab796765f923d28d1a7e76487b477cb1ea96178
+  'golden:examples/programs/fragments/translated/function/function.matlab'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/function/function.matlab
+          sha256 bb4deb88f77e167e83b012b73b031be17d40ce01c0d76e7aaa5a30fd275c5ac3
+  'golden:examples/programs/fragments/translated/function/function.nim'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/function/function.nim
+          sha256 22e42e1d15a4e8485b2494e3f677f2a9c11ed985de25c8153fe49e63b39dc598
+  'golden:examples/programs/fragments/translated/function/function.pas'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/function/function.pas
+          sha256 ecf3d7b27f15fa8859e7e99572cd168ab4dc8fd6683dfcde14d1142d64f95255
+  'golden:examples/programs/fragments/translated/function/function.php'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/function/function.php
+          sha256 615073bc1d1ec5dd4cc995f663a99e0a394a62724d12955b89c3e71f27d9017e
+  'golden:examples/programs/fragments/translated/function/function.pl'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/function/function.pl
+          sha256 b14b6b6f88277387c8935f5ab950b6ce583ca0d8dbc8ada99fb272e5578474b3
+  'golden:examples/programs/fragments/translated/function/function.py'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/function/function.py
+          sha256 5f18e6721c5c11cabeaee4c53bb0514950330c9bad5ee9ae256c59ec82ea3957
+  'golden:examples/programs/fragments/translated/function/function.rb'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/function/function.rb
+          sha256 b960bdae5d0e386f43aeb008ccd39b88ec5974dbd69ac25266fc2789ee21baa6
+  'golden:examples/programs/fragments/translated/function/function.rs'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/function/function.rs
+          sha256 79396bdcb8256a7bdd8d5432fd8fd6722cca51e134a39ca52c178cc9ae87ed26
+  'golden:examples/programs/fragments/translated/function/function.scala'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/function/function.scala
+          sha256 2ebab14053f7f6e34d1a827e9aabd4e1be83d3c1db42e719515387ece450e2ba
+  'golden:examples/programs/fragments/translated/function/function.sh'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/function/function.sh
+          sha256 c25a479d368cfc479c9d661429c3d734f8b3785f6a8050e94226d4c90de4e645
+  'golden:examples/programs/fragments/translated/function/function.swift'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/function/function.swift
+          sha256 c69b77b7e8a68fbd48fdb854e86a97a0ea281d7a9ea2872584f4be1601a5e4f6
+  'golden:examples/programs/fragments/translated/function/function.ts'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/function/function.ts
+          sha256 b7bf6fe38456db7cac357504b212584c7d4f803af7d3c2e7bfefe12f7ce77f1e
+  'golden:examples/programs/fragments/translated/function/function.v'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/function/function.v
+          sha256 40b8b3ce4337cae364e94f3c3b07170c98d3fc32030e0c2238f5c00e03cf1562
+  'golden:examples/programs/fragments/translated/function/function.vb'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/function/function.vb
+          sha256 951f6af62dc724331927dfdcddbb5c2e57fa6a14d21a29bf7ef0e466ae85b49f
+  'golden:examples/programs/fragments/translated/function/function.zig'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/function/function.zig
+          sha256 69399b476b25d37e8044f9d0651791c52d6c15bc804d81e6bac9be14db1c486a
+  'golden:examples/programs/fragments/translated/functions/functions.R'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/functions/functions.R
+          sha256 838104a67d2c1432693f632f007b26cf4fb5f866ef487534b4d20163bb864e08
+  'golden:examples/programs/fragments/translated/functions/functions.adb'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/functions/functions.adb
+          sha256 422abe14ae7c55ce0b3173e9c92ce15ac9248956e496437d9f06d630a10ac5f5
+  'golden:examples/programs/fragments/translated/functions/functions.c'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/functions/functions.c
+          sha256 9333afcb40dfed92e058a512352b5e803ffbb734793329ab52b023d4d8cbd26f
+  'golden:examples/programs/fragments/translated/functions/functions.cpp'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/functions/functions.cpp
+          sha256 9333afcb40dfed92e058a512352b5e803ffbb734793329ab52b023d4d8cbd26f
+  'golden:examples/programs/fragments/translated/functions/functions.cs'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/functions/functions.cs
+          sha256 a43c37c7499aefe2c87c50fac492b67ece3f0cc9afb90550c683e7dcebc454bd
+  'golden:examples/programs/fragments/translated/functions/functions.d'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/functions/functions.d
+          sha256 f146207fb63d3eb1e41a620d59bb2ec2904b8b8fafd52003af6be6dba49ae62e
+  'golden:examples/programs/fragments/translated/functions/functions.dart'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/functions/functions.dart
+          sha256 765faf2944bcbf92577485d1f769221bbfa3db98c1d809ea6924551889d6ddb9
+  'golden:examples/programs/fragments/translated/functions/functions.f90'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/functions/functions.f90
+          sha256 5cc0b01469e1288a5277269464d7c7a07af389e2a01dbffd47418ea4e9aaa544
+  'golden:examples/programs/fragments/translated/functions/functions.gml'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/functions/functions.gml
+          sha256 7da7f460eb356a7d03570488d9ff667db24d30c2b2ddd15e55b266e1fd51ab8d
+  'golden:examples/programs/fragments/translated/functions/functions.go'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/functions/functions.go
+          sha256 a46672aed2fa2939f6cfd3f2a87b9c2608b97150179f0410e910140729a9194d
+  'golden:examples/programs/fragments/translated/functions/functions.groovy'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/functions/functions.groovy
+          sha256 cbe87e222da6b15e4308142c9dad5e735480fada3c901c608cf8ad276eae5511
+  'golden:examples/programs/fragments/translated/functions/functions.java'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/functions/functions.java
+          sha256 c342ecc42f7e9e4a61018eea6f355bfe722b33db23224e06b974cc7c3bbcd25f
+  'golden:examples/programs/fragments/translated/functions/functions.jl'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/functions/functions.jl
+          sha256 1c7f2f9a4c883d279243515351a72056dee174a9008047e94baf66ca3efcb5d3
+  'golden:examples/programs/fragments/translated/functions/functions.js'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/functions/functions.js
+          sha256 1fbb1fe6a110732dd13779c299d8f035fbcbae8e9bdea500adc0216a34cdfc6e
+  'golden:examples/programs/fragments/translated/functions/functions.kt'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/functions/functions.kt
+          sha256 ca7cd7be50018384b849b44096f014fa9312fbd0ad6ef4acedbb21094e0a1ecc
+  'golden:examples/programs/fragments/translated/functions/functions.lean'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/functions/functions.lean
+          sha256 f461a460d014fe9274a8a6aebccf4e51fc16ab781ca261123928b1350da2dfca
+  'golden:examples/programs/fragments/translated/functions/functions.lua'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/functions/functions.lua
+          sha256 492a2bfa306d86ba79cefaae52769bd4c38eed3fe60a7da45c9b5de132f61fa6
+  'golden:examples/programs/fragments/translated/functions/functions.m'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/functions/functions.m
+          sha256 685a8cba20975b5b27564e04eb4d1aab4759312ce4500773583d846aafd28767
+  'golden:examples/programs/fragments/translated/functions/functions.matlab'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/functions/functions.matlab
+          sha256 5ab320d9ccff9f257e965a146e881a045a23fc4fe3cf2fa334eed7efdbcd7d5c
+  'golden:examples/programs/fragments/translated/functions/functions.nim'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/functions/functions.nim
+          sha256 fdd38e7659cc5425488eb15478396ca2dbdce77b381e34b8bb3ae2471effad3a
+  'golden:examples/programs/fragments/translated/functions/functions.pas'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/functions/functions.pas
+          sha256 aeaaf50c9b17070d510dd34f99eb06ca95c74e874890bb80071a31067d7fffec
+  'golden:examples/programs/fragments/translated/functions/functions.php'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/functions/functions.php
+          sha256 7f335ca167abcf72d594c70604798f73a9c27a4dd5c5b6fcb1bf4b7a4ca34fd8
+  'golden:examples/programs/fragments/translated/functions/functions.pl'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/functions/functions.pl
+          sha256 38b93c293c0e18555886675cd69a70bbca2ea8ba8242e9ae75a3c9cd594098c2
+  'golden:examples/programs/fragments/translated/functions/functions.py'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/functions/functions.py
+          sha256 4fc062c5ab0290629659f88c67dfe67f215369e9e057abeae26098e76af378d9
+  'golden:examples/programs/fragments/translated/functions/functions.rb'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/functions/functions.rb
+          sha256 1b1bef55753006e3250665d3dbda28c971145a508e96dc7bdce8f67c7c3aad5d
+  'golden:examples/programs/fragments/translated/functions/functions.rs'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/functions/functions.rs
+          sha256 67d89c6c3abef1c951185aa88f1b415c39cca4695807c8607eec2fa3f5685603
+  'golden:examples/programs/fragments/translated/functions/functions.scala'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/functions/functions.scala
+          sha256 056a495206c603d7ec8f66d734d38ce37383c0d71e607328fe5246b30c1b0d5a
+  'golden:examples/programs/fragments/translated/functions/functions.sh'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/functions/functions.sh
+          sha256 353c5688f61847b4ca59d777c3c781ddde237af10fba2b79e868f5418aeb348b
+  'golden:examples/programs/fragments/translated/functions/functions.swift'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/functions/functions.swift
+          sha256 df799410b61809cf02084c212eefa76100701fc2e5bb2948f1da097113ed492b
+  'golden:examples/programs/fragments/translated/functions/functions.ts'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/functions/functions.ts
+          sha256 20f50629d540b296030c4a62a8a3c603824c994afa3740a892e9b6adb753ea46
+  'golden:examples/programs/fragments/translated/functions/functions.v'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/functions/functions.v
+          sha256 989655a169b3dd10fb1c61e2b16fcd5754ea7d8c2a27f449017c6b49f891f1c9
+  'golden:examples/programs/fragments/translated/functions/functions.vb'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/functions/functions.vb
+          sha256 1d9aaa4bb883fe3019ad3e21e1cb6bc46ec570cbdc23a24ad4e26da65b4a8e5b
+  'golden:examples/programs/fragments/translated/functions/functions.zig'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/functions/functions.zig
+          sha256 64af58cff45f7debd47a322a3eaf5946bb8dee4bdc59569cce14280783d75d19
+  'golden:examples/programs/fragments/translated/print/print.R'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/print/print.R
+          sha256 ae26fe34bcbd940dcedec9639f65b2a642cb7461a27a71c989360c0842ef995d
+  'golden:examples/programs/fragments/translated/print/print.adb'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/print/print.adb
+          sha256 73ada716c2b0052f861473298a358f38709c8816cf5393051fb372e8754f61ab
+  'golden:examples/programs/fragments/translated/print/print.c'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/print/print.c
+          sha256 e08a4f475fa113a6556131f8875d02248ce84f2d59b50056f09a9b88be9d8773
+  'golden:examples/programs/fragments/translated/print/print.cpp'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/print/print.cpp
+          sha256 29168461192290f332614d166925d0e93a6c7ccba94a33e2476bb8d5538525b5
+  'golden:examples/programs/fragments/translated/print/print.cs'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/print/print.cs
+          sha256 a30e0ffd0ab770e46c7d24682de00111788df4d48a2fc4092872b214d6d1fa6b
+  'golden:examples/programs/fragments/translated/print/print.d'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/print/print.d
+          sha256 fe8757dc2a0d9bbbb6641cfb9ad42aeee0a5f175368481ca4e0392abf1fdec73
+  'golden:examples/programs/fragments/translated/print/print.dart'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/print/print.dart
+          sha256 01e761be51872d71e56c08d2c5ecf91aa8fd3969fea9551fe534a84977d02e88
+  'golden:examples/programs/fragments/translated/print/print.f90'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/print/print.f90
+          sha256 1aa2ec1978d80c21d1316e0b3bb6ea56b1fb9ac8b09ae0a8b8725694cac14b6e
+  'golden:examples/programs/fragments/translated/print/print.gml'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/print/print.gml
+          sha256 7f09731e47015273ccd285f2cb111e5962b827020fa478c76b32804ebbe8fb52
+  'golden:examples/programs/fragments/translated/print/print.go'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/print/print.go
+          sha256 49821b3aa557ce01092a8fcbaa418faaeab53f4e38bd948134fbb7ce180b6f9f
+  'golden:examples/programs/fragments/translated/print/print.groovy'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/print/print.groovy
+          sha256 d9fac93a3b295d2c3f961f30301a307ed56830a5f59403f79fbb577c64933b8c
+  'golden:examples/programs/fragments/translated/print/print.java'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/print/print.java
+          sha256 1981231f12ad64852f521c483f460f7b9dfef3a7a620bbbae77932089689495f
+  'golden:examples/programs/fragments/translated/print/print.jl'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/print/print.jl
+          sha256 8650744d558f60aa87283c68d6a591d631634f6042cb38f27fa2a36e426d56a1
+  'golden:examples/programs/fragments/translated/print/print.js'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/print/print.js
+          sha256 e60cc8d0324c79b8bcd645e7af93c06bb45c72e62d3c1eca81451c58e4d211dd
+  'golden:examples/programs/fragments/translated/print/print.kt'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/print/print.kt
+          sha256 d9fac93a3b295d2c3f961f30301a307ed56830a5f59403f79fbb577c64933b8c
+  'golden:examples/programs/fragments/translated/print/print.lean'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/print/print.lean
+          sha256 898f0646027457692c1c09a960ef032893c4938168c8acf65afc18986e26bc14
+  'golden:examples/programs/fragments/translated/print/print.lua'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/print/print.lua
+          sha256 469545ab2e5f48a59d65b54ca7a9845e235fe8543e08f93707693073d0e17a7d
+  'golden:examples/programs/fragments/translated/print/print.m'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/print/print.m
+          sha256 e08a4f475fa113a6556131f8875d02248ce84f2d59b50056f09a9b88be9d8773
+  'golden:examples/programs/fragments/translated/print/print.matlab'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/print/print.matlab
+          sha256 1c78ead262d190a6ba97131713f4f9eb43c27ea8fe85f9729e4d9515906a2675
+  'golden:examples/programs/fragments/translated/print/print.nim'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/print/print.nim
+          sha256 304073fd56b80517df6bffa550766512b0b46706d1ba59e088091269417d1828
+  'golden:examples/programs/fragments/translated/print/print.pas'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/print/print.pas
+          sha256 16ca0fb70b22d58c75c5e59077628f6109cbaca926f0c20ec68c90ee711a96a8
+  'golden:examples/programs/fragments/translated/print/print.php'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/print/print.php
+          sha256 7540a87c885479bce2bd5b88232b92c8db83eaa3b033f2a0b6267324cc0b636d
+  'golden:examples/programs/fragments/translated/print/print.pl'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/print/print.pl
+          sha256 cc98751c66d2291873c2e2977d92a572c8ce811cc1704c7bff0ea1e774467a2a
+  'golden:examples/programs/fragments/translated/print/print.py'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/print/print.py
+          sha256 02d6e98fb28437da711a3e2f3d13c61e83c87016772348dd0d8f0832179850d1
+  'golden:examples/programs/fragments/translated/print/print.rb'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/print/print.rb
+          sha256 e7f7c7119aa1001c7767b3d0be179c49984521718f48287b70f9476721f59ee5
+  'golden:examples/programs/fragments/translated/print/print.rs'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/print/print.rs
+          sha256 37d85b925bb2e26b3755cf096488d9c3169a1bfe1a5a5b9a86581daad8f4018e
+  'golden:examples/programs/fragments/translated/print/print.scala'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/print/print.scala
+          sha256 cb9d7e7889b75f4b3c34dd557703d2f08ef753f640916e7a78cfaf65b621a0f1
+  'golden:examples/programs/fragments/translated/print/print.sh'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/print/print.sh
+          sha256 b87b7b47e873c0234db774270f55154184cc0357bd8107af90c1b61f9f3c8abb
+  'golden:examples/programs/fragments/translated/print/print.swift'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/print/print.swift
+          sha256 21a2858c1053f39e2da56050932a55f0b363a82e8dc0cb3578b3301ed0fd77ea
+  'golden:examples/programs/fragments/translated/print/print.ts'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/print/print.ts
+          sha256 e60cc8d0324c79b8bcd645e7af93c06bb45c72e62d3c1eca81451c58e4d211dd
+  'golden:examples/programs/fragments/translated/print/print.v'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/print/print.v
+          sha256 a6173d4714bb7c7dd19e7dae59365494fab10ba0a40191ff3411e6ab40481446
+  'golden:examples/programs/fragments/translated/print/print.vb'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/print/print.vb
+          sha256 cfccf058d78e09190b5806d1a8a6a4c07a6329f747047c4c0ea2c83c59acd79c
+  'golden:examples/programs/fragments/translated/print/print.zig'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/print/print.zig
+          sha256 9e1039c38f29521d739c9eea52c56e5ee8c2ca52055698f7ce6b5a0a295b211b
+  'golden:examples/programs/fragments/translated/program/program.R'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/program/program.R
+          sha256 7c5cc0c576aed18d8420e0b187144214d4ab319598cba68ee0ee10e8e5e7cc33
+  'golden:examples/programs/fragments/translated/program/program.adb'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/program/program.adb
+          sha256 327e9172f610a740b2d2a768240675b04e0128c5a0708960e73ac5d90cab3ca1
+  'golden:examples/programs/fragments/translated/program/program.c'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/program/program.c
+          sha256 659f4b3990b09f0c429e9502a44e8f6371ebcfe85dd12811fa01835a554cd9a9
+  'golden:examples/programs/fragments/translated/program/program.cpp'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/program/program.cpp
+          sha256 98099c9504425b164cead3b565739d36e5cd21802c2207b1353f4bab8d9451bb
+  'golden:examples/programs/fragments/translated/program/program.cs'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/program/program.cs
+          sha256 f4cd1345b409b052b806c51c43e431575975b44592a3fb4b539700cea72a1f59
+  'golden:examples/programs/fragments/translated/program/program.d'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/program/program.d
+          sha256 a7c03cf429a55e9fecc8f66fd5f49d8170b98896e6a1379c24269db0981cd366
+  'golden:examples/programs/fragments/translated/program/program.dart'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/program/program.dart
+          sha256 fe8eb5f3e3224d71acf5f0d4678727a432c5c25adb7754dd944c498568053bdd
+  'golden:examples/programs/fragments/translated/program/program.f90'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/program/program.f90
+          sha256 c68eee6b73b27240f1007286687919f46a59f9f07f3039856d12c4b33b83c2f5
+  'golden:examples/programs/fragments/translated/program/program.gml'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/program/program.gml
+          sha256 a95f204cc646e6f8cf1b3d047f6c65d2294711983bea0cfb4f01acae88f69089
+  'golden:examples/programs/fragments/translated/program/program.go'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/program/program.go
+          sha256 39b085dd611cb28b273687b3e653a8fbcf57c073ad67e643a6e93a0ef9cf28c3
+  'golden:examples/programs/fragments/translated/program/program.groovy'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/program/program.groovy
+          sha256 9a0f0ae2114ee280c3862e1948e53c5d0eed6e359185d02fd88a0c79c08d923f
+  'golden:examples/programs/fragments/translated/program/program.java'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/program/program.java
+          sha256 cb4bcd74b78e5f56cff60bb635e30530f2795db3325b0dca54415a097cc6e67e
+  'golden:examples/programs/fragments/translated/program/program.jl'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/program/program.jl
+          sha256 248a8edbfc5988a852f73487a6b7160e252c1f06676182530aeee6c0f8b15d9f
+  'golden:examples/programs/fragments/translated/program/program.js'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/program/program.js
+          sha256 c24a479becfe68a5eebf0010762b597eed992ea039702af57ceba02708a7ce70
+  'golden:examples/programs/fragments/translated/program/program.kt'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/program/program.kt
+          sha256 e593b310ee9e6f2661f86eb7c43026e0339d4e8b6f27f494fdac9e387580fadd
+  'golden:examples/programs/fragments/translated/program/program.lean'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/program/program.lean
+          sha256 75a214411033f9f83053771f3cf58ed67792cfef4cd35909a124cd3fe2113619
+  'golden:examples/programs/fragments/translated/program/program.lua'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/program/program.lua
+          sha256 f1d76bef6212ca31adf9896f244b06532912f453c7b134a12e0a772307e8ef30
+  'golden:examples/programs/fragments/translated/program/program.m'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/program/program.m
+          sha256 6e2339997c6f43bb2d77c9e2bde9c503a853cdc957a0ab6e85eb6cacddd89bc0
+  'golden:examples/programs/fragments/translated/program/program.matlab'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/program/program.matlab
+          sha256 386816dfe1a4f6f43225226dbac4d7b71ef962b25d4395e41f66502d6c50d8d6
+  'golden:examples/programs/fragments/translated/program/program.nim'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/program/program.nim
+          sha256 9fc66f125694fd69976369e1bef0069c39ca6228e6a655a7a8dd590e30bfd8a2
+  'golden:examples/programs/fragments/translated/program/program.pas'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/program/program.pas
+          sha256 14a8b9398df1ef2b6df7f144414ad76e971f4268d0aaf1ee96d3862cc60138fb
+  'golden:examples/programs/fragments/translated/program/program.php'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/program/program.php
+          sha256 cda94c3b4dd8ee450290e1da498c816654e78ed35ac74375d282b45008ddd84d
+  'golden:examples/programs/fragments/translated/program/program.pl'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/program/program.pl
+          sha256 822cb182be4cff6d007e9784d6029d975f4f32a549ebdb5067ad5146cc59ea5b
+  'golden:examples/programs/fragments/translated/program/program.py'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/program/program.py
+          sha256 31af7ac83c0b42e8d0376b5ca5ba0b21e53a7b416c3f6e4a142934aa87619317
+  'golden:examples/programs/fragments/translated/program/program.rb'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/program/program.rb
+          sha256 4a3f008ad2609af856bf6e4c300737e058142c6410c3963d7a3a6efad41a28d5
+  'golden:examples/programs/fragments/translated/program/program.rs'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/program/program.rs
+          sha256 97bc7214e3abc07dc258b969629581fc8ec3bedbaf4faca5baacc50a730ead45
+  'golden:examples/programs/fragments/translated/program/program.scala'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/program/program.scala
+          sha256 bb8cfcf7e19511f0c9ccac83eaf32668c1cf16c3eb677e2bf781d94080b45534
+  'golden:examples/programs/fragments/translated/program/program.sh'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/program/program.sh
+          sha256 b381f6bc7578d4a471723ceaae6d5c6a0ba6ba50c7ea866928967ef53045f3e2
+  'golden:examples/programs/fragments/translated/program/program.swift'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/program/program.swift
+          sha256 a1955b3b519c680a4f663f9ede1782aa2bfe6d966b2b798b60090760a3b13398
+  'golden:examples/programs/fragments/translated/program/program.ts'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/program/program.ts
+          sha256 8c649c31e2bb85bddf99fc20ed6327c43308deac72237a49594f1a07e4b4c86a
+  'golden:examples/programs/fragments/translated/program/program.v'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/program/program.v
+          sha256 99c39dc7ed57c2c8af75e82ec8b0f13caf22674122a28d83543d5b11a2403b5e
+  'golden:examples/programs/fragments/translated/program/program.vb'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/program/program.vb
+          sha256 1c3c3dda67607307cf6be2b4d3d9eee70609b4210f8b0c6cbf2be38b4d376654
+  'golden:examples/programs/fragments/translated/program/program.zig'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/program/program.zig
+          sha256 23fbd7784bea6e0fca5249c70af1fb9cee8e6fb1b8d930cdf22e703b90cc4f5a
+  'golden:examples/programs/fragments/translated/statement/statement.R'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/statement/statement.R
+          sha256 d579455961f83642d47864061e6100f547875031958f6cb825441878cbb79ffb
+  'golden:examples/programs/fragments/translated/statement/statement.adb'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/statement/statement.adb
+          sha256 1d8cfd72e952fed93df8be56dbd4e5d2827c333686493c7017b4a7103515bfb2
+  'golden:examples/programs/fragments/translated/statement/statement.c'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/statement/statement.c
+          sha256 3f9dcd2df1cff4119199c189af049c9155fc592a50c0d120c65b3ee331f6e093
+  'golden:examples/programs/fragments/translated/statement/statement.cpp'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/statement/statement.cpp
+          sha256 3f9dcd2df1cff4119199c189af049c9155fc592a50c0d120c65b3ee331f6e093
+  'golden:examples/programs/fragments/translated/statement/statement.cs'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/statement/statement.cs
+          sha256 3f9dcd2df1cff4119199c189af049c9155fc592a50c0d120c65b3ee331f6e093
+  'golden:examples/programs/fragments/translated/statement/statement.d'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/statement/statement.d
+          sha256 3f9dcd2df1cff4119199c189af049c9155fc592a50c0d120c65b3ee331f6e093
+  'golden:examples/programs/fragments/translated/statement/statement.dart'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/statement/statement.dart
+          sha256 3f9dcd2df1cff4119199c189af049c9155fc592a50c0d120c65b3ee331f6e093
+  'golden:examples/programs/fragments/translated/statement/statement.f90'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/statement/statement.f90
+          sha256 fc79daa06d3b2cffceb61afac5261678956eec1e42c5f9cd5cc18d2120584e91
+  'golden:examples/programs/fragments/translated/statement/statement.gml'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/statement/statement.gml
+          sha256 3f9dcd2df1cff4119199c189af049c9155fc592a50c0d120c65b3ee331f6e093
+  'golden:examples/programs/fragments/translated/statement/statement.go'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/statement/statement.go
+          sha256 f073760316ef4e38e5786a8ebf21bf8848571450e04c5fbee1c244a80463e544
+  'golden:examples/programs/fragments/translated/statement/statement.groovy'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/statement/statement.groovy
+          sha256 f073760316ef4e38e5786a8ebf21bf8848571450e04c5fbee1c244a80463e544
+  'golden:examples/programs/fragments/translated/statement/statement.java'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/statement/statement.java
+          sha256 3f9dcd2df1cff4119199c189af049c9155fc592a50c0d120c65b3ee331f6e093
+  'golden:examples/programs/fragments/translated/statement/statement.jl'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/statement/statement.jl
+          sha256 f073760316ef4e38e5786a8ebf21bf8848571450e04c5fbee1c244a80463e544
+  'golden:examples/programs/fragments/translated/statement/statement.js'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/statement/statement.js
+          sha256 3f9dcd2df1cff4119199c189af049c9155fc592a50c0d120c65b3ee331f6e093
+  'golden:examples/programs/fragments/translated/statement/statement.kt'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/statement/statement.kt
+          sha256 f073760316ef4e38e5786a8ebf21bf8848571450e04c5fbee1c244a80463e544
+  'golden:examples/programs/fragments/translated/statement/statement.lean'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/statement/statement.lean
+          sha256 41bb5f77c5e95db680fabc82c89141957b42d35ecf83a6b7435f8a368ac7633f
+  'golden:examples/programs/fragments/translated/statement/statement.lua'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/statement/statement.lua
+          sha256 fc79daa06d3b2cffceb61afac5261678956eec1e42c5f9cd5cc18d2120584e91
+  'golden:examples/programs/fragments/translated/statement/statement.m'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/statement/statement.m
+          sha256 3f9dcd2df1cff4119199c189af049c9155fc592a50c0d120c65b3ee331f6e093
+  'golden:examples/programs/fragments/translated/statement/statement.matlab'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/statement/statement.matlab
+          sha256 355863c8fc49aa4a058656aa4609e3b2ae10458af8b4479c98d27d2976608341
+  'golden:examples/programs/fragments/translated/statement/statement.nim'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/statement/statement.nim
+          sha256 f073760316ef4e38e5786a8ebf21bf8848571450e04c5fbee1c244a80463e544
+  'golden:examples/programs/fragments/translated/statement/statement.pas'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/statement/statement.pas
+          sha256 1d8cfd72e952fed93df8be56dbd4e5d2827c333686493c7017b4a7103515bfb2
+  'golden:examples/programs/fragments/translated/statement/statement.php'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/statement/statement.php
+          sha256 347e0ecea8035f2314507e43153ec066058890d852031b586157b173c12e74ca
+  'golden:examples/programs/fragments/translated/statement/statement.pl'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/statement/statement.pl
+          sha256 347e0ecea8035f2314507e43153ec066058890d852031b586157b173c12e74ca
+  'golden:examples/programs/fragments/translated/statement/statement.py'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/statement/statement.py
+          sha256 f073760316ef4e38e5786a8ebf21bf8848571450e04c5fbee1c244a80463e544
+  'golden:examples/programs/fragments/translated/statement/statement.rb'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/statement/statement.rb
+          sha256 f073760316ef4e38e5786a8ebf21bf8848571450e04c5fbee1c244a80463e544
+  'golden:examples/programs/fragments/translated/statement/statement.rs'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/statement/statement.rs
+          sha256 3f9dcd2df1cff4119199c189af049c9155fc592a50c0d120c65b3ee331f6e093
+  'golden:examples/programs/fragments/translated/statement/statement.scala'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/statement/statement.scala
+          sha256 f073760316ef4e38e5786a8ebf21bf8848571450e04c5fbee1c244a80463e544
+  'golden:examples/programs/fragments/translated/statement/statement.sh'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/statement/statement.sh
+          sha256 a7d9c4867eba65c8e286816613b94f2dadf0ef39d5922775f7f4ee56c0674212
+  'golden:examples/programs/fragments/translated/statement/statement.swift'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/statement/statement.swift
+          sha256 f073760316ef4e38e5786a8ebf21bf8848571450e04c5fbee1c244a80463e544
+  'golden:examples/programs/fragments/translated/statement/statement.ts'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/statement/statement.ts
+          sha256 3f9dcd2df1cff4119199c189af049c9155fc592a50c0d120c65b3ee331f6e093
+  'golden:examples/programs/fragments/translated/statement/statement.v'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/statement/statement.v
+          sha256 d1a135e0e12ee94f1a5af70ecfd03cf8173e7810c97a5a82713c6adfe7cbf0f3
+  'golden:examples/programs/fragments/translated/statement/statement.vb'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/statement/statement.vb
+          sha256 f073760316ef4e38e5786a8ebf21bf8848571450e04c5fbee1c244a80463e544
+  'golden:examples/programs/fragments/translated/statement/statement.zig'
+    kind golden
+    files
+      shared
+        examples/programs/fragments/translated/statement/statement.zig
+          sha256 3f9dcd2df1cff4119199c189af049c9155fc592a50c0d120c65b3ee331f6e093

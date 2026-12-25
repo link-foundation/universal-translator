@@ -1,1495 +1,1495 @@
 modules:
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-gujarati.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-gujarati.txt:
-          sha256: e56193a1b02e80b6920beb6a7c0631bc18e6fb21be9b7a5d5f387293730dd839
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-hausa.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-hausa.txt:
-          sha256: 467f6e8cb27b2aeca73496dcd89f37222e98c2ae1acf3dad939493b0b6e68ccd
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-hebrew.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-hebrew.txt:
-          sha256: 12a2359e2826aad00b8294e3468a4ace139deeb3f253f3c4b98ea395ffbe20c2
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-hindi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-hindi.txt:
-          sha256: 2f23ce0039a237a08be07e74ee8bd86fb7841c00f7befdf6a51102e3a4d955a1
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-indonesian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-indonesian.txt:
-          sha256: 36b65db226aa92fa1cc432afe50a5f43dc731f3fda19aa17951980fd316f2e0d
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-italian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-italian.txt:
-          sha256: c1c6f4c8b43537370150899b8c27e14af1049bff5585160fce7f529aea6e08f3
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-japanese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-japanese.txt:
-          sha256: e6dd2ead756a4a31051526ca24866ba5258af2e47857b9ee1ee351204aef149d
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-korean.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-korean.txt:
-          sha256: d1b1e9c3b0aefe9adb41590647f175e1da2a37de976489f7ef90be5e08cce673
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-marathi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-marathi.txt:
-          sha256: 52d0bb36a53ebcb7d0ddeb13ad15d936608ef1cd4c7692b30f57ec544779882b
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-persian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-persian.txt:
-          sha256: b4db6991212ac0886caaf62d2e5eb263b7b4b09a2409c15ca05b5a629543d12a
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-polish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-polish.txt:
-          sha256: 6e0bc1698cf823a73a0d77f51d1a697438b88dc587971efad5d627a0cd10cff5
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-portuguese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-portuguese.txt:
-          sha256: 250d00028d4d3fb2da0748e3c613cc140123ad8c8b77b9b3dccb51fe32fe2053
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-punjabi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-punjabi.txt:
-          sha256: 5a0a0c49e423cb0988b29a0f9bf3ddc1906daa5c573cbcfee0ddf4443903b1ab
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-russian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-russian.txt:
-          sha256: ead5b993422173d11ff0629659250395034aa4c56502198809b98db7a09fffcf
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-spanish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-spanish.txt:
-          sha256: 1ab888358a87efca1a079220756ed47a0637f089830ff77eafe1e802027ef4ea
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-swahili.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-swahili.txt:
-          sha256: 5b04c939435bb710020e7846d301c0b9be48ce18dbe0072c9425f0d0ec38ebeb
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-tagalog.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-tagalog.txt:
-          sha256: f15e178bacbdda25ea5a8efd60eb24650e274a006c6aa698d793fa8ff39a23cd
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-tamil.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-tamil.txt:
-          sha256: 14c1b9640ce713205480182ff19cfa14118f4328d0a42656fe463620b75f8486
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-telugu.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-telugu.txt:
-          sha256: 4e09df00e3698334cb562fa2cd1108a890bbb5ab2766267a91302bfbfe53202f
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-thai.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-thai.txt:
-          sha256: d846132a982b26cc00eded05ecc4e0efe6e645b41b350f183c0abee726515f3d
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-turkish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-turkish.txt:
-          sha256: 1a4613e2680beb7b16e30b8e859233232bb5c06032d754fc4d6915d1fac784b6
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-ukrainian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-ukrainian.txt:
-          sha256: 88a9c4b23ed42c499aea4a9ac742b58fc353f0a20e79e1013bc4bbdca04f2ea4
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-urdu.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-urdu.txt:
-          sha256: 11d8dd4117901d660cddb1126e3974ae6b6fc92f902234236d9e14142480df59
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-vietnamese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-vietnamese.txt:
-          sha256: 78c1ceaa41622558758938d3525d0887259bbd980c317033931f6490c09e2406
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.persian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.persian.txt:
-          sha256: cba441f3ef8dd5ae5b96b05ec63d74ada6dddbfaf8643f6d0b7d4d7bce8d5e63
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.polish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.polish.txt:
-          sha256: e5b7ad81a174d357752dd0cf2fa13470f735ed1a92613f9296f4d0779aed7990
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.portuguese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.portuguese.txt:
-          sha256: 151f29a191211765d44b4f6851dda4d5590d456f111fb479bbf969179ffb904f
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.punjabi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.punjabi.txt:
-          sha256: 9e4b2931c7ce6c3b7f99fc170b75c7433687d2916adc38322d5eeb413bd993e7
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.russian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.russian.txt:
-          sha256: 12f64de43784edd1bec2a43f018d839a8840d8ec1be8f2b85546880a3072c99e
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.spanish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.spanish.txt:
-          sha256: 3993c247481cd7c807fcf2a709c8b7fa2fcaca67d6605e481ae87214cd623b52
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.swahili.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.swahili.txt:
-          sha256: e6ef5ebcdb1def7752f9656ad60d7d5fcf6207bac6e12c818dc556858afe0689
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.tagalog.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.tagalog.txt:
-          sha256: 8e418d3482417e77525720ce26393613fcd6f6562e02b40eb98749b22d8b33a7
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.tamil.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.tamil.txt:
-          sha256: ff57b931509fa00498f24d245af81c3446e01c041256ea49d4477fa0c6d8dde5
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.telugu.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.telugu.txt:
-          sha256: b73e2de7f548c59afe0149dd392d91164be77bc97c77d5d07483a94ce2932ad4
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.thai.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.thai.txt:
-          sha256: 5593cd4034055b4f1e597f148e62b54f482e830cce7c6336dccd5a57dddad40d
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.turkish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.turkish.txt:
-          sha256: 6b2834bbe5c115a3aed8f1d58298195724c675a759a556eaa5724d037f71f1ec
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.ukrainian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.ukrainian.txt:
-          sha256: 20e68b33f89ea416df7588d4a9da5b2934e31feed0574e43733fe73e44d16d99
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.urdu.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.urdu.txt:
-          sha256: 554a18ebe27f0055dd9f8f2ef8a9a7fe7e264ebab95120e18a0314ce287f4967
-  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.vietnamese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/repeat-a-string/repeat-a-string.vietnamese.txt:
-          sha256: c4c3de46375e21101432316ad5fa09b28847b2498517248f574269f1c792174e
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.arabic.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.arabic.txt:
-          sha256: f2b116a8fdcb68c22a96a3aa091c3ab740af8dfbb6dc637be9e9a0bcaa658e6c
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.bengali.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.bengali.txt:
-          sha256: 1b4bf01fa161b8930e45b6700dfb73a00a87e5111523e7628c5a324d063158de
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.chinese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.chinese.txt:
-          sha256: f7d55c3f5356d650c1e1bb98c621a09b7132787dee52dbce8b1a00c1c9d7d14b
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.dutch-gellish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.dutch-gellish.txt:
-          sha256: f9c40be7095201cf2207ab21f62044c05551d8e5156e1a0c98a902d106dbf59a
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.dutch.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.dutch.txt:
-          sha256: 139d04430c9bb8eb749a1bc380cc88145d957761241b42424601924c70477556
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.english-ace.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.english-ace.txt:
-          sha256: 148532f57417de49d8adbd08eb0bbcee5c5afff659f3450bc0eaf8a5a1e6e353
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.english-asd-ste100.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.english-asd-ste100.txt:
-          sha256: 730170e89e4ede0c190e04e0720742f247b4a3338c9543150ffdc52e353d2b44
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.english-basic-english.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.english-basic-english.txt:
-          sha256: 9236d3f7d9ec0605543dff06035198a8755731b9c3ff8e7f05ab9db81240ab48
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.english-british.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.english-british.txt:
-          sha256: 8a00567cbb67f424c40e5e83c3a9aa57c18317a2e01310fc172c0e05a4ab3efe
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.english-e-prime.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.english-e-prime.txt:
-          sha256: e4c33b43a84b762e76b8a178779d7df0fbe99ea3b32e712dc9d0e71fcac20f19
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.english-gellish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.english-gellish.txt:
-          sha256: 8d792035c35017dc8b2657441ada939a36c29c626aa9fd5d83180ef7784713e0
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.english-globish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.english-globish.txt:
-          sha256: 75bc643fa11772ffe4eb342ffdaf0fbb89b13dc5ea88fdf718189e49da49bd78
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.english-plain-language.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.english-plain-language.txt:
-          sha256: e02a6ea78cc79952695078ace152fbc372adc7166be8f93099c938e8cd4893a1
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.english-sbvr.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.english-sbvr.txt:
-          sha256: ff6fe5a2d73a2731e3647e4c5daac2a8e9f6063dc5a645993469194cd2a65689
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.english-special-english.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.english-special-english.txt:
-          sha256: a3a63ddd93a9d943835fce03d02f1eaa15a9e8fe3a9cbef5d3d5e26d3697573a
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.english.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.english.txt:
-          sha256: e4c33b43a84b762e76b8a178779d7df0fbe99ea3b32e712dc9d0e71fcac20f19
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.french.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.french.txt:
-          sha256: 522fd2c17af7c1983be9e427b686d602db4cd23a15cfd0a0286a9567d84d2afb
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.german.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.german.txt:
-          sha256: 8d8478e6af60f414121a01f94a24bcae2e32df868edcee4314057e14a1723dc5
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.gujarati.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.gujarati.txt:
-          sha256: a4a3b772fecc1cc856acf2aed178fe6f77684bc6524d1834ba13698cde9a6af6
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.hausa.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.hausa.txt:
-          sha256: ce21c5b1197632ec39b7c80e19fca5d51627ccc35592cac827423c0652018e67
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.hebrew.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.hebrew.txt:
-          sha256: 0f5ed214fc38a4a5c7373510f1d5274694eff8a280b208f0757f63677725bcbd
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.hindi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.hindi.txt:
-          sha256: 45f11120b66645392c01d3aaeb7ed9cb7206a8d3fb886ddede647c73ec07d929
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.indonesian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.indonesian.txt:
-          sha256: d385ce0cc6b24d1ae1814209a67cb79c9b69e48d5f0686c7c3bf47ce5371c9b6
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.italian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.italian.txt:
-          sha256: 834670883d7d60b038561b62c1deb5e1b601cfee79f8e9d1f1e336ef3ceadfa6
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.japanese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.japanese.txt:
-          sha256: c42ff6cfabb7d4bbcdc03b12259752ef8eacc90a247dd91e444e2d0350159772
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.korean.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.korean.txt:
-          sha256: 947a27a03547d082e3751b735dded6685dbe083906b4d0de90189753207216d2
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.marathi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.marathi.txt:
-          sha256: a21c44895add38079fe052521b497ee7eb7c9e9b01b57538168ec6549a336308
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-arabic.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-arabic.txt:
-          sha256: 1fa128c3b4075ae6437835a70527111a140b26bc313f135c9b25b42c7ebd91b4
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-bengali.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-bengali.txt:
-          sha256: c4e664fcfb89118c935ac7081dd8229c6fa9cb4efc542a28330c0c34dd878017
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-chinese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-chinese.txt:
-          sha256: 49ee8e12902c2a83eb2d35ef83fd038eacf27c567bc284c2cd4b2b95646282fb
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-dutch.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-dutch.txt:
-          sha256: ce2fed11280912028a0bf2454d1fd26b9b0bfcc6314439fd983ea7847b05a6e8
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-english.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-english.txt:
-          sha256: a0ce0e8cc59940f7442de74afe8849a09382a3e3bb338d1c470c23fb986b23ee
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-french.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-french.txt:
-          sha256: 697969d0dc8d35b0b018f5cd18c7dbb50576a363f33302ec9cb0456aacfdd918
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-german.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-german.txt:
-          sha256: 2e9feb49c87cc3fd4e356f67319bfab4aed97a32114ee88a45fddbbb1b2d97d5
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-gujarati.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-gujarati.txt:
-          sha256: 52567bcc91b7bfa491b874a287e73372bee312042d7c630ab4ad9045111b0352
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-hausa.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-hausa.txt:
-          sha256: abbea08eba034d07c8f3be2adb55ea217e496129d1e33d08067be442774d2c6b
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-hebrew.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-hebrew.txt:
-          sha256: 5f395a094ee778ec86bc36ec1b8978549b3171fa14aa9bc30efc79b8304d9095
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-hindi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-hindi.txt:
-          sha256: e07f37ef48e9aabfd2519d1ee38f9528d5c545ccf268427281240997512e6a89
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-indonesian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-indonesian.txt:
-          sha256: ed66a10cc89589c552163667f3207a0b9c31143005df5f056b3b794f8f8bb886
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-italian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-italian.txt:
-          sha256: 619a9427f4c78c6e8b22f622b3bfce601b08838814bafd7050e4ce4935ba6155
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-japanese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-japanese.txt:
-          sha256: 7bd1290160a953cba0955b59facce49fb82a686d13dbea26c8d8be2dc4ee5321
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-korean.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-korean.txt:
-          sha256: 6071e545a8a1157a0fdd7640c8f4070e25d5044c9406d85cf2b1f7190d5bc1e8
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-marathi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-marathi.txt:
-          sha256: 5ec16425b15a99a8fe0e31b8f06359b8b87ee6e287f9f008eab715cef993222d
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-persian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-persian.txt:
-          sha256: 8eca6d331242f8aa9601413686884ab1e29ff2244f925e0b7a5f1a545a44d02d
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-polish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-polish.txt:
-          sha256: fcb6666fb5d4e09ba47152cd547147529f1f4e7616aa91fc7a654adbfda58646
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-portuguese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-portuguese.txt:
-          sha256: a2aba57cfb04c6ecac1fb21c4c34163cf2fbefa3d311107501fd45c4347bb430
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-punjabi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-punjabi.txt:
-          sha256: 1a8f4b2f733eb671b6138132844cefde8fbf70b73d4a3d7685080cf2565090dc
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-russian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-russian.txt:
-          sha256: cd6f687c5677901a6163f248a3d4fd4621490e2f8fd9084841f9419f98fffd72
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-spanish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-spanish.txt:
-          sha256: d61dadd1b3ee96ef0b783b82e55f70730f98c3f5ef1917fd0714591ce4252ee8
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-swahili.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-swahili.txt:
-          sha256: 8c009ef2ad5e27b5c84d8d25cf843d638807dc9bc428d8c34f8220af656f2d34
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-tagalog.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-tagalog.txt:
-          sha256: 80aaa49836a5600027be460b77aa88264e3246591b8482dd26c44bb91b2f3749
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-tamil.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-tamil.txt:
-          sha256: 35757bfeb16ab5021f0e0c70479925c94e950e2c4aa7f2a8b9868577e52379ee
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-telugu.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-telugu.txt:
-          sha256: 0ab98d5d05225441bd80584bfa1350065f921646dc503d006ee0d26153b5f2e7
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-thai.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-thai.txt:
-          sha256: bc007974050f99461674ad2e34672bc213f9e07380a6f6806de7cebc2b141656
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-turkish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-turkish.txt:
-          sha256: 32e9be95d0d0ea4cbe5181b9efa8245fb12bfba08f1a355e557d828c98ac1495
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-ukrainian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-ukrainian.txt:
-          sha256: 766f49188d0c767c06a17217b94e24abf36668af1f12e31d0668d5908f44cb05
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-urdu.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-urdu.txt:
-          sha256: 77dbc192d57677bb3a33c2a4b5f7e7e0cfecb2450fd9ef4157c93f13f99d125e
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-vietnamese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-vietnamese.txt:
-          sha256: e86de78ed991bcc0b975e93a398efb2a10f78eb556d6155b1ef147eced993e70
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.persian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.persian.txt:
-          sha256: f7da0c13d94ee65080e6be5623713a2908b7697c99f1ac41d21479c81e78dcab
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.polish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.polish.txt:
-          sha256: 96b9d5f0988426950661ccb0dbfe195e2b6d774c59aa8bda2e69ca0a3a5ea01d
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.portuguese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.portuguese.txt:
-          sha256: 0dbb5cded535c8675f21a8b8ba8d63dd00225bcb8e7fe305b39386c73f61500b
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.punjabi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.punjabi.txt:
-          sha256: c5e40276830f7987077164a5d123c7f331fd10fda76a962f8d794b14a6cd9f87
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.russian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.russian.txt:
-          sha256: 087305c8deaa74716debec9105f52c104fd97e48c18eac90659d07c64a23a88c
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.spanish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.spanish.txt:
-          sha256: 9833833263156da85ad21e3034a7b810254360ca7af6c2e52109f38dc6535f2f
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.swahili.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.swahili.txt:
-          sha256: 8b5373045729dd8d6aa34262233c4df1fc4be97d0835c6594ee874f0b30e9831
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.tagalog.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.tagalog.txt:
-          sha256: ddaf010e8d75fc2ae9c306e29f8fcc73dd8a84273236650ed983ff4538f046b4
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.tamil.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.tamil.txt:
-          sha256: fb352fcf3b02313ce144422a45e28691db0b3deefff30137ac238cfe6d524364
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.telugu.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.telugu.txt:
-          sha256: 7b4384a35ab2bc21c3966bb6c7ad740bcf5241a627416c8056b8c1f4dfc437c2
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.thai.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.thai.txt:
-          sha256: 050ef259c6d95b876b064ce57498365b0136fdac41728889efc37c1adf40d697
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.turkish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.turkish.txt:
-          sha256: 738aa7f3d22007db425b3e7b96ae7f379758216ec34503b5c859d484326f1426
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.ukrainian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.ukrainian.txt:
-          sha256: 7fae0fb4adb85c5478620b70cf6520de54c14816a210a7f1b4249117be9cea49
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.urdu.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.urdu.txt:
-          sha256: a03309fc9df7d41bd2d45ec71e2bf2038cf57105cf9fb0212f861a9159600363
-  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.vietnamese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/reverse-a-string/reverse-a-string.vietnamese.txt:
-          sha256: f8984739f4883533281304bac29e671573b4538dfdc609833278557a17872f3d
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.arabic.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.arabic.txt:
-          sha256: 96907ee00f064482631989a33ff886b4b280be632f92dc8f30b1a328bf827dce
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.bengali.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.bengali.txt:
-          sha256: 0edbcbd168b217134e7f75a61b8e40ec63c3b2e9af3aada0e9902fdb6e188a7b
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.chinese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.chinese.txt:
-          sha256: fa5a0fb693faa8b946f901cfed1e3a55b35dcf8d3ac9d65959b2ca7e28cc2f02
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.dutch-gellish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.dutch-gellish.txt:
-          sha256: 992204150594ebb95ebd5b6bdd81c4e60ebbcbd0145ac38d5a5b1e01b45ad850
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.dutch.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.dutch.txt:
-          sha256: 343581afbe678718c5f42b2c089d0d7ee42ca5fae8474158f566cf23c9b05f90
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.english-ace.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.english-ace.txt:
-          sha256: 870547b92f2d24ca8228002d0d8874842582385b8c2e89558f97c7dc46f70f06
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.english-asd-ste100.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.english-asd-ste100.txt:
-          sha256: 81367645cc6507ac6b18e15156eb62555faa4bd4911a28462fde88e90bcd6e22
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.english-basic-english.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.english-basic-english.txt:
-          sha256: a9d03b898d200a1b201c8473c20f28d9657858f9b526abfe27fe4b79b4a68c2c
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.english-british.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.english-british.txt:
-          sha256: 26b68652fd055e4a4dfc4dc312d68bf79168935fa0256df2ee7196befc039fb0
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.english-e-prime.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.english-e-prime.txt:
-          sha256: 37f8fb5f8110ea68efac8e9283e7d10555d40ea0ab16f478e4f43c62b19c9a15
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.english-gellish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.english-gellish.txt:
-          sha256: 78a131d48440d9b8e4294191b8fc1d71233c24067909df3fdf9113a0571bbea1
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.english-globish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.english-globish.txt:
-          sha256: e151b3b168d47a1c444580a5784ebf6dc0fdb05f7a56f57ecbafc8bef1382a70
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.english-plain-language.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.english-plain-language.txt:
-          sha256: 3d4531120a12a477f5db5373974526c7e9d896e11e63c4a9fa8748a418c3a011
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.english-sbvr.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.english-sbvr.txt:
-          sha256: 50507b17e85221ec56b799d74a7eed36f5e50ec1ed47c785aac1cd2a7aa885e3
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.english-special-english.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.english-special-english.txt:
-          sha256: 2476ad17cf608e924ab904ab39c7895893ea4052e302246c76e2b4cd274cec04
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.english.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.english.txt:
-          sha256: 26b68652fd055e4a4dfc4dc312d68bf79168935fa0256df2ee7196befc039fb0
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.french.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.french.txt:
-          sha256: a5d1c1a299025f9ab927a11320527b6960a60e9624548d426553be673bf406e0
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.german.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.german.txt:
-          sha256: 0021534f662daa67f2919dc54fe26c456844d80a8ab9d5ffb1bbefb517b36e94
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.gujarati.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.gujarati.txt:
-          sha256: 40ae1ed2f48493f96f99a7f798613f72f6b23b1a5b114aadb30520cbca3661a4
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.hausa.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.hausa.txt:
-          sha256: ce640671ec242371efc7f3abc40389f68b8c813e6d4c0ede31777052123b86a5
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.hebrew.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.hebrew.txt:
-          sha256: 4a88e24a934a43f1f0c142aa307df091dde17d20f89c71ea5d7965c29ad718c3
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.hindi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.hindi.txt:
-          sha256: 53ad44c7513f06c2c3ecd9bb1f60bac0344c1306c7b9c20c277058eb53cc4ff7
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.indonesian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.indonesian.txt:
-          sha256: dab51bac0e6be7d07ee3159cf87acd602354f86c654958d381742655f3f05270
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.italian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.italian.txt:
-          sha256: 220fadb0f891a802d99b89fb7764b17281072c4826c01ee8e69f12688e9fa4cc
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.japanese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.japanese.txt:
-          sha256: 7bb2f43c25807e7a5fb813ee3655abd5f35b3b3d5f57d20b4740a87a16655bea
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.korean.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.korean.txt:
-          sha256: 83c98e9da851f666e0d1fdad352a93f971592eca7307f0f6c068509683bade5c
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.marathi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.marathi.txt:
-          sha256: 3b47f9ef0b425116670efdeb3ee29094834cbee32492e3c3693d8c9dff137ac0
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-arabic.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-arabic.txt:
-          sha256: f80520594bdeff7f633d92a8b16028e8d2d8635521980ad5bab295c01e696a8e
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-bengali.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-bengali.txt:
-          sha256: 8dec024989bdfeaa3264f51d20ef6f22f8e2343951a0e29ab326e23c3633bbfe
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-chinese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-chinese.txt:
-          sha256: d18efc04a41ad0b736693f1a4be654a5e90d3d30c8fa4ae60325d2f259d89db6
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-dutch.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-dutch.txt:
-          sha256: 5225a524f30e964f83c86c9b5e4d8fa3be8c4067da6c1e623b1b27d0b860dbe6
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-english.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-english.txt:
-          sha256: cbe74ad3deea56b460f632b9b740081919c883dd9ce4327197e8447a20607ffa
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-french.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-french.txt:
-          sha256: f36b4fa811453618250aed5624cedd7fb11cd9c866e6c4dee9298ef98e2e9cd2
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-german.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-german.txt:
-          sha256: bd988e55d42d366c867a0263012d49836ea4774a4e2896f0ac77edb226596fa9
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-gujarati.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-gujarati.txt:
-          sha256: 76fefcbe089a8a1ad85ca972f9d9d47b443c31453a82f845a2be86f2de113051
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-hausa.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-hausa.txt:
-          sha256: 44be40f72e36d14b5ec14a7a677643f107c774f1fc5e4c0ff0394c1c42b82e71
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-hebrew.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-hebrew.txt:
-          sha256: 57d99be29d471e210335d05020209906ba675d6341860a75da8c70b1967fb17e
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-hindi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-hindi.txt:
-          sha256: 8d47898fa34eb03c7213fb31c4f6fc4b53a1417cc93fd7cc5350e28144391f60
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-indonesian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-indonesian.txt:
-          sha256: e861f074c1506a45efe2ef63ed7351ca5c88d4e3a0644c192313205f25121cb4
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-italian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-italian.txt:
-          sha256: 20856a5e6d1b97004c6cead25f06dd0496046ce1704ae10c6d29ae2a62ee6a73
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-japanese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-japanese.txt:
-          sha256: 1d5a3ee8f82309e86613716bd7cb1710ae29fb870bb4359e48a5f6e1496dc7ef
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-korean.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-korean.txt:
-          sha256: 605aec3329272d7861d071bd6cc2d127853f417164ecc1081e729e9609931dcc
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-marathi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-marathi.txt:
-          sha256: 36abd69e0ade1419a580016feec229ec2a3cca7d20d3815211337cb50a414198
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-persian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-persian.txt:
-          sha256: 5c74cbd6d69f32817a9c4520bf8f06fa3be2ebe6350126752662eec8424d197a
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-polish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-polish.txt:
-          sha256: 75c0505d6290e758e26c5be2cfe67f942886e971428fb26d34d54437d7aceace
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-portuguese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-portuguese.txt:
-          sha256: a358574d28738ade21688df9124eca6e4ec8083550757f75b6ab482a85a84c82
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-punjabi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-punjabi.txt:
-          sha256: a96f2a68fea83f7d5072815f20ad24fb6f9aa6a8f60087a82d63d5b0b9597d75
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-russian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-russian.txt:
-          sha256: b15e85ed4562d5de1706e442d4f4f9baf7be2d232f61806f4724652488578f34
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-spanish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-spanish.txt:
-          sha256: 2063051bb7e93d928384f1a2cefa726d9ed0e4a5ab8dbb2f1a0cea26161a5694
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-swahili.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-swahili.txt:
-          sha256: cf995194f7896b1a7a727d889dc2d9ff5028f431df0858fff9dbb566046ea621
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-tagalog.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-tagalog.txt:
-          sha256: 49dd7df0dbdba843cfc9a463a9ea6e7a6ff21d9184ffa0a72bd1b082e0cfc303
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-tamil.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-tamil.txt:
-          sha256: 69b4b0b8ec9cc2dbd0c6714cebaec22b4045cd3d9f13b936c72df0a955d351ca
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-telugu.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-telugu.txt:
-          sha256: f3a515546e4085abf6d354e02931084af54f6741ebd23bd30c0a29c0a0ad24f7
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-thai.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-thai.txt:
-          sha256: 6e8fb0a6d1171a2cd10ee1547411c103ff9a94d9ac357e7d740e0bf0dc49f6ee
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-turkish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-turkish.txt:
-          sha256: cf3fc8f91004ed918bc67267231300711f29bae78f1fe6809f3b5709897bdb40
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-ukrainian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-ukrainian.txt:
-          sha256: 01a5449156d21ab164582232ac9bf9b8799c60f817d140cc8445113772fa85cb
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-urdu.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-urdu.txt:
-          sha256: 080da44105ee3acc7dc7e89440b985bc5a41cc89fcdb14216dc8e625054999f5
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-vietnamese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-vietnamese.txt:
-          sha256: 4534cc732cac7265f8259bb2d4ebffe9417fd61f0c75adf1bc6e737c60175a72
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.persian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.persian.txt:
-          sha256: 8a61a6b639ee20fca10d55c5e8c731328a30d4ec5d9eb63ef2cb6f8d909a665a
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.polish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.polish.txt:
-          sha256: c71653d9e3fbdb514de05ac25b06b43f92db7bb1d299fae33e14fc870e2686c7
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.portuguese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.portuguese.txt:
-          sha256: fa380aa8fdc026bd12e292fa35345a5dc078c2f7175a5f4f5a6801f743f333dc
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.punjabi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.punjabi.txt:
-          sha256: 2f89567ed419de378d05ec2a679618241491f66340f1714edecc2c8de70cd5d9
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.russian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.russian.txt:
-          sha256: 61b5558c76bfea7f16f31121aa9cab06331908844bf84488c3da340d61f96613
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.spanish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.spanish.txt:
-          sha256: 80acd2d3be18370339df87fb46d94c7129231d7bb98d9396905126bf6e6f5487
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.swahili.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.swahili.txt:
-          sha256: 88a41b3cbe814b775c7f39126c574aeda147fdab71b393c615bb24caeb82f3ca
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.tagalog.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.tagalog.txt:
-          sha256: 8f5b6391f96a3b9d68a3eea2d576d081ca2e04a24951f01ac0aaf8139aced5b7
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.tamil.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.tamil.txt:
-          sha256: accbb42bace50ef6e348553913c016e7c586962e7fe7da2b21af557b505b3ed2
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.telugu.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.telugu.txt:
-          sha256: fe930e17f3341abb6c7235e382df3910028e4937c66249fa527c2b5d9b8c1d0a
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.thai.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.thai.txt:
-          sha256: 44ee0bdfb0e8652331e9ddd86d3e3db64b0136d9a1543a9e4b32d04fd845d6c0
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.turkish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.turkish.txt:
-          sha256: 00ee49bba403d786e8e8c6f3e36e4894cd2dd6acce1bf86d70e8a756fc23b03e
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.ukrainian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.ukrainian.txt:
-          sha256: 1745168ff469cc24bf90fd00b3b1de8cf27e60540e220f46f138a300a7c3ec5c
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.urdu.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.urdu.txt:
-          sha256: 0f65faf8582ce1fb1595cb9ff0c4223c155cc18ec500c80e5b2e8fc140aafc9e
-  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.vietnamese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.vietnamese.txt:
-          sha256: bc1efe0b9f3f8aa7c60369ab5f411de8c59f1de872817a183b22df8d8ca1c609
-  'golden:examples/programs/natural/string-comparison/string-comparison.arabic.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.arabic.txt:
-          sha256: e5a63de6e880d79f8411d230adcc3fbebc0f705abcbd377ba43db41f949c1a81
-  'golden:examples/programs/natural/string-comparison/string-comparison.bengali.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.bengali.txt:
-          sha256: 3430bd9397e41814995ca7fbb07fba3365c71c9b52f0aaba7e88789134ab9a08
-  'golden:examples/programs/natural/string-comparison/string-comparison.chinese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.chinese.txt:
-          sha256: 60af9b18c8fcaaf3ab692851c839f4a2826b6fb409bcbe514651eb5e0511f9bc
-  'golden:examples/programs/natural/string-comparison/string-comparison.dutch-gellish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.dutch-gellish.txt:
-          sha256: 3f9589d243400bc588a062a6ae336f6a408396163312d168ad8f0c8c950e74f3
-  'golden:examples/programs/natural/string-comparison/string-comparison.dutch.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.dutch.txt:
-          sha256: eb2a77210826656ed8314789b719d6367faa233b3f5acfec4655b35e21675d7a
-  'golden:examples/programs/natural/string-comparison/string-comparison.english-ace.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.english-ace.txt:
-          sha256: f05b7f8cec58e5585566add63e5bec644e323430256daebdee6d375fa6e22db9
-  'golden:examples/programs/natural/string-comparison/string-comparison.english-asd-ste100.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.english-asd-ste100.txt:
-          sha256: 6c2cb0b4433bc958e00758395b2af98bb6824835dd3db28dadfc0e10c439faa3
-  'golden:examples/programs/natural/string-comparison/string-comparison.english-basic-english.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.english-basic-english.txt:
-          sha256: d4188e9695730ca10321e095ef5c41486a73eebe2a2ceb4e3f4ee4962ddcc500
-  'golden:examples/programs/natural/string-comparison/string-comparison.english-british.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.english-british.txt:
-          sha256: 77f772a711d892a871c125acf9729f2418e5c249535433a6b6be5e1a4ab009c1
-  'golden:examples/programs/natural/string-comparison/string-comparison.english-e-prime.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.english-e-prime.txt:
-          sha256: cc61426c5c166e4b6842b7b8e7407d86d6c55ee06079076bf49248de02288724
-  'golden:examples/programs/natural/string-comparison/string-comparison.english-gellish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.english-gellish.txt:
-          sha256: b96f81f0bbdd8a032bdb6b56e42f4d7fabef0f3da4f54999edc4636c88433273
-  'golden:examples/programs/natural/string-comparison/string-comparison.english-globish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.english-globish.txt:
-          sha256: 6c5a7d41211cd22ffd7487bc1f714a216e5bf9e5c3a283c36c4ea2680d8ff001
-  'golden:examples/programs/natural/string-comparison/string-comparison.english-plain-language.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.english-plain-language.txt:
-          sha256: c77d47d4632c3f469140c39df139a6defd3f921cca97260355ec8cb0b5de213e
-  'golden:examples/programs/natural/string-comparison/string-comparison.english-sbvr.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.english-sbvr.txt:
-          sha256: 4dd8ee74ad870641b5d83247bb6fbb9cab338831b4096930d1019c6710046b82
-  'golden:examples/programs/natural/string-comparison/string-comparison.english-special-english.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.english-special-english.txt:
-          sha256: 6dddc38473a351b8fac022fe578bf414ef9f9b917c9887654a592b51baec7e35
-  'golden:examples/programs/natural/string-comparison/string-comparison.english.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.english.txt:
-          sha256: cc61426c5c166e4b6842b7b8e7407d86d6c55ee06079076bf49248de02288724
-  'golden:examples/programs/natural/string-comparison/string-comparison.french.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.french.txt:
-          sha256: 8e0ab2e1afd35f36fd05c2126824027276d7018725e3f221b94fbdcce1dd8161
-  'golden:examples/programs/natural/string-comparison/string-comparison.german.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.german.txt:
-          sha256: c9db8c03ec528f65b0c5831028891e5bf5cb2cf87d35bd8ef9e94025240d9692
-  'golden:examples/programs/natural/string-comparison/string-comparison.gujarati.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.gujarati.txt:
-          sha256: df18651ea2de1af47bc0d60f9a4f40fefa9fcb1992f4b794f2b3d93d10c01819
-  'golden:examples/programs/natural/string-comparison/string-comparison.hausa.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.hausa.txt:
-          sha256: 45dfe647dc9ff936df8e72463f9ce0d5ab6184e73dff2b587c43ade07ac733d4
-  'golden:examples/programs/natural/string-comparison/string-comparison.hebrew.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.hebrew.txt:
-          sha256: b5d1f692d8d5dbaf9f57747e0a271c6719c7b9a5517b0057cb49608db80b16c6
-  'golden:examples/programs/natural/string-comparison/string-comparison.hindi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.hindi.txt:
-          sha256: 90c2a774a2b38d7f9d079a8b09c46e3bf512cce3d44988c35e73c358242ec8c1
-  'golden:examples/programs/natural/string-comparison/string-comparison.indonesian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.indonesian.txt:
-          sha256: 55b17fcca8b3ab0a53c916ad5518dc6d610e887f57560309c51d9c8e4a51510a
-  'golden:examples/programs/natural/string-comparison/string-comparison.italian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.italian.txt:
-          sha256: d200bb14049ff32d40339866a69210fe7f9006bc0261e8c63859abe735ef372a
-  'golden:examples/programs/natural/string-comparison/string-comparison.japanese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.japanese.txt:
-          sha256: e297dfc440542bc672c3ec412469b177e8fc1eeccacc0911700a0720c2e3a306
-  'golden:examples/programs/natural/string-comparison/string-comparison.korean.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.korean.txt:
-          sha256: e1174d8a1a67d6f4316b6fa1bc97750c1faf3eaa381d5e2eec6672cd021f2c55
-  'golden:examples/programs/natural/string-comparison/string-comparison.marathi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.marathi.txt:
-          sha256: 6d7684d80860de87023f98fbdbdac35465e777ed35482316f97f943e1fcd985a
-  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-arabic.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.minimal-arabic.txt:
-          sha256: d6dea5d3d35cc3c7118ba9f25a7f33bf053107c6820ead920b70f31ca70575b1
-  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-bengali.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.minimal-bengali.txt:
-          sha256: 7316bdd0d77f3de1c3d18f455c8c4aeb9173475d638610da31240ea3a2c77709
-  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-chinese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.minimal-chinese.txt:
-          sha256: ca0cec027891992560462c39974720694a2ccd4a6f58d9d1289aefb6e5feb3e2
-  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-dutch.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.minimal-dutch.txt:
-          sha256: f2946aa7b1c00d6b5fedd691dea75caa70d5a0a6e9de05ecf82ff1cdb188cf19
-  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-english.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.minimal-english.txt:
-          sha256: d687b9315b89d16a1d2abbc0d23d18d70b3f280e96d18ce8051094b9b0f87fac
-  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-french.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.minimal-french.txt:
-          sha256: 0c7e8984691307303cbac319925e0ad838217a2236a07572f55fbe23f5bc1a0a
-  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-german.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.minimal-german.txt:
-          sha256: 9fc0eb27cf2356c6b198533b399a130378bda583391fa867c79710821fd3513b
-  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-gujarati.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.minimal-gujarati.txt:
-          sha256: 81d528599e62c2ca47b053cb17fb990da001ac9961c69f1c4852090ed752f50f
-  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-hausa.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.minimal-hausa.txt:
-          sha256: c6e11418ed7cb22aa2ec84705224ba31d2e6d1245c354ea74b5ae45ab6eeb6b3
-  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-hebrew.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.minimal-hebrew.txt:
-          sha256: dea51bd79ea362fe429cdf46c62a7ec43880aab7be416447352d53217670f336
-  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-hindi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.minimal-hindi.txt:
-          sha256: 84d31616ae8c2d1090230a74ac56c0082ec8d1e80bc0969d972e3c4bef2400dd
-  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-indonesian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.minimal-indonesian.txt:
-          sha256: b5579e8888d5c54d483c066f52a4ab3406ff182569130a070d63785ffda48e5c
-  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-italian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.minimal-italian.txt:
-          sha256: a02a68d505a581b01ac68708f6502dae72f9e919b2cafc6248228884c4aef1cb
-  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-japanese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.minimal-japanese.txt:
-          sha256: 98573b1f62793106cec0df2e4aafdb978dd6a54a2a657bb7a1dab9e72feecfbf
-  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-korean.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.minimal-korean.txt:
-          sha256: ba628924bf402ad5434657ccb24240192f16327416b72a1e9dfd81bab68b81d7
-  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-marathi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.minimal-marathi.txt:
-          sha256: 35ea9dd218072add059c1e3cc511d1960f0350ae8d3407da5abcd214b6a99b58
-  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-persian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.minimal-persian.txt:
-          sha256: c3784010a66c4bc76d539a630e0f442e5e277bf0257a5981a8c91e3bb7fc75d6
-  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-polish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.minimal-polish.txt:
-          sha256: 33aa1a3f111a77d46347abc5a9b3f0280b8356232a9037e13ba361ebbd1b9a3f
-  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-portuguese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.minimal-portuguese.txt:
-          sha256: 88cd178eaed9c25d541425ab16354c6e53e7d3c5973af9a21329c42f7d4ce6fc
-  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-punjabi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.minimal-punjabi.txt:
-          sha256: ea536728aefd64785b68130c78eb070e2ae86f67a819f2fd3ee8e3f535af1263
-  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-russian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.minimal-russian.txt:
-          sha256: 4994627db9b94e5a4c48b5e4372338d07a937b6ca252163022071915408055f9
-  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-spanish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.minimal-spanish.txt:
-          sha256: 09f225b898ee9a69d36d755744f8c86751dacfcf3354c4796169cf1d896811e4
-  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-swahili.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.minimal-swahili.txt:
-          sha256: 3b67adde4ecac18dd354d6db5b002458b7c0426305a8c0a2b1a335e014cfaf6e
-  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-tagalog.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.minimal-tagalog.txt:
-          sha256: 2b07fd1451fb5d868c605994f494072f07537d8803dce8ca6f017bb72a40a79b
-  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-tamil.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.minimal-tamil.txt:
-          sha256: 4a79fb7de66e9e679e3a94a6d664cb4228d164838c9adcd4975eb02105658323
-  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-telugu.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.minimal-telugu.txt:
-          sha256: 5d98d3fed6832435d47eabd49f814e89db17d91e635cfb5ed3b5eb3b0cc36f9f
-  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-thai.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.minimal-thai.txt:
-          sha256: 0f9d060cf934c9601c3b15470f75f0850c0e442e9170281ed5c4e5030ed19c8c
-  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-turkish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.minimal-turkish.txt:
-          sha256: d97dfdd25d932bd3cbec96294bb7fd46a0415f5d9f7778558ac0f06b38555cf7
-  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-ukrainian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.minimal-ukrainian.txt:
-          sha256: b214abe05491b08e8499ffe10160af48ccc54cbae3f3197d5fc14e19bac70d49
-  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-urdu.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.minimal-urdu.txt:
-          sha256: 739ae133c859508d97f3ce9999302ea41fc00f48a10d58f01004fe98ded72a17
-  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-vietnamese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.minimal-vietnamese.txt:
-          sha256: 54ec05fae9f74bb98d2f3bdd8b0465ae4c8cf65d497199328b1087402b7185ed
-  'golden:examples/programs/natural/string-comparison/string-comparison.persian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.persian.txt:
-          sha256: 4f027525ac97afbdbdc836ff87c3905de0a81d5bb9541828ad1b8229dcda43a4
-  'golden:examples/programs/natural/string-comparison/string-comparison.polish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.polish.txt:
-          sha256: 12c59c05e46e112d8a7c5971e581a18b91cfa33f04edd5a88fd01c48e4672858
-  'golden:examples/programs/natural/string-comparison/string-comparison.portuguese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.portuguese.txt:
-          sha256: d94ca52dcf280a998909346d1375882834c1b887e5ced129ba6ae292fb79f7f3
-  'golden:examples/programs/natural/string-comparison/string-comparison.punjabi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.punjabi.txt:
-          sha256: 8c6c39070edabbd49597c667ea0d9954311a3158dd9112e8c510edee6b1dca7d
-  'golden:examples/programs/natural/string-comparison/string-comparison.russian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.russian.txt:
-          sha256: 6db356ed67bf456b449730e5140f3f936f162eed0047595db7e46c051aec26d8
-  'golden:examples/programs/natural/string-comparison/string-comparison.spanish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/string-comparison/string-comparison.spanish.txt:
-          sha256: 0ee3d1f300d753c16205e721cac077053d32f43e0ad48212c9893ae8ec97c986
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-gujarati.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-gujarati.txt
+          sha256 e56193a1b02e80b6920beb6a7c0631bc18e6fb21be9b7a5d5f387293730dd839
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-hausa.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-hausa.txt
+          sha256 467f6e8cb27b2aeca73496dcd89f37222e98c2ae1acf3dad939493b0b6e68ccd
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-hebrew.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-hebrew.txt
+          sha256 12a2359e2826aad00b8294e3468a4ace139deeb3f253f3c4b98ea395ffbe20c2
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-hindi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-hindi.txt
+          sha256 2f23ce0039a237a08be07e74ee8bd86fb7841c00f7befdf6a51102e3a4d955a1
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-indonesian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-indonesian.txt
+          sha256 36b65db226aa92fa1cc432afe50a5f43dc731f3fda19aa17951980fd316f2e0d
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-italian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-italian.txt
+          sha256 c1c6f4c8b43537370150899b8c27e14af1049bff5585160fce7f529aea6e08f3
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-japanese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-japanese.txt
+          sha256 e6dd2ead756a4a31051526ca24866ba5258af2e47857b9ee1ee351204aef149d
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-korean.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-korean.txt
+          sha256 d1b1e9c3b0aefe9adb41590647f175e1da2a37de976489f7ef90be5e08cce673
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-marathi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-marathi.txt
+          sha256 52d0bb36a53ebcb7d0ddeb13ad15d936608ef1cd4c7692b30f57ec544779882b
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-persian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-persian.txt
+          sha256 b4db6991212ac0886caaf62d2e5eb263b7b4b09a2409c15ca05b5a629543d12a
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-polish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-polish.txt
+          sha256 6e0bc1698cf823a73a0d77f51d1a697438b88dc587971efad5d627a0cd10cff5
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-portuguese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-portuguese.txt
+          sha256 250d00028d4d3fb2da0748e3c613cc140123ad8c8b77b9b3dccb51fe32fe2053
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-punjabi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-punjabi.txt
+          sha256 5a0a0c49e423cb0988b29a0f9bf3ddc1906daa5c573cbcfee0ddf4443903b1ab
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-russian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-russian.txt
+          sha256 ead5b993422173d11ff0629659250395034aa4c56502198809b98db7a09fffcf
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-spanish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-spanish.txt
+          sha256 1ab888358a87efca1a079220756ed47a0637f089830ff77eafe1e802027ef4ea
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-swahili.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-swahili.txt
+          sha256 5b04c939435bb710020e7846d301c0b9be48ce18dbe0072c9425f0d0ec38ebeb
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-tagalog.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-tagalog.txt
+          sha256 f15e178bacbdda25ea5a8efd60eb24650e274a006c6aa698d793fa8ff39a23cd
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-tamil.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-tamil.txt
+          sha256 14c1b9640ce713205480182ff19cfa14118f4328d0a42656fe463620b75f8486
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-telugu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-telugu.txt
+          sha256 4e09df00e3698334cb562fa2cd1108a890bbb5ab2766267a91302bfbfe53202f
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-thai.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-thai.txt
+          sha256 d846132a982b26cc00eded05ecc4e0efe6e645b41b350f183c0abee726515f3d
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-turkish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-turkish.txt
+          sha256 1a4613e2680beb7b16e30b8e859233232bb5c06032d754fc4d6915d1fac784b6
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-ukrainian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-ukrainian.txt
+          sha256 88a9c4b23ed42c499aea4a9ac742b58fc353f0a20e79e1013bc4bbdca04f2ea4
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-urdu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-urdu.txt
+          sha256 11d8dd4117901d660cddb1126e3974ae6b6fc92f902234236d9e14142480df59
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.minimal-vietnamese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.minimal-vietnamese.txt
+          sha256 78c1ceaa41622558758938d3525d0887259bbd980c317033931f6490c09e2406
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.persian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.persian.txt
+          sha256 cba441f3ef8dd5ae5b96b05ec63d74ada6dddbfaf8643f6d0b7d4d7bce8d5e63
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.polish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.polish.txt
+          sha256 e5b7ad81a174d357752dd0cf2fa13470f735ed1a92613f9296f4d0779aed7990
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.portuguese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.portuguese.txt
+          sha256 151f29a191211765d44b4f6851dda4d5590d456f111fb479bbf969179ffb904f
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.punjabi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.punjabi.txt
+          sha256 9e4b2931c7ce6c3b7f99fc170b75c7433687d2916adc38322d5eeb413bd993e7
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.russian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.russian.txt
+          sha256 12f64de43784edd1bec2a43f018d839a8840d8ec1be8f2b85546880a3072c99e
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.spanish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.spanish.txt
+          sha256 3993c247481cd7c807fcf2a709c8b7fa2fcaca67d6605e481ae87214cd623b52
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.swahili.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.swahili.txt
+          sha256 e6ef5ebcdb1def7752f9656ad60d7d5fcf6207bac6e12c818dc556858afe0689
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.tagalog.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.tagalog.txt
+          sha256 8e418d3482417e77525720ce26393613fcd6f6562e02b40eb98749b22d8b33a7
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.tamil.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.tamil.txt
+          sha256 ff57b931509fa00498f24d245af81c3446e01c041256ea49d4477fa0c6d8dde5
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.telugu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.telugu.txt
+          sha256 b73e2de7f548c59afe0149dd392d91164be77bc97c77d5d07483a94ce2932ad4
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.thai.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.thai.txt
+          sha256 5593cd4034055b4f1e597f148e62b54f482e830cce7c6336dccd5a57dddad40d
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.turkish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.turkish.txt
+          sha256 6b2834bbe5c115a3aed8f1d58298195724c675a759a556eaa5724d037f71f1ec
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.ukrainian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.ukrainian.txt
+          sha256 20e68b33f89ea416df7588d4a9da5b2934e31feed0574e43733fe73e44d16d99
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.urdu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.urdu.txt
+          sha256 554a18ebe27f0055dd9f8f2ef8a9a7fe7e264ebab95120e18a0314ce287f4967
+  'golden:examples/programs/natural/repeat-a-string/repeat-a-string.vietnamese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/repeat-a-string/repeat-a-string.vietnamese.txt
+          sha256 c4c3de46375e21101432316ad5fa09b28847b2498517248f574269f1c792174e
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.arabic.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.arabic.txt
+          sha256 f2b116a8fdcb68c22a96a3aa091c3ab740af8dfbb6dc637be9e9a0bcaa658e6c
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.bengali.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.bengali.txt
+          sha256 1b4bf01fa161b8930e45b6700dfb73a00a87e5111523e7628c5a324d063158de
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.chinese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.chinese.txt
+          sha256 f7d55c3f5356d650c1e1bb98c621a09b7132787dee52dbce8b1a00c1c9d7d14b
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.dutch-gellish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.dutch-gellish.txt
+          sha256 f9c40be7095201cf2207ab21f62044c05551d8e5156e1a0c98a902d106dbf59a
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.dutch.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.dutch.txt
+          sha256 139d04430c9bb8eb749a1bc380cc88145d957761241b42424601924c70477556
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.english-ace.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.english-ace.txt
+          sha256 148532f57417de49d8adbd08eb0bbcee5c5afff659f3450bc0eaf8a5a1e6e353
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.english-asd-ste100.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.english-asd-ste100.txt
+          sha256 730170e89e4ede0c190e04e0720742f247b4a3338c9543150ffdc52e353d2b44
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.english-basic-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.english-basic-english.txt
+          sha256 9236d3f7d9ec0605543dff06035198a8755731b9c3ff8e7f05ab9db81240ab48
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.english-british.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.english-british.txt
+          sha256 8a00567cbb67f424c40e5e83c3a9aa57c18317a2e01310fc172c0e05a4ab3efe
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.english-e-prime.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.english-e-prime.txt
+          sha256 e4c33b43a84b762e76b8a178779d7df0fbe99ea3b32e712dc9d0e71fcac20f19
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.english-gellish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.english-gellish.txt
+          sha256 8d792035c35017dc8b2657441ada939a36c29c626aa9fd5d83180ef7784713e0
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.english-globish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.english-globish.txt
+          sha256 75bc643fa11772ffe4eb342ffdaf0fbb89b13dc5ea88fdf718189e49da49bd78
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.english-plain-language.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.english-plain-language.txt
+          sha256 e02a6ea78cc79952695078ace152fbc372adc7166be8f93099c938e8cd4893a1
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.english-sbvr.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.english-sbvr.txt
+          sha256 ff6fe5a2d73a2731e3647e4c5daac2a8e9f6063dc5a645993469194cd2a65689
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.english-special-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.english-special-english.txt
+          sha256 a3a63ddd93a9d943835fce03d02f1eaa15a9e8fe3a9cbef5d3d5e26d3697573a
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.english.txt
+          sha256 e4c33b43a84b762e76b8a178779d7df0fbe99ea3b32e712dc9d0e71fcac20f19
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.french.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.french.txt
+          sha256 522fd2c17af7c1983be9e427b686d602db4cd23a15cfd0a0286a9567d84d2afb
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.german.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.german.txt
+          sha256 8d8478e6af60f414121a01f94a24bcae2e32df868edcee4314057e14a1723dc5
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.gujarati.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.gujarati.txt
+          sha256 a4a3b772fecc1cc856acf2aed178fe6f77684bc6524d1834ba13698cde9a6af6
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.hausa.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.hausa.txt
+          sha256 ce21c5b1197632ec39b7c80e19fca5d51627ccc35592cac827423c0652018e67
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.hebrew.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.hebrew.txt
+          sha256 0f5ed214fc38a4a5c7373510f1d5274694eff8a280b208f0757f63677725bcbd
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.hindi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.hindi.txt
+          sha256 45f11120b66645392c01d3aaeb7ed9cb7206a8d3fb886ddede647c73ec07d929
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.indonesian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.indonesian.txt
+          sha256 d385ce0cc6b24d1ae1814209a67cb79c9b69e48d5f0686c7c3bf47ce5371c9b6
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.italian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.italian.txt
+          sha256 834670883d7d60b038561b62c1deb5e1b601cfee79f8e9d1f1e336ef3ceadfa6
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.japanese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.japanese.txt
+          sha256 c42ff6cfabb7d4bbcdc03b12259752ef8eacc90a247dd91e444e2d0350159772
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.korean.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.korean.txt
+          sha256 947a27a03547d082e3751b735dded6685dbe083906b4d0de90189753207216d2
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.marathi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.marathi.txt
+          sha256 a21c44895add38079fe052521b497ee7eb7c9e9b01b57538168ec6549a336308
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-arabic.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-arabic.txt
+          sha256 1fa128c3b4075ae6437835a70527111a140b26bc313f135c9b25b42c7ebd91b4
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-bengali.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-bengali.txt
+          sha256 c4e664fcfb89118c935ac7081dd8229c6fa9cb4efc542a28330c0c34dd878017
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-chinese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-chinese.txt
+          sha256 49ee8e12902c2a83eb2d35ef83fd038eacf27c567bc284c2cd4b2b95646282fb
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-dutch.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-dutch.txt
+          sha256 ce2fed11280912028a0bf2454d1fd26b9b0bfcc6314439fd983ea7847b05a6e8
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-english.txt
+          sha256 a0ce0e8cc59940f7442de74afe8849a09382a3e3bb338d1c470c23fb986b23ee
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-french.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-french.txt
+          sha256 697969d0dc8d35b0b018f5cd18c7dbb50576a363f33302ec9cb0456aacfdd918
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-german.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-german.txt
+          sha256 2e9feb49c87cc3fd4e356f67319bfab4aed97a32114ee88a45fddbbb1b2d97d5
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-gujarati.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-gujarati.txt
+          sha256 52567bcc91b7bfa491b874a287e73372bee312042d7c630ab4ad9045111b0352
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-hausa.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-hausa.txt
+          sha256 abbea08eba034d07c8f3be2adb55ea217e496129d1e33d08067be442774d2c6b
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-hebrew.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-hebrew.txt
+          sha256 5f395a094ee778ec86bc36ec1b8978549b3171fa14aa9bc30efc79b8304d9095
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-hindi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-hindi.txt
+          sha256 e07f37ef48e9aabfd2519d1ee38f9528d5c545ccf268427281240997512e6a89
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-indonesian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-indonesian.txt
+          sha256 ed66a10cc89589c552163667f3207a0b9c31143005df5f056b3b794f8f8bb886
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-italian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-italian.txt
+          sha256 619a9427f4c78c6e8b22f622b3bfce601b08838814bafd7050e4ce4935ba6155
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-japanese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-japanese.txt
+          sha256 7bd1290160a953cba0955b59facce49fb82a686d13dbea26c8d8be2dc4ee5321
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-korean.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-korean.txt
+          sha256 6071e545a8a1157a0fdd7640c8f4070e25d5044c9406d85cf2b1f7190d5bc1e8
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-marathi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-marathi.txt
+          sha256 5ec16425b15a99a8fe0e31b8f06359b8b87ee6e287f9f008eab715cef993222d
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-persian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-persian.txt
+          sha256 8eca6d331242f8aa9601413686884ab1e29ff2244f925e0b7a5f1a545a44d02d
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-polish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-polish.txt
+          sha256 fcb6666fb5d4e09ba47152cd547147529f1f4e7616aa91fc7a654adbfda58646
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-portuguese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-portuguese.txt
+          sha256 a2aba57cfb04c6ecac1fb21c4c34163cf2fbefa3d311107501fd45c4347bb430
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-punjabi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-punjabi.txt
+          sha256 1a8f4b2f733eb671b6138132844cefde8fbf70b73d4a3d7685080cf2565090dc
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-russian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-russian.txt
+          sha256 cd6f687c5677901a6163f248a3d4fd4621490e2f8fd9084841f9419f98fffd72
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-spanish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-spanish.txt
+          sha256 d61dadd1b3ee96ef0b783b82e55f70730f98c3f5ef1917fd0714591ce4252ee8
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-swahili.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-swahili.txt
+          sha256 8c009ef2ad5e27b5c84d8d25cf843d638807dc9bc428d8c34f8220af656f2d34
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-tagalog.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-tagalog.txt
+          sha256 80aaa49836a5600027be460b77aa88264e3246591b8482dd26c44bb91b2f3749
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-tamil.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-tamil.txt
+          sha256 35757bfeb16ab5021f0e0c70479925c94e950e2c4aa7f2a8b9868577e52379ee
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-telugu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-telugu.txt
+          sha256 0ab98d5d05225441bd80584bfa1350065f921646dc503d006ee0d26153b5f2e7
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-thai.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-thai.txt
+          sha256 bc007974050f99461674ad2e34672bc213f9e07380a6f6806de7cebc2b141656
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-turkish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-turkish.txt
+          sha256 32e9be95d0d0ea4cbe5181b9efa8245fb12bfba08f1a355e557d828c98ac1495
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-ukrainian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-ukrainian.txt
+          sha256 766f49188d0c767c06a17217b94e24abf36668af1f12e31d0668d5908f44cb05
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-urdu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-urdu.txt
+          sha256 77dbc192d57677bb3a33c2a4b5f7e7e0cfecb2450fd9ef4157c93f13f99d125e
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.minimal-vietnamese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.minimal-vietnamese.txt
+          sha256 e86de78ed991bcc0b975e93a398efb2a10f78eb556d6155b1ef147eced993e70
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.persian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.persian.txt
+          sha256 f7da0c13d94ee65080e6be5623713a2908b7697c99f1ac41d21479c81e78dcab
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.polish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.polish.txt
+          sha256 96b9d5f0988426950661ccb0dbfe195e2b6d774c59aa8bda2e69ca0a3a5ea01d
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.portuguese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.portuguese.txt
+          sha256 0dbb5cded535c8675f21a8b8ba8d63dd00225bcb8e7fe305b39386c73f61500b
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.punjabi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.punjabi.txt
+          sha256 c5e40276830f7987077164a5d123c7f331fd10fda76a962f8d794b14a6cd9f87
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.russian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.russian.txt
+          sha256 087305c8deaa74716debec9105f52c104fd97e48c18eac90659d07c64a23a88c
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.spanish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.spanish.txt
+          sha256 9833833263156da85ad21e3034a7b810254360ca7af6c2e52109f38dc6535f2f
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.swahili.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.swahili.txt
+          sha256 8b5373045729dd8d6aa34262233c4df1fc4be97d0835c6594ee874f0b30e9831
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.tagalog.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.tagalog.txt
+          sha256 ddaf010e8d75fc2ae9c306e29f8fcc73dd8a84273236650ed983ff4538f046b4
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.tamil.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.tamil.txt
+          sha256 fb352fcf3b02313ce144422a45e28691db0b3deefff30137ac238cfe6d524364
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.telugu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.telugu.txt
+          sha256 7b4384a35ab2bc21c3966bb6c7ad740bcf5241a627416c8056b8c1f4dfc437c2
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.thai.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.thai.txt
+          sha256 050ef259c6d95b876b064ce57498365b0136fdac41728889efc37c1adf40d697
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.turkish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.turkish.txt
+          sha256 738aa7f3d22007db425b3e7b96ae7f379758216ec34503b5c859d484326f1426
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.ukrainian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.ukrainian.txt
+          sha256 7fae0fb4adb85c5478620b70cf6520de54c14816a210a7f1b4249117be9cea49
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.urdu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.urdu.txt
+          sha256 a03309fc9df7d41bd2d45ec71e2bf2038cf57105cf9fb0212f861a9159600363
+  'golden:examples/programs/natural/reverse-a-string/reverse-a-string.vietnamese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/reverse-a-string/reverse-a-string.vietnamese.txt
+          sha256 f8984739f4883533281304bac29e671573b4538dfdc609833278557a17872f3d
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.arabic.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.arabic.txt
+          sha256 96907ee00f064482631989a33ff886b4b280be632f92dc8f30b1a328bf827dce
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.bengali.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.bengali.txt
+          sha256 0edbcbd168b217134e7f75a61b8e40ec63c3b2e9af3aada0e9902fdb6e188a7b
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.chinese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.chinese.txt
+          sha256 fa5a0fb693faa8b946f901cfed1e3a55b35dcf8d3ac9d65959b2ca7e28cc2f02
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.dutch-gellish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.dutch-gellish.txt
+          sha256 992204150594ebb95ebd5b6bdd81c4e60ebbcbd0145ac38d5a5b1e01b45ad850
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.dutch.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.dutch.txt
+          sha256 343581afbe678718c5f42b2c089d0d7ee42ca5fae8474158f566cf23c9b05f90
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.english-ace.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.english-ace.txt
+          sha256 870547b92f2d24ca8228002d0d8874842582385b8c2e89558f97c7dc46f70f06
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.english-asd-ste100.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.english-asd-ste100.txt
+          sha256 81367645cc6507ac6b18e15156eb62555faa4bd4911a28462fde88e90bcd6e22
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.english-basic-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.english-basic-english.txt
+          sha256 a9d03b898d200a1b201c8473c20f28d9657858f9b526abfe27fe4b79b4a68c2c
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.english-british.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.english-british.txt
+          sha256 26b68652fd055e4a4dfc4dc312d68bf79168935fa0256df2ee7196befc039fb0
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.english-e-prime.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.english-e-prime.txt
+          sha256 37f8fb5f8110ea68efac8e9283e7d10555d40ea0ab16f478e4f43c62b19c9a15
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.english-gellish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.english-gellish.txt
+          sha256 78a131d48440d9b8e4294191b8fc1d71233c24067909df3fdf9113a0571bbea1
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.english-globish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.english-globish.txt
+          sha256 e151b3b168d47a1c444580a5784ebf6dc0fdb05f7a56f57ecbafc8bef1382a70
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.english-plain-language.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.english-plain-language.txt
+          sha256 3d4531120a12a477f5db5373974526c7e9d896e11e63c4a9fa8748a418c3a011
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.english-sbvr.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.english-sbvr.txt
+          sha256 50507b17e85221ec56b799d74a7eed36f5e50ec1ed47c785aac1cd2a7aa885e3
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.english-special-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.english-special-english.txt
+          sha256 2476ad17cf608e924ab904ab39c7895893ea4052e302246c76e2b4cd274cec04
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.english.txt
+          sha256 26b68652fd055e4a4dfc4dc312d68bf79168935fa0256df2ee7196befc039fb0
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.french.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.french.txt
+          sha256 a5d1c1a299025f9ab927a11320527b6960a60e9624548d426553be673bf406e0
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.german.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.german.txt
+          sha256 0021534f662daa67f2919dc54fe26c456844d80a8ab9d5ffb1bbefb517b36e94
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.gujarati.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.gujarati.txt
+          sha256 40ae1ed2f48493f96f99a7f798613f72f6b23b1a5b114aadb30520cbca3661a4
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.hausa.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.hausa.txt
+          sha256 ce640671ec242371efc7f3abc40389f68b8c813e6d4c0ede31777052123b86a5
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.hebrew.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.hebrew.txt
+          sha256 4a88e24a934a43f1f0c142aa307df091dde17d20f89c71ea5d7965c29ad718c3
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.hindi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.hindi.txt
+          sha256 53ad44c7513f06c2c3ecd9bb1f60bac0344c1306c7b9c20c277058eb53cc4ff7
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.indonesian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.indonesian.txt
+          sha256 dab51bac0e6be7d07ee3159cf87acd602354f86c654958d381742655f3f05270
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.italian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.italian.txt
+          sha256 220fadb0f891a802d99b89fb7764b17281072c4826c01ee8e69f12688e9fa4cc
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.japanese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.japanese.txt
+          sha256 7bb2f43c25807e7a5fb813ee3655abd5f35b3b3d5f57d20b4740a87a16655bea
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.korean.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.korean.txt
+          sha256 83c98e9da851f666e0d1fdad352a93f971592eca7307f0f6c068509683bade5c
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.marathi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.marathi.txt
+          sha256 3b47f9ef0b425116670efdeb3ee29094834cbee32492e3c3693d8c9dff137ac0
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-arabic.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-arabic.txt
+          sha256 f80520594bdeff7f633d92a8b16028e8d2d8635521980ad5bab295c01e696a8e
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-bengali.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-bengali.txt
+          sha256 8dec024989bdfeaa3264f51d20ef6f22f8e2343951a0e29ab326e23c3633bbfe
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-chinese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-chinese.txt
+          sha256 d18efc04a41ad0b736693f1a4be654a5e90d3d30c8fa4ae60325d2f259d89db6
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-dutch.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-dutch.txt
+          sha256 5225a524f30e964f83c86c9b5e4d8fa3be8c4067da6c1e623b1b27d0b860dbe6
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-english.txt
+          sha256 cbe74ad3deea56b460f632b9b740081919c883dd9ce4327197e8447a20607ffa
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-french.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-french.txt
+          sha256 f36b4fa811453618250aed5624cedd7fb11cd9c866e6c4dee9298ef98e2e9cd2
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-german.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-german.txt
+          sha256 bd988e55d42d366c867a0263012d49836ea4774a4e2896f0ac77edb226596fa9
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-gujarati.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-gujarati.txt
+          sha256 76fefcbe089a8a1ad85ca972f9d9d47b443c31453a82f845a2be86f2de113051
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-hausa.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-hausa.txt
+          sha256 44be40f72e36d14b5ec14a7a677643f107c774f1fc5e4c0ff0394c1c42b82e71
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-hebrew.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-hebrew.txt
+          sha256 57d99be29d471e210335d05020209906ba675d6341860a75da8c70b1967fb17e
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-hindi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-hindi.txt
+          sha256 8d47898fa34eb03c7213fb31c4f6fc4b53a1417cc93fd7cc5350e28144391f60
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-indonesian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-indonesian.txt
+          sha256 e861f074c1506a45efe2ef63ed7351ca5c88d4e3a0644c192313205f25121cb4
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-italian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-italian.txt
+          sha256 20856a5e6d1b97004c6cead25f06dd0496046ce1704ae10c6d29ae2a62ee6a73
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-japanese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-japanese.txt
+          sha256 1d5a3ee8f82309e86613716bd7cb1710ae29fb870bb4359e48a5f6e1496dc7ef
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-korean.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-korean.txt
+          sha256 605aec3329272d7861d071bd6cc2d127853f417164ecc1081e729e9609931dcc
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-marathi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-marathi.txt
+          sha256 36abd69e0ade1419a580016feec229ec2a3cca7d20d3815211337cb50a414198
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-persian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-persian.txt
+          sha256 5c74cbd6d69f32817a9c4520bf8f06fa3be2ebe6350126752662eec8424d197a
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-polish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-polish.txt
+          sha256 75c0505d6290e758e26c5be2cfe67f942886e971428fb26d34d54437d7aceace
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-portuguese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-portuguese.txt
+          sha256 a358574d28738ade21688df9124eca6e4ec8083550757f75b6ab482a85a84c82
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-punjabi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-punjabi.txt
+          sha256 a96f2a68fea83f7d5072815f20ad24fb6f9aa6a8f60087a82d63d5b0b9597d75
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-russian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-russian.txt
+          sha256 b15e85ed4562d5de1706e442d4f4f9baf7be2d232f61806f4724652488578f34
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-spanish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-spanish.txt
+          sha256 2063051bb7e93d928384f1a2cefa726d9ed0e4a5ab8dbb2f1a0cea26161a5694
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-swahili.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-swahili.txt
+          sha256 cf995194f7896b1a7a727d889dc2d9ff5028f431df0858fff9dbb566046ea621
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-tagalog.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-tagalog.txt
+          sha256 49dd7df0dbdba843cfc9a463a9ea6e7a6ff21d9184ffa0a72bd1b082e0cfc303
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-tamil.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-tamil.txt
+          sha256 69b4b0b8ec9cc2dbd0c6714cebaec22b4045cd3d9f13b936c72df0a955d351ca
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-telugu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-telugu.txt
+          sha256 f3a515546e4085abf6d354e02931084af54f6741ebd23bd30c0a29c0a0ad24f7
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-thai.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-thai.txt
+          sha256 6e8fb0a6d1171a2cd10ee1547411c103ff9a94d9ac357e7d740e0bf0dc49f6ee
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-turkish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-turkish.txt
+          sha256 cf3fc8f91004ed918bc67267231300711f29bae78f1fe6809f3b5709897bdb40
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-ukrainian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-ukrainian.txt
+          sha256 01a5449156d21ab164582232ac9bf9b8799c60f817d140cc8445113772fa85cb
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-urdu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-urdu.txt
+          sha256 080da44105ee3acc7dc7e89440b985bc5a41cc89fcdb14216dc8e625054999f5
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-vietnamese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.minimal-vietnamese.txt
+          sha256 4534cc732cac7265f8259bb2d4ebffe9417fd61f0c75adf1bc6e737c60175a72
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.persian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.persian.txt
+          sha256 8a61a6b639ee20fca10d55c5e8c731328a30d4ec5d9eb63ef2cb6f8d909a665a
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.polish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.polish.txt
+          sha256 c71653d9e3fbdb514de05ac25b06b43f92db7bb1d299fae33e14fc870e2686c7
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.portuguese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.portuguese.txt
+          sha256 fa380aa8fdc026bd12e292fa35345a5dc078c2f7175a5f4f5a6801f743f333dc
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.punjabi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.punjabi.txt
+          sha256 2f89567ed419de378d05ec2a679618241491f66340f1714edecc2c8de70cd5d9
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.russian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.russian.txt
+          sha256 61b5558c76bfea7f16f31121aa9cab06331908844bf84488c3da340d61f96613
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.spanish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.spanish.txt
+          sha256 80acd2d3be18370339df87fb46d94c7129231d7bb98d9396905126bf6e6f5487
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.swahili.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.swahili.txt
+          sha256 88a41b3cbe814b775c7f39126c574aeda147fdab71b393c615bb24caeb82f3ca
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.tagalog.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.tagalog.txt
+          sha256 8f5b6391f96a3b9d68a3eea2d576d081ca2e04a24951f01ac0aaf8139aced5b7
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.tamil.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.tamil.txt
+          sha256 accbb42bace50ef6e348553913c016e7c586962e7fe7da2b21af557b505b3ed2
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.telugu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.telugu.txt
+          sha256 fe930e17f3341abb6c7235e382df3910028e4937c66249fa527c2b5d9b8c1d0a
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.thai.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.thai.txt
+          sha256 44ee0bdfb0e8652331e9ddd86d3e3db64b0136d9a1543a9e4b32d04fd845d6c0
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.turkish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.turkish.txt
+          sha256 00ee49bba403d786e8e8c6f3e36e4894cd2dd6acce1bf86d70e8a756fc23b03e
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.ukrainian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.ukrainian.txt
+          sha256 1745168ff469cc24bf90fd00b3b1de8cf27e60540e220f46f138a300a7c3ec5c
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.urdu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.urdu.txt
+          sha256 0f65faf8582ce1fb1595cb9ff0c4223c155cc18ec500c80e5b2e8fc140aafc9e
+  'golden:examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.vietnamese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sieve-of-eratosthenes/sieve-of-eratosthenes.vietnamese.txt
+          sha256 bc1efe0b9f3f8aa7c60369ab5f411de8c59f1de872817a183b22df8d8ca1c609
+  'golden:examples/programs/natural/string-comparison/string-comparison.arabic.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.arabic.txt
+          sha256 e5a63de6e880d79f8411d230adcc3fbebc0f705abcbd377ba43db41f949c1a81
+  'golden:examples/programs/natural/string-comparison/string-comparison.bengali.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.bengali.txt
+          sha256 3430bd9397e41814995ca7fbb07fba3365c71c9b52f0aaba7e88789134ab9a08
+  'golden:examples/programs/natural/string-comparison/string-comparison.chinese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.chinese.txt
+          sha256 60af9b18c8fcaaf3ab692851c839f4a2826b6fb409bcbe514651eb5e0511f9bc
+  'golden:examples/programs/natural/string-comparison/string-comparison.dutch-gellish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.dutch-gellish.txt
+          sha256 3f9589d243400bc588a062a6ae336f6a408396163312d168ad8f0c8c950e74f3
+  'golden:examples/programs/natural/string-comparison/string-comparison.dutch.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.dutch.txt
+          sha256 eb2a77210826656ed8314789b719d6367faa233b3f5acfec4655b35e21675d7a
+  'golden:examples/programs/natural/string-comparison/string-comparison.english-ace.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.english-ace.txt
+          sha256 f05b7f8cec58e5585566add63e5bec644e323430256daebdee6d375fa6e22db9
+  'golden:examples/programs/natural/string-comparison/string-comparison.english-asd-ste100.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.english-asd-ste100.txt
+          sha256 6c2cb0b4433bc958e00758395b2af98bb6824835dd3db28dadfc0e10c439faa3
+  'golden:examples/programs/natural/string-comparison/string-comparison.english-basic-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.english-basic-english.txt
+          sha256 d4188e9695730ca10321e095ef5c41486a73eebe2a2ceb4e3f4ee4962ddcc500
+  'golden:examples/programs/natural/string-comparison/string-comparison.english-british.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.english-british.txt
+          sha256 77f772a711d892a871c125acf9729f2418e5c249535433a6b6be5e1a4ab009c1
+  'golden:examples/programs/natural/string-comparison/string-comparison.english-e-prime.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.english-e-prime.txt
+          sha256 cc61426c5c166e4b6842b7b8e7407d86d6c55ee06079076bf49248de02288724
+  'golden:examples/programs/natural/string-comparison/string-comparison.english-gellish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.english-gellish.txt
+          sha256 b96f81f0bbdd8a032bdb6b56e42f4d7fabef0f3da4f54999edc4636c88433273
+  'golden:examples/programs/natural/string-comparison/string-comparison.english-globish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.english-globish.txt
+          sha256 6c5a7d41211cd22ffd7487bc1f714a216e5bf9e5c3a283c36c4ea2680d8ff001
+  'golden:examples/programs/natural/string-comparison/string-comparison.english-plain-language.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.english-plain-language.txt
+          sha256 c77d47d4632c3f469140c39df139a6defd3f921cca97260355ec8cb0b5de213e
+  'golden:examples/programs/natural/string-comparison/string-comparison.english-sbvr.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.english-sbvr.txt
+          sha256 4dd8ee74ad870641b5d83247bb6fbb9cab338831b4096930d1019c6710046b82
+  'golden:examples/programs/natural/string-comparison/string-comparison.english-special-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.english-special-english.txt
+          sha256 6dddc38473a351b8fac022fe578bf414ef9f9b917c9887654a592b51baec7e35
+  'golden:examples/programs/natural/string-comparison/string-comparison.english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.english.txt
+          sha256 cc61426c5c166e4b6842b7b8e7407d86d6c55ee06079076bf49248de02288724
+  'golden:examples/programs/natural/string-comparison/string-comparison.french.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.french.txt
+          sha256 8e0ab2e1afd35f36fd05c2126824027276d7018725e3f221b94fbdcce1dd8161
+  'golden:examples/programs/natural/string-comparison/string-comparison.german.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.german.txt
+          sha256 c9db8c03ec528f65b0c5831028891e5bf5cb2cf87d35bd8ef9e94025240d9692
+  'golden:examples/programs/natural/string-comparison/string-comparison.gujarati.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.gujarati.txt
+          sha256 df18651ea2de1af47bc0d60f9a4f40fefa9fcb1992f4b794f2b3d93d10c01819
+  'golden:examples/programs/natural/string-comparison/string-comparison.hausa.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.hausa.txt
+          sha256 45dfe647dc9ff936df8e72463f9ce0d5ab6184e73dff2b587c43ade07ac733d4
+  'golden:examples/programs/natural/string-comparison/string-comparison.hebrew.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.hebrew.txt
+          sha256 b5d1f692d8d5dbaf9f57747e0a271c6719c7b9a5517b0057cb49608db80b16c6
+  'golden:examples/programs/natural/string-comparison/string-comparison.hindi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.hindi.txt
+          sha256 90c2a774a2b38d7f9d079a8b09c46e3bf512cce3d44988c35e73c358242ec8c1
+  'golden:examples/programs/natural/string-comparison/string-comparison.indonesian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.indonesian.txt
+          sha256 55b17fcca8b3ab0a53c916ad5518dc6d610e887f57560309c51d9c8e4a51510a
+  'golden:examples/programs/natural/string-comparison/string-comparison.italian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.italian.txt
+          sha256 d200bb14049ff32d40339866a69210fe7f9006bc0261e8c63859abe735ef372a
+  'golden:examples/programs/natural/string-comparison/string-comparison.japanese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.japanese.txt
+          sha256 e297dfc440542bc672c3ec412469b177e8fc1eeccacc0911700a0720c2e3a306
+  'golden:examples/programs/natural/string-comparison/string-comparison.korean.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.korean.txt
+          sha256 e1174d8a1a67d6f4316b6fa1bc97750c1faf3eaa381d5e2eec6672cd021f2c55
+  'golden:examples/programs/natural/string-comparison/string-comparison.marathi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.marathi.txt
+          sha256 6d7684d80860de87023f98fbdbdac35465e777ed35482316f97f943e1fcd985a
+  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-arabic.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.minimal-arabic.txt
+          sha256 d6dea5d3d35cc3c7118ba9f25a7f33bf053107c6820ead920b70f31ca70575b1
+  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-bengali.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.minimal-bengali.txt
+          sha256 7316bdd0d77f3de1c3d18f455c8c4aeb9173475d638610da31240ea3a2c77709
+  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-chinese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.minimal-chinese.txt
+          sha256 ca0cec027891992560462c39974720694a2ccd4a6f58d9d1289aefb6e5feb3e2
+  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-dutch.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.minimal-dutch.txt
+          sha256 f2946aa7b1c00d6b5fedd691dea75caa70d5a0a6e9de05ecf82ff1cdb188cf19
+  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.minimal-english.txt
+          sha256 d687b9315b89d16a1d2abbc0d23d18d70b3f280e96d18ce8051094b9b0f87fac
+  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-french.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.minimal-french.txt
+          sha256 0c7e8984691307303cbac319925e0ad838217a2236a07572f55fbe23f5bc1a0a
+  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-german.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.minimal-german.txt
+          sha256 9fc0eb27cf2356c6b198533b399a130378bda583391fa867c79710821fd3513b
+  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-gujarati.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.minimal-gujarati.txt
+          sha256 81d528599e62c2ca47b053cb17fb990da001ac9961c69f1c4852090ed752f50f
+  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-hausa.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.minimal-hausa.txt
+          sha256 c6e11418ed7cb22aa2ec84705224ba31d2e6d1245c354ea74b5ae45ab6eeb6b3
+  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-hebrew.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.minimal-hebrew.txt
+          sha256 dea51bd79ea362fe429cdf46c62a7ec43880aab7be416447352d53217670f336
+  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-hindi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.minimal-hindi.txt
+          sha256 84d31616ae8c2d1090230a74ac56c0082ec8d1e80bc0969d972e3c4bef2400dd
+  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-indonesian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.minimal-indonesian.txt
+          sha256 b5579e8888d5c54d483c066f52a4ab3406ff182569130a070d63785ffda48e5c
+  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-italian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.minimal-italian.txt
+          sha256 a02a68d505a581b01ac68708f6502dae72f9e919b2cafc6248228884c4aef1cb
+  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-japanese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.minimal-japanese.txt
+          sha256 98573b1f62793106cec0df2e4aafdb978dd6a54a2a657bb7a1dab9e72feecfbf
+  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-korean.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.minimal-korean.txt
+          sha256 ba628924bf402ad5434657ccb24240192f16327416b72a1e9dfd81bab68b81d7
+  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-marathi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.minimal-marathi.txt
+          sha256 35ea9dd218072add059c1e3cc511d1960f0350ae8d3407da5abcd214b6a99b58
+  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-persian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.minimal-persian.txt
+          sha256 c3784010a66c4bc76d539a630e0f442e5e277bf0257a5981a8c91e3bb7fc75d6
+  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-polish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.minimal-polish.txt
+          sha256 33aa1a3f111a77d46347abc5a9b3f0280b8356232a9037e13ba361ebbd1b9a3f
+  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-portuguese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.minimal-portuguese.txt
+          sha256 88cd178eaed9c25d541425ab16354c6e53e7d3c5973af9a21329c42f7d4ce6fc
+  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-punjabi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.minimal-punjabi.txt
+          sha256 ea536728aefd64785b68130c78eb070e2ae86f67a819f2fd3ee8e3f535af1263
+  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-russian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.minimal-russian.txt
+          sha256 4994627db9b94e5a4c48b5e4372338d07a937b6ca252163022071915408055f9
+  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-spanish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.minimal-spanish.txt
+          sha256 09f225b898ee9a69d36d755744f8c86751dacfcf3354c4796169cf1d896811e4
+  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-swahili.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.minimal-swahili.txt
+          sha256 3b67adde4ecac18dd354d6db5b002458b7c0426305a8c0a2b1a335e014cfaf6e
+  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-tagalog.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.minimal-tagalog.txt
+          sha256 2b07fd1451fb5d868c605994f494072f07537d8803dce8ca6f017bb72a40a79b
+  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-tamil.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.minimal-tamil.txt
+          sha256 4a79fb7de66e9e679e3a94a6d664cb4228d164838c9adcd4975eb02105658323
+  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-telugu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.minimal-telugu.txt
+          sha256 5d98d3fed6832435d47eabd49f814e89db17d91e635cfb5ed3b5eb3b0cc36f9f
+  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-thai.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.minimal-thai.txt
+          sha256 0f9d060cf934c9601c3b15470f75f0850c0e442e9170281ed5c4e5030ed19c8c
+  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-turkish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.minimal-turkish.txt
+          sha256 d97dfdd25d932bd3cbec96294bb7fd46a0415f5d9f7778558ac0f06b38555cf7
+  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-ukrainian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.minimal-ukrainian.txt
+          sha256 b214abe05491b08e8499ffe10160af48ccc54cbae3f3197d5fc14e19bac70d49
+  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-urdu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.minimal-urdu.txt
+          sha256 739ae133c859508d97f3ce9999302ea41fc00f48a10d58f01004fe98ded72a17
+  'golden:examples/programs/natural/string-comparison/string-comparison.minimal-vietnamese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.minimal-vietnamese.txt
+          sha256 54ec05fae9f74bb98d2f3bdd8b0465ae4c8cf65d497199328b1087402b7185ed
+  'golden:examples/programs/natural/string-comparison/string-comparison.persian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.persian.txt
+          sha256 4f027525ac97afbdbdc836ff87c3905de0a81d5bb9541828ad1b8229dcda43a4
+  'golden:examples/programs/natural/string-comparison/string-comparison.polish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.polish.txt
+          sha256 12c59c05e46e112d8a7c5971e581a18b91cfa33f04edd5a88fd01c48e4672858
+  'golden:examples/programs/natural/string-comparison/string-comparison.portuguese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.portuguese.txt
+          sha256 d94ca52dcf280a998909346d1375882834c1b887e5ced129ba6ae292fb79f7f3
+  'golden:examples/programs/natural/string-comparison/string-comparison.punjabi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.punjabi.txt
+          sha256 8c6c39070edabbd49597c667ea0d9954311a3158dd9112e8c510edee6b1dca7d
+  'golden:examples/programs/natural/string-comparison/string-comparison.russian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.russian.txt
+          sha256 6db356ed67bf456b449730e5140f3f936f162eed0047595db7e46c051aec26d8
+  'golden:examples/programs/natural/string-comparison/string-comparison.spanish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/string-comparison/string-comparison.spanish.txt
+          sha256 0ee3d1f300d753c16205e721cac077053d32f43e0ad48212c9893ae8ec97c986

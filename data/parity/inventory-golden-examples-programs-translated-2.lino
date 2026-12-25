@@ -1,1495 +1,1495 @@
 modules:
-  'golden:examples/programs/translated/factorial/factorial.lua':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/factorial/factorial.lua:
-          sha256: a0e40ec0900bf17baccbf768efe80ef8b906a7b5fdef8a6c601cddf65584d234
-  'golden:examples/programs/translated/factorial/factorial.m':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/factorial/factorial.m:
-          sha256: a10efe170d0be8fc95c5e6e2837d61ab305aee414f7d1ee2bf50d08127b0d24d
-  'golden:examples/programs/translated/factorial/factorial.matlab':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/factorial/factorial.matlab:
-          sha256: 0f895075f733450cca40fffc88a4c787db8fec6c203e58b210c8e0638194b58d
-  'golden:examples/programs/translated/factorial/factorial.nim':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/factorial/factorial.nim:
-          sha256: 2601943ca0adec648325577f81f1ce8815c638df3ba45f332218a07a3858c345
-  'golden:examples/programs/translated/factorial/factorial.pas':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/factorial/factorial.pas:
-          sha256: 5ea6223fb82d502bd063aceecfce3a23c9918969457663f05af5d29ce753663c
-  'golden:examples/programs/translated/factorial/factorial.php':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/factorial/factorial.php:
-          sha256: db441ac537ad9bddad0525a39c4b7a83768b44c6e827f9a1a75e61f8b0de83cc
-  'golden:examples/programs/translated/factorial/factorial.pl':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/factorial/factorial.pl:
-          sha256: 602dcdb2da9d9fa45b7bb599c28bce3144eeb00300fd4b0d5a10b4f7af6db055
-  'golden:examples/programs/translated/factorial/factorial.py':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/factorial/factorial.py:
-          sha256: 58a49a524b6a5af2a40b972b85565ba3a8b75322e413f069484699b318ca004e
-  'golden:examples/programs/translated/factorial/factorial.rb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/factorial/factorial.rb:
-          sha256: f672944df3b2d1c7db2d510f0476f309e1ba86bb35e5920875bbe10e0ef9a612
-  'golden:examples/programs/translated/factorial/factorial.rs':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/factorial/factorial.rs:
-          sha256: 51a17524601bfab6d35c448a05f2586086ba649a98c25936229c878728a3a73b
-  'golden:examples/programs/translated/factorial/factorial.s':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/factorial/factorial.s:
-          sha256: 6cec1d6a3507008dcdc8436e45ef903653010da2eb898791a86e06e96107c80d
-  'golden:examples/programs/translated/factorial/factorial.scala':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/factorial/factorial.scala:
-          sha256: 2507d970df99947962f1bf4253482706b740c22ccb94fca884141601f739194b
-  'golden:examples/programs/translated/factorial/factorial.sh':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/factorial/factorial.sh:
-          sha256: 7a6b1c74773bcaac7ae1c4974b446060474310cca3202474048d11645f27471c
-  'golden:examples/programs/translated/factorial/factorial.swift':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/factorial/factorial.swift:
-          sha256: eac97fd5d358a43c7601b723683dcd818ebb150a691d571c3561c8e8a4d4e640
-  'golden:examples/programs/translated/factorial/factorial.ts':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/factorial/factorial.ts:
-          sha256: 9a11c8dfb4a9994339a1da23ed07b7baaf1765e9f201f6579d6705b136a3fc12
-  'golden:examples/programs/translated/factorial/factorial.v':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/factorial/factorial.v:
-          sha256: b17ff6f93a98da5ace98e0b20b2b75c9cbec5fdc9cf69f3dcd9bddad68201ec4
-  'golden:examples/programs/translated/factorial/factorial.vb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/factorial/factorial.vb:
-          sha256: 6a711e613f231d855492142105e8ec146f8689728ee96b6be5718f8b67f4ace6
-  'golden:examples/programs/translated/factorial/factorial.wat':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/factorial/factorial.wat:
-          sha256: 2fb756ec3d2eedab4fa9cbc97d0cb78d126449093cb79cd8b716cfb5d22c9d36
-  'golden:examples/programs/translated/factorial/factorial.zig':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/factorial/factorial.zig:
-          sha256: 141b9e42ca39315d52e3728ef0215a5b4e85726f474fad5ef13078120270d570
-  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.R':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.R:
-          sha256: 30155676a49368256230efe2d983ca2df616e480ffcabb166c9e8e4bdf302cbe
-  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.adb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.adb:
-          sha256: 0a87c9b13619bdf6b0864de30202170b89f4d4ddcea2484d2ce06b7b0fc3efe2
-  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.arm64':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.arm64:
-          sha256: 7dc41939996d4b3ebe5b6837f290f4ae4c792f941d241f2738603fec351a3406
-  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.asm':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.asm:
-          sha256: 129cf451694b5a178fc95e600a4bcbb306294aedd11b2d61d5f8c01ec0a21cf0
-  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.c':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.c:
-          sha256: 9dd35ca9f5c0f70df642f4539b762c3ce18cf5ea4a0c1d038c5142eaffdb5c00
-  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.cpp':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.cpp:
-          sha256: 141ebb4b672b4b4158b39133e703d49e6a1e0dbf54959c87d71e5deeea318722
-  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.cs':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.cs:
-          sha256: 94f5408ed840dfd29721f65d735ca6a5fb149945cdc6d62cffe42bdaa658d5de
-  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.d':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.d:
-          sha256: bdded252270020a8ce45d3254722d9bb3a89af1da6ff013708dc343f8a63c2e8
-  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.dart':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.dart:
-          sha256: 612e6541fbd0478d3d017737d23f119642a122f116f86e42e928de26beaf4398
-  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.f90':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.f90:
-          sha256: 731ab631f9b6be5e108b789da7a9164423c56f44c5827d650d8d275dcf027281
-  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.gml':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.gml:
-          sha256: fd87791b99e32ceecc577a22b84d1b4154bc209957052586bd93e1307af10508
-  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.go':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.go:
-          sha256: 3488d70225800dac259c3351d5516647645b3473488d2a3bd3f4b1d133fd3d0e
-  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.groovy':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.groovy:
-          sha256: 7eb36112267ac1422b7d709ae21bd5e6c147635d1cd4fa16c9a425db6479a6ca
-  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.il':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.il:
-          sha256: 570f7ca683c631d2943ffebc3a2901ae9ac52ab1723403606fc4db5680456764
-  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.j':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.j:
-          sha256: c8114c524644e2807555d64d9b3fcc46e0b50fe54cbcac58ddcda2c4cd23838f
-  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.java':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.java:
-          sha256: 58f9c209fe6f270742f5ccb934f6636948d9f6898fcdd0959af708b7a0328b89
-  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.jl':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.jl:
-          sha256: 551168d31986e1bff0637b69aa0f8a81f3afc54b74fefef6ad053f518cede722
-  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.js':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.js:
-          sha256: 92105f4f02c73e25451f4969dab82cece030a42c1678c21d2ac9280e5ceac1c3
-  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.kt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.kt:
-          sha256: cbe06bc55baf9d91e7647b6ed047014b23435bb6cdbbfccaf6cab3a789871421
-  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.lean':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.lean:
-          sha256: 2620d5b6e8c0362e463f8179ed07f0b94afa8b2fe59f34a77a1cfe8b41e1ac9d
-  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.ll':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.ll:
-          sha256: 8ebf734771ec0055f47a2bbcfc5d1c083e4bfdde59f47b3bc0336f00d16a5552
-  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.lua':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.lua:
-          sha256: 1ed6925bf6bf56c3c4b8c676bd2753ace431c20cb1a70ac791b7a7b79dae6f22
-  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.m':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.m:
-          sha256: ac6ac08fed9e714e5a08568335ad44ff6b29eaa2ff3714105861eb36d622dde9
-  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.matlab':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.matlab:
-          sha256: a77ce8338103a7c6c7086a74ec3a8a6ab393d155ab01f7d41bcd1da273445603
-  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.nim':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.nim:
-          sha256: 7c2ada2147333cf1d8c22ec3c00b43d92941d54ee09e9873c7e99ee545a33f4d
-  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.pas':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.pas:
-          sha256: ba75ee4d227b912abf7dbf5ad2f01f83c85630fe9561c6274fc727db7e156360
-  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.php':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.php:
-          sha256: e48f55eabe42f6163f44299fa4c11c17decfb86b83545934936c979cc8262221
-  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.pl':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.pl:
-          sha256: 87e1468d19827502e474e6879422cd83946ca37ed1d98d6551782b411446b2d0
-  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.py':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.py:
-          sha256: b91f42254ae162e8f6a0f2121d44d1dd8ef45fffcfd9f813b0381058b5986c27
-  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.rb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.rb:
-          sha256: 771b2c0cf70c5fe7be20b47962da3c197b850d76ed33fd4640665fdcfb1bd79a
-  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.rs':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.rs:
-          sha256: 1fd1a610ec5cbb436838b82d8315a61e36d9699579c8df7567e517ad3ec32298
-  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.s':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.s:
-          sha256: 594e1928b22a8162db7b3e198e6916eaf27155e004e2d63e4cee4dadd75ef94b
-  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.scala':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.scala:
-          sha256: 9ab66127acf7f4a00853956980d4383dea5de1a17770a43ec8d2e355ab2b863b
-  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.sh':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.sh:
-          sha256: 5565d555a69736a2dcd8a23f5fe3780f798c5a25dade12d458d0992e81212e31
-  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.swift':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.swift:
-          sha256: e3d1ff7e3c0905c4cf75bf4a14107cc38847ef1681257b2f4c9cc7223aa744a9
-  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.ts':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.ts:
-          sha256: d6142febad20323c1ade8f309b69b36747191d9356edef3592ca85d5cf093171
-  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.v':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.v:
-          sha256: ae370de5612fe0a6e5e18e261d65bbfa1d6e73bb117ee648f31f664c788bde8f
-  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.vb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.vb:
-          sha256: 6a0c322f4f6985dbff357942f61c944a65d5beb0e39483e46597da8769e7177a
-  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.wat':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.wat:
-          sha256: e4e497f064ef3c7579d3abc438ebadbb49bfffd8a013eea3f992ee4b363d99f7
-  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.zig':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.zig:
-          sha256: 86ff72b01dd2d2096ccda063a7b33f5c5e79f136bedc65cd03d9e0d38c3f5ae1
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.R':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fizz-buzz/fizz-buzz.R:
-          sha256: 887d26c3f3ff942a485d7e9adb4984afaed47eefd23e37f5f5de340cb499e113
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.adb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fizz-buzz/fizz-buzz.adb:
-          sha256: d037b3cb21e2e65b09440f41426c80bdcd969d5d8bc03fda60a79221a25f68fd
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.arm64':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fizz-buzz/fizz-buzz.arm64:
-          sha256: cfb9320ebcc50c8700709f6baed7dc776c68d1cd459b5c0963ff2cec61f0c2b8
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.asm':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fizz-buzz/fizz-buzz.asm:
-          sha256: 528d5221abc6d5ba8be3d2b2f0018ea524cbbd3e00fb7eb808114237dd9b1e5f
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.c':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fizz-buzz/fizz-buzz.c:
-          sha256: a92c2d7797ae8f18f23f78ea2443aa0282f8e9d9d60600e56df7548112859983
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.cpp':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fizz-buzz/fizz-buzz.cpp:
-          sha256: fad5fe88927db4b00dc68c17f11ad282b3f3cb9b5ef2f8560f95e593b9303742
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.cs':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fizz-buzz/fizz-buzz.cs:
-          sha256: 0d797f2c5dcc86a50971705ad017b2c4e9e80728128048e31511243700e3b582
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.d':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fizz-buzz/fizz-buzz.d:
-          sha256: 64aa22ef08a7c798bbf7bd5643544aa303d2022ffcf161ae1a6d52bc35af555c
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.dart':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fizz-buzz/fizz-buzz.dart:
-          sha256: 1de7ab7b1188ef8684e59c27111953e338245f356ba38c176672f8f697537e07
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.f90':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fizz-buzz/fizz-buzz.f90:
-          sha256: 732368a723923d56b64a404825369dfd0e5fec3c835603a176eb756d49621412
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.gml':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fizz-buzz/fizz-buzz.gml:
-          sha256: 859ebfe84398c794d2a96251a9144c31df151676ff18fed4cf3f4f7148677ea9
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.go':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fizz-buzz/fizz-buzz.go:
-          sha256: 2d020afaddc7f0224fd7616c069dda31038a4f1939d3da58ae731d424c11845e
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.groovy':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fizz-buzz/fizz-buzz.groovy:
-          sha256: 746393fb8c7eef8306eceea2124bfb122d491e8456d6d297f57b98c2e8a942ad
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.il':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fizz-buzz/fizz-buzz.il:
-          sha256: 16dc30a2e82d71130bb44400176d1330fba2caaecb3b75e6014ff3203860028c
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.j':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fizz-buzz/fizz-buzz.j:
-          sha256: bdd268d4d08d226daef95376500094d5fc849db76c8228661e0869d6cf7c58ca
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.java':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fizz-buzz/fizz-buzz.java:
-          sha256: 600514c7048c5cf65fd1c89ea1d279552e81e8f0d25d001a17d94b48c2a11e98
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.jl':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fizz-buzz/fizz-buzz.jl:
-          sha256: d1a755e64d8ec313af409ff735085586f1555b886af4b78c832fb1175c1d71a6
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.js':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fizz-buzz/fizz-buzz.js:
-          sha256: 41f5c5a790bd0e7b855d5e0257372f63dde57b2908e36d3a6e9c49196b132673
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.kt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fizz-buzz/fizz-buzz.kt:
-          sha256: d49a1024c1900b22f158db124b9663324f1d893fa4b67b37974b849a3a586397
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.lean':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fizz-buzz/fizz-buzz.lean:
-          sha256: cb57686cb4d62cb60b6b5c218b1c1e581554af4d7ce1e5c320109219f2be27d1
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.ll':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fizz-buzz/fizz-buzz.ll:
-          sha256: 858d8a7df89daff02195c8839028d1e121f0ab39dc978232f33b2b5756219a21
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.lua':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fizz-buzz/fizz-buzz.lua:
-          sha256: cde3a140a4493c12d4793657dc55666d4255fb9180f3709f5816d4e0455a8bcd
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.m':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fizz-buzz/fizz-buzz.m:
-          sha256: 16a265902965a6d2895afc34485e93017d1a6a4b781bf67dff1c2a558f1d81b0
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.matlab':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fizz-buzz/fizz-buzz.matlab:
-          sha256: b7609e8bf131cafc96032e4fcd422fe7fcb6ba335e3a00e0fe83323eab77ba5c
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.nim':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fizz-buzz/fizz-buzz.nim:
-          sha256: 0b694dd557f53de772ff2db2d9a2f3de83a663daf4705b6aad431cdbe8f57483
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.pas':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fizz-buzz/fizz-buzz.pas:
-          sha256: 8f9b81dfd44bd9be037fd9e3ee46fc22ca4fb489598b58dc98c1ab22149f63b4
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.php':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fizz-buzz/fizz-buzz.php:
-          sha256: 58aa18a6b31df5b442dd4fe177415d0884bee30c4bfa28929eab57319564c41b
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.pl':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fizz-buzz/fizz-buzz.pl:
-          sha256: df0cf5f33f241fddf134b6c46b04d12593cd300713b47590c3ed7ab497f770e6
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.py':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fizz-buzz/fizz-buzz.py:
-          sha256: dce265cd22c5161480f1e976639499aa682c1650d3dac2132e06cd7fcc229845
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.rb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fizz-buzz/fizz-buzz.rb:
-          sha256: 157685711eded72736f6c09889c3deb83fcebd07f906867cf4256af8a532fc04
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.rs':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fizz-buzz/fizz-buzz.rs:
-          sha256: 567c8faadde8adba1c3854dad2a7176107ce3bd970988726202f41ce99339af9
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.s':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fizz-buzz/fizz-buzz.s:
-          sha256: 656193b900e7671280120b6344fe6864044b6e8abd45ffee82c2ea418c277ffe
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.scala':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fizz-buzz/fizz-buzz.scala:
-          sha256: 9868f20fe2007713f563ff2ccb670c89864321301f9db396e697a40e7a77c84c
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.sh':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fizz-buzz/fizz-buzz.sh:
-          sha256: 258865da6607fe7b5d7810f70b04c5e82a8d2548f1a6f41896f8631bd801048f
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.swift':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fizz-buzz/fizz-buzz.swift:
-          sha256: 7e2a2405411c278db867e50ddf0eb4e2aad928fe4a8c814acb69d5f1827ab7b1
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.ts':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fizz-buzz/fizz-buzz.ts:
-          sha256: aa5204c0c1236242040e35f941a6df2114e0f808ed31538dc221b785777cc0f8
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.v':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fizz-buzz/fizz-buzz.v:
-          sha256: 53fb67f03a14ef1eea3bd0f06f5bbc11a878a17387108c749e5cdcb81a0c7a12
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.vb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fizz-buzz/fizz-buzz.vb:
-          sha256: a839fb5b892bf7041e55ed136d5c4c41642f9d61f135c7a01e5b21f23d78e544
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.wat':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fizz-buzz/fizz-buzz.wat:
-          sha256: e41756c02f551ce3bdc070a41e0dbd4def3d6d3821237ba1fe4cca71503b8eee
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.zig':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/fizz-buzz/fizz-buzz.zig:
-          sha256: 21c52a96108107a45dfbbb9f9de956717d6635c49d721f615d642f1a1644db13
-  'golden:examples/programs/translated/function-composition/function-composition.R':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/function-composition/function-composition.R:
-          sha256: 0a45e0119824e36d44b98f88357cac4110551aaa13dd8a9a3c21c32c0b663729
-  'golden:examples/programs/translated/function-composition/function-composition.adb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/function-composition/function-composition.adb:
-          sha256: 72cfbffb9b043ed826845263d9a1e5d975c976a36df3d00a7c6a1b0e2569134d
-  'golden:examples/programs/translated/function-composition/function-composition.c':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/function-composition/function-composition.c:
-          sha256: b0d374ec99d8429797c2bee97b08ad0b1437921dcd2294f4949e62e187c90cdd
-  'golden:examples/programs/translated/function-composition/function-composition.cpp':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/function-composition/function-composition.cpp:
-          sha256: a072a1e83347ab5ab39780a8ae7c57cc46f0e2e51c34576466f9b0bb6c980273
-  'golden:examples/programs/translated/function-composition/function-composition.cs':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/function-composition/function-composition.cs:
-          sha256: 4b6bf7037941361e9fd0d0fd6783db7acbfc15f39e600efc9228dc9b748d002c
-  'golden:examples/programs/translated/function-composition/function-composition.d':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/function-composition/function-composition.d:
-          sha256: f291b887978df7c5047a15e47f0047f179d0d0547d4ce9702f1960506b4e3c8d
-  'golden:examples/programs/translated/function-composition/function-composition.dart':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/function-composition/function-composition.dart:
-          sha256: b36cffa59e875e474cb2c688fd88f9a774177d7123868834fb5742254c7c6ba6
-  'golden:examples/programs/translated/function-composition/function-composition.go':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/function-composition/function-composition.go:
-          sha256: 3f5fae7bb3c06cca92dbd088684e9c237ab479965037ee3eaac93213005e3a72
-  'golden:examples/programs/translated/function-composition/function-composition.groovy':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/function-composition/function-composition.groovy:
-          sha256: 6c63087072103155e545ec5314179f9e81dc5b2901f7dc60492cfd9fab7893e9
-  'golden:examples/programs/translated/function-composition/function-composition.java':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/function-composition/function-composition.java:
-          sha256: 68d7fbb78eab38b6232b32b4a3da2247777625cf9b6b77c202529b581ff78148
-  'golden:examples/programs/translated/function-composition/function-composition.jl':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/function-composition/function-composition.jl:
-          sha256: ba75594842bccec50fdb37fafc4538d596c19f7ebad074cd13c8cad434387fc3
-  'golden:examples/programs/translated/function-composition/function-composition.js':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/function-composition/function-composition.js:
-          sha256: b287c8dfc7449f17c6804b0cf8d7686d437ec6af93e1864ea64a6385d526a835
-  'golden:examples/programs/translated/function-composition/function-composition.kt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/function-composition/function-composition.kt:
-          sha256: 26a7b46acdde8a4e80b2899b135156224eccf5752dabf9cece57ac45b7b2be53
-  'golden:examples/programs/translated/function-composition/function-composition.lean':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/function-composition/function-composition.lean:
-          sha256: 7c4d478ff6890e481b95f381c94387dc05057b718774d98992000439251c94af
-  'golden:examples/programs/translated/function-composition/function-composition.lua':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/function-composition/function-composition.lua:
-          sha256: 9355e3b4cf84d5b36db014fc00cb9f9adeb0aa83a900ee44021ce6d7d79239c6
-  'golden:examples/programs/translated/function-composition/function-composition.matlab':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/function-composition/function-composition.matlab:
-          sha256: d9dbe3c48919977bc712ed361319456c09f717ad0c6c66b0dbac3690efbf2e0f
-  'golden:examples/programs/translated/function-composition/function-composition.nim':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/function-composition/function-composition.nim:
-          sha256: ba9d3bdb66f60fc6fbe4bb4f5bdf5b0c353979e3344a7799d6051dfe3a953ead
-  'golden:examples/programs/translated/function-composition/function-composition.pas':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/function-composition/function-composition.pas:
-          sha256: 0c9473c6213e72828404d3484fcffea77b46f48aea994bef8e436a6aaf9c11b3
-  'golden:examples/programs/translated/function-composition/function-composition.php':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/function-composition/function-composition.php:
-          sha256: 80938c4dfae8a081c3672f6a13d8f95703441dbe5c3c0bc512e2bee9105cee7e
-  'golden:examples/programs/translated/function-composition/function-composition.pl':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/function-composition/function-composition.pl:
-          sha256: 527ef20d3c1f1c795a8762803b674c841c875dfa320b75c296ab0aa81695278f
-  'golden:examples/programs/translated/function-composition/function-composition.py':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/function-composition/function-composition.py:
-          sha256: b5ba760e4a2776d90c3d2a2e2dbb750976e1d5bfcc345fd775318df1a5f28e0b
-  'golden:examples/programs/translated/function-composition/function-composition.rb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/function-composition/function-composition.rb:
-          sha256: b7f2deea431e9682429a559dbd9ef4afd9c46913b9fca1f3cc294b9d895231ab
-  'golden:examples/programs/translated/function-composition/function-composition.rs':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/function-composition/function-composition.rs:
-          sha256: 2e4e6575e3af0535e35f12fbaceda18382845f527c089c31f2e2b1b4c77878b6
-  'golden:examples/programs/translated/function-composition/function-composition.scala':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/function-composition/function-composition.scala:
-          sha256: 5b891592408c2c05e040d88aa05fa20ce87ee84c0bc2c32c61315c4aaeb06de8
-  'golden:examples/programs/translated/function-composition/function-composition.swift':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/function-composition/function-composition.swift:
-          sha256: 5ec5c0eef206414f6574ef96923c598df98e98b99a2db66189d63d4d2104d37e
-  'golden:examples/programs/translated/function-composition/function-composition.ts':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/function-composition/function-composition.ts:
-          sha256: f859bd11a7471479d071f18f83ead264af72724b5b1b38768f377a7e96124b67
-  'golden:examples/programs/translated/function-composition/function-composition.v':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/function-composition/function-composition.v:
-          sha256: d6c379e6c8a1e8bbfaa33974dc9b86bb40e78480aa355237031ab2b9ae3bfca0
-  'golden:examples/programs/translated/function-composition/function-composition.vb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/function-composition/function-composition.vb:
-          sha256: bb34f07d85fc69202226ec898209253b185ecc2237a0b4476cb632fdbfa28405
-  'golden:examples/programs/translated/function-composition/function-composition.zig':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/function-composition/function-composition.zig:
-          sha256: d9e1a8f47d03e3965435ae7b3ccda43d461de93acb8ccdeeff3a9c1c32fe5000
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.R':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.R:
-          sha256: a68f04ae69efe922ab52b2ee42e37bf840ce9a8b8a2d282f8b1a98291546554b
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.adb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.adb:
-          sha256: c7478d1bae02c79fa07e85d2a6f5dcdebf1b2770ac23c13d637ed2341dc6d11f
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.arm64':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.arm64:
-          sha256: 85ef9b007884384cdd737d9c67f8e0d243f7036894b9f694a918ab267bb400ef
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.asm':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.asm:
-          sha256: 44d1e3a3d6c17092027b9329cef64e20838ae18abbcfba17ac1681a64ad83ef3
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.c':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.c:
-          sha256: 9f5d8a28cb5ad62ed68042180c7d44e948a2622342db20561399214d085d0dfe
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.cpp':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.cpp:
-          sha256: 80eb5ea153b92adf0215452bcd3e19dfa39d42f35d1594bc910e90ab8ce9fda6
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.cs':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.cs:
-          sha256: 3f10bdb85c9a7cc39b403ba61ae2de48518c08a9037cc9a354c9bf36ced92906
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.d':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.d:
-          sha256: ea2394e21c19f6daf0e07a07072aa161cf89cbd1d45bffbabec1433fce8eff4c
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.dart':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.dart:
-          sha256: ea11e4092fc3753d3c2a1c8e05cb51c12e9c6492c8ed273442c936c77c683223
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.f90':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.f90:
-          sha256: 6ff8f97bd436a4867564ef44fb41196e4744e5f8b98a9964d1bc254ed89caa33
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.gml':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.gml:
-          sha256: ee87b6d420cb0d68c42950860a630d5fe5726d30d83f8e59da13e8f799c9a830
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.go':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.go:
-          sha256: c2bdb050b7c4c4dfb4a86c025fc720a282d7323ab3c3613ee7fd58c3b3cbe5c3
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.groovy':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.groovy:
-          sha256: 5244db54d5ac6b983578eb2f30fd8af1811e53b83c2ba512ac5acff28be55ca4
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.il':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.il:
-          sha256: cd53905e77a336895d60c63501bb5c89cd69983dc8e3dd3500e15b53208d4250
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.j':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.j:
-          sha256: 9ea7c461c6bf49a8d5770d945f68722e764a5710855cfe598eaff63ac804c5c5
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.java':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.java:
-          sha256: aa5565d03e446760d5e98b9386ce240994487f6a7e0fc5cc9cafaaea0440152d
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.jl':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.jl:
-          sha256: 5c0ec7c8a4305cbf38158080fcb6b44592d4544cc043870c19d891c664e261b3
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.js':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.js:
-          sha256: 12971b37477fcd7ae57ff962d19aada023e06ddb6663a2baabdaf83018cb1c09
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.kt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.kt:
-          sha256: 6e3d7ff3d92b79a84a4fa2a7df51544d63fac1db467192e6a3440c07f1ba6fa8
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.lean':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.lean:
-          sha256: 06c0156094d5cb843a81d854da3587151e7572fd46e42712b9e98d72e6a90c95
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.ll':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.ll:
-          sha256: 7ceff4a3ee560209bf5cc8eb834fa1863e7e20e90a5cdd2e0af8e355c2fc0597
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.lua':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.lua:
-          sha256: a3a62833b5a8ff0624ffe4a863a2c31751ff5bda3156e490e1f661ac2d3f6426
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.m':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.m:
-          sha256: ab720fa0c134aa45da39cc5e3388cf1f9f716c19215124f71e8ecd60bae1cc95
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.matlab':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.matlab:
-          sha256: 7963dab73c435bab9a018bbd3bc4b65db783a95fba21338ebacab660da14e611
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.nim':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.nim:
-          sha256: ba26c2ff6bfbe6f942baf7b3f73f3b1438d6fffee72111e05449bec92c80a4fe
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.pas':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.pas:
-          sha256: 9dab1a73f48e7462da1c07390091237b5f28a636dab656404a6da98c0b8230ef
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.php':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.php:
-          sha256: 9bd4ffd25f01c19331be966fea96b9a32895c8208667305c00148947e791ef0c
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.pl':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.pl:
-          sha256: 2ba40eff36fbf8492e4ef545fc9892caa319bd89c7db649b960afec44174f261
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.py':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.py:
-          sha256: d0a2b8c07dc738579847780e4b995fe92e499250ecafcd026416f87291e90375
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.rb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.rb:
-          sha256: afb62018e0fdca96a335072de820877dd14559acc38b0c68357126b4bdb72cc1
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.rs':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.rs:
-          sha256: d8d603d9a52f959eed91b6b71552b3bb4a4f811d6fe943b9d64156569ebe706c
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.s':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.s:
-          sha256: c38f72a430a48e4b17809c81b73ee0c594c3f9da16d729fe7291f3fb5df9acd8
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.scala':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.scala:
-          sha256: 6065b0d6dce6b8af49b1080ad37e0a446ee61319ef32690529726dc6fc6d2ca4
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.sh':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.sh:
-          sha256: 7af43551878c5d594d8cd748e89ba36c656a3eff7462c9913edcc13c2a1885fd
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.swift':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.swift:
-          sha256: 7eeff7692be80100a670e1174d0671346e49db8de9d3c58cf0a6663e484b68d0
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.ts':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.ts:
-          sha256: af97c028393d4a6b03ce96a94928964056a6e8f9d04625da5340ec012ef8a0f9
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.v':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.v:
-          sha256: 933b49bbba355155c11af2d5bfc2d8cdab9a3c89a7428dafd61f67db15cf51a7
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.vb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.vb:
-          sha256: 54ea5f4da473e3302914f93875bf87b32ee541b2b6bb8da89cad0c170525c4c0
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.wat':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.wat:
-          sha256: ffd3a34f3faf74844c2ecd5b41661474ebec82ede6b13de783b1a77d7a5f778a
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.zig':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.zig:
-          sha256: cae571ff96488fa817d347c344a6a027a2402f3b9a5f75e441c6980b28d8bf7d
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.R':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.R:
-          sha256: 57a0e236b6a8c2382709680fb39c990045aaa6379308952d6b1261977101d8f5
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.adb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.adb:
-          sha256: 8a8007c4315102023e381f8596cc7c9d3f15ef68e782799f62c29574ce2c42f1
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.arm64':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.arm64:
-          sha256: 1f4e9cda3ceb24564073830839161cc2277d19c6afeef939cad9988bcd600dc5
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.asm':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.asm:
-          sha256: 459e5c334585378364d09863e85f1f911723b76377b242f2d6cb654da717f66f
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.c':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.c:
-          sha256: d4cc0f88c2bd47742eb6bf70eb30c97d08d6bd63e71f863b0699757370bd4eb5
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.cpp':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.cpp:
-          sha256: 90fa5c6dcd2c176c9604453997f8d7004290a5bccca24b530109ff3c4ef7ae04
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.cs':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.cs:
-          sha256: f06d003276a4ff4de88239d625d5e18d85dd7f3850690b3a56dcffd4207fc792
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.d':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.d:
-          sha256: c5d6eac129e444877a62ae73ae704d9b4a6a9cabb96a4094c23f0749666f9bfc
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.dart':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.dart:
-          sha256: bd268d5e9d227e95888a9c26a6868c0fd799bbd4662d26e47f035d62bfc2ac30
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.f90':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.f90:
-          sha256: 8118cf3df1a53db1b1da99c732057147808c73a532d4df1fdc7f93837ab35c5b
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.gml':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.gml:
-          sha256: 07b9f29e669ca9a43a89d9345cd4d0d3eadf922e5088e66d5c139ae9b7e67a25
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.go':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.go:
-          sha256: 896dd0863b33f513b88673b4cd6f51635f7b69d4ad57cd5d24be0359de735222
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.groovy':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.groovy:
-          sha256: 46c21e934aed10168d786ee5ce77806f00fe4d4ee74ec64ca09e708dfe88604e
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.il':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.il:
-          sha256: 911778ec0ef013bee989a28f7cd79fff282b81fe3f2f0b9c8a54723f61764898
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.j':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.j:
-          sha256: 7cae4ee2a3efeba86256853c8800152dce534ddbd9686a6be8bed2bd50b15162
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.java':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.java:
-          sha256: fb9b74f29e37110aa315160fe25561bc2766e50c1329c628a73380850fa38fcb
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.jl':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.jl:
-          sha256: e79a1479764f722b4ba927ea812ae560b03800207cd6b18e2c59bdd5e565c17d
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.js':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.js:
-          sha256: 9210e358927a0eaffbf36f65687f0d09366c103e0a331119c6fb6ee4c2e8cc25
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.kt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.kt:
-          sha256: 6f1e2c4614775e6c879de7b8517ed35f21e05debdfe9a87fc189b90896203b09
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.lean':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.lean:
-          sha256: 01dfad4aa661086e711258fc7337621237dea2d92abab22e7f22327a779db50e
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.ll':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.ll:
-          sha256: 5b3f04a4f79ac7fa64b949ec50ddbc02ca2be25cc279ab9dce2bfd866c68cc84
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.lua':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.lua:
-          sha256: f1fe928862b3f1bafce1fd571df650d3158ecd6e0753784230e9401a1d5a6c69
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.m':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.m:
-          sha256: b8b33fe770edb64cde2af2488dfa9fb02528e1d2f93edc46c5cbf22938579385
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.matlab':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.matlab:
-          sha256: 2178abdebfcda803071224a62f56c64a75d8e21678e4ebd36722c5566b288d24
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.nim':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.nim:
-          sha256: ffcf3d7fc2d590ef3b88acc8a40f37babd8ec5e8571db4e52e514751609fe9da
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.pas':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.pas:
-          sha256: 3ee3d0e677591174bcc1cd499b5e1645afa0446adb1b7ca9530652b3c0255448
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.php':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.php:
-          sha256: b612cc826b492768d9d6c0856f5e2570d0c9a12837aeacab489cc92684b01a78
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.pl':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.pl:
-          sha256: 68c0905856cba0d2d4fdcd16b2119a63f5dd420b8508656c3bf3c9685ed890c0
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.py':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.py:
-          sha256: 1e3108fff5e61a0099f32303567b7a3be9781532b2d122f907ff192fecc1b18d
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.rb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.rb:
-          sha256: b72669d2aadfc37f8be628e0a99f8756d8e8100f22ccc84cf4b5d7b32e8b3aa8
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.rs':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.rs:
-          sha256: 89644db51f5a702b1373a3f7626a60b1fad0a054bdf91c33d12fb61b697e8105
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.s':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.s:
-          sha256: ddf30f2af3856c51be7c4263d8fdee7bc86bddd9e2904fe5274936e57c58a6b9
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.scala':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.scala:
-          sha256: 042e7b9e093f840e55f0a9855d8e3988c7e5e4c42fd3b2e1e439995191803cc4
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.sh':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.sh:
-          sha256: ee4a670974f40991c4bda245658e452fb6d4437aa094bd839b631fea1ddb3e0b
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.swift':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.swift:
-          sha256: b46972c19c265d0a55428c30cc9edd68b724bc69472d259c1e7d204229451516
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.ts':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.ts:
-          sha256: f68b7c9e1e711e77447b0da9f34603326267d34ad7a6dd3c99533843f5fa8ad7
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.v':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.v:
-          sha256: 43c3ccada65574d1ad30c50c192c49c9ff16dbfe7f5109fa7c4853bb3ac9e494
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.vb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.vb:
-          sha256: 42ed11d156b65e702294325ad55c4d1af5870a9afca5bb81c30085aa03d2092b
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.wat':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.wat:
-          sha256: 5a5aae6243673505e0c8e4a56b4be05dc7c0163569f3246d9f54af37a0d6ae20
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.zig':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.zig:
-          sha256: 4e93a66f47ce315f48c7cb973632094761e2a606ad4c23c8836a5d6221a6a8d2
-  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.R':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/hailstone-sequence/hailstone-sequence.R:
-          sha256: 68bb3afb2e5a952cd82489694a37cd8f5ac8bfb4df34f65e1a9061816fe37b35
-  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.adb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/hailstone-sequence/hailstone-sequence.adb:
-          sha256: 565b48fbd4bd2103025b919db208f52689b7ca70f45ecaffe793bc58acfc63cc
-  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.arm64':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/hailstone-sequence/hailstone-sequence.arm64:
-          sha256: d580fb9b1c60c1ea86be2ede15d3dc40b6ca09fea09e57d9adcc6489f74a2bd9
-  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.asm':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/hailstone-sequence/hailstone-sequence.asm:
-          sha256: 50537ae4dfda96e7d0d08caa5ed6f384ae43affac4aec19f324d92a868b38a7d
-  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.c':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/hailstone-sequence/hailstone-sequence.c:
-          sha256: 030ac9efe6a579b32e996e5644ddebaf47f4c0fc96c73904db6d1af40fc552e3
-  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.cpp':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/hailstone-sequence/hailstone-sequence.cpp:
-          sha256: 07f8015948450c26f5974f0a93c1955607b7af0462dad08be31378138d5b929a
-  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.cs':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/hailstone-sequence/hailstone-sequence.cs:
-          sha256: 1e475556250f72199dc5a9a14986bef8a9c2c8a5ecb26ceabe123c1789b28f30
-  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.d':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/hailstone-sequence/hailstone-sequence.d:
-          sha256: 8a514da7b61deef641c9980b22d48e668a5f5ee9f1fde72b7feae36146142fd6
-  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.dart':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/hailstone-sequence/hailstone-sequence.dart:
-          sha256: a66afd8031c181eadc381f068c33158cef93b6c8f55882542ed40d080b9a818e
-  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.f90':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/hailstone-sequence/hailstone-sequence.f90:
-          sha256: c810ae7c389913cbeb224e0b1df7a53a36fe35173e3b26023988fbde6f0946b8
-  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.gml':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/hailstone-sequence/hailstone-sequence.gml:
-          sha256: 6d2792c6c4f98b6586a25c736208cca9f5100a40f4fd6939a7c42b5f4afb36aa
-  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.go':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/hailstone-sequence/hailstone-sequence.go:
-          sha256: 4ea551f12e1fc87d1c575773ff09c89b5845b7cc33a377f8d3099a73b004e251
-  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.groovy':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/hailstone-sequence/hailstone-sequence.groovy:
-          sha256: 7250a30e9223629842d48eb185b26eddc5380727031b880df769e8c1fb3ce833
-  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.il':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/hailstone-sequence/hailstone-sequence.il:
-          sha256: 6cc72fc9ab169caceb306dd5bfc29e4b1b77739c6a937905e7f9e9cba77c1848
-  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.j':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/hailstone-sequence/hailstone-sequence.j:
-          sha256: 08153ede94d3f23ff08e331fc9442bf765684ef5ca19f1aeda2975ff03bb6778
-  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.java':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/hailstone-sequence/hailstone-sequence.java:
-          sha256: 960ca25a953e42ba07672f65ebe142ce102940aa2eb004ef679fc53ab4d989e3
-  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.jl':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/hailstone-sequence/hailstone-sequence.jl:
-          sha256: 336c51c9e1602efd6b06a0ee6559fd5dbac156b173946283ba4aee9724ea7911
-  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.js':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/hailstone-sequence/hailstone-sequence.js:
-          sha256: 20edb5545c1a134a478b4f8d88d4758003d4ded5d3556fc7e6a54c6b53180b60
-  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.kt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/hailstone-sequence/hailstone-sequence.kt:
-          sha256: 09e05317cccbcd983bca1c942e2a271a07050a476898228aae317b37b70f9cb5
-  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.lean':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/hailstone-sequence/hailstone-sequence.lean:
-          sha256: 94876c3c9497e51ee247fc95f16e617ff594275b126a595a3a6d83c97cb5a294
-  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.ll':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/hailstone-sequence/hailstone-sequence.ll:
-          sha256: 4e8eb1136e83c9dc1160307f944584a7e2bf00d0770ed7c67c8f6665b7142001
-  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.lua':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/hailstone-sequence/hailstone-sequence.lua:
-          sha256: 9311a0574b8cc517627840848a98e068ba7ccb1c03d41122c00d926191358b3e
-  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.m':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/hailstone-sequence/hailstone-sequence.m:
-          sha256: 9ec14fa0aad4e6e57468475b0ea5f538b377770b3fed66a147f3ba380037b2dd
-  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.matlab':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/hailstone-sequence/hailstone-sequence.matlab:
-          sha256: 138f6fbd8abaf7dad0979d54bf64e79e62433f75654ac620e8ccda7f985ccbd4
-  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.nim':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/hailstone-sequence/hailstone-sequence.nim:
-          sha256: b82871771a4f1ba68080f19158342c2b654d6fd1a5ef32138b46c3d6f6df668d
-  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.pas':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/hailstone-sequence/hailstone-sequence.pas:
-          sha256: 3dcce54da6d92d502bbfa3db92f737b17cc1c09beb467ceb90e822b59cd9d375
-  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.php':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/hailstone-sequence/hailstone-sequence.php:
-          sha256: 50b78272069b87b2286a46c7f08455a1bd6ef0dacca72c34b0d75617519f9f6f
-  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.pl':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/hailstone-sequence/hailstone-sequence.pl:
-          sha256: 6367133588b00c3b6f3093d92e9ef45bbf7f12897a8e74f5004e690e99caa7a2
-  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.py':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/hailstone-sequence/hailstone-sequence.py:
-          sha256: 4f6e01ee667fd19f073b9ad871d3f1073931d74ebb3663fc5f5c1400ecf27d33
-  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.rb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/hailstone-sequence/hailstone-sequence.rb:
-          sha256: 4fa099aba656c0a02ef0bc16e814c3cb28cc750cd55afcaa68030705d783bb74
-  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.rs':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/hailstone-sequence/hailstone-sequence.rs:
-          sha256: 5a64b8449f6f55605b168465b27aec2f1403ef6ee38b8fbed1da2f9050e0b3f8
-  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.s':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/hailstone-sequence/hailstone-sequence.s:
-          sha256: 69205890531a2f6355325c47d5dfdc255adb8945dc35af40367007e521b01e1a
-  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.scala':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/hailstone-sequence/hailstone-sequence.scala:
-          sha256: e9eea02654548d4d13460454836f6e1ef7828adab7671f72cc69b0785cee3d16
-  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.sh':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/hailstone-sequence/hailstone-sequence.sh:
-          sha256: 7b1f43742f0a326d4bc377d7100e44872a811ae2324c4a7eca83d780a6b2ae8c
-  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.swift':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/hailstone-sequence/hailstone-sequence.swift:
-          sha256: 1b88358109ceb410f020df1f6fe0c05da9de867db1e6a45dfd4e1bb4a72191ef
-  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.ts':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/hailstone-sequence/hailstone-sequence.ts:
-          sha256: c14adc482171f21c401e2cba950c3d05cf29218290111f41cc2a8d3aa98b9f67
-  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.v':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/hailstone-sequence/hailstone-sequence.v:
-          sha256: aeaa633e16d4aa03e0c9af7920fd21e1b482bd79150db7f7fad56e0536f52d89
-  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.vb':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/hailstone-sequence/hailstone-sequence.vb:
-          sha256: b6031eabd43a846407bb0618659f3e24f487a314900c13cf612262f7fded425e
-  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.wat':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/hailstone-sequence/hailstone-sequence.wat:
-          sha256: 61277738518b4c27f024949d33153b842e02562d0f1c28022db9a7e56cf70f3b
-  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.zig':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/hailstone-sequence/hailstone-sequence.zig:
-          sha256: d834328bfe26fa657d2a52a4529304c82ce2df9e838a82528e67a7c4979f5961
-  'golden:examples/programs/translated/hello-world/hello-world.R':
-    kind: golden
-    files:
-      shared:
-        examples/programs/translated/hello-world/hello-world.R:
-          sha256: 5c8a594621c7a0231ecf68970d2a53189cdcb21fd9dff332d615bfc328f52774
+  'golden:examples/programs/translated/factorial/factorial.lua'
+    kind golden
+    files
+      shared
+        examples/programs/translated/factorial/factorial.lua
+          sha256 a0e40ec0900bf17baccbf768efe80ef8b906a7b5fdef8a6c601cddf65584d234
+  'golden:examples/programs/translated/factorial/factorial.m'
+    kind golden
+    files
+      shared
+        examples/programs/translated/factorial/factorial.m
+          sha256 a10efe170d0be8fc95c5e6e2837d61ab305aee414f7d1ee2bf50d08127b0d24d
+  'golden:examples/programs/translated/factorial/factorial.matlab'
+    kind golden
+    files
+      shared
+        examples/programs/translated/factorial/factorial.matlab
+          sha256 0f895075f733450cca40fffc88a4c787db8fec6c203e58b210c8e0638194b58d
+  'golden:examples/programs/translated/factorial/factorial.nim'
+    kind golden
+    files
+      shared
+        examples/programs/translated/factorial/factorial.nim
+          sha256 2601943ca0adec648325577f81f1ce8815c638df3ba45f332218a07a3858c345
+  'golden:examples/programs/translated/factorial/factorial.pas'
+    kind golden
+    files
+      shared
+        examples/programs/translated/factorial/factorial.pas
+          sha256 5ea6223fb82d502bd063aceecfce3a23c9918969457663f05af5d29ce753663c
+  'golden:examples/programs/translated/factorial/factorial.php'
+    kind golden
+    files
+      shared
+        examples/programs/translated/factorial/factorial.php
+          sha256 db441ac537ad9bddad0525a39c4b7a83768b44c6e827f9a1a75e61f8b0de83cc
+  'golden:examples/programs/translated/factorial/factorial.pl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/factorial/factorial.pl
+          sha256 602dcdb2da9d9fa45b7bb599c28bce3144eeb00300fd4b0d5a10b4f7af6db055
+  'golden:examples/programs/translated/factorial/factorial.py'
+    kind golden
+    files
+      shared
+        examples/programs/translated/factorial/factorial.py
+          sha256 58a49a524b6a5af2a40b972b85565ba3a8b75322e413f069484699b318ca004e
+  'golden:examples/programs/translated/factorial/factorial.rb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/factorial/factorial.rb
+          sha256 f672944df3b2d1c7db2d510f0476f309e1ba86bb35e5920875bbe10e0ef9a612
+  'golden:examples/programs/translated/factorial/factorial.rs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/factorial/factorial.rs
+          sha256 51a17524601bfab6d35c448a05f2586086ba649a98c25936229c878728a3a73b
+  'golden:examples/programs/translated/factorial/factorial.s'
+    kind golden
+    files
+      shared
+        examples/programs/translated/factorial/factorial.s
+          sha256 6cec1d6a3507008dcdc8436e45ef903653010da2eb898791a86e06e96107c80d
+  'golden:examples/programs/translated/factorial/factorial.scala'
+    kind golden
+    files
+      shared
+        examples/programs/translated/factorial/factorial.scala
+          sha256 2507d970df99947962f1bf4253482706b740c22ccb94fca884141601f739194b
+  'golden:examples/programs/translated/factorial/factorial.sh'
+    kind golden
+    files
+      shared
+        examples/programs/translated/factorial/factorial.sh
+          sha256 7a6b1c74773bcaac7ae1c4974b446060474310cca3202474048d11645f27471c
+  'golden:examples/programs/translated/factorial/factorial.swift'
+    kind golden
+    files
+      shared
+        examples/programs/translated/factorial/factorial.swift
+          sha256 eac97fd5d358a43c7601b723683dcd818ebb150a691d571c3561c8e8a4d4e640
+  'golden:examples/programs/translated/factorial/factorial.ts'
+    kind golden
+    files
+      shared
+        examples/programs/translated/factorial/factorial.ts
+          sha256 9a11c8dfb4a9994339a1da23ed07b7baaf1765e9f201f6579d6705b136a3fc12
+  'golden:examples/programs/translated/factorial/factorial.v'
+    kind golden
+    files
+      shared
+        examples/programs/translated/factorial/factorial.v
+          sha256 b17ff6f93a98da5ace98e0b20b2b75c9cbec5fdc9cf69f3dcd9bddad68201ec4
+  'golden:examples/programs/translated/factorial/factorial.vb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/factorial/factorial.vb
+          sha256 6a711e613f231d855492142105e8ec146f8689728ee96b6be5718f8b67f4ace6
+  'golden:examples/programs/translated/factorial/factorial.wat'
+    kind golden
+    files
+      shared
+        examples/programs/translated/factorial/factorial.wat
+          sha256 2fb756ec3d2eedab4fa9cbc97d0cb78d126449093cb79cd8b716cfb5d22c9d36
+  'golden:examples/programs/translated/factorial/factorial.zig'
+    kind golden
+    files
+      shared
+        examples/programs/translated/factorial/factorial.zig
+          sha256 141b9e42ca39315d52e3728ef0215a5b4e85726f474fad5ef13078120270d570
+  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.R'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.R
+          sha256 30155676a49368256230efe2d983ca2df616e480ffcabb166c9e8e4bdf302cbe
+  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.adb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.adb
+          sha256 0a87c9b13619bdf6b0864de30202170b89f4d4ddcea2484d2ce06b7b0fc3efe2
+  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.arm64'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.arm64
+          sha256 7dc41939996d4b3ebe5b6837f290f4ae4c792f941d241f2738603fec351a3406
+  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.asm'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.asm
+          sha256 129cf451694b5a178fc95e600a4bcbb306294aedd11b2d61d5f8c01ec0a21cf0
+  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.c'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.c
+          sha256 9dd35ca9f5c0f70df642f4539b762c3ce18cf5ea4a0c1d038c5142eaffdb5c00
+  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.cpp'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.cpp
+          sha256 141ebb4b672b4b4158b39133e703d49e6a1e0dbf54959c87d71e5deeea318722
+  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.cs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.cs
+          sha256 94f5408ed840dfd29721f65d735ca6a5fb149945cdc6d62cffe42bdaa658d5de
+  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.d'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.d
+          sha256 bdded252270020a8ce45d3254722d9bb3a89af1da6ff013708dc343f8a63c2e8
+  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.dart'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.dart
+          sha256 612e6541fbd0478d3d017737d23f119642a122f116f86e42e928de26beaf4398
+  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.f90'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.f90
+          sha256 731ab631f9b6be5e108b789da7a9164423c56f44c5827d650d8d275dcf027281
+  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.gml'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.gml
+          sha256 fd87791b99e32ceecc577a22b84d1b4154bc209957052586bd93e1307af10508
+  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.go'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.go
+          sha256 3488d70225800dac259c3351d5516647645b3473488d2a3bd3f4b1d133fd3d0e
+  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.groovy'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.groovy
+          sha256 7eb36112267ac1422b7d709ae21bd5e6c147635d1cd4fa16c9a425db6479a6ca
+  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.il'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.il
+          sha256 570f7ca683c631d2943ffebc3a2901ae9ac52ab1723403606fc4db5680456764
+  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.j'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.j
+          sha256 c8114c524644e2807555d64d9b3fcc46e0b50fe54cbcac58ddcda2c4cd23838f
+  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.java'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.java
+          sha256 58f9c209fe6f270742f5ccb934f6636948d9f6898fcdd0959af708b7a0328b89
+  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.jl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.jl
+          sha256 551168d31986e1bff0637b69aa0f8a81f3afc54b74fefef6ad053f518cede722
+  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.js'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.js
+          sha256 92105f4f02c73e25451f4969dab82cece030a42c1678c21d2ac9280e5ceac1c3
+  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.kt'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.kt
+          sha256 cbe06bc55baf9d91e7647b6ed047014b23435bb6cdbbfccaf6cab3a789871421
+  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.lean'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.lean
+          sha256 2620d5b6e8c0362e463f8179ed07f0b94afa8b2fe59f34a77a1cfe8b41e1ac9d
+  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.ll'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.ll
+          sha256 8ebf734771ec0055f47a2bbcfc5d1c083e4bfdde59f47b3bc0336f00d16a5552
+  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.lua'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.lua
+          sha256 1ed6925bf6bf56c3c4b8c676bd2753ace431c20cb1a70ac791b7a7b79dae6f22
+  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.m'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.m
+          sha256 ac6ac08fed9e714e5a08568335ad44ff6b29eaa2ff3714105861eb36d622dde9
+  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.matlab'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.matlab
+          sha256 a77ce8338103a7c6c7086a74ec3a8a6ab393d155ab01f7d41bcd1da273445603
+  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.nim'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.nim
+          sha256 7c2ada2147333cf1d8c22ec3c00b43d92941d54ee09e9873c7e99ee545a33f4d
+  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.pas'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.pas
+          sha256 ba75ee4d227b912abf7dbf5ad2f01f83c85630fe9561c6274fc727db7e156360
+  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.php'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.php
+          sha256 e48f55eabe42f6163f44299fa4c11c17decfb86b83545934936c979cc8262221
+  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.pl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.pl
+          sha256 87e1468d19827502e474e6879422cd83946ca37ed1d98d6551782b411446b2d0
+  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.py'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.py
+          sha256 b91f42254ae162e8f6a0f2121d44d1dd8ef45fffcfd9f813b0381058b5986c27
+  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.rb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.rb
+          sha256 771b2c0cf70c5fe7be20b47962da3c197b850d76ed33fd4640665fdcfb1bd79a
+  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.rs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.rs
+          sha256 1fd1a610ec5cbb436838b82d8315a61e36d9699579c8df7567e517ad3ec32298
+  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.s'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.s
+          sha256 594e1928b22a8162db7b3e198e6916eaf27155e004e2d63e4cee4dadd75ef94b
+  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.scala'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.scala
+          sha256 9ab66127acf7f4a00853956980d4383dea5de1a17770a43ec8d2e355ab2b863b
+  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.sh'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.sh
+          sha256 5565d555a69736a2dcd8a23f5fe3780f798c5a25dade12d458d0992e81212e31
+  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.swift'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.swift
+          sha256 e3d1ff7e3c0905c4cf75bf4a14107cc38847ef1681257b2f4c9cc7223aa744a9
+  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.ts'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.ts
+          sha256 d6142febad20323c1ade8f309b69b36747191d9356edef3592ca85d5cf093171
+  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.v'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.v
+          sha256 ae370de5612fe0a6e5e18e261d65bbfa1d6e73bb117ee648f31f664c788bde8f
+  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.vb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.vb
+          sha256 6a0c322f4f6985dbff357942f61c944a65d5beb0e39483e46597da8769e7177a
+  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.wat'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.wat
+          sha256 e4e497f064ef3c7579d3abc438ebadbb49bfffd8a013eea3f992ee4b363d99f7
+  'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.zig'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fibonacci-sequence/fibonacci-sequence.zig
+          sha256 86ff72b01dd2d2096ccda063a7b33f5c5e79f136bedc65cd03d9e0d38c3f5ae1
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.R'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.R
+          sha256 887d26c3f3ff942a485d7e9adb4984afaed47eefd23e37f5f5de340cb499e113
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.adb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.adb
+          sha256 d037b3cb21e2e65b09440f41426c80bdcd969d5d8bc03fda60a79221a25f68fd
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.arm64'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.arm64
+          sha256 cfb9320ebcc50c8700709f6baed7dc776c68d1cd459b5c0963ff2cec61f0c2b8
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.asm'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.asm
+          sha256 528d5221abc6d5ba8be3d2b2f0018ea524cbbd3e00fb7eb808114237dd9b1e5f
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.c'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.c
+          sha256 a92c2d7797ae8f18f23f78ea2443aa0282f8e9d9d60600e56df7548112859983
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.cpp'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.cpp
+          sha256 fad5fe88927db4b00dc68c17f11ad282b3f3cb9b5ef2f8560f95e593b9303742
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.cs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.cs
+          sha256 0d797f2c5dcc86a50971705ad017b2c4e9e80728128048e31511243700e3b582
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.d'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.d
+          sha256 64aa22ef08a7c798bbf7bd5643544aa303d2022ffcf161ae1a6d52bc35af555c
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.dart'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.dart
+          sha256 1de7ab7b1188ef8684e59c27111953e338245f356ba38c176672f8f697537e07
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.f90'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.f90
+          sha256 732368a723923d56b64a404825369dfd0e5fec3c835603a176eb756d49621412
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.gml'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.gml
+          sha256 859ebfe84398c794d2a96251a9144c31df151676ff18fed4cf3f4f7148677ea9
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.go'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.go
+          sha256 2d020afaddc7f0224fd7616c069dda31038a4f1939d3da58ae731d424c11845e
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.groovy'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.groovy
+          sha256 746393fb8c7eef8306eceea2124bfb122d491e8456d6d297f57b98c2e8a942ad
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.il'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.il
+          sha256 16dc30a2e82d71130bb44400176d1330fba2caaecb3b75e6014ff3203860028c
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.j'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.j
+          sha256 bdd268d4d08d226daef95376500094d5fc849db76c8228661e0869d6cf7c58ca
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.java'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.java
+          sha256 600514c7048c5cf65fd1c89ea1d279552e81e8f0d25d001a17d94b48c2a11e98
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.jl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.jl
+          sha256 d1a755e64d8ec313af409ff735085586f1555b886af4b78c832fb1175c1d71a6
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.js'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.js
+          sha256 41f5c5a790bd0e7b855d5e0257372f63dde57b2908e36d3a6e9c49196b132673
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.kt'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.kt
+          sha256 d49a1024c1900b22f158db124b9663324f1d893fa4b67b37974b849a3a586397
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.lean'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.lean
+          sha256 cb57686cb4d62cb60b6b5c218b1c1e581554af4d7ce1e5c320109219f2be27d1
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.ll'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.ll
+          sha256 858d8a7df89daff02195c8839028d1e121f0ab39dc978232f33b2b5756219a21
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.lua'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.lua
+          sha256 cde3a140a4493c12d4793657dc55666d4255fb9180f3709f5816d4e0455a8bcd
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.m'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.m
+          sha256 16a265902965a6d2895afc34485e93017d1a6a4b781bf67dff1c2a558f1d81b0
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.matlab'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.matlab
+          sha256 b7609e8bf131cafc96032e4fcd422fe7fcb6ba335e3a00e0fe83323eab77ba5c
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.nim'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.nim
+          sha256 0b694dd557f53de772ff2db2d9a2f3de83a663daf4705b6aad431cdbe8f57483
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.pas'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.pas
+          sha256 8f9b81dfd44bd9be037fd9e3ee46fc22ca4fb489598b58dc98c1ab22149f63b4
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.php'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.php
+          sha256 58aa18a6b31df5b442dd4fe177415d0884bee30c4bfa28929eab57319564c41b
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.pl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.pl
+          sha256 df0cf5f33f241fddf134b6c46b04d12593cd300713b47590c3ed7ab497f770e6
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.py'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.py
+          sha256 dce265cd22c5161480f1e976639499aa682c1650d3dac2132e06cd7fcc229845
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.rb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.rb
+          sha256 157685711eded72736f6c09889c3deb83fcebd07f906867cf4256af8a532fc04
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.rs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.rs
+          sha256 567c8faadde8adba1c3854dad2a7176107ce3bd970988726202f41ce99339af9
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.s'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.s
+          sha256 656193b900e7671280120b6344fe6864044b6e8abd45ffee82c2ea418c277ffe
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.scala'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.scala
+          sha256 9868f20fe2007713f563ff2ccb670c89864321301f9db396e697a40e7a77c84c
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.sh'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.sh
+          sha256 258865da6607fe7b5d7810f70b04c5e82a8d2548f1a6f41896f8631bd801048f
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.swift'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.swift
+          sha256 7e2a2405411c278db867e50ddf0eb4e2aad928fe4a8c814acb69d5f1827ab7b1
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.ts'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.ts
+          sha256 aa5204c0c1236242040e35f941a6df2114e0f808ed31538dc221b785777cc0f8
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.v'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.v
+          sha256 53fb67f03a14ef1eea3bd0f06f5bbc11a878a17387108c749e5cdcb81a0c7a12
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.vb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.vb
+          sha256 a839fb5b892bf7041e55ed136d5c4c41642f9d61f135c7a01e5b21f23d78e544
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.wat'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.wat
+          sha256 e41756c02f551ce3bdc070a41e0dbd4def3d6d3821237ba1fe4cca71503b8eee
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.zig'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.zig
+          sha256 21c52a96108107a45dfbbb9f9de956717d6635c49d721f615d642f1a1644db13
+  'golden:examples/programs/translated/function-composition/function-composition.R'
+    kind golden
+    files
+      shared
+        examples/programs/translated/function-composition/function-composition.R
+          sha256 0a45e0119824e36d44b98f88357cac4110551aaa13dd8a9a3c21c32c0b663729
+  'golden:examples/programs/translated/function-composition/function-composition.adb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/function-composition/function-composition.adb
+          sha256 72cfbffb9b043ed826845263d9a1e5d975c976a36df3d00a7c6a1b0e2569134d
+  'golden:examples/programs/translated/function-composition/function-composition.c'
+    kind golden
+    files
+      shared
+        examples/programs/translated/function-composition/function-composition.c
+          sha256 b0d374ec99d8429797c2bee97b08ad0b1437921dcd2294f4949e62e187c90cdd
+  'golden:examples/programs/translated/function-composition/function-composition.cpp'
+    kind golden
+    files
+      shared
+        examples/programs/translated/function-composition/function-composition.cpp
+          sha256 a072a1e83347ab5ab39780a8ae7c57cc46f0e2e51c34576466f9b0bb6c980273
+  'golden:examples/programs/translated/function-composition/function-composition.cs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/function-composition/function-composition.cs
+          sha256 4b6bf7037941361e9fd0d0fd6783db7acbfc15f39e600efc9228dc9b748d002c
+  'golden:examples/programs/translated/function-composition/function-composition.d'
+    kind golden
+    files
+      shared
+        examples/programs/translated/function-composition/function-composition.d
+          sha256 f291b887978df7c5047a15e47f0047f179d0d0547d4ce9702f1960506b4e3c8d
+  'golden:examples/programs/translated/function-composition/function-composition.dart'
+    kind golden
+    files
+      shared
+        examples/programs/translated/function-composition/function-composition.dart
+          sha256 b36cffa59e875e474cb2c688fd88f9a774177d7123868834fb5742254c7c6ba6
+  'golden:examples/programs/translated/function-composition/function-composition.go'
+    kind golden
+    files
+      shared
+        examples/programs/translated/function-composition/function-composition.go
+          sha256 3f5fae7bb3c06cca92dbd088684e9c237ab479965037ee3eaac93213005e3a72
+  'golden:examples/programs/translated/function-composition/function-composition.groovy'
+    kind golden
+    files
+      shared
+        examples/programs/translated/function-composition/function-composition.groovy
+          sha256 6c63087072103155e545ec5314179f9e81dc5b2901f7dc60492cfd9fab7893e9
+  'golden:examples/programs/translated/function-composition/function-composition.java'
+    kind golden
+    files
+      shared
+        examples/programs/translated/function-composition/function-composition.java
+          sha256 68d7fbb78eab38b6232b32b4a3da2247777625cf9b6b77c202529b581ff78148
+  'golden:examples/programs/translated/function-composition/function-composition.jl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/function-composition/function-composition.jl
+          sha256 ba75594842bccec50fdb37fafc4538d596c19f7ebad074cd13c8cad434387fc3
+  'golden:examples/programs/translated/function-composition/function-composition.js'
+    kind golden
+    files
+      shared
+        examples/programs/translated/function-composition/function-composition.js
+          sha256 b287c8dfc7449f17c6804b0cf8d7686d437ec6af93e1864ea64a6385d526a835
+  'golden:examples/programs/translated/function-composition/function-composition.kt'
+    kind golden
+    files
+      shared
+        examples/programs/translated/function-composition/function-composition.kt
+          sha256 26a7b46acdde8a4e80b2899b135156224eccf5752dabf9cece57ac45b7b2be53
+  'golden:examples/programs/translated/function-composition/function-composition.lean'
+    kind golden
+    files
+      shared
+        examples/programs/translated/function-composition/function-composition.lean
+          sha256 7c4d478ff6890e481b95f381c94387dc05057b718774d98992000439251c94af
+  'golden:examples/programs/translated/function-composition/function-composition.lua'
+    kind golden
+    files
+      shared
+        examples/programs/translated/function-composition/function-composition.lua
+          sha256 9355e3b4cf84d5b36db014fc00cb9f9adeb0aa83a900ee44021ce6d7d79239c6
+  'golden:examples/programs/translated/function-composition/function-composition.matlab'
+    kind golden
+    files
+      shared
+        examples/programs/translated/function-composition/function-composition.matlab
+          sha256 d9dbe3c48919977bc712ed361319456c09f717ad0c6c66b0dbac3690efbf2e0f
+  'golden:examples/programs/translated/function-composition/function-composition.nim'
+    kind golden
+    files
+      shared
+        examples/programs/translated/function-composition/function-composition.nim
+          sha256 ba9d3bdb66f60fc6fbe4bb4f5bdf5b0c353979e3344a7799d6051dfe3a953ead
+  'golden:examples/programs/translated/function-composition/function-composition.pas'
+    kind golden
+    files
+      shared
+        examples/programs/translated/function-composition/function-composition.pas
+          sha256 0c9473c6213e72828404d3484fcffea77b46f48aea994bef8e436a6aaf9c11b3
+  'golden:examples/programs/translated/function-composition/function-composition.php'
+    kind golden
+    files
+      shared
+        examples/programs/translated/function-composition/function-composition.php
+          sha256 80938c4dfae8a081c3672f6a13d8f95703441dbe5c3c0bc512e2bee9105cee7e
+  'golden:examples/programs/translated/function-composition/function-composition.pl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/function-composition/function-composition.pl
+          sha256 527ef20d3c1f1c795a8762803b674c841c875dfa320b75c296ab0aa81695278f
+  'golden:examples/programs/translated/function-composition/function-composition.py'
+    kind golden
+    files
+      shared
+        examples/programs/translated/function-composition/function-composition.py
+          sha256 b5ba760e4a2776d90c3d2a2e2dbb750976e1d5bfcc345fd775318df1a5f28e0b
+  'golden:examples/programs/translated/function-composition/function-composition.rb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/function-composition/function-composition.rb
+          sha256 b7f2deea431e9682429a559dbd9ef4afd9c46913b9fca1f3cc294b9d895231ab
+  'golden:examples/programs/translated/function-composition/function-composition.rs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/function-composition/function-composition.rs
+          sha256 2e4e6575e3af0535e35f12fbaceda18382845f527c089c31f2e2b1b4c77878b6
+  'golden:examples/programs/translated/function-composition/function-composition.scala'
+    kind golden
+    files
+      shared
+        examples/programs/translated/function-composition/function-composition.scala
+          sha256 5b891592408c2c05e040d88aa05fa20ce87ee84c0bc2c32c61315c4aaeb06de8
+  'golden:examples/programs/translated/function-composition/function-composition.swift'
+    kind golden
+    files
+      shared
+        examples/programs/translated/function-composition/function-composition.swift
+          sha256 5ec5c0eef206414f6574ef96923c598df98e98b99a2db66189d63d4d2104d37e
+  'golden:examples/programs/translated/function-composition/function-composition.ts'
+    kind golden
+    files
+      shared
+        examples/programs/translated/function-composition/function-composition.ts
+          sha256 f859bd11a7471479d071f18f83ead264af72724b5b1b38768f377a7e96124b67
+  'golden:examples/programs/translated/function-composition/function-composition.v'
+    kind golden
+    files
+      shared
+        examples/programs/translated/function-composition/function-composition.v
+          sha256 d6c379e6c8a1e8bbfaa33974dc9b86bb40e78480aa355237031ab2b9ae3bfca0
+  'golden:examples/programs/translated/function-composition/function-composition.vb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/function-composition/function-composition.vb
+          sha256 bb34f07d85fc69202226ec898209253b185ecc2237a0b4476cb632fdbfa28405
+  'golden:examples/programs/translated/function-composition/function-composition.zig'
+    kind golden
+    files
+      shared
+        examples/programs/translated/function-composition/function-composition.zig
+          sha256 d9e1a8f47d03e3965435ae7b3ccda43d461de93acb8ccdeeff3a9c1c32fe5000
+  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.R'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.R
+          sha256 a68f04ae69efe922ab52b2ee42e37bf840ce9a8b8a2d282f8b1a98291546554b
+  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.adb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.adb
+          sha256 c7478d1bae02c79fa07e85d2a6f5dcdebf1b2770ac23c13d637ed2341dc6d11f
+  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.arm64'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.arm64
+          sha256 85ef9b007884384cdd737d9c67f8e0d243f7036894b9f694a918ab267bb400ef
+  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.asm'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.asm
+          sha256 44d1e3a3d6c17092027b9329cef64e20838ae18abbcfba17ac1681a64ad83ef3
+  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.c'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.c
+          sha256 9f5d8a28cb5ad62ed68042180c7d44e948a2622342db20561399214d085d0dfe
+  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.cpp'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.cpp
+          sha256 80eb5ea153b92adf0215452bcd3e19dfa39d42f35d1594bc910e90ab8ce9fda6
+  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.cs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.cs
+          sha256 3f10bdb85c9a7cc39b403ba61ae2de48518c08a9037cc9a354c9bf36ced92906
+  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.d'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.d
+          sha256 ea2394e21c19f6daf0e07a07072aa161cf89cbd1d45bffbabec1433fce8eff4c
+  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.dart'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.dart
+          sha256 ea11e4092fc3753d3c2a1c8e05cb51c12e9c6492c8ed273442c936c77c683223
+  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.f90'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.f90
+          sha256 6ff8f97bd436a4867564ef44fb41196e4744e5f8b98a9964d1bc254ed89caa33
+  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.gml'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.gml
+          sha256 ee87b6d420cb0d68c42950860a630d5fe5726d30d83f8e59da13e8f799c9a830
+  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.go'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.go
+          sha256 c2bdb050b7c4c4dfb4a86c025fc720a282d7323ab3c3613ee7fd58c3b3cbe5c3
+  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.groovy'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.groovy
+          sha256 5244db54d5ac6b983578eb2f30fd8af1811e53b83c2ba512ac5acff28be55ca4
+  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.il'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.il
+          sha256 cd53905e77a336895d60c63501bb5c89cd69983dc8e3dd3500e15b53208d4250
+  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.j'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.j
+          sha256 9ea7c461c6bf49a8d5770d945f68722e764a5710855cfe598eaff63ac804c5c5
+  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.java'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.java
+          sha256 aa5565d03e446760d5e98b9386ce240994487f6a7e0fc5cc9cafaaea0440152d
+  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.jl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.jl
+          sha256 5c0ec7c8a4305cbf38158080fcb6b44592d4544cc043870c19d891c664e261b3
+  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.js'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.js
+          sha256 12971b37477fcd7ae57ff962d19aada023e06ddb6663a2baabdaf83018cb1c09
+  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.kt'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.kt
+          sha256 6e3d7ff3d92b79a84a4fa2a7df51544d63fac1db467192e6a3440c07f1ba6fa8
+  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.lean'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.lean
+          sha256 06c0156094d5cb843a81d854da3587151e7572fd46e42712b9e98d72e6a90c95
+  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.ll'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.ll
+          sha256 7ceff4a3ee560209bf5cc8eb834fa1863e7e20e90a5cdd2e0af8e355c2fc0597
+  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.lua'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.lua
+          sha256 a3a62833b5a8ff0624ffe4a863a2c31751ff5bda3156e490e1f661ac2d3f6426
+  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.m'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.m
+          sha256 ab720fa0c134aa45da39cc5e3388cf1f9f716c19215124f71e8ecd60bae1cc95
+  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.matlab'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.matlab
+          sha256 7963dab73c435bab9a018bbd3bc4b65db783a95fba21338ebacab660da14e611
+  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.nim'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.nim
+          sha256 ba26c2ff6bfbe6f942baf7b3f73f3b1438d6fffee72111e05449bec92c80a4fe
+  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.pas'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.pas
+          sha256 9dab1a73f48e7462da1c07390091237b5f28a636dab656404a6da98c0b8230ef
+  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.php'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.php
+          sha256 9bd4ffd25f01c19331be966fea96b9a32895c8208667305c00148947e791ef0c
+  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.pl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.pl
+          sha256 2ba40eff36fbf8492e4ef545fc9892caa319bd89c7db649b960afec44174f261
+  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.py'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.py
+          sha256 d0a2b8c07dc738579847780e4b995fe92e499250ecafcd026416f87291e90375
+  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.rb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.rb
+          sha256 afb62018e0fdca96a335072de820877dd14559acc38b0c68357126b4bdb72cc1
+  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.rs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.rs
+          sha256 d8d603d9a52f959eed91b6b71552b3bb4a4f811d6fe943b9d64156569ebe706c
+  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.s'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.s
+          sha256 c38f72a430a48e4b17809c81b73ee0c594c3f9da16d729fe7291f3fb5df9acd8
+  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.scala'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.scala
+          sha256 6065b0d6dce6b8af49b1080ad37e0a446ee61319ef32690529726dc6fc6d2ca4
+  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.sh'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.sh
+          sha256 7af43551878c5d594d8cd748e89ba36c656a3eff7462c9913edcc13c2a1885fd
+  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.swift'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.swift
+          sha256 7eeff7692be80100a670e1174d0671346e49db8de9d3c58cf0a6663e484b68d0
+  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.ts'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.ts
+          sha256 af97c028393d4a6b03ce96a94928964056a6e8f9d04625da5340ec012ef8a0f9
+  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.v'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.v
+          sha256 933b49bbba355155c11af2d5bfc2d8cdab9a3c89a7428dafd61f67db15cf51a7
+  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.vb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.vb
+          sha256 54ea5f4da473e3302914f93875bf87b32ee541b2b6bb8da89cad0c170525c4c0
+  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.wat'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.wat
+          sha256 ffd3a34f3faf74844c2ecd5b41661474ebec82ede6b13de783b1a77d7a5f778a
+  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.zig'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.zig
+          sha256 cae571ff96488fa817d347c344a6a027a2402f3b9a5f75e441c6980b28d8bf7d
+  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.R'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.R
+          sha256 57a0e236b6a8c2382709680fb39c990045aaa6379308952d6b1261977101d8f5
+  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.adb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.adb
+          sha256 8a8007c4315102023e381f8596cc7c9d3f15ef68e782799f62c29574ce2c42f1
+  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.arm64'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.arm64
+          sha256 1f4e9cda3ceb24564073830839161cc2277d19c6afeef939cad9988bcd600dc5
+  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.asm'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.asm
+          sha256 459e5c334585378364d09863e85f1f911723b76377b242f2d6cb654da717f66f
+  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.c'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.c
+          sha256 d4cc0f88c2bd47742eb6bf70eb30c97d08d6bd63e71f863b0699757370bd4eb5
+  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.cpp'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.cpp
+          sha256 90fa5c6dcd2c176c9604453997f8d7004290a5bccca24b530109ff3c4ef7ae04
+  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.cs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.cs
+          sha256 f06d003276a4ff4de88239d625d5e18d85dd7f3850690b3a56dcffd4207fc792
+  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.d'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.d
+          sha256 c5d6eac129e444877a62ae73ae704d9b4a6a9cabb96a4094c23f0749666f9bfc
+  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.dart'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.dart
+          sha256 bd268d5e9d227e95888a9c26a6868c0fd799bbd4662d26e47f035d62bfc2ac30
+  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.f90'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.f90
+          sha256 8118cf3df1a53db1b1da99c732057147808c73a532d4df1fdc7f93837ab35c5b
+  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.gml'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.gml
+          sha256 07b9f29e669ca9a43a89d9345cd4d0d3eadf922e5088e66d5c139ae9b7e67a25
+  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.go'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.go
+          sha256 896dd0863b33f513b88673b4cd6f51635f7b69d4ad57cd5d24be0359de735222
+  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.groovy'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.groovy
+          sha256 46c21e934aed10168d786ee5ce77806f00fe4d4ee74ec64ca09e708dfe88604e
+  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.il'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.il
+          sha256 911778ec0ef013bee989a28f7cd79fff282b81fe3f2f0b9c8a54723f61764898
+  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.j'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.j
+          sha256 7cae4ee2a3efeba86256853c8800152dce534ddbd9686a6be8bed2bd50b15162
+  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.java'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.java
+          sha256 fb9b74f29e37110aa315160fe25561bc2766e50c1329c628a73380850fa38fcb
+  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.jl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.jl
+          sha256 e79a1479764f722b4ba927ea812ae560b03800207cd6b18e2c59bdd5e565c17d
+  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.js'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.js
+          sha256 9210e358927a0eaffbf36f65687f0d09366c103e0a331119c6fb6ee4c2e8cc25
+  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.kt'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.kt
+          sha256 6f1e2c4614775e6c879de7b8517ed35f21e05debdfe9a87fc189b90896203b09
+  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.lean'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.lean
+          sha256 01dfad4aa661086e711258fc7337621237dea2d92abab22e7f22327a779db50e
+  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.ll'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.ll
+          sha256 5b3f04a4f79ac7fa64b949ec50ddbc02ca2be25cc279ab9dce2bfd866c68cc84
+  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.lua'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.lua
+          sha256 f1fe928862b3f1bafce1fd571df650d3158ecd6e0753784230e9401a1d5a6c69
+  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.m'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.m
+          sha256 b8b33fe770edb64cde2af2488dfa9fb02528e1d2f93edc46c5cbf22938579385
+  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.matlab'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.matlab
+          sha256 2178abdebfcda803071224a62f56c64a75d8e21678e4ebd36722c5566b288d24
+  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.nim'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.nim
+          sha256 ffcf3d7fc2d590ef3b88acc8a40f37babd8ec5e8571db4e52e514751609fe9da
+  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.pas'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.pas
+          sha256 3ee3d0e677591174bcc1cd499b5e1645afa0446adb1b7ca9530652b3c0255448
+  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.php'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.php
+          sha256 b612cc826b492768d9d6c0856f5e2570d0c9a12837aeacab489cc92684b01a78
+  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.pl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.pl
+          sha256 68c0905856cba0d2d4fdcd16b2119a63f5dd420b8508656c3bf3c9685ed890c0
+  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.py'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.py
+          sha256 1e3108fff5e61a0099f32303567b7a3be9781532b2d122f907ff192fecc1b18d
+  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.rb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.rb
+          sha256 b72669d2aadfc37f8be628e0a99f8756d8e8100f22ccc84cf4b5d7b32e8b3aa8
+  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.rs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.rs
+          sha256 89644db51f5a702b1373a3f7626a60b1fad0a054bdf91c33d12fb61b697e8105
+  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.s'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.s
+          sha256 ddf30f2af3856c51be7c4263d8fdee7bc86bddd9e2904fe5274936e57c58a6b9
+  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.scala'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.scala
+          sha256 042e7b9e093f840e55f0a9855d8e3988c7e5e4c42fd3b2e1e439995191803cc4
+  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.sh'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.sh
+          sha256 ee4a670974f40991c4bda245658e452fb6d4437aa094bd839b631fea1ddb3e0b
+  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.swift'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.swift
+          sha256 b46972c19c265d0a55428c30cc9edd68b724bc69472d259c1e7d204229451516
+  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.ts'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.ts
+          sha256 f68b7c9e1e711e77447b0da9f34603326267d34ad7a6dd3c99533843f5fa8ad7
+  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.v'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.v
+          sha256 43c3ccada65574d1ad30c50c192c49c9ff16dbfe7f5109fa7c4853bb3ac9e494
+  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.vb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.vb
+          sha256 42ed11d156b65e702294325ad55c4d1af5870a9afca5bb81c30085aa03d2092b
+  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.wat'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.wat
+          sha256 5a5aae6243673505e0c8e4a56b4be05dc7c0163569f3246d9f54af37a0d6ae20
+  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.zig'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.zig
+          sha256 4e93a66f47ce315f48c7cb973632094761e2a606ad4c23c8836a5d6221a6a8d2
+  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.R'
+    kind golden
+    files
+      shared
+        examples/programs/translated/hailstone-sequence/hailstone-sequence.R
+          sha256 68bb3afb2e5a952cd82489694a37cd8f5ac8bfb4df34f65e1a9061816fe37b35
+  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.adb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/hailstone-sequence/hailstone-sequence.adb
+          sha256 565b48fbd4bd2103025b919db208f52689b7ca70f45ecaffe793bc58acfc63cc
+  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.arm64'
+    kind golden
+    files
+      shared
+        examples/programs/translated/hailstone-sequence/hailstone-sequence.arm64
+          sha256 d580fb9b1c60c1ea86be2ede15d3dc40b6ca09fea09e57d9adcc6489f74a2bd9
+  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.asm'
+    kind golden
+    files
+      shared
+        examples/programs/translated/hailstone-sequence/hailstone-sequence.asm
+          sha256 50537ae4dfda96e7d0d08caa5ed6f384ae43affac4aec19f324d92a868b38a7d
+  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.c'
+    kind golden
+    files
+      shared
+        examples/programs/translated/hailstone-sequence/hailstone-sequence.c
+          sha256 030ac9efe6a579b32e996e5644ddebaf47f4c0fc96c73904db6d1af40fc552e3
+  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.cpp'
+    kind golden
+    files
+      shared
+        examples/programs/translated/hailstone-sequence/hailstone-sequence.cpp
+          sha256 07f8015948450c26f5974f0a93c1955607b7af0462dad08be31378138d5b929a
+  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.cs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/hailstone-sequence/hailstone-sequence.cs
+          sha256 1e475556250f72199dc5a9a14986bef8a9c2c8a5ecb26ceabe123c1789b28f30
+  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.d'
+    kind golden
+    files
+      shared
+        examples/programs/translated/hailstone-sequence/hailstone-sequence.d
+          sha256 8a514da7b61deef641c9980b22d48e668a5f5ee9f1fde72b7feae36146142fd6
+  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.dart'
+    kind golden
+    files
+      shared
+        examples/programs/translated/hailstone-sequence/hailstone-sequence.dart
+          sha256 a66afd8031c181eadc381f068c33158cef93b6c8f55882542ed40d080b9a818e
+  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.f90'
+    kind golden
+    files
+      shared
+        examples/programs/translated/hailstone-sequence/hailstone-sequence.f90
+          sha256 c810ae7c389913cbeb224e0b1df7a53a36fe35173e3b26023988fbde6f0946b8
+  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.gml'
+    kind golden
+    files
+      shared
+        examples/programs/translated/hailstone-sequence/hailstone-sequence.gml
+          sha256 6d2792c6c4f98b6586a25c736208cca9f5100a40f4fd6939a7c42b5f4afb36aa
+  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.go'
+    kind golden
+    files
+      shared
+        examples/programs/translated/hailstone-sequence/hailstone-sequence.go
+          sha256 4ea551f12e1fc87d1c575773ff09c89b5845b7cc33a377f8d3099a73b004e251
+  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.groovy'
+    kind golden
+    files
+      shared
+        examples/programs/translated/hailstone-sequence/hailstone-sequence.groovy
+          sha256 7250a30e9223629842d48eb185b26eddc5380727031b880df769e8c1fb3ce833
+  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.il'
+    kind golden
+    files
+      shared
+        examples/programs/translated/hailstone-sequence/hailstone-sequence.il
+          sha256 6cc72fc9ab169caceb306dd5bfc29e4b1b77739c6a937905e7f9e9cba77c1848
+  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.j'
+    kind golden
+    files
+      shared
+        examples/programs/translated/hailstone-sequence/hailstone-sequence.j
+          sha256 08153ede94d3f23ff08e331fc9442bf765684ef5ca19f1aeda2975ff03bb6778
+  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.java'
+    kind golden
+    files
+      shared
+        examples/programs/translated/hailstone-sequence/hailstone-sequence.java
+          sha256 960ca25a953e42ba07672f65ebe142ce102940aa2eb004ef679fc53ab4d989e3
+  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.jl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/hailstone-sequence/hailstone-sequence.jl
+          sha256 336c51c9e1602efd6b06a0ee6559fd5dbac156b173946283ba4aee9724ea7911
+  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.js'
+    kind golden
+    files
+      shared
+        examples/programs/translated/hailstone-sequence/hailstone-sequence.js
+          sha256 20edb5545c1a134a478b4f8d88d4758003d4ded5d3556fc7e6a54c6b53180b60
+  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.kt'
+    kind golden
+    files
+      shared
+        examples/programs/translated/hailstone-sequence/hailstone-sequence.kt
+          sha256 09e05317cccbcd983bca1c942e2a271a07050a476898228aae317b37b70f9cb5
+  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.lean'
+    kind golden
+    files
+      shared
+        examples/programs/translated/hailstone-sequence/hailstone-sequence.lean
+          sha256 94876c3c9497e51ee247fc95f16e617ff594275b126a595a3a6d83c97cb5a294
+  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.ll'
+    kind golden
+    files
+      shared
+        examples/programs/translated/hailstone-sequence/hailstone-sequence.ll
+          sha256 4e8eb1136e83c9dc1160307f944584a7e2bf00d0770ed7c67c8f6665b7142001
+  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.lua'
+    kind golden
+    files
+      shared
+        examples/programs/translated/hailstone-sequence/hailstone-sequence.lua
+          sha256 9311a0574b8cc517627840848a98e068ba7ccb1c03d41122c00d926191358b3e
+  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.m'
+    kind golden
+    files
+      shared
+        examples/programs/translated/hailstone-sequence/hailstone-sequence.m
+          sha256 9ec14fa0aad4e6e57468475b0ea5f538b377770b3fed66a147f3ba380037b2dd
+  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.matlab'
+    kind golden
+    files
+      shared
+        examples/programs/translated/hailstone-sequence/hailstone-sequence.matlab
+          sha256 138f6fbd8abaf7dad0979d54bf64e79e62433f75654ac620e8ccda7f985ccbd4
+  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.nim'
+    kind golden
+    files
+      shared
+        examples/programs/translated/hailstone-sequence/hailstone-sequence.nim
+          sha256 b82871771a4f1ba68080f19158342c2b654d6fd1a5ef32138b46c3d6f6df668d
+  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.pas'
+    kind golden
+    files
+      shared
+        examples/programs/translated/hailstone-sequence/hailstone-sequence.pas
+          sha256 3dcce54da6d92d502bbfa3db92f737b17cc1c09beb467ceb90e822b59cd9d375
+  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.php'
+    kind golden
+    files
+      shared
+        examples/programs/translated/hailstone-sequence/hailstone-sequence.php
+          sha256 50b78272069b87b2286a46c7f08455a1bd6ef0dacca72c34b0d75617519f9f6f
+  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.pl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/hailstone-sequence/hailstone-sequence.pl
+          sha256 6367133588b00c3b6f3093d92e9ef45bbf7f12897a8e74f5004e690e99caa7a2
+  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.py'
+    kind golden
+    files
+      shared
+        examples/programs/translated/hailstone-sequence/hailstone-sequence.py
+          sha256 4f6e01ee667fd19f073b9ad871d3f1073931d74ebb3663fc5f5c1400ecf27d33
+  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.rb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/hailstone-sequence/hailstone-sequence.rb
+          sha256 4fa099aba656c0a02ef0bc16e814c3cb28cc750cd55afcaa68030705d783bb74
+  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.rs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/hailstone-sequence/hailstone-sequence.rs
+          sha256 5a64b8449f6f55605b168465b27aec2f1403ef6ee38b8fbed1da2f9050e0b3f8
+  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.s'
+    kind golden
+    files
+      shared
+        examples/programs/translated/hailstone-sequence/hailstone-sequence.s
+          sha256 69205890531a2f6355325c47d5dfdc255adb8945dc35af40367007e521b01e1a
+  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.scala'
+    kind golden
+    files
+      shared
+        examples/programs/translated/hailstone-sequence/hailstone-sequence.scala
+          sha256 e9eea02654548d4d13460454836f6e1ef7828adab7671f72cc69b0785cee3d16
+  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.sh'
+    kind golden
+    files
+      shared
+        examples/programs/translated/hailstone-sequence/hailstone-sequence.sh
+          sha256 7b1f43742f0a326d4bc377d7100e44872a811ae2324c4a7eca83d780a6b2ae8c
+  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.swift'
+    kind golden
+    files
+      shared
+        examples/programs/translated/hailstone-sequence/hailstone-sequence.swift
+          sha256 1b88358109ceb410f020df1f6fe0c05da9de867db1e6a45dfd4e1bb4a72191ef
+  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.ts'
+    kind golden
+    files
+      shared
+        examples/programs/translated/hailstone-sequence/hailstone-sequence.ts
+          sha256 c14adc482171f21c401e2cba950c3d05cf29218290111f41cc2a8d3aa98b9f67
+  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.v'
+    kind golden
+    files
+      shared
+        examples/programs/translated/hailstone-sequence/hailstone-sequence.v
+          sha256 aeaa633e16d4aa03e0c9af7920fd21e1b482bd79150db7f7fad56e0536f52d89
+  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.vb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/hailstone-sequence/hailstone-sequence.vb
+          sha256 b6031eabd43a846407bb0618659f3e24f487a314900c13cf612262f7fded425e
+  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.wat'
+    kind golden
+    files
+      shared
+        examples/programs/translated/hailstone-sequence/hailstone-sequence.wat
+          sha256 61277738518b4c27f024949d33153b842e02562d0f1c28022db9a7e56cf70f3b
+  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.zig'
+    kind golden
+    files
+      shared
+        examples/programs/translated/hailstone-sequence/hailstone-sequence.zig
+          sha256 d834328bfe26fa657d2a52a4529304c82ce2df9e838a82528e67a7c4979f5961
+  'golden:examples/programs/translated/hello-world/hello-world.R'
+    kind golden
+    files
+      shared
+        examples/programs/translated/hello-world/hello-world.R
+          sha256 5c8a594621c7a0231ecf68970d2a53189cdcb21fd9dff332d615bfc328f52774

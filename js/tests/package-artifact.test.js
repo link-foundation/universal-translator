@@ -154,14 +154,14 @@ describe('published package artifact', () => {
     writeFileSync(
       join(workspace, 'parity.lino'),
       `parity:
-  version: 1
-  engines: python
-  modules:
-    greeting:
-      files:
-        python:
-          source.py:
-            sha256: ${createHash('sha256').update(readFileSync(input)).digest('hex')}
+  version 1
+  engines python
+  modules
+    greeting
+      files
+        python
+          source.py
+            sha256 ${createHash('sha256').update(readFileSync(input)).digest('hex')}
 `
     );
     expect(JSON.parse(cli('sync', '--json')).clean).toBe(true);

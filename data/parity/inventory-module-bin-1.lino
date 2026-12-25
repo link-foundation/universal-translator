@@ -1,87 +1,87 @@
 modules:
-  'module:bin/parity.js':
-    kind: module
-    files:
-      javascript:
-        bin/parity.js:
-          sha256: b0a84d32a3a7591818db8a71bd5f2239ae8413b5a5d2d4efedf63877a85ba640
-          reexports:
-      rust:
-    api:
-      formatmanifest:
-        implementations:
-          javascript:
-            bin/parity.js: function formatManifest 114
-      formatmodule:
-        implementations:
-          javascript:
-            bin/parity.js: function formatModule 116
-      parsemanifest:
-        implementations:
-          javascript:
-            bin/parity.js: function parseManifest 121
-      parseshard:
-        implementations:
-          javascript:
-            bin/parity.js: function parseShard 122
-  'module:bin/sync.js':
-    kind: module
-    files:
-      javascript:
-        bin/sync.js:
-          sha256: a58a15fcf5942887519247f2acb0eb9672588a0e23c326a9b1579d87f1997ce1
-          reexports:
-      rust:
-    api:
-      fingerprint:
-        implementations:
-          javascript:
-            bin/sync.js: function fingerprint 8
-      inspectsync:
-        implementations:
-          javascript:
-            bin/sync.js: function inspectSync 165
-      readinventory:
-        implementations:
-          javascript:
-            bin/sync.js: function readInventory 50
-      readmanifest:
-        implementations:
-          javascript:
-            bin/sync.js: function readManifest 203
-      repositorypath:
-        implementations:
-          javascript:
-            bin/sync.js: function repositoryPath 11
-      runsync:
-        implementations:
-          javascript:
-            bin/sync.js: function runSync 213
-      treefiles:
-        implementations:
-          javascript:
-            bin/sync.js: function treeFiles 31
-  'module:bin/universal-translator.js':
-    kind: module
-    files:
-      javascript:
-        bin/universal-translator.js:
-          sha256: 70e175bbdf3662d1c3ca235ec7b6e07553c39aa3644868e8d4dea1e54e982102
-          reexports:
-      rust:
-        rust/src/main.rs:
-          sha256: 36821f6ab9224c5fefc66a4da38459e634919e1757668b1009c699506f68f294
-          reexports:
-    api:
-      readstandardinput:
-        implementations:
-          javascript:
-            bin/universal-translator.js: function readStandardInput 147
-      runcli:
-        implementations:
-          javascript:
-            bin/universal-translator.js: function runCli 676
-      serveconfiguration:
-        implementations:
-          javascript:
-            bin/universal-translator.js: function serveConfiguration 549
+  'module:bin/parity.js'
+    kind module
+    files
+      javascript
+        bin/parity.js
+          sha256 8e074b3308f8b43705a856e9dd19255649ee84b9620e7169546bd2346659f748
+          reexports
+      rust
+    api
+      formatmanifest
+        implementations
+          javascript
+            bin/parity.js function formatManifest 116
+      formatmodule
+        implementations
+          javascript
+            bin/parity.js function formatModule 118
+      parsemanifest
+        implementations
+          javascript
+            bin/parity.js function parseManifest 123
+      parseshard
+        implementations
+          javascript
+            bin/parity.js function parseShard 124
+  'module:bin/sync.js'
+    kind module
+    files
+      javascript
+        bin/sync.js
+          sha256 a58a15fcf5942887519247f2acb0eb9672588a0e23c326a9b1579d87f1997ce1
+          reexports
+      rust
+    api
+      fingerprint
+        implementations
+          javascript
+            bin/sync.js function fingerprint 8
+      inspectsync
+        implementations
+          javascript
+            bin/sync.js function inspectSync 165
+      readinventory
+        implementations
+          javascript
+            bin/sync.js function readInventory 50
+      readmanifest
+        implementations
+          javascript
+            bin/sync.js function readManifest 203
+      repositorypath
+        implementations
+          javascript
+            bin/sync.js function repositoryPath 11
+      runsync
+        implementations
+          javascript
+            bin/sync.js function runSync 213
+      treefiles
+        implementations
+          javascript
+            bin/sync.js function treeFiles 31
+  'module:bin/universal-translator.js'
+    kind module
+    files
+      javascript
+        bin/universal-translator.js
+          sha256 70e175bbdf3662d1c3ca235ec7b6e07553c39aa3644868e8d4dea1e54e982102
+          reexports
+      rust
+        rust/src/main.rs
+          sha256 36821f6ab9224c5fefc66a4da38459e634919e1757668b1009c699506f68f294
+          reexports
+    api
+      readstandardinput
+        implementations
+          javascript
+            bin/universal-translator.js function readStandardInput 147
+      runcli
+        implementations
+          javascript
+            bin/universal-translator.js function runCli 676
+      serveconfiguration
+        implementations
+          javascript
+            bin/universal-translator.js function serveConfiguration 549

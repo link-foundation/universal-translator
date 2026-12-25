@@ -233,29 +233,44 @@ describe('parity documents', () => {
       );
     }));
 
+  it('reads legacy named fields and writes references under the document root', () => {
+    const original = parseManifest(
+      'parity:\n  version: 1\n  engines: js rust\n  trees:\n    src:\n      engine: js\n'
+    );
+    const source = `parity:
+  version 1
+  engines js rust
+  trees
+    src
+      engine js
+`;
+    assert.equal(formatManifest(original), source);
+    assert.deepEqual(parseManifest(source), original);
+  });
+
   it('rejects malformed or ambiguous nested parity records', () => {
     assert.throws(() => parseManifest('manifest: wrong'), /one parity link/u);
     assert.throws(
-      () => parseManifest('parity:\n  unknown: field'),
+      () => parseManifest('parity:\n  unknown field'),
       /Unknown parity field/u
     );
     assert.throws(
-      () => parseManifest('parity:\n  version: 1\n  version: 1'),
+      () => parseManifest('parity:\n  version 1\n  version 1'),
       /unique field/u
     );
     assert.throws(
-      () => parseShard('modules:\n  anonymous module'),
+      () => parseShard('modules:\n  (bad head) (kind module)'),
       /Expected parity id/u
     );
     assert.throws(
       () =>
         parseShard(`modules:
-  parser:
-    api:
-      read:
-        implementations:
-          js:
-            parser.js: function read NaN`),
+  parser
+    api
+      read
+        implementations
+          js
+            parser.js function read NaN`),
       /line number/u
     );
   });

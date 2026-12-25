@@ -4,7 +4,7 @@ import { javascriptSymbols, rustSymbols } from './symbols.mjs';
 import { fileURLToPath } from 'node:url';
 import { fingerprint, treeFiles } from '../../bin/sync.js';
 import { rustPortPaths } from '../../experiments/issue-32/module-paths.mjs';
-import { parseLinks } from '../../js/src/meta/links.js';
+import { parseLinks, readRelations } from '../../js/src/meta/links.js';
 
 export const trees = [
   { path: 'js/src', engine: 'javascript', extensions: ['.js', '.mjs', '.ts'] },
@@ -127,7 +127,9 @@ export function buildInventory(root) {
     }
     const shared = file(path);
     if (path === 'data/ontology/support.lino') {
-      const [support] = parseLinks(readFileSync(new URL(path, root), 'utf8'));
+      const [support] = readRelations(
+        parseLinks(readFileSync(new URL(path, root), 'utf8'))
+      );
       for (const capability of support.values) {
         for (const target of capability.values) {
           modules.push({

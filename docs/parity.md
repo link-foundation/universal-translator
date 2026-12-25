@@ -26,19 +26,35 @@ The generator groups records by kind and source tree before splitting at
 module boundaries. Each shard stays within 1,500 lines. An edit to one tree
 keeps unrelated shards stable. The same schema reads inline and sharded modules.
 
+Within each document only the root (`parity:` or `modules:`) defines a
+named link. Every nested relation starts with a reference. For example,
+`implementations` can appear in many API entries because each occurrence
+is the head of a separate anonymous link. Adding a colon would redefine
+that name throughout the document. The inventory tests inspect the raw
+parser tree for this mistake before the compatibility reader runs.
+
 Each module id links to its files by engine and to its API by normalized
 name. An implementation refers back to its file path and records the symbol
 kind, original name and line number. Repeated paths retain overloads. For
 example, a pair of implementations in an API entry can read as follows.
 
 ```lino
-api:
-  readline:
-    implementations:
-      javascript:
-        js/src/parser.js: function readLine 12
-      rust:
-        rust/src/parser.rs: function read_line 24
+modules:
+  parser
+    files
+      javascript
+        js/src/parser.js
+          sha256 '<64 hex digits>'
+      rust
+        rust/src/parser.rs
+          sha256 '<64 hex digits>'
+    api
+      readline
+        implementations
+          javascript
+            js/src/parser.js function readLine 12
+          rust
+            rust/src/parser.rs function read_line 24
 ```
 
 Code modules retain SHA-256 fingerprints of their JavaScript and Rust files.
@@ -112,45 +128,49 @@ SHA-256 hashes of the corresponding file bytes:
 
 ```lino
 parity:
-  version: 1
-  engines: javascript rust python
-  trees:
-    js/src:
-      engine: javascript
-      extensions: .js
-    rust/src:
-      engine: rust
-      extensions: .rs
-  modules:
-    parser:
-      files:
-        javascript:
-          js/src/parser.js:
-            sha256: '<64 hex digits>'
-        rust:
-          rust/src/parser.rs:
-            sha256: '<64 hex digits>'
-    syntax-fixtures:
-      files:
-        shared:
-          parity/syntax.lino:
-            sha256: '<64 hex digits>'
+  version 1
+  engines javascript rust python
+  trees
+    js/src
+      engine javascript
+      extensions .js
+    rust/src
+      engine rust
+      extensions .rs
+  modules
+    parser
+      files
+        javascript
+          js/src/parser.js
+            sha256 '<64 hex digits>'
+        rust
+          rust/src/parser.rs
+            sha256 '<64 hex digits>'
+    syntax-fixtures
+      files
+        shared
+          parity/syntax.lino
+            sha256 '<64 hex digits>'
 ```
 
 This explicitly reports the missing Python parser. `shared` records apply to all
 engines. Optional `api` rows use the same schema as this repository. Large
-repositories can move the entire `modules:` branch into a separate file.
+repositories can move the entire `modules` branch into a separate file
+with `modules:` as its named root.
 Reference the file and its SHA-256 digest under the manifest's `parity:` link.
 
 ```lino
-inventory:
-  parity/inventory.lino:
-    sha256: '<64 hex digits>'
+parity:
+  version 1
+  engines javascript rust python
+  inventory
+    parity/inventory.lino
+      sha256 '<64 hex digits>'
 ```
 
 The CLI looks for `parity.lino` first and falls back to `parity.json` in
-older repositories. Legacy JSON manifests and JSON Lines shards remain
-readable. The `--json` flag controls the report format independently.
+older repositories. Legacy named fields, JSON manifests and JSON Lines shards
+remain readable. The `--json` flag controls the report format independently.
 
 Inline and sharded modules may coexist; ids must be unique. All paths are
 relative to `--root`, including `--manifest`. Paths escaping the repository and

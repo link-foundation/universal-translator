@@ -1,1495 +1,1495 @@
 modules:
-  'golden:examples/programs/natural/leap-year/leap-year.german.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/leap-year/leap-year.german.txt:
-          sha256: b3cdacbd6fa78ad9f1246fec2fa2c9a0c94b96db3ea3888e47e2a3dcc1cd268c
-  'golden:examples/programs/natural/leap-year/leap-year.gujarati.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/leap-year/leap-year.gujarati.txt:
-          sha256: 99a7be577e6b9ad79f8c98e6ea3d79a6b76eedd93c06e59b05494e975f886ef0
-  'golden:examples/programs/natural/leap-year/leap-year.hausa.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/leap-year/leap-year.hausa.txt:
-          sha256: c7d76ef8c250c1e531a1b5e6982080fd37a50751df8afeb6817c13af7b9320f2
-  'golden:examples/programs/natural/leap-year/leap-year.hebrew.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/leap-year/leap-year.hebrew.txt:
-          sha256: 68dad1ba05ccfc4ed6332fbbb9ae7900f91ca7ea8673e62df4aba04ab58e9735
-  'golden:examples/programs/natural/leap-year/leap-year.hindi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/leap-year/leap-year.hindi.txt:
-          sha256: d2cc47b0eacc9692240d6c5ba098b872dbb635a87bfe6cd7cc7b9f28543450cf
-  'golden:examples/programs/natural/leap-year/leap-year.indonesian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/leap-year/leap-year.indonesian.txt:
-          sha256: 4247f8e1aa2a8c16248be66d2fca46aa2f56990f46da51d88cedc5ee24bd99ee
-  'golden:examples/programs/natural/leap-year/leap-year.italian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/leap-year/leap-year.italian.txt:
-          sha256: db9b404091af60896ef7e4f82249592409902b80abb2e5e1028d84b62891fd4e
-  'golden:examples/programs/natural/leap-year/leap-year.japanese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/leap-year/leap-year.japanese.txt:
-          sha256: 57ad093aab88a3f869ea67405f13d8423323bb679fed7b869016edc1b935d475
-  'golden:examples/programs/natural/leap-year/leap-year.korean.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/leap-year/leap-year.korean.txt:
-          sha256: dcb67359715469cecfe32c443a4847596d8542f0608a5150941792e36a51d51f
-  'golden:examples/programs/natural/leap-year/leap-year.marathi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/leap-year/leap-year.marathi.txt:
-          sha256: 0a9c4393ef572ff648bea1070a6073de1afc8798c4f53b0a623144b899487647
-  'golden:examples/programs/natural/leap-year/leap-year.minimal-arabic.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/leap-year/leap-year.minimal-arabic.txt:
-          sha256: f8170e13f72ae9475aa55cdfc2a814215c393fc1b9479e9beda41796f07360fe
-  'golden:examples/programs/natural/leap-year/leap-year.minimal-bengali.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/leap-year/leap-year.minimal-bengali.txt:
-          sha256: 133bff4bda31d69bd5879017ef94a63404a7699958c292d54d8f7acb1a0231f3
-  'golden:examples/programs/natural/leap-year/leap-year.minimal-chinese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/leap-year/leap-year.minimal-chinese.txt:
-          sha256: 7567b3f7b2b39f77ce518951d10e7897404a8d759de5a85452ed743231330f07
-  'golden:examples/programs/natural/leap-year/leap-year.minimal-dutch.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/leap-year/leap-year.minimal-dutch.txt:
-          sha256: 751f0542a96a9671a3173f6bd3981fd726c4c45480e8d8514aa6bd9f5d664050
-  'golden:examples/programs/natural/leap-year/leap-year.minimal-english.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/leap-year/leap-year.minimal-english.txt:
-          sha256: 55fcd0caba89f7399ce4dfbc91a85458bec8955400a74fd6d2a06d53262efc66
-  'golden:examples/programs/natural/leap-year/leap-year.minimal-french.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/leap-year/leap-year.minimal-french.txt:
-          sha256: 091898ee6649073541527b6dacf2b85e5556188d34a0e41a3f116bd24c1e8ca0
-  'golden:examples/programs/natural/leap-year/leap-year.minimal-german.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/leap-year/leap-year.minimal-german.txt:
-          sha256: 971a2a9f3215000c5f8409b3c4ee6de81f473f12a159b797e2662f532631bc36
-  'golden:examples/programs/natural/leap-year/leap-year.minimal-gujarati.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/leap-year/leap-year.minimal-gujarati.txt:
-          sha256: 6c001da0d5f9b35b416c8e14dacea26f43e25480c6158475d77a2418a46175fe
-  'golden:examples/programs/natural/leap-year/leap-year.minimal-hausa.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/leap-year/leap-year.minimal-hausa.txt:
-          sha256: e5a60ba5be4745cbd4f14d30abc7f06e594c6c0b28b0405270184123ed8c720c
-  'golden:examples/programs/natural/leap-year/leap-year.minimal-hebrew.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/leap-year/leap-year.minimal-hebrew.txt:
-          sha256: d0181d9ea774ad0c31f816ce8f0dd50c4db7ad499213841bb9ec31185f64f76f
-  'golden:examples/programs/natural/leap-year/leap-year.minimal-hindi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/leap-year/leap-year.minimal-hindi.txt:
-          sha256: f416831c80c11dce8e26487f998b0cfd282ce5a7ce7019ad939517bc4ddb0cad
-  'golden:examples/programs/natural/leap-year/leap-year.minimal-indonesian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/leap-year/leap-year.minimal-indonesian.txt:
-          sha256: c695f16a9bf9bd9265b06d45c60306f4eef445ebb03af5421376c217cd9f2a29
-  'golden:examples/programs/natural/leap-year/leap-year.minimal-italian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/leap-year/leap-year.minimal-italian.txt:
-          sha256: af5e7755baae2ce6e0d7008ed82d7192c275b805e711ccebf39d1a1aade7ad35
-  'golden:examples/programs/natural/leap-year/leap-year.minimal-japanese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/leap-year/leap-year.minimal-japanese.txt:
-          sha256: 66e5117fdfb55b35fcf05857dc816a9608a48db7b0753f045a6ba2d75e49e5bb
-  'golden:examples/programs/natural/leap-year/leap-year.minimal-korean.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/leap-year/leap-year.minimal-korean.txt:
-          sha256: 850be7e578f3899de3ed8199c0c933f75bbc12fd67d9bfe71b899961dfb0f565
-  'golden:examples/programs/natural/leap-year/leap-year.minimal-marathi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/leap-year/leap-year.minimal-marathi.txt:
-          sha256: 6eccce0d809289054b248a3cbfffbc227d382a124c2b8f3e91b4dd543c671606
-  'golden:examples/programs/natural/leap-year/leap-year.minimal-persian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/leap-year/leap-year.minimal-persian.txt:
-          sha256: 8f0121839976ae8e0d38028e95a3e7564f998b235fb2a393c85182be4051cb68
-  'golden:examples/programs/natural/leap-year/leap-year.minimal-polish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/leap-year/leap-year.minimal-polish.txt:
-          sha256: f5ec4c966257e42fc28f4d6eca182926db2a84d4bfec91cc006dbacf95d9ed9f
-  'golden:examples/programs/natural/leap-year/leap-year.minimal-portuguese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/leap-year/leap-year.minimal-portuguese.txt:
-          sha256: 88173f974568a0f06ce0ab040265b1e2273c14412383bedea526edd256704042
-  'golden:examples/programs/natural/leap-year/leap-year.minimal-punjabi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/leap-year/leap-year.minimal-punjabi.txt:
-          sha256: cf1078c4d777b141a27cdf01b86266727f113f953a21ae60471aa17a8475bac1
-  'golden:examples/programs/natural/leap-year/leap-year.minimal-russian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/leap-year/leap-year.minimal-russian.txt:
-          sha256: 22d5f6d30daa8815db15d7c8f8c28188468e1f8e6e8880961af5ad553bd4a8c0
-  'golden:examples/programs/natural/leap-year/leap-year.minimal-spanish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/leap-year/leap-year.minimal-spanish.txt:
-          sha256: 4eb8833572c88135ead67303bbc01bdde6f8b4ffc1564690f4bc07f87ad71add
-  'golden:examples/programs/natural/leap-year/leap-year.minimal-swahili.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/leap-year/leap-year.minimal-swahili.txt:
-          sha256: 99438348aabe980268a12db31afb56d15062da8f6d6c725ed86f18c726f32994
-  'golden:examples/programs/natural/leap-year/leap-year.minimal-tagalog.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/leap-year/leap-year.minimal-tagalog.txt:
-          sha256: fb37fded42c18c3ccbb563af8d89903a2faf1bfe48c2710594ce76081ec8d09a
-  'golden:examples/programs/natural/leap-year/leap-year.minimal-tamil.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/leap-year/leap-year.minimal-tamil.txt:
-          sha256: badbd99fc4ead68901c26511d4264cd5bd866e09ff1eac5c009d53a7307e6465
-  'golden:examples/programs/natural/leap-year/leap-year.minimal-telugu.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/leap-year/leap-year.minimal-telugu.txt:
-          sha256: e77fd5489c6b62e74815eacdea8f67c3028ef608f35860cb51cff6bf73e594d5
-  'golden:examples/programs/natural/leap-year/leap-year.minimal-thai.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/leap-year/leap-year.minimal-thai.txt:
-          sha256: 0ca82153d85301d876d9a71f50bafb9acc355f911edc70e83349f6cb5a1f9b87
-  'golden:examples/programs/natural/leap-year/leap-year.minimal-turkish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/leap-year/leap-year.minimal-turkish.txt:
-          sha256: 0d86f223f592a8af68bbddfdea43e5f5ca90801294f623ef24690e3933700005
-  'golden:examples/programs/natural/leap-year/leap-year.minimal-ukrainian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/leap-year/leap-year.minimal-ukrainian.txt:
-          sha256: eeed04e53729b7259e1c966627e020c1da7f93ce8fac5769d455d9eb433ab779
-  'golden:examples/programs/natural/leap-year/leap-year.minimal-urdu.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/leap-year/leap-year.minimal-urdu.txt:
-          sha256: 1f75dca4901740d299e1b8d6e7cb2aee000f01a9abbd25abc419d006d91c83fa
-  'golden:examples/programs/natural/leap-year/leap-year.minimal-vietnamese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/leap-year/leap-year.minimal-vietnamese.txt:
-          sha256: b7b5b306ebaf490f754472ce6a0e1038494b80d57964e944dc4c11222bb4b05d
-  'golden:examples/programs/natural/leap-year/leap-year.persian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/leap-year/leap-year.persian.txt:
-          sha256: 85784b54757d674ddf2b7958d7c745eb0fb8cd6b0b7d562f83338ba828c25ddb
-  'golden:examples/programs/natural/leap-year/leap-year.polish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/leap-year/leap-year.polish.txt:
-          sha256: 42504794b90756d2d8e10975521925db47fcf4490120042bdfb5ff0778dee470
-  'golden:examples/programs/natural/leap-year/leap-year.portuguese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/leap-year/leap-year.portuguese.txt:
-          sha256: bf5cd33bfe60b57ec0f8c24758f2fd60d94aed7080340bdfecc9944ec5dbd5a6
-  'golden:examples/programs/natural/leap-year/leap-year.punjabi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/leap-year/leap-year.punjabi.txt:
-          sha256: 25c10da8a7e8d2736070a47be9dfc1a629e25184e6317aea86d64dcbfa4e0e71
-  'golden:examples/programs/natural/leap-year/leap-year.russian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/leap-year/leap-year.russian.txt:
-          sha256: 13fc18a4a376e2a7bde0ce96ef721701f454e809b07e10a363d606c99504ccaf
-  'golden:examples/programs/natural/leap-year/leap-year.spanish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/leap-year/leap-year.spanish.txt:
-          sha256: a59a81321a5ebb818b1a4cc9bec5988bc9c0d3d355e0953254cf0d44d0cf35f9
-  'golden:examples/programs/natural/leap-year/leap-year.swahili.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/leap-year/leap-year.swahili.txt:
-          sha256: 10f4b2b61315b4d49198f523325785a69bf479fd79166e90f041553db0a8edb0
-  'golden:examples/programs/natural/leap-year/leap-year.tagalog.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/leap-year/leap-year.tagalog.txt:
-          sha256: 0184283f467dbe8b35d459b8e1f1410e1979663096ed88a1befbffa2d2c165c6
-  'golden:examples/programs/natural/leap-year/leap-year.tamil.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/leap-year/leap-year.tamil.txt:
-          sha256: 8442a30c3535e1504f18970b50e1fd5ac35dcd0a7041500fd255753164e44d38
-  'golden:examples/programs/natural/leap-year/leap-year.telugu.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/leap-year/leap-year.telugu.txt:
-          sha256: f82ca2d85eec98e2ed944e06efaf0ce883ec73e4b90d0f8e528297e6725b2eea
-  'golden:examples/programs/natural/leap-year/leap-year.thai.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/leap-year/leap-year.thai.txt:
-          sha256: 723787c712f6d81e3aa2cc151bd7805f5d308315bd10ec813404384dc085bc11
-  'golden:examples/programs/natural/leap-year/leap-year.turkish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/leap-year/leap-year.turkish.txt:
-          sha256: ffe1a4c62e940e4949d15619548c968b18ecf1fbfdf41665be9f83d3b7a43bd4
-  'golden:examples/programs/natural/leap-year/leap-year.ukrainian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/leap-year/leap-year.ukrainian.txt:
-          sha256: 5cb9cfe1dbde8701fac568effb64fb1b7355f02b9eb63bcf393dbdf337baaa0f
-  'golden:examples/programs/natural/leap-year/leap-year.urdu.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/leap-year/leap-year.urdu.txt:
-          sha256: a71398e39c6510bec60acfe885727a117a45bc29d7de3bd42b98a8f2b1c45eb7
-  'golden:examples/programs/natural/leap-year/leap-year.vietnamese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/leap-year/leap-year.vietnamese.txt:
-          sha256: fc73efb61e087e8fc4e96835fc87e7a1de3e8295a5ba47a4981d6f6805d2c438
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.arabic.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.arabic.txt:
-          sha256: be803ae96550ada5571021ae1caadd93cf9d3dccea580780edbc3c384d0627eb
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.bengali.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.bengali.txt:
-          sha256: bd18c5745453d93acae169c739376e290b900ce2a5da777c8184c2699cb1398a
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.chinese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.chinese.txt:
-          sha256: 46ffc116a0e94d85afd8e13882b31477fceca3e6917051990d277ab70c74a402
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.dutch-gellish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.dutch-gellish.txt:
-          sha256: bf108dc1059068d85d965731be153d94b517aea9753f9b4f257bf722d74af4f0
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.dutch.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.dutch.txt:
-          sha256: 349199ec4ca0af98f40fb41c021f7c63135210d93b9da4491daef08cc97d917c
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.english-ace.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.english-ace.txt:
-          sha256: 7797e3b3edaabea4feb79121586f109984c34efe116bf68e8405ab57205c69d6
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.english-asd-ste100.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.english-asd-ste100.txt:
-          sha256: a8540265cf8dcc51cb3f7033e48cd4bb057724612fbbb076e2ad6b059f8c7c02
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.english-basic-english.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.english-basic-english.txt:
-          sha256: 852e4a6101318c6c7a09f8da141c16ed702508bb0bfaf67d82d49204ac4186bf
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.english-british.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.english-british.txt:
-          sha256: 27cadaa4055df4b48c7d8a8630f0d2e64a12ce05755f5f0bb99e77e561c5bd60
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.english-e-prime.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.english-e-prime.txt:
-          sha256: 98e8280ebd1ced5e1dc0bcc509ca1abe27d986216b8efcf7efe88850267a66cb
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.english-gellish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.english-gellish.txt:
-          sha256: afcb85814fb12e2f85e881eee5c12739fcebaa9eb1e7be87270dda85a478977e
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.english-globish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.english-globish.txt:
-          sha256: 53808b482bfcbe6e48494a23d01b0b6ff047cd8542f1c7b2ec9da0402c0f5f99
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.english-plain-language.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.english-plain-language.txt:
-          sha256: 6d7ad369c6f31fff590fc5d2b8c790edb3de316c1f3a8aec8047a314d17bfeb9
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.english-sbvr.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.english-sbvr.txt:
-          sha256: de848c64077cf1b70a0b8ca774bd7e929f658941252158cd3dddbf48b463d97b
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.english-special-english.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.english-special-english.txt:
-          sha256: 47460ef9bc89d63d87a94384bb8f25146dc3adf2e76de3b0a55c0f4219dff449
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.english.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.english.txt:
-          sha256: 98e8280ebd1ced5e1dc0bcc509ca1abe27d986216b8efcf7efe88850267a66cb
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.french.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.french.txt:
-          sha256: c1b529f416dfeb87143712fe4f81b12aa2ca101593454c73901279549afcb577
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.german.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.german.txt:
-          sha256: 621aaeb1549bb0f2fc2aba30310e383df78097334acec895b9c7c4e813a68b54
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.gujarati.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.gujarati.txt:
-          sha256: 09bf307622632ed719a7d2a60fa27f3bd2fff1234b463ea30fa74188f6b66a1f
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.hausa.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.hausa.txt:
-          sha256: e33702a2bcb099c990a8497069bf2daeb7469918fc8c37941bfac75ddf90975e
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.hebrew.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.hebrew.txt:
-          sha256: 616a4a0fb302886a5e3aaa1d8a7beaf149c477e3cbc5371a88a8168f93dfcb22
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.hindi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.hindi.txt:
-          sha256: 1f0e93c4772d79c13d17c101978c334aff3c3143646934c68626351fe015e0c2
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.indonesian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.indonesian.txt:
-          sha256: 0c6bb304ca188b0d14ed9137e568a3f9c2a4fe17fef7f5de241fdb125636014d
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.italian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.italian.txt:
-          sha256: 444df9926918a1ba56ee6717e35f939d540e483f48e0f95bfa249837a961179a
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.japanese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.japanese.txt:
-          sha256: a9ba13203ddb52cc586c112b936963c85ff305ab7c548b447c503f741c093dfe
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.korean.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.korean.txt:
-          sha256: 7000b297228fb0b44df2d29a98fcc72f66cb22a4539168765c536710f9e47a64
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.marathi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.marathi.txt:
-          sha256: 0e3589b6c921002cd605909522ef4a19421b96726813491f0f4ccd043e877ad0
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-arabic.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-arabic.txt:
-          sha256: 437985573f48b9ed89fd208ee9cfba556019e9a955b6dd7d27273e3dc748d30f
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-bengali.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-bengali.txt:
-          sha256: ca66e0643c637d1e6a5386f0795b545e5b18e54119e7bfe84ff3674efa79c1f9
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-chinese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-chinese.txt:
-          sha256: e486a57cbbc89624f411ada3a8008bb6e9d6932b427e22a6620bed9081ca3b02
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-dutch.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-dutch.txt:
-          sha256: 52a7ff8742a1ca77d2f455800450d2c0f6971eeeae55c55d12e24ef3e977e2cc
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-english.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-english.txt:
-          sha256: 611acc347c6212e53a6b666d1947154c5d30cf501f65d104495b273c6510c909
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-french.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-french.txt:
-          sha256: cb296e99760b898dd1de0348f3a4d46557f793646d119c110109eb8949d4c190
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-german.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-german.txt:
-          sha256: 260e096df8f2a096d2ef44e65a0dfe2df6343591ac39c1e492b30088fc7813ab
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-gujarati.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-gujarati.txt:
-          sha256: 2c60df688f72fdf85d0a86bb58ad2806d1b00b15ac8e63c2e7cb4f60cb1b091b
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-hausa.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-hausa.txt:
-          sha256: 89b8b7c02b9e44e442435f5f27d5c6fc24aadc6015d22b913189cb0c59dd6de7
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-hebrew.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-hebrew.txt:
-          sha256: 6c0ccfa237c0a26701acf3bd68a1b6f285d01a3df08515d6b42785115b92ee99
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-hindi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-hindi.txt:
-          sha256: a1cfa3d5e6af42384709142dd960eac0592b9d24588e0e6d9ad5f57391c70056
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-indonesian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-indonesian.txt:
-          sha256: ac633801c2a40cba45362ddd0ee47753b493d8dbcbf541089ca9e135bee5c1bd
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-italian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-italian.txt:
-          sha256: 68694c1876fedb273e6792b3870902ee5090d9492b21093cd8663f5513498aeb
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-japanese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-japanese.txt:
-          sha256: 6f53c9c9ab7fdf370e7fef5cfd201d2b024a9661fc723d0e6fd5fea1046df941
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-korean.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-korean.txt:
-          sha256: e9f233ff5290b48c58c42ce2f4457b84490e1842dc4615c560c972357d92ffaa
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-marathi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-marathi.txt:
-          sha256: 8ddd5b6feaaf211cc08ffdf4cf6a88eccb3d42277fbb575d4c32fedcf2f25c2c
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-persian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-persian.txt:
-          sha256: ef4f1fd416534b906847c21204828d483c99e01ca40effb6e0eb81c6d27a2692
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-polish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-polish.txt:
-          sha256: 87ff34207c50a29a680d4deaa6b2430d1b59dba98e7ba8b30d20d3895f7dcd8c
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-portuguese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-portuguese.txt:
-          sha256: 9cba7a3acce7844be457a1cf6ca9a0e48e5157bc1d046612d58a178bb715db09
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-punjabi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-punjabi.txt:
-          sha256: 76f8bd6434a127ae320b545d2eca2793358da70286ba2744e36c8519730d9de6
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-russian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-russian.txt:
-          sha256: 7ac5985d2c8f46174d903e180f532ca29603f61f5917cd972e701890450a9757
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-spanish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-spanish.txt:
-          sha256: 5bf3a7a063ed2292d231eca4f72311af5e426c7f415c2da40471de4d132072b9
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-swahili.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-swahili.txt:
-          sha256: 5b5d47f996ecc004b1735797e67258a0fc47ed076e6ac7b61f4c4176f74cc46b
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-tagalog.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-tagalog.txt:
-          sha256: 1706a6badfc24161e381bfb3bcec2795cbd7261e547dc77cbbfb31ff4f11407e
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-tamil.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-tamil.txt:
-          sha256: 8a396f4e2e20c12b724a988eb6b762748c409d1bbd4897621b22f3e03b757157
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-telugu.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-telugu.txt:
-          sha256: ae28f54e3ad13356f97f505084624dd4610aacd39636f1e21602a883c0456e0c
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-thai.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-thai.txt:
-          sha256: ba69ddb0cb9bd2b1005cc0dd302616544a77e2348e6d9870bbcca449a8cf6664
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-turkish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-turkish.txt:
-          sha256: 31d0657e47dea293218d1fb01674f10c847cadca7ee15b2d5643272f0b4e9c77
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-ukrainian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-ukrainian.txt:
-          sha256: 7ed30712559bb47298aea02538aa73b1aaa6903b7311a47f9ff8abc0e94e8b07
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-urdu.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-urdu.txt:
-          sha256: 329aa626aa12fe404abdc1fbc62093bbb9f6ca6bd01479e6cf533f238c7d96b0
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-vietnamese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-vietnamese.txt:
-          sha256: 7d3f852f2545b7b855e97ac106194349c0aeacaba1b81fb1731cf935fa67b456
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.persian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.persian.txt:
-          sha256: 7e9ec7b777fad974163e7fd78c2b6768eca5671d72be82178f45e7ebc629e143
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.polish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.polish.txt:
-          sha256: 53a1a3099a678fb4c98d300a9172ffd25156f84c176cde14cb5917b7b05e7527
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.portuguese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.portuguese.txt:
-          sha256: 4b09cf6aad6bd559656cc7e14345b07374136d98d6090a85d74cde3f27a76ecc
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.punjabi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.punjabi.txt:
-          sha256: 6a5d02199613cc9d5eccf597f05bc5c5da11f6aab814041715cb0b09543f6679
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.russian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.russian.txt:
-          sha256: 3558486f7c3cec481f0422c83b7fdfd06432597ed2f9d01781f32571e8ea22ce
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.spanish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.spanish.txt:
-          sha256: f3e35691e929b196415306d793c30a588facf7cbca8be0b1dc7247e203ba7595
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.swahili.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.swahili.txt:
-          sha256: 66fff1f237e04798e738f74b168cfffd579f340f72219a09eab0f3fa232894f6
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.tagalog.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.tagalog.txt:
-          sha256: 0b8c907bce6e693cfafe91eea363ccab8046a28e35d5d746ba4924c58121be72
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.tamil.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.tamil.txt:
-          sha256: 8f8a05e0230a2c47e43290ffda236dbd705ff6d7bc4a2fb9dc7b0508977353fe
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.telugu.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.telugu.txt:
-          sha256: 67945cac11de3e9a4ac8c2e257be8b72dfa8834cd96d0a4bdd264966830e36fb
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.thai.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.thai.txt:
-          sha256: 7948cf86bfd31759a0fc206b89a8061f788dc2d224d575866a27c5c2109b02f1
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.turkish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.turkish.txt:
-          sha256: 89eef330279460da74f0d891980bc05286ef5f974f2da7753a08587aed1d7ce3
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.ukrainian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.ukrainian.txt:
-          sha256: 7f8f8e6270bb300955af8ee3bc91dcdce7aa24eb2a40cee118f7b0ea037f35a6
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.urdu.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.urdu.txt:
-          sha256: bd2079dd8022d3dba903dbf1c34b0193bcdb3691056ddc6c39db2b43d5d17ad2
-  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.vietnamese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/library-member-resolution/library-member-resolution.vietnamese.txt:
-          sha256: b7564838d27cd412fa6e776ad98afb2d204abfee98f0b1920a91f9091a2787f5
-  'golden:examples/programs/natural/linear-search/linear-search.arabic.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.arabic.txt:
-          sha256: 9715eaa51424bd023cd91972afc3ee36194e622516705d0b8fe3e5336683a44a
-  'golden:examples/programs/natural/linear-search/linear-search.bengali.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.bengali.txt:
-          sha256: 088c92508111a4f3495bd9cb10726f3b3fbfa5bee20a1a920409bfe48a2c9b02
-  'golden:examples/programs/natural/linear-search/linear-search.chinese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.chinese.txt:
-          sha256: 9ed958a79842dd3b7f04bd6f62d1c4548986e746c407ef71f16a14683d4a23e5
-  'golden:examples/programs/natural/linear-search/linear-search.dutch-gellish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.dutch-gellish.txt:
-          sha256: 0bfb042bb2b4572f287612d5e5131086062d62601f617b74308f1cb2e4d6408f
-  'golden:examples/programs/natural/linear-search/linear-search.dutch.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.dutch.txt:
-          sha256: bb31547e8da169f231a8a0c1573fed7e277bfd05fda3699de6d145f982646eb3
-  'golden:examples/programs/natural/linear-search/linear-search.english-ace.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.english-ace.txt:
-          sha256: 016704f1fa56489be7fc878e2aa93e543416ca7ec0f2b11bbfa5446c33809f51
-  'golden:examples/programs/natural/linear-search/linear-search.english-asd-ste100.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.english-asd-ste100.txt:
-          sha256: b832100000575d6b4a3b6691ab901b38ac46c2ebef44e052ab83be0756aaab07
-  'golden:examples/programs/natural/linear-search/linear-search.english-basic-english.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.english-basic-english.txt:
-          sha256: c86a7233e4a023d4accd9276a8bd87628c35ca0d02588e040cc7279b731b9998
-  'golden:examples/programs/natural/linear-search/linear-search.english-british.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.english-british.txt:
-          sha256: fef860fdc4507faf5ab153e6dcdeb05aeb198ba9a0eaad6312641f9bfe18f85b
-  'golden:examples/programs/natural/linear-search/linear-search.english-e-prime.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.english-e-prime.txt:
-          sha256: 26013c715af238d26aa1ceaccc82c5b16bda6a836e1493e4ea64636c50892b1c
-  'golden:examples/programs/natural/linear-search/linear-search.english-gellish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.english-gellish.txt:
-          sha256: b582eb2e4bb3d60bbc5024daaa3b27aa24305fa71a13c6723059db92b76b2d17
-  'golden:examples/programs/natural/linear-search/linear-search.english-globish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.english-globish.txt:
-          sha256: 56250d39948eefa59082e2c443f515ebc09d3d235b1c379d592b42ebaead3107
-  'golden:examples/programs/natural/linear-search/linear-search.english-plain-language.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.english-plain-language.txt:
-          sha256: b98ee4621fe12ac7fe8ea0265b6881826fa3fd207813e49e9ab2ed5ee7736d41
-  'golden:examples/programs/natural/linear-search/linear-search.english-sbvr.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.english-sbvr.txt:
-          sha256: 4c9031d3d43a638ba339f83c8da633e668d516400b200f213a77a914ba46b9e7
-  'golden:examples/programs/natural/linear-search/linear-search.english-special-english.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.english-special-english.txt:
-          sha256: 433f9706e24ba3c5bcde792e7ed09352e2050fcd017c0e87d88af0bfa862b0fc
-  'golden:examples/programs/natural/linear-search/linear-search.english.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.english.txt:
-          sha256: 26013c715af238d26aa1ceaccc82c5b16bda6a836e1493e4ea64636c50892b1c
-  'golden:examples/programs/natural/linear-search/linear-search.french.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.french.txt:
-          sha256: f67be27e07a5cec651395b9117539439c4c5412223e414478cfe5ee442fb77cf
-  'golden:examples/programs/natural/linear-search/linear-search.german.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.german.txt:
-          sha256: 69e6696ca5eaac2533b57692e18cc5012f4df9c5cec3abf69add082909b380ad
-  'golden:examples/programs/natural/linear-search/linear-search.gujarati.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.gujarati.txt:
-          sha256: daeef413ca20c9738ab8c31c7a849dd88ec7610ba4da6bb3a5dd9014101fa93c
-  'golden:examples/programs/natural/linear-search/linear-search.hausa.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.hausa.txt:
-          sha256: 583f42f35c21c462b257a364df36e9b4facfe107630ecb0a4cf3182293722003
-  'golden:examples/programs/natural/linear-search/linear-search.hebrew.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.hebrew.txt:
-          sha256: 21e207b80e544fd5cd7b65b94e948f2e24bdfe746910310e480efaad7c3b8774
-  'golden:examples/programs/natural/linear-search/linear-search.hindi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.hindi.txt:
-          sha256: 2fd1cf753a112cc1ae48378febf4649fa97d42d805f75a3aad8622c5a8883ea1
-  'golden:examples/programs/natural/linear-search/linear-search.indonesian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.indonesian.txt:
-          sha256: d8b8ae02ebaebb0e530e07e199ccd30564800fc660094856aa0adb4cca30d5be
-  'golden:examples/programs/natural/linear-search/linear-search.italian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.italian.txt:
-          sha256: 6e107ad651de2d1f0e7cbea1ff177d9dd151494bd38680c884321c63ba6d7276
-  'golden:examples/programs/natural/linear-search/linear-search.japanese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.japanese.txt:
-          sha256: d2a79845ee0ad0468135943b12c522c57fe43cda2d16f4c355f62e935bbf978f
-  'golden:examples/programs/natural/linear-search/linear-search.korean.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.korean.txt:
-          sha256: 4699b64d1ffef7b0e9c7035622424734a8737f54d61a31408a519c48ce3e106f
-  'golden:examples/programs/natural/linear-search/linear-search.marathi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.marathi.txt:
-          sha256: 7505c608040f4fe20a0d97515bcfacc6fe2c58462a56d68f64f034b1d890cf0f
-  'golden:examples/programs/natural/linear-search/linear-search.minimal-arabic.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.minimal-arabic.txt:
-          sha256: 26e48a2d95ba49972fcc46c5697968f1739b4e0cd758d10f662b9bdf3442bdfa
-  'golden:examples/programs/natural/linear-search/linear-search.minimal-bengali.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.minimal-bengali.txt:
-          sha256: 9f89df8f6fdf4f26cbe3d0ba818ee4ca0a2db9a54d2959a7f7db89aa69374d64
-  'golden:examples/programs/natural/linear-search/linear-search.minimal-chinese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.minimal-chinese.txt:
-          sha256: 6716cfc42ea3223caad8392cfb5f7e1b7589419b846a801f46e7c0191b7a0b6a
-  'golden:examples/programs/natural/linear-search/linear-search.minimal-dutch.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.minimal-dutch.txt:
-          sha256: be6c879a634a8fdbb3d6075ade2692db38e6833b940510b4fe0100f1cc26b0a7
-  'golden:examples/programs/natural/linear-search/linear-search.minimal-english.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.minimal-english.txt:
-          sha256: db0075af942591e59f3391e53bc346f492b5b1ae494d2c12c0858bf39e6f28c4
-  'golden:examples/programs/natural/linear-search/linear-search.minimal-french.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.minimal-french.txt:
-          sha256: a9a4705afa0f0553a8df67be26082ba5a946dae1ac0a238c606724adab1b008a
-  'golden:examples/programs/natural/linear-search/linear-search.minimal-german.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.minimal-german.txt:
-          sha256: 18c2639e65d7686baec644a76aa5e201cea85d6f4477fac537f61e99c008c113
-  'golden:examples/programs/natural/linear-search/linear-search.minimal-gujarati.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.minimal-gujarati.txt:
-          sha256: 7c4f4a198c1b081e7a2582aec3334e009141871de3b2ca247093713d02bd03bf
-  'golden:examples/programs/natural/linear-search/linear-search.minimal-hausa.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.minimal-hausa.txt:
-          sha256: 4c19cb656aaa5a1a271f24a012e00c0a41c9090369241b8f6291359914a412ee
-  'golden:examples/programs/natural/linear-search/linear-search.minimal-hebrew.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.minimal-hebrew.txt:
-          sha256: 4e6fea8a86777fb82d47cd0931375533a5eb227aee46ab27ce8b6aeb3cb64587
-  'golden:examples/programs/natural/linear-search/linear-search.minimal-hindi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.minimal-hindi.txt:
-          sha256: ba93cf8e168aa0fa0e287cb828551be3f4fc5e026d37e05c6ed4e681eb608b1f
-  'golden:examples/programs/natural/linear-search/linear-search.minimal-indonesian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.minimal-indonesian.txt:
-          sha256: 4f2b21a91f3e24ced3caf78eea0f3f31e968cd60fff492ec5f65704da4ad2986
-  'golden:examples/programs/natural/linear-search/linear-search.minimal-italian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.minimal-italian.txt:
-          sha256: 8a3f7fec260169387498abca5701325d706e403e178da2bb9874db8051aa6bef
-  'golden:examples/programs/natural/linear-search/linear-search.minimal-japanese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.minimal-japanese.txt:
-          sha256: e146c0b1b80b2b7bc565a4ac2d99c3c6fb80a6c63679ae62f7f9eb186b535817
-  'golden:examples/programs/natural/linear-search/linear-search.minimal-korean.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.minimal-korean.txt:
-          sha256: 1dea3222a999caee9304b24cb7d03c7cc4cb2ee0242710b55dd10db98d59ebe9
-  'golden:examples/programs/natural/linear-search/linear-search.minimal-marathi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.minimal-marathi.txt:
-          sha256: adbeaed53930f5554aba67555e8a9eb456b0f67645067b423230856891007575
-  'golden:examples/programs/natural/linear-search/linear-search.minimal-persian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.minimal-persian.txt:
-          sha256: e6d1b7df83d84bcd623760697f5f092dd68a91d82a4cd1fa0d1291e595da9e21
-  'golden:examples/programs/natural/linear-search/linear-search.minimal-polish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.minimal-polish.txt:
-          sha256: 76ab2cf57d0e9cae73955fbe0f317f2d953c6d9f19e15e5537766d8359b6a817
-  'golden:examples/programs/natural/linear-search/linear-search.minimal-portuguese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.minimal-portuguese.txt:
-          sha256: 4dde64f1133682db6f12367fa858641019ea090e1ae60db0ebdd53fcbc7bb5cf
-  'golden:examples/programs/natural/linear-search/linear-search.minimal-punjabi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.minimal-punjabi.txt:
-          sha256: 230edc09bc4aa808b6752aa45b57ecfb4c8eea93ca7cbc48dc085b134b9c998a
-  'golden:examples/programs/natural/linear-search/linear-search.minimal-russian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.minimal-russian.txt:
-          sha256: 5ada9fa583dc13f0d7f52ae0867066820629737cf1e0e2599d238a6e470f0a59
-  'golden:examples/programs/natural/linear-search/linear-search.minimal-spanish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.minimal-spanish.txt:
-          sha256: 95110b61e8c7f3426dfa00a59ce457a1f025d7ebbc3029fd8adb1c6892caa0be
-  'golden:examples/programs/natural/linear-search/linear-search.minimal-swahili.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.minimal-swahili.txt:
-          sha256: a9f2b30777a162d2f4d144f9cbdfd858b4ba199e96b4e39dc729e628532b0729
-  'golden:examples/programs/natural/linear-search/linear-search.minimal-tagalog.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.minimal-tagalog.txt:
-          sha256: 817e82212ed36ded3e9e688aa868112dc450817cc1b80d49e65cced7e3397eef
-  'golden:examples/programs/natural/linear-search/linear-search.minimal-tamil.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.minimal-tamil.txt:
-          sha256: c3f95c8106cc306dd9ca48622d1142a663be5a380390908a2c8abdb5e0689e10
-  'golden:examples/programs/natural/linear-search/linear-search.minimal-telugu.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.minimal-telugu.txt:
-          sha256: 3e8423520a1c618c4c5cfaf6b44d5b0f0bd21614447a220ca749867ceede5908
-  'golden:examples/programs/natural/linear-search/linear-search.minimal-thai.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.minimal-thai.txt:
-          sha256: a18578103c0072e79df6439fc1a72c917a0e35d4ca011d164a970fc1e940bdb0
-  'golden:examples/programs/natural/linear-search/linear-search.minimal-turkish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.minimal-turkish.txt:
-          sha256: e0d9c21dd8ace6603b0c744ec9b21cd7a3a378b4a173f3f10dbbd13adea5e6cb
-  'golden:examples/programs/natural/linear-search/linear-search.minimal-ukrainian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.minimal-ukrainian.txt:
-          sha256: 087f1e84496ed5f25402927560426ad6b3c564807150bbbaff780a037fb29ac8
-  'golden:examples/programs/natural/linear-search/linear-search.minimal-urdu.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.minimal-urdu.txt:
-          sha256: 1c2c880c773dc4d900ce6694a7bd1c7ba1068b97659a3496d20ecd1d7f1551bf
-  'golden:examples/programs/natural/linear-search/linear-search.minimal-vietnamese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.minimal-vietnamese.txt:
-          sha256: 9dff22693ed1ac4ceaa698d4e56468897a2a691107e9a4152f98a3621ab72976
-  'golden:examples/programs/natural/linear-search/linear-search.persian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.persian.txt:
-          sha256: 51fb641245595cf84c6b8e32bc28c6d45779bd9b1d59fa47e8bdfd0c71b2e107
-  'golden:examples/programs/natural/linear-search/linear-search.polish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.polish.txt:
-          sha256: a9f42030cd798a4bbe5f778fd2bd7d8339c8b8668c4b334b746b992e333df3dd
-  'golden:examples/programs/natural/linear-search/linear-search.portuguese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.portuguese.txt:
-          sha256: 7458b02297d03ff3cf2831cdb193b75c67d182ee9158c788f6b6578b5f97cfef
-  'golden:examples/programs/natural/linear-search/linear-search.punjabi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.punjabi.txt:
-          sha256: 761d1be8c9ab654b088d1d42f2ddd8a4761d2245d50efef62f99dc0cb8f0f9b4
-  'golden:examples/programs/natural/linear-search/linear-search.russian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.russian.txt:
-          sha256: dab01d6a3b1f8b1bb43f82251e8ab087e0999dc32be3f4eec17f1f887bfa2efc
-  'golden:examples/programs/natural/linear-search/linear-search.spanish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.spanish.txt:
-          sha256: 8fa19b980f5408bda7065a4125360d782a5d262f3893a4a3e52cf1844a1842e8
-  'golden:examples/programs/natural/linear-search/linear-search.swahili.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.swahili.txt:
-          sha256: d7071d94e3bec2d4c9f3d2c7dca230052373850da6175bf8810f6be9d4e4fa0a
-  'golden:examples/programs/natural/linear-search/linear-search.tagalog.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.tagalog.txt:
-          sha256: ababc8ea9022b0c37dbe423d96696f3fa01dc1ea36b79ca38bd2a767414a5e7f
-  'golden:examples/programs/natural/linear-search/linear-search.tamil.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.tamil.txt:
-          sha256: 5c60deab52b76176bed1cb10a6b82936e11c348e26dc268dcdcd7876e0331152
-  'golden:examples/programs/natural/linear-search/linear-search.telugu.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.telugu.txt:
-          sha256: fcbd46cb08c01e40f66f49b93174cd0ebb1a0e24c8df9dd654b9870389acc199
-  'golden:examples/programs/natural/linear-search/linear-search.thai.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.thai.txt:
-          sha256: 42241972fc0dc08f1ba48053c1ab6dc3d67e88eb9b6a268166a828d7baa8d321
-  'golden:examples/programs/natural/linear-search/linear-search.turkish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.turkish.txt:
-          sha256: 196f2bc65d40c367f692fb4ae9dcb24a95a0cc5e8d60a4d3aeb338887093abf2
-  'golden:examples/programs/natural/linear-search/linear-search.ukrainian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.ukrainian.txt:
-          sha256: 97b3469927892e3a835c57264c9c6a906b7235c696b1a0214042abcb968b3e8a
-  'golden:examples/programs/natural/linear-search/linear-search.urdu.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.urdu.txt:
-          sha256: 9e25e6cca230f4628fae0239663995b064f47e6db083f225feb221fc08b92f3b
-  'golden:examples/programs/natural/linear-search/linear-search.vietnamese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/linear-search/linear-search.vietnamese.txt:
-          sha256: c6f6a65873d929076b2a32f97fa5875ea268b810192e9dd84ea7ce7d30a077f5
-  'golden:examples/programs/natural/loops-foreach/loops-foreach.arabic.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/loops-foreach/loops-foreach.arabic.txt:
-          sha256: 101a200b6347cf7d112a014b66fa1fbdf5ab98f6b9d4b81db5a215340d3d01a8
-  'golden:examples/programs/natural/loops-foreach/loops-foreach.bengali.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/loops-foreach/loops-foreach.bengali.txt:
-          sha256: ba00f2ebb04fdb650bf1b0c8fb6ca2456a3e9caf989a137b0d73917ffc133fd8
-  'golden:examples/programs/natural/loops-foreach/loops-foreach.chinese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/loops-foreach/loops-foreach.chinese.txt:
-          sha256: 0cf6824b95e0b1c8c0d23c882bcdbe0bff6c755fcd2fb1367075020c62cee6d9
-  'golden:examples/programs/natural/loops-foreach/loops-foreach.dutch-gellish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/loops-foreach/loops-foreach.dutch-gellish.txt:
-          sha256: c61269a6dcb1488c44298ff4470b8d95da3b2c36aedf957e0286278c36963058
-  'golden:examples/programs/natural/loops-foreach/loops-foreach.dutch.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/loops-foreach/loops-foreach.dutch.txt:
-          sha256: de061387f6d3b68ed04434116c4c7581e14a0f3ff1e5e07a049ce9c622e7dc8f
-  'golden:examples/programs/natural/loops-foreach/loops-foreach.english-ace.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/loops-foreach/loops-foreach.english-ace.txt:
-          sha256: b6100b7dd88d84033184f5e6880c615c803bec835437b0ca48cbe07b097a6971
-  'golden:examples/programs/natural/loops-foreach/loops-foreach.english-asd-ste100.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/loops-foreach/loops-foreach.english-asd-ste100.txt:
-          sha256: 0fecc793b48da35c3b6fd24508c041543afe5b257adfe9aac0a74410d3310e68
-  'golden:examples/programs/natural/loops-foreach/loops-foreach.english-basic-english.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/loops-foreach/loops-foreach.english-basic-english.txt:
-          sha256: fbad8f859a2f0d49ce5f483fa99b600ef58df3690af78574bce2b6aab10b3a4d
-  'golden:examples/programs/natural/loops-foreach/loops-foreach.english-british.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/loops-foreach/loops-foreach.english-british.txt:
-          sha256: b8e9ad92d1a6f6b781d198196b353bd54a2ce97785f990cd84a200f66f1b496a
-  'golden:examples/programs/natural/loops-foreach/loops-foreach.english-e-prime.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/loops-foreach/loops-foreach.english-e-prime.txt:
-          sha256: b8e9ad92d1a6f6b781d198196b353bd54a2ce97785f990cd84a200f66f1b496a
-  'golden:examples/programs/natural/loops-foreach/loops-foreach.english-gellish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/loops-foreach/loops-foreach.english-gellish.txt:
-          sha256: cb1172ffe0b82c2a4f58af542cb484db1a6e8d1f3d2bcf2988d9ea992cccb88a
-  'golden:examples/programs/natural/loops-foreach/loops-foreach.english-globish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/loops-foreach/loops-foreach.english-globish.txt:
-          sha256: 12d72af1cc1768f7d277291dec1b51b51692f09d178382e3d9e3693a2f379e99
-  'golden:examples/programs/natural/loops-foreach/loops-foreach.english-plain-language.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/loops-foreach/loops-foreach.english-plain-language.txt:
-          sha256: e07c82575e78ffac28f797c7856e9611bd40ca6a5d90db65fe0d00ef95b27b81
-  'golden:examples/programs/natural/loops-foreach/loops-foreach.english-sbvr.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/loops-foreach/loops-foreach.english-sbvr.txt:
-          sha256: 669aaf529645a29c93d0f48c790216bf09547e1df5d20c9386b194bca2016b74
-  'golden:examples/programs/natural/loops-foreach/loops-foreach.english-special-english.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/loops-foreach/loops-foreach.english-special-english.txt:
-          sha256: fa9729b8b4ed63114a2347612637eff71211dd1b8a6ff2db107436a40bfc753a
-  'golden:examples/programs/natural/loops-foreach/loops-foreach.english.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/loops-foreach/loops-foreach.english.txt:
-          sha256: b8e9ad92d1a6f6b781d198196b353bd54a2ce97785f990cd84a200f66f1b496a
-  'golden:examples/programs/natural/loops-foreach/loops-foreach.french.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/loops-foreach/loops-foreach.french.txt:
-          sha256: 642ce0adcca9338222f6a4f0271b5cdccea99d50f8a3841d719f66a1dd5672c0
-  'golden:examples/programs/natural/loops-foreach/loops-foreach.german.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/loops-foreach/loops-foreach.german.txt:
-          sha256: 723331aa66726ef733a07ded33060003c072436c019be94902460ad17645a4d1
-  'golden:examples/programs/natural/loops-foreach/loops-foreach.gujarati.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/loops-foreach/loops-foreach.gujarati.txt:
-          sha256: b7a932b13cffc245424e39a22c1ec7e0cb2b43b8378ee88ae87a386e39d62a24
-  'golden:examples/programs/natural/loops-foreach/loops-foreach.hausa.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/loops-foreach/loops-foreach.hausa.txt:
-          sha256: 9c2fd76ddd79a7c73fc474b13f9562b73ed360c109a1a67001173d32fae9dec5
-  'golden:examples/programs/natural/loops-foreach/loops-foreach.hebrew.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/loops-foreach/loops-foreach.hebrew.txt:
-          sha256: a28fb40113f66a76946410d01cc62ec0ca142e0d8facbe62198d1184a313b661
-  'golden:examples/programs/natural/loops-foreach/loops-foreach.hindi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/loops-foreach/loops-foreach.hindi.txt:
-          sha256: ecc4cef76870368240fd49c1a67e2151baa164fe42086eb4ba443ca5ba815e7a
-  'golden:examples/programs/natural/loops-foreach/loops-foreach.indonesian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/loops-foreach/loops-foreach.indonesian.txt:
-          sha256: 1d5ec6768c9e9c518c7abdd955c856af7ea4bcd0d962465a201171e7cd032b2e
-  'golden:examples/programs/natural/loops-foreach/loops-foreach.italian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/loops-foreach/loops-foreach.italian.txt:
-          sha256: 94aedff3bea2d78ab9b16e9cdc08da2fe597809f8a05e635e3b225765ae8a707
-  'golden:examples/programs/natural/loops-foreach/loops-foreach.japanese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/loops-foreach/loops-foreach.japanese.txt:
-          sha256: e77dc9b9c868b73a1e5b2cce61cc983fbd7dd09a0584dfb33ebe40b40eb59d0d
-  'golden:examples/programs/natural/loops-foreach/loops-foreach.korean.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/loops-foreach/loops-foreach.korean.txt:
-          sha256: 1db4dce60f7c06222eabca269ddbc9fc581d0879aea18bf0c8164e918d65d742
-  'golden:examples/programs/natural/loops-foreach/loops-foreach.marathi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/loops-foreach/loops-foreach.marathi.txt:
-          sha256: 505c1ab0952ad7af2e3cfe5aa09e4db11fd855ab8e835afe17328adff48e9149
-  'golden:examples/programs/natural/loops-foreach/loops-foreach.minimal-arabic.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/loops-foreach/loops-foreach.minimal-arabic.txt:
-          sha256: f687e1fd975253147715437ce73e888553fd14a9a51944d3f8b3c9b9ae42a8f4
-  'golden:examples/programs/natural/loops-foreach/loops-foreach.minimal-bengali.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/loops-foreach/loops-foreach.minimal-bengali.txt:
-          sha256: c4cf1d3b1bbec5ab46d7a60da09f43c7f733711e9aef5a15ff95ff5fcda0e571
-  'golden:examples/programs/natural/loops-foreach/loops-foreach.minimal-chinese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/loops-foreach/loops-foreach.minimal-chinese.txt:
-          sha256: 0e2ebb519dd76c404b33890392f91276af5327d1634a06d6df744d858358d21a
-  'golden:examples/programs/natural/loops-foreach/loops-foreach.minimal-dutch.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/loops-foreach/loops-foreach.minimal-dutch.txt:
-          sha256: b5906143136a974be8d75787fa68a369c968573b6bae89bad5c75294c64b026d
-  'golden:examples/programs/natural/loops-foreach/loops-foreach.minimal-english.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/loops-foreach/loops-foreach.minimal-english.txt:
-          sha256: ad71e2c68b64b390cb0491f9742956ba541a1b0c24665afbf4c33c180b0c3700
-  'golden:examples/programs/natural/loops-foreach/loops-foreach.minimal-french.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/loops-foreach/loops-foreach.minimal-french.txt:
-          sha256: c45ecb4f1132017f62732efd5923071a19276a3abd31d8a496ced72d676b9348
-  'golden:examples/programs/natural/loops-foreach/loops-foreach.minimal-german.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/loops-foreach/loops-foreach.minimal-german.txt:
-          sha256: 0fdc3ed53575026709eb5f8d304e059405be0d7ed93a4b3d2e8f98d9d448a3ea
-  'golden:examples/programs/natural/loops-foreach/loops-foreach.minimal-gujarati.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/loops-foreach/loops-foreach.minimal-gujarati.txt:
-          sha256: e158f2f9607694feae9ca023bb34efaa6ef36003851c366292618a414149cb80
-  'golden:examples/programs/natural/loops-foreach/loops-foreach.minimal-hausa.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/loops-foreach/loops-foreach.minimal-hausa.txt:
-          sha256: 22d936e9db7bcff3e24fa6fdc07c1de240dddf4d9e6ce0187f015376542f1bbd
-  'golden:examples/programs/natural/loops-foreach/loops-foreach.minimal-hebrew.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/loops-foreach/loops-foreach.minimal-hebrew.txt:
-          sha256: 74beebdba3dda13ddbcdb52e1c55840fa0c0e6a26e5f584119263131b20c9d8e
-  'golden:examples/programs/natural/loops-foreach/loops-foreach.minimal-hindi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/loops-foreach/loops-foreach.minimal-hindi.txt:
-          sha256: 44e49061710ac034115687cdc174eabb4229ebe7a2a0f43fcef283b16b41e5d7
-  'golden:examples/programs/natural/loops-foreach/loops-foreach.minimal-indonesian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/loops-foreach/loops-foreach.minimal-indonesian.txt:
-          sha256: 6a44f2a6709208c06725531b08d32a1dbdfd08fb232ef7b55dc17ea51941d0d7
-  'golden:examples/programs/natural/loops-foreach/loops-foreach.minimal-italian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/loops-foreach/loops-foreach.minimal-italian.txt:
-          sha256: 1b613603591bc76761a052f20457fae058638b437d1c55847b31f812d6acc8f1
-  'golden:examples/programs/natural/loops-foreach/loops-foreach.minimal-japanese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/loops-foreach/loops-foreach.minimal-japanese.txt:
-          sha256: d1e9fc8ce8bc28264f01d089af7d2fe31cc1561e012c7f4bbcf783077b1fe7f4
-  'golden:examples/programs/natural/loops-foreach/loops-foreach.minimal-korean.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/loops-foreach/loops-foreach.minimal-korean.txt:
-          sha256: 988a1b47e7cb39e4216b674c036f5be993ca155ae0f5bdcf65aa1b3fef5b602b
-  'golden:examples/programs/natural/loops-foreach/loops-foreach.minimal-marathi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/loops-foreach/loops-foreach.minimal-marathi.txt:
-          sha256: 2faf0aa7d41f9073e9e43bccc71d67eb336b9b16a84e6dd7b53dadc54dece229
-  'golden:examples/programs/natural/loops-foreach/loops-foreach.minimal-persian.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/loops-foreach/loops-foreach.minimal-persian.txt:
-          sha256: 160c0af06397f4a59f0661a7267ccf4d80436d8ed5ebef47dcc8943c41614fe7
-  'golden:examples/programs/natural/loops-foreach/loops-foreach.minimal-polish.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/loops-foreach/loops-foreach.minimal-polish.txt:
-          sha256: 649a9ee9b6e9c7eb932e37c1449cc4a18d43c5b0b0f523109826356d5aa8da53
-  'golden:examples/programs/natural/loops-foreach/loops-foreach.minimal-portuguese.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/loops-foreach/loops-foreach.minimal-portuguese.txt:
-          sha256: 10a3a88ab1dc73f8d64e13ed63a16e6f4dcac9c05593cde84cfd583d20a68d1b
-  'golden:examples/programs/natural/loops-foreach/loops-foreach.minimal-punjabi.txt':
-    kind: golden
-    files:
-      shared:
-        examples/programs/natural/loops-foreach/loops-foreach.minimal-punjabi.txt:
-          sha256: db519228f7de644f3126578c19e0981f683534bf68c80525d25ccd0852e4fae2
+  'golden:examples/programs/natural/leap-year/leap-year.german.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.german.txt
+          sha256 b3cdacbd6fa78ad9f1246fec2fa2c9a0c94b96db3ea3888e47e2a3dcc1cd268c
+  'golden:examples/programs/natural/leap-year/leap-year.gujarati.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.gujarati.txt
+          sha256 99a7be577e6b9ad79f8c98e6ea3d79a6b76eedd93c06e59b05494e975f886ef0
+  'golden:examples/programs/natural/leap-year/leap-year.hausa.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.hausa.txt
+          sha256 c7d76ef8c250c1e531a1b5e6982080fd37a50751df8afeb6817c13af7b9320f2
+  'golden:examples/programs/natural/leap-year/leap-year.hebrew.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.hebrew.txt
+          sha256 68dad1ba05ccfc4ed6332fbbb9ae7900f91ca7ea8673e62df4aba04ab58e9735
+  'golden:examples/programs/natural/leap-year/leap-year.hindi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.hindi.txt
+          sha256 d2cc47b0eacc9692240d6c5ba098b872dbb635a87bfe6cd7cc7b9f28543450cf
+  'golden:examples/programs/natural/leap-year/leap-year.indonesian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.indonesian.txt
+          sha256 4247f8e1aa2a8c16248be66d2fca46aa2f56990f46da51d88cedc5ee24bd99ee
+  'golden:examples/programs/natural/leap-year/leap-year.italian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.italian.txt
+          sha256 db9b404091af60896ef7e4f82249592409902b80abb2e5e1028d84b62891fd4e
+  'golden:examples/programs/natural/leap-year/leap-year.japanese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.japanese.txt
+          sha256 57ad093aab88a3f869ea67405f13d8423323bb679fed7b869016edc1b935d475
+  'golden:examples/programs/natural/leap-year/leap-year.korean.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.korean.txt
+          sha256 dcb67359715469cecfe32c443a4847596d8542f0608a5150941792e36a51d51f
+  'golden:examples/programs/natural/leap-year/leap-year.marathi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.marathi.txt
+          sha256 0a9c4393ef572ff648bea1070a6073de1afc8798c4f53b0a623144b899487647
+  'golden:examples/programs/natural/leap-year/leap-year.minimal-arabic.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.minimal-arabic.txt
+          sha256 f8170e13f72ae9475aa55cdfc2a814215c393fc1b9479e9beda41796f07360fe
+  'golden:examples/programs/natural/leap-year/leap-year.minimal-bengali.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.minimal-bengali.txt
+          sha256 133bff4bda31d69bd5879017ef94a63404a7699958c292d54d8f7acb1a0231f3
+  'golden:examples/programs/natural/leap-year/leap-year.minimal-chinese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.minimal-chinese.txt
+          sha256 7567b3f7b2b39f77ce518951d10e7897404a8d759de5a85452ed743231330f07
+  'golden:examples/programs/natural/leap-year/leap-year.minimal-dutch.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.minimal-dutch.txt
+          sha256 751f0542a96a9671a3173f6bd3981fd726c4c45480e8d8514aa6bd9f5d664050
+  'golden:examples/programs/natural/leap-year/leap-year.minimal-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.minimal-english.txt
+          sha256 55fcd0caba89f7399ce4dfbc91a85458bec8955400a74fd6d2a06d53262efc66
+  'golden:examples/programs/natural/leap-year/leap-year.minimal-french.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.minimal-french.txt
+          sha256 091898ee6649073541527b6dacf2b85e5556188d34a0e41a3f116bd24c1e8ca0
+  'golden:examples/programs/natural/leap-year/leap-year.minimal-german.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.minimal-german.txt
+          sha256 971a2a9f3215000c5f8409b3c4ee6de81f473f12a159b797e2662f532631bc36
+  'golden:examples/programs/natural/leap-year/leap-year.minimal-gujarati.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.minimal-gujarati.txt
+          sha256 6c001da0d5f9b35b416c8e14dacea26f43e25480c6158475d77a2418a46175fe
+  'golden:examples/programs/natural/leap-year/leap-year.minimal-hausa.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.minimal-hausa.txt
+          sha256 e5a60ba5be4745cbd4f14d30abc7f06e594c6c0b28b0405270184123ed8c720c
+  'golden:examples/programs/natural/leap-year/leap-year.minimal-hebrew.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.minimal-hebrew.txt
+          sha256 d0181d9ea774ad0c31f816ce8f0dd50c4db7ad499213841bb9ec31185f64f76f
+  'golden:examples/programs/natural/leap-year/leap-year.minimal-hindi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.minimal-hindi.txt
+          sha256 f416831c80c11dce8e26487f998b0cfd282ce5a7ce7019ad939517bc4ddb0cad
+  'golden:examples/programs/natural/leap-year/leap-year.minimal-indonesian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.minimal-indonesian.txt
+          sha256 c695f16a9bf9bd9265b06d45c60306f4eef445ebb03af5421376c217cd9f2a29
+  'golden:examples/programs/natural/leap-year/leap-year.minimal-italian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.minimal-italian.txt
+          sha256 af5e7755baae2ce6e0d7008ed82d7192c275b805e711ccebf39d1a1aade7ad35
+  'golden:examples/programs/natural/leap-year/leap-year.minimal-japanese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.minimal-japanese.txt
+          sha256 66e5117fdfb55b35fcf05857dc816a9608a48db7b0753f045a6ba2d75e49e5bb
+  'golden:examples/programs/natural/leap-year/leap-year.minimal-korean.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.minimal-korean.txt
+          sha256 850be7e578f3899de3ed8199c0c933f75bbc12fd67d9bfe71b899961dfb0f565
+  'golden:examples/programs/natural/leap-year/leap-year.minimal-marathi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.minimal-marathi.txt
+          sha256 6eccce0d809289054b248a3cbfffbc227d382a124c2b8f3e91b4dd543c671606
+  'golden:examples/programs/natural/leap-year/leap-year.minimal-persian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.minimal-persian.txt
+          sha256 8f0121839976ae8e0d38028e95a3e7564f998b235fb2a393c85182be4051cb68
+  'golden:examples/programs/natural/leap-year/leap-year.minimal-polish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.minimal-polish.txt
+          sha256 f5ec4c966257e42fc28f4d6eca182926db2a84d4bfec91cc006dbacf95d9ed9f
+  'golden:examples/programs/natural/leap-year/leap-year.minimal-portuguese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.minimal-portuguese.txt
+          sha256 88173f974568a0f06ce0ab040265b1e2273c14412383bedea526edd256704042
+  'golden:examples/programs/natural/leap-year/leap-year.minimal-punjabi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.minimal-punjabi.txt
+          sha256 cf1078c4d777b141a27cdf01b86266727f113f953a21ae60471aa17a8475bac1
+  'golden:examples/programs/natural/leap-year/leap-year.minimal-russian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.minimal-russian.txt
+          sha256 22d5f6d30daa8815db15d7c8f8c28188468e1f8e6e8880961af5ad553bd4a8c0
+  'golden:examples/programs/natural/leap-year/leap-year.minimal-spanish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.minimal-spanish.txt
+          sha256 4eb8833572c88135ead67303bbc01bdde6f8b4ffc1564690f4bc07f87ad71add
+  'golden:examples/programs/natural/leap-year/leap-year.minimal-swahili.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.minimal-swahili.txt
+          sha256 99438348aabe980268a12db31afb56d15062da8f6d6c725ed86f18c726f32994
+  'golden:examples/programs/natural/leap-year/leap-year.minimal-tagalog.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.minimal-tagalog.txt
+          sha256 fb37fded42c18c3ccbb563af8d89903a2faf1bfe48c2710594ce76081ec8d09a
+  'golden:examples/programs/natural/leap-year/leap-year.minimal-tamil.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.minimal-tamil.txt
+          sha256 badbd99fc4ead68901c26511d4264cd5bd866e09ff1eac5c009d53a7307e6465
+  'golden:examples/programs/natural/leap-year/leap-year.minimal-telugu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.minimal-telugu.txt
+          sha256 e77fd5489c6b62e74815eacdea8f67c3028ef608f35860cb51cff6bf73e594d5
+  'golden:examples/programs/natural/leap-year/leap-year.minimal-thai.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.minimal-thai.txt
+          sha256 0ca82153d85301d876d9a71f50bafb9acc355f911edc70e83349f6cb5a1f9b87
+  'golden:examples/programs/natural/leap-year/leap-year.minimal-turkish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.minimal-turkish.txt
+          sha256 0d86f223f592a8af68bbddfdea43e5f5ca90801294f623ef24690e3933700005
+  'golden:examples/programs/natural/leap-year/leap-year.minimal-ukrainian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.minimal-ukrainian.txt
+          sha256 eeed04e53729b7259e1c966627e020c1da7f93ce8fac5769d455d9eb433ab779
+  'golden:examples/programs/natural/leap-year/leap-year.minimal-urdu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.minimal-urdu.txt
+          sha256 1f75dca4901740d299e1b8d6e7cb2aee000f01a9abbd25abc419d006d91c83fa
+  'golden:examples/programs/natural/leap-year/leap-year.minimal-vietnamese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.minimal-vietnamese.txt
+          sha256 b7b5b306ebaf490f754472ce6a0e1038494b80d57964e944dc4c11222bb4b05d
+  'golden:examples/programs/natural/leap-year/leap-year.persian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.persian.txt
+          sha256 85784b54757d674ddf2b7958d7c745eb0fb8cd6b0b7d562f83338ba828c25ddb
+  'golden:examples/programs/natural/leap-year/leap-year.polish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.polish.txt
+          sha256 42504794b90756d2d8e10975521925db47fcf4490120042bdfb5ff0778dee470
+  'golden:examples/programs/natural/leap-year/leap-year.portuguese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.portuguese.txt
+          sha256 bf5cd33bfe60b57ec0f8c24758f2fd60d94aed7080340bdfecc9944ec5dbd5a6
+  'golden:examples/programs/natural/leap-year/leap-year.punjabi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.punjabi.txt
+          sha256 25c10da8a7e8d2736070a47be9dfc1a629e25184e6317aea86d64dcbfa4e0e71
+  'golden:examples/programs/natural/leap-year/leap-year.russian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.russian.txt
+          sha256 13fc18a4a376e2a7bde0ce96ef721701f454e809b07e10a363d606c99504ccaf
+  'golden:examples/programs/natural/leap-year/leap-year.spanish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.spanish.txt
+          sha256 a59a81321a5ebb818b1a4cc9bec5988bc9c0d3d355e0953254cf0d44d0cf35f9
+  'golden:examples/programs/natural/leap-year/leap-year.swahili.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.swahili.txt
+          sha256 10f4b2b61315b4d49198f523325785a69bf479fd79166e90f041553db0a8edb0
+  'golden:examples/programs/natural/leap-year/leap-year.tagalog.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.tagalog.txt
+          sha256 0184283f467dbe8b35d459b8e1f1410e1979663096ed88a1befbffa2d2c165c6
+  'golden:examples/programs/natural/leap-year/leap-year.tamil.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.tamil.txt
+          sha256 8442a30c3535e1504f18970b50e1fd5ac35dcd0a7041500fd255753164e44d38
+  'golden:examples/programs/natural/leap-year/leap-year.telugu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.telugu.txt
+          sha256 f82ca2d85eec98e2ed944e06efaf0ce883ec73e4b90d0f8e528297e6725b2eea
+  'golden:examples/programs/natural/leap-year/leap-year.thai.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.thai.txt
+          sha256 723787c712f6d81e3aa2cc151bd7805f5d308315bd10ec813404384dc085bc11
+  'golden:examples/programs/natural/leap-year/leap-year.turkish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.turkish.txt
+          sha256 ffe1a4c62e940e4949d15619548c968b18ecf1fbfdf41665be9f83d3b7a43bd4
+  'golden:examples/programs/natural/leap-year/leap-year.ukrainian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.ukrainian.txt
+          sha256 5cb9cfe1dbde8701fac568effb64fb1b7355f02b9eb63bcf393dbdf337baaa0f
+  'golden:examples/programs/natural/leap-year/leap-year.urdu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.urdu.txt
+          sha256 a71398e39c6510bec60acfe885727a117a45bc29d7de3bd42b98a8f2b1c45eb7
+  'golden:examples/programs/natural/leap-year/leap-year.vietnamese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.vietnamese.txt
+          sha256 fc73efb61e087e8fc4e96835fc87e7a1de3e8295a5ba47a4981d6f6805d2c438
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.arabic.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.arabic.txt
+          sha256 be803ae96550ada5571021ae1caadd93cf9d3dccea580780edbc3c384d0627eb
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.bengali.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.bengali.txt
+          sha256 bd18c5745453d93acae169c739376e290b900ce2a5da777c8184c2699cb1398a
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.chinese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.chinese.txt
+          sha256 46ffc116a0e94d85afd8e13882b31477fceca3e6917051990d277ab70c74a402
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.dutch-gellish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.dutch-gellish.txt
+          sha256 bf108dc1059068d85d965731be153d94b517aea9753f9b4f257bf722d74af4f0
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.dutch.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.dutch.txt
+          sha256 349199ec4ca0af98f40fb41c021f7c63135210d93b9da4491daef08cc97d917c
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.english-ace.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.english-ace.txt
+          sha256 7797e3b3edaabea4feb79121586f109984c34efe116bf68e8405ab57205c69d6
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.english-asd-ste100.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.english-asd-ste100.txt
+          sha256 a8540265cf8dcc51cb3f7033e48cd4bb057724612fbbb076e2ad6b059f8c7c02
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.english-basic-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.english-basic-english.txt
+          sha256 852e4a6101318c6c7a09f8da141c16ed702508bb0bfaf67d82d49204ac4186bf
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.english-british.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.english-british.txt
+          sha256 27cadaa4055df4b48c7d8a8630f0d2e64a12ce05755f5f0bb99e77e561c5bd60
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.english-e-prime.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.english-e-prime.txt
+          sha256 98e8280ebd1ced5e1dc0bcc509ca1abe27d986216b8efcf7efe88850267a66cb
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.english-gellish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.english-gellish.txt
+          sha256 afcb85814fb12e2f85e881eee5c12739fcebaa9eb1e7be87270dda85a478977e
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.english-globish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.english-globish.txt
+          sha256 53808b482bfcbe6e48494a23d01b0b6ff047cd8542f1c7b2ec9da0402c0f5f99
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.english-plain-language.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.english-plain-language.txt
+          sha256 6d7ad369c6f31fff590fc5d2b8c790edb3de316c1f3a8aec8047a314d17bfeb9
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.english-sbvr.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.english-sbvr.txt
+          sha256 de848c64077cf1b70a0b8ca774bd7e929f658941252158cd3dddbf48b463d97b
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.english-special-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.english-special-english.txt
+          sha256 47460ef9bc89d63d87a94384bb8f25146dc3adf2e76de3b0a55c0f4219dff449
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.english.txt
+          sha256 98e8280ebd1ced5e1dc0bcc509ca1abe27d986216b8efcf7efe88850267a66cb
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.french.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.french.txt
+          sha256 c1b529f416dfeb87143712fe4f81b12aa2ca101593454c73901279549afcb577
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.german.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.german.txt
+          sha256 621aaeb1549bb0f2fc2aba30310e383df78097334acec895b9c7c4e813a68b54
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.gujarati.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.gujarati.txt
+          sha256 09bf307622632ed719a7d2a60fa27f3bd2fff1234b463ea30fa74188f6b66a1f
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.hausa.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.hausa.txt
+          sha256 e33702a2bcb099c990a8497069bf2daeb7469918fc8c37941bfac75ddf90975e
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.hebrew.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.hebrew.txt
+          sha256 616a4a0fb302886a5e3aaa1d8a7beaf149c477e3cbc5371a88a8168f93dfcb22
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.hindi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.hindi.txt
+          sha256 1f0e93c4772d79c13d17c101978c334aff3c3143646934c68626351fe015e0c2
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.indonesian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.indonesian.txt
+          sha256 0c6bb304ca188b0d14ed9137e568a3f9c2a4fe17fef7f5de241fdb125636014d
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.italian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.italian.txt
+          sha256 444df9926918a1ba56ee6717e35f939d540e483f48e0f95bfa249837a961179a
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.japanese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.japanese.txt
+          sha256 a9ba13203ddb52cc586c112b936963c85ff305ab7c548b447c503f741c093dfe
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.korean.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.korean.txt
+          sha256 7000b297228fb0b44df2d29a98fcc72f66cb22a4539168765c536710f9e47a64
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.marathi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.marathi.txt
+          sha256 0e3589b6c921002cd605909522ef4a19421b96726813491f0f4ccd043e877ad0
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-arabic.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-arabic.txt
+          sha256 437985573f48b9ed89fd208ee9cfba556019e9a955b6dd7d27273e3dc748d30f
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-bengali.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-bengali.txt
+          sha256 ca66e0643c637d1e6a5386f0795b545e5b18e54119e7bfe84ff3674efa79c1f9
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-chinese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-chinese.txt
+          sha256 e486a57cbbc89624f411ada3a8008bb6e9d6932b427e22a6620bed9081ca3b02
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-dutch.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-dutch.txt
+          sha256 52a7ff8742a1ca77d2f455800450d2c0f6971eeeae55c55d12e24ef3e977e2cc
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-english.txt
+          sha256 611acc347c6212e53a6b666d1947154c5d30cf501f65d104495b273c6510c909
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-french.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-french.txt
+          sha256 cb296e99760b898dd1de0348f3a4d46557f793646d119c110109eb8949d4c190
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-german.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-german.txt
+          sha256 260e096df8f2a096d2ef44e65a0dfe2df6343591ac39c1e492b30088fc7813ab
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-gujarati.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-gujarati.txt
+          sha256 2c60df688f72fdf85d0a86bb58ad2806d1b00b15ac8e63c2e7cb4f60cb1b091b
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-hausa.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-hausa.txt
+          sha256 89b8b7c02b9e44e442435f5f27d5c6fc24aadc6015d22b913189cb0c59dd6de7
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-hebrew.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-hebrew.txt
+          sha256 6c0ccfa237c0a26701acf3bd68a1b6f285d01a3df08515d6b42785115b92ee99
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-hindi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-hindi.txt
+          sha256 a1cfa3d5e6af42384709142dd960eac0592b9d24588e0e6d9ad5f57391c70056
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-indonesian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-indonesian.txt
+          sha256 ac633801c2a40cba45362ddd0ee47753b493d8dbcbf541089ca9e135bee5c1bd
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-italian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-italian.txt
+          sha256 68694c1876fedb273e6792b3870902ee5090d9492b21093cd8663f5513498aeb
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-japanese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-japanese.txt
+          sha256 6f53c9c9ab7fdf370e7fef5cfd201d2b024a9661fc723d0e6fd5fea1046df941
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-korean.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-korean.txt
+          sha256 e9f233ff5290b48c58c42ce2f4457b84490e1842dc4615c560c972357d92ffaa
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-marathi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-marathi.txt
+          sha256 8ddd5b6feaaf211cc08ffdf4cf6a88eccb3d42277fbb575d4c32fedcf2f25c2c
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-persian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-persian.txt
+          sha256 ef4f1fd416534b906847c21204828d483c99e01ca40effb6e0eb81c6d27a2692
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-polish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-polish.txt
+          sha256 87ff34207c50a29a680d4deaa6b2430d1b59dba98e7ba8b30d20d3895f7dcd8c
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-portuguese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-portuguese.txt
+          sha256 9cba7a3acce7844be457a1cf6ca9a0e48e5157bc1d046612d58a178bb715db09
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-punjabi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-punjabi.txt
+          sha256 76f8bd6434a127ae320b545d2eca2793358da70286ba2744e36c8519730d9de6
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-russian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-russian.txt
+          sha256 7ac5985d2c8f46174d903e180f532ca29603f61f5917cd972e701890450a9757
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-spanish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-spanish.txt
+          sha256 5bf3a7a063ed2292d231eca4f72311af5e426c7f415c2da40471de4d132072b9
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-swahili.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-swahili.txt
+          sha256 5b5d47f996ecc004b1735797e67258a0fc47ed076e6ac7b61f4c4176f74cc46b
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-tagalog.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-tagalog.txt
+          sha256 1706a6badfc24161e381bfb3bcec2795cbd7261e547dc77cbbfb31ff4f11407e
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-tamil.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-tamil.txt
+          sha256 8a396f4e2e20c12b724a988eb6b762748c409d1bbd4897621b22f3e03b757157
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-telugu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-telugu.txt
+          sha256 ae28f54e3ad13356f97f505084624dd4610aacd39636f1e21602a883c0456e0c
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-thai.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-thai.txt
+          sha256 ba69ddb0cb9bd2b1005cc0dd302616544a77e2348e6d9870bbcca449a8cf6664
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-turkish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-turkish.txt
+          sha256 31d0657e47dea293218d1fb01674f10c847cadca7ee15b2d5643272f0b4e9c77
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-ukrainian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-ukrainian.txt
+          sha256 7ed30712559bb47298aea02538aa73b1aaa6903b7311a47f9ff8abc0e94e8b07
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-urdu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-urdu.txt
+          sha256 329aa626aa12fe404abdc1fbc62093bbb9f6ca6bd01479e6cf533f238c7d96b0
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.minimal-vietnamese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.minimal-vietnamese.txt
+          sha256 7d3f852f2545b7b855e97ac106194349c0aeacaba1b81fb1731cf935fa67b456
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.persian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.persian.txt
+          sha256 7e9ec7b777fad974163e7fd78c2b6768eca5671d72be82178f45e7ebc629e143
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.polish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.polish.txt
+          sha256 53a1a3099a678fb4c98d300a9172ffd25156f84c176cde14cb5917b7b05e7527
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.portuguese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.portuguese.txt
+          sha256 4b09cf6aad6bd559656cc7e14345b07374136d98d6090a85d74cde3f27a76ecc
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.punjabi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.punjabi.txt
+          sha256 6a5d02199613cc9d5eccf597f05bc5c5da11f6aab814041715cb0b09543f6679
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.russian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.russian.txt
+          sha256 3558486f7c3cec481f0422c83b7fdfd06432597ed2f9d01781f32571e8ea22ce
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.spanish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.spanish.txt
+          sha256 f3e35691e929b196415306d793c30a588facf7cbca8be0b1dc7247e203ba7595
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.swahili.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.swahili.txt
+          sha256 66fff1f237e04798e738f74b168cfffd579f340f72219a09eab0f3fa232894f6
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.tagalog.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.tagalog.txt
+          sha256 0b8c907bce6e693cfafe91eea363ccab8046a28e35d5d746ba4924c58121be72
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.tamil.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.tamil.txt
+          sha256 8f8a05e0230a2c47e43290ffda236dbd705ff6d7bc4a2fb9dc7b0508977353fe
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.telugu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.telugu.txt
+          sha256 67945cac11de3e9a4ac8c2e257be8b72dfa8834cd96d0a4bdd264966830e36fb
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.thai.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.thai.txt
+          sha256 7948cf86bfd31759a0fc206b89a8061f788dc2d224d575866a27c5c2109b02f1
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.turkish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.turkish.txt
+          sha256 89eef330279460da74f0d891980bc05286ef5f974f2da7753a08587aed1d7ce3
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.ukrainian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.ukrainian.txt
+          sha256 7f8f8e6270bb300955af8ee3bc91dcdce7aa24eb2a40cee118f7b0ea037f35a6
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.urdu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.urdu.txt
+          sha256 bd2079dd8022d3dba903dbf1c34b0193bcdb3691056ddc6c39db2b43d5d17ad2
+  'golden:examples/programs/natural/library-member-resolution/library-member-resolution.vietnamese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/library-member-resolution/library-member-resolution.vietnamese.txt
+          sha256 b7564838d27cd412fa6e776ad98afb2d204abfee98f0b1920a91f9091a2787f5
+  'golden:examples/programs/natural/linear-search/linear-search.arabic.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.arabic.txt
+          sha256 9715eaa51424bd023cd91972afc3ee36194e622516705d0b8fe3e5336683a44a
+  'golden:examples/programs/natural/linear-search/linear-search.bengali.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.bengali.txt
+          sha256 088c92508111a4f3495bd9cb10726f3b3fbfa5bee20a1a920409bfe48a2c9b02
+  'golden:examples/programs/natural/linear-search/linear-search.chinese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.chinese.txt
+          sha256 9ed958a79842dd3b7f04bd6f62d1c4548986e746c407ef71f16a14683d4a23e5
+  'golden:examples/programs/natural/linear-search/linear-search.dutch-gellish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.dutch-gellish.txt
+          sha256 0bfb042bb2b4572f287612d5e5131086062d62601f617b74308f1cb2e4d6408f
+  'golden:examples/programs/natural/linear-search/linear-search.dutch.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.dutch.txt
+          sha256 bb31547e8da169f231a8a0c1573fed7e277bfd05fda3699de6d145f982646eb3
+  'golden:examples/programs/natural/linear-search/linear-search.english-ace.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.english-ace.txt
+          sha256 016704f1fa56489be7fc878e2aa93e543416ca7ec0f2b11bbfa5446c33809f51
+  'golden:examples/programs/natural/linear-search/linear-search.english-asd-ste100.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.english-asd-ste100.txt
+          sha256 b832100000575d6b4a3b6691ab901b38ac46c2ebef44e052ab83be0756aaab07
+  'golden:examples/programs/natural/linear-search/linear-search.english-basic-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.english-basic-english.txt
+          sha256 c86a7233e4a023d4accd9276a8bd87628c35ca0d02588e040cc7279b731b9998
+  'golden:examples/programs/natural/linear-search/linear-search.english-british.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.english-british.txt
+          sha256 fef860fdc4507faf5ab153e6dcdeb05aeb198ba9a0eaad6312641f9bfe18f85b
+  'golden:examples/programs/natural/linear-search/linear-search.english-e-prime.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.english-e-prime.txt
+          sha256 26013c715af238d26aa1ceaccc82c5b16bda6a836e1493e4ea64636c50892b1c
+  'golden:examples/programs/natural/linear-search/linear-search.english-gellish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.english-gellish.txt
+          sha256 b582eb2e4bb3d60bbc5024daaa3b27aa24305fa71a13c6723059db92b76b2d17
+  'golden:examples/programs/natural/linear-search/linear-search.english-globish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.english-globish.txt
+          sha256 56250d39948eefa59082e2c443f515ebc09d3d235b1c379d592b42ebaead3107
+  'golden:examples/programs/natural/linear-search/linear-search.english-plain-language.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.english-plain-language.txt
+          sha256 b98ee4621fe12ac7fe8ea0265b6881826fa3fd207813e49e9ab2ed5ee7736d41
+  'golden:examples/programs/natural/linear-search/linear-search.english-sbvr.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.english-sbvr.txt
+          sha256 4c9031d3d43a638ba339f83c8da633e668d516400b200f213a77a914ba46b9e7
+  'golden:examples/programs/natural/linear-search/linear-search.english-special-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.english-special-english.txt
+          sha256 433f9706e24ba3c5bcde792e7ed09352e2050fcd017c0e87d88af0bfa862b0fc
+  'golden:examples/programs/natural/linear-search/linear-search.english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.english.txt
+          sha256 26013c715af238d26aa1ceaccc82c5b16bda6a836e1493e4ea64636c50892b1c
+  'golden:examples/programs/natural/linear-search/linear-search.french.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.french.txt
+          sha256 f67be27e07a5cec651395b9117539439c4c5412223e414478cfe5ee442fb77cf
+  'golden:examples/programs/natural/linear-search/linear-search.german.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.german.txt
+          sha256 69e6696ca5eaac2533b57692e18cc5012f4df9c5cec3abf69add082909b380ad
+  'golden:examples/programs/natural/linear-search/linear-search.gujarati.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.gujarati.txt
+          sha256 daeef413ca20c9738ab8c31c7a849dd88ec7610ba4da6bb3a5dd9014101fa93c
+  'golden:examples/programs/natural/linear-search/linear-search.hausa.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.hausa.txt
+          sha256 583f42f35c21c462b257a364df36e9b4facfe107630ecb0a4cf3182293722003
+  'golden:examples/programs/natural/linear-search/linear-search.hebrew.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.hebrew.txt
+          sha256 21e207b80e544fd5cd7b65b94e948f2e24bdfe746910310e480efaad7c3b8774
+  'golden:examples/programs/natural/linear-search/linear-search.hindi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.hindi.txt
+          sha256 2fd1cf753a112cc1ae48378febf4649fa97d42d805f75a3aad8622c5a8883ea1
+  'golden:examples/programs/natural/linear-search/linear-search.indonesian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.indonesian.txt
+          sha256 d8b8ae02ebaebb0e530e07e199ccd30564800fc660094856aa0adb4cca30d5be
+  'golden:examples/programs/natural/linear-search/linear-search.italian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.italian.txt
+          sha256 6e107ad651de2d1f0e7cbea1ff177d9dd151494bd38680c884321c63ba6d7276
+  'golden:examples/programs/natural/linear-search/linear-search.japanese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.japanese.txt
+          sha256 d2a79845ee0ad0468135943b12c522c57fe43cda2d16f4c355f62e935bbf978f
+  'golden:examples/programs/natural/linear-search/linear-search.korean.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.korean.txt
+          sha256 4699b64d1ffef7b0e9c7035622424734a8737f54d61a31408a519c48ce3e106f
+  'golden:examples/programs/natural/linear-search/linear-search.marathi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.marathi.txt
+          sha256 7505c608040f4fe20a0d97515bcfacc6fe2c58462a56d68f64f034b1d890cf0f
+  'golden:examples/programs/natural/linear-search/linear-search.minimal-arabic.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.minimal-arabic.txt
+          sha256 26e48a2d95ba49972fcc46c5697968f1739b4e0cd758d10f662b9bdf3442bdfa
+  'golden:examples/programs/natural/linear-search/linear-search.minimal-bengali.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.minimal-bengali.txt
+          sha256 9f89df8f6fdf4f26cbe3d0ba818ee4ca0a2db9a54d2959a7f7db89aa69374d64
+  'golden:examples/programs/natural/linear-search/linear-search.minimal-chinese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.minimal-chinese.txt
+          sha256 6716cfc42ea3223caad8392cfb5f7e1b7589419b846a801f46e7c0191b7a0b6a
+  'golden:examples/programs/natural/linear-search/linear-search.minimal-dutch.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.minimal-dutch.txt
+          sha256 be6c879a634a8fdbb3d6075ade2692db38e6833b940510b4fe0100f1cc26b0a7
+  'golden:examples/programs/natural/linear-search/linear-search.minimal-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.minimal-english.txt
+          sha256 db0075af942591e59f3391e53bc346f492b5b1ae494d2c12c0858bf39e6f28c4
+  'golden:examples/programs/natural/linear-search/linear-search.minimal-french.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.minimal-french.txt
+          sha256 a9a4705afa0f0553a8df67be26082ba5a946dae1ac0a238c606724adab1b008a
+  'golden:examples/programs/natural/linear-search/linear-search.minimal-german.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.minimal-german.txt
+          sha256 18c2639e65d7686baec644a76aa5e201cea85d6f4477fac537f61e99c008c113
+  'golden:examples/programs/natural/linear-search/linear-search.minimal-gujarati.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.minimal-gujarati.txt
+          sha256 7c4f4a198c1b081e7a2582aec3334e009141871de3b2ca247093713d02bd03bf
+  'golden:examples/programs/natural/linear-search/linear-search.minimal-hausa.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.minimal-hausa.txt
+          sha256 4c19cb656aaa5a1a271f24a012e00c0a41c9090369241b8f6291359914a412ee
+  'golden:examples/programs/natural/linear-search/linear-search.minimal-hebrew.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.minimal-hebrew.txt
+          sha256 4e6fea8a86777fb82d47cd0931375533a5eb227aee46ab27ce8b6aeb3cb64587
+  'golden:examples/programs/natural/linear-search/linear-search.minimal-hindi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.minimal-hindi.txt
+          sha256 ba93cf8e168aa0fa0e287cb828551be3f4fc5e026d37e05c6ed4e681eb608b1f
+  'golden:examples/programs/natural/linear-search/linear-search.minimal-indonesian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.minimal-indonesian.txt
+          sha256 4f2b21a91f3e24ced3caf78eea0f3f31e968cd60fff492ec5f65704da4ad2986
+  'golden:examples/programs/natural/linear-search/linear-search.minimal-italian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.minimal-italian.txt
+          sha256 8a3f7fec260169387498abca5701325d706e403e178da2bb9874db8051aa6bef
+  'golden:examples/programs/natural/linear-search/linear-search.minimal-japanese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.minimal-japanese.txt
+          sha256 e146c0b1b80b2b7bc565a4ac2d99c3c6fb80a6c63679ae62f7f9eb186b535817
+  'golden:examples/programs/natural/linear-search/linear-search.minimal-korean.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.minimal-korean.txt
+          sha256 1dea3222a999caee9304b24cb7d03c7cc4cb2ee0242710b55dd10db98d59ebe9
+  'golden:examples/programs/natural/linear-search/linear-search.minimal-marathi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.minimal-marathi.txt
+          sha256 adbeaed53930f5554aba67555e8a9eb456b0f67645067b423230856891007575
+  'golden:examples/programs/natural/linear-search/linear-search.minimal-persian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.minimal-persian.txt
+          sha256 e6d1b7df83d84bcd623760697f5f092dd68a91d82a4cd1fa0d1291e595da9e21
+  'golden:examples/programs/natural/linear-search/linear-search.minimal-polish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.minimal-polish.txt
+          sha256 76ab2cf57d0e9cae73955fbe0f317f2d953c6d9f19e15e5537766d8359b6a817
+  'golden:examples/programs/natural/linear-search/linear-search.minimal-portuguese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.minimal-portuguese.txt
+          sha256 4dde64f1133682db6f12367fa858641019ea090e1ae60db0ebdd53fcbc7bb5cf
+  'golden:examples/programs/natural/linear-search/linear-search.minimal-punjabi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.minimal-punjabi.txt
+          sha256 230edc09bc4aa808b6752aa45b57ecfb4c8eea93ca7cbc48dc085b134b9c998a
+  'golden:examples/programs/natural/linear-search/linear-search.minimal-russian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.minimal-russian.txt
+          sha256 5ada9fa583dc13f0d7f52ae0867066820629737cf1e0e2599d238a6e470f0a59
+  'golden:examples/programs/natural/linear-search/linear-search.minimal-spanish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.minimal-spanish.txt
+          sha256 95110b61e8c7f3426dfa00a59ce457a1f025d7ebbc3029fd8adb1c6892caa0be
+  'golden:examples/programs/natural/linear-search/linear-search.minimal-swahili.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.minimal-swahili.txt
+          sha256 a9f2b30777a162d2f4d144f9cbdfd858b4ba199e96b4e39dc729e628532b0729
+  'golden:examples/programs/natural/linear-search/linear-search.minimal-tagalog.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.minimal-tagalog.txt
+          sha256 817e82212ed36ded3e9e688aa868112dc450817cc1b80d49e65cced7e3397eef
+  'golden:examples/programs/natural/linear-search/linear-search.minimal-tamil.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.minimal-tamil.txt
+          sha256 c3f95c8106cc306dd9ca48622d1142a663be5a380390908a2c8abdb5e0689e10
+  'golden:examples/programs/natural/linear-search/linear-search.minimal-telugu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.minimal-telugu.txt
+          sha256 3e8423520a1c618c4c5cfaf6b44d5b0f0bd21614447a220ca749867ceede5908
+  'golden:examples/programs/natural/linear-search/linear-search.minimal-thai.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.minimal-thai.txt
+          sha256 a18578103c0072e79df6439fc1a72c917a0e35d4ca011d164a970fc1e940bdb0
+  'golden:examples/programs/natural/linear-search/linear-search.minimal-turkish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.minimal-turkish.txt
+          sha256 e0d9c21dd8ace6603b0c744ec9b21cd7a3a378b4a173f3f10dbbd13adea5e6cb
+  'golden:examples/programs/natural/linear-search/linear-search.minimal-ukrainian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.minimal-ukrainian.txt
+          sha256 087f1e84496ed5f25402927560426ad6b3c564807150bbbaff780a037fb29ac8
+  'golden:examples/programs/natural/linear-search/linear-search.minimal-urdu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.minimal-urdu.txt
+          sha256 1c2c880c773dc4d900ce6694a7bd1c7ba1068b97659a3496d20ecd1d7f1551bf
+  'golden:examples/programs/natural/linear-search/linear-search.minimal-vietnamese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.minimal-vietnamese.txt
+          sha256 9dff22693ed1ac4ceaa698d4e56468897a2a691107e9a4152f98a3621ab72976
+  'golden:examples/programs/natural/linear-search/linear-search.persian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.persian.txt
+          sha256 51fb641245595cf84c6b8e32bc28c6d45779bd9b1d59fa47e8bdfd0c71b2e107
+  'golden:examples/programs/natural/linear-search/linear-search.polish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.polish.txt
+          sha256 a9f42030cd798a4bbe5f778fd2bd7d8339c8b8668c4b334b746b992e333df3dd
+  'golden:examples/programs/natural/linear-search/linear-search.portuguese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.portuguese.txt
+          sha256 7458b02297d03ff3cf2831cdb193b75c67d182ee9158c788f6b6578b5f97cfef
+  'golden:examples/programs/natural/linear-search/linear-search.punjabi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.punjabi.txt
+          sha256 761d1be8c9ab654b088d1d42f2ddd8a4761d2245d50efef62f99dc0cb8f0f9b4
+  'golden:examples/programs/natural/linear-search/linear-search.russian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.russian.txt
+          sha256 dab01d6a3b1f8b1bb43f82251e8ab087e0999dc32be3f4eec17f1f887bfa2efc
+  'golden:examples/programs/natural/linear-search/linear-search.spanish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.spanish.txt
+          sha256 8fa19b980f5408bda7065a4125360d782a5d262f3893a4a3e52cf1844a1842e8
+  'golden:examples/programs/natural/linear-search/linear-search.swahili.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.swahili.txt
+          sha256 d7071d94e3bec2d4c9f3d2c7dca230052373850da6175bf8810f6be9d4e4fa0a
+  'golden:examples/programs/natural/linear-search/linear-search.tagalog.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.tagalog.txt
+          sha256 ababc8ea9022b0c37dbe423d96696f3fa01dc1ea36b79ca38bd2a767414a5e7f
+  'golden:examples/programs/natural/linear-search/linear-search.tamil.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.tamil.txt
+          sha256 5c60deab52b76176bed1cb10a6b82936e11c348e26dc268dcdcd7876e0331152
+  'golden:examples/programs/natural/linear-search/linear-search.telugu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.telugu.txt
+          sha256 fcbd46cb08c01e40f66f49b93174cd0ebb1a0e24c8df9dd654b9870389acc199
+  'golden:examples/programs/natural/linear-search/linear-search.thai.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.thai.txt
+          sha256 42241972fc0dc08f1ba48053c1ab6dc3d67e88eb9b6a268166a828d7baa8d321
+  'golden:examples/programs/natural/linear-search/linear-search.turkish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.turkish.txt
+          sha256 196f2bc65d40c367f692fb4ae9dcb24a95a0cc5e8d60a4d3aeb338887093abf2
+  'golden:examples/programs/natural/linear-search/linear-search.ukrainian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.ukrainian.txt
+          sha256 97b3469927892e3a835c57264c9c6a906b7235c696b1a0214042abcb968b3e8a
+  'golden:examples/programs/natural/linear-search/linear-search.urdu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.urdu.txt
+          sha256 9e25e6cca230f4628fae0239663995b064f47e6db083f225feb221fc08b92f3b
+  'golden:examples/programs/natural/linear-search/linear-search.vietnamese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/linear-search/linear-search.vietnamese.txt
+          sha256 c6f6a65873d929076b2a32f97fa5875ea268b810192e9dd84ea7ce7d30a077f5
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.arabic.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.arabic.txt
+          sha256 101a200b6347cf7d112a014b66fa1fbdf5ab98f6b9d4b81db5a215340d3d01a8
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.bengali.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.bengali.txt
+          sha256 ba00f2ebb04fdb650bf1b0c8fb6ca2456a3e9caf989a137b0d73917ffc133fd8
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.chinese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.chinese.txt
+          sha256 0cf6824b95e0b1c8c0d23c882bcdbe0bff6c755fcd2fb1367075020c62cee6d9
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.dutch-gellish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.dutch-gellish.txt
+          sha256 c61269a6dcb1488c44298ff4470b8d95da3b2c36aedf957e0286278c36963058
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.dutch.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.dutch.txt
+          sha256 de061387f6d3b68ed04434116c4c7581e14a0f3ff1e5e07a049ce9c622e7dc8f
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.english-ace.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.english-ace.txt
+          sha256 b6100b7dd88d84033184f5e6880c615c803bec835437b0ca48cbe07b097a6971
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.english-asd-ste100.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.english-asd-ste100.txt
+          sha256 0fecc793b48da35c3b6fd24508c041543afe5b257adfe9aac0a74410d3310e68
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.english-basic-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.english-basic-english.txt
+          sha256 fbad8f859a2f0d49ce5f483fa99b600ef58df3690af78574bce2b6aab10b3a4d
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.english-british.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.english-british.txt
+          sha256 b8e9ad92d1a6f6b781d198196b353bd54a2ce97785f990cd84a200f66f1b496a
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.english-e-prime.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.english-e-prime.txt
+          sha256 b8e9ad92d1a6f6b781d198196b353bd54a2ce97785f990cd84a200f66f1b496a
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.english-gellish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.english-gellish.txt
+          sha256 cb1172ffe0b82c2a4f58af542cb484db1a6e8d1f3d2bcf2988d9ea992cccb88a
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.english-globish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.english-globish.txt
+          sha256 12d72af1cc1768f7d277291dec1b51b51692f09d178382e3d9e3693a2f379e99
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.english-plain-language.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.english-plain-language.txt
+          sha256 e07c82575e78ffac28f797c7856e9611bd40ca6a5d90db65fe0d00ef95b27b81
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.english-sbvr.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.english-sbvr.txt
+          sha256 669aaf529645a29c93d0f48c790216bf09547e1df5d20c9386b194bca2016b74
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.english-special-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.english-special-english.txt
+          sha256 fa9729b8b4ed63114a2347612637eff71211dd1b8a6ff2db107436a40bfc753a
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.english.txt
+          sha256 b8e9ad92d1a6f6b781d198196b353bd54a2ce97785f990cd84a200f66f1b496a
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.french.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.french.txt
+          sha256 642ce0adcca9338222f6a4f0271b5cdccea99d50f8a3841d719f66a1dd5672c0
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.german.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.german.txt
+          sha256 723331aa66726ef733a07ded33060003c072436c019be94902460ad17645a4d1
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.gujarati.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.gujarati.txt
+          sha256 b7a932b13cffc245424e39a22c1ec7e0cb2b43b8378ee88ae87a386e39d62a24
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.hausa.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.hausa.txt
+          sha256 9c2fd76ddd79a7c73fc474b13f9562b73ed360c109a1a67001173d32fae9dec5
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.hebrew.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.hebrew.txt
+          sha256 a28fb40113f66a76946410d01cc62ec0ca142e0d8facbe62198d1184a313b661
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.hindi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.hindi.txt
+          sha256 ecc4cef76870368240fd49c1a67e2151baa164fe42086eb4ba443ca5ba815e7a
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.indonesian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.indonesian.txt
+          sha256 1d5ec6768c9e9c518c7abdd955c856af7ea4bcd0d962465a201171e7cd032b2e
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.italian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.italian.txt
+          sha256 94aedff3bea2d78ab9b16e9cdc08da2fe597809f8a05e635e3b225765ae8a707
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.japanese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.japanese.txt
+          sha256 e77dc9b9c868b73a1e5b2cce61cc983fbd7dd09a0584dfb33ebe40b40eb59d0d
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.korean.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.korean.txt
+          sha256 1db4dce60f7c06222eabca269ddbc9fc581d0879aea18bf0c8164e918d65d742
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.marathi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.marathi.txt
+          sha256 505c1ab0952ad7af2e3cfe5aa09e4db11fd855ab8e835afe17328adff48e9149
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.minimal-arabic.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.minimal-arabic.txt
+          sha256 f687e1fd975253147715437ce73e888553fd14a9a51944d3f8b3c9b9ae42a8f4
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.minimal-bengali.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.minimal-bengali.txt
+          sha256 c4cf1d3b1bbec5ab46d7a60da09f43c7f733711e9aef5a15ff95ff5fcda0e571
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.minimal-chinese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.minimal-chinese.txt
+          sha256 0e2ebb519dd76c404b33890392f91276af5327d1634a06d6df744d858358d21a
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.minimal-dutch.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.minimal-dutch.txt
+          sha256 b5906143136a974be8d75787fa68a369c968573b6bae89bad5c75294c64b026d
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.minimal-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.minimal-english.txt
+          sha256 ad71e2c68b64b390cb0491f9742956ba541a1b0c24665afbf4c33c180b0c3700
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.minimal-french.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.minimal-french.txt
+          sha256 c45ecb4f1132017f62732efd5923071a19276a3abd31d8a496ced72d676b9348
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.minimal-german.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.minimal-german.txt
+          sha256 0fdc3ed53575026709eb5f8d304e059405be0d7ed93a4b3d2e8f98d9d448a3ea
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.minimal-gujarati.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.minimal-gujarati.txt
+          sha256 e158f2f9607694feae9ca023bb34efaa6ef36003851c366292618a414149cb80
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.minimal-hausa.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.minimal-hausa.txt
+          sha256 22d936e9db7bcff3e24fa6fdc07c1de240dddf4d9e6ce0187f015376542f1bbd
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.minimal-hebrew.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.minimal-hebrew.txt
+          sha256 74beebdba3dda13ddbcdb52e1c55840fa0c0e6a26e5f584119263131b20c9d8e
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.minimal-hindi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.minimal-hindi.txt
+          sha256 44e49061710ac034115687cdc174eabb4229ebe7a2a0f43fcef283b16b41e5d7
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.minimal-indonesian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.minimal-indonesian.txt
+          sha256 6a44f2a6709208c06725531b08d32a1dbdfd08fb232ef7b55dc17ea51941d0d7
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.minimal-italian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.minimal-italian.txt
+          sha256 1b613603591bc76761a052f20457fae058638b437d1c55847b31f812d6acc8f1
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.minimal-japanese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.minimal-japanese.txt
+          sha256 d1e9fc8ce8bc28264f01d089af7d2fe31cc1561e012c7f4bbcf783077b1fe7f4
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.minimal-korean.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.minimal-korean.txt
+          sha256 988a1b47e7cb39e4216b674c036f5be993ca155ae0f5bdcf65aa1b3fef5b602b
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.minimal-marathi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.minimal-marathi.txt
+          sha256 2faf0aa7d41f9073e9e43bccc71d67eb336b9b16a84e6dd7b53dadc54dece229
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.minimal-persian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.minimal-persian.txt
+          sha256 160c0af06397f4a59f0661a7267ccf4d80436d8ed5ebef47dcc8943c41614fe7
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.minimal-polish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.minimal-polish.txt
+          sha256 649a9ee9b6e9c7eb932e37c1449cc4a18d43c5b0b0f523109826356d5aa8da53
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.minimal-portuguese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.minimal-portuguese.txt
+          sha256 10a3a88ab1dc73f8d64e13ed63a16e6f4dcac9c05593cde84cfd583d20a68d1b
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.minimal-punjabi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.minimal-punjabi.txt
+          sha256 db519228f7de644f3126578c19e0981f683534bf68c80525d25ccd0852e4fae2

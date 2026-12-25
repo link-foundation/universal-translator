@@ -1,100 +1,100 @@
 modules:
-  'module:rust/src/formal/common_library/rust_maps.rs':
-    kind: module
-    files:
-      javascript:
-      rust:
-        rust/src/formal/common_library/rust_maps.rs:
-          sha256: cd4adc1bf464da46e5aba1947f60912b672093726e3db8af6004835c70048bd5
-          reexports:
-    api:
-      moduleimports:
-        implementations:
-          rust:
-            rust/src/formal/common_library/rust_maps.rs: function module_imports 60
-      reader:
-        implementations:
-          rust:
-            rust/src/formal/common_library/rust_maps.rs: function reader 18
-  'module:rust/src/formal/dialects/scalar.rs':
-    kind: module
-    files:
-      javascript:
-      rust:
-        rust/src/formal/dialects/scalar.rs:
-          sha256: 1ab8bffeea167f4cac7280c65b76e29ae4afe41f12ec8155bca3663978f154df
-          reexports:
-    api:
-      functiondefinition:
-        implementations:
-          rust:
-            rust/src/formal/dialects/scalar.rs: trait-method function_definition 9
-            rust/src/formal/dialects/scalar.rs: trait-method function_definition 215
-      print:
-        implementations:
-          rust:
-            rust/src/formal/dialects/scalar.rs: trait-method print 150
-      program:
-        implementations:
-          rust:
-            rust/src/formal/dialects/scalar.rs: trait-method program 253
-      statement:
-        implementations:
-          rust:
-            rust/src/formal/dialects/scalar.rs: trait-method statement 181
-  'module:rust/src/formal/parser/concrete/python_recovery.rs':
-    kind: module
-    files:
-      javascript:
-      rust:
-        rust/src/formal/parser/concrete/python_recovery.rs:
-          sha256: 7bcef3706295c975d61aeec15d83a8f6b6d22571bb4e366ad005ea21b2eedd4b
-          reexports:
-    api:
-      recover:
-        implementations:
-          rust:
-            rust/src/formal/parser/concrete/python_recovery.rs: function recover 5
-  'module:rust/src/formal/rules/argument_passing.rs':
-    kind: module
-    files:
-      javascript:
-      rust:
-        rust/src/formal/rules/argument_passing.rs:
-          sha256: 3a6e2817638ff7cce56e43224760f5738d359d18574e7a32684708e25d49fe03
-          reexports:
-    api:
-      borrow:
-        implementations:
-          rust:
-            rust/src/formal/rules/argument_passing.rs: function borrow 118
-      infer:
-        implementations:
-          rust:
-            rust/src/formal/rules/argument_passing.rs: function infer 34
-  'module:rust/src/formal/scalar.rs':
-    kind: module
-    files:
-      javascript:
-      rust:
-        rust/src/formal/scalar.rs:
-          sha256: 80ee3d9fad640df377218bfd1c2d7eeaea1c79c26637b47454d8d8acf139cf5a
-          reexports:
-    api:
-      syntax:
-        implementations:
-          rust:
-            rust/src/formal/scalar.rs: function syntax 9
-  'module:rust/src/formal/scalar/reader.rs':
-    kind: module
-    files:
-      javascript:
-      rust:
-        rust/src/formal/scalar/reader.rs:
-          sha256: 23450fa6b0b5cd2f3bcd14b147c0c5c90250493d6ed16b3575472b6b7f244ae1
-          reexports:
-    api:
-      normalize:
-        implementations:
-          rust:
-            rust/src/formal/scalar/reader.rs: function normalize 224
+  'module:rust/src/formal/common_library/rust_maps.rs'
+    kind module
+    files
+      javascript
+      rust
+        rust/src/formal/common_library/rust_maps.rs
+          sha256 cd4adc1bf464da46e5aba1947f60912b672093726e3db8af6004835c70048bd5
+          reexports
+    api
+      moduleimports
+        implementations
+          rust
+            rust/src/formal/common_library/rust_maps.rs function module_imports 60
+      reader
+        implementations
+          rust
+            rust/src/formal/common_library/rust_maps.rs function reader 18
+  'module:rust/src/formal/dialects/scalar.rs'
+    kind module
+    files
+      javascript
+      rust
+        rust/src/formal/dialects/scalar.rs
+          sha256 1ab8bffeea167f4cac7280c65b76e29ae4afe41f12ec8155bca3663978f154df
+          reexports
+    api
+      functiondefinition
+        implementations
+          rust
+            rust/src/formal/dialects/scalar.rs trait-method function_definition 9
+            rust/src/formal/dialects/scalar.rs trait-method function_definition 215
+      print
+        implementations
+          rust
+            rust/src/formal/dialects/scalar.rs trait-method print 150
+      program
+        implementations
+          rust
+            rust/src/formal/dialects/scalar.rs trait-method program 253
+      statement
+        implementations
+          rust
+            rust/src/formal/dialects/scalar.rs trait-method statement 181
+  'module:rust/src/formal/parser/concrete/python_recovery.rs'
+    kind module
+    files
+      javascript
+      rust
+        rust/src/formal/parser/concrete/python_recovery.rs
+          sha256 7bcef3706295c975d61aeec15d83a8f6b6d22571bb4e366ad005ea21b2eedd4b
+          reexports
+    api
+      recover
+        implementations
+          rust
+            rust/src/formal/parser/concrete/python_recovery.rs function recover 5
+  'module:rust/src/formal/rules/argument_passing.rs'
+    kind module
+    files
+      javascript
+      rust
+        rust/src/formal/rules/argument_passing.rs
+          sha256 3a6e2817638ff7cce56e43224760f5738d359d18574e7a32684708e25d49fe03
+          reexports
+    api
+      borrow
+        implementations
+          rust
+            rust/src/formal/rules/argument_passing.rs function borrow 118
+      infer
+        implementations
+          rust
+            rust/src/formal/rules/argument_passing.rs function infer 34
+  'module:rust/src/formal/scalar.rs'
+    kind module
+    files
+      javascript
+      rust
+        rust/src/formal/scalar.rs
+          sha256 80ee3d9fad640df377218bfd1c2d7eeaea1c79c26637b47454d8d8acf139cf5a
+          reexports
+    api
+      syntax
+        implementations
+          rust
+            rust/src/formal/scalar.rs function syntax 9
+  'module:rust/src/formal/scalar/reader.rs'
+    kind module
+    files
+      javascript
+      rust
+        rust/src/formal/scalar/reader.rs
+          sha256 23450fa6b0b5cd2f3bcd14b147c0c5c90250493d6ed16b3575472b6b7f244ae1
+          reexports
+    api
+      normalize
+        implementations
+          rust
+            rust/src/formal/scalar/reader.rs function normalize 224

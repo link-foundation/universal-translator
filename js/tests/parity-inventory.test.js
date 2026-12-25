@@ -6,6 +6,7 @@ import {
   javascriptSymbols,
   rustSymbols,
 } from '../../scripts/parity/symbols.mjs';
+import { parseLinks } from '../src/meta/links.js';
 import { ontologySources } from '../src/meta/ontology-sources.js';
 import { naturalSources } from '../src/natural/sources.js';
 import { buildInventory } from '../../scripts/parity/inventory.mjs';
@@ -207,14 +208,32 @@ describe('parity between implementation files', () => {
   });
 });
 
+// Inspect raw links before the compatibility reader interprets relation
+// heads. A named child would define its id globally for the whole shard.
+function checkHeads(links) {
+  for (const { id, values } of links) {
+    if (values.length) {
+      assert.equal(id, null, `Unexpected nested definition: ${id}`);
+      assert.ok(values[0].id && !values[0].values.length);
+      checkHeads(values.slice(1));
+    }
+  }
+}
+
 describe('regeneration of the parity inventory', () => {
   it('regenerates every declaration and shared file without stale entries', () => {
     const manifest = readManifest(fileURLToPath(root));
     const recorded = readInventory(fileURLToPath(root), manifest);
+    const [document] = parseLinks(
+      readFileSync(new URL('parity.lino', root), 'utf8')
+    );
+    assert.equal(document.id, 'parity');
+    checkHeads(document.values);
     for (const { path } of manifest.inventory) {
       assert.match(path, /\.lino$/u);
       const source = readFileSync(new URL(path, root), 'utf8');
       assert.ok(source.startsWith('modules:\n  '));
+      checkHeads(parseLinks(source)[0].values);
       assert.ok(source.split('\n').length - 1 <= 1500);
     }
     assert.deepEqual(buildInventory(root), recorded);
