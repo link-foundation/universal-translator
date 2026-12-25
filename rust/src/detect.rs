@@ -38,6 +38,42 @@ pub struct Detection {
 
 /// Patterns that only one language (or a small family) writes.
 const SIGNATURES: &[(&str, &[&str])] = &[
+    (
+        "agda",
+        &[
+            r"\bmodule\s+\w+\s+where",
+            r"\bopen import\b",
+            r"\bputStrLn\b",
+        ],
+    ),
+    (
+        "blood",
+        &[r"\bnamespace\s+\w+", r"\bprovide\s*\{", r"\bstd\.sys\."],
+    ),
+    (
+        "crystal",
+        &[
+            r"\bdef\s+\w+\(.*:\s*(?:Int\d+|String|Bool)",
+            r"\)\s*:\s*Int\d+",
+        ],
+    ),
+    (
+        "elixir",
+        &[
+            r"\bdefmodule\b",
+            r"\bIO\.(?:puts|write)\b",
+            r"\bdef\s+\w+\(.*\)\s*(?:,\s*)?do\b",
+        ],
+    ),
+    (
+        "kova",
+        &[
+            r"\bimport std::stdout",
+            r"\bstd::Io\b",
+            r"\btry stdout::print",
+        ],
+    ),
+    ("rattle", &[r"\b(?:requires|ensures)\s*\{", r"#\[total\]"]),
     ("sql", &[r"(?is)\bselect\b.+\bfrom\b"]),
     (
         "javascript",
@@ -285,6 +321,9 @@ const CONTRADICTIONS: &[(&str, &[&str])] = &[
 /// others print through their dialect's call tables, and their
 /// `print_line` is only inherited.
 const PRINTED: &[&str] = &[
+    "crystal",
+    "elixir",
+    "rattle",
     "javascript",
     "typescript",
     "python",
@@ -456,6 +495,7 @@ pub fn detect_language(translator: &Translator, source: &str, limit: usize) -> V
     };
     let mut candidates: Vec<Candidate> = languages::language_ids()
         .into_iter()
+        .chain(languages::SCALAR_LANGUAGE_IDS)
         .chain(crate::formal::query_languages::query_language_ids())
         .map(|id| candidate(id, false, syntax_evidence(source, id)))
         .chain(

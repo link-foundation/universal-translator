@@ -1414,12 +1414,18 @@ pub(crate) fn supports_machine_array_parameters(target: &str) -> bool {
     MACHINE_TARGETS.iter().any(|syntax| syntax.id == target)
 }
 
+/// Languages with scalar-function coverage and no common library.
+pub const SCALAR_LANGUAGE_IDS: [&str; 6] = ["agda", "blood", "crystal", "elixir", "kova", "rattle"];
+
 /// The description of a language by its identifier.
 ///
 /// A language id may name a version after "@": `python@2` is Python with
 /// the changes of Python 2 (see [`super::versions`]).
 pub fn language_syntax(identifier: &str) -> Result<Syntax, GrammarError> {
     let (id, version) = split_version(identifier);
+    if SCALAR_LANGUAGE_IDS.contains(&id) {
+        return with_version(super::scalar::syntax(id)?, version);
+    }
     let syntax = LANGUAGES
         .iter()
         .chain(MORE_LANGUAGES.iter())

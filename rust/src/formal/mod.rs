@@ -83,6 +83,7 @@ pub mod rules;
 pub(crate) mod runtime_operations;
 mod rust_print;
 mod rust_texts;
+pub(crate) mod scalar;
 mod sql_values;
 mod sqlite_draw_loop;
 mod sqlite_files;

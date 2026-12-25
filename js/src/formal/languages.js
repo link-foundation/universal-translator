@@ -898,6 +898,65 @@ export const languages = {
   },
 };
 
+// These dialects support scalar functions and output. They have separate
+// coverage from the imperative common library and its runtime bindings.
+export const scalarLanguageIds = [
+  'agda',
+  'blood',
+  'crystal',
+  'elixir',
+  'kova',
+  'rattle',
+];
+const typedScalar = {
+  ...languages.rust,
+  forEach: undefined,
+  immutableParameters: false,
+  print: undefined,
+};
+Object.assign(languages, {
+  agda: {
+    ...typedScalar,
+    label: 'Agda',
+    lineComment: '--',
+    blockComment: ['{-', '-}'],
+    symbols: ['→', 'ℕ', '⊤', '∞'],
+    functionKeyword: undefined,
+    declarations: [],
+    types: { integer: 'ℕ', text: 'String', boolean: 'Bool', nothing: '⊤' },
+    printCalls: { line: ['putStrLn'], text: ['putStr'] },
+  },
+  blood: {
+    ...typedScalar,
+    label: 'Blood',
+    types: { ...typedScalar.types, text: 'str' },
+    interpolation: [{ quote: '"', style: 'dollar-braces' }],
+    printCalls: { line: [], text: ['std.sys.Stdio.write_out'] },
+  },
+  crystal: {
+    ...languages.ruby,
+    label: 'Crystal',
+    returnArrow: ':',
+    forEach: undefined,
+  },
+  elixir: {
+    ...languages.ruby,
+    label: 'Elixir',
+    forEach: undefined,
+    bodyAfter: 'do',
+    print: { line: 'IO.puts' },
+    printCalls: { line: ['IO.puts'], text: ['IO.write'] },
+  },
+  kova: {
+    ...typedScalar,
+    label: 'Kova',
+    types: { ...typedScalar.types, text: 'String' },
+    interpolation: [{ quote: '"', style: 'dollar-braces' }],
+    printCalls: { line: [], text: ['stdout::print'] },
+  },
+  rattle: { ...languages.rust, label: 'Rattle' },
+});
+
 // How a language spells a declared name with the given role.
 export function namingConvention(syntax, role) {
   return typeof syntax.naming === 'string'
@@ -917,7 +976,7 @@ export function languageSyntax(identifier) {
 
 // Imperative language coverage remains distinct from relational query targets.
 export const grammarLanguageIds = Object.keys(languages).filter(
-  (id) => !languages[id].query
+  (id) => !languages[id].query && !scalarLanguageIds.includes(id)
 );
 export const queryLanguageIds = Object.keys(languages).filter(
   (id) => languages[id].query

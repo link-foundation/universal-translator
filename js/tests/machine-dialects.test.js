@@ -361,7 +361,9 @@ describe('the machine targets in the language listing', () => {
       'wat',
     ]);
     expect(
-      listing.filter((language) => !language.machine && !language.query).length
+      listing.filter(
+        (language) => !language.machine && !language.query && !language.scalar
+      ).length
     ).toBe(33);
     for (const language of listing.filter(({ machine: flag }) => !flag)) {
       expect(language.machine).toBe(undefined);

@@ -14,6 +14,7 @@
 
 import {
   grammarLanguageIds,
+  scalarLanguageIds,
   queryLanguageIds,
   languageSyntax,
 } from '../formal/languages.js';
@@ -47,6 +48,16 @@ export function translationLanguage(translator, source, from, to, options) {
 
 // Patterns that only one language (or a small family) writes.
 const signatures = {
+  agda: [/\bmodule\s+\w+\s+where/u, /\bopen import\b/u, /\bputStrLn\b/u],
+  blood: [/\bnamespace\s+\w+/u, /\bprovide\s*\{/u, /\bstd\.sys\./u],
+  crystal: [/\bdef\s+\w+\(.*:\s*(?:Int\d+|String|Bool)/u, /\)\s*:\s*Int\d+/u],
+  elixir: [
+    /\bdefmodule\b/u,
+    /\bIO\.(?:puts|write)\b/u,
+    /\bdef\s+\w+\(.*\)\s*(?:,\s*)?do\b/u,
+  ],
+  kova: [/\bimport std::stdout/u, /\bstd::Io\b/u, /\btry stdout::print/u],
+  rattle: [/\b(?:requires|ensures)\s*\{/u, /#\[total\]/u],
   sql: [/\bselect\b[\s\S]+\bfrom\b/iu],
   javascript: [
     /\bconsole\.log\s*\(/u,
@@ -233,11 +244,13 @@ function proseCoverage(source, id) {
 
 // Every language a text may be written in, with the evidence for it.
 const candidatesOf = (source) => [
-  ...[...grammarLanguageIds, ...queryLanguageIds].map((id) => ({
-    id,
-    natural: false,
-    evidence: syntaxEvidence(source, id),
-  })),
+  ...[...grammarLanguageIds, ...scalarLanguageIds, ...queryLanguageIds].map(
+    (id) => ({
+      id,
+      natural: false,
+      evidence: syntaxEvidence(source, id),
+    })
+  ),
   ...machineTargetIds.map((id) => ({
     id,
     natural: false,

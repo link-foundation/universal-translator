@@ -115,7 +115,7 @@ with tempfile.TemporaryDirectory() as directory:
     expect(Object.keys(commonLibraryAccess)).toEqual(
       createTranslator()
         .languages()
-        .filter(({ machine, query }) => !machine && !query)
+        .filter(({ machine, query, scalar }) => !machine && !query && !scalar)
         .map(({ id }) => id)
     );
   });

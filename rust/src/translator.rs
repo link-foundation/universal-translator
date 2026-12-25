@@ -662,6 +662,15 @@ impl Translator {
                 "Query targets have no common library ({to})"
             )));
         }
+        if options.common_library
+            && syntax
+                .as_ref()
+                .is_some_and(|s| languages::SCALAR_LANGUAGE_IDS.contains(&s.id))
+        {
+            return Err(GrammarError::new(format!(
+                "Scalar targets have no common library ({to})"
+            )));
+        }
         if options.common_library && machine {
             return Err(GrammarError::new(format!(
                 "Machine targets have no common library ({to})"
@@ -1161,6 +1170,7 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
     static GROUPS: LazyLock<Vec<(&str, Vec<&str>)>> = LazyLock::new(|| {
         let all: Vec<_> = languages::language_ids()
             .into_iter()
+            .chain(languages::SCALAR_LANGUAGE_IDS)
             .chain(crate::formal::query_languages::query_language_ids())
             .chain(machine_target_ids())
             .chain(natural::natural_language_ids())
@@ -1397,6 +1407,8 @@ pub struct LanguageListing {
     pub machine: bool,
     /// Whether the language accepts relation queries rather than imperative programs.
     pub query: bool,
+    /// A target for scalar functions and output without a common library.
+    pub scalar: bool,
 }
 
 /// The programming languages with their labels and versions, then the
@@ -1404,6 +1416,7 @@ pub struct LanguageListing {
 pub fn languages() -> Vec<LanguageListing> {
     language_ids()
         .into_iter()
+        .chain(languages::SCALAR_LANGUAGE_IDS)
         .chain(crate::formal::query_languages::query_language_ids())
         .chain(machine_target_ids())
         .filter_map(|id| languages::language_syntax(id).ok())
@@ -1413,6 +1426,7 @@ pub fn languages() -> Vec<LanguageListing> {
             versions: versions_of(syntax.id),
             machine: syntax.machine,
             query: syntax.id == "sql",
+            scalar: languages::SCALAR_LANGUAGE_IDS.contains(&syntax.id),
         })
         .collect()
 }

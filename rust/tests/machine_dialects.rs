@@ -1737,7 +1737,7 @@ fn lists_every_dialect_after_the_grammar_languages_flagged_as_machine() {
     assert_eq!(
         listing
             .iter()
-            .filter(|language| !language.machine && !language.query)
+            .filter(|language| !language.machine && !language.query && !language.scalar)
             .count(),
         33
     );

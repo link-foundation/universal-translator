@@ -1,0 +1,95 @@
+//! Scalar dialects reuse the expression grammar, token spans and meta rules.
+use super::languages::{
+    ImmutableParameters, InterpolationStyle, PrintCalls, Syntax, Types, embeds, language_syntax,
+};
+use crate::meta::GrammarError;
+
+pub(super) fn syntax(id: &str) -> Result<Syntax, GrammarError> {
+    let mut surface = language_syntax(if matches!(id, "crystal" | "elixir") {
+        "ruby"
+    } else {
+        "rust"
+    })?;
+    if id != "rattle" {
+        surface.for_each = None;
+        surface.immutable_parameters = ImmutableParameters::No;
+    }
+    let text_call = |call: &'static [&'static str]| {
+        Some(PrintCalls {
+            line: &[],
+            text: call,
+            adjacent: false,
+        })
+    };
+    match id {
+        "agda" => Ok(Syntax {
+            id: "agda",
+            label: "Agda",
+            line_comment: "--",
+            block_comment: Some(("{-", "-}")),
+            symbols: &["→", "ℕ", "⊤", "∞"],
+            function_keyword: None,
+            declarations: &[],
+            types: Some(Types {
+                integer: "ℕ",
+                text: "String",
+                boolean: "Bool",
+                nothing: "⊤",
+            }),
+            print_line: "putStrLn",
+            print_calls: Some(PrintCalls {
+                line: &["putStrLn"],
+                text: &["putStr"],
+                adjacent: false,
+            }),
+            ..surface
+        }),
+        "blood" | "kova" => {
+            surface.interpolation = &[embeds('"', InterpolationStyle::DollarBraces)];
+            if let Some(types) = surface.types.as_mut() {
+                types.text = if id == "blood" { "str" } else { "String" };
+            }
+            if id == "blood" {
+                Ok(Syntax {
+                    id: "blood",
+                    label: "Blood",
+                    print_line: "",
+                    print_calls: text_call(&["std.sys.Stdio.write_out"]),
+                    ..surface
+                })
+            } else {
+                Ok(Syntax {
+                    id: "kova",
+                    label: "Kova",
+                    print_line: "",
+                    print_calls: text_call(&["stdout::print"]),
+                    ..surface
+                })
+            }
+        }
+        "crystal" => Ok(Syntax {
+            id: "crystal",
+            label: "Crystal",
+            return_arrow: Some(":"),
+            ..surface
+        }),
+        "elixir" => Ok(Syntax {
+            id: "elixir",
+            label: "Elixir",
+            body_after: Some("do"),
+            print_line: "IO.puts",
+            print_calls: Some(PrintCalls {
+                line: &["IO.puts"],
+                text: &["IO.write"],
+                adjacent: false,
+            }),
+            ..surface
+        }),
+        "rattle" => Ok(Syntax {
+            id: "rattle",
+            label: "Rattle",
+            ..surface
+        }),
+        _ => Err(GrammarError::new(format!("Unknown scalar language {id}"))),
+    }
+}
