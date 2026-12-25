@@ -5,6 +5,7 @@ import {
   checkEquivalence,
   createTranslator,
   grammarLanguageIds,
+  scalarLanguageIds,
   machineTargetIds,
   naturalLanguageIds,
   queryLanguageIds,
@@ -29,6 +30,7 @@ const translator = createTranslator();
 const targets = [
   ...grammarLanguageIds,
   ...queryLanguageIds,
+  ...scalarLanguageIds,
   ...machineTargetIds,
 ];
 

@@ -450,8 +450,79 @@ function hasNumericArrayParameterLength({ parameters = [], body }) {
   return found;
 }
 
+const scalarKinds = new Set([
+  'Program',
+  'Function',
+  'Parameter',
+  'Block',
+  'Comment',
+  'Blank',
+  'Declaration',
+  'Assignment',
+  'Return',
+  'Print',
+  'Evaluate',
+  'Text',
+  'Number',
+  'Boolean',
+  'Name',
+  'Call',
+  'Binary',
+  'Unary',
+  'Interpolation',
+]);
+function beyondScalar(node) {
+  if (!scalarKinds.has(node.kind)) {
+    return true;
+  }
+  if (['Declaration', 'Assignment', 'Return'].includes(node.kind)) {
+    return !node.value;
+  }
+  if (node.kind === 'Function') {
+    return (
+      !['integer', 'text', 'boolean', 'nothing'].includes(node.returnType) ||
+      node.parameters.some(
+        (p) => !['integer', 'text', 'boolean'].includes(p.type)
+      )
+    );
+  }
+  return node.type === 'real';
+}
+function beyondEquations(node) {
+  switch (node.kind) {
+    case 'Assignment':
+    case 'Unary':
+    case 'Interpolation':
+      return true;
+    case 'Declaration':
+      return node.mutable;
+    case 'Number':
+      return node.value < 0;
+    case 'Binary':
+      return !['add', 'multiply'].includes(node.operator);
+    case 'Function': {
+      const body = node.body.statements.filter(
+        (s) => !['Comment', 'Blank'].includes(s.kind)
+      );
+      return body.length !== 1 || body[0].kind !== 'Return';
+    }
+    default:
+      return false;
+  }
+}
+function containsNode(program, test) {
+  let found = false;
+  walk(program, (node) => {
+    found ||= test(node);
+  });
+  return found;
+}
+
 const shapes = {
   nonempty: (value) => Array.isArray(value) && value.length > 0,
+  'beyond-scalar-functions': (program) => containsNode(program, beyondScalar),
+  'beyond-natural-equations': (program) =>
+    containsNode(program, beyondEquations),
   'non-selection-program': ({ functions, main }) => {
     const statements =
       main?.statements?.filter(

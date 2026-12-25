@@ -75,6 +75,15 @@ support:
     rust: 'The Rust writer has no general choice of Rust representation for TypeScript unions and intersections'
   typescript-type-projection:
     rust: 'The Rust writer has no general lowering for TypeScript mapped, indexed or projected types'
+  non-equational-program:
+    agda: 'Agda requires pure equations, immutable bindings and natural-number addition or multiplication'
+  non-scalar-program:
+    agda: 'This dialect writes scalar functions, bindings, expressions and standard output'
+    blood: 'This dialect writes scalar functions, bindings, expressions and standard output'
+    crystal: 'This dialect writes scalar functions, bindings, expressions and standard output'
+    elixir: 'This dialect writes scalar functions, bindings, expressions and standard output'
+    kova: 'This dialect writes scalar functions, bindings, expressions and standard output'
+    rattle: 'This dialect writes scalar functions, bindings, expressions and standard output'
   non-query-program:
     writer-sql: 'SQL requires top-level selection queries or printable text, literal text lengths, portable integer expressions, closed integer recurrences and bounded conditional ranges in a SQLite script'
   query:

@@ -581,9 +581,52 @@ fn has_numeric_array_parameter_length(function: &Node) -> bool {
     found
 }
 
+fn beyond_scalar(node: &Node) -> bool {
+    match node.kind.as_str() {
+        "Declaration" | "Assignment" | "Return" => node.node("value").is_none(),
+        "Function" => {
+            !matches!(
+                node.str("returnType"),
+                Some("integer" | "text" | "boolean" | "nothing")
+            ) || node
+                .nodes("parameters")
+                .iter()
+                .any(|p| !matches!(p.str("type"), Some("integer" | "text" | "boolean")))
+        }
+        "Program" | "Parameter" | "Block" | "Comment" | "Blank" | "Print" | "Evaluate" | "Text"
+        | "Number" | "Boolean" | "Name" | "Call" | "Binary" | "Unary" | "Interpolation" => {
+            node.str("type") == Some("real")
+        }
+        _ => true,
+    }
+}
+fn beyond_equations(node: &Node) -> bool {
+    match node.kind.as_str() {
+        "Assignment" | "Unary" | "Interpolation" => true,
+        "Declaration" => node.flag("mutable") == Some(true),
+        "Number" => node.number("value").is_some_and(|x| x < 0.0),
+        "Binary" => !matches!(node.str("operator"), Some("add" | "multiply")),
+        "Function" => node.node("body").is_none_or(|body| {
+            let mut statements = body
+                .nodes("statements")
+                .into_iter()
+                .filter(|s| !matches!(s.kind.as_str(), "Comment" | "Blank"));
+            statements.next().is_none_or(|s| !s.is("Return")) || statements.next().is_some()
+        }),
+        _ => false,
+    }
+}
+fn contains_node(program: &Node, test: fn(&Node) -> bool) -> bool {
+    let mut found = false;
+    walk(program, |node| found = found || test(node));
+    found
+}
+
 fn has_node_shape(shape: &str, node: &Node) -> bool {
     match shape {
         "has-numeric-array-parameter-length" => has_numeric_array_parameter_length(node),
+        "beyond-scalar-functions" => contains_node(node, beyond_scalar),
+        "beyond-natural-equations" => contains_node(node, beyond_equations),
         "non-selection-program" => {
             !node.nodes("functions").is_empty()
                 || node.node("main").is_some_and(|main| {

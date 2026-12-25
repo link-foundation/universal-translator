@@ -482,6 +482,12 @@ ontology:
   member-of-declared:
     is: dotted
     gloss: 'a dotted word whose head names a declaration, a parameter or a loop variable of the program, such as stack.push where stack is a declared array'
+  beyond-scalar-functions:
+    is: shape
+    gloss: 'a program requiring more than scalar values, calls, bindings, returns and output'
+  beyond-natural-equations:
+    is: shape
+    gloss: 'a program requiring mutation, multiple statements in a function or operations outside natural-number equations'
   non-selection-program:
     is: shape
     gloss: 'a program with functions or whose nontrivia statements are neither all query evaluations nor all supported SQLite output lines'
@@ -1716,6 +1722,14 @@ ontology:
     is: capability
     means: Query
     with: eager deferred
+  non-scalar-program:
+    is: capability
+    means: Program
+    with: beyond-scalar-functions
+  non-equational-program:
+    is: capability
+    means: Program
+    with: beyond-natural-equations
   non-query-program:
     is: capability
     means: Program
