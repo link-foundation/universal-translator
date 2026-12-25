@@ -7,6 +7,7 @@ import {
   useState,
 } from 'react';
 import { createGrammarTranslator as createTranslator } from '../../../js/src/translator.js';
+import { PaneSizer } from './PaneSizer.js';
 import { OutputPanel } from './OutputPanel.js';
 import { SimplifyPanel } from './SimplifyPanel.js';
 import { useTranslation } from './use-translation.js';
@@ -23,6 +24,7 @@ import catalogText from './locales/app.lino?raw';
 import { createInterfaceText, interfaceLocale } from './i18n.js';
 import { defaultChoices, languageEntries } from './languages.js';
 import { exampleKinds, randomExample } from './examples.js';
+import { ImageInput } from './ImageInput.js';
 import { LanguagePicker } from './LanguagePicker.js';
 import { RulesEditor, ruleCount, toRules, toRows } from './RulesEditor.js';
 import { Docs } from './Docs.js';
@@ -174,7 +176,7 @@ function Untranslated({ errors, coverage, t }) {
   );
 }
 
-function Examples({ onExample, t }) {
+function Examples({ onExample, onText, t }) {
   const random = useRef();
   const [note, setNote] = useState('');
   const show = (kind) => {
@@ -209,6 +211,7 @@ function Examples({ onExample, t }) {
         t(`examples.${kind}`)
       )
     ),
+    h(ImageInput, { onText, t }),
     // Always there, on one line: a long task name does not push the
     // pickers down.
     h(
@@ -482,7 +485,7 @@ function Translate({
   return h(
     'div',
     { className: 'translator-panel', 'aria-busy': result.pending },
-    h(Examples, { onExample, t }),
+    h(Examples, { onExample, onText: (input) => edit(input, false), t }),
     h(Pickers, {
       entries,
       from,
@@ -510,6 +513,7 @@ function Translate({
       editor,
       t,
     }),
+    h(PaneSizer, { label: t('docs.resize') }),
     result.error &&
       h(
         'p',

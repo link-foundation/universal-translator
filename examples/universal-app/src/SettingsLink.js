@@ -2,9 +2,28 @@
 // settings panel of @link-foundation/ui-components as a drawer.
 
 import { createElement as h, useEffect, useRef } from 'react';
+import { defineIconElement } from '@link-foundation/ui-components/icons';
 import { createSettingsPanel } from '@link-foundation/ui-components/settings';
 import '@link-foundation/ui-components/controls.css';
 import '@link-foundation/ui-components/settings.css';
+
+// Keep the panel's translated names and event handlers on its native buttons.
+function compactActions(panel) {
+  defineIconElement();
+  for (const [selector, name] of [
+    [':scope > h2 + button', 'close'],
+    ['.settings-row > button, .settings-sections summary + button', 'reset'],
+  ]) {
+    for (const button of panel.querySelectorAll(selector)) {
+      button.title = button.textContent;
+      button.setAttribute('aria-label', button.title);
+      const icon = document.createElement('ui-icon');
+      icon.setAttribute('name', name);
+      button.classList.add('icon-action');
+      button.replaceChildren(icon);
+    }
+  }
+}
 
 export function SettingsLink({ schema, values, messages, label, onChange }) {
   const panel = useRef();
@@ -37,6 +56,7 @@ export function SettingsLink({ schema, values, messages, label, onChange }) {
       onChange: (next) => latest.current(next),
     });
     created.element.id = 'settings-panel';
+    compactActions(created.element);
     document.body.appendChild(created.element);
     panel.current = created;
     return () => {
@@ -58,22 +78,7 @@ export function SettingsLink({ schema, values, messages, label, onChange }) {
       className: 'settings-link',
       onClick: (event) => panel.current?.open(event.currentTarget),
     },
-    h(
-      'svg',
-      {
-        viewBox: '0 0 24 24',
-        width: 20,
-        height: 20,
-        fill: 'none',
-        stroke: 'currentColor',
-        strokeWidth: 2,
-        strokeLinecap: 'round',
-        'aria-hidden': true,
-      },
-      h('path', { d: 'M3 7h3m6 0h9M3 17h9m6 0h3' }),
-      h('circle', { cx: 9, cy: 7, r: 3 }),
-      h('circle', { cx: 15, cy: 17, r: 3 })
-    ),
+    h('ui-icon', { name: 'settings' }),
     h('span', null, label)
   );
 }

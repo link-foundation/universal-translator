@@ -45,8 +45,19 @@ function PlainEditor({
   className,
   onMount,
 }) {
+  const paint = useRef();
   if (!readOnly) {
-    return h('textarea', {
+    const painted = id === 'source-text' || id === 'target-text';
+    const input = h('textarea', {
+      autoCorrect: 'off',
+      autoCapitalize: 'off',
+      autoComplete: 'off',
+      onScroll(event) {
+        if (paint.current) {
+          paint.current.scrollTop = event.target.scrollTop;
+          paint.current.scrollLeft = event.target.scrollLeft;
+        }
+      },
       ref: onMount,
       id,
       className,
@@ -54,6 +65,20 @@ function PlainEditor({
       value,
       onChange: (event) => onChange(event.target.value),
     });
+    if (!painted) {
+      return input;
+    }
+    return h(
+      'div',
+      { className: 'painted-input' },
+      h(
+        'pre',
+        { ref: paint, 'aria-hidden': true },
+        lexicon ? h(Coloured, { text: value, lexicon }) : value,
+        '\n'
+      ),
+      input
+    );
   }
   return h(
     'pre',
@@ -74,8 +99,7 @@ function paneFeatures(api, module, language, lexicon) {
   return { dispose: () => features.forEach((it) => it.dispose()) };
 }
 
-// The Monaco pane grows with its text, between the height of the plain
-// panes and 70% of the window; the pane beside it stretches to match.
+// Monaco observes the same CSS dimensions as the plain editor.
 // onMount({ editor, api }) is called when the editor is made, and
 // onMount(undefined) when it is gone (editor-sync.js links two panes).
 function MonacoEditor({
@@ -115,6 +139,9 @@ function MonacoEditor({
           latest.current.lexicon
         );
         module.applySkin(api);
+        const touch = globalThis.matchMedia?.(
+          '(pointer: coarse), (max-width: 860px)'
+        ).matches;
         const instance = api.editor.create(holder.current, {
           value: latest.current.value,
           language: language.current,
@@ -124,8 +151,18 @@ function MonacoEditor({
           minimap: { enabled: false },
           scrollBeyondLastLine: false,
           wordWrap: wrap ? 'on' : 'off',
-          fontSize: 14,
-          lineNumbersMinChars: 3,
+          // Keep the native textarea input path and space for the soft keyboard.
+          ...(touch
+            ? {
+                editContext: false,
+                fontSize: 16,
+                lineNumbersMinChars: 2,
+                lineDecorationsWidth: 6,
+                fixedOverflowWidgets: true,
+                wordBasedSuggestions: 'off',
+              }
+            : { fontSize: 14, lineNumbersMinChars: 3 }),
+          domReadOnly: readOnly,
           renderLineHighlight: readOnly ? 'none' : 'line',
           scrollbar: { alwaysConsumeMouseWheel: false },
           folding: true,
@@ -133,19 +170,7 @@ function MonacoEditor({
         });
         editor.current = instance;
         const gutter = observeGutter(instance, id);
-        const fit = () => {
-          if (!holder.current) {
-            return;
-          }
-          const most = globalThis.innerHeight * 0.7;
-          holder.current.style.minHeight = `${Math.min(
-            most,
-            Math.max(260, instance.getContentHeight())
-          )}px`;
-        };
-        fit();
         const subscriptions = [
-          instance.onDidContentSizeChange(fit),
           instance.onDidChangeModelContent(() => {
             const text = instance.getValue();
             if (text !== latest.current.value) {

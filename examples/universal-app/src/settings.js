@@ -105,7 +105,11 @@ export function settingsSchemaText(t) {
     ]),
     field('editor', [
       'type choice',
-      'default monaco',
+      globalThis.matchMedia?.(
+        '(max-width: 600px), (pointer: coarse) and (max-height: 600px)'
+      ).matches
+        ? 'default plain'
+        : 'default monaco',
       'options monaco plain',
       choices('monaco', 'plain'),
       'section text',

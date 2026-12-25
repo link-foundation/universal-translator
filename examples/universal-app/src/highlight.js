@@ -81,6 +81,7 @@ export function sourceLexicon(syntax = {}, words = {}) {
   const functions = words.functions ?? new Set();
   return {
     kind: 'source',
+    immediatePrefix: syntax.id === 'gas' ? '$' : undefined,
     ...(natural ? naturalMarks(syntax) : formalMarks(syntax)),
     names,
     functions,
@@ -231,6 +232,12 @@ function sourceLine(line, state, lexicon) {
       at += phrase.text.length;
     } else if (spacePattern.test(rest)) {
       at += rest.match(spacePattern)[0].length;
+    } else if (
+      rest[0] === lexicon.immediatePrefix &&
+      numberPattern.test(rest.slice(1))
+    ) {
+      push('number');
+      at += 1 + rest.slice(1).match(numberPattern)[0].length;
     } else if (numberPattern.test(rest)) {
       push('number');
       at += rest.match(numberPattern)[0].length;

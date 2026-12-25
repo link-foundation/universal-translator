@@ -4,6 +4,7 @@
 import { describe, it, expect } from 'test-anywhere';
 import { createGrammarTranslator } from '../src/translator.js';
 import { naturalLanguage } from '../src/natural/catalog.js';
+import { languageEntries } from '../../examples/universal-app/src/languages.js';
 import { languageSyntax } from '../src/formal/languages.js';
 import {
   highlightText,
@@ -63,6 +64,25 @@ const memoryStorage = (entries = {}) => {
 };
 
 describe('issue 12: highlighting from the meta language', () => {
+  it('colours a real emitted instruction and value for every target', () => {
+    const source = 'console.log(42);';
+    const words = metaWords(translator.toMeta(source, 'javascript'));
+    for (const { id, group } of languageEntries(translator)) {
+      const text = translator.translate(source, 'javascript', id);
+      const syntax =
+        group === 'natural' ? naturalLanguage(id) : languageSyntax(id);
+      const parts = coloured(text, sourceLexicon(syntax, words));
+      expect(parts.map(([, type]) => type)).toContain('keyword');
+      // Blood and Kova print through interpolation inside a quoted string.
+      expect(
+        parts.some(
+          ([part, type]) =>
+            part.includes('42') && ['number', 'string'].includes(type)
+        )
+      ).toBe(true);
+    }
+  });
+
   it('colours names, functions, keywords, numbers and comments', () => {
     const lexicon = lexiconFor(gcd, 'python', languageSyntax('python'));
     expect([...lexicon.functions]).toContain('gcd');
