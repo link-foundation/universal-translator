@@ -37,7 +37,7 @@ distinction even when both functions return the same string.
    Represent each as a `Question` with aspect `lookup`. Render a native
    function, a model projection, a host getter or a controlled description
    according to the target. An invented hardware library per target would
-   leave dependencies unspecified. The [shared templates](../../../../../../data/translation/questions.json)
+   leave dependencies unspecified. The [shared expressions](../../../../../../data/translation/questions.lino)
    make host requirements explicit. Model parameters and no-argument reads
    both occur in the test fixtures.
 2. **Return a more informative natural-language explanation.**
@@ -45,7 +45,7 @@ distinction even when both functions return the same string.
    result in English. A match on the name alone would misdescribe modified
    code. Regression tests change the body and check that recognition fails.
 3. **Choose a simple implementation using target context.**
-   Prefer a known native binding, then a portable model. The [binding catalog](../../../../../../data/translation/question-context.json)
+   Prefer a known native binding, then a portable model. The [binding catalog](../../../../../../data/translation/questions.lino)
    records the available implementations. For example, [Node's CPU API](https://nodejs.org/api/os.html#oscpus)
    already provides model names. Some targets use [Linux procfs](https://www.kernel.org/doc/html/latest/filesystems/proc.html).
    This preference avoids unnecessary dependencies. It cannot prove a
@@ -123,3 +123,36 @@ multiple independent examples with different values. Unknown questions
 still require evidence that maps to a supported selector or known API.
 Arbitrary natural language understanding, unknown device protocols and
 automatic installation of dependencies remain outside this design.
+
+## Follow-up on recursive definitions
+
+The [December 25 review](https://github.com/link-foundation/universal-translator/pull/82#issuecomment-8077518609)
+asked for nested references and algorithms driven by their definitions.
+The first implementation stored complete function bodies and used separate
+reader logic for English hardware questions. Changing a field access meant
+editing the same spelling in several places. Moving those strings unchanged
+to Links Notation would have retained that duplication.
+
+Commit `371f170a0` decomposed the old catalogs into one graph. Shared names,
+parameters, projections, calls, checks and returns reference each other.
+The root concept of each definition resolves in the meta ontology.
+Read and write operations traverse a graph of the same productions.
+Rust expands it into terminal streams once. JavaScript visits the shared
+nodes directly. Ordered choice and sequence define an independent finite
+input grammar. Recursive references must terminate. Discovery signals and
+interface selection also come from the graph.
+
+The migration compared 106 emitted expressions against the two former
+catalogs along with all titles and descriptions. All matched exactly.
+The [new tests](../../../../../../js/tests/question-graph.test.js) inject
+missing links, cycles, unknown ontology nodes, incorrect slots, unknown
+bindings and a new synonym. They check all 304 device phrasings and
+shared web response handling. All 18 focused tests passed on Node, Bun and
+Deno using the previous offline options. See the [migration and runtime
+logs](graph-verification.txt.gz). The generator also checks that automatic
+indentation preserves the parsed links. Rust has corresponding unit tests
+and passed formatting checks. The recorded local run excludes Rust builds.
+
+Language-specific lexical terminals and API spellings remain necessary.
+The graph covers lookup questions and their projections. It cannot infer
+an unknown protocol from a name alone.

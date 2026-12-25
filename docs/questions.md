@@ -153,11 +153,43 @@ translate `What is battery.level?` with the selected API.
   code. A client cannot enable search or attach a verifier in a request
   body. Synchronous translation stays offline.
 
-The [binding catalog](../data/translation/question-context.json) and
-[query and function templates](../data/translation/questions.json) are
-shared by JavaScript and Rust. Reverse recognition checks the entire generated
-body. Altered functions go through ordinary parsing. Existing reflection
-questions and collection queries keep their own grammars.
+## How both engines interpret the question graph
+
+The [indented Links Notation graph](../data/translation/questions.lino)
+contains the vocabulary, grammar, bindings, projections and explanations.
+Each definition belongs to a [meta-language concept](../data/ontology/concepts.lino).
+A reference names another definition. Only literals, line breaks and typed
+slots terminate expansion.
+
+For example, the JavaScript and TypeScript web functions share the same
+`web-body` block. Its `web-result` return expression references the JSON
+decoder and `member`. Following `member` reaches `selector`, which reads the
+model name, a dot and the field name. JSONPath reuses that member access.
+A change to the projection therefore reaches both functions and the query.
+The reverse reader follows the same definitions and checks every occurrence
+of an identifier. A changed function goes through ordinary parsing.
+
+The `variants` section composes English questions with `syntax-choice`
+and `syntax-sequence`. A choice contributes alternative spellings.
+A sequence joins them in order. For example, `processor-label` and
+`adapter-label` both combine with `ending`. The two grammars yield 304
+phrasings from a small vocabulary. New word choices can extend recognition
+without changing either engine.
+
+After editing the graph, run these checks from the repository root.
+
+```sh
+node scripts/build-question-sources.mjs
+node scripts/build-question-sources.mjs --check
+node --test js/tests/question-graph.test.js
+```
+
+The first command formats the graph, checks that reparsing preserves every
+link, and embeds it for browsers. Rust includes the same file directly.
+Both readers reject unknown concepts, missing links, circular expansions,
+ambiguous readings and invalid slots. The graph describes the supported
+lookup expressions. Its lexical leaves still specify each language's
+punctuation, keywords and API spellings.
 
 ## Reproduce the verification
 
