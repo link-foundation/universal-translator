@@ -252,10 +252,10 @@ modules:
     files
       javascript
         js/src/meta/definitions.js
-          sha256 e7bb1f58b6fd9415c5e108c85c52f0d4591609585a4d6b3783b2108d7ab92571
+          sha256 c87d9554e440c93d499315a492523a8d5c4fa7fa038635c8f832195814932e28
           reexports
         js/src/meta/natural-syntax.js
-          sha256 fb77a68f300aeb7ffe0900d1253ba11e517a2818db39896dbcf71faf1665cca0
+          sha256 4f4b3be53cef7d2ded3684a88ba7a5fcf6c4f6d7405a6498cbf9345f4a504033
           reexports
         js/src/meta/ontology-sources.js
           sha256 287ee803085e0ff11ce137c08d78548536ed7afa576b6d79281905fc942e2258
@@ -265,27 +265,27 @@ modules:
           reexports
       rust
         rust/src/meta/definitions.rs
-          sha256 cf9c1aab55fe8efa25f6db58375ff284f484604b9c42940423f0104d77fc4ac8
+          sha256 52b9e76c9999997e25ba44361c803c941f5974d8a14f5dd0fc088c8d055aa289
           reexports
         rust/src/meta/ontology.rs
           sha256 da1bb8de01b1d3c3d8ff4cfd951f8fa1e43d458127bc9e92decca7666dd4f0fc
           reexports
         rust/src/natural/schema.rs
-          sha256 65dc0c1fb6c5ce5ab45703142fe376a6738b0825797ecb81e895e0c25e9d1b3c
+          sha256 b614a219f5c6cb78407dd1676999b605a50c0ad721b2257e69aff035f80114eb
           reexports
     api
       bindingvalues
         implementations
           javascript
-            js/src/meta/definitions.js function bindingValues 5
+            js/src/meta/definitions.js function bindingValues 11
           rust
-            rust/src/meta/definitions.rs function binding_values 22
+            rust/src/meta/definitions.rs function binding_values 23
       capturesort
         implementations
           javascript
-            js/src/meta/natural-syntax.js function captureSort 100
+            js/src/meta/natural-syntax.js function captureSort 109
           rust
-            rust/src/natural/schema.rs function capture_sort 55
+            rust/src/natural/schema.rs function capture_sort 56
       commonlibrarymember
         implementations
           javascript
@@ -299,15 +299,15 @@ modules:
       definitionalgebra
         implementations
           javascript
-            js/src/meta/natural-syntax.js VariableDeclarator definitionAlgebra 68
+            js/src/meta/natural-syntax.js VariableDeclarator definitionAlgebra 77
       derive
         implementations
           rust
-            rust/src/natural/schema.rs function derive 59
+            rust/src/natural/schema.rs function derive 60
       derivesyntax
         implementations
           javascript
-            js/src/meta/natural-syntax.js function deriveSyntax 13
+            js/src/meta/natural-syntax.js function deriveSyntax 22
       document
         implementations
           rust
@@ -315,7 +315,7 @@ modules:
       evaluations
         implementations
           rust
-            rust/src/natural/schema.rs function evaluations 24
+            rust/src/natural/schema.rs function evaluations 25
       fieldsof
         implementations
           javascript
@@ -343,7 +343,7 @@ modules:
       hasproduction
         implementations
           rust
-            rust/src/natural/schema.rs function has_production 212
+            rust/src/natural/schema.rs function has_production 213
       issupportgroup
         implementations
           rust
@@ -373,7 +373,7 @@ modules:
       productionschema
         implementations
           javascript
-            js/src/meta/natural-syntax.js VariableDeclarator productionSchema 71
+            js/src/meta/natural-syntax.js VariableDeclarator productionSchema 80
       reaches
         implementations
           javascript
@@ -389,11 +389,11 @@ modules:
       resolve
         implementations
           rust
-            rust/src/meta/definitions.rs function resolve 122
+            rust/src/meta/definitions.rs function resolve 123
       resolvedefinitions
         implementations
           javascript
-            js/src/meta/definitions.js function resolveDefinitions 58
+            js/src/meta/definitions.js function resolveDefinitions 64
       supportdeclarations
         implementations
           javascript
@@ -407,11 +407,11 @@ modules:
       technical
         implementations
           rust
-            rust/src/natural/schema.rs function technical 122
+            rust/src/natural/schema.rs function technical 123
       technicalsyntax
         implementations
           javascript
-            js/src/meta/natural-syntax.js function technicalSyntax 54
+            js/src/meta/natural-syntax.js function technicalSyntax 63
       terms
         implementations
           rust
@@ -451,9 +451,9 @@ modules:
       validateproduction
         implementations
           javascript
-            js/src/meta/natural-syntax.js function validateProduction 115
+            js/src/meta/natural-syntax.js function validateProduction 124
           rust
-            rust/src/natural/schema.rs function validate_production 190
+            rust/src/natural/schema.rs function validate_production 191
       validatesupport
         implementations
           javascript
@@ -699,13 +699,17 @@ modules:
     files
       javascript
         js/src/meta/links.js
-          sha256 0d2aa4620804a88bf837f11784b79b8c2df3b0797fba93e1210f1b21aa4770b0
+          sha256 d3a87bf0c9aa7175f7b7b42855040fc5159a9acd2a474bb5f290fd22cb817954
           reexports
       rust
         rust/src/meta/links.rs
           sha256 caf9ce71ff3fc1bbc4d9eae1b20614e64c928e08c416769d21b656b3e0e5f265
           reexports
     api
+      checkdefinitions
+        implementations
+          javascript
+            js/src/meta/links.js function checkDefinitions 26
       children
         implementations
           rust
@@ -721,7 +725,7 @@ modules:
       formatrecord
         implementations
           javascript
-            js/src/meta/links.js function formatRecord 60
+            js/src/meta/links.js function formatRecord 84
       labelof
         implementations
           rust
@@ -729,7 +733,7 @@ modules:
       linkfields
         implementations
           javascript
-            js/src/meta/links.js function linkFields 24
+            js/src/meta/links.js function linkFields 48
       named
         implementations
           rust
@@ -737,7 +741,7 @@ modules:
       namedlinks
         implementations
           javascript
-            js/src/meta/links.js function namedLinks 51
+            js/src/meta/links.js function namedLinks 75
       parselinks
         implementations
           javascript
@@ -755,13 +759,13 @@ modules:
       reference
         implementations
           javascript
-            js/src/meta/links.js function reference 44
+            js/src/meta/links.js function reference 68
           rust
             rust/src/meta/links.rs function reference 101
       references
         implementations
           javascript
-            js/src/meta/links.js function references 35
+            js/src/meta/links.js function references 59
           rust
             rust/src/meta/links.rs function references 91
       relation

@@ -10,7 +10,7 @@ modules:
     files
       shared
         data/definitions/operations.lino
-          sha256 b96c9c636af4795cc57ad7177332a6abb0ad6fadedb2d37cd843a2e037c2ee3a
+          sha256 0d0e2cc025b85dca532f04cb7f491e10b3d92045397531db21f3b50e3f39db6f
   'rule-set:data/definitions/wikidata-english.lino'
     kind rule-set
     files
@@ -64,13 +64,13 @@ modules:
     files
       shared
         data/grammars/bash/grammar.lino
-          sha256 1fde0fba5d504c83d774991ab20ba5e08bfdb6c2de98c5aa428d5bdf4bd96b60
+          sha256 16c378b7dd8594053222b575dd009c39e16f13e3e8c3347e411b3f07cc9ac468
   'rule-set:data/grammars/bash/node-types.lino'
     kind rule-set
     files
       shared
         data/grammars/bash/node-types.lino
-          sha256 0a92d7aff76e2b50f09e2b9065a57455bc871b4cb1ef31bab4afedf844b28470
+          sha256 781c4b858aaa3349633d53a0964cd988d958e686dcb72eb4eacf4f879b52fa3d
   'rule-set:data/grammars/bash/scanner-samples.json'
     kind rule-set
     files
@@ -130,13 +130,13 @@ modules:
     files
       shared
         data/grammars/csharp/grammar.lino
-          sha256 519234cfe78f3a30b2b89236661509a2e735361781a67e8edd1b2676543b8cb2
+          sha256 ef55b3eff21b843bfec109d1b79f4044ef2329da7a17e3eb83229226a7e4d137
   'rule-set:data/grammars/csharp/node-types.lino'
     kind rule-set
     files
       shared
         data/grammars/csharp/node-types.lino
-          sha256 99638e66f6f864b79f3bdf10f811ad316dec03a77298dbbd6d13967f11075b9a
+          sha256 135e5b656b26c484d76a8cc78d146f5e9da01f0d6ae0e347bdad4043be8c6ebc
   'rule-set:data/grammars/csharp/scanner-samples.json'
     kind rule-set
     files
@@ -166,13 +166,13 @@ modules:
     files
       shared
         data/grammars/d/grammar.lino
-          sha256 c7e45a22777bdc7ba3c110d7c3bbc9ca67a9dd158ddb0e5807e5104347d5961c
+          sha256 fcc4fd7757f5e39fad4b335ab5d2d5dc2a9d9d09b053203e086bbf2dc343ec48
   'rule-set:data/grammars/d/node-types.lino'
     kind rule-set
     files
       shared
         data/grammars/d/node-types.lino
-          sha256 146699e747ceab5f7dba33af3a31692f00714e21c6c1165c4b42e8f34d0cfab6
+          sha256 9d8179d8a3245f1726c8fe12a820c226d555e33808aa5a76f9fec29ce1c6e785
   'rule-set:data/grammars/d/scanner-samples.json'
     kind rule-set
     files
@@ -214,13 +214,13 @@ modules:
     files
       shared
         data/grammars/fortran/grammar.lino
-          sha256 71cbd59761d94f4ff92286cef8b9db5be1b32b7ed6a3812f97ca194bc6bea4f7
+          sha256 54623c335f2e3fc20124d79202cd486f8ecf3337aa7e40801f2e0571b013d442
   'rule-set:data/grammars/fortran/node-types.lino'
     kind rule-set
     files
       shared
         data/grammars/fortran/node-types.lino
-          sha256 f16ea4a973ebcb9bd46c8239bd3640dd5989616e1b6b1dc414da3115f4a7dbff
+          sha256 9c2bd3e32671ac8687a1e04744bdb3426fd1519f0665854f0c63bd7327f15179
   'rule-set:data/grammars/fortran/scanner-samples.json'
     kind rule-set
     files
@@ -298,25 +298,25 @@ modules:
     files
       shared
         data/grammars/javascript/coverage.lino
-          sha256 77b9f94d484e6ddc3d5cff0a67044d7cfebb3850ce256d860c4f6686baf36a7f
+          sha256 0dbae0fac0685873c01bcbc178cf63a7ec4249e752a9a45a971f4c62c8e53edb
   'rule-set:data/grammars/javascript/grammar.lino'
     kind rule-set
     files
       shared
         data/grammars/javascript/grammar.lino
-          sha256 816694e05504f6330b9e1a84aa76cdbb11357d0c8a62f471da510274b86991a4
+          sha256 23266d2d41bcdee62f412a8357d38be12aaa262821309b861f5edca7c32a8f20
   'rule-set:data/grammars/javascript/mapping.lino'
     kind rule-set
     files
       shared
         data/grammars/javascript/mapping.lino
-          sha256 fd2e78c64862c97b4e2f1ba90b251b7a9fad41348162b813542b338f389e78bb
+          sha256 2098c498380272c23524ed17271ac46ce73562a4be45de393451e40ac6d3715f
   'rule-set:data/grammars/javascript/node-types.lino'
     kind rule-set
     files
       shared
         data/grammars/javascript/node-types.lino
-          sha256 f79ce3ff2a4e1812d3aa4e03e059d1b32785315f0fa1188fce82aef17c305767
+          sha256 ccfeacbbea25b13e6ae6bb46947506bbd298bc163a85e09dcc70840d2daa58b7
   'rule-set:data/grammars/javascript/scanner-samples.json'
     kind rule-set
     files
@@ -328,13 +328,13 @@ modules:
     files
       shared
         data/grammars/julia/grammar.lino
-          sha256 6c1b8db94eb5fa2bbcd7eaffa9bfd2a3482778c062827004012b141af61c375c
+          sha256 00bdf7e3af8cf2533fb5333d3cfbccaec0e362511c49d6e3ece25828c0e54e3a
   'rule-set:data/grammars/julia/node-types.lino'
     kind rule-set
     files
       shared
         data/grammars/julia/node-types.lino
-          sha256 0c9fde0de371b75244a0105559e1d41cad57a031ba30a1a1f7b520f74e719b11
+          sha256 6a2abf3c76dd84587f64448fa2efbded8e65a97fc074f8e6e4396903635f8e90
   'rule-set:data/grammars/julia/openers.lino'
     kind rule-set
     files
@@ -388,13 +388,13 @@ modules:
     files
       shared
         data/grammars/kotlin/grammar.lino
-          sha256 9a27095746fd0073c310b7e7c86bab09e74c2e4a52c3b1f7cac31dc1096bec40
+          sha256 c4ee0de36c8d9f01f0fbc19e6ccd5296d603dc51815d4f1547cc4a7d42d510c4
   'rule-set:data/grammars/kotlin/node-types.lino'
     kind rule-set
     files
       shared
         data/grammars/kotlin/node-types.lino
-          sha256 5061245ef678f9ab0786e9e14afc2650fa13c0669834d47d231b794c4445c0a2
+          sha256 1904063e4c3afb1400e05aae7fa6efae1b6425599eab49d30248f3a1466e6e36
   'rule-set:data/grammars/kotlin/scanner-samples.json'
     kind rule-set
     files
@@ -430,7 +430,7 @@ modules:
     files
       shared
         data/grammars/matlab/grammar.lino
-          sha256 38cd12f9a504d9a63b81cfb325d955b20d40c5131cfc0e84f4c6fb8fceeca459
+          sha256 c879a04794ac1a7621599f1b35885bdae4aacbd9d338c6e62cc44243a180d3bb
   'rule-set:data/grammars/matlab/layout.lino'
     kind rule-set
     files
@@ -442,7 +442,7 @@ modules:
     files
       shared
         data/grammars/matlab/node-types.lino
-          sha256 c8ca3c9c46eca2eae8e637ce7694b7d35395a9500de14694c063a955f53247e9
+          sha256 06020f43d45f8fe7dc7620b8a78529eab15306672a2f0131f9bd29bf2eccddda
   'rule-set:data/grammars/matlab/scanner-samples.json'
     kind rule-set
     files
@@ -466,13 +466,13 @@ modules:
     files
       shared
         data/grammars/nasm/grammar.lino
-          sha256 c81c5adeacb49d78c48460f7ff223a450592d6e897c0d75ab0a1fa3b8ea8e8f0
+          sha256 2cd3a50470efb6433c29139b15bdf29d00124129093f53d3b0c071ce8b1b62fe
   'rule-set:data/grammars/nasm/node-types.lino'
     kind rule-set
     files
       shared
         data/grammars/nasm/node-types.lino
-          sha256 0231770186ffa110f0d717367a9340736216ba3b289952bd5080b7fbfe98ad89
+          sha256 a79ecb0ae52ecebb04818f3ea4995de514d24b49953c72ebb04a3039f38eb396
   'rule-set:data/grammars/nasm/scanner-samples.json'
     kind rule-set
     files
@@ -490,13 +490,13 @@ modules:
     files
       shared
         data/grammars/nim/grammar.lino
-          sha256 4927da0dd52ea2f9e9a86280e14823fe85636d5578b3e206fb03aec6379a6bee
+          sha256 dd262cbe6e5787efa9ce883079e43738ca3bda0d77bbf12bc2e682eb88df3d6d
   'rule-set:data/grammars/nim/node-types.lino'
     kind rule-set
     files
       shared
         data/grammars/nim/node-types.lino
-          sha256 f12e853123fd99b8d78a3c623d49e53863f8a32ff90162d318ab0d32a088fe86
+          sha256 ab122716be1cdf88718de704ab80ff33d0103bb9962c951ede8574df0cf2943d
   'rule-set:data/grammars/nim/scanner-samples.json'
     kind rule-set
     files
@@ -526,13 +526,13 @@ modules:
     files
       shared
         data/grammars/perl/grammar.lino
-          sha256 5820addbc5e0cbe41c907fe6a2fd083723ed4a0c5dba7cf477262cdfcc03c99c
+          sha256 14023f827061890ddced2861ea8f1bf67230cc2da3371026c0c84d9c0962d0b2
   'rule-set:data/grammars/perl/node-types.lino'
     kind rule-set
     files
       shared
         data/grammars/perl/node-types.lino
-          sha256 c3420702230c0f76edd0cfc86459ce1b8d99ca7377bfbbdb38e67eeb678f88d9
+          sha256 a36f59fac3c6529a3f1d2e08a6d114fda00e6c4557fd084d41abfb8d08f8028a
   'rule-set:data/grammars/perl/scanner-samples.json'
     kind rule-set
     files
@@ -556,13 +556,13 @@ modules:
     files
       shared
         data/grammars/php/grammar.lino
-          sha256 8811c8d120225f9f3c295f38c11faaf1998532d1d2465d68dcdcc782ec438e00
+          sha256 e3fc5d987d1fed18bb194f1ccd5400f021b0e0a51f9c3a1ed85b2d4ee0db0539
   'rule-set:data/grammars/php/node-types.lino'
     kind rule-set
     files
       shared
         data/grammars/php/node-types.lino
-          sha256 c506252a9d07d11d06ab5f217b3782a0f31878becdaf13b317c8e55c8457a7ff
+          sha256 d6c0ec097943ef9f4036ae8af309cfdd4a51895358c0423bf5267f738476489d
   'rule-set:data/grammars/php/scanner-samples.json'
     kind rule-set
     files
@@ -592,25 +592,25 @@ modules:
     files
       shared
         data/grammars/python/coverage.lino
-          sha256 06efa6a9274377614024ac2ea8b4226d835a3a1a878167fd38539cc79dcc15e8
+          sha256 f5c6e20f8a4ce8f3c273180513c2859a6b04fd2c193915b96ffab16aa14cdd2a
   'rule-set:data/grammars/python/grammar.lino'
     kind rule-set
     files
       shared
         data/grammars/python/grammar.lino
-          sha256 7b9935b23665732d66e49960cebf0fe00a240e66175a5458b88e9803402f22a8
+          sha256 f47da13a30c10d63f3f1ce4eea9a6cefb1d52de0829c043da0823a7595f886bd
   'rule-set:data/grammars/python/mapping.lino'
     kind rule-set
     files
       shared
         data/grammars/python/mapping.lino
-          sha256 758cd55d29885fb184cb709576fae2e3fbb03c658ccef459bcb999d08c694b45
+          sha256 3b6e25ca3ef2c1b390bcc1d920acb92f1079877050cec10fd2271f3c2884e6a6
   'rule-set:data/grammars/python/node-types.lino'
     kind rule-set
     files
       shared
         data/grammars/python/node-types.lino
-          sha256 8edf72b3826bbf2cc612837409f95700a0e5cfce6dec640422f9c416507c8b90
+          sha256 f6fb5e404112dc4a116dd143b1937bbb7c68c39e464994fe6b5aa6bf37198ead
   'rule-set:data/grammars/python/scanner-samples.json'
     kind rule-set
     files
@@ -634,13 +634,13 @@ modules:
     files
       shared
         data/grammars/r/grammar.lino
-          sha256 27ca912cfd35606856d22a38329f7269dc49a0604983f0200782fe081f38276f
+          sha256 fa345c993739935c5e1c544d4ca3fc8d289252672a0867113feb017b18f388ef
   'rule-set:data/grammars/r/node-types.lino'
     kind rule-set
     files
       shared
         data/grammars/r/node-types.lino
-          sha256 4497626e2fe63ccf4ad197f4911fb9e0aeaff1abfbbef1633bef678e6a638f19
+          sha256 afa29d89ea5f7dddf7b150e7d51c16c54fc9e7cddf934ae0dcd1d253925f32b6
   'rule-set:data/grammars/r/scanner-samples.json'
     kind rule-set
     files
@@ -682,13 +682,13 @@ modules:
     files
       shared
         data/grammars/ruby/grammar.lino
-          sha256 b2eb106e8d3fd3630e7b6f098ad5bf6437f938afdf8eb206c42f5a5c18ba3d82
+          sha256 db8724c5446cafd055ea4a1ae83558fbf0601d7b7189f035e36263d35f49b72b
   'rule-set:data/grammars/ruby/node-types.lino'
     kind rule-set
     files
       shared
         data/grammars/ruby/node-types.lino
-          sha256 755629356a7b1842b4e5ec991c2bcb0e2ba68d540bf090639c3e349a0c7e5e1d
+          sha256 36d48e8bbc39122eaa9c5fe03c96c98a7a307a69a043243a33d9dda6bd4e183f
   'rule-set:data/grammars/ruby/scanner-samples.json'
     kind rule-set
     files
@@ -712,25 +712,25 @@ modules:
     files
       shared
         data/grammars/rust/coverage.lino
-          sha256 d060c92f2d0f32691a2f15a6e45c2b4940a1b4894f3a43d44ecdd1c3216ae1b1
+          sha256 80d51bb5ef3d4a82b819edf0e3ae7de0d44106f2cb0d7f4ebf1c5c4fd24855aa
   'rule-set:data/grammars/rust/grammar.lino'
     kind rule-set
     files
       shared
         data/grammars/rust/grammar.lino
-          sha256 e89634c6de21807f7764cf4780d4e2416ed0f74054890bee7f06320f25d8aa99
+          sha256 bb6275a358f9e61d9b2dba03994ad2fc95d4e1f563a9f218504e456313fb0a44
   'rule-set:data/grammars/rust/mapping.lino'
     kind rule-set
     files
       shared
         data/grammars/rust/mapping.lino
-          sha256 34baa0e8d6d9e2306e8ae8b3c728f14d10f1fc0ffc1a5d02149e8f78304b7449
+          sha256 4dacfd016b9ebe05fb0b12211165a0f212a5ed157311ea1cd451b445e41e6b0e
   'rule-set:data/grammars/rust/node-types.lino'
     kind rule-set
     files
       shared
         data/grammars/rust/node-types.lino
-          sha256 6014ff5f9424c88bebb15da3adf3673e36135b4bb5f68c4cdb725c94aab5f500
+          sha256 6ce2cadf9e72a2764421df650f3e7a5154afdd7f37c88d46e3c6de4ee7f158d3
   'rule-set:data/grammars/rust/scanner-samples.json'
     kind rule-set
     files
@@ -760,13 +760,13 @@ modules:
     files
       shared
         data/grammars/scala/grammar.lino
-          sha256 9d8a96ca9e7bbd5303e03cb50d6525e4d4db96d731b9efb03beb6d2ed3ace4e8
+          sha256 444b2bcb6f58b747a82ec75e99f8b246a5605800e60db9f6d02b4513af59c63e
   'rule-set:data/grammars/scala/node-types.lino'
     kind rule-set
     files
       shared
         data/grammars/scala/node-types.lino
-          sha256 3962d3c33f66b1b4ced3acf0eabbbac1a96c210c4eccf74ba69842fe6160251d
+          sha256 3e282f3e72188964786e9876a97f5ff2129b728fd772d4347ae72f274ec2892d
   'rule-set:data/grammars/scala/scanner-samples.json'
     kind rule-set
     files
@@ -808,13 +808,13 @@ modules:
     files
       shared
         data/grammars/swift/grammar.lino
-          sha256 abf88d9e875b2e0992a1e0b407ae51bd4baa1fe07ebdec184d75c25352cbd1a8
+          sha256 78aa9b9ab1de941f521be1850b36ef8cbb10c0bb84470fe27cb3483dc55eefcc
   'rule-set:data/grammars/swift/node-types.lino'
     kind rule-set
     files
       shared
         data/grammars/swift/node-types.lino
-          sha256 33e55ec9bc8e98b8ead8363afe6a67f2dc3b6ff96d61bcf2194aff9d1678abfc
+          sha256 0b42faacb56bd1bb23e1846fb25a6a6e1a9002d662c0d36754c25ed38ddc5f0c
   'rule-set:data/grammars/swift/scanner-samples.json'
     kind rule-set
     files
@@ -838,13 +838,13 @@ modules:
     files
       shared
         data/grammars/vb/grammar.lino
-          sha256 11faa6b2ef0a40d5ef052005e8d15a3384f94853abe58e009b1b1454338a69bb
+          sha256 0c93c892d82acf5f9adf948b7d8001aff1cde6adf7d61afd4e8a87a08369d610
   'rule-set:data/grammars/vb/node-types.lino'
     kind rule-set
     files
       shared
         data/grammars/vb/node-types.lino
-          sha256 c1125f654bdf6740f57cd98773d4da27ae48d7a3b1e3ba594b9bc547f4ca8d0b
+          sha256 3a595b1734c485d0316394d0a26ac85b40e15e934d6d656e0fb87a8d9c8dbd76
   'rule-set:data/grammars/vb/scanner-samples.json'
     kind rule-set
     files
@@ -922,457 +922,457 @@ modules:
     files
       shared
         data/natural/arabic.lino
-          sha256 2de4655a99f946119180cddee04dd22a7cb2f2ef76a9c71db819042a3318fe37
+          sha256 e185533d1e1d5214890ef7560c786651f89ccaf78820af38252385e471331870
   'rule-set:data/natural/bengali.lino'
     kind rule-set
     files
       shared
         data/natural/bengali.lino
-          sha256 4dd3ac61dd1e2721dd3e4399791d571183833463eac833b8a83e0b1195b0af10
+          sha256 7132c5bc4a77939c55ed836c2918033c9b8948bad62fe2d612b7e803dae01b15
   'rule-set:data/natural/chinese.lino'
     kind rule-set
     files
       shared
         data/natural/chinese.lino
-          sha256 2471ff0cbb94034ea42377c6ed076da96a829783b461002bd22206e62457c1b0
+          sha256 d43a9784cb877587286d8dddcf035313dc8ac949345aed13b8f6992ff731719d
   'rule-set:data/natural/dutch-gellish.lino'
     kind rule-set
     files
       shared
         data/natural/dutch-gellish.lino
-          sha256 6c88e5c2bf3eeb7ab5ee108227868a125b75fa95fdaec9dc3035cdee9895201d
+          sha256 e349f0bdefd81e647acd9a689453614637d65c51f024389ac6c75e9bcf2c01b8
   'rule-set:data/natural/dutch.lino'
     kind rule-set
     files
       shared
         data/natural/dutch.lino
-          sha256 fe69188cf66b7a4086d55f7a0201780b56753ce8bfe6326f528a8b2ff39d3bcd
+          sha256 1417e9d08d44d6f2930b41242e84c408e10b3f574214e5efcd700f1b0a6562e5
   'rule-set:data/natural/english-ace.lino'
     kind rule-set
     files
       shared
         data/natural/english-ace.lino
-          sha256 8983b7a0384c12eaf43f84b3d4375aa2f10833f53400194d7f37a5ee71ef2383
+          sha256 f1eba6b355a703af18b853a4c63e5686bdf32ed4dc8bfa0b3d0ad1cbd71121c1
   'rule-set:data/natural/english-asd-ste100.lino'
     kind rule-set
     files
       shared
         data/natural/english-asd-ste100.lino
-          sha256 019c14195f05b6677ed3d9aca4705a76762ea12731a53935589b46a316fd3d6a
+          sha256 95e6456e79470b77a169afa271b613f491aa1251b3bb042541bb888a3f1c7b8e
   'rule-set:data/natural/english-basic-english.lino'
     kind rule-set
     files
       shared
         data/natural/english-basic-english.lino
-          sha256 f4e2c05853955d0f2056e505ed5f0d99c8f3107ef818a83db0f7e446d5f62333
+          sha256 f762b653ac84cff49132bd9cb36e303419bbd209f2042693669582ae06c03161
   'rule-set:data/natural/english-british.lino'
     kind rule-set
     files
       shared
         data/natural/english-british.lino
-          sha256 c0606c06b561ed5eb410f37c428533ef8a3bd6e0cdea10bf7442f1e5f44f7ba0
+          sha256 3faaae0949fe974b1745087e5d7118e0b015388ba87fc4484d134c466369bd59
   'rule-set:data/natural/english-e-prime.lino'
     kind rule-set
     files
       shared
         data/natural/english-e-prime.lino
-          sha256 8b22c6b425a9f155a850b443b4a054e252368d214616afc20f3bd0177a284651
+          sha256 337d18098e26ea61823fa09181833eadc5240a9e647142adcd581a5bdee92cb8
   'rule-set:data/natural/english-gellish.lino'
     kind rule-set
     files
       shared
         data/natural/english-gellish.lino
-          sha256 9a9a66d179cd8b1bbb66aa87449e861ee053a69766428fa278a4a193a2b9097b
+          sha256 405a6d5b40e90aeb002ca0621b013e1818f4c67b4a226975ad1d1164e34b614c
   'rule-set:data/natural/english-globish.lino'
     kind rule-set
     files
       shared
         data/natural/english-globish.lino
-          sha256 dc475aadb8de613e0b45b445530c8c45494b611616eebe3c8f6d431d93ee220f
+          sha256 bf9464008c001752aa1a0fe34713185a8caf96a1000919042bee147b58c43e4d
   'rule-set:data/natural/english-plain-language.lino'
     kind rule-set
     files
       shared
         data/natural/english-plain-language.lino
-          sha256 b14f4e41c1597f47811d04aaa268ff87ac0370a8dd4d80a62c6ee7adf2e45b01
+          sha256 72f28f3cf19ad03d218409abda8903abf18a77574ffc2560efaefe129e11177e
   'rule-set:data/natural/english-sbvr.lino'
     kind rule-set
     files
       shared
         data/natural/english-sbvr.lino
-          sha256 dcb7aeed08b779865eb69afec0d9122de5f0f61c80dd8a7db655e39cf7dbf0d1
+          sha256 c9ffde10e7711cee309340253a7dbbe5a10f8483ded33aa86f201dadc3eeed89
   'rule-set:data/natural/english-special-english.lino'
     kind rule-set
     files
       shared
         data/natural/english-special-english.lino
-          sha256 96d38df3b72530d68cf5a98dca9693858db10b6e56bf6b63067f1f0db917cc9e
+          sha256 e2f7daf9caeb5408046e46019cbc80bfc7b0523f0d4a10a8b822cb07d474c90c
   'rule-set:data/natural/english.lino'
     kind rule-set
     files
       shared
         data/natural/english.lino
-          sha256 c96a264b71e97b7a68ff96ce50946e004204b22aec55323679a75e8af6faac1b
+          sha256 c5cc41b343e22bb9f688c7a3fae9e553a5044ad584598a3444bacd2bcbbdc90d
   'rule-set:data/natural/french.lino'
     kind rule-set
     files
       shared
         data/natural/french.lino
-          sha256 2d1b3ae58d148868b63bc699464495ff5286f7103759cbb5e053fd6a9428d5de
+          sha256 5e987e8a2550348a14c0a324f9dcca1b35f0431e243a6b9665e59761fc07f72a
   'rule-set:data/natural/german.lino'
     kind rule-set
     files
       shared
         data/natural/german.lino
-          sha256 de2e675ccf2bda6f33d18908318a4a06b72c602e4d54c19f7d87ceb975fe0e85
+          sha256 c28cb3016b6150b4a2c8823473f0edc491697acefc82d97f956fa51dd2e494ca
   'rule-set:data/natural/grammar.lino'
     kind rule-set
     files
       shared
         data/natural/grammar.lino
-          sha256 4fc67daa2db545fe063fe83df3e3cf7cb11b580ab448b801c59eedc0f28d61c2
+          sha256 cda8c891e31e3ba1adc1179127ebcdfa22ddd3ec0bfcbf66194b68a9dc7368c2
   'rule-set:data/natural/gujarati.lino'
     kind rule-set
     files
       shared
         data/natural/gujarati.lino
-          sha256 4fdaf5a2708648c24b51e22012bb32ae884f691c0144c21aef0f3f11697839ec
+          sha256 aac6d9d7094b784dfc6ebfe2a1dbc0ce56119cc2e001bd36e41f0729f1d8093a
   'rule-set:data/natural/hausa.lino'
     kind rule-set
     files
       shared
         data/natural/hausa.lino
-          sha256 9c997097fcd81221c7094d1ceddf20f50e98fe7c1b91758aa8a69df963b39cc4
+          sha256 03e9507f5c5d80a9cb46f2a775852aa2429ad90717f507a91e5c0464a8f5e4d6
   'rule-set:data/natural/hebrew.lino'
     kind rule-set
     files
       shared
         data/natural/hebrew.lino
-          sha256 dcdf017aeda9a842659a627f554cd572b1eef93629a4d6d304dcf6729c0d806b
+          sha256 4947c086a5d84d3c14fb776fb9d2b6a2e22768d97006bd9bea3c9ac285fc6812
   'rule-set:data/natural/hindi.lino'
     kind rule-set
     files
       shared
         data/natural/hindi.lino
-          sha256 ce37dcec78834395a71ca62c2c6a40ec6786c5d9aefe5a8131b7dd4d2f7a02d2
+          sha256 4e5cf0b5986966b9e42d224a073c85bcb37b831d937b779c21b67dddd3435a5a
   'rule-set:data/natural/indonesian.lino'
     kind rule-set
     files
       shared
         data/natural/indonesian.lino
-          sha256 a4df2ac252631c16674be2d9b768c6e09dc2b52f8105dc02955441fa5327022b
+          sha256 cd7d1ccf5840523e33cf1bfeea38786e801812bdc82654d07055b44715a32293
   'rule-set:data/natural/italian.lino'
     kind rule-set
     files
       shared
         data/natural/italian.lino
-          sha256 b65387f2a5e17846fbda6b3496fbd263061efaf7509b3556a85a57db58dc89d2
+          sha256 8c12fc76307e2b0a5c66ad7d967a1b2e3d0b25229c2f3d9ecca8b59c896e89a6
   'rule-set:data/natural/japanese.lino'
     kind rule-set
     files
       shared
         data/natural/japanese.lino
-          sha256 da5c485a2105c03271f113b0826dac674de108890c9124a703a84c57bf159c4c
+          sha256 09773d90390ddf8a5953163d34c7c6355c6892d3fe0d9a78cf7bf68406931f43
   'rule-set:data/natural/korean.lino'
     kind rule-set
     files
       shared
         data/natural/korean.lino
-          sha256 ce1127dbc4bacf35953ac8ad3b83fa7a6c65b2b936a43ed1abd89857fdd945f1
+          sha256 77204340f6d27880391cd5b8147ae67f4c57383036c2e42832fa229a7c6f57c9
   'rule-set:data/natural/marathi.lino'
     kind rule-set
     files
       shared
         data/natural/marathi.lino
-          sha256 ae088996ad3ddeebe6f3fdb31c69adf200c087f27410e76fd8e0b38d9495918e
+          sha256 a3cd1c60e8f5599b5d6c14f9eb3f8a612e7f632135a22dc8ad6c0b15ad13b48b
   'rule-set:data/natural/minimal-arabic.lino'
     kind rule-set
     files
       shared
         data/natural/minimal-arabic.lino
-          sha256 ad627959ddba7e5448e108bbb1b6289ad856e4c090a07e265eedd947ab58556f
+          sha256 a96a39ba74a53a53c54472397ab02cb4f07b6b1d1a402ed8f419fcdb6b4b60f1
   'rule-set:data/natural/minimal-bengali.lino'
     kind rule-set
     files
       shared
         data/natural/minimal-bengali.lino
-          sha256 dc160e3b3821ff996b9c72fd46f3b219c12729c1a9023ec4e1aa849a3f7bf2b8
+          sha256 7b0fd48bb61c3c10786b80dfbb9a4041c23e7e9b99128c62e73673ecf2de1751
   'rule-set:data/natural/minimal-chinese.lino'
     kind rule-set
     files
       shared
         data/natural/minimal-chinese.lino
-          sha256 53c550476321f4eba4fcf9aa2d2175a91cdef48af61fd04b23f54321c0354090
+          sha256 354b4a50626186e41397f2258629ecfa66755ce557f2868c571c584222d6fd51
   'rule-set:data/natural/minimal-dutch.lino'
     kind rule-set
     files
       shared
         data/natural/minimal-dutch.lino
-          sha256 ae90e3b7887455e7e3b508f275ad2ff8859c80c61069b64bad92e1dee9bdf161
+          sha256 67733fb684f5d737543f8f916a2115f92c3329a43ad2880163a6e74413fc6e26
   'rule-set:data/natural/minimal-english.lino'
     kind rule-set
     files
       shared
         data/natural/minimal-english.lino
-          sha256 31427163316ae55beea21c62d977848cdec45b3c3497262a0ed004ad32fe3ad3
+          sha256 177df4e0cb671f103438ff80508f04fdd862a6bd44515711d23c88949c5a64d3
   'rule-set:data/natural/minimal-french.lino'
     kind rule-set
     files
       shared
         data/natural/minimal-french.lino
-          sha256 89c9fca84fa5fe78fd67c26dce56e65982a0c2d0ae3fc8684c85fcd499cc4ab8
+          sha256 bec537f2bcbb067ec2ea98b3e6d3e72a6ed3aea6df36fdb8de169a4d4bd71b9c
   'rule-set:data/natural/minimal-german.lino'
     kind rule-set
     files
       shared
         data/natural/minimal-german.lino
-          sha256 d3327cf1449c6c932c5b4b7d9f8f150b550960ea89d20ad63189e506ec53109b
+          sha256 cfe3b9b9553d14d33c09d7bee224c5a1d974fdef14b415a7058e28d184f3623e
   'rule-set:data/natural/minimal-gujarati.lino'
     kind rule-set
     files
       shared
         data/natural/minimal-gujarati.lino
-          sha256 9e875b6610884f66366589c2cc3524f83c93f293427f2cf61198f98961ee3442
+          sha256 96b6fcdef686b0c70441cdec953ba7bbaaa771360639661ed79cbbb4c28e259f
   'rule-set:data/natural/minimal-hausa.lino'
     kind rule-set
     files
       shared
         data/natural/minimal-hausa.lino
-          sha256 b8baa263874879766408bda3ba25ae92031634b6ad575e378771dc445b5808f6
+          sha256 1da09349c6905ea8328a5d350972324cbc9309c25603326bdebdc4589d6f5a65
   'rule-set:data/natural/minimal-hebrew.lino'
     kind rule-set
     files
       shared
         data/natural/minimal-hebrew.lino
-          sha256 5ea512550b4cbae4f53bdab41c77db86e9737cc99fa1d98f50875fee83f81ebb
+          sha256 a4182914d551e75a31457cacc59e02ed3b37d01f29a5dd00a3dce16caf572277
   'rule-set:data/natural/minimal-hindi.lino'
     kind rule-set
     files
       shared
         data/natural/minimal-hindi.lino
-          sha256 459c32938e51147f118ac10d366c6e4a8bb3ad59f16948fde5ad610c6357b594
+          sha256 e387bdf003bf40ac043749a6650377e75531bb884984598d8296a7822cd4871b
   'rule-set:data/natural/minimal-indonesian.lino'
     kind rule-set
     files
       shared
         data/natural/minimal-indonesian.lino
-          sha256 de0c2360e5ee4bd424f716519aea8b6bdcad3fc50c063933bd869482727c780f
+          sha256 9f826b285ef2c2b256daa4ae207370fbb384289ee59e5a564ec10ab9a2556990
   'rule-set:data/natural/minimal-italian.lino'
     kind rule-set
     files
       shared
         data/natural/minimal-italian.lino
-          sha256 523c64150ef82d71546f3dd760adc7fad9d882c77d4ef8b0d0f8b1e8bdbb2759
+          sha256 184fd1fa86d6e4261e6b72a55dd4a7bef708fc7d48f74897135e0de4d4dd057a
   'rule-set:data/natural/minimal-japanese.lino'
     kind rule-set
     files
       shared
         data/natural/minimal-japanese.lino
-          sha256 0227da5aa5841363b4c99be43d5715f2e18b5f2b90c5cacd6e9911ed4f879e32
+          sha256 e0379299093b1c40128820391b0144561e17513c97d8c7931887f1080857a6fe
   'rule-set:data/natural/minimal-korean.lino'
     kind rule-set
     files
       shared
         data/natural/minimal-korean.lino
-          sha256 fc1ce8730849e8ecc6774016cc26d853cc2ffeb5068fe574bb65c38db7fef255
+          sha256 6393dc5e27ae82dc1dd9cd5afc468683da1871e44c10a7bbc25d481d141a4877
   'rule-set:data/natural/minimal-marathi.lino'
     kind rule-set
     files
       shared
         data/natural/minimal-marathi.lino
-          sha256 f8b461ed2b9ad9fcbf26967173a245c84273ef6dd3d9f474e661a275e4258df0
+          sha256 5eb28f24d134289e9a5ebe235ecd9ec5b53823e7a3fb8e4a133a203555d4c9dc
   'rule-set:data/natural/minimal-persian.lino'
     kind rule-set
     files
       shared
         data/natural/minimal-persian.lino
-          sha256 5b042431a83309e8b2fd5ea42ddfe0e7d3428842f737d3576fa7283ea0935e37
+          sha256 d314ea25258da8dce2959f1f3a276d4bc74b3b83aee2cf8f4317251bc510896a
   'rule-set:data/natural/minimal-polish.lino'
     kind rule-set
     files
       shared
         data/natural/minimal-polish.lino
-          sha256 1f368a8e161b32a50ddd78d42be4c5893ba1a3edbb2d7ae982bd218e9499d264
+          sha256 86b558d25af738962884b86408544bf8dd10d4e25812e0dfa663a3169f2412f6
   'rule-set:data/natural/minimal-portuguese.lino'
     kind rule-set
     files
       shared
         data/natural/minimal-portuguese.lino
-          sha256 33d078b2b3d268618f88eb71f2869211d4bfbc06df66f6a07afdf6b28afb9c17
+          sha256 8158e3f1682e8f79e0aed848241238fd757dcaee8c6d9a21ac26dac1ee4fa611
   'rule-set:data/natural/minimal-punjabi.lino'
     kind rule-set
     files
       shared
         data/natural/minimal-punjabi.lino
-          sha256 55ccdfd036c227c08afd2403ac6b7786a15100057494db66247cdac0b85ee419
+          sha256 9dd548d9ff8cb4a56e3892cf19f4afc139e36bc9089049cf3030cb5812fc9ff6
   'rule-set:data/natural/minimal-russian.lino'
     kind rule-set
     files
       shared
         data/natural/minimal-russian.lino
-          sha256 d8dd0877cecc9316b559d92da146f38ebb05421df36b96581dfd9227eb0b83e9
+          sha256 933ce64c8ad78a9aedf46344d45a366717931542bb22f9d7ca9ab0637d991222
   'rule-set:data/natural/minimal-spanish.lino'
     kind rule-set
     files
       shared
         data/natural/minimal-spanish.lino
-          sha256 678badacb856477a72dd5792e0dd16de8504c54a04c7ea53d53c4bc0474d7385
+          sha256 e53aa2839bd316eef7557aec8570e8a27a9abb20a229cb4a4e1c8e6f0faf1697
   'rule-set:data/natural/minimal-swahili.lino'
     kind rule-set
     files
       shared
         data/natural/minimal-swahili.lino
-          sha256 7e5b59cf83ffd9dbe5ff6ed621a0baddbbce8a40c7c32f5a0c88a6117d7a7e58
+          sha256 3be6b93be5b3d2cd699b2a25c5fd58f0e31df43be72ce4490ea2fa549298af48
   'rule-set:data/natural/minimal-tagalog.lino'
     kind rule-set
     files
       shared
         data/natural/minimal-tagalog.lino
-          sha256 901667f7e9d809fc53bebed3316b4fc13298ce4f9c863cbb8b7923046cbf09f2
+          sha256 77d9d4d73730c857abf22848102b87268cce67a90e673fb9ee7faa6b2f50cdc2
   'rule-set:data/natural/minimal-tamil.lino'
     kind rule-set
     files
       shared
         data/natural/minimal-tamil.lino
-          sha256 3efff20de4e18de58385b6433b9f7099262df32c04e71d7fd8b0dd45076a2be3
+          sha256 08f3ce1937d91b293f32f43616129bcb596e8d9bcef03b63f27292f63a245777
   'rule-set:data/natural/minimal-telugu.lino'
     kind rule-set
     files
       shared
         data/natural/minimal-telugu.lino
-          sha256 9bcdb373ba186b558705af3c090a63ca938a20aa3c615bc10543a58b24ee2e63
+          sha256 0ae0aa0cdfe811ff00853b01e2eb40f5e19cd5ac4fefd6d64f026708fc8b55f3
   'rule-set:data/natural/minimal-thai.lino'
     kind rule-set
     files
       shared
         data/natural/minimal-thai.lino
-          sha256 5fe165fc64c70f8723eb5eb4cee773995130b98ebf52472ddd990ee7c792b91e
+          sha256 2f9c81e56c9b57b551dfd98be92f7acd2d67a6677972c5c7e0a9a23a385714b3
   'rule-set:data/natural/minimal-turkish.lino'
     kind rule-set
     files
       shared
         data/natural/minimal-turkish.lino
-          sha256 48a7a7a48d698bdac1103a554224cb8ca1c9dc48ac732e224343276cdf7a1f28
+          sha256 5cbee2214252b77d95caf183a5e98fee1bea85f7781de71d32dff4fe8c86b7b0
   'rule-set:data/natural/minimal-ukrainian.lino'
     kind rule-set
     files
       shared
         data/natural/minimal-ukrainian.lino
-          sha256 797b874fc96e81aaf6a83e619cd5f6527f6c9b94deadadf3b6a48ffac912b5b0
+          sha256 a910bb7ad70510c535440f43f1b97eeb2b3b6c12df4e7d2f832240c82aa28d26
   'rule-set:data/natural/minimal-urdu.lino'
     kind rule-set
     files
       shared
         data/natural/minimal-urdu.lino
-          sha256 b894047ca29bc34aaaa4bdf1cf2a8245680996c8497eb63c32e5eecded9dd900
+          sha256 8130e178ed9b3d08b31d8d540f7cbc42f3094b7c856cea84232932b50cadae8c
   'rule-set:data/natural/minimal-vietnamese.lino'
     kind rule-set
     files
       shared
         data/natural/minimal-vietnamese.lino
-          sha256 dcf25215c7916f72bf8138d84e957690ec7fcee51b34fa0838e982fce0717e98
+          sha256 efe1cd0253b6a42ed6c0a937d7540b0ca4f77e0bd1f3a5296206e7b160755a75
   'rule-set:data/natural/persian.lino'
     kind rule-set
     files
       shared
         data/natural/persian.lino
-          sha256 6ff6c4dba31c2373f9298ac1b93199d7c68a0b0cb6881a32cf638d7b26e45ddf
+          sha256 145f1b0519540aa335a9aff6c3e9ff35e474bb9b31623bf110c29ee832ee1b45
   'rule-set:data/natural/polish.lino'
     kind rule-set
     files
       shared
         data/natural/polish.lino
-          sha256 7efbf6cf01bb42e27ddba2d668732be3ce7c84ff20249254840809269c33a40b
+          sha256 c8fc37224846a430f882edffc086dd29ceca527dad1df75f5c0bfbf93147d1f7
   'rule-set:data/natural/portuguese.lino'
     kind rule-set
     files
       shared
         data/natural/portuguese.lino
-          sha256 4a7ff333fe916fedd8a3da0e15c7815e75be7723398273f1e3028f4d72642e35
+          sha256 570183afaca87eab1a0a0df817f841f76df24a7c7b93cc1aca759ea45eaf0791
   'rule-set:data/natural/punjabi.lino'
     kind rule-set
     files
       shared
         data/natural/punjabi.lino
-          sha256 75f29c3508186c9b3e44942fb91f983a16bcf1fd1a5fcf167bda7aa04c9368da
+          sha256 d994a88c35bac68e2675a33721c0da101fdef4b8b3c29123ca10b6276bc01d01
   'rule-set:data/natural/russian.lino'
     kind rule-set
     files
       shared
         data/natural/russian.lino
-          sha256 ade507fd5d3c43fbb5e6752573b4289cead460ea2e626656ee7b039ae36a8041
+          sha256 656da9d939f9944f28eed01fc76cc8e280653e55f1a5daa6ea8544c5372a1592
   'rule-set:data/natural/semantic-primes.lino'
     kind rule-set
     files
       shared
         data/natural/semantic-primes.lino
-          sha256 e7229ed1bba171e9891f8bfb534f24c3ea9a1d34fad522d95195b1b5d4b9eee2
+          sha256 d00a755a2919992b62458906f84305077b1fcb55d7cee2dfd0e1805dbf7818d9
   'rule-set:data/natural/spanish.lino'
     kind rule-set
     files
       shared
         data/natural/spanish.lino
-          sha256 eeb416595feb947c2a1ca4a8dc33ffe8f87a4f6b35d66a74cd0710f5f13e5ca4
+          sha256 6e4657dc26f26bd55f77f1215bf4ce261fdb6d7700a821beb360509113b45449
   'rule-set:data/natural/swahili.lino'
     kind rule-set
     files
       shared
         data/natural/swahili.lino
-          sha256 4882ab2d3a4d8e1f49b26829db58c73697ee616f9e2172c0d0c01b9a9688a925
+          sha256 742a087f77a7fab1ef4980b8d4a64a8a0e797aad246ee783478af493067be484
   'rule-set:data/natural/tagalog.lino'
     kind rule-set
     files
       shared
         data/natural/tagalog.lino
-          sha256 8a43c63611c2c3e592e4b8c24503ead14b037ef2db683095f40487e27d082714
+          sha256 700f9d0102a188273ca24366de526efadd7696a6765b584d0b6d09b7c4a6e568
   'rule-set:data/natural/tamil.lino'
     kind rule-set
     files
       shared
         data/natural/tamil.lino
-          sha256 a57433dd9785b69d84b51244365b6a947a02b5f25d7e70e3588f514224d93df5
+          sha256 e961ec8f796123003715013ec7649180ac9f1e3ffb6d3b0bb5e8d36be3b4a2c3
   'rule-set:data/natural/telugu.lino'
     kind rule-set
     files
       shared
         data/natural/telugu.lino
-          sha256 9eabe66676a2469cf04284a1c9710664d2b91391c8f8d0597c6a587c022674b5
+          sha256 488e71ee48f5ee3cbadef4e13416eb3a31ed92b9f20bdd0598bbd8ae5cd0e82d
   'rule-set:data/natural/thai.lino'
     kind rule-set
     files
       shared
         data/natural/thai.lino
-          sha256 141ae26aeebf99f472e6b60b8019b1af8f82d5c42a7bd7d608717507aadf5ac7
+          sha256 dd9790e4da16237597a1c48dfa13cbfcafc7dffb012f3340de1d846d23bf2dc1
   'rule-set:data/natural/turkish.lino'
     kind rule-set
     files
       shared
         data/natural/turkish.lino
-          sha256 a9b033aae7addad7ce5683990428e7a1fbb13b70dc57d783a85573c19156aa88
+          sha256 76a3d9bdc9b05660587165d1b94115eb5147fdbf9637be6fa03efe39ca1e60a4
   'rule-set:data/natural/ukrainian.lino'
     kind rule-set
     files
       shared
         data/natural/ukrainian.lino
-          sha256 efb45a5940313d4e52519db8048f7e95efe3cdb36d67d712912674ed255d3fed
+          sha256 0c1e4867b5c2d19ebfdedae5d3e89baf1cd58580a80a46db4a54f72649500b45
   'rule-set:data/natural/urdu.lino'
     kind rule-set
     files
       shared
         data/natural/urdu.lino
-          sha256 3e4dbf4d35fb1f5a3373c89afa0143f31a83e623b72331e4310c01ca1b503849
+          sha256 3105dd9bd648997f84b98136dd6655efe1dcb9c01216b9f0839f8e954f2a5927
   'rule-set:data/natural/vietnamese.lino'
     kind rule-set
     files
       shared
         data/natural/vietnamese.lino
-          sha256 486a03607a130c1b12c0330e7dc3000128075b5b7a3f2c9424cda82806b45e4d
+          sha256 3e7da2c3a463abd05373a7a41e3f11c584767b8897e62411903c9a2695ebd2fe
   'rule-set:data/natural/vocabulary.lino'
     kind rule-set
     files
       shared
         data/natural/vocabulary.lino
-          sha256 94a5ef02ca33de4c278becbc2d05baa228c03c7f160feb7899a89750950f3c41
+          sha256 ebb0d6d5325665a786cd1e1d358a163b0179f3f986fa2f2b65c0656edb51171b
   'rule-set:data/ontology/concepts.lino'
     kind rule-set
     files

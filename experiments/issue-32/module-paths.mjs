@@ -10,6 +10,7 @@ export const derivedModules = new Map([
 
 // Explicit pairings for ports that reorganized or combined source modules.
 const portPaths = new Map([
+  ['questions/identities.js', ['questions/catalog.rs']],
   ['meta/sql-integers.js', ['meta/sqlite_recurrence.rs']],
   [
     'formal/machine-reader-wasm-sections.js',

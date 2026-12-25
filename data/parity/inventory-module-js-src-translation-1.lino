@@ -186,11 +186,11 @@ modules:
           sha256 0d2210c629c25bb3e4e9d2221b71c350aff1686393fa514b533ef4b390c569c9
           reexports
         js/src/translation/rules-notation.js
-          sha256 797a0a73793fd5d1d6637e04240f3cfbff97175a91fda9a3d00a6d853b72fe42
+          sha256 35fda92d4dbe9abe5014ebff8a26e6f00fbbd9887516a85e57a5a891581a759e
           reexports
       rust
         rust/src/custom_rules.rs
-          sha256 74bb0fd9b63c4c7a7ba8cb13097ffbdee9c09cbdd58f8b4ec6b9ca406d2bf459
+          sha256 0419fb814162479a719dd88d12ad454942f1ddfd401e72001b99da497d899c12
           reexports
     api
       compilecustomrules
@@ -200,33 +200,33 @@ modules:
       formatrules
         implementations
           javascript
-            js/src/translation/rules-notation.js rule-set formatRules 166
+            js/src/translation/rules-notation.js rule-set formatRules 167
           rust
-            rust/src/custom_rules.rs function format_rules 305
+            rust/src/custom_rules.rs function format_rules 306
       fromjson
         implementations
           rust
-            rust/src/custom_rules.rs function from_json 538
+            rust/src/custom_rules.rs function from_json 543
       fromtext
         implementations
           rust
-            rust/src/custom_rules.rs function from_text 544
+            rust/src/custom_rules.rs function from_text 549
       fromvalue
         implementations
           rust
-            rust/src/custom_rules.rs function from_value 549
+            rust/src/custom_rules.rs function from_value 554
       isempty
         implementations
           rust
-            rust/src/custom_rules.rs function is_empty 630
+            rust/src/custom_rules.rs function is_empty 635
       jsregex
         implementations
           rust
-            rust/src/custom_rules.rs function js_regex 359
+            rust/src/custom_rules.rs function js_regex 364
       layers
         implementations
           rust
-            rust/src/custom_rules.rs function layers 653
+            rust/src/custom_rules.rs function layers 658
       linovalue
         implementations
           javascript
@@ -236,11 +236,11 @@ modules:
       naturallanguage
         implementations
           rust
-            rust/src/custom_rules.rs function natural_language 648
+            rust/src/custom_rules.rs function natural_language 653
       output
         implementations
           rust
-            rust/src/custom_rules.rs function output 643
+            rust/src/custom_rules.rs function output 648
       readrules
         implementations
           javascript
@@ -254,11 +254,11 @@ modules:
       source
         implementations
           rust
-            rust/src/custom_rules.rs function source 638
+            rust/src/custom_rules.rs function source 643
       truthy
         implementations
           rust
-            rust/src/custom_rules.rs function truthy 447
+            rust/src/custom_rules.rs function truthy 452
   'module:js/src/translation/decorators.js'
     kind module
     files
@@ -754,7 +754,7 @@ modules:
           reexports
       rust
         rust/src/referents.rs
-          sha256 e63ce1bdf539b96bdd176a2c90b2c4dbad1f6103a5c86bcd2c7f90e0f9f0af77
+          sha256 6ffd242a74c279b4081fc804266ea5f1b8ff461cc643ab26038d697d0fa04bd5
           reexports
     api
       rankinterpretations
@@ -762,7 +762,7 @@ modules:
           javascript
             js/src/translation/referents.js function rankInterpretations 50
           rust
-            rust/src/referents.rs function rank_interpretations 133
+            rust/src/referents.rs function rank_interpretations 134
       readreferentinput
         implementations
           rust

@@ -42,23 +42,23 @@ modules:
     files
       javascript
         js/src/natural/catalog.js
-          sha256 3e09351fc0436052a4fef6e0f6c7d8f4bc7276f594c0f5e7e511c0348ab78036
+          sha256 865ed547e25f4651e6689492ff5828ffbc26aa6599925b20eaf360001e661543
           reexports
         js/src/natural/sources-vocabulary.js
-          sha256 9735a2c3cad1ab8203b02ca1600de3daeadccca29b98fdbfb2f97f0b8e2dbab6
+          sha256 98ac58a19a534ee23ead84ce0f5cbd8ce640fd7ad071cf4c1ad7f79164354b4a
           reexports
         js/src/natural/sources.js
-          sha256 1478b54862d10b4029981dd2988bf1ace20bea40e447f1eb74df38418233e028
+          sha256 15926aff89ab8a2f06f06cbbbe64d18b0c0ebca68002856f1a94bfa65d263eef
           reexports
       rust
         rust/src/natural/catalog.rs
-          sha256 f27b26c11d0cfec826bf46ee02a0c7c4fa6a6b20049984c6c1b25b4aae0aaefa
+          sha256 a824742035dd4ade2df01ee60affe69efb4ac535d0ac2d075063640eb5ab248b
           reexports
     api
       compilenaturallanguage
         implementations
           rust
-            rust/src/natural/catalog.rs function compile_natural_language 950
+            rust/src/natural/catalog.rs function compile_natural_language 956
       default
         implementations
           javascript
@@ -66,17 +66,17 @@ modules:
       get
         implementations
           rust
-            rust/src/natural/catalog.rs function get 431
+            rust/src/natural/catalog.rs function get 437
       insert
         implementations
           rust
-            rust/src/natural/catalog.rs function insert 438
+            rust/src/natural/catalog.rs function insert 444
       isnaturallanguage
         implementations
           javascript
             js/src/natural/catalog.js function isNaturalLanguage 443
           rust
-            rust/src/natural/catalog.rs function is_natural_language 937
+            rust/src/natural/catalog.rs function is_natural_language 943
       isownnaturallanguage
         implementations
           javascript
@@ -86,13 +86,13 @@ modules:
           javascript
             js/src/natural/catalog.js function naturalLanguage 435
           rust
-            rust/src/natural/catalog.rs function natural_language 929
+            rust/src/natural/catalog.rs function natural_language 935
       naturallanguageids
         implementations
           javascript
             js/src/natural/catalog.js function naturalLanguageIds 445
           rust
-            rust/src/natural/catalog.rs function natural_language_ids 942
+            rust/src/natural/catalog.rs function natural_language_ids 948
       naturallanguagesource
         implementations
           javascript
@@ -105,10 +105,14 @@ modules:
         implementations
           javascript
             js/src/natural/catalog.js VariableDeclarator optionalTemplateKeys 32
+      parseroot
+        implementations
+          rust
+            rust/src/natural/catalog.rs function parse_root 19
       plain
         implementations
           rust
-            rust/src/natural/catalog.rs function plain 524
+            rust/src/natural/catalog.rs function plain 530
       registernaturallanguage
         implementations
           javascript
@@ -116,11 +120,11 @@ modules:
       rule
         implementations
           rust
-            rust/src/natural/catalog.rs function rule 519
+            rust/src/natural/catalog.rs function rule 525
       spelling
         implementations
           rust
-            rust/src/natural/catalog.rs function spelling 497
+            rust/src/natural/catalog.rs function spelling 503
       templatekeys
         implementations
           javascript
@@ -128,7 +132,7 @@ modules:
       tokenize
         implementations
           rust
-            rust/src/natural/catalog.rs function tokenize 506
+            rust/src/natural/catalog.rs function tokenize 512
       unregisternaturallanguage
         implementations
           javascript
@@ -136,13 +140,13 @@ modules:
       variants
         implementations
           rust
-            rust/src/natural/catalog.rs function variants 511
+            rust/src/natural/catalog.rs function variants 517
       withtemplates
         implementations
           javascript
             js/src/natural/catalog.js function withTemplates 449
           rust
-            rust/src/natural/catalog.rs function with_templates 970
+            rust/src/natural/catalog.rs function with_templates 976
   'module:js/src/natural/comments.js'
     kind module
     files
@@ -234,7 +238,7 @@ modules:
     files
       javascript
         js/src/natural/definitions.js
-          sha256 98ce2175a7e76b8ca8a08c2243c2b40e2e0a209e787026136f58ae676986cf67
+          sha256 7ee743c7675f50697984ce67ed604576c0df037f8a4db96f1ec6e23a837db7bf
           reexports
       rust
         rust/src/natural/definitions.rs
@@ -536,7 +540,7 @@ modules:
     files
       javascript
         js/src/natural/rules.js
-          sha256 da64175acd1fad8c7f7995dc550cb0be239d4aafd75db3c3f3a7b06f2533f9c5
+          sha256 4bd0bfc9880f784647b88b847b79778362ad28b74c0f7bbe6d77d2496150e1ff
           reexports
       rust
         rust/src/natural/rules.rs
@@ -546,13 +550,13 @@ modules:
       checkdescription
         implementations
           javascript
-            js/src/natural/rules.js function checkDescription 117
+            js/src/natural/rules.js function checkDescription 119
           rust
             rust/src/natural/rules.rs function check_description 190
       checktext
         implementations
           javascript
-            js/src/natural/rules.js function checkText 168
+            js/src/natural/rules.js function checkText 170
           rust
             rust/src/natural/rules.rs function check_text 286
       semanticprimes
@@ -566,7 +570,7 @@ modules:
     files
       javascript
         js/src/natural/standards.js
-          sha256 01c5a9ba1a092590c2a20cacd168ee31542602e960a7553145549a19e73b8fc7
+          sha256 cd561db243906b9443fa28ae38efc8de532b995f809e2206081115bc86c50bd8
           reexports
       rust
         rust/src/natural/standards.rs
@@ -818,7 +822,7 @@ modules:
     files
       javascript
         js/src/natural/vocabulary.js
-          sha256 04ec03c75f5379469365c56a65aa586823fd2f1785129fd8a67f4b3d8b76eccd
+          sha256 6a33dcadb9f6b9f371e03044e235f5317d9eebaa9dd87d0d4bc189a84fc3a7fb
           reexports
       rust
         rust/src/natural/vocabulary.rs

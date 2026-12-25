@@ -4,7 +4,10 @@ modules:
     files
       javascript
         js/src/questions/catalog.js
-          sha256 7f6398eda2c780fcdeca8c040205818cc7340a7d58310a698cf22d2b8a66811d
+          sha256 9621dc828870ff6dd8d6b89b759cc6da87621af075202685ac7abad7447c40b6
+          reexports
+        js/src/questions/identities.js
+          sha256 34d5ca22360f9ffca9202caa070e3625c5e6b9cb00204b1bb1268c6202592a65
           reexports
       rust
         rust/src/questions/catalog.rs
@@ -14,7 +17,7 @@ modules:
       catalog
         implementations
           javascript
-            js/src/questions/catalog.js VariableDeclarator catalog 325
+            js/src/questions/catalog.js VariableDeclarator catalog 289
       compile
         implementations
           rust
@@ -22,7 +25,7 @@ modules:
       compilequestions
         implementations
           javascript
-            js/src/questions/catalog.js function compileQuestions 231
+            js/src/questions/catalog.js function compileQuestions 195
       expand
         implementations
           rust
@@ -30,19 +33,23 @@ modules:
       recognize
         implementations
           javascript
-            js/src/questions/catalog.js function recognize 102
+            js/src/questions/catalog.js function recognize 103
           rust
             rust/src/questions/catalog.rs function recognize 53
       render
         implementations
           javascript
-            js/src/questions/catalog.js function render 88
+            js/src/questions/catalog.js function render 89
           rust
             rust/src/questions/catalog.rs function render 27
+      validatedocument
+        implementations
+          javascript
+            js/src/questions/identities.js function validateDocument 22
       validpath
         implementations
           javascript
-            js/src/questions/catalog.js function validPath 14
+            js/src/questions/catalog.js function validPath 15
   'module:js/src/questions/discovery.js'
     kind module
     files

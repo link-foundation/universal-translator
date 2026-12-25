@@ -737,7 +737,7 @@ modules:
           sha256 922e90c28a5d0d9675a89bfd46138265cb32b0905a343e421304135a80084fdf
           reexports
         js/src/grammar/tree-sitter-coverage.js
-          sha256 7191d9b22b4b53c8abe718f63ea16cdc33181e45986e186108eb21f9aebaf1eb
+          sha256 f096d8311310cf238f9dedc3580ba288a4c9854efb7f90561765d9f9405cf92e
           reexports
       rust
     api
@@ -749,7 +749,7 @@ modules:
         implementations
           javascript
             js/src/grammar/tree-sitter-coverage.d.ts function formatTreeSitterCoverage 26
-            js/src/grammar/tree-sitter-coverage.js function formatTreeSitterCoverage 70
+            js/src/grammar/tree-sitter-coverage.js function formatTreeSitterCoverage 76
       language
         implementations
           javascript
@@ -758,7 +758,7 @@ modules:
         implementations
           javascript
             js/src/grammar/tree-sitter-coverage.d.ts function readTreeSitterMapping 16
-            js/src/grammar/tree-sitter-coverage.js function readTreeSitterMapping 27
+            js/src/grammar/tree-sitter-coverage.js function readTreeSitterMapping 33
       surface
         implementations
           javascript
@@ -768,7 +768,7 @@ modules:
           javascript
             js/src/grammar/tree-sitter-coverage.d.ts TSInterfaceDeclaration TreeSitterCoverage 9
             js/src/grammar/tree-sitter-coverage.d.ts function treeSitterCoverage 21
-            js/src/grammar/tree-sitter-coverage.js function treeSitterCoverage 52
+            js/src/grammar/tree-sitter-coverage.js function treeSitterCoverage 58
       treesittermapping
         implementations
           javascript
@@ -785,7 +785,7 @@ modules:
           sha256 5b2d2f8045dc8a9e2a3f3cfe9d8fadd9c9176d02411b79b08f29745eb3773e84
           reexports
         js/src/grammar/tree-sitter-data.js
-          sha256 50c508f4ba957bd5b8ece83b52d52511de482cf687b070f43ba15590bf8daec9
+          sha256 6b96761b2fb5305799bcd91345de4ae9181f4d4577c112de24de5aba2cbef6fa
           reexports
       rust
     api
@@ -797,7 +797,7 @@ modules:
         implementations
           javascript
             js/src/grammar/tree-sitter-data.d.ts function importTreeSitterData 14
-            js/src/grammar/tree-sitter-data.js function importTreeSitterData 101
+            js/src/grammar/tree-sitter-data.js function importTreeSitterData 107
       name
         implementations
           javascript
@@ -810,7 +810,7 @@ modules:
         implementations
           javascript
             js/src/grammar/tree-sitter-data.d.ts function readTreeSitterData 19
-            js/src/grammar/tree-sitter-data.js function readTreeSitterData 117
+            js/src/grammar/tree-sitter-data.js function readTreeSitterData 122
       rules
         implementations
           javascript

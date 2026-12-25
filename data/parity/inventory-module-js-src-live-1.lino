@@ -37,7 +37,7 @@ modules:
           sha256 59a01ceb23add973b08040354eb502cb017d09f5ffa91833d729827b2ede684f
           reexports
         js/src/live/saved-standards.js
-          sha256 587fd0b233738e74410a304ad71a9d519a502394da3f22d29885321c34d873e3
+          sha256 f3cf7f4410ca3296d8585d3a106390dba84886262a4793085a7d76bebaeb2586
           reexports
         js/src/live/simplify.js
           sha256 b33edd03ff75c3df2543afe8d80c2066116853550f0ab378d00ebc45fd48b236

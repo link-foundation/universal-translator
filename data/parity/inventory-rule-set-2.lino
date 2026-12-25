@@ -94,7 +94,7 @@ modules:
     files
       shared
         data/translation/comment-glossary.lino
-          sha256 23a513f902e2f163a236012dffc7faf83e93ed86c65dda50620347dc21dcef35
+          sha256 5bbd176fc0016d71882c4a68c52bcbcc33f3b3fccd1a1799be9605460fbd8d43
   'rule-set:data/translation/corpus-frequencies.json'
     kind rule-set
     files
@@ -118,7 +118,7 @@ modules:
     files
       shared
         data/translation/referent-input.lino
-          sha256 fb26727470ba6a8e41782a44c9e2bad40a14eab8d6ebfb436fdfc9c68acfb811
+          sha256 6373b4220f811e53f90970fd547a6c14dff0838b7d2ef47a2ef921b2aeca24ee
   'rule-set:data/translation/referents.lino'
     kind rule-set
     files
@@ -136,4 +136,4 @@ modules:
     files
       shared
         examples/rules/russian-at-most.lino
-          sha256 0add6b71a1f56a976801bccc04ae394d27085443f4f3b96a8b83d8d0a26db166
+          sha256 ddf03f833c583d27a1ae6c9c4876c177da7712024cc712aa8dbc3aab50e46cfa
