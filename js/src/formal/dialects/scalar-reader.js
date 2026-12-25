@@ -43,7 +43,7 @@ function agdaExpression(tokens, arities, depth = 0) {
       out.push(t);
       continue;
     }
-    if (t.value !== 'show' && t.value !== 'showBool') {
+    if (!['show', 'showBool'].includes(t.value)) {
       out.push(t);
     }
     out.push(token(t, '('));
@@ -138,8 +138,6 @@ function agda(tokens) {
           ...agdaExpression(line.slice(eq + 1), arities),
           token(line.at(-1), '}')
         );
-      } else if (matches(line, 0, 'let')) {
-        out.push(...line);
       } else {
         out.push(...agdaExpression(line, arities));
       }
@@ -186,7 +184,7 @@ function elixir(tokens) {
     if (i === moduleEnd) {
       continue;
     }
-    if (moduleName && at(moduleName, '.')) {
+    if (at(moduleName, '.')) {
       i += 1;
       continue;
     }
@@ -223,7 +221,6 @@ function nativeTokens(tokens, id) {
     if (skip.has(i)) {
       continue;
     }
-    const t = tokens[i];
     const at = (...v) => matches(tokens, i, ...v);
 
     if (
@@ -238,60 +235,70 @@ function nativeTokens(tokens, id) {
     if (at('pub', 'fn')) {
       continue;
     }
-    if (id === 'blood' && (at('fails', '{') || at('provide', '{'))) {
-      const end = closing(tokens, i + 1, '{', '}');
-      if (at('provide') && matches(tokens, end + 1, '{')) {
-        skip.add(closing(tokens, end + 1, '{', '}'));
-        i = end + 1;
-      } else {
-        i = end;
-      }
-      continue;
-    }
-    if (
-      id === 'blood' &&
-      at('std', '.', 'sys', '.', 'Stdio', '.', 'write_out', '(')
-    ) {
-      out.push(word(t, 'std.sys.Stdio.write_out'));
-      const end = closing(tokens, i + 7);
-      if (matches(tokens, end + 1, '?')) {
-        skip.add(end + 1);
-      }
-      i += 6;
-      continue;
-    }
-    if (id === 'kova') {
-      if (at('fn', 'main', '(')) {
-        const end = closing(tokens, i + 2);
-        out.push(t, tokens[i + 1], tokens[i + 2], tokens[end]);
-        i =
-          end + (matches(tokens, end + 1, '!', 'std', '::', 'IoError') ? 4 : 0);
-        continue;
-      }
-      if (at('try', 'stdout', '::', 'print', '(')) {
-        const end = closing(tokens, i + 4);
-        out.push(word(t, 'stdout::print'));
-        if (matches(tokens, end - 2, ',') && tokens[end - 1]?.type === 'name') {
-          skip.add(end - 2);
-          skip.add(end - 1);
-        }
-        i += 3;
-        continue;
-      }
-      if (
-        at(')') &&
-        tokens[i + 1]?.type === 'name' &&
-        matches(tokens, i + 2, '{')
-      ) {
-        out.push(t, token(t, '->'));
-        continue;
-      }
-    }
-    out.push(t);
+    i =
+      id === 'blood' ? blood(tokens, i, out, skip) : kova(tokens, i, out, skip);
   }
   return out;
 }
 
+function blood(tokens, i, out, skip) {
+  const t = tokens[i];
+  const at = (...v) => matches(tokens, i, ...v);
+  if (at('fails', '{') || at('provide', '{')) {
+    const end = closing(tokens, i + 1, '{', '}');
+    if (at('provide') && matches(tokens, end + 1, '{')) {
+      skip.add(closing(tokens, end + 1, '{', '}'));
+      i = end + 1;
+    } else {
+      i = end;
+    }
+    return i;
+  }
+  if (at('std', '.', 'sys', '.', 'Stdio', '.', 'write_out', '(')) {
+    out.push(word(t, 'std.sys.Stdio.write_out'));
+    const end = closing(tokens, i + 7);
+    if (matches(tokens, end + 1, '?')) {
+      skip.add(end + 1);
+    }
+    i += 6;
+    return i;
+  }
+
+  out.push(t);
+  return i;
+}
+function kova(tokens, i, out, skip) {
+  const t = tokens[i];
+  const at = (...v) => matches(tokens, i, ...v);
+
+  if (at('fn', 'main', '(')) {
+    const end = closing(tokens, i + 2);
+    out.push(t, tokens[i + 1], tokens[i + 2], tokens[end]);
+    i = end + (matches(tokens, end + 1, '!', 'std', '::', 'IoError') ? 4 : 0);
+    return i;
+  }
+  if (at('try', 'stdout', '::', 'print', '(')) {
+    const end = closing(tokens, i + 4);
+    out.push(word(t, 'stdout::print'));
+    if (matches(tokens, end - 2, ',') && tokens[end - 1]?.type === 'name') {
+      skip.add(end - 2);
+      skip.add(end - 1);
+    }
+    i += 3;
+    return i;
+  }
+  if (
+    at(')') &&
+    tokens[i + 1]?.type === 'name' &&
+    matches(tokens, i + 2, '{')
+  ) {
+    out.push(t, token(t, '->'));
+    return i;
+  }
+
+  out.push(t);
+  return i;
+}
 export const scalarReader = (Base) =>
   class ScalarParser extends Base {
     constructor(tokens, syntax) {

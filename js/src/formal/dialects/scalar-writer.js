@@ -39,6 +39,44 @@ function agdaValue(e, value) {
   return e.expression(value);
 }
 
+function writeMain(emitter, program, wrapped) {
+  if (emitter.lines.length) {
+    emitter.blank();
+  }
+  emitter.comments(program, 'mainComments');
+  if (emitter.id === 'agda') {
+    emitter.line('main : Main');
+    emitter.line('main = run do');
+    emitter.depth += 1;
+  }
+  if (emitter.id === 'blood') {
+    emitter.line('pub fn main() fails { std.sys.IoError } {');
+    emitter.depth += 1;
+    emitter.line('provide { std.sys.Host } {');
+    emitter.depth += 1;
+  }
+  if (emitter.id === 'kova') {
+    emitter.line('fn main(io: std::Io) !std::IoError {');
+    emitter.depth += 1;
+  }
+  if (wrapped) {
+    emitter.line('def main() do');
+    emitter.depth += 1;
+  }
+  emitter.body(program.main);
+  if (emitter.id === 'blood') {
+    emitter.depth -= 1;
+    emitter.line('}');
+  }
+  if (['blood', 'kova'].includes(emitter.id)) {
+    emitter.depth -= 1;
+    emitter.line('}');
+  }
+  if (wrapped) {
+    emitter.depth -= 1;
+    emitter.line('end');
+  }
+}
 export const scalarWriter = (Base) =>
   class ScalarEmitter extends Base {
     scalarType(type) {
@@ -175,42 +213,7 @@ export const scalarWriter = (Base) =>
         this.functionDefinition(f);
       }
       if (main) {
-        if (this.lines.length) {
-          this.blank();
-        }
-        this.comments(program, 'mainComments');
-        if (this.id === 'agda') {
-          this.line('main : Main');
-          this.line('main = run do');
-          this.depth += 1;
-        }
-        if (this.id === 'blood') {
-          this.line('pub fn main() fails { std.sys.IoError } {');
-          this.depth += 1;
-          this.line('provide { std.sys.Host } {');
-          this.depth += 1;
-        }
-        if (this.id === 'kova') {
-          this.line('fn main(io: std::Io) !std::IoError {');
-          this.depth += 1;
-        }
-        if (wrapped) {
-          this.line('def main() do');
-          this.depth += 1;
-        }
-        this.body(program.main);
-        if (this.id === 'blood') {
-          this.depth -= 1;
-          this.line('}');
-        }
-        if (['blood', 'kova'].includes(this.id)) {
-          this.depth -= 1;
-          this.line('}');
-        }
-        if (wrapped) {
-          this.depth -= 1;
-          this.line('end');
-        }
+        writeMain(this, program, wrapped);
       }
       if (wrapped) {
         this.depth -= 1;
