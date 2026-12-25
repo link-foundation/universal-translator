@@ -8,10 +8,7 @@ import { rSource } from './r.mjs';
 import { rubySource } from './ruby.mjs';
 import { luaProfiles, luaSource } from './lua.mjs';
 import { ecmaSource, ecmaProfiles } from './ecmascript.mjs';
-import {
-  naturalLanguage,
-  naturalLanguageIds,
-} from '../../../js/src/natural/catalog.js';
+import { naturalLanguage } from '../../../js/src/natural/catalog.js';
 
 const headings = new Set([
   'function',
@@ -101,7 +98,82 @@ function renderer(id) {
       .join('');
 }
 
-const renderers = new Map(naturalLanguageIds().map((id) => [id, renderer(id)]));
+// controlled.jsonl digests cover these independent inputs in this order.
+// Keep new catalogue entries visible as missing until their fixtures are verified.
+const controlledProfiles = [
+  'arabic',
+  'bengali',
+  'chinese',
+  'dutch-gellish',
+  'dutch',
+  'english-ace',
+  'english-asd-ste100',
+  'english-basic-english',
+  'english-british',
+  'english-e-prime',
+  'english-gellish',
+  'english-globish',
+  'english-plain-language',
+  'english-sbvr',
+  'english-special-english',
+  'english',
+  'french',
+  'german',
+  'gujarati',
+  'hausa',
+  'hindi',
+  'indonesian',
+  'italian',
+  'japanese',
+  'korean',
+  'marathi',
+  'minimal-arabic',
+  'minimal-bengali',
+  'minimal-chinese',
+  'minimal-dutch',
+  'minimal-english',
+  'minimal-french',
+  'minimal-german',
+  'minimal-gujarati',
+  'minimal-hausa',
+  'minimal-hindi',
+  'minimal-indonesian',
+  'minimal-italian',
+  'minimal-japanese',
+  'minimal-korean',
+  'minimal-marathi',
+  'minimal-persian',
+  'minimal-polish',
+  'minimal-portuguese',
+  'minimal-punjabi',
+  'minimal-russian',
+  'minimal-spanish',
+  'minimal-swahili',
+  'minimal-tagalog',
+  'minimal-tamil',
+  'minimal-telugu',
+  'minimal-thai',
+  'minimal-turkish',
+  'minimal-ukrainian',
+  'minimal-urdu',
+  'minimal-vietnamese',
+  'persian',
+  'polish',
+  'portuguese',
+  'punjabi',
+  'russian',
+  'spanish',
+  'swahili',
+  'tagalog',
+  'tamil',
+  'telugu',
+  'thai',
+  'turkish',
+  'ukrainian',
+  'urdu',
+  'vietnamese',
+];
+const renderers = new Map(controlledProfiles.map((id) => [id, renderer(id)]));
 
 export const recipeProfiles = [
   ...renderers.keys(),
