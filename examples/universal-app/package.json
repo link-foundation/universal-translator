@@ -8,7 +8,8 @@
   "allowScripts": {
     "electron-winstaller@5.4.0": true,
     "esbuild@0.25.12": true,
-    "fsevents@2.3.3": true
+    "fsevents@2.3.3": true,
+    "tesseract.js": false
   },
   "scripts": {
     "dev": "vite --host 0.0.0.0",
@@ -41,6 +42,7 @@
     "quickjs-emscripten": "0.32.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
+    "tesseract.js": "7.0.0",
     "wabt": "1.0.39"
   },
   "devDependencies": {

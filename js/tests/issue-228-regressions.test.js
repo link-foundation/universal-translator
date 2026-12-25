@@ -121,6 +121,7 @@ describe('Deno lock and npm install script policies', () => {
         'electron-winstaller@5.4.0': true,
         'esbuild@0.25.12': true,
         'fsevents@2.3.3': true,
+        'tesseract.js': false,
       },
     ],
   ]) {
