@@ -1,12 +1,16 @@
 //! Production meanings and capture sorts shared with the JavaScript engine.
-use crate::meta::links::{Link, label_of, parse_root, values_of};
+use crate::meta::definitions::document;
+use crate::meta::links::{Link, label_of, values_of};
 use crate::meta::ontology::ontology;
 use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
 
 static ROOT: LazyLock<Link> = LazyLock::new(|| {
-    parse_root(include_str!("../../../data/ontology/natural-syntax.lino"))
-        .expect("embedded natural syntax")
+    document(
+        include_str!("../../../data/ontology/natural-syntax.lino"),
+        "natural-syntax",
+    )
+    .expect("embedded natural syntax")
 });
 
 fn productions() -> &'static [Link] {

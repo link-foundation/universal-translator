@@ -7,6 +7,31 @@ parents. For example, `SourceItem` carries a value and inherits `field` and
 `index` from `LayoutReference`, then byte offsets from `source-span`.
 A field's declared sort must resolve to a permitted concept.
 
+## Give each declaration one identity
+
+A colon declares a global link ID in the document. Reserve it for the
+document root, a concept, a set, a derivation or a production. Write
+relations as anonymous links with a reference in the first position.
+For example, the following two concepts both refer to the same `is`
+relation and the same parent.
+
+```lino
+ontology:
+  expression:
+    is node
+  statement:
+    is node
+```
+
+The indented line `is node` reads as `(is node)`. An empty capture list
+is the one-member link `(captures)`. In [support.lino](../data/ontology/support.lino)
+even capability names are references because the terms already exist in
+the ontology. Only the root declares an ID there.
+
+Both readers project these links into fields after parsing. The raw tree
+retains the distinction between a declaration and a relation. Tests check
+that distinction before projecting fields.
+
 ## Compute sets from references
 
 [definitions.lino](../data/ontology/definitions.lino) describes sets of
@@ -17,13 +42,13 @@ the terms usable in a source binding.
 ```lino
 definitions:
   all-languages:
-    union:
-      terms: language
-      children:
-        include: all-languages
+    union
+      terms language
+      children
+        include all-languages
   binding-languages:
-    children:
-      include: all-languages
+    children
+      include all-languages
 ```
 
 - `terms` selects the named concepts.
@@ -52,16 +77,16 @@ two languages.
 
 ```lino
 byte-length:
-  is: c-string-operation
-  means: CStringOperation
-  binding:
-    form: bind-native-call
-    literal: strlen
-    languages: c
-  binding:
-    form: bind-native-call
-    literal: 'std::strlen'
-    languages: cpp
+  is c-string-operation
+  means CStringOperation
+  binding
+    form bind-native-call
+    literal strlen
+    languages c
+  binding
+    form bind-native-call
+    literal 'std::strlen'
+    languages cpp
 ```
 
 The form and language IDs are references. The literal is source text and

@@ -20,7 +20,7 @@ import {
 // The documents are embedded by scripts/build-ontology-sources.mjs; Rust reads
 // the same files (rust/src/meta/ontology.rs), so both engines share one
 // vocabulary and one support contract.
-import { parseLinks, references } from './links.js';
+import { parseLinks, readRelations, references } from './links.js';
 import { bindingValues, resolveDefinitions } from './definitions.js';
 import { ontologySources } from './ontology-sources.js';
 import { isSqlOutput, isSqlSelection } from './sql-values.js';
@@ -50,7 +50,7 @@ const sourceOf = (file) => {
 // The entries of a links document whose root has the given id, each as
 // { id, keys: [{ key, values: [term, ...] }] }.
 function entriesOf(source, root) {
-  const [document, ...rest] = parseLinks(source);
+  const [document, ...rest] = readRelations(parseLinks(source));
   if (!document?.values.length || rest.length || document.id !== root) {
     throw new Error(`Expected a single ${root} document`);
   }

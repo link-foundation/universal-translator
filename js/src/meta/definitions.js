@@ -1,6 +1,12 @@
 // Recursive concept sets are monotone. Start with no members and propagate
 // references until a pass adds nothing. No unfolding or source-order limit.
-import { linkFields, parseLinks, reference, references } from './links.js';
+import {
+  linkFields,
+  parseLinks,
+  readRelations,
+  reference,
+  references,
+} from './links.js';
 
 export function bindingValues(links) {
   const fields = linkFields(links);
@@ -56,7 +62,7 @@ function expression(link, path, context, depth = 0) {
 }
 
 export function resolveDefinitions(source, parents) {
-  const [document, ...rest] = parseLinks(source);
+  const [document, ...rest] = readRelations(parseLinks(source));
   if (
     document?.id !== 'definitions' ||
     rest.length ||

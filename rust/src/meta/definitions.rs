@@ -1,13 +1,14 @@
 //! Finite sets of concepts defined by positive, recursive links.
 //! A definition can add members but never remove them. A fixed point
 //! therefore exists even when two sets include each other.
-use super::links::{Link, fields, named, references, value};
+use super::links::{Link, fields, named, read_relations, references, value};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) const SOURCE: &str = include_str!("../../../data/ontology/definitions.lino");
 
-pub(super) fn document(source: &str, name: &str) -> Result<Link, String> {
-    let mut roots = links_notation::parse_lino_to_links(source).map_err(|e| e.to_string())?;
+pub(crate) fn document(source: &str, name: &str) -> Result<Link, String> {
+    let mut roots =
+        read_relations(links_notation::parse_lino_to_links(source).map_err(|e| e.to_string())?);
     if roots.len() != 1 {
         return Err(format!("Expected a single {name} document"));
     }
@@ -195,12 +196,12 @@ mod tests {
     fn recursive_definitions_use_the_least_grounded_set() {
         let source = "definitions:
   descendants:
-    children:
-      include: family
+    children
+      include family
   family:
-    union:
-      terms: value
-      include: descendants
+    union
+      terms value
+      include descendants
 ";
         let sets = resolve(source, &parents()).unwrap();
         assert_eq!(sets[0].1, ["natural", "number"]);
@@ -229,14 +230,14 @@ mod tests {
     #[test]
     fn rejects_dangling_nested_and_ungrounded_references() {
         for body in [
-            "  sample:\n    union:\n      terms: value\n      children:\n        terms: missing",
-            "  sample:\n    include: missing",
-            "  first:\n    include: second\n  second:\n    include: first",
-            "  sample:\n    terms: value\n  sample:\n    terms: number",
-            "  value:\n    terms: number",
-            "  sample:\n    terms:\n      number: missing",
-            "  sample:\n    unknown: value",
-            "  sample:\n    terms: value\nextra: missing",
+            "  sample:\n    union\n      terms value\n      children\n        terms missing",
+            "  sample:\n    include missing",
+            "  first:\n    include second\n  second:\n    include first",
+            "  sample:\n    terms value\n  sample:\n    terms number",
+            "  value:\n    terms number",
+            "  sample:\n    terms\n      number missing",
+            "  sample:\n    unknown value",
+            "  sample:\n    terms value\nextra: missing",
         ] {
             assert!(
                 resolve(&format!("definitions:\n{body}\n"), &parents()).is_err(),
@@ -266,16 +267,16 @@ mod tests {
     fn binding_fields_preserve_lexical_terminals_only() {
         let row = |text: &str| {
             let root = document(
-                &format!("binding:\n  form: bind-stream\n  literal: 'std::cout'\n  {text}\n"),
+                &format!("binding:\n  form bind-stream\n  literal 'std::cout'\n  {text}\n"),
                 "binding",
             )?;
             binding_values(named(&root)?.1)
         };
         assert_eq!(
-            row("languages: cpp").unwrap(),
+            row("languages cpp").unwrap(),
             ["stream", "std::cout", "cpp"]
         );
-        assert!(row("typo: cpp").is_err());
-        assert!(row("languages:\n    cpp: missing").is_err());
+        assert!(row("typo cpp").is_err());
+        assert!(row("languages\n    cpp missing").is_err());
     }
 }
