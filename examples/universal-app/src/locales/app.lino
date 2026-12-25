@@ -27,7 +27,7 @@ en
     Program "Program"
     Function "Function"
     Statement "Statement"
-    note "A {kind} from “{task}”"
+    note "{kind} from “{task}”"
     none "No example was found; try again"
   picker
     programming "Programming"
