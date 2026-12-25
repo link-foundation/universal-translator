@@ -514,6 +514,20 @@ impl Translator {
 
     fn read_source(&self, text: &str, from: &str) -> Result<Node, GrammarError> {
         let source = &self.rules.source(text, from);
+        if let Some(lookup) = crate::questions::read(source, from) {
+            self.report(
+                "parsed",
+                &crate::source_syntax::source_tree(source, from, &lookup),
+            );
+            let stage = if natural::is_natural_language(from) {
+                "read"
+            } else {
+                "understood"
+            };
+            self.report(stage, &lookup);
+            self.report("typed", &lookup);
+            return Ok(lookup);
+        }
         if natural::is_natural_language(from) {
             // Sentence reading supplies semantics alongside the concrete record.
             let language = match self.rules.natural_language(from) {
@@ -731,6 +745,9 @@ impl Translator {
         }
         let transformed = self.in_identifier_language(transformed, options)?;
         self.report("transformed", &transformed);
+        if crate::questions::lookup(&transformed).is_some() {
+            return Ok(transformed);
+        }
         let transformed = if matches!(settings.to.as_str(), "python" | "javascript" | "typescript")
         {
             crate::meta::evaluation_order::raise(transformed)
@@ -815,6 +832,10 @@ impl Translator {
         from: Option<&str>,
         options: Options,
     ) -> Result<Vec<(String, String)>, GrammarError> {
+        if let Some(lookup) = crate::questions::lookup(meta) {
+            crate::questions::write(lookup, to, None)?;
+            return Ok(Vec::new());
+        }
         let route = if options.common_library && !natural::is_natural_language(to) {
             let settings = Self::settings_of(to, from, options)?;
             meta::ontology::unsupported_concepts(
@@ -880,6 +901,10 @@ impl Translator {
         to: &str,
         from: Option<&str>,
     ) -> Result<String, GrammarError> {
+        if let Some(lookup) = crate::questions::lookup(adapted) {
+            let text = crate::questions::write(lookup, to, None)?;
+            return Ok(self.rules.output(&text, to));
+        }
         self.require_support(adapted, to, from)?;
         let written = if natural::is_natural_language(to) {
             (self.stages.write_natural)(adapted, to)?
