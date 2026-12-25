@@ -7,6 +7,7 @@ import {
   validPath,
   writeLookup,
 } from './lookup.js';
+import { catalog } from './catalog.js';
 import { searchPublic } from './search.js';
 
 const ignored = new Set(
@@ -22,18 +23,15 @@ function terms(text) {
   );
 }
 
-const hints = [
-  ['machine.cpu', /(?:\bos\.cpus\(|\/proc\/cpuinfo)/iu],
-  ['machine.gpu', /\bnvidia-smi\b/iu],
-  ['machine.os', /\bplatform\.system\(/iu],
-  ['machine.bios', /\/sys\/class\/dmi\/id\/bios_version/u],
-  ['program.version', /\b(?:process\.version|platform\.python_version\()/u],
-];
+const hints = Object.entries(catalog.signals).flatMap(([path, labels]) =>
+  labels.map((label) => [path, label.toLowerCase()])
+);
 
 function paths(text) {
   const found = new Set();
+  const lower = text.toLowerCase();
   for (const [path, hint] of hints) {
-    if (hint.test(text)) {
+    if (lower.includes(hint)) {
       found.add(path);
     }
   }

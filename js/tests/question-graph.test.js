@@ -1,0 +1,75 @@
+import { describe, it } from 'test-anywhere';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import {
+  catalog,
+  compileQuestions,
+  recognize,
+  render,
+} from '../src/questions/catalog.js';
+import { questionSource } from '../src/questions/source.js';
+import { translateQuestion } from '../src/questions/lookup.js';
+
+describe('recursive question grammar', () => {
+  it('embeds the same indented document as Rust', () => {
+    assert.equal(
+      questionSource,
+      readFileSync('data/translation/questions.lino', 'utf8')
+    );
+  });
+
+  it('resolves even unused definitions and checks semantic roles', () => {
+    for (const [before, after] of [
+      ['model-field: model-name', 'model-field: missing'],
+      ['model-field: model-name', 'model-field: answer'],
+      ['    Call:', '    MissingKind:'],
+      ['slot: model', 'slot: binding'],
+      ['python: python-model', 'python: answer'],
+      ['os: node-cpu', 'os: unknown-binding'],
+      ['path: machine.cpu', 'path: unknown.model'],
+      ['machine.cpu: processor-question', 'machine.cpu: missing-reading'],
+      ['    Name:', '    Name:\n      unused: dangling'],
+    ]) {
+      const altered = questionSource.replace(before, after);
+      assert.notEqual(altered, questionSource);
+      assert.throws(() => compileQuestions(altered));
+    }
+  });
+
+  it('shares projection, call and response semantics through nested references', () => {
+    const body = catalog.services.web.code.javascript.children.at(-1);
+    assert.equal(body.kind, 'Block');
+    assert.equal(body, catalog.services.web.code.typescript.children.at(-1));
+    const result = body.children.find((part) => part.kind === 'Return');
+    const member = result.children.find(
+      (part) => part.kind === 'RecordFieldRead'
+    );
+    assert.equal(member.children.at(-1).id, 'selector');
+    assert.equal(render(member, 'article.title'), '.article.title');
+    const program = catalog.services.program.code.python;
+    const source = render(program, 'article.title');
+    assert.equal(recognize(program, source), 'article.title');
+    assert.equal(
+      recognize(
+        program,
+        source.replace('api.article.title', 'api.other.title')
+      ),
+      undefined
+    );
+  });
+
+  it('composes all device variants and follows a changed lexical definition', () => {
+    assert.equal(catalog.readings.size, 304);
+    for (const [phrase, path] of catalog.readings) {
+      assert.equal(translateQuestion(phrase, 'jsonpath'), `$.${path}\n`);
+    }
+    const changed = compileQuestions(
+      questionSource.replace('literal: processor', 'literal: chip')
+    );
+    assert.equal(
+      changed.readings.get('what chip model does your computer have?'),
+      'machine.cpu'
+    );
+    assert.equal(changed.readings.has('what processor do i have?'), false);
+  });
+});

@@ -1,66 +1,18 @@
 // A lookup is a question about a named property. The binding is selected
-// only after the target is known. Both runtimes read the same templates.
-import context from '../../../data/translation/question-context.json' with { type: 'json' };
-import templates from '../../../data/translation/questions.json' with { type: 'json' };
+// only after the target is known. Both runtimes read the same question graph.
+import { catalog as context, recognize, render, validPath } from './catalog.js';
 import { block, name, node } from '../meta/tree.js';
 
-const identifier = /^[a-zA-Z][a-zA-Z0-9]{0,63}$/u;
-const aliases = new Map([
-  ['json', 'jsonpath'],
-  ['yaml', 'yq'],
-  ['xml', 'xpath'],
-  ['lino', 'links'],
-]);
+const aliases = new Map(Object.entries(context.aliases));
 const profile = (id) => id.replace(/^minimal-/u, '').split('-')[0];
 const language = (to) => aliases.get(to) ?? to.split('@')[0];
 const own = (map, key) => (Object.hasOwn(map, key) ? map[key] : undefined);
 
 // SQL also has a full grammar. These projection dialects take one lookup.
 export const lookupDialect = (id) =>
-  id !== 'sql' && (aliases.has(id) || Object.hasOwn(templates.queries, id));
+  id !== 'sql' && (aliases.has(id) || Object.hasOwn(context.queries, id));
 
-export function validPath(path) {
-  const parts = path?.split('.');
-  return (
-    parts?.length === 2 &&
-    parts.every(
-      (part) =>
-        identifier.test(part) && !['constructor', 'prototype'].includes(part)
-    )
-  );
-}
-
-function fill(template, path) {
-  const [model, field] = path.split('.');
-  return template.replaceAll('@m', model).replaceAll('@f', field);
-}
-
-// Parse only the two fields, then require *all* uses and literals to match.
-// A changed method body is never explained as though it were still ours.
-function matchTemplate(template, source) {
-  if (!template || !source.startsWith(template.split('@')[0])) {
-    return undefined;
-  }
-  let rest = source;
-  const fields = {};
-  for (const piece of template.split(/(@[mf])/u)) {
-    if (piece === '@m' || piece === '@f') {
-      const value = /^[a-zA-Z][a-zA-Z0-9]{0,63}/u.exec(rest)?.[0];
-      if (!value) {
-        return undefined;
-      }
-      fields[piece] = value;
-      rest = rest.slice(value.length);
-    } else {
-      if (!rest.startsWith(piece)) {
-        return undefined;
-      }
-      rest = rest.slice(piece.length);
-    }
-  }
-  const path = `${fields['@m']}.${fields['@f']}`;
-  return !rest && fill(template, path) === source ? path : undefined;
-}
+export { validPath };
 
 function englishPath(source) {
   const text = source.toLowerCase();
@@ -69,14 +21,8 @@ function englishPath(source) {
       return path;
     }
   }
-  const hardware =
-    /^(?:which|what) (cpu|gpu|processor|graphics card)(?: model)? (?:does (?:your|my|this|the) (?:machine|computer) have|(?:your|my|this|the) (?:machine|computer) has|do (?:i|you) have|is installed)\?$/u.exec(
-      text
-    );
-  if (hardware) {
-    return ['cpu', 'processor'].includes(hardware[1])
-      ? 'machine.cpu'
-      : 'machine.gpu';
+  if (context.readings.has(text)) {
+    return context.readings.get(text);
   }
   const selector = /^What is ([a-z0-9]+\.[a-z0-9]+)\?$/iu.exec(source);
   if (selector && validPath(selector[1])) {
@@ -148,22 +94,23 @@ export function lookupOf(meta) {
 }
 
 function description(path, binding) {
-  const question = context.names[path] ?? `What is ${path}?`;
+  const { phrases } = context;
+  const title = context.names[path] ?? render(phrases.question, path);
   const details =
     context.bindings.find(
       (item) => item.path === path && Object.hasOwn(item.code, binding)
     )?.description ??
     own(context.services, binding)?.description ??
-    (own(templates.queries, binding)
-      ? `It selects ${path} from the supplied data source using ${binding}.`
-      : `It reads ${
-          path
-        } from the supplied model or lookup API and returns the selected value.`);
-  return `A function which answers the question “${question}” ${details}`;
+    render(
+      own(context.queries, binding) ? phrases.query : phrases.model,
+      path,
+      { binding }
+    );
+  return render(phrases.summary, path, { title, details });
 }
 
 function readEnglish(source) {
-  const prefix = 'A function which answers the question “';
+  const prefix = render(context.phrases.prefix);
   if (!source.startsWith(prefix)) {
     const path = englishPath(source);
     return path ? lookupProgram(path) : undefined;
@@ -176,7 +123,7 @@ function readEnglish(source) {
   const bindings = [
     'model',
     ...Object.keys(context.services),
-    ...Object.keys(templates.queries),
+    ...Object.keys(context.queries),
     ...context.bindings
       .filter((item) => item.path === path)
       .flatMap((item) => Object.keys(item.code)),
@@ -199,31 +146,31 @@ export function readLookup(text, from) {
     if (natural === 'english') {
       return readEnglish(source);
     }
-    const path = matchTemplate(sentence, source);
+    const path = recognize(sentence, source);
     return path ? lookupProgram(path) : undefined;
   }
   for (const { path, code } of context.bindings) {
-    if (own(code, id) === source) {
+    if (own(code, id) && render(code[id], path) === source) {
       return lookupProgram(path, id);
     }
   }
   for (const [api, { code }] of Object.entries(context.services)) {
-    const path = matchTemplate(own(code, id), source);
+    const path = recognize(own(code, id), source);
     if (path) {
       return lookupProgram(path, api);
     }
   }
-  const query = own(templates.queries, id);
-  const path = matchTemplate(query ?? own(templates.model, id), source);
+  const query = own(context.queries, id);
+  const path = recognize(query ?? own(context.model, id), source);
   return path ? lookupProgram(path, query ? id : 'model') : undefined;
 }
 
 export function writeLookup({ path, binding }, to, api) {
   // A projection over a supplied model must keep reading that model even
   // when the destination also offers a local system implementation.
-  api ??= own(templates.queries, binding)
+  api ??= own(context.queries, binding)
     ? 'model'
-    : ['model', 'web', 'program'].includes(binding)
+    : binding === 'model' || Object.hasOwn(context.services, binding)
       ? binding
       : 'auto';
   const id = language(to);
@@ -231,12 +178,14 @@ export function writeLookup({ path, binding }, to, api) {
   const sentence = own(context.natural, natural);
   if (sentence) {
     return `${
-      natural === 'english' ? description(path, binding) : fill(sentence, path)
+      natural === 'english'
+        ? description(path, binding)
+        : render(sentence, path)
     }\n`;
   }
-  const query = own(templates.queries, id);
+  const query = own(context.queries, id);
   if (query) {
-    return `${fill(query, path)}\n`;
+    return `${render(query, path)}\n`;
   }
   const native = context.bindings.find(
     (item) =>
@@ -245,16 +194,16 @@ export function writeLookup({ path, binding }, to, api) {
       Object.hasOwn(item.code, id)
   );
   if (native) {
-    return `${native.code[id]}\n`;
+    return `${render(native.code[id], path)}\n`;
   }
-  const template =
+  const expression =
     api === 'model' || api === 'auto'
-      ? own(templates.model, id)
+      ? own(context.model, id)
       : own(own(context.services, api)?.code ?? {}, id);
-  if (!template) {
+  if (!expression) {
     throw new Error(`No ${api} binding for ${path} in ${to}`);
   }
-  return `${fill(template, path)}\n`;
+  return `${render(expression, path)}\n`;
 }
 
 export function translateQuestion(

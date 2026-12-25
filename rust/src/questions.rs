@@ -2,57 +2,19 @@
 //! consist of two identifiers. No generated function runs during translation.
 use crate::meta::{GrammarError, Node, block, name};
 use regex::Regex;
-use serde::Deserialize;
-use std::collections::BTreeMap;
 use std::sync::LazyLock;
+mod catalog;
 
-type Strings = BTreeMap<String, String>;
-
-#[derive(Deserialize)]
-struct Templates {
-    model: Strings,
-    queries: Strings,
-}
-
-#[derive(Deserialize)]
-struct Context {
-    names: Strings,
-    natural: Strings,
-    bindings: Vec<Binding>,
-    services: BTreeMap<String, Service>,
-}
-
-#[derive(Deserialize)]
-struct Binding {
-    path: String,
-    api: String,
-    description: String,
-    code: Strings,
-}
-
-#[derive(Deserialize)]
-struct Service {
-    description: String,
-    code: Strings,
-}
-
-static TEMPLATES: LazyLock<Templates> = LazyLock::new(|| {
-    serde_json::from_str(include_str!("../../data/translation/questions.json"))
-        .expect("lookup templates")
-});
-static CONTEXT: LazyLock<Context> = LazyLock::new(|| {
-    serde_json::from_str(include_str!("../../data/translation/question-context.json"))
-        .expect("question context")
+static CONTEXT: LazyLock<catalog::Catalog> = LazyLock::new(|| {
+    catalog::compile(include_str!("../../data/translation/questions.lino"))
+        .expect("validated question graph")
 });
 
 fn language(id: &str) -> &str {
-    match id {
-        "json" => "jsonpath",
-        "yaml" => "yq",
-        "xml" => "xpath",
-        "lino" => "links",
-        _ => id.split('@').next().unwrap_or(id),
-    }
+    CONTEXT
+        .aliases
+        .get(id)
+        .map_or_else(|| id.split('@').next().unwrap_or(id), String::as_str)
 }
 
 fn profile(id: &str) -> &str {
@@ -75,37 +37,7 @@ fn valid(path: &str) -> bool {
     })
 }
 
-fn fill(template: &str, path: &str) -> String {
-    let (model, field) = path.split_once('.').expect("validated lookup");
-    template.replace("@m", model).replace("@f", field)
-}
-
-fn parse_template(template: &str, source: &str) -> Option<String> {
-    static SLOT: LazyLock<Regex> = LazyLock::new(|| Regex::new("@[mf]").unwrap());
-    let mut rest = source;
-    let mut offset = 0;
-    let mut model = "";
-    let mut field = "";
-    for slot in SLOT.find_iter(template) {
-        rest = rest.strip_prefix(&template[offset..slot.start()])?;
-        let length = rest.bytes().take_while(u8::is_ascii_alphanumeric).count();
-        let value = &rest[..length];
-        if slot.as_str() == "@m" {
-            model = value;
-        } else {
-            field = value;
-        }
-        rest = &rest[length..];
-        offset = slot.end();
-    }
-    let path = format!("{model}.{field}");
-    (valid(&path) && fill(template, &path) == source).then_some(path)
-}
-
 fn english_path(source: &str) -> Option<String> {
-    static HARDWARE: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"^(?:which|what) (cpu|gpu|processor|graphics card)(?: model)? (?:does (?:your|my|this|the) (?:machine|computer) have|(?:your|my|this|the) (?:machine|computer) has|do (?:i|you) have|is installed)\?$").unwrap()
-    });
     static OF: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(r"^what is (?:the )?([a-z0-9]+) of (?:the )?([a-z0-9]+)\?$").unwrap()
     });
@@ -115,15 +47,8 @@ fn english_path(source: &str) -> Option<String> {
         }
     }
     let text = source.to_ascii_lowercase();
-    if let Some(parts) = HARDWARE.captures(&text) {
-        return Some(
-            if matches!(&parts[1], "cpu" | "processor") {
-                "machine.cpu"
-            } else {
-                "machine.gpu"
-            }
-            .to_owned(),
-        );
+    if let Some(path) = CONTEXT.readings.get(&text) {
+        return Some(path.clone());
     }
     if text.starts_with("what is ")
         && let Some(path) = source[8..].strip_suffix('?')
@@ -147,7 +72,7 @@ fn description(path: &str, binding: &str) -> String {
         .names
         .get(path)
         .cloned()
-        .unwrap_or_else(|| format!("What is {path}?"));
+        .unwrap_or_else(|| CONTEXT.phrases["question"].render(path));
     let details = if let Some(native) = CONTEXT
         .bindings
         .iter()
@@ -156,18 +81,16 @@ fn description(path: &str, binding: &str) -> String {
         native.description.clone()
     } else if let Some(service) = CONTEXT.services.get(binding) {
         service.description.clone()
-    } else if TEMPLATES.queries.contains_key(binding) {
-        format!("It selects {path} from the supplied data source using {binding}.")
+    } else if CONTEXT.queries.contains_key(binding) {
+        CONTEXT.phrases["query"].expand(path, &[("binding", binding)])
     } else {
-        format!(
-            "It reads {path} from the supplied model or lookup API and returns the selected value."
-        )
+        CONTEXT.phrases["model"].render(path)
     };
-    format!("A function which answers the question “{question}” {details}")
+    CONTEXT.phrases["summary"].expand(path, &[("title", &question), ("details", &details)])
 }
 
 fn read_english(source: &str) -> Option<Node> {
-    let Some(title) = source.strip_prefix("A function which answers the question “") else {
+    let Some(title) = source.strip_prefix(CONTEXT.phrases["prefix"].render("").as_str()) else {
         return Some(program(&english_path(source)?, "auto"));
     };
     let path = english_path(title.split_once('”')?.0)?;
@@ -179,7 +102,7 @@ fn read_english(source: &str) -> Option<Node> {
     let binding = CONTEXT
         .services
         .keys()
-        .chain(TEMPLATES.queries.keys())
+        .chain(CONTEXT.queries.keys())
         .chain(native)
         .map(String::as_str)
         .chain(["model"])
@@ -204,7 +127,7 @@ fn program(path: &str, binding: &str) -> Node {
 }
 
 pub(crate) fn dialect(id: &str) -> bool {
-    id != "sql" && TEMPLATES.queries.contains_key(language(id))
+    id != "sql" && CONTEXT.queries.contains_key(language(id))
 }
 
 pub(crate) fn read_source(text: &str, from: &str, report: impl Fn(&str, &Node)) -> Option<Node> {
@@ -234,26 +157,26 @@ fn read(text: &str, from: &str) -> Option<Node> {
         if natural == "english" {
             return read_english(source);
         }
-        let path = parse_template(sentence, source)?;
+        let path = sentence.recognize(source)?;
         return Some(program(&path, "auto"));
     }
     for native in &CONTEXT.bindings {
-        if native.code.get(id).is_some_and(|code| code == source) {
+        if native
+            .code
+            .get(id)
+            .is_some_and(|code| code.render(&native.path) == source)
+        {
             return Some(program(&native.path, id));
         }
     }
     for (api, service) in &CONTEXT.services {
-        if let Some(path) = service
-            .code
-            .get(id)
-            .and_then(|code| parse_template(code, source))
-        {
+        if let Some(path) = service.code.get(id).and_then(|code| code.recognize(source)) {
             return Some(program(&path, api));
         }
     }
-    let query = TEMPLATES.queries.get(id);
-    let template = query.or_else(|| TEMPLATES.model.get(id))?;
-    let path = parse_template(template, source)?;
+    let query = CONTEXT.queries.get(id);
+    let expression = query.or_else(|| CONTEXT.model.get(id))?;
+    let path = expression.recognize(source)?;
     Some(program(&path, if query.is_some() { id } else { "model" }))
 }
 
@@ -297,9 +220,9 @@ pub(crate) fn write(
 ) -> Result<String, GrammarError> {
     let id = language(to);
     let natural = profile(id);
-    let api = api.unwrap_or(if TEMPLATES.queries.contains_key(binding) {
+    let api = api.unwrap_or(if CONTEXT.queries.contains_key(binding) {
         "model"
-    } else if matches!(binding, "web" | "program" | "model") {
+    } else if binding == "model" || CONTEXT.services.contains_key(binding) {
         binding
     } else {
         "auto"
@@ -307,30 +230,28 @@ pub(crate) fn write(
     let text = if natural == "english" {
         description(path, binding)
     } else if let Some(sentence) = CONTEXT.natural.get(natural) {
-        fill(sentence, path)
-    } else if let Some(query) = TEMPLATES.queries.get(id) {
-        fill(query, path)
+        sentence.render(path)
+    } else if let Some(query) = CONTEXT.queries.get(id) {
+        query.render(path)
     } else if let Some(code) = CONTEXT
         .bindings
         .iter()
         .filter(|item| item.path == path && (api == "auto" || item.api == api))
         .find_map(|item| item.code.get(id))
     {
-        code.clone()
+        code.render(path)
     } else {
-        let template = if matches!(api, "model" | "auto") {
-            TEMPLATES.model.get(id)
+        let expression = if matches!(api, "model" | "auto") {
+            CONTEXT.model.get(id)
         } else {
             CONTEXT
                 .services
                 .get(api)
                 .and_then(|service| service.code.get(id))
         };
-        fill(
-            template
-                .ok_or_else(|| GrammarError::new(format!("No {api} binding for {path} in {to}")))?,
-            path,
-        )
+        expression
+            .ok_or_else(|| GrammarError::new(format!("No {api} binding for {path} in {to}")))?
+            .render(path)
     };
     Ok(format!("{text}\n"))
 }
