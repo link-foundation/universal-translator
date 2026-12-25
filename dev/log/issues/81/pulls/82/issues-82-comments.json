@@ -1,1 +1,48 @@
-[]
+[
+  {
+    "url": "https://api.github.com/repos/link-foundation/universal-translator/issues/comments/8077518609",
+    "html_url": "https://github.com/link-foundation/universal-translator/pull/82#issuecomment-8077518609",
+    "issue_url": "https://api.github.com/repos/link-foundation/universal-translator/issues/82",
+    "id": 8077518609,
+    "node_id": "IC_kwDOVJ4SV88AAAAB4XUnEQ",
+    "user": {
+      "login": "konard",
+      "id": 1431904,
+      "node_id": "MDQ6VXNlcjE0MzE5MDQ=",
+      "avatar_url": "https://avatars.githubusercontent.com/u/1431904?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/konard",
+      "html_url": "https://github.com/konard",
+      "followers_url": "https://api.github.com/users/konard/followers",
+      "following_url": "https://api.github.com/users/konard/following{/other_user}",
+      "gists_url": "https://api.github.com/users/konard/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/konard/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/konard/subscriptions",
+      "organizations_url": "https://api.github.com/users/konard/orgs",
+      "repos_url": "https://api.github.com/users/konard/repos",
+      "events_url": "https://api.github.com/users/konard/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/konard/received_events",
+      "type": "User",
+      "user_view_type": "public",
+      "site_admin": false
+    },
+    "created_at": "2026-12-25T22:05:21Z",
+    "updated_at": "2026-12-25T22:12:14Z",
+    "body": "parity should be converted to readable nested indented links notation, as currently parity folder is in jsonl, and that may lead to conflicts and it is unreadable. Double check all other places, prefer automated conversion. So where it is important in data, code, tests we prefer links notation.\r\n\r\nFor questions and other examples/templates, I expect we use our deep understanding in meta language itself, so everything is defined recursively, and we don't hardcode lots of prepared syntax and so on. In the entire codebase, we should do as little hardcoding as possible.\r\n\r\nOntology also, here and in https://github.com/link-foundation/meta-ontology should be deeply recursive. That means instead of hardcoded sequence of words, we should use direct sequence of references to other concepts, so we should be able to use concepts in ontology to define/describe themselves and so on.\r\n\r\nIn all places we should construct deeply recursive links network, presented by links notation, where we as formally as possible define everything recursively, if something is not fully defined, and we have undefined references, that is a bug in ontology and our meta language.\r\n\r\nmeta-ontology and meta–language should do as much as we can to fully and recursively define any term/concept we use. We also should use as much as possible omni-competent algorithms, that see definitions in meta-language and universally process everything. See ideas by Simon Williams (Associative Model of Data).\r\n\r\nSo we prefer fully recursively defined meta ontology, meta language, and universal algorithms (deduplicated logic, dependent on data, not on lots of code).",
+    "author_association": "MEMBER",
+    "reactions": {
+      "url": "https://api.github.com/repos/link-foundation/universal-translator/issues/comments/8077518609/reactions",
+      "total_count": 0,
+      "+1": 0,
+      "-1": 0,
+      "laugh": 0,
+      "hooray": 0,
+      "confused": 0,
+      "heart": 0,
+      "rocket": 0,
+      "eyes": 0
+    },
+    "performed_via_github_app": null,
+    "minimized": null
+  }
+]

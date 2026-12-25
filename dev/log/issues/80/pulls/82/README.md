@@ -10,3 +10,9 @@ The [24 December report](issue-80.json) contains three original mobile captures.
 | Prevent sideways page movement and report shared defects | Contain horizontal overflow at the page boundary and retain local editor scrolling. The panel geometry and editor integration belong to the app. The settings sizing problem reproduced in the component alone. | Check document width against viewport width. See the [upstream report](https://github.com/link-foundation/ui/issues/355) and [snapshot](upstream-ui-355.json) with schema, measurements, workaround and proposed CSS. |
 
 See [focused checks](verification.txt.gz) and examples/universal-app/e2e/responsive.e2e.mjs. The screenshots use browser emulation. No physical iOS device was used.
+
+## Pointer interception after scrolling
+
+The [ready-for-review run](https://github.com/link-foundation/universal-translator/actions/runs/51855462093/job/160317937015) timed out trying to click a partially visible line. At three pixels from the top of the scrolled editor the browser hit Monaco's decorative shadow. The cursor stayed at the bottom. With pointer events disabled on the decoration alone, the same click reached the text and moved the cursor to the top. Wheel scrolling then brought both panes to line 8. The browser test checks the decoration and linked scrolling.
+
+Compare the [before](../../../../../../docs/screenshots/issue-81/monaco-before.png) and [after](../../../../../../docs/screenshots/issue-81/monaco-after.png) captures from the CI artifact. The [Monaco report](https://github.com/microsoft/monaco-editor/issues/5682) includes a standalone reproduction and the scoped workaround. See the [archived report](upstream-monaco-editor-5682.json).
