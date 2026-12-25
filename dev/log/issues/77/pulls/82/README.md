@@ -1,0 +1,9 @@
+# Target pages and language identity
+
+The [23 December request](issue-77.json) asks for Blood, a branded entry point for every language, a locked right pane, the same four-pane translator backed by Link.Foundation UI and search visibility. The [25 December comment](issue-77-comments.json) adds Kova.
+
+The app originally had one entry point and client-selected targets. A hash or query parameter could select a language but would leave search clients with the same initial document. The build now renders real HTML at each to/language/ path with a meaningful example from the translator, title, description, canonical URL, social preview data, linked structured data and crawlable navigation. The site also generates a sitemap and crawler instructions. This follows [Google's rendering and canonical guidance](https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics). Indexing and ranking are external decisions.
+
+Each path resolves to the same app, settings controls and left, right, Meta and output panels. Lock the target across picker, swap and demo actions. The root retains free selection. Local marks, accents, and wordmarks for natural languages work offline. See [art provenance](../../../../../examples/universal-app/public/brands/NOTICE.txt), [Devicon](https://github.com/devicons/devicon), [Blood](https://blood-lang.org/) and [Kova](https://kovalang.org/). Both readers and writers use the shared [scalar profiles](../../../../../docs/scalar-languages.md) with their own I/O conventions and dependencies.
+
+[Tests and build checks](verification.txt.gz) cover every listed target and its assets. The Vite hook produced 78 target pages plus the root. The [Blood screenshot](../../../../../docs/screenshots/issue-81/blood.png) and the browser navigation test cover a real translation, target lock, Docs navigation and switching to Rust through its link.
