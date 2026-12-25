@@ -1,5 +1,11 @@
 import { formatNested, Link } from 'links-notation';
-import { linkFields, parseLinks, reference } from '../meta/links.js';
+import {
+  linkFields,
+  parseLinks,
+  readRelations,
+  relation,
+  reference,
+} from '../meta/links.js';
 import { ontology, reaches } from '../meta/ontology.js';
 
 function productions(grammar) {
@@ -25,7 +31,7 @@ function productionRelation(name, language, { id, values }) {
 
 /** Read the declared `means` and `surface` relations for a grammar. */
 export function readTreeSitterMapping(grammar, source) {
-  const [document, ...rest] = parseLinks(source);
+  const [document, ...rest] = readRelations(parseLinks(source));
   if (
     rest.length ||
     document?.id !== 'production-mapping' ||
@@ -73,20 +79,20 @@ export function formatTreeSitterCoverage({
   surface,
   unmapped,
 }) {
-  const fields = [new Link('language', [new Link(language)])];
+  const fields = [relation('language', [new Link(language)])];
   for (const [category, entries] of Object.entries({
     concepts,
     surface,
     unmapped,
   })) {
-    const values = [new Link('count', [new Link(String(entries.length))])];
+    const values = [relation('count', [new Link(String(entries.length))])];
     for (const entry of entries) {
       const link =
         typeof entry === 'string'
-          ? new Link('production', [new Link(entry)])
-          : new Link('production', [
+          ? relation('production', [new Link(entry)])
+          : relation('production', [
               new Link(entry.production),
-              new Link('means', [new Link(entry.concept)]),
+              relation('means', [new Link(entry.concept)]),
             ]);
       values.push(link);
     }

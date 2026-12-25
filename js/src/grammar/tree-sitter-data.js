@@ -1,27 +1,33 @@
 import { formatNested, Link } from 'links-notation';
-import { linkFields, parseLinks, reference } from '../meta/links.js';
+import {
+  linkFields,
+  parseLinks,
+  readRelations,
+  relation,
+  reference,
+} from '../meta/links.js';
 
 const isObject = (value) =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
 
 function valueLink(value) {
   if (Array.isArray(value)) {
-    return new Link('array', value.map(valueLink));
+    return relation('array', value.map(valueLink));
   }
   if (isObject(value)) {
-    return new Link('object', propertyLinks(value));
+    return relation('object', propertyLinks(value));
   }
   if (value === null) {
     return new Link('null');
   }
-  return new Link(typeof value, [
+  return relation(typeof value, [
     new Link(Object.is(value, -0) ? '-0' : String(value)),
   ]);
 }
 
 function propertyLinks(object) {
-  return Object.entries(object).map(
-    ([key, value]) => new Link(key, [valueLink(value)])
+  return Object.entries(object).map(([key, value]) =>
+    relation(key, [valueLink(value)])
   );
 }
 
@@ -65,7 +71,7 @@ function readProperties(links, grammarRoot = false) {
 }
 
 function readDocument(source, id) {
-  const [document, ...rest] = parseLinks(source);
+  const [document, ...rest] = readRelations(parseLinks(source));
   if (rest.length || document?.id !== id) {
     throw new Error(`Expected one ${id} document`);
   }
@@ -102,11 +108,10 @@ export function importTreeSitterData(grammarJson, nodeTypesJson) {
   const grammar = JSON.parse(grammarJson);
   const nodeTypes = JSON.parse(nodeTypesJson);
   checkData(grammar, nodeTypes);
-  const properties = Object.entries(grammar).map(
-    ([key, value]) =>
-      new Link(key, key === 'rules' ? propertyLinks(value) : [valueLink(value)])
+  const properties = Object.entries(grammar).map(([key, value]) =>
+    relation(key, key === 'rules' ? propertyLinks(value) : [valueLink(value)])
   );
-  const nodes = nodeTypes.map((node) => new Link('node', propertyLinks(node)));
+  const nodes = nodeTypes.map((node) => relation('node', propertyLinks(node)));
   return {
     grammar: `${formatNested([new Link('tree-sitter-grammar', properties)])}\n`,
     nodeTypes: `${formatNested([new Link('tree-sitter-node-types', nodes)])}\n`,
