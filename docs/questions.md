@@ -158,3 +158,13 @@ The [binding catalog](../data/translation/question-context.json) and
 shared by JavaScript and Rust. Reverse recognition checks the entire generated
 body. Altered functions go through ordinary parsing. Existing reflection
 questions and collection queries keep their own grammars.
+
+## Reproduce the verification
+
+From a checkout with Node and Python 3, run
+`node experiments/issue-81/verify-questions.mjs`. The experiment compares
+SQL and Python projections on an in-memory fixture, then independently
+checks the generated version function against the running Node interpreter.
+Add `--public` to replace the bundled evidence with a search for
+`process.version javascript`. Add `--skip-stack` to respect a Stack Exchange
+backoff window. Results and provider availability can change between runs.
