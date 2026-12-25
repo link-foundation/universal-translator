@@ -555,6 +555,9 @@ export interface LiveView {
   meta: string;
   error?: string;
 }
+type DiscoveredQuestion = Awaited<
+  ReturnType<typeof import('./questions/discovery.js').discoverQuestion>
+>;
 export interface LiveResult
   extends
     Pick<PartialTranslation, 'complete' | 'errors' | 'coverage'>,
@@ -564,6 +567,7 @@ export interface LiveResult
   right: string;
   output: string;
   views: [LiveView, LiveView];
+  discovery?: Pick<DiscoveredQuestion, 'path' | 'attempts' | 'errors'>;
   results: [] | [ExecutionResult, ExecutionResult];
   selection?: {
     side: 'left' | 'right';
@@ -578,7 +582,9 @@ export interface LiveOptions {
 }
 export declare function translateLive(
   request: LiveRequest,
-  options?: LiveOptions
+  options?: LiveOptions & {
+    discovery?: import('./questions/discovery.js').DiscoveryOptions;
+  }
 ): Promise<LiveResult>;
 export declare function executeProgram(
   request: ExecutionRequest,

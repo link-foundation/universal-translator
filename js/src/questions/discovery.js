@@ -143,6 +143,7 @@ export async function discoverQuestion(question, to, options = {}) {
     examples = [],
     verify,
     publicSearch,
+    signal,
     evidence = [],
     fetch,
     api,
@@ -160,6 +161,7 @@ export async function discoverQuestion(question, to, options = {}) {
   const tried = new Set();
   const test = async (candidates) => {
     for (const candidate of candidates) {
+      signal?.throwIfAborted();
       if (tried.has(candidate.path)) {
         continue;
       }
@@ -189,7 +191,8 @@ export async function discoverQuestion(question, to, options = {}) {
     return local;
   }
   if (publicSearch) {
-    const remote = await searchPublic(publicSearch, fetch);
+    const remote = await searchPublic(publicSearch, fetch, signal);
+    signal?.throwIfAborted();
     errors.push(...remote.errors);
     const answer = await test(proposals(question, to, remote.evidence));
     if (answer) {

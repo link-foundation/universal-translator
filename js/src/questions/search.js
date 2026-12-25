@@ -101,16 +101,24 @@ async function registry(fetcher, terms) {
   }));
 }
 
-export async function searchPublic(terms, fetcher = globalThis.fetch) {
+export async function searchPublic(terms, fetcher = globalThis.fetch, signal) {
   if (
     typeof terms !== 'string' ||
     !/^[a-zA-Z0-9][a-zA-Z0-9. #+-]{0,119}$/u.test(terms)
   ) {
     throw new Error('Expected short public search terms');
   }
+  signal?.throwIfAborted();
+  const request = signal
+    ? (url, options) =>
+        fetcher(url, {
+          ...options,
+          signal: AbortSignal.any([options.signal, signal]),
+        })
+    : fetcher;
   const providers = { github, stackOverflow, registry };
   const results = await Promise.allSettled(
-    Object.values(providers).map((search) => search(fetcher, terms))
+    Object.values(providers).map((search) => search(request, terms))
   );
   const evidence = [];
   const errors = [];

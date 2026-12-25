@@ -12,6 +12,7 @@ export interface QuestionTrial {
 }
 export interface DiscoveryOptions {
   api?: QuestionApi;
+  signal?: AbortSignal;
   examples?: { data: unknown; expected: unknown }[];
   verify?: (trial: QuestionTrial) => boolean | Promise<boolean>;
   evidence?: QuestionEvidence[];

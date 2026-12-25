@@ -1,6 +1,6 @@
 import { describe, it } from 'test-anywhere';
 import assert from 'node:assert/strict';
-import { discoverQuestion, formatMeta } from '../src/index.js';
+import { discoverQuestion, formatMeta, translateLive } from '../src/index.js';
 
 const prompt = 'How full is the battery?';
 const examples = [
@@ -182,6 +182,38 @@ describe('verification failures', () => {
         examples: [{ data, expected: 80 }],
       }),
       (error) => error.attempts.every((item) => !item.reason)
+    );
+  });
+});
+
+describe('trusted live discovery', () => {
+  it('retains the original prompt, verified code and failed experiments', async () => {
+    const result = await translateLive(
+      { source: prompt, to: 'javascript' },
+      { discovery: { evidence, examples } }
+    );
+    assert.equal(result.left, prompt);
+    assert.equal(result.views[0].source, prompt);
+    assert.match(result.views[0].meta, /battery.level/u);
+    assert.match(result.right, /return data.battery.level/u);
+    assert.deepEqual(result.results, []);
+    assert.deepEqual(
+      result.discovery.attempts.map((entry) => entry.passed),
+      [false, true]
+    );
+  });
+  it('does not send a request after cancellation', async () => {
+    const controller = new globalThis.AbortController();
+    controller.abort();
+    await assert.rejects(
+      translateLive(
+        { source: prompt, to: 'python' },
+        {
+          signal: controller.signal,
+          discovery: { publicSearch: 'battery', examples },
+        }
+      ),
+      /abort/iu
     );
   });
 });

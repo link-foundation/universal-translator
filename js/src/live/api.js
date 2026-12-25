@@ -1,3 +1,4 @@
+import { discoverQuestion } from '../questions/discovery.js';
 import { checkRequest, checkRules, isObject } from './request.js';
 import { direction } from './direction.js';
 import { runProgram, runWorker } from './node-execution.js';
@@ -165,8 +166,51 @@ async function runViews(pair, task, execute, settings) {
   };
 }
 
-export const translateLive = (request, options) =>
-  liveRequest('live', request, options);
+// Discovery uses trusted caller options only. An HTTP body cannot enable a
+// provider, invoke a verifier or pass a meta program across the worker boundary.
+export async function translateLive(request, options = {}) {
+  const { discovery, signal } = options;
+  if (!discovery) {
+    return liveRequest('live', request, options);
+  }
+  const pair = checkedRequest('live', request, options);
+  if (!['auto', 'english'].includes(pair.from) || request.selection) {
+    throw new Error('Discovery expects a complete English question');
+  }
+  signal?.throwIfAborted();
+  const api =
+    discovery.api ??
+    pair.questionApi ??
+    (discovery.examples?.length ? 'model' : 'auto');
+  const { path, code, attempts, errors } = await discoverQuestion(
+    pair.input,
+    pair.to,
+    {
+      ...discovery,
+      api,
+      signal,
+    }
+  );
+  signal?.throwIfAborted();
+  const answer = await liveRequest(
+    'live',
+    {
+      ...request,
+      source: `What is ${path}?`,
+      questionApi: api,
+      execute: false,
+      ...(pair.reverse ? { to: 'english' } : { from: 'english' }),
+    },
+    options
+  );
+  if (answer.output !== code) {
+    throw new Error('Live output differs from the verified translation');
+  }
+  answer[pair.reverse ? 'right' : 'left'] = pair.input;
+  answer.views[pair.reverse ? 1 : 0].source = pair.input;
+  answer.discovery = { path, attempts, errors };
+  return answer;
+}
 export const executeProgram = (request, options) =>
   liveRequest('execute', request, options);
 
