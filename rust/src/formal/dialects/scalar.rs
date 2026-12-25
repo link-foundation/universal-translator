@@ -75,7 +75,7 @@ fn agda_value(e: &mut Emitter, v: &Node) -> Result<String> {
             ))
         }
         "Name" | "Number" | "Text" | "Boolean"
-            if !v.number("value").is_some_and(|x| x < 0.0) && v.str("type") != Some("real") =>
+            if v.number("value").is_none_or(|x| x >= 0.0) && v.str("type") != Some("real") =>
         {
             e.expression(v)
         }

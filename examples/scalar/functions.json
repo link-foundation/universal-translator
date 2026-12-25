@@ -1,0 +1,8 @@
+{
+  "agda": "{-# OPTIONS --guardedness #-}\nmodule Main where\nopen import Data.Nat using (ℕ; _+_)\nopen import Data.Nat.Show using (show)\nopen import IO\n\nadd : ℕ → ℕ → ℕ\nadd a b = a + b\n\nmain : Main\nmain = run (putStrLn (show (add 13 9)))\n",
+  "blood": "namespace arithmetic\n\nfn add(a: i64, b: i64) -> i64 { a + b }\n\npub fn main() fails { std.sys.IoError } {\n    provide { std.sys.Host } {\n        std.sys.Stdio.write_out(\"${add(13, 9)}\\n\")?\n    }\n}\n",
+  "crystal": "def add(a : Int32, b : Int32) : Int32\n  a + b\nend\nputs add(13, 9)\n",
+  "elixir": "defmodule Arithmetic do\n  def add(a, b), do: a + b\nend\nIO.puts Arithmetic.add(13, 9)\n",
+  "kova": "import std\nimport std::stdout\n\nfn add(a: i64, b: i64) i64 {\n    return a + b\n}\n\nfn main(io: std::Io) !std::IoError {\n    try stdout::print(\"${add(13, 9)}\\n\", io)\n}\n",
+  "rattle": "fn add(a: i64, b: i64) -> i64 { a + b }\n\nfn main() {\n    println!(\"{}\", add(13, 9));\n}\n"
+}

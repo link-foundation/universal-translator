@@ -46,6 +46,20 @@ fn close(ts: &[Token], start: usize, left: &str, right: &str) -> Parsed<usize> {
 }
 
 fn application(ts: &[Token], arities: &HashMap<String, usize>, out: &mut Vec<Token>) -> Parsed<()> {
+    nested_application(ts, arities, out, 0)
+}
+fn nested_application(
+    ts: &[Token],
+    arities: &HashMap<String, usize>,
+    out: &mut Vec<Token>,
+    depth: usize,
+) -> Parsed<()> {
+    if depth > 64 {
+        return Err(GrammarError::syntax(
+            "Too many nested applications",
+            ts.first().map_or(1, |t| t.line),
+        ));
+    }
     let mut i = 0;
     while i < ts.len() {
         let t = &ts[i];
@@ -64,10 +78,10 @@ fn application(ts: &[Token], arities: &HashMap<String, usize>, out: &mut Vec<Tok
                 }
                 if at(ts, i, &["("]) {
                     let end = close(ts, i, "(", ")")?;
-                    application(&ts[i + 1..end], arities, out)?;
+                    nested_application(&ts[i + 1..end], arities, out, depth + 1)?;
                     i = end;
                 } else if arities.contains_key(&arg.value) && code(arg) {
-                    application(&ts[i..], arities, out)?;
+                    nested_application(&ts[i..], arities, out, depth + 1)?;
                     i = ts.len();
                 } else {
                     out.push(arg.clone());

@@ -1,6 +1,7 @@
 //! Scalar dialects reuse the expression grammar, token spans and meta rules.
 use super::languages::{
-    ImmutableParameters, InterpolationStyle, PrintCalls, Syntax, Types, embeds, language_syntax,
+    ImmutableParameters, Interpolation, InterpolationStyle, PrintCalls, Syntax, Types, embeds,
+    language_syntax,
 };
 use crate::meta::GrammarError;
 pub(super) mod reader;
@@ -46,7 +47,8 @@ pub(super) fn syntax(id: &str) -> Result<Syntax, GrammarError> {
             ..surface
         }),
         "blood" | "kova" => {
-            surface.interpolation = &[embeds('"', InterpolationStyle::DollarBraces)];
+            const EMBEDS: &[Interpolation] = &[embeds('"', InterpolationStyle::DollarBraces)];
+            surface.interpolation = EMBEDS;
             if let Some(types) = surface.types.as_mut() {
                 types.text = if id == "blood" { "str" } else { "String" };
             }
