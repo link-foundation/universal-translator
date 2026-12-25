@@ -154,8 +154,9 @@ impl EmitterDialect for Scalar {
             "agda" => {
                 let arg = value(e, v)?;
                 let text = if v.str("type") == Some("text") {
-/^                    arg$/a                } else if v.str("type")==Some("boolean"){ format!("showBool ({arg})")
                     arg
+                } else if v.str("type") == Some("boolean") {
+                    format!("showBool ({arg})")
                 } else {
                     format!("show ({arg})")
                 };
