@@ -18,6 +18,8 @@ include = [
     "/examples/natural-definitions/recursive-english.lino",
     "/examples/printing/real-binary64-edges.js",
     "/examples/printing/real-machine-operators.js",
+    "/examples/rosetta/priority/controlled-profiles.json",
+    "/examples/scalar/functions.json",
     "/examples/rosetta/100-doors/**",
     "/examples/rosetta/1175.json",
     "/examples/rosetta/13317.json",
@@ -413,3 +415,27 @@ path = "rust/tests/wasm_real_arithmetic.rs"
 [[test]]
 name = "wasm_shared_memory"
 path = "rust/tests/wasm_shared_memory.rs"
+
+[[test]]
+name = "argument_passing"
+path = "rust/tests/argument_passing.rs"
+
+[[test]]
+name = "context_fragments"
+path = "rust/tests/context_fragments.rs"
+
+[[test]]
+name = "lookup_questions"
+path = "rust/tests/lookup_questions.rs"
+
+[[test]]
+name = "pointer_examples"
+path = "rust/tests/pointer_examples.rs"
+
+[[test]]
+name = "scalar_languages"
+path = "rust/tests/scalar_languages.rs"
+
+[[test]]
+name = "source_layout"
+path = "rust/tests/source_layout.rs"
