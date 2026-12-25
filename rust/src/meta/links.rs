@@ -4,6 +4,29 @@ use std::collections::BTreeMap;
 pub(crate) type Link = LiNo<String>;
 pub(crate) type Fields<'a> = BTreeMap<&'a str, &'a [Link]>;
 
+/// Project a reference-headed relation into the local field view used by
+/// readers. Only use this for schemas in which anonymous tuples are relations.
+pub(crate) fn read_relations(links: Vec<Link>) -> Vec<Link> {
+    links
+        .into_iter()
+        .map(|link| match link {
+            LiNo::Link { mut id, mut values } => {
+                if id.is_none()
+                    && let Some(LiNo::Ref(head)) = values.first()
+                {
+                    id = Some(head.clone());
+                    values.remove(0);
+                }
+                LiNo::Link {
+                    id,
+                    values: read_relations(values),
+                }
+            }
+            reference => reference,
+        })
+        .collect()
+}
+
 /// The label of a link: its reference or its id.
 pub(crate) fn label_of(link: &Link) -> &str {
     match link {
