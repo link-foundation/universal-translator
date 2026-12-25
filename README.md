@@ -77,7 +77,7 @@ and [Unicode operations](docs/unicode-text.md).
 
 ## Contributing
 
-Start with the [source layout](docs/source-layout.md), [contribution guide](docs/CONTRIBUTING.md)
+Start with the [source layout](docs/source-layout.md), [link definitions](docs/link-definitions.md), [contribution guide](docs/CONTRIBUTING.md)
 and [parity contract](docs/parity.md). The [maintainer guide](docs/maintainers.md)
 covers scripts, CI, releases and deployment. See also [CI best practices](docs/BEST-PRACTICES.md). [Auto-regenerated preview screenshots](docs/maintainers.md#auto-regenerated-preview-screenshots)
 can also be refreshed locally with `npm run example:web:preview-images`.

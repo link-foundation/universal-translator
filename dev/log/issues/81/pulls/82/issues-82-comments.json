@@ -44,5 +44,51 @@
     },
     "performed_via_github_app": null,
     "minimized": null
+  },
+  {
+    "url": "https://api.github.com/repos/link-foundation/universal-translator/issues/comments/8077977517",
+    "html_url": "https://github.com/link-foundation/universal-translator/pull/82#issuecomment-8077977517",
+    "issue_url": "https://api.github.com/repos/link-foundation/universal-translator/issues/82",
+    "id": 8077977517,
+    "node_id": "IC_kwDOVJ4SV88AAAAB4XwnrQ",
+    "user": {
+      "login": "konard",
+      "id": 1431904,
+      "node_id": "MDQ6VXNlcjE0MzE5MDQ=",
+      "avatar_url": "https://avatars.githubusercontent.com/u/1431904?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/konard",
+      "html_url": "https://github.com/konard",
+      "followers_url": "https://api.github.com/users/konard/followers",
+      "following_url": "https://api.github.com/users/konard/following{/other_user}",
+      "gists_url": "https://api.github.com/users/konard/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/konard/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/konard/subscriptions",
+      "organizations_url": "https://api.github.com/users/konard/orgs",
+      "repos_url": "https://api.github.com/users/konard/repos",
+      "events_url": "https://api.github.com/users/konard/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/konard/received_events",
+      "type": "User",
+      "user_view_type": "public",
+      "site_admin": false
+    },
+    "created_at": "2026-12-25T22:30:13Z",
+    "updated_at": "2026-12-25T22:31:54Z",
+    "body": "`implementations:` we don't usually repeat these in links notation in single file, that is breaks references semantics.\r\n\r\n`implementations:` means we define global link `implementations` with reference `implementations`, which is not correct. If you want to have ability to repeat these, we need to make it just `implementations` - meaning a reference, not a definition of link with reference.\r\n\r\nConsult with github.com/link-foundation/links-notation, report there this as common mistake, and we should have some kind of checker in links notation and here, so we don't repeat such semantic mistake in the future.\r\n\r\nLinks Notation is not JSON or YAML. It has other philosophy. And it should be both well documented and verifiable. In links notation everything is reference/link, not value.\r\n\r\nDouble check it is applied across the codebase.",
+    "author_association": "MEMBER",
+    "reactions": {
+      "url": "https://api.github.com/repos/link-foundation/universal-translator/issues/comments/8077977517/reactions",
+      "total_count": 0,
+      "+1": 0,
+      "-1": 0,
+      "laugh": 0,
+      "hooray": 0,
+      "confused": 0,
+      "heart": 0,
+      "rocket": 0,
+      "eyes": 0
+    },
+    "performed_via_github_app": null,
+    "minimized": null
   }
 ]
