@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'test-anywhere';
 import { createTranslator } from '../src/index.js';
+import { termsOf } from '../src/meta/ontology.js';
 
 const t = createTranslator();
 const source = (name) =>
@@ -13,6 +14,9 @@ it('models C pointer expressions and C library calls with project-defined types'
   const input = source('key-path.c');
   const meta = t.toMeta(input, 'c');
   const output = t.fromMeta(meta, 'cpp', { from: 'c' });
+  const used = termsOf(meta);
+  expect(used.has('find-character')).toBe(true);
+  expect(used.has('find-string')).toBe(false);
   expect(output).toContain('#include <cstring>');
   expect(output).toContain("std::strchr(word, '.')");
   expect(output).toContain('static_cast<std::size_t>(dot - word)');
@@ -28,6 +32,9 @@ it('models C pointer expressions and C library calls with project-defined types'
   const search = body.parts.find((item) => item.operation === 'find-character');
   search.operation = 'find-string';
   expect(t.fromMeta(meta, 'cpp')).toContain('std::strstr(');
+  expect(t.fromMeta(meta, 'c')).toContain('strstr(');
+  search.operation = 'not-a-defined-member';
+  expect(() => t.fromMeta(meta, 'cpp')).toThrow(/Unknown C library operation/u);
 });
 
 it('accepts independent declarations, tests, statements and expressions of the lookup', () => {

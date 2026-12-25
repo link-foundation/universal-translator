@@ -6,20 +6,20 @@ import {
 // control flow. Keep project-defined types and member names separate from
 // the language constructs that require a C++ spelling.
 import { node } from '../meta/tree.js';
+import { librarySpellings, termsUnder } from '../meta/ontology.js';
 import { concreteSyntax } from '../translation/concrete-syntax.js';
 import { sourceLocator, withOrigin } from '../translation/source-origins.js';
 import { tokenize } from './lexer.js';
 
-const library = new Map([
-  ['strchr', 'find-character'],
-  ['strlen', 'byte-length'],
-  ['strncmp', 'compare-prefix'],
-  ['strcmp', 'compare'],
-  ['strstr', 'find-string'],
-  ['memcpy', 'copy-bytes'],
-  ['memset', 'fill-bytes'],
-]);
-const operations = new Map([...library].map(([key, value]) => [value, key]));
+let calls;
+function library() {
+  calls ??= new Map(
+    termsUnder('c-string-operation').flatMap((op) =>
+      librarySpellings(op, 'native-call', 'c').map((name) => [name, op])
+    )
+  );
+  return calls;
+}
 const groups = new Map([
   ['(', ['CGroup', ')']],
   ['[', ['CIndex', ']']],
@@ -53,8 +53,8 @@ function atom(token, previous, next, spelling) {
     if (previous === '->' || previous === '.') {
       return node('CField', { spelling });
     }
-    if (library.has(spelling) && next === '(') {
-      return node('CStringOperation', { operation: library.get(spelling) });
+    if (library().has(spelling) && next === '(') {
+      return node('CStringOperation', { operation: library().get(spelling) });
     }
     return node(
       words.get(spelling) ?? (next === '(' ? 'CCallee' : 'CIdentifier'),
@@ -132,7 +132,7 @@ export function readPointerUnit(source, syntax) {
       (t) =>
         (t.type === 'symbol' && ['->', '**', '?'].includes(t.value)) ||
         (t.type === 'name' &&
-          ['struct', ...library.keys()].includes(t.value)) ||
+          ['struct', ...library().keys()].includes(t.value)) ||
         t.quote === "'"
     ) &&
     !/^\s*(?:\*+\s*\w+|continue\s*;\s*$)/u.test(source)
@@ -147,15 +147,25 @@ export function readPointerUnit(source, syntax) {
   });
 }
 
-const pairs = { CGroup: ['(', ')'], CBlock: ['{', '}'], CIndex: ['[', ']'] };
+const pairs = new Map(
+  [...groups].map(([open, [kind, close]]) => [kind, [open, close]])
+);
 function compose(entry, cpp, headers) {
   if (entry.parts) {
-    const [open, close] = pairs[entry.kind] ?? ['', ''];
+    const [open, close] = pairs.get(entry.kind) ?? ['', ''];
     return open + sequence(entry.parts, cpp, headers) + entry.tail + close;
   }
   if (entry.kind === 'CStringOperation') {
     headers.add('cstring');
-    return (cpp ? 'std::' : '') + operations.get(entry.operation);
+    const [name] = librarySpellings(
+      entry.operation,
+      'native-call',
+      cpp ? 'cpp' : 'c'
+    );
+    if (!name) {
+      throw new Error(`Unknown C library operation ${entry.operation}`);
+    }
+    return name;
   }
   if (cpp && entry.kind === 'CSizeType') {
     headers.add('cstddef');

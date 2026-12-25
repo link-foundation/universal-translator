@@ -6,20 +6,28 @@ use super::{
     pointer_aliases,
 };
 use crate::{
-    meta::{GrammarError, Node},
+    meta::{
+        GrammarError, Node,
+        ontology::{library_spellings, ontology},
+    },
     source_origins::SourceLocator,
 };
-use std::collections::BTreeSet;
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    sync::LazyLock,
+};
 
-const CALLS: [(&str, &str); 7] = [
-    ("strchr", "find-character"),
-    ("strlen", "byte-length"),
-    ("strncmp", "compare-prefix"),
-    ("strcmp", "compare"),
-    ("strstr", "find-string"),
-    ("memcpy", "copy-bytes"),
-    ("memset", "fill-bytes"),
-];
+static CALLS: LazyLock<BTreeMap<&str, &str>> = LazyLock::new(|| {
+    ontology()
+        .terms_under("c-string-operation")
+        .into_iter()
+        .flat_map(|op| {
+            library_spellings(op, "native-call", Some("c"))
+                .into_iter()
+                .map(move |name| (name, op))
+        })
+        .collect()
+});
 
 fn atom(token: &Token, previous: Option<&str>, next: Option<&str>, spelling: &str) -> Node {
     let kind = match token.kind {
@@ -29,7 +37,7 @@ fn atom(token: &Token, previous: Option<&str>, next: Option<&str>, spelling: &st
         TokenType::Name if matches!(previous, Some("->" | ".")) => "CField",
         TokenType::Name => {
             if next == Some("(")
-                && let Some((_, operation)) = CALLS.iter().find(|(name, _)| *name == spelling)
+                && let Some(operation) = CALLS.get(spelling)
             {
                 return Node::new("CStringOperation").with("operation", *operation);
             }
@@ -135,7 +143,7 @@ pub(super) fn read(source: &str, syntax: &Syntax) -> Option<Node> {
                     || (t.kind == TokenType::Symbol
                         && matches!(t.value.as_str(), "->" | "**" | "?"))
                     || (t.kind == TokenType::Name
-                        && (t.value == "struct" || CALLS.iter().any(|(name, _)| *name == t.value)))
+                        && (t.value == "struct" || CALLS.contains_key(t.value.as_str())))
             })
         {
             return None;
@@ -162,7 +170,7 @@ pub(super) fn read(source: &str, syntax: &Syntax) -> Option<Node> {
     )
 }
 
-fn compose(entry: &Node, cpp: bool, headers: &mut BTreeSet<&str>) -> String {
+fn compose(entry: &Node, cpp: bool, headers: &mut BTreeSet<&str>) -> Result<String, GrammarError> {
     let (open, close) = match entry.kind.as_str() {
         "CTranslationUnit" => ("", ""),
         "CGroup" => ("(", ")"),
@@ -170,23 +178,22 @@ fn compose(entry: &Node, cpp: bool, headers: &mut BTreeSet<&str>) -> String {
         "CBlock" => ("{", "}"),
         "CStringOperation" => {
             headers.insert("cstring");
-            let name = CALLS
-                .iter()
-                .find(|(_, op)| Some(*op) == entry.str("operation"))
-                .map_or("", |(name, _)| *name);
-            return if cpp {
-                format!("std::{name}")
-            } else {
-                name.to_owned()
-            };
+            let operation = entry.str("operation").unwrap_or_default();
+            let language = if cpp { "cpp" } else { "c" };
+            return library_spellings(operation, "native-call", Some(language))
+                .first()
+                .map(|name| (*name).to_owned())
+                .ok_or_else(|| {
+                    GrammarError::new(format!("Unknown C library operation {operation}"))
+                });
         }
         "CSizeType" if cpp => {
             headers.insert("cstddef");
-            return "std::size_t".to_owned();
+            return Ok("std::size_t".to_owned());
         }
-        "CNullPointer" if cpp => return "nullptr".to_owned(),
-        "CBooleanType" if cpp => return "bool".to_owned(),
-        _ => return entry.str("spelling").unwrap_or_default().to_owned(),
+        "CNullPointer" if cpp => return Ok("nullptr".to_owned()),
+        "CBooleanType" if cpp => return Ok("bool".to_owned()),
+        _ => return Ok(entry.str("spelling").unwrap_or_default().to_owned()),
     };
     let mut result = open.to_owned();
     let parts = entry.nodes("parts");
@@ -198,14 +205,14 @@ fn compose(entry: &Node, cpp: bool, headers: &mut BTreeSet<&str>) -> String {
             && ty.is("CSizeType")
             && parts.get(i + 1).is_some_and(|next| next.is("CGroup"))
         {
-            result.push_str(&format!("static_cast<{}>", compose(ty, cpp, headers)));
+            result.push_str(&format!("static_cast<{}>", compose(ty, cpp, headers)?));
         } else {
-            result.push_str(&compose(p, cpp, headers));
+            result.push_str(&compose(p, cpp, headers)?);
         }
     }
     result.push_str(entry.str("tail").unwrap_or_default());
     result.push_str(close);
-    result
+    Ok(result)
 }
 
 pub(super) fn write(program: &Node, target: &str) -> Option<Result<String, GrammarError>> {
@@ -222,7 +229,10 @@ pub(super) fn write(program: &Node, target: &str) -> Option<Result<String, Gramm
         ))));
     }
     let mut headers = BTreeSet::new();
-    let mut body = compose(unit, target == "cpp", &mut headers);
+    let mut body = match compose(unit, target == "cpp", &mut headers) {
+        Ok(text) => text,
+        Err(error) => return Some(Err(error)),
+    };
     if !body.ends_with('\n') {
         body.push('\n');
     }

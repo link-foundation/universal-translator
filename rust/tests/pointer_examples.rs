@@ -1,9 +1,14 @@
-use universal_translator::{Mode, Translator};
+use universal_translator::{Mode, Translator, meta::ontology::terms_of};
 #[test]
 fn shared_c_pointer_operations() {
     let code = include_str!("../../experiments/issue-81/key-path.c");
-    let result = Translator::new()
-        .translate(code, "c", "cpp", Mode::default())
+    let translator = Translator::new();
+    let meta = translator.to_meta(code, "c").unwrap();
+    let used = terms_of(&meta);
+    assert!(used.contains("find-character"));
+    assert!(!used.contains("find-string"));
+    let result = translator
+        .from_meta(&meta, "cpp", Some("c"), Mode::default())
         .unwrap();
     assert!(result.contains("std::strchr(word, '.')"));
     assert!(result.contains("static_cast<std::size_t>(dot - word)"));
