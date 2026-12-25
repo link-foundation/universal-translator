@@ -127,7 +127,10 @@ const portPaths = new Map([
   ['index.js', ['lib.rs', 'natural/mod.rs']],
   ['meta/collection-phrases.js', ['natural/collection_templates.rs']],
   ['meta/natural-syntax.js', ['natural/schema.rs']],
-  ['meta/ontology-sources.js', ['meta/ontology.rs', 'natural/schema.rs']],
+  [
+    'meta/ontology-sources.js',
+    ['meta/ontology.rs', 'meta/definitions.rs', 'natural/schema.rs'],
+  ],
   ['natural/sources.js', ['natural/catalog.rs']],
   ['natural/sources-vocabulary.js', ['natural/catalog.rs']],
   ['meta/queries.js', ['meta/queries.rs', 'natural/query_templates.rs']],
