@@ -1,6 +1,6 @@
 # Touch editing, space and controls
 
-The [24 December report](issue-80.json) contains three original mobile captures. The 85df image shows a collapsed size control and wrapped options, 356f shows editor geometry and 3b19 shows sideways displacement. Compare [all captures and renders](../../../../../docs/screenshots/issue-81/).
+The [24 December report](issue-80.json) contains three original mobile captures. The 85df image shows a collapsed size control and wrapped options, 356f shows editor geometry and 3b19 shows sideways displacement. Compare [all captures and renders](../../../../../../docs/screenshots/issue-81/).
 
 | Requirement | Diagnosis and implementation | Check |
 | --- | --- | --- |

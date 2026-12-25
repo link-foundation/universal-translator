@@ -1,0 +1,27 @@
+# Seven reports in one translator revision
+
+[Issue 81](issue-81.json) asked for all seven children in [PR 82](https://github.com/link-foundation/universal-translator/pull/82) and explicitly excluded expanding Rosetta Code coverage. These are the [child records](issue-81-subs.json). Each directory includes its request, comments and sub-issue inventory. The initial [PR snapshot](pr.json), [conversation](issues-82-comments.json), [inline comments](pulls-82-comments.json) and [reviews](pulls-82-reviews.json) record the starting state. The [preceding PR](related-pr.json) introduced partial translation and live execution. A successful fragment should use those paths without producing untranslated comments.
+
+## Timeline and requirement index
+
+Times are UTC in December 2026. Each linked study maps the original wording, follow-up, implementation decisions, external references, dependencies and verification to the code.
+
+| Date | Report and scope |
+| --- | --- |
+| 11, 11:25 | [66](../../../66/pulls/82/README.md) asks for questions as functions, model projections, standard queries and system, firmware, driver, web and program interfaces. Discover missing context from ranked public evidence, verify and explain the result on reverse translation. |
+| 23, 09:11 and 09:19 | [75](../../../75/pulls/82/README.md) requests site documentation and adds the last Docs tab, short README, detailed guides and manual test path. |
+| 23, 09:11 and 15:16, edited 25, 13:58 | [76](../../../76/pulls/82/README.md) adds Elixir, Crystal, Hebrew, Rattle and Agda and alphabetical language groups. |
+| 23, 11:09 and 25, 13:58 | [77](../../../77/pulls/82/README.md) adds Blood and Kova, dedicated branded target pages, four panes, a lock, shared UI and search metadata. |
+| 23, 15:45 and 15:50 | [78](../../../78/pulls/82/README.md) reproduces the recursive C to C++ failure. The acknowledgement adds no further example. |
+| 24, 15:38 | [79](../../../79/pulls/82/README.md) covers scope, typo recovery, maps, references, all demo fragments, layout modes and screenshot input. |
+| 24, 16:00 | [80](../../../80/pulls/82/README.md) covers shared settings controls, mobile input, highlighting, pane sizing, scrolling and the [upstream report](https://github.com/link-foundation/ui/issues/355). |
+| 24, 17:03 and 25, 21:26 | Issue 81 groups the work and the prepared PR opens. Begin by reproducing the failures, then change readers, shared operations, writers and consumers together. |
+
+## Investigation and verification
+
+- Compare [before](before.txt.gz) with [after](after.txt.gz). The C reader stopped at a character literal on line 16. The C++ reader rejected the first address operator on line 7. Python lost a definition or stopped at the malformed comparison. The map update remained an unknown member and Rust passed a clone. The new trace shows which meaning reached the writer. Use DEBUG=1 node experiments/issue-81/reproduce.mjs and the [compiler commands](compile.sh) from the root with LOG set to a temporary directory.
+- Check nearby behavior and investigate failed runs before widening a rule. [Run 51852197276](https://github.com/link-foundation/universal-translator/actions/runs/51852197276) exposed drift in pre-existing controlled profile digests and lint findings. [Run 51853267188](https://github.com/link-foundation/universal-translator/actions/runs/51853267188) exposed 16 Bun failures and an ownership mismatch in a Binomial transform read-back. Narrow C fallback to preserve diagnostics, model replacement separately from a shared write, and preserve the original set of Rosetta contracts. The 21 targeted regressions passed, followed by [the draft checks](https://github.com/link-foundation/universal-translator/actions/runs/51854354133).
+- Test the actual registered language entries and generated pages. Compare screenshots before and after changes in the [gallery](../../../../../../docs/screenshots/issue-81/). The settings defect also reproduced in an isolated component, so the upstream report includes its own reproduction, host workaround and proposed change.
+- Public search and target execution are distinct. See the [question evidence](../../../66/pulls/82/README.md) for controlled experiments and provider availability. No external snippets execute as part of discovery. The scope of each new language is explicit in the [profile matrix](../../../../../../docs/scalar-languages.md).
+
+The diagnostic archives are gzip-compressed text. Use gzip -cd to inspect them. The case studies retain the original reports and images, experimental outputs, relevant CI excerpts and source references. CI links retain the complete job context. The changeset prepares a minor release through the existing pipeline.
