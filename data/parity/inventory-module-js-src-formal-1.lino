@@ -600,17 +600,17 @@ modules:
     files:
       javascript:
         js/src/formal/c-pointers.js:
-          sha256: 69043052e541b9ebbe1a78c8e5cc2b091feb4f743108ac73c925beb81819bc2d
+          sha256: ba0278500715683b341e64a84efdf630edcbea66f64dc9923ad834a1ad63d2af
           reexports:
       rust:
         rust/src/formal/c_pointers.rs:
-          sha256: 3731c594477ecfe8c2cf74e3e0dfcf84a58806ec3f6a2bcdca9f33ad3cf58677
+          sha256: a782b18ec94a7d081c2ebd69459e3b74e3f1d8182828de97b7f345d329967d74
           reexports:
     api:
       read:
         implementations:
           rust:
-            rust/src/formal/c_pointers.rs: function read 113
+            rust/src/formal/c_pointers.rs: function read 121
       readpointerunit:
         implementations:
           javascript:
@@ -618,11 +618,11 @@ modules:
       write:
         implementations:
           rust:
-            rust/src/formal/c_pointers.rs: function write 211
+            rust/src/formal/c_pointers.rs: function write 218
       writepointerunit:
         implementations:
           javascript:
-            js/src/formal/c-pointers.js: function writePointerUnit 190
+            js/src/formal/c-pointers.js: function writePointerUnit 200
   'module:js/src/formal/callable-writer.js':
     kind: module
     files:

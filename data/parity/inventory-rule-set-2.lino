@@ -1,4 +1,10 @@
 modules:
+  'rule-set:data/runtime/runtime-operations.json':
+    kind: rule-set
+    files:
+      shared:
+        data/runtime/runtime-operations.json:
+          sha256: 1665a47d4c2d87a04c17d75347c0d5df3e4b5be0a0cf88750d2125d7d9134667
   'rule-set:data/runtime/sql-between.json':
     kind: rule-set
     files:
@@ -95,24 +101,12 @@ modules:
       shared:
         data/translation/corpus-frequencies.json:
           sha256: 0b135a06c7494fbd7b17760153d9af3085664331a25df125fc4ad4739272fcee
-  'rule-set:data/translation/question-context.json':
-    kind: rule-set
-    files:
-      shared:
-        data/translation/question-context.json:
-          sha256: 0bdc687c172f82a5c889a6c11b0c41ac8b61519d3bd8d28ee353349e432c7e2c
-  'rule-set:data/translation/questions.json':
-    kind: rule-set
-    files:
-      shared:
-        data/translation/questions.json:
-          sha256: 466cda323d8191be3c42be7430a19b7d5ee7fc6ea305a91565acaa5d018b03a4
   'rule-set:data/translation/questions.lino':
     kind: rule-set
     files:
       shared:
         data/translation/questions.lino:
-          sha256: 78379394dc8380bb73e58684bc656d020976fabaae2105cfdd54110780c71a08
+          sha256: 7de157634c1a492ce2996533aca76248f915609ee6881f39e93e990c495934a0
   'rule-set:data/translation/ranked-grammar-programs.lino':
     kind: rule-set
     files:

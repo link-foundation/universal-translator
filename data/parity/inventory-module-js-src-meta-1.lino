@@ -258,17 +258,17 @@ modules:
           sha256: 736cd6d697146ef90dc7456c197d5da12221661f4b5de0d10cc646169d85f72d
           reexports:
         js/src/meta/ontology-sources.js:
-          sha256: 3c6c8b4042a8cae0f82074e07ae15edb8546c2511552cc487f8fcab2caf226c6
+          sha256: 00015a33e306d499e5248c574c0d29f6d6d6b8489a5317312da7a04a4a0df642
           reexports:
         js/src/meta/ontology.js:
-          sha256: f6185f09ad8f5c74f1f0a192a5eb60c37e0b2d45a01321d6bebb61efc185ee1f
+          sha256: f82b3a2f07d8e1b8448fe980ff971a48a995fc2fdf01e7529fcbe8c2d244bf9e
           reexports:
       rust:
         rust/src/meta/definitions.rs:
-          sha256: 28ddd43d9781c0024ccb61d6359da423fe3b2b13745ab98af6e91ea667627456
+          sha256: 162f97b57ba2e8f5e8531656a7f09de07d1da75b76fabe13c7ae4d1140a8451f
           reexports:
         rust/src/meta/ontology.rs:
-          sha256: ec2923a9281932b580bd41e232e0300d8ef39bbc1b30610b9ba51aa88eb55695
+          sha256: da1bb8de01b1d3c3d8ff4cfd951f8fa1e43d458127bc9e92decca7666dd4f0fc
           reexports:
         rust/src/natural/schema.rs:
           sha256: 4bdff45059fa72ca19cfce877f24df0f5dd7f1fda21feff16952a5d738d51bd4
@@ -289,13 +289,13 @@ modules:
       commonlibrarymember:
         implementations:
           javascript:
-            js/src/meta/ontology.js: function commonLibraryMember 356
+            js/src/meta/ontology.js: function commonLibraryMember 372
           rust:
-            rust/src/meta/ontology.rs: function common_library_member 375
+            rust/src/meta/ontology.rs: function common_library_member 384
       definesupportgroup:
         implementations:
           javascript:
-            js/src/meta/ontology.js: function defineSupportGroup 851
+            js/src/meta/ontology.js: function defineSupportGroup 870
       definitionalgebra:
         implementations:
           javascript:
@@ -347,13 +347,13 @@ modules:
       issupportgroup:
         implementations:
           rust:
-            rust/src/meta/ontology.rs: function is_support_group 1015
+            rust/src/meta/ontology.rs: function is_support_group 1029
       libraryspellings:
         implementations:
           javascript:
-            js/src/meta/ontology.js: function librarySpellings 344
+            js/src/meta/ontology.js: function librarySpellings 360
           rust:
-            rust/src/meta/ontology.rs: function library_spellings 350
+            rust/src/meta/ontology.rs: function library_spellings 359
       ontology:
         implementations:
           javascript:
@@ -383,9 +383,9 @@ modules:
       requireconceptsupport:
         implementations:
           javascript:
-            js/src/meta/ontology.js: function requireConceptSupport 977
+            js/src/meta/ontology.js: function requireConceptSupport 996
           rust:
-            rust/src/meta/ontology.rs: function require_concept_support 1151
+            rust/src/meta/ontology.rs: function require_concept_support 1165
       resolve:
         implementations:
           rust:
@@ -397,13 +397,13 @@ modules:
       supportdeclarations:
         implementations:
           javascript:
-            js/src/meta/ontology.js: function supportDeclarations 834
+            js/src/meta/ontology.js: function supportDeclarations 853
           rust:
-            rust/src/meta/ontology.rs: function support_declarations 991
+            rust/src/meta/ontology.rs: function support_declarations 1005
       supportways:
         implementations:
           javascript:
-            js/src/meta/ontology.js: VariableDeclarator supportWays 860
+            js/src/meta/ontology.js: VariableDeclarator supportWays 879
       technical:
         implementations:
           rust:
@@ -419,9 +419,9 @@ modules:
       termsof:
         implementations:
           javascript:
-            js/src/meta/ontology.js: function termsOf 684
+            js/src/meta/ontology.js: function termsOf 700
           rust:
-            rust/src/meta/ontology.rs: function terms_of 913
+            rust/src/meta/ontology.rs: function terms_of 927
       termsunder:
         implementations:
           javascript:
@@ -431,15 +431,15 @@ modules:
       unsupportedconcepts:
         implementations:
           javascript:
-            js/src/meta/ontology.js: function unsupportedConcepts 945
+            js/src/meta/ontology.js: function unsupportedConcepts 964
           rust:
-            rust/src/meta/ontology.rs: function unsupported_concepts 1073
+            rust/src/meta/ontology.rs: function unsupported_concepts 1087
       unsupportedreason:
         implementations:
           javascript:
-            js/src/meta/ontology.js: function unsupportedReason 872
+            js/src/meta/ontology.js: function unsupportedReason 891
           rust:
-            rust/src/meta/ontology.rs: function unsupported_reason 1050
+            rust/src/meta/ontology.rs: function unsupported_reason 1064
       validate:
         implementations:
           rust:
@@ -457,9 +457,9 @@ modules:
       validatesupport:
         implementations:
           javascript:
-            js/src/meta/ontology.js: function validateSupport 988
+            js/src/meta/ontology.js: function validateSupport 1007
           rust:
-            rust/src/meta/ontology.rs: function validate_support 1165
+            rust/src/meta/ontology.rs: function validate_support 1179
       values:
         implementations:
           rust:

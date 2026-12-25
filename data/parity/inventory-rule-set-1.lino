@@ -5,6 +5,12 @@ modules:
       shared:
         data/collection-operations.json:
           sha256: 244b0cb5e7b7cb3b086d9158d06a4df0d3abe2ccd0bdc7285e98c8712439f0c7
+  'rule-set:data/definitions/operations.lino':
+    kind: rule-set
+    files:
+      shared:
+        data/definitions/operations.lino:
+          sha256: b96c9c636af4795cc57ad7177332a6abb0ad6fadedb2d37cd843a2e037c2ee3a
   'rule-set:data/definitions/wikidata-english.lino':
     kind: rule-set
     files:
@@ -1372,7 +1378,7 @@ modules:
     files:
       shared:
         data/ontology/concepts.lino:
-          sha256: 760a6fa35e870db18e77d753e2393f615a5a2e3b84388f6f8fa2c90ee7fbbf56
+          sha256: 7ba2e7f68b01f59284237208365b74c400ac9dc7a1ee13e39c423985f1281ee0
   'rule-set:data/ontology/definitions.lino':
     kind: rule-set
     files:
@@ -1487,9 +1493,3 @@ modules:
       shared:
         data/runtime/rocq-reals.json:
           sha256: 1a001fbb122f6081a87d4f6fa074d7242d56a252d563e5dcb928282fbe7656f3
-  'rule-set:data/runtime/runtime-operations.json':
-    kind: rule-set
-    files:
-      shared:
-        data/runtime/runtime-operations.json:
-          sha256: 1665a47d4c2d87a04c17d75347c0d5df3e4b5be0a0cf88750d2125d7d9134667

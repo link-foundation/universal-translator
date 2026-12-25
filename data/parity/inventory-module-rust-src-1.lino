@@ -5,26 +5,26 @@ modules:
       javascript:
       rust:
         rust/src/questions.rs:
-          sha256: 9a66b2cc4b637fc0e9ec28090f5834ce1ca6fced7b655665d360679422c99442
+          sha256: 6c4205c6d1a4b1aebf56a426a6546762ed31eaccd45b5885d47e38e67a799b03
           reexports:
     api:
       dialect:
         implementations:
           rust:
-            rust/src/questions.rs: function dialect 206
+            rust/src/questions.rs: function dialect 129
       lookup:
         implementations:
           rust:
-            rust/src/questions.rs: function lookup 260
+            rust/src/questions.rs: function lookup 183
       readsource:
         implementations:
           rust:
-            rust/src/questions.rs: function read_source 210
+            rust/src/questions.rs: function read_source 133
       translate:
         implementations:
           rust:
-            rust/src/questions.rs: function translate 341
+            rust/src/questions.rs: function translate 262
       write:
         implementations:
           rust:
-            rust/src/questions.rs: function write 293
+            rust/src/questions.rs: function write 216
