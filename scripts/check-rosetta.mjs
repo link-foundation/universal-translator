@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import controlledProfiles from '../examples/rosetta/priority/controlled-profiles.json' with { type: 'json' };
 import {
   attachControlled,
   controlledFile,
@@ -61,6 +62,25 @@ export const rosettaTargets = [
   ),
   ...natural,
 ];
+
+// The original complete fixtures and native probes require every edition
+// pinned in issue 57. The inventory above still counts every live target.
+const probeTargets = [
+  ...'javascript typescript python ruby lua php c cpp csharp java go rust kotlin swift perl dart scala julia r groovy objc nim d pascal fortran ada vb bash matlab zig lean rocq gml sql nasm gas arm64 cil jvm llvm wat javascript@es5 python@3.13 python@3.12 python@3.5 python@2 lua@5.1 php@5 csharp@5 java@1.4 swift@1 scala@2.9'.split(
+    ' '
+  ),
+  ...controlledProfiles,
+];
+if (
+  new Set(probeTargets).size !== 123 ||
+  probeTargets.some((id) => !rosettaTargets.includes(id))
+) {
+  throw new Error('Missing pinned Rosetta Code probe profiles');
+}
+
+export function probeProblems(test, task) {
+  return inputProblems(test, task, probeTargets, binaryFormats);
+}
 
 function listedEditions(languages, naturalLanguages) {
   return new Set([
@@ -238,9 +258,9 @@ async function loadContracts(tasks) {
   return tests;
 }
 
-export function inventoryProblems(tasks, contracts) {
+export function inventoryProblems(tasks, contracts, check = caseProblems) {
   return tasks.flatMap((task) => {
-    const problems = caseProblems(contracts.get(task.pageid), task);
+    const problems = check(contracts.get(task.pageid), task);
     return problems.length ? [{ ...task, problems }] : [];
   });
 }
@@ -974,7 +994,8 @@ async function verifyTasks(
   await printReport(title, result);
 }
 
-// Missing pages and explicitly partial fixtures are the only exceptions.
+// A missing page, a partial draft or absent inputs for newly listed
+// languages are coverage gaps. Preserve every pinned source and binary.
 // A stale revision or malformed input must still fail the inventory.
 export function coverageOnly(gaps, contracts) {
   return gaps.every((task) => {
@@ -982,16 +1003,16 @@ export function coverageOnly(gaps, contracts) {
       return true;
     }
     const test = contracts.get(task.pageid);
+    const draft = test?.scope === 'priority';
     return (
-      test?.scope === 'priority' &&
       Object.keys(test.sources ?? {}).every(
         (id) => verifiedInput(test, id) || isString(test.sources[id])
       ) &&
       !inputProblems(
         test,
         task,
-        priorityLanguages,
-        Object.keys(test.binaries ?? {})
+        draft ? priorityLanguages : probeTargets,
+        draft ? Object.keys(test.binaries ?? {}) : binaryFormats
       ).length
     );
   });
@@ -1143,7 +1164,7 @@ export function priorityGroups(remaining, contracts, profiles = []) {
       const issues = inputProblems(
         fixture,
         task,
-        draft ? targets : rosettaTargets,
+        draft ? targets : probeTargets,
         formats
       );
       return issues.length ? [{ ...task, problems: issues }] : [];
@@ -1222,7 +1243,7 @@ async function probeGroup(mode, tasks, contracts, args) {
         args[0],
         group.formats.length
           ? `Rosetta Code native probes outside integer groups${scope}`
-          : `Rosetta Code four-language drafts with ${natural.size} controlled inputs, TypeScript, ES5, Lua 5.4 and 5.1, Ruby, PHP, PHP 5, Perl, R and Julia, ${pythonEditions.length} Python editions, ${group.generatedTargets.length} additional native profiles and ${group.readbackTargets.length} readback profiles${scope}`,
+          : `Rosetta Code four-language drafts with ${controlledProfiles.length} controlled inputs, TypeScript, ES5, Lua 5.4 and 5.1, Ruby, PHP, PHP 5, Perl, R and Julia, ${pythonEditions.length} Python editions, ${group.generatedTargets.length} additional native profiles and ${group.readbackTargets.length} readback profiles${scope}`,
         group.targets,
         group
       );
@@ -1231,7 +1252,7 @@ async function probeGroup(mode, tasks, contracts, args) {
   }
   const [group, binary] = args;
   const members = selectIntegerTasks(tasks, integerGroups, group);
-  const gaps = inventoryProblems(members, contracts);
+  const gaps = inventoryProblems(members, contracts, probeProblems);
   if (gaps.length) {
     await reportGaps(mode, gaps, members.length, contracts);
     return;

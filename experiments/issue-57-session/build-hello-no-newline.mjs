@@ -1,3 +1,4 @@
+import controlledProfiles from '../../examples/rosetta/priority/controlled-profiles.json' with { type: 'json' };
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
@@ -5,10 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { assembleWat } from '../../examples/programs/run-wasm.mjs';
-import {
-  naturalLanguage,
-  naturalLanguageIds,
-} from '../../js/src/natural/catalog.js';
+import { naturalLanguage } from '../../js/src/natural/catalog.js';
 import { helloNoNewlineMachineSources } from './hello-no-newline-machine-sources.mjs';
 
 const file = (name) =>
@@ -160,7 +158,7 @@ End Module
   ...helloNoNewlineMachineSources(message),
 };
 
-for (const id of naturalLanguageIds()) {
+for (const id of controlledProfiles) {
   const { templates, quotes, sentenceEnd } = naturalLanguage(id);
   const text = `${quotes[0]}${message}${quotes[1]}`;
   const statement = templates.print[0].replace('{value}', text);

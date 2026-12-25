@@ -1,5 +1,5 @@
+import controlledProfiles from '../../examples/rosetta/priority/controlled-profiles.json' with { type: 'json' };
 import { readFile, writeFile } from 'node:fs/promises';
-import { naturalLanguageIds } from '../../js/src/index.js';
 
 const contractPath = new URL(
   '../../examples/rosetta/832.json',
@@ -44,7 +44,7 @@ async function sourceFor(profile) {
   return `${lines.join('\n')}\n`;
 }
 
-const profiles = naturalLanguageIds();
+const profiles = controlledProfiles;
 for (const profile of profiles) {
   contract.sources[profile] = await sourceFor(profile);
 }

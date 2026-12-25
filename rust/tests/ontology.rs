@@ -1568,7 +1568,7 @@ fn machine_targets_round_trip_equality_of_host_io_text() {
 }
 
 #[test]
-fn reads_independent_rosetta_contracts_in_every_controlled_profile() {
+fn reads_independent_rosetta_contracts_in_every_pinned_controlled_profile() {
     let translator = Translator::new();
     for contract in [
         include_str!("../../examples/rosetta/19.json"),
@@ -1578,7 +1578,12 @@ fn reads_independent_rosetta_contracts_in_every_controlled_profile() {
         let expected = translator
             .to_meta(task["source"].as_str().unwrap(), "javascript")
             .unwrap();
-        for profile in universal_translator::natural::natural_language_ids() {
+        let profiles: Vec<&str> = serde_json::from_str(include_str!(
+            "../../examples/rosetta/priority/controlled-profiles.json"
+        ))
+        .unwrap();
+        assert_eq!(profiles.len(), 71);
+        for profile in profiles {
             let source = task["sources"][profile].as_str().unwrap();
             let meta = translator
                 .to_meta(source, profile)

@@ -1,3 +1,4 @@
+import controlledProfiles from '../../examples/rosetta/priority/controlled-profiles.json' with { type: 'json' };
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import {
@@ -20,7 +21,6 @@ import {
   luaProfiles,
   luaSource,
 } from '../../examples/rosetta/priority/lua.mjs';
-import { naturalLanguageIds } from '../src/natural/catalog.js';
 import { probeReadback } from '../../experiments/issue-57-session/priority-readback.mjs';
 import { readFile } from 'node:fs/promises';
 import {
@@ -39,6 +39,7 @@ import {
   priorityGroups,
   prepareChecked,
   inventoryProblems,
+  probeProblems,
   inventoryReport,
   remainingTasks,
   verificationReport,
@@ -63,7 +64,7 @@ const contract = {
 };
 
 function priorityFixture() {
-  const profiles = naturalLanguageIds();
+  const profiles = controlledProfiles;
   const rows = [[0, 'print-line', { value: ['number', '42'] }]];
   const python = 'print(42)';
   const recipe = {
@@ -150,7 +151,7 @@ describe('Python edition priority inputs', () => {
       expect(fixtures.get(1).sources[id]).toBe(python);
     }
     expect(inventoryProblems([first], fixtures)[0].problems).toEqual([
-      'missing independent source coverage (34/122 non-reference language identifiers)',
+      'missing independent source coverage (42/130 non-reference language identifiers)',
       'missing wasm source fixtures',
       'missing jvm-class source fixtures',
     ]);
@@ -369,7 +370,7 @@ describe('controlled priority inputs', () => {
     expect(coverageOnly(gaps, fixtures)).toBe(true);
     expect(reads).toBe(1);
     expect(gaps[0].problems).toEqual([
-      'missing independent source coverage (38/122 non-reference language identifiers)',
+      'missing independent source coverage (46/130 non-reference language identifiers)',
       'missing wasm source fixtures',
       'missing jvm-class source fixtures',
     ]);
@@ -690,7 +691,9 @@ it('requires current inputs in every selected language while retaining all full 
   ]);
   const [regular, partial] = priorityGroups(tasks, fixtures);
   expect(regular.tasks).toEqual([second]);
-  expect(regular.problems).toEqual(inventoryProblems([second], fixtures));
+  expect(regular.problems).toEqual(
+    inventoryProblems([second], fixtures, probeProblems)
+  );
   expect(regular.formats).toEqual(['wasm', 'jvm-class']);
   expect(partial.tasks).toEqual([first]);
   expect(partial.problems).toEqual([]);
@@ -731,7 +734,7 @@ it('requires current inputs in every selected language while retaining all full 
     'pascal',
   ]);
   expect(inventoryProblems(tasks, fixtures)[0].problems).toEqual([
-    'missing independent source coverage (119/122 non-reference language identifiers)',
+    'missing independent source coverage (127/130 non-reference language identifiers)',
     'missing wasm source fixtures',
     'missing jvm-class source fixtures',
   ]);

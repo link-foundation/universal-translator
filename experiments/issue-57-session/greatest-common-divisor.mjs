@@ -1,7 +1,7 @@
+import controlledProfiles from '../../examples/rosetta/priority/controlled-profiles.json' with { type: 'json' };
 import { nativeProbeTargets } from './native-probe-targets.mjs';
 import task from '../../examples/rosetta/790.json' with { type: 'json' };
 import { observeProgram } from '../../examples/programs/verify-native.mjs';
-import { naturalLanguageIds } from '../../js/src/natural/catalog.js';
 import {
   assertBehavior,
   javascriptEngine,
@@ -20,7 +20,7 @@ const engines = [
   ...(rust && rust !== '-' ? [rustEngine(rust)] : []),
 ];
 const names = engines.map((engine) => engine.name).join(' and ');
-const controlled = new Set(naturalLanguageIds());
+const controlled = new Set(controlledProfiles);
 
 if (selection === 'controlled') {
   assertBehavior(observeProgram, task.source, 'javascript', task.runs);
