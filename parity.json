@@ -24,23 +24,23 @@
   "inventory": [
     {
       "path": "data/parity/inventory-1.jsonl",
-      "sha256": "44b74cc311f8ab20109d1c1a93e22c3d1735cd0f73d739a0ad064d08bc2f4636"
+      "sha256": "d043bbd464e872225b56ceb3663469446277a9ae18162488823f58ada48c6a42"
     },
     {
       "path": "data/parity/inventory-2.jsonl",
-      "sha256": "a946d490a65bae42b43c46e56c64ac5e14f37f5b88aee96025991f63f8922c35"
+      "sha256": "717b532baea81e35c18f1f6c5ef122da0001d5f359da2155c1cefe55a68fd28f"
     },
     {
       "path": "data/parity/inventory-3.jsonl",
-      "sha256": "735c2d43fc62a09fa485c6bc6f23342e1ad6d0e2119f0c4da669fed61f887d1f"
+      "sha256": "620106743282ee91450040efe43a9a59d3ddd8954fa1494fc53e0074a83d1c87"
     },
     {
       "path": "data/parity/inventory-4.jsonl",
-      "sha256": "e5f370abcc33848ed8c9d428c4495a5888b5055138fb33a55c94acb256eebd47"
+      "sha256": "f71aa24b2af9a444265d67bf3aacfbbcd0ac64884e0e30acbc0a98307ea08d71"
     },
     {
       "path": "data/parity/inventory-5.jsonl",
-      "sha256": "b3208e671b91d2d850b664173e0ac05477d60238233e6c7650fb013c4cb55cc5"
+      "sha256": "a74d82c1cf2133e0d1c3066b82b991e30c7b92eeb4c34be49c1660716fb533e4"
     }
   ]
 }
