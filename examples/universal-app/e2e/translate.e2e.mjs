@@ -19,6 +19,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { previewEditorsReady } from '../preview-readiness.mjs';
+import { responsiveTranslation } from './responsive.e2e.mjs';
 
 async function loadChromium() {
   try {
@@ -1195,6 +1196,7 @@ try {
   await page.close();
   await tracesTheGutterOnlyInDebugMode();
   await linksTheEditors();
+  await responsiveTranslation(browser, url, errors);
   assert.deepEqual(errors, []);
   console.log(
     'The web demo translates between languages and versions, detects the source language, translates partially, applies rules (rows and Links Notation), keeps equal panes still, wraps lines, shows the meta language, examples, standards, settings with skins, the Monaco editor by default with linked editors (line colours, selection, folding, scrolling), the options below the editors and the comment and identifier languages on both sides'
