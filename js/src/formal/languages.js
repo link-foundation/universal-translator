@@ -921,8 +921,8 @@ Object.assign(languages, {
     lineComment: '--',
     blockComment: ['{-', '-}'],
     symbols: ['→', 'ℕ', '⊤', '∞'],
-    functionKeyword: undefined,
-    declarations: [],
+    functionKeyword: 'fn',
+    declarations: ['let'],
     types: { integer: 'ℕ', text: 'String', boolean: 'Bool', nothing: '⊤' },
     printCalls: { line: ['putStrLn'], text: ['putStr'] },
   },
@@ -936,12 +936,14 @@ Object.assign(languages, {
   crystal: {
     ...languages.ruby,
     label: 'Crystal',
+    family: 'ruby',
     returnArrow: ':',
     forEach: undefined,
   },
   elixir: {
     ...languages.ruby,
     label: 'Elixir',
+    entryPoint: 'main-function',
     forEach: undefined,
     bodyAfter: 'do',
     print: { line: 'IO.puts' },
@@ -950,11 +952,12 @@ Object.assign(languages, {
   kova: {
     ...typedScalar,
     label: 'Kova',
+    declarations: ['let', 'var'],
     types: { ...typedScalar.types, text: 'String' },
     interpolation: [{ quote: '"', style: 'dollar-braces' }],
     printCalls: { line: [], text: ['stdout::print'] },
   },
-  rattle: { ...languages.rust, label: 'Rattle' },
+  rattle: { ...languages.rust, label: 'Rattle', family: 'rust' },
 });
 
 // How a language spells a declared name with the given role.

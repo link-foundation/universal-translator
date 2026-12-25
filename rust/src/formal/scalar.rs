@@ -3,6 +3,7 @@ use super::languages::{
     ImmutableParameters, InterpolationStyle, PrintCalls, Syntax, Types, embeds, language_syntax,
 };
 use crate::meta::GrammarError;
+pub(super) mod reader;
 
 pub(super) fn syntax(id: &str) -> Result<Syntax, GrammarError> {
     let mut surface = language_syntax(if matches!(id, "crystal" | "elixir") {
@@ -28,8 +29,8 @@ pub(super) fn syntax(id: &str) -> Result<Syntax, GrammarError> {
             line_comment: "--",
             block_comment: Some(("{-", "-}")),
             symbols: &["→", "ℕ", "⊤", "∞"],
-            function_keyword: None,
-            declarations: &[],
+            function_keyword: Some("fn"),
+            declarations: &["let"],
             types: Some(Types {
                 integer: "ℕ",
                 text: "String",
@@ -61,6 +62,7 @@ pub(super) fn syntax(id: &str) -> Result<Syntax, GrammarError> {
                 Ok(Syntax {
                     id: "kova",
                     label: "Kova",
+                    declarations: &["let", "var"],
                     print_line: "",
                     print_calls: text_call(&["stdout::print"]),
                     ..surface
@@ -70,12 +72,14 @@ pub(super) fn syntax(id: &str) -> Result<Syntax, GrammarError> {
         "crystal" => Ok(Syntax {
             id: "crystal",
             label: "Crystal",
+            family: Some("ruby"),
             return_arrow: Some(":"),
             ..surface
         }),
         "elixir" => Ok(Syntax {
             id: "elixir",
             label: "Elixir",
+            entry_point: super::languages::EntryPoint::MainFunction,
             body_after: Some("do"),
             print_line: "IO.puts",
             print_calls: Some(PrintCalls {
@@ -88,6 +92,7 @@ pub(super) fn syntax(id: &str) -> Result<Syntax, GrammarError> {
         "rattle" => Ok(Syntax {
             id: "rattle",
             label: "Rattle",
+            family: Some("rust"),
             ..surface
         }),
         _ => Err(GrammarError::new(format!("Unknown scalar language {id}"))),
