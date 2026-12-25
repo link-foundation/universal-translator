@@ -431,3 +431,16 @@ fn function_references_nested_calls_and_captured_names() {
         .unwrap_err();
     assert!(err.to_string().contains("statement-closure"), "{err}");
 }
+
+#[test]
+fn reads_independent_hebrew_greetings() {
+    let translator = Translator::new();
+    let expected = translator.to_meta("print(\"שלום\")", "python").unwrap();
+    for (id, source) in [
+        ("hebrew", "הדפס «שלום» ואז עבור לשורה חדשה."),
+        ("minimal-hebrew", "אמור «שלום» בשורה אחת."),
+    ] {
+        let actual = translator.to_meta(source, id).unwrap();
+        assert_eq!(meaning_difference(&expected, &actual), None, "{id}");
+    }
+}

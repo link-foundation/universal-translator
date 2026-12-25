@@ -419,3 +419,15 @@ it('groups nested subscripts in both index word orders', () => {
     'const heads = [0]; const documents = [3]; console.log(documents[heads[0]]);'
   );
 });
+
+it('reads independent Hebrew greetings and preserves quoted text', () => {
+  for (const [id, source] of [
+    ['hebrew', 'הדפס «שלום» ואז עבור לשורה חדשה.'],
+    ['minimal-hebrew', 'אמור «שלום» בשורה אחת.'],
+  ]) {
+    expect(translator.translate(source, id, 'python')).toBe('print("שלום")\n');
+    expect(translator.translate('print("שלום")', 'python', id)).toBe(
+      `${source}\n`
+    );
+  }
+});
