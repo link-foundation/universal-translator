@@ -1,0 +1,203 @@
+// Public documents propose paths, never executable code. Every proposal
+// must survive a target read-back and an independent experiment.
+import {
+  readLookup,
+  lookupOf,
+  lookupProgram,
+  validPath,
+  writeLookup,
+} from './lookup.js';
+import { searchPublic } from './search.js';
+
+const ignored = new Set(
+  'a an of how is do what which the my your get does i to from can has have in on for'.split(
+    ' '
+  )
+);
+function terms(text) {
+  return new Set(
+    (text.toLowerCase().match(/[a-z0-9]+/gu) ?? []).filter(
+      (term) => !ignored.has(term)
+    )
+  );
+}
+
+const hints = [
+  ['machine.cpu', /(?:\bos\.cpus\(|\/proc\/cpuinfo)/iu],
+  ['machine.gpu', /\bnvidia-smi\b/iu],
+  ['machine.os', /\bplatform\.system\(/iu],
+  ['machine.bios', /\/sys\/class\/dmi\/id\/bios_version/u],
+  ['program.version', /\b(?:process\.version|platform\.python_version\()/u],
+];
+
+function paths(text) {
+  const found = new Set();
+  for (const [path, hint] of hints) {
+    if (hint.test(text)) {
+      found.add(path);
+    }
+  }
+  // Common syntax in documentation, object access and JSONPath.
+  for (const [, model, field] of text.matchAll(
+    /\b([a-z][a-z0-9]{0,63})(?:\.|\[['"])([a-z][a-z0-9]{0,63})\b/giu
+  )) {
+    const path = `${model}.${field}`;
+    if (validPath(path)) {
+      found.add(path);
+    }
+    if (found.size >= 16) {
+      break;
+    }
+  }
+  return found;
+}
+
+function proposals(question, to, evidence) {
+  const wanted = terms(question);
+  const target = to.split('@')[0];
+  const candidates = [];
+  for (const item of evidence.slice(0, 40)) {
+    if (typeof item.text !== 'string') {
+      continue;
+    }
+    const text = item.text
+      .slice(0, 8192)
+      .replaceAll('&quot;', '"')
+      .replaceAll('&#39;', "'");
+    const words = terms(text);
+    const relevant = [...wanted].filter((word) => words.has(word));
+    if (!relevant.length) {
+      continue;
+    }
+    for (const path of paths(text)) {
+      const direct = path
+        .toLowerCase()
+        .split('.')
+        .filter((word) => wanted.has(word)).length;
+      const relevance =
+        direct * 4 + relevant.length + Number(words.has(target));
+      const votes = Number.isFinite(item.votes) ? item.votes : 0;
+      candidates.push({
+        path,
+        url: item.url,
+        relevance,
+        votes,
+        accepted: item.accepted === true,
+      });
+    }
+  }
+  candidates.sort(
+    (a, b) =>
+      b.relevance - a.relevance ||
+      b.votes - a.votes ||
+      Number(b.accepted) - Number(a.accepted) ||
+      a.path.length - b.path.length
+  );
+  const unique = new Map();
+  for (const entry of candidates) {
+    if (!unique.has(entry.path)) {
+      unique.set(entry.path, entry);
+    }
+  }
+  return [...unique.values()].slice(0, 32);
+}
+
+function ownValue(object, key) {
+  // Avoid inherited properties and accessor calls while testing candidates.
+  if (object === null || typeof object !== 'object') {
+    return undefined;
+  }
+  return Object.getOwnPropertyDescriptor(object, key)?.value;
+}
+
+function accepts(path, examples) {
+  const [model, field] = path.split('.');
+  return examples.every(
+    ({ data, expected }) =>
+      expected !== undefined &&
+      Object.is(ownValue(ownValue(data, model), field), expected)
+  );
+}
+
+async function experiment(candidate, to, { examples, verify, api }) {
+  const { path } = candidate;
+  const meta = lookupProgram(path);
+  const code = writeLookup(
+    lookupOf(meta),
+    to,
+    api ?? (examples.length ? 'model' : 'auto')
+  );
+  const parsed = lookupOf(readLookup(code, to));
+  if (parsed?.path !== path || !accepts(parsed.path, examples)) {
+    return undefined;
+  }
+  const result = { code, meta, path };
+  if (verify && (await verify(result)) !== true) {
+    return undefined;
+  }
+  return result;
+}
+
+export async function discoverQuestion(question, to, options = {}) {
+  const {
+    examples = [],
+    verify,
+    publicSearch,
+    evidence = [],
+    fetch,
+    api,
+  } = options;
+  if (
+    (!examples.length || (api && api !== 'model')) &&
+    typeof verify !== 'function'
+  ) {
+    throw new Error(
+      'Provide model examples or an independent verifier for the target API'
+    );
+  }
+  const attempts = [];
+  const errors = [];
+  const tried = new Set();
+  const test = async (candidates) => {
+    for (const candidate of candidates) {
+      if (tried.has(candidate.path)) {
+        continue;
+      }
+      tried.add(candidate.path);
+      try {
+        const answer = await experiment(candidate, to, {
+          examples,
+          verify,
+          api,
+        });
+        attempts.push({ ...candidate, passed: Boolean(answer) });
+        if (answer) {
+          return { ...answer, attempts, errors };
+        }
+      } catch (error) {
+        attempts.push({ ...candidate, passed: false, reason: error.message });
+      }
+    }
+    return undefined;
+  };
+  const known = lookupOf(readLookup(question, 'english'));
+  const local = await test([
+    ...(known ? [{ path: known.path }] : []),
+    ...proposals(question, to, evidence),
+  ]);
+  if (local) {
+    return local;
+  }
+  if (publicSearch) {
+    const remote = await searchPublic(publicSearch, fetch);
+    errors.push(...remote.errors);
+    const answer = await test(proposals(question, to, remote.evidence));
+    if (answer) {
+      return answer;
+    }
+  }
+  throw Object.assign(new Error('No verified lookup for this question'), {
+    attempts,
+    errors,
+  });
+}

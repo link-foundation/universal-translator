@@ -191,3 +191,4 @@ export {
 } from './live/api.js';
 export { simplify } from './live/simplify.js';
 export { translateQuestion } from './questions/lookup.js';
+export { discoverQuestion } from './questions/discovery.js';

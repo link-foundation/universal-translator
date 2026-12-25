@@ -625,3 +625,9 @@ export {
   type QuestionApi,
   type QuestionOptions,
 } from './questions/lookup.js';
+export {
+  discoverQuestion,
+  type DiscoveryOptions,
+  type QuestionEvidence,
+  type QuestionTrial,
+} from './questions/discovery.js';
