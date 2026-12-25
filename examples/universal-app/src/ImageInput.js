@@ -10,7 +10,9 @@ export function ImageInput({ onText, t }) {
   const [text, setText] = useState('');
   async function select(event) {
     const file = event.target.files[0];
-    if (!file) return;
+    if (!file) {
+      return;
+    }
     event.target.value = '';
     setStatus('recognizing');
     try {
@@ -73,7 +75,7 @@ export function ImageInput({ onText, t }) {
           'button',
           {
             type: 'button',
-            'aria-label': t('settings.close'),
+            'aria-label': t('panel.close'),
             onClick: () => preview.current.close(),
           },
           '×'

@@ -20,6 +20,22 @@ pub(super) fn empty_type(kind: &str) -> Option<&'static str> {
 pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, GrammarError> {
     let operation = expression.str("operation").unwrap_or_default();
     let arguments = expression.nodes("arguments");
+    if expression.flag("native") == Some(true)
+        && matches!(emitter.id(), "javascript" | "typescript")
+    {
+        match (operation, arguments.as_slice()) {
+            ("map-create", []) => return Ok("new Map()".to_owned()),
+            ("map-set", [receiver, key, value]) => {
+                return Ok(format!(
+                    "{}.set({}, {})",
+                    emitter.expression_in(receiver, 9.0)?,
+                    emitter.expression_in(key, 9.0)?,
+                    emitter.expression_in(value, 9.0)?
+                ));
+            }
+            _ => {}
+        }
+    }
     let Some((contract, callee)) = OPERATIONS
         .get(operation)
         .filter(|contract| arguments.len() == contract.arity)

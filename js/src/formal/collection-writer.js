@@ -32,6 +32,17 @@ export function rustCompoundDeclaration(
 }
 
 export function writeCollectionCall(emitter, expression) {
+  if (expression.native && ['javascript', 'typescript'].includes(emitter.id)) {
+    if (expression.operation === 'map-create') {
+      return 'new Map()';
+    }
+    if (expression.operation === 'map-set') {
+      const [receiver, key, value] = expression.arguments.map((arg) =>
+        emitter.expression(arg, 9)
+      );
+      return `${receiver}.set(${key}, ${value})`;
+    }
+  }
   const contract = collectionOperations.get(expression.operation);
   if (
     !contract ||

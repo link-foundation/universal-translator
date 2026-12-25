@@ -54,7 +54,9 @@ export function argumentPassing(program, { from } = {}) {
     if (item.kind === 'Call') {
       const actual = calls.get(item.callee) ?? new Set();
       item.arguments.forEach((value, i) => {
-        if (value.kind === 'Name') actual.add(i);
+        if (value.kind === 'Name') {
+          actual.add(i);
+        }
       });
       calls.set(item.callee, actual);
     }
@@ -92,7 +94,9 @@ export function argumentPassing(program, { from } = {}) {
 }
 
 export function borrowArguments(program, to) {
-  if (!['rust', 'cpp'].includes(to)) return program;
+  if (!['rust', 'cpp'].includes(to)) {
+    return program;
+  }
   const signatures = new Map(
     program.functions.map((fn) => [fn.name, fn.parameters])
   );
@@ -100,8 +104,9 @@ export function borrowArguments(program, to) {
     ![...signatures.values()].some((ps) =>
       ps.some((p) => p.passing === 'mutable-reference')
     )
-  )
+  ) {
     return program;
+  }
   function scope(body, parameters = []) {
     const written = effects(body, signatures);
     const borrowed = new Set(
@@ -113,13 +118,20 @@ export function borrowArguments(program, to) {
       if (item.kind === 'Declaration' && written.has(item.name)) {
         return { ...item, elementsAssigned: true };
       }
-      if (item.kind !== 'Call' || !signatures.has(item.callee) || to !== 'rust')
+      if (
+        item.kind !== 'Call' ||
+        !signatures.has(item.callee) ||
+        to !== 'rust'
+      ) {
         return item;
+      }
       const params = signatures.get(item.callee);
       return {
         ...item,
         arguments: item.arguments.map((value, i) => {
-          if (params[i]?.passing !== 'mutable-reference') return value;
+          if (params[i]?.passing !== 'mutable-reference') {
+            return value;
+          }
           return {
             ...value,
             passing: borrowed.has(value.name)

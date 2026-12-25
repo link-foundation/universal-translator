@@ -1,3 +1,4 @@
+import { recoverPythonTests } from './python-recovery.js';
 // Parsing and library contracts retain a separate lossless concrete record.
 import {
   validateConstantWrites,
@@ -50,7 +51,7 @@ export function parseSource(source, syntax, LanguageParser) {
   const library = objpakSource(rangeLibrary.source, syntax.id, syntax);
   const tokens = tokenize(library.source, syntax);
   const named = lowerNamedParameters(
-    flattenRectangles(tokens, syntax.id),
+    flattenRectangles(recoverPythonTests(tokens, syntax.id), syntax.id),
     syntax.id
   );
   const { parser, locations } = concreteParser(

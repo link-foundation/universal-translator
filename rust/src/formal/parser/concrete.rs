@@ -1,4 +1,5 @@
 mod constant_writes;
+mod python_recovery;
 
 use super::{Parsed, Parser};
 use crate::formal::{
@@ -101,6 +102,12 @@ pub(super) fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
     let masked = objpak_reader::mask_definitions(source, &definitions);
     let tokens = tokenize(&masked, syntax)?;
     let normalized = crate::formal::rectangular_arrays::flatten(&tokens, syntax.id)?;
+    let normalized = if syntax.id == "python" {
+        python_recovery::recover(normalized)
+    } else {
+        normalized
+    };
+    let normalized = crate::formal::scalar::reader::normalize(normalized, syntax.id)?;
     let normalized = crate::formal::named_parameters::lower(normalized, syntax.id)?;
     let normalized = crate::formal::closure_lists::lower(normalized, syntax.id)?;
     let normalized = crate::formal::stateful_closures::thread_state(normalized, syntax.id)?;

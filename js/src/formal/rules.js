@@ -268,6 +268,16 @@ function cEntryParameters(entry) {
   return undefined;
 }
 
+function isScriptFunction(entry, from, id, program) {
+  return (
+    !entry ||
+    (from &&
+      id !== 'vb' &&
+      languageSyntax(from).entryPoint === 'top-level' &&
+      !program.main.statements.some(isPythonMainGuard))
+  );
+}
+
 // Collect functions, the entry point and file comments into a Program. The
 // body of `main` becomes the program's main block.
 export function findEntryPoint(source, { from } = {}) {
@@ -284,19 +294,26 @@ export function findEntryPoint(source, { from } = {}) {
   const entry = program.functions.find(
     (item) => entryNames.has(item.name) || item.name === own
   );
-  if (
-    !entry ||
-    (from &&
-      id !== 'vb' &&
-      languageSyntax(from).entryPoint === 'top-level' &&
-      !program.main.statements.some(isPythonMainGuard))
-  ) {
+  if (isScriptFunction(entry, from, id, program)) {
     return program;
   }
   const leftovers = program.main.statements.filter(
     (statement) =>
       !isCallTo(statement, entry.name) && !isPythonMainGuard(statement)
   );
+  // A Rust snippet may mix script statements with a main function.
+  // Keep the scopes distinct when both declare local bindings.
+  if (id === 'rust' && leftovers.some((item) => item.kind === 'Declaration')) {
+    return {
+      ...program,
+      main: block([
+        ...leftovers,
+        node('Evaluate', {
+          expression: node('Call', { callee: entry.name, arguments: [] }),
+        }),
+      ]),
+    };
+  }
   const statements = [...leftovers, ...entry.body.statements];
   // `return 0;` at the end of C's main is the default exit status.
   if (isExitSuccess(statements.at(-1))) {

@@ -439,6 +439,17 @@ fn entry_point(source: Node, language: Option<&str>) -> Node {
         .into_iter()
         .filter(|statement| !is_call_to(statement, entry_name) && !is_python_main_guard(statement))
         .collect();
+    if language == Some("rust") && statements.iter().any(|s| s.is("Declaration")) {
+        statements.push(
+            Node::new("Evaluate").with(
+                "expression",
+                Node::new("Call")
+                    .with("callee", entry_name)
+                    .with("arguments", Vec::<Node>::new()),
+            ),
+        );
+        return program.with("main", block(statements));
+    }
     if let Some(body) = entry.node("body") {
         statements.extend(body.node_list("statements"));
     }
