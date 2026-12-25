@@ -41,6 +41,9 @@ export function AppHeader({
   changeSettings,
 }) {
   const { t } = text;
+  const home =
+    (target?.root ?? './') +
+    (globalThis.location.protocol === 'file:' ? 'index.html' : '');
   const list = useRef(null);
   useEffect(() => {
     const node = list.current;
@@ -88,7 +91,7 @@ export function AppHeader({
             'a',
             {
               className: 'brand-mark',
-              href: target.root,
+              href: home,
               title: t('app.title'),
               'aria-label': t('app.title'),
             },
@@ -108,9 +111,7 @@ export function AppHeader({
         h(
           'p',
           { className: 'eyebrow' },
-          target
-            ? h('a', { href: target.root }, t('app.title'))
-            : t('app.eyebrow')
+          target ? h('a', { href: home }, t('app.title')) : t('app.eyebrow')
         )
       )
     ),
