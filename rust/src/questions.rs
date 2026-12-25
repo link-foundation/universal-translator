@@ -201,7 +201,27 @@ fn program(path: &str, binding: &str) -> Node {
         )
 }
 
-pub(crate) fn read(text: &str, from: &str) -> Option<Node> {
+pub(crate) fn dialect(id: &str) -> bool {
+    id != "sql" && TEMPLATES.queries.contains_key(language(id))
+}
+
+pub(crate) fn read_source(text: &str, from: &str, report: impl Fn(&str, &Node)) -> Option<Node> {
+    let lookup = read(text, from)?;
+    report(
+        "parsed",
+        &crate::source_syntax::source_tree(text, from, &lookup),
+    );
+    let stage = if crate::natural::is_natural_language(from) {
+        "read"
+    } else {
+        "understood"
+    };
+    report(stage, &lookup);
+    report("typed", &lookup);
+    Some(lookup)
+}
+
+fn read(text: &str, from: &str) -> Option<Node> {
     if text.len() > 4096 {
         return None;
     }

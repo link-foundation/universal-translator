@@ -20,6 +20,7 @@ pub use crate::Mode;
 use crate::formal::{common_library, languages, rules};
 use crate::meta::{self, GrammarError, Node, Rule, Settings, Trace, Value, apply_rules, library};
 use crate::natural;
+use crate::questions::dialect as lookup_dialect;
 use std::sync::{Arc, LazyLock};
 
 use crate::comment_language::{self, CommentTranslator};
@@ -99,7 +100,11 @@ fn with_layout(
     to: &str,
     options: Options,
 ) -> Result<PartialTranslation, GrammarError> {
-    if natural::is_natural_language(from) || natural::is_natural_language(to) {
+    if natural::is_natural_language(from)
+        || natural::is_natural_language(to)
+        || lookup_dialect(from)
+        || lookup_dialect(to)
+    {
         return Ok(result);
     }
     let (from_syntax, to_syntax) = (
@@ -192,7 +197,7 @@ fn python2_output(
 
 /// A whole translation written in the style asked for.
 fn styled(mut text: String, to: &str, style: Style) -> Result<String, GrammarError> {
-    if style.is_set() && !natural::is_natural_language(to) {
+    if style.is_set() && !natural::is_natural_language(to) && !lookup_dialect(to) {
         let syntax = languages::language_syntax(to)?;
         if !syntax.machine {
             text = apply_style(&text, &syntax, style)?.text;
@@ -514,18 +519,9 @@ impl Translator {
 
     fn read_source(&self, text: &str, from: &str) -> Result<Node, GrammarError> {
         let source = &self.rules.source(text, from);
-        if let Some(lookup) = crate::questions::read(source, from) {
-            self.report(
-                "parsed",
-                &crate::source_syntax::source_tree(source, from, &lookup),
-            );
-            let stage = if natural::is_natural_language(from) {
-                "read"
-            } else {
-                "understood"
-            };
-            self.report(stage, &lookup);
-            self.report("typed", &lookup);
+        if let Some(lookup) =
+            crate::questions::read_source(source, from, |stage, tree| self.report(stage, tree))
+        {
             return Ok(lookup);
         }
         if natural::is_natural_language(from) {
@@ -665,7 +661,7 @@ impl Translator {
                 "Natural languages have no common library ({to})"
             )));
         }
-        let syntax = if natural {
+        let syntax = if natural || lookup_dialect(to) {
             None
         } else {
             Some(languages::language_syntax(to)?)
@@ -734,6 +730,13 @@ impl Translator {
         options: Options,
     ) -> Result<Node, GrammarError> {
         let natural = natural::is_natural_language(to);
+        if lookup_dialect(to)
+            && (crate::questions::lookup(meta).is_none() || options.common_library)
+        {
+            return Err(GrammarError::new(format!(
+                "Expected one lookup question for {to}"
+            )));
+        }
         let settings = Self::settings_of(to, from, options)?;
         let mut transformed = self.transform(meta, &settings);
         // The common library route is one more meta layer, run last; the
@@ -945,7 +948,9 @@ impl Translator {
         fragment: bool,
     ) -> Result<PartialTranslation, GrammarError> {
         let (result, emissions) = crate::emission_map::capture(|| {
-            let machine = machine_target_ids().contains(&to)
+            let whole_only = machine_target_ids().contains(&to)
+                || lookup_dialect(from)
+                || lookup_dialect(to)
                 || (!natural::is_natural_language(from)
                     && languages::language_syntax(from)?.machine);
             let whole = if source.trim().is_empty() {
@@ -973,7 +978,7 @@ impl Translator {
                         prose: Vec::new(),
                     }
                 }
-                Err(error) if machine => return Err(error),
+                Err(error) if whole_only => return Err(error),
                 Err(_) => {
                     let parts = crate::partial::translate_partial(self, source, from, to, options)?;
                     if module_enabled(from, to, options) && !parts.complete {

@@ -1,4 +1,9 @@
-import { readLookup, writeLookup, lookupOf } from './questions/lookup.js';
+import {
+  readLookup,
+  writeLookup,
+  lookupOf,
+  lookupDialect,
+} from './questions/lookup.js';
 import {
   recoverModule,
   supportsModule,
@@ -254,7 +259,7 @@ function checkTarget(to, mode, commonLibrary) {
   if (natural && commonLibrary) {
     throw new Error(`Natural languages have no common library (${to})`);
   }
-  if (!natural) {
+  if (!natural && !lookupDialect(to)) {
     languageSyntax(to);
   }
 }
@@ -363,9 +368,11 @@ for (const [kind, { capability }] of Object.entries(runtimeOperations)) {
   );
 }
 
-// Machine code is read and written as whole programs only.
-const involvesMachineCode = (from, to) =>
+// Machine code and lookup dialects are read and written as whole programs only.
+const requiresWholeProgram = (from, to) =>
   machineTargetIds.includes(to) ||
+  lookupDialect(from) ||
+  lookupDialect(to) ||
   (!isNaturalLanguage(from) && languageSyntax(from).machine);
 
 // The result of partial translation for a text translated as a whole.
@@ -389,7 +396,7 @@ function completeResult(text, source) {
 const layouts = ['source', 'target'];
 
 const programming = (id) =>
-  !isNaturalLanguage(id) && !languageSyntax(id).machine;
+  !isNaturalLanguage(id) && !lookupDialect(id) && !languageSyntax(id).machine;
 
 // The declaration belongs before source-layout whitespace. Fragments can
 // also acquire non-ASCII text after they are extracted from their wrapper.
@@ -545,7 +552,7 @@ function partialTranslator(translate, fragments, partial, withoutTrace) {
       return completeResult(whole(source, from, to, options), source);
     } catch (error) {
       // Strict editor requests still need mappings for a successful read.
-      if (options.allOrNothing || involvesMachineCode(from, to)) {
+      if (options.allOrNothing || requiresWholeProgram(from, to)) {
         throw error;
       }
       return recoverModule(
@@ -567,7 +574,8 @@ function partialTranslator(translate, fragments, partial, withoutTrace) {
       readAll(source, from, to, options)
     );
     const placed = withLayout(result, source, from, to, options);
-    const syntax = isNaturalLanguage(to) ? {} : languageSyntax(to);
+    const syntax =
+      isNaturalLanguage(to) || lookupDialect(to) ? {} : languageSyntax(to);
     const semantic = emittedMap(
       emissions,
       source,
@@ -732,10 +740,10 @@ function requireRouteSupport(transformed, to) {
   return transformed;
 }
 
-function writeTarget(stages, adapted, to, from) {
+function writeTarget(stages, adapted, to, from, api) {
   const lookup = lookupOf(adapted);
   if (lookup) {
-    return writeLookup(lookup, to);
+    return writeLookup(lookup, to, api);
   }
   const natural = isNaturalLanguage(to);
   const machine = machineTargetIds.includes(to);
@@ -932,6 +940,9 @@ function buildTranslator(settings, wrapReader = (read) => read) {
   // adapt to.
   function adapt(meta, to, options = {}) {
     const { commonLibrary = false } = options;
+    if (lookupDialect(to) && (!lookupOf(meta) || commonLibrary)) {
+      throw new Error(`Expected one lookup question for ${to}`);
+    }
     const settings = settingsOf(to, options);
     const natural = isNaturalLanguage(to);
     // The common library route is one more meta layer, run last; the
@@ -969,17 +980,14 @@ function buildTranslator(settings, wrapReader = (read) => read) {
   const translate = withModuleFallback(portable);
 
   // Write an adapted program in a language, a machine target or words.
-  const write = (adapted, to, from) =>
-    custom.output(writeTarget(stages, adapted, to, from), to);
+  const write = (adapted, to, from, options = {}) =>
+    custom.output(
+      writeTarget(stages, adapted, to, from, options.questionApi),
+      to
+    );
 
   function writeMeta(meta, to, options = {}) {
-    if (options.questionApi && lookupOf(meta)) {
-      return custom.output(
-        writeLookup(lookupOf(meta), to, options.questionApi),
-        to
-      );
-    }
-    return write(adapt(meta, to, options), to, options.from);
+    return write(adapt(meta, to, options), to, options.from, options);
   }
 
   // A meta program given from outside may be written in its general form

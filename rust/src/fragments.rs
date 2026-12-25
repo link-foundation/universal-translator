@@ -416,7 +416,12 @@ fn program_kind(meta: &Node) -> Option<FragmentKind> {
     let has_statements = body.iter().any(|statement| !statement.is("Comment"));
     // A main function or procedure makes the source a program even when it
     // is empty.
-    if meta.get("mainComments").is_some() || ((has_functions || has_definitions) && has_statements)
+    if meta.get("mainComments").is_some()
+        || (!meta.texts("imports").is_empty()
+            && !has_statements
+            && !has_functions
+            && !has_definitions)
+        || ((has_functions || has_definitions) && has_statements)
     {
         Some(FragmentKind::Program)
     } else if has_definitions {
@@ -493,7 +498,10 @@ pub fn parse_fragment(
     if source.trim().is_empty() {
         return Err(GrammarError::new("The fragment is empty"));
     }
-    if natural::is_natural_language(from) || is_machine_target(from) {
+    if natural::is_natural_language(from)
+        || crate::questions::dialect(from)
+        || is_machine_target(from)
+    {
         // Words are read sentence by sentence and need no wrapper; machine
         // code is read as whole programs only.
         let meta = translator.to_meta(source, from)?;

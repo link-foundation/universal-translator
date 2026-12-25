@@ -32,6 +32,18 @@ export function checkRules(given, allowRegexRules) {
   return rules;
 }
 
+function questionOptions(body) {
+  if (
+    body.questionApi !== undefined &&
+    !['model', 'auto', 'program', 'os', 'bios', 'driver', 'web'].includes(
+      body.questionApi
+    )
+  ) {
+    throw new Error('Unknown questionApi');
+  }
+  return body.questionApi ? { questionApi: body.questionApi } : {};
+}
+
 export function checkRequest(body, { allowRegexRules = false } = {}) {
   if (!isObject(body)) {
     throw new Error('Send a JSON object');
@@ -71,6 +83,7 @@ export function checkRequest(body, { allowRegexRules = false } = {}) {
     rules,
     options: {
       mode: body.mode,
+      ...questionOptions(body),
       commonLibrary: body.commonLibrary === true,
       commentLanguage: body.commentLanguage,
       commentFrom: body.commentFrom,

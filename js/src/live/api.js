@@ -35,6 +35,7 @@ function checkedPair(body, options) {
     fragment,
     allOrNothing,
     mode: settings.mode,
+    ...(settings.questionApi && { questionApi: settings.questionApi }),
     commonLibrary: settings.commonLibrary,
     layout: settings.layout,
     braces: settings.braces,

@@ -12,6 +12,7 @@
 // functions lie between two marker comments, and the text between the
 // markers is the fragment.
 
+import { lookupDialect } from '../questions/lookup.js';
 import { block, laterCalls, node, number, sameMeaning } from '../meta/tree.js';
 import { inferTypes } from '../meta/types.js';
 import { emitProgram } from '../formal/emitter.js';
@@ -233,6 +234,7 @@ const notComplete = (message) =>
 function programKind(meta) {
   const hasFunctions = meta.functions.length > 0;
   const hasDefinitions = meta.definitions?.length > 0;
+  const hasDeclarations = hasFunctions || hasDefinitions;
   const hasStatements = meta.main.statements.some(
     (statement) => statement.kind !== 'Comment'
   );
@@ -240,7 +242,8 @@ function programKind(meta) {
   // is empty.
   if (
     meta.mainComments !== undefined ||
-    ((hasFunctions || hasDefinitions) && hasStatements)
+    (meta.imports?.length && !hasStatements && !hasDeclarations) ||
+    (hasDeclarations && hasStatements)
   ) {
     return 'program';
   }
@@ -437,7 +440,11 @@ export function createFragmentTranslator({
     if (!source.trim()) {
       throw new Error('The fragment is empty');
     }
-    if (isNaturalLanguage(from) || machineTargetIds.includes(from)) {
+    if (
+      isNaturalLanguage(from) ||
+      lookupDialect(from) ||
+      machineTargetIds.includes(from)
+    ) {
       // Words are read sentence by sentence and need no wrapper; machine
       // code is read as whole programs only.
       const meta = toMeta(source, from);
@@ -509,7 +516,7 @@ export function createFragmentTranslator({
     const { kind, program: meta } = parseFragment(source, from);
     const adapted = adapt(meta, to, { ...options, from });
     if (kind === 'program' || isNaturalLanguage(to)) {
-      return write(adapted, to, from);
+      return write(adapted, to, from, options);
     }
     requireSupport(adapted, to, from);
     if (machineTargetIds.includes(to)) {

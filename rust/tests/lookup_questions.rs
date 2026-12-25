@@ -1,5 +1,5 @@
 use universal_translator::translator::{languages, natural_languages};
-use universal_translator::{Mode, Translator, questions};
+use universal_translator::{Mode, Options, Translator, questions};
 
 #[test]
 fn lookup_targets_and_explanations() {
@@ -52,4 +52,19 @@ fn lookup_api_selection_and_query_readback() {
         .is_err()
     );
     assert!(questions::translate(cpu, "english", "rust", Some("web")).is_err());
+}
+
+#[test]
+fn live_query_fragments() {
+    let translator = Translator::new();
+    for target in ["json", "yaml", "xml", "graphql", "links", "linq"] {
+        let question = "Which GPU your machine has?";
+        let query = translator
+            .translate_partial(question, "english", target, Options::default(), true)
+            .unwrap();
+        let explanation = translator
+            .translate_fragment(&query.text, target, "english", Options::default())
+            .unwrap();
+        assert!(explanation.contains(question), "{target}: {explanation}");
+    }
 }

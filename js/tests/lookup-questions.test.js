@@ -5,6 +5,7 @@ import {
   createTranslator,
   formatMeta,
   translateQuestion,
+  translateLive,
 } from '../src/index.js';
 import { parseLinks } from '../src/meta/links.js';
 
@@ -68,6 +69,14 @@ describe('questions about data and system APIs', () => {
     })) {
       const query = translateQuestion(cpu, to);
       assert.equal(query.trim(), expected);
+      assert.equal(
+        translator.translatePartial(cpu, 'english', to, { fragment: true })
+          .text,
+        query
+      );
+      assert.ok(
+        translator.translateFragment(query, to, 'english').includes(cpu)
+      );
       assert.ok(
         translateQuestion(query, 'english', { from: to }).includes(cpu)
       );
@@ -77,6 +86,19 @@ describe('questions about data and system APIs', () => {
     assert.equal(
       translateQuestion(links, 'json', { from: 'links' }).trim(),
       '$.machine.cpu'
+    );
+  });
+  it('keeps API selection and meta views in live fragment translations', async () => {
+    const result = await translateLive({
+      source: cpu,
+      from: 'english',
+      to: 'python',
+      questionApi: 'model',
+      execute: false,
+    });
+    assert.match(result.right, /def answer_machine_cpu\(data\)/u);
+    assert.ok(
+      result.views.every((view) => view.meta.includes('question lookup'))
     );
   });
   it('executes model, program, web and system reads against controlled fixtures', () => {

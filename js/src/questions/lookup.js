@@ -15,6 +15,10 @@ const profile = (id) => id.replace(/^minimal-/u, '').split('-')[0];
 const language = (to) => aliases.get(to) ?? to.split('@')[0];
 const own = (map, key) => (Object.hasOwn(map, key) ? map[key] : undefined);
 
+// SQL also has a full grammar. These projection dialects take one lookup.
+export const lookupDialect = (id) =>
+  id !== 'sql' && (aliases.has(id) || Object.hasOwn(templates.queries, id));
+
 export function validPath(path) {
   const parts = path?.split('.');
   return (
