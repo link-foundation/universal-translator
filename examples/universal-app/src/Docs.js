@@ -3,7 +3,12 @@ import { createElement as h } from 'react';
 import { targetPath } from './targets.js';
 
 const guides = [
-  ['CLI & API', ''],
+  ['README', ''],
+  ['CLI & API', '/blob/main/docs/api.md'],
+  ['Translation', '/blob/main/docs/translation.md'],
+  ['Language profiles', '/blob/main/docs/scalar-languages.md'],
+  ['Questions', '/blob/main/docs/questions.md'],
+  ['Source layout', '/blob/main/docs/source-layout.md'],
   ['Web • Electron • Android • iOS', '/tree/main/examples/universal-app'],
   ['Grammar', '/blob/main/docs/grammar-workspace.md'],
   ['CST', '/blob/main/docs/concrete-syntax.md'],
@@ -17,6 +22,7 @@ export function Docs({ repositoryUrl, entries, target, t }) {
     `git clone ${repositoryUrl}.git universal-translator`,
     'cd universal-translator',
     'npm ci',
+    'node --test js/tests/lookup-questions.test.js',
     'node bin/universal-translator.js translate javascript python examples/programs/factorial.js',
     'npm ci --prefix examples/universal-app',
     'npm run example:web:dev',

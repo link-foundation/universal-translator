@@ -97,6 +97,13 @@ export async function responsiveTranslation(browser, url, errors) {
         .innerText()
         .then((text) => text.includes('npm ci'))
     );
+    assert.ok(
+      (await page.locator('.docs pre').innerText()).includes('node --test')
+    );
+    assert.equal(
+      await page.locator('.docs a[href$="/docs/questions.md"]').count(),
+      1
+    );
     await page.click('.target-list a[href$="to/rust/"]');
     await page.waitForSelector('.app-shell[data-target=rust]');
     assert.equal(await page.inputValue('#target-language'), 'rust');

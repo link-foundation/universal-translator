@@ -1,6 +1,6 @@
 # Universal Translator
 
-Translate a program, function or statement between languages. The JavaScript
+Translate a program, function, statement or expression between languages. The JavaScript
 and Rust engines read source into a shared typed representation and write it
 in the target language. You can also describe a program in controlled English
 or turn a question into a function.
