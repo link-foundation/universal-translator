@@ -3,10 +3,12 @@
 import {
   linkFields,
   parseLinks,
+  readRelations,
   reference,
   references,
 } from '../meta/links.js';
 import { reaches } from '../meta/ontology.js';
+import { validateDocument } from './identities.js';
 import { questionSource } from './source.js';
 
 const identifier = /^[a-zA-Z][a-zA-Z0-9]{0,63}$/u;
@@ -195,7 +197,8 @@ export function compileQuestions(source) {
   if (document?.id !== 'questions' || rest.length) {
     throw new Error('Expected one questions document');
   }
-  const fields = linkFields(document.values);
+  validateDocument(document);
+  const fields = linkFields(readRelations(document.values));
   const resolve = definitions(fields.get('definitions'));
   const production = (values, kind, expected = []) =>
     checkSlots(resolve(reference(values)), kind, expected);

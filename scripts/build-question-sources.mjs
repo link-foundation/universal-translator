@@ -1,6 +1,7 @@
 // Embed the same indented lookup graph as Rust, including in browser builds.
 import assert from 'node:assert/strict';
 import { formatNested } from 'links-notation';
+import { validateDocument } from '../js/src/questions/identities.js';
 import { parseLinks } from '../js/src/meta/links.js';
 import { readFileSync, writeFileSync } from 'node:fs';
 
@@ -8,6 +9,9 @@ const source = new URL('../data/translation/questions.lino', import.meta.url);
 const output = new URL('../js/src/questions/source.js', import.meta.url);
 const original = readFileSync(source, 'utf8');
 const roots = parseLinks(original);
+assert.equal(roots.length, 1);
+assert.equal(roots[0].id, 'questions');
+validateDocument(roots[0]);
 const nested = `${formatNested(roots)}\n`;
 assert.deepEqual(parseLinks(nested), roots);
 if (original !== nested) {

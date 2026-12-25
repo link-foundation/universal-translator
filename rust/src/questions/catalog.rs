@@ -2,7 +2,7 @@
 //! Expansion follows named productions only. Literals carry no references.
 use super::valid;
 use crate::meta::links::{
-    Fields, Link, children, elements, fields, named, reference, references, value,
+    Fields, Link, children, elements, fields, named, read_relations, reference, references, value,
 };
 use crate::meta::ontology::ontology;
 use links_notation::LiNo;
@@ -289,12 +289,67 @@ fn readings(sections: &Fields<'_>, rules: &Rules, names: &Strings) -> Result<Str
     Ok(result)
 }
 
+// Check global identities before converting anonymous applications into
+// a local field view. Only terms and the document root have identities.
+#[derive(Clone, Copy)]
+enum Role {
+    Root,
+    Section,
+    Group,
+    Term,
+    Operand,
+}
+
+fn validate<'a>(link: &'a Link, role: Role, names: &mut BTreeSet<&'a str>) -> Result<(), String> {
+    let (children, next) = match (role, link) {
+        (
+            Role::Root | Role::Term,
+            LiNo::Link {
+                id: Some(id),
+                values,
+            },
+        ) => {
+            if id.is_empty() || values.is_empty() || !names.insert(id.as_str()) {
+                return Err(format!("Expected a unique question definition {id}"));
+            }
+            let next = if matches!(role, Role::Root) {
+                Role::Section
+            } else {
+                Role::Operand
+            };
+            (values.as_slice(), next)
+        }
+        (Role::Operand, LiNo::Ref(_)) => return Ok(()),
+        (Role::Section | Role::Group | Role::Operand, LiNo::Link { id: None, values }) => {
+            let [LiNo::Ref(head), args @ ..] = values.as_slice() else {
+                return Err("Question relation needs a reference head".to_owned());
+            };
+            if head.is_empty() || args.is_empty() {
+                return Err("Empty question relation".to_owned());
+            }
+            let next = match (role, head.as_str()) {
+                (Role::Group, _) | (Role::Section, "variants" | "bindings") => Role::Term,
+                (Role::Section, "definitions") => Role::Group,
+                _ => Role::Operand,
+            };
+            (args, next)
+        }
+        _ => return Err("Expected an anonymous relation or a named question term".to_owned()),
+    };
+    for child in children {
+        validate(child, next, names)?;
+    }
+    Ok(())
+}
+
 pub(super) fn compile(source: &str) -> Result<Catalog, String> {
     let roots = links_notation::parse_lino_to_links(source).map_err(|error| error.to_string())?;
     let [root] = roots.as_slice() else {
         return Err("Expected one questions document".to_owned());
     };
-    let sections = fields(children(root, "questions")?)?;
+    validate(root, Role::Root, &mut BTreeSet::new())?;
+    let roots = read_relations(roots);
+    let sections = fields(children(&roots[0], "questions")?)?;
     let section = |name| elements(&sections, name);
     let rules = Graph::compile(section("definitions")?)?;
     let table = |name, kind| {
@@ -418,8 +473,23 @@ mod tests {
     }
 
     #[test]
+    fn question_identities_are_global_and_applications_are_anonymous() {
+        for (reference, definition) in [
+            ("slot model", "slot: model"),
+            ("python python-model", "python: python-model"),
+            ("node-cpu:", "answer:"),
+            ("interrogative:", "model-field:"),
+            ("literal processor", "literal: processor"),
+        ] {
+            let bad = SOURCE.replacen(reference, definition, 1);
+            assert_ne!(bad, SOURCE);
+            assert!(compile(&bad).is_err());
+        }
+    }
+
+    #[test]
     fn question_graph_requires_resolved_acyclic_definitions() {
-        for change in ["missing", "model-field", "(slot: unknown)"] {
+        for change in ["missing", "model-field", "(slot unknown)"] {
             let invalid = SOURCE.replacen(
                 "model-field: model-name",
                 &format!("model-field: {change}"),

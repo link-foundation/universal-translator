@@ -161,6 +161,24 @@ Each definition belongs to a [meta-language concept](../data/ontology/concepts.l
 A reference names another definition. Only literals, line breaks and typed
 slots terminate expansion.
 
+A colon gives a link a document-wide identity. In the following extract
+`model-field:` defines one term. Its three operands point to the model
+name, a literal underscore and the field name.
+
+```text
+model-field: model-name (literal _) field-name
+answer: (literal answer_) model-field
+host-getter: (literal get_) model-field
+```
+
+Each `(literal _)` application is anonymous. Its first reference selects
+the literal operation. The same convention applies to `slot model`,
+`syntax-choice which what`, `path machine.cpu` and `python python-model`.
+Language IDs and relation names can occur many times without acquiring a
+new identity. Keep the colon for the root and unique production, variant
+and native binding definitions. The generator and both readers check this
+on the raw links before interpreting relation heads as local fields.
+
 For example, the JavaScript and TypeScript web functions share the same
 `web-body` block. Its `web-result` return expression references the JSON
 decoder and `member`. Following `member` reaches `selector`, which reads the
