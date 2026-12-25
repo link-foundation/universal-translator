@@ -1,10 +1,10 @@
 // Resolve static ES module bindings without evaluating the programs. External
 // bindings are explicit obligations, including host and package namespaces.
+import { readModules, formatModules } from './module-links.mjs';
 import { readFileSync } from 'node:fs';
 import { posix } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
-import { formatNested, Link } from 'links-notation';
-import { parseLinks } from '../../js/src/meta/links.js';
+import { Link } from 'links-notation';
 import { reaches } from '../../js/src/meta/ontology.js';
 import { parseModule } from '../issue-32/source-obligations.mjs';
 
@@ -286,8 +286,8 @@ export function bindingLinks(modules) {
     }
     records.push(new Link('module', items));
   }
-  const document = formatNested(records);
-  if (!isDeepStrictEqual(parseLinks(document), records)) {
+  const document = formatModules(records);
+  if (!isDeepStrictEqual(readModules(document), records)) {
     throw new Error('Links failed to preserve the binding graph');
   }
   return document;

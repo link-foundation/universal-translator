@@ -1,9 +1,10 @@
 // Imports are limited to pure default text exports. Resolve the sibling file
 // without executing user code, and emit the dependency along with its table.
+import { readModules } from './module-links.mjs';
 import { posix } from 'node:path';
 import { Link } from 'links-notation';
 import { neutralName, spellName } from '../../js/src/formal/names.js';
-import { parseLinks, references } from '../../js/src/meta/links.js';
+import { references } from '../../js/src/meta/links.js';
 
 const jsHeader =
   /import ([a-z][A-Za-z0-9]*) from '\.\/([a-z][a-z0-9-]*\.js)';\n/uy;
@@ -117,7 +118,7 @@ export function translateImports(
     if (literal?.profile !== 'static-text-export') {
       return undefined;
     }
-    const exports = parseLinks(literal.meta)[0].values.filter(
+    const exports = readModules(literal.meta)[0].values.filter(
       ({ id }) => id !== 'documentation'
     );
     if (exports.length !== 1 || exports[0].values[0].id !== 'default') {

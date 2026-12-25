@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { parseLinks } from '../src/meta/links.js';
+import { readLayouts } from '../../experiments/issue-57-session/module-links.mjs';
 import assert from 'node:assert/strict';
 import { describe, it } from 'test-anywhere';
 import {
@@ -33,7 +36,7 @@ describe('static module binding resolution', () => {
     assert.equal(entries.get('all').name, null);
     assert.match(
       bindingLinks(plan),
-      /module-reexport: forwarded other.js value local/u
+      /module-reexport forwarded other.js value local/u
     );
   });
 
@@ -131,6 +134,49 @@ describe('static module binding resolution', () => {
       name: 'ASPECTS',
       external: false,
     });
-    assert.ok(bindingLinks(plan).includes('module-reexport: questionAspects'));
+    assert.ok(bindingLinks(plan).includes('module-reexport questionAspects'));
   });
+});
+
+it('preserves every line and capture tuple when language variants are references', () => {
+  const source = readFileSync(
+    new URL(
+      '../../experiments/issue-57-session/text-functions.lino',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  const previous = source.replace(/^ {4}(javascript|rust)$/gmu, '    $1:');
+  assert.notEqual(source, previous);
+  assert.deepEqual(readLayouts(source), parseLinks(previous));
+  for (const section of parseLinks(source)) {
+    for (const rule of section.values) {
+      assert.deepEqual(
+        rule.values.map((link) => link.id),
+        [null, null]
+      );
+      assert.deepEqual(
+        rule.values.map((link) => link.values[0].id),
+        ['javascript', 'rust']
+      );
+    }
+  }
+});
+
+it('serializes multiple modules and repeated exports without declaring field IDs', () => {
+  const modules = graph({
+    'entry.js': "export * from './second.js';",
+    'second.js': 'export const a = 1, b = 2;',
+  });
+  const document = bindingLinks(modules);
+  const [root] = parseLinks(document);
+  assert.equal(root.id, 'module-graph');
+  assert.equal(root.values.length, 2);
+  for (const row of root.values) {
+    assert.equal(row.id, null);
+    assert.equal(row.values[0].id, 'module');
+    for (const field of row.values.slice(1)) {
+      assert.equal(field.id, null);
+    }
+  }
 });

@@ -1,8 +1,8 @@
+import { readModules } from '../../experiments/issue-57-session/module-links.mjs';
 import assert from 'node:assert/strict';
 import { describe, it } from 'test-anywhere';
 import { readSource } from '../../experiments/issue-57-session/module-bindings.mjs';
 import { translateTextModule } from '../../experiments/issue-57-session/text-functions.mjs';
-import { parseLinks } from '../src/meta/links.js';
 
 const path = 'js/src/natural/sources.js';
 const forward = (source, files) =>
@@ -28,7 +28,7 @@ describe('tables using static text from sibling modules', () => {
     const js = readSource(path);
     const result = translateTextModule(js, 'javascript', path);
     assert.ok(result);
-    const [module] = parseLinks(result.meta);
+    const [module] = readModules(result.meta);
     const table = module.values.at(-1);
     const imported = module.values.find(({ id }) => id === 'module-import');
     assert.equal(imported.values[0].id, 'sources-vocabulary.js');

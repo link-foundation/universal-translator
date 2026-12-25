@@ -1,9 +1,10 @@
 // Read the variable operands of a closed ranking pipeline. Full emission
 // back to the input language checks all guards, operations, scope, order,
 // field uses and diagnostic syntax before considering a translation.
+import { readModules, formatModules } from './module-links.mjs';
 import { isDeepStrictEqual } from 'node:util';
-import { Link, formatNested } from 'links-notation';
-import { parseLinks, references, reference } from '../../js/src/meta/links.js';
+import { Link } from 'links-notation';
+import { references, reference } from '../../js/src/meta/links.js';
 import { neutralName, spellName } from '../../js/src/formal/names.js';
 import { portableRecordName } from '../../js/src/formal/record-model.js';
 import { parseModule } from '../issue-32/source-obligations.mjs';
@@ -310,7 +311,7 @@ function resolve(items) {
 }
 
 function emit(meta, js) {
-  const items = parseLinks(meta)[0].values.map((item) => decode(item, js));
+  const items = readModules(meta)[0].values.map((item) => decode(item, js));
   const rank = resolve(items);
   const blocks = js ? [] : [runtime];
   for (const item of items) {
@@ -328,8 +329,10 @@ function read(source, js) {
     check(blocks.shift() === runtime);
   }
   const tree = [link('module', ...blocks.map((block) => item(block, js)))];
-  const meta = formatNested(tree);
-  check(isDeepStrictEqual(parseLinks(meta), tree) && emit(meta, js) === source);
+  const meta = formatModules(tree);
+  check(
+    isDeepStrictEqual(readModules(meta), tree) && emit(meta, js) === source
+  );
   return meta;
 }
 

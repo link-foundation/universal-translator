@@ -1,8 +1,9 @@
 // include_str! embeds a snapshot. Capture its verified primitive value
 // during translation, but keep the first-call JSON parse and shared cache.
+import { readModules, formatModules } from './module-links.mjs';
 import { isDeepStrictEqual } from 'node:util';
-import { Link, formatNested } from 'links-notation';
-import { parseLinks, reference, references } from '../../js/src/meta/links.js';
+import { Link } from 'links-notation';
+import { reference, references } from '../../js/src/meta/links.js';
 import { reaches } from '../../js/src/meta/ontology.js';
 import { portableRecordName } from '../../js/src/formal/record-model.js';
 import { parseModule } from '../issue-32/source-obligations.mjs';
@@ -123,15 +124,18 @@ function read(source, js, snapshot) {
       ]),
     ]),
   ];
-  const meta = formatNested(tree);
-  if (!isDeepStrictEqual(parseLinks(meta), tree) || emit(meta, js) !== source) {
+  const meta = formatModules(tree);
+  if (
+    !isDeepStrictEqual(readModules(meta), tree) ||
+    emit(meta, js) !== source
+  ) {
     return;
   }
   return meta;
 }
 
 function emit(meta, js) {
-  const items = parseLinks(meta)[0].values;
+  const items = readModules(meta)[0].values;
   const [local, accessor] = items.slice(-2);
   const docs = references(items.length === 3 ? items[0].values : [])
     .map((text) => `${js ? '//' : '//!'} ${text}\n`)

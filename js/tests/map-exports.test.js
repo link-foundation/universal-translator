@@ -1,9 +1,10 @@
+import { readModules } from '../../experiments/issue-57-session/module-links.mjs';
 import assert from 'node:assert/strict';
 import { describe, it } from 'test-anywhere';
 import { translateTextModule } from '../../experiments/issue-57-session/text-functions.mjs';
 import { readSource } from '../../experiments/issue-57-session/module-bindings.mjs';
 import { auditSource } from '../../experiments/issue-57-session/source-roundtrip.mjs';
-import { parseLinks, references } from '../src/meta/links.js';
+import { references } from '../src/meta/links.js';
 
 const path = 'js/src/meta/io.js';
 const source = readSource(path);
@@ -15,7 +16,7 @@ const reverse = (input, load) =>
 describe('ordered map exports from a shared JSON dependency', () => {
   it('roundtrips the complete I/O module via nested Links in both directions', () => {
     const { output, meta, profile } = forward(source);
-    const [tree] = parseLinks(meta);
+    const [tree] = readModules(meta);
     assert.equal(tree.id, profile);
     assert.deepEqual(
       tree.values.map(({ id }) => id),

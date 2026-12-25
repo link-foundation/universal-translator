@@ -1,5 +1,6 @@
 // Resolved API declarations describe shapes and signatures, without supplying
 // executable bodies. Every referenced interface must already be defined.
+import { readModules, formatModules } from './module-links.mjs';
 import { runtime } from './mutable-tables.mjs';
 import { readSource } from './module-bindings.mjs';
 import {
@@ -8,10 +9,9 @@ import {
   rustPath,
   jsPath,
 } from './declaration-bindings.mjs';
-import { Link, formatNested } from 'links-notation';
+import { Link } from 'links-notation';
 import { neutralName, spellName } from '../../js/src/formal/names.js';
 import { portableRecordName } from '../../js/src/formal/record-model.js';
-import { parseLinks } from '../../js/src/meta/links.js';
 import { reaches } from '../../js/src/meta/ontology.js';
 import { parseModule } from '../issue-32/source-obligations.mjs';
 
@@ -28,7 +28,7 @@ const term = (kind, ...items) =>
     kind,
     items.map((item) => (typeof item === 'string' ? new Link(item) : item))
   );
-const document = (items) => formatNested([term(profile, ...items)]);
+const document = (items) => formatModules([term(profile, ...items)]);
 const snake = (name) => (name === 'type' ? 'r#type' : spellName(name, 'snake'));
 const camel = (name) => spellName(name, 'camel');
 const variant = (tag) => tag[0].toUpperCase() + tag.slice(1);
@@ -322,7 +322,7 @@ function block(fields, indent) {
 }
 
 function emitDeclarations(meta) {
-  const items = parseLinks(meta)[0].values;
+  const items = readModules(meta)[0].values;
   return items
     .map(({ id, values: [name, ...rest] }, index) => {
       if (id === 'TypeImport') {
@@ -376,7 +376,7 @@ pub type ${name} = properties::Entries<${name}Value>;`;
 }
 
 function emitRust(meta) {
-  const items = parseLinks(meta)[0].values;
+  const items = readModules(meta)[0].values;
   const names = new Set(items.map((item) => item.values[0].id));
   let external;
   let parent = '';
@@ -649,7 +649,7 @@ function translate(source, language, path, load, resolved, depth) {
       : readDeclarations(parseModule(declarations, 'api.d.ts'))) === meta
   );
 
-  checkImports(parseLinks(meta)[0].values, path, load, (target) => {
+  checkImports(readModules(meta)[0].values, path, load, (target) => {
     if (!resolved.has(target)) {
       check(resolved.size < 64);
       // Reserve the entry first to reject cyclic imports.

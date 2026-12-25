@@ -1,19 +1,15 @@
 // Compile both sides of each public text operation from the same Links
 // rules. The only value crossing between grammars is a neutral module.
+import { readModules, formatModules, readLayouts } from './module-links.mjs';
 import { readFileSync } from 'node:fs';
-import { Link, formatNested } from 'links-notation';
+import { Link } from 'links-notation';
 import { Grammar, createGrammarParser } from '../../js/src/grammar/engine.js';
 import { GrammarBuilder as G } from '../../vendor/meta-language-grammar/src/grammar.js';
 import { reaches } from '../../js/src/meta/ontology.js';
 import { grammarConcrete } from '../../js/src/grammar/concrete.js';
 import { neutralName, spellName } from '../../js/src/formal/names.js';
 import { portableRecordName } from '../../js/src/formal/record-model.js';
-import {
-  linkFields,
-  parseLinks,
-  reference,
-  references,
-} from '../../js/src/meta/links.js';
+import { linkFields, reference, references } from '../../js/src/meta/links.js';
 
 import {
   annotationOperations,
@@ -65,7 +61,7 @@ const document = readFileSync(
   new URL('./text-functions.lino', import.meta.url),
   'utf8'
 );
-const sections = linkFields(parseLinks(document));
+const sections = linkFields(readLayouts(document));
 const concepts = linkFields(sections.get('text-functions'));
 const steps = linkFields(sections.get('scan-steps'));
 const conventions = { javascript: 'camel', rust: 'snake' };
@@ -297,7 +293,7 @@ function renderField(key, value, language) {
 }
 
 function emit(meta, language) {
-  const functions = linkFields(parseLinks(meta)).get('module');
+  const functions = linkFields(readModules(meta)).get('module');
   return functions
     .map(({ id, values }) => {
       const fields = linkFields(values);
@@ -356,7 +352,7 @@ function read(source, language, path, modules, load) {
   if (functions.some(({ id }) => lineOperations.has(id))) {
     validateLines(functions);
   }
-  const meta = formatNested([new Link('module', functions)]);
+  const meta = formatModules([new Link('module', functions)]);
   if (
     functions.some(({ id }) => reexports.has(id)) &&
     !resolver.matches(emit(meta, 'javascript'))
@@ -414,7 +410,7 @@ export function translateTextModule(
   if (!meta) {
     return undefined;
   }
-  const items = linkFields(parseLinks(meta)).get('module');
+  const items = linkFields(readModules(meta)).get('module');
   if (
     items[0].id === 'frequency-tables' &&
     !validFrequencyAsset(items[0], path, language, load)

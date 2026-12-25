@@ -1,8 +1,9 @@
 // Only a primitive JSON string can be folded here. A record or array
 // would require an identity shared with every importer of the asset.
+import { readModules, formatModules } from './module-links.mjs';
 import { isDeepStrictEqual } from 'node:util';
-import { Link, formatNested } from 'links-notation';
-import { parseLinks, reference, references } from '../../js/src/meta/links.js';
+import { Link } from 'links-notation';
+import { reference, references } from '../../js/src/meta/links.js';
 import { reaches } from '../../js/src/meta/ontology.js';
 import { portableRecordName } from '../../js/src/formal/record-model.js';
 import { parseModule } from '../issue-32/source-obligations.mjs';
@@ -155,15 +156,18 @@ function read(source, language, load) {
       ]),
     ]),
   ];
-  const meta = formatNested(tree);
-  if (!isDeepStrictEqual(parseLinks(meta), tree) || emit(meta, js) !== source) {
+  const meta = formatModules(tree);
+  if (
+    !isDeepStrictEqual(readModules(meta), tree) ||
+    emit(meta, js) !== source
+  ) {
     return;
   }
   return meta;
 }
 
 function emit(meta, js) {
-  const [documentation, local, asset] = parseLinks(meta)[0].values;
+  const [documentation, local, asset] = readModules(meta)[0].values;
   const docs = references(documentation.values).map(
     (text) => (js ? '// ' : '//! ') + text
   );

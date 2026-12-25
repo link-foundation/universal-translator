@@ -1,9 +1,10 @@
 // Closed, ordered lookup tables. Preserve duplicate keys and first-match
 // search, declaration visibility and the distinction between absent and
 // fallback indices. Both writers take the reparsed Links as their only input.
+import { readModules, formatModules } from './module-links.mjs';
 import { isDeepStrictEqual } from 'node:util';
-import { Link, formatNested } from 'links-notation';
-import { parseLinks, references } from '../../js/src/meta/links.js';
+import { Link } from 'links-notation';
+import { references } from '../../js/src/meta/links.js';
 import { neutralName, spellName } from '../../js/src/formal/names.js';
 import { portableRecordName } from '../../js/src/formal/record-model.js';
 import { parseModule } from '../issue-32/source-obligations.mjs';
@@ -324,7 +325,7 @@ const comment = (docs, prefix) =>
     .join('\n');
 
 function emit(meta, js) {
-  const items = [...parseLinks(meta)[0].values];
+  const items = [...readModules(meta)[0].values];
   const output = [];
   const symbols = new Map();
   const resolve = (name, id) => {
@@ -384,8 +385,10 @@ function read(source, js, mutable) {
       ...items
     ),
   ];
-  const meta = formatNested(tree);
-  check(isDeepStrictEqual(parseLinks(meta), tree) && emit(meta, js) === source);
+  const meta = formatModules(tree);
+  check(
+    isDeepStrictEqual(readModules(meta), tree) && emit(meta, js) === source
+  );
   return meta;
 }
 

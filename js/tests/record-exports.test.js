@@ -1,3 +1,4 @@
+import { readModules } from '../../experiments/issue-57-session/module-links.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'test-anywhere';
@@ -5,7 +6,6 @@ import { translateTextModule } from '../../experiments/issue-57-session/text-fun
 import { auditSource } from '../../experiments/issue-57-session/source-roundtrip.mjs';
 import { translateModule } from '../../experiments/issue-32/translate-source.mjs';
 import { parseModule } from '../../experiments/issue-32/source-obligations.mjs';
-import { parseLinks } from '../src/meta/links.js';
 import { createGrammarTranslator } from '../src/translator.js';
 import { jvmArrayIndexProcedure } from '../src/formal/machine-reader-jvm-arrays.js';
 
@@ -27,7 +27,7 @@ describe('exported record constructors through nested Links', () => {
     assert.equal(recovered.output, js);
     assert.equal(recovered.profile, 'record-factory-export');
     assert.equal(auditSource(path, js, translator).profile, recovered.profile);
-    const [constant, fn] = parseLinks(recovered.meta)[0].values;
+    const [constant, fn] = readModules(recovered.meta)[0].values;
     assert.equal(constant.values[0].id, 'jvm-array-index');
     const fields = fn.values[1].values;
     assert.equal(fields[0].values[1].id, 'Name');

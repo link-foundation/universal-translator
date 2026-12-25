@@ -1,10 +1,10 @@
+import { readModules } from '../../experiments/issue-57-session/module-links.mjs';
 import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
 import { describe, it } from 'test-anywhere';
 import { translateTextModule } from '../../experiments/issue-57-session/text-functions.mjs';
 import { readSource } from '../../experiments/issue-57-session/module-bindings.mjs';
 import { auditSource } from '../../experiments/issue-57-session/source-roundtrip.mjs';
-import { parseLinks } from '../src/meta/links.js';
 import * as original from '../src/translation/source-spans.js';
 
 const jsPath = 'js/src/translation/source-spans.js';
@@ -47,7 +47,7 @@ describe('half-open interval operations', () => {
     ]) {
       const { meta, output } = translate(source);
       assert.deepEqual(
-        parseLinks(meta)[0].values.map(({ id }) => id),
+        readModules(meta)[0].values.map(({ id }) => id),
         ids
       );
       const returned = back(output);
@@ -69,15 +69,15 @@ describe('half-open interval operations', () => {
       .replaceAll('spans', 'ranges')
       .replaceAll('excluded', 'cutsToSkip')}\n`;
     const { meta, output } = forward(source);
-    assert.match(meta, /merge: combine-ranges/u);
+    assert.match(meta, /merge combine-ranges/u);
     assert.match(output, /let cuts = combine_ranges\(cuts_to_skip\);/u);
     assert.equal(reverse(output).output, source);
   });
   it('keeps strict intersections separate from adjacent ranges', async () => {
     const changed = rs.replace('start <= last', 'start < last');
     const { meta, output } = reverse(changed);
-    assert.match(meta, /overlap: overlap-only/u);
-    assert.match(reverse(rs).meta, /overlap: touch-or-overlap/u);
+    assert.match(meta, /overlap overlap-only/u);
+    assert.match(reverse(rs).meta, /overlap touch-or-overlap/u);
     assert.equal(forward(output).output, changed);
     const { merge } = await import(
       `data:text/javascript;base64,${Buffer.from(output).toString('base64')}`

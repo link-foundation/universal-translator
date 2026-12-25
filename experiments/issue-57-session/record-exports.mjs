@@ -1,10 +1,11 @@
 // A closed module may export immutable text bindings and functions that
 // allocate fresh records. Use an ordered vector for own fields, including
 // heterogeneous nested lists. No imports, getters or prototype operations.
-import { Link, formatNested } from 'links-notation';
+import { readModules, formatModules } from './module-links.mjs';
+import { Link } from 'links-notation';
 import { neutralName, spellName } from '../../js/src/formal/names.js';
 import { portableRecordName } from '../../js/src/formal/record-model.js';
-import { parseLinks, reference } from '../../js/src/meta/links.js';
+import { reference } from '../../js/src/meta/links.js';
 import { reaches } from '../../js/src/meta/ontology.js';
 import { parseModule } from '../issue-32/source-obligations.mjs';
 
@@ -222,7 +223,7 @@ function read(source, js) {
     node.values.forEach(check);
   }
   bindings.forEach(check);
-  return formatNested([new Link('module', bindings)]);
+  return formatModules([new Link('module', bindings)]);
 }
 
 function jsString(value) {
@@ -270,7 +271,7 @@ function rustValueText({ id, values }) {
 }
 
 function emit(meta, js) {
-  const items = parseLinks(meta)[0].values.map(
+  const items = readModules(meta)[0].values.map(
     ({ id, values: [name, value] }) => {
       if (id === 'static-text-export') {
         const text = reference(value.values);
@@ -382,7 +383,7 @@ function tableGraph(bindings, value, doc) {
   }
   requireShape(value.id === 'RecordConstruction');
   literal(value);
-  return formatNested([
+  return formatModules([
     new Link('module', [
       new Link(tableProfile, [
         new Link(table),
@@ -424,7 +425,7 @@ function tableValueText(value, indent = '') {
 }
 
 function emitTable(meta, js) {
-  const [record, snapshot, membership] = parseLinks(meta)[0].values;
+  const [record, snapshot, membership] = readModules(meta)[0].values;
   const [table, value, doc] = record.values;
   const [keys, owner] = snapshot.values;
   const [fn, arg, receiver] = membership.values;

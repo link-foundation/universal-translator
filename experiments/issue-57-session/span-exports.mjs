@@ -1,14 +1,10 @@
 // Port half-open byte ranges on well-formed strings. Position vectors
 // contain optional one-based rows. Indexed lines use UTF-16 boundaries
 // and 32-bit byte offsets, whereas named line records use Rust whitespace.
+import { readModules, formatModules } from './module-links.mjs';
 import { isDeepStrictEqual } from 'node:util';
-import { Link, formatNested } from 'links-notation';
-import {
-  linkFields,
-  parseLinks,
-  reference,
-  references,
-} from '../../js/src/meta/links.js';
+import { Link } from 'links-notation';
+import { linkFields, reference, references } from '../../js/src/meta/links.js';
 import { neutralName, spellName } from '../../js/src/formal/names.js';
 import { portableRecordName } from '../../js/src/formal/record-model.js';
 import { parseModule } from '../issue-32/source-obligations.mjs';
@@ -172,7 +168,7 @@ function connected(items) {
 }
 
 function emit(meta, lang) {
-  return `${parseLinks(meta)[0]
+  return `${readModules(meta)[0]
     .values.map(({ id, values }, i) => {
       const fields = linkFields(values);
       const docs = references(fields.get('documentation') ?? []);
@@ -204,9 +200,9 @@ function read(source, lang) {
     return;
   }
   const tree = [new Link('module', items)];
-  const meta = formatNested(tree);
+  const meta = formatModules(tree);
   if (
-    isDeepStrictEqual(parseLinks(meta), tree) &&
+    isDeepStrictEqual(readModules(meta), tree) &&
     emit(meta, lang) === source
   ) {
     return meta;

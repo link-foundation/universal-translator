@@ -1,10 +1,10 @@
+import { readModules } from '../../experiments/issue-57-session/module-links.mjs';
 import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
 import { describe, it } from 'test-anywhere';
 import { translateTextModule } from '../../experiments/issue-57-session/text-functions.mjs';
 import { readSource } from '../../experiments/issue-57-session/module-bindings.mjs';
 import { auditSource } from '../../experiments/issue-57-session/source-roundtrip.mjs';
-import { parseLinks } from '../src/meta/links.js';
 
 const path = 'js/src/natural/levels.js';
 const source = readSource(path);
@@ -17,7 +17,7 @@ const run = (text) =>
 describe('mutable rows and ordered index snapshots', () => {
   it('distinguishes mutable data exports from the Rust first-match lookup functions', () => {
     const { meta, output } = forward(source);
-    const [{ values }] = parseLinks(meta);
+    const [{ values }] = readModules(meta);
     assert.deepEqual(
       values.slice(1).map((item) => item.values[1].id),
       [
@@ -29,10 +29,10 @@ describe('mutable rows and ordered index snapshots', () => {
         'flattened-index-snapshot',
       ]
     );
-    assert.match(meta, /fields: name templates associativity/u);
+    assert.match(meta, /fields name templates associativity/u);
     assert.match(
       meta,
-      /inverse-snapshot: operator-of-template binary-templates unary-templates operator key/u
+      /inverse-snapshot operator-of-template binary-templates unary-templates operator key/u
     );
     assert.match(output, /pub static LEVELS: std::cell::RefCell/u);
     const back = reverse(output);

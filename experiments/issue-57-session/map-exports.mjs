@@ -1,10 +1,11 @@
 // A JSON module is an input to module instantiation. The loader enumerates
 // its own entries once in Object.entries order and shares the mutable rows.
 // Projected text maps are eager snapshots, including last-write-wins keys.
+import { readModules, formatModules } from './module-links.mjs';
 import { posix } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
-import { Link, formatNested } from 'links-notation';
-import { parseLinks, references } from '../../js/src/meta/links.js';
+import { Link } from 'links-notation';
+import { references } from '../../js/src/meta/links.js';
 import { neutralName, spellName } from '../../js/src/formal/names.js';
 import { portableRecordName } from '../../js/src/formal/record-model.js';
 import { reaches } from '../../js/src/meta/ontology.js';
@@ -101,15 +102,15 @@ function read(source, js) {
   }
   requireShape(steps.length > 2);
   const tree = [new Link(profile, steps)];
-  const meta = formatNested(tree);
+  const meta = formatModules(tree);
   requireShape(
-    isDeepStrictEqual(parseLinks(meta), tree) && emit(meta, js) === source
+    isDeepStrictEqual(readModules(meta), tree) && emit(meta, js) === source
   );
   return meta;
 }
 
 function emit(meta, js) {
-  const [asset, table, ...steps] = parseLinks(meta)[0].values;
+  const [asset, table, ...steps] = readModules(meta)[0].values;
   const [local, path] = references(asset.values);
   const [rows] = references(table.values);
   const operations = steps.map(({ id, values }) => ({
@@ -174,7 +175,7 @@ ${statements.join('\n')}
 }
 
 function verifiedImport(module, path, meta, load) {
-  const [asset, ...steps] = parseLinks(meta)[0].values;
+  const [asset, ...steps] = readModules(meta)[0].values;
   const [local, specifier] = references(asset.values);
   const target = posix.join(posix.dirname(path), specifier);
   const raw = load(target);

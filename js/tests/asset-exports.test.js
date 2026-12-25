@@ -1,9 +1,9 @@
+import { readModules } from '../../experiments/issue-57-session/module-links.mjs';
 import assert from 'node:assert/strict';
 import { describe, it } from 'test-anywhere';
 import { translateTextModule } from '../../experiments/issue-57-session/text-functions.mjs';
 import { readSource } from '../../experiments/issue-57-session/module-bindings.mjs';
 import { auditSource } from '../../experiments/issue-57-session/source-roundtrip.mjs';
-import { parseLinks } from '../src/meta/links.js';
 import { createGrammarTranslator } from '../src/translator.js';
 import { rocqRuntime, rocqReals } from '../src/formal/rocq-runtime.js';
 
@@ -18,7 +18,7 @@ const reverse = (text, load) => translateTextModule(text, 'rust', rs, load);
 describe('joined text and immutable JSON asset through Links', () => {
   it('roundtrips every byte and both alias origins of the complete runtime', () => {
     const { meta, output } = forward(source);
-    const [tree] = parseLinks(meta);
+    const [tree] = readModules(meta);
     assert.equal(tree.id, 'text-asset-module');
     assert.deepEqual(
       tree.values.map((item) => item.id),
@@ -117,7 +117,7 @@ describe('raw text and a lazily parsed immutable JSON snapshot', () => {
     );
   it('roundtrips the Rust module and matches both runtime values', async () => {
     const result = translateTextModule(rust, 'rust', path);
-    const [tree] = parseLinks(result.meta);
+    const [tree] = readModules(result.meta);
     assert.deepEqual(
       tree.values.map(({ id }) => id),
       ['documentation', 'static-text-export', 'module-export']
