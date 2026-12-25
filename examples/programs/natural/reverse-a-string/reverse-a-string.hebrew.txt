@@ -5,5 +5,5 @@
 צור characters עם הערך scalar-characters (input).
 לכל אינדקס מן 0 עד האורך של characters פחות 1 חזור על זה:
   צור scalar עם הערך האיבר אינדקס בתוך characters.
-  שנה reversed עד scalar ואחריו reversed.
+  שנה את reversed לערך scalar ואחריו reversed.
 הדפס reversed ואז עבור לשורה חדשה.

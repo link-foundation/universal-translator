@@ -1,7 +1,7 @@
 הערה: Real array values retain their fractional part when stored and read.
 צור measurements עם הערך הרשימה (1.0, 2.5).
-שנה האיבר 0 בתוך measurements עד האיבר 0 בתוך measurements ועוד 2.75.
-שנה האיבר 1 בתוך measurements עד האיבר 1 בתוך measurements פחות 43.
+שנה את האיבר 0 בתוך measurements לערך האיבר 0 בתוך measurements ועוד 2.75.
+שנה את האיבר 1 בתוך measurements לערך האיבר 1 בתוך measurements פחות 43.
 הדפס האורך של measurements ואז עבור לשורה חדשה.
 הדפס האיבר 0 בתוך measurements ואז עבור לשורה חדשה.
 הדפס האיבר 1 בתוך measurements ואז עבור לשורה חדשה.

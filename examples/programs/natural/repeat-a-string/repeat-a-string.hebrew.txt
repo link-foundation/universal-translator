@@ -2,7 +2,7 @@
 הגדר repeat עם text ו ספירה:
   צור result עם הערך «».
   לכל אינדקס מן 0 עד ספירה פחות 1 חזור על זה:
-    שנה result עד result ואחריו text.
+    שנה את result לערך result ואחריו text.
   החזר result.
 
 הדפס repeat («ha», 5) ואז עבור לשורה חדשה.

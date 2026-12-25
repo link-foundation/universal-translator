@@ -93,10 +93,10 @@ natural:
           capture: array
       set-element:
         sequence:
-          literal: 'שנה '
+          literal: 'שנה את '
           reference: element
             array: name
-          literal: ' עד '
+          literal: ' לערך '
           capture: value
   definitions:
     productions:
@@ -122,9 +122,9 @@ natural:
           capture: value
       assign:
         sequence:
-          literal: 'שנה '
+          literal: 'שנה את '
           capture: name
-          literal: ' עד '
+          literal: ' לערך '
           capture: value
       increase:
         sequence:
