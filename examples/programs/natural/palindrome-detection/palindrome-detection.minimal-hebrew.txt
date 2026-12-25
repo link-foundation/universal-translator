@@ -1,0 +1,14 @@
+הערה: Check if a text reads the same in both directions
+
+כך מישהו עושה palindrome עם input:
+  יש size והוא scalar-length (input).
+  לכל אינדקס מתוך 0 עד size פחות 1 עשה כך:
+    יש ראשון והוא scalar-at (input, אינדקס).
+    יש last והוא scalar-at (input, size פחות אינדקס פחות 1).
+    אם scalar-compare (ראשון, last) אינו כמו 0 אז עשה זאת:
+      התשובה היא «no».
+  התשובה היא «yes».
+
+אמור palindrome («😀a😀») בשורה אחת.
+אמור palindrome («😀ab») בשורה אחת.
+אמור palindrome («») בשורה אחת.

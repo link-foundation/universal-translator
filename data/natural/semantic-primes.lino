@@ -2,6 +2,7 @@ semantic-primes:
   i:
     category: substantives
     english: 'i' 'me' 'my'
+    hebrew: 'אני'
     french: 'je' 'moi'
     polish: 'ja' 'mnie'
     russian: 'я' 'меня'
@@ -34,6 +35,7 @@ semantic-primes:
   you:
     category: substantives
     english: 'you'
+    hebrew: 'אתה' 'את'
     french: 'tu' 'toi'
     polish: 'ty' 'ciebie'
     russian: 'ты' 'тебя'
@@ -66,6 +68,7 @@ semantic-primes:
   someone:
     category: substantives
     english: 'someone' 'somebody' 'who'
+    hebrew: 'מישהו' 'אדם'
     french: 'quelqu’un' 'qui'
     polish: 'ktoś' 'kto'
     russian: 'кто-то' 'кто'
@@ -98,6 +101,7 @@ semantic-primes:
   something:
     category: substantives
     english: 'something' 'thing' 'anything' 'what'
+    hebrew: 'משהו' 'דבר' 'דברים'
     french: 'quelque' 'chose' 'chose' 'quoi'
     polish: 'coś' 'rzecz' 'co'
     russian: 'что-то' 'вещь' 'вещи' 'вещей' 'что'
@@ -130,6 +134,7 @@ semantic-primes:
   people:
     category: substantives
     english: 'people'
+    hebrew: 'אנשים'
     french: 'gens'
     polish: 'ludzie'
     russian: 'люди'
@@ -162,6 +167,7 @@ semantic-primes:
   body:
     category: substantives
     english: 'body'
+    hebrew: 'גוף'
     french: 'corps'
     polish: 'ciało'
     russian: 'тело'
@@ -194,6 +200,7 @@ semantic-primes:
   kind:
     category: relational
     english: 'kind' 'kinds'
+    hebrew: 'סוג'
     french: 'sorte'
     polish: 'rodzaj'
     russian: 'род' 'вид'
@@ -226,6 +233,7 @@ semantic-primes:
   part:
     category: relational
     english: 'part' 'parts'
+    hebrew: 'חלק' 'החלק' 'חלקים'
     french: 'partie'
     polish: 'część'
     russian: 'часть' 'частей'
@@ -258,6 +266,7 @@ semantic-primes:
   this:
     category: determiners
     english: 'this' 'these' 'that'
+    hebrew: 'זה' 'זאת' 'אלה' 'האלה'
     french: 'ce' 'ceci' 'cette'
     polish: 'ten' 'to' 'tym'
     russian: 'этот' 'это' 'этого' 'эти'
@@ -290,6 +299,7 @@ semantic-primes:
   same:
     category: determiners
     english: 'same'
+    hebrew: 'אותו'
     french: 'même'
     polish: 'sam' 'samym'
     russian: 'тот' 'же' 'то' 'самое'
@@ -322,6 +332,7 @@ semantic-primes:
   other:
     category: determiners
     english: 'other' 'else'
+    hebrew: 'אחר'
     french: 'autre'
     polish: 'inny'
     russian: 'другой'
@@ -354,6 +365,7 @@ semantic-primes:
   one:
     category: quantifiers
     english: 'one'
+    hebrew: 'אחד' 'אחת'
     french: 'un' 'une'
     polish: 'jeden' 'jednej'
     russian: 'один' 'одной'
@@ -386,6 +398,7 @@ semantic-primes:
   two:
     category: quantifiers
     english: 'two'
+    hebrew: 'שניים'
     french: 'deux'
     polish: 'dwa'
     russian: 'два'
@@ -418,6 +431,7 @@ semantic-primes:
   some:
     category: quantifiers
     english: 'some'
+    hebrew: 'כמה'
     french: 'quelques'
     polish: 'niektóre'
     russian: 'некоторые'
@@ -450,6 +464,7 @@ semantic-primes:
   all:
     category: quantifiers
     english: 'all' 'every'
+    hebrew: 'כל'
     french: 'tout' 'tous'
     polish: 'wszystkie' 'wszystkich'
     russian: 'все' 'всех'
@@ -482,6 +497,7 @@ semantic-primes:
   much:
     category: quantifiers
     english: 'much' 'many'
+    hebrew: 'הרבה'
     french: 'beaucoup'
     polish: 'dużo' 'wiele'
     russian: 'много'
@@ -514,6 +530,7 @@ semantic-primes:
   little:
     category: quantifiers
     english: 'little' 'few'
+    hebrew: 'מעט'
     french: 'peu'
     polish: 'mało'
     russian: 'мало' 'меньше'
@@ -546,6 +563,7 @@ semantic-primes:
   good:
     category: evaluators
     english: 'good'
+    hebrew: 'טוב'
     french: 'bon'
     polish: 'dobry'
     russian: 'хороший'
@@ -578,6 +596,7 @@ semantic-primes:
   bad:
     category: evaluators
     english: 'bad'
+    hebrew: 'רע'
     french: 'mauvais'
     polish: 'zły'
     russian: 'плохой'
@@ -610,6 +629,7 @@ semantic-primes:
   big:
     category: descriptors
     english: 'big'
+    hebrew: 'גדול'
     french: 'grand'
     polish: 'duży'
     russian: 'большой'
@@ -642,6 +662,7 @@ semantic-primes:
   small:
     category: descriptors
     english: 'small'
+    hebrew: 'קטן'
     french: 'petit'
     polish: 'mały'
     russian: 'маленький'
@@ -674,6 +695,7 @@ semantic-primes:
   think:
     category: mental
     english: 'think'
+    hebrew: 'חושב'
     french: 'penser'
     polish: 'myśleć'
     russian: 'думать'
@@ -706,6 +728,7 @@ semantic-primes:
   know:
     category: mental
     english: 'know'
+    hebrew: 'יודע'
     french: 'savoir'
     polish: 'wiedzieć'
     russian: 'знать'
@@ -738,6 +761,7 @@ semantic-primes:
   want:
     category: mental
     english: 'want'
+    hebrew: 'רוצה'
     french: 'vouloir'
     polish: 'chcieć'
     russian: 'хотеть'
@@ -770,6 +794,7 @@ semantic-primes:
   don't-want:
     category: mental
     english: "don't-want"
+    hebrew: 'לא-רוצה'
     french: 'ne-pas-vouloir'
     polish: 'nie-chcieć'
     russian: 'не-хотеть'
@@ -802,6 +827,7 @@ semantic-primes:
   feel:
     category: mental
     english: 'feel'
+    hebrew: 'מרגיש'
     french: 'sentir'
     polish: 'czuć'
     russian: 'чувствовать'
@@ -834,6 +860,7 @@ semantic-primes:
   see:
     category: mental
     english: 'see'
+    hebrew: 'רואה'
     french: 'voir'
     polish: 'widzieć'
     russian: 'видеть'
@@ -866,6 +893,7 @@ semantic-primes:
   hear:
     category: mental
     english: 'hear'
+    hebrew: 'שומע'
     french: 'entendre'
     polish: 'słyszeć'
     russian: 'слышать'
@@ -898,6 +926,7 @@ semantic-primes:
   say:
     category: speech
     english: 'say' 'says'
+    hebrew: 'אומר' 'אמור'
     french: 'dire'
     polish: 'mówić' 'powiedzieć'
     russian: 'сказать' 'говорить'
@@ -930,6 +959,7 @@ semantic-primes:
   words:
     category: speech
     english: 'words'
+    hebrew: 'מילים'
     french: 'mots'
     polish: 'słowa'
     russian: 'слова'
@@ -962,6 +992,7 @@ semantic-primes:
   true:
     category: speech
     english: 'true'
+    hebrew: 'אמת'
     french: 'vrai'
     polish: 'prawda'
     russian: 'правда'
@@ -994,6 +1025,7 @@ semantic-primes:
   do:
     category: actions
     english: 'do' 'does' 'done'
+    hebrew: 'עושה' 'עשה'
     french: 'faire' 'fait'
     polish: 'robić' 'zrobić' 'robi'
     russian: 'делать' 'сделать' 'делают'
@@ -1026,6 +1058,7 @@ semantic-primes:
   happen:
     category: actions
     english: 'happen' 'happens'
+    hebrew: 'קורה'
     french: 'arriver'
     polish: 'dziać'
     russian: 'происходить'
@@ -1058,6 +1091,7 @@ semantic-primes:
   move:
     category: actions
     english: 'move'
+    hebrew: 'זז'
     french: 'bouger'
     polish: 'ruszać'
     russian: 'двигаться'
@@ -1090,6 +1124,7 @@ semantic-primes:
   be-somewhere:
     category: existence
     english: 'be-somewhere'
+    hebrew: 'נמצא'
     french: 'être-quelque-part'
     polish: 'być-gdzieś'
     russian: 'быть-где-то'
@@ -1122,6 +1157,7 @@ semantic-primes:
   there:
     category: existence
     english: 'there' 'is'
+    hebrew: 'יש'
     french: 'il' 'y' 'a'
     polish: 'jest'
     russian: 'есть'
@@ -1154,6 +1190,7 @@ semantic-primes:
   be:
     category: existence
     english: 'be' 'is' 'are'
+    hebrew: 'הוא'
     french: 'être' 'est'
     polish: 'być' 'jest'
     russian: 'быть' 'будет'
@@ -1186,6 +1223,7 @@ semantic-primes:
   mine:
     category: possession
     english: 'mine'
+    hebrew: 'שלי'
     french: 'à-moi'
     polish: 'mój'
     russian: 'мой'
@@ -1218,6 +1256,7 @@ semantic-primes:
   live:
     category: life
     english: 'live'
+    hebrew: 'חי'
     french: 'vivre'
     polish: 'żyć'
     russian: 'жить'
@@ -1250,6 +1289,7 @@ semantic-primes:
   die:
     category: life
     english: 'die'
+    hebrew: 'מת'
     french: 'mourir'
     polish: 'umrzeć'
     russian: 'умереть'
@@ -1282,6 +1322,7 @@ semantic-primes:
   when:
     category: time
     english: 'when' 'time'
+    hebrew: 'מתי' 'זמן'
     french: 'quand' 'moment'
     polish: 'kiedy' 'czas'
     russian: 'когда' 'время'
@@ -1314,6 +1355,7 @@ semantic-primes:
   now:
     category: time
     english: 'now'
+    hebrew: 'עכשיו'
     french: 'maintenant'
     polish: 'teraz'
     russian: 'сейчас'
@@ -1346,6 +1388,7 @@ semantic-primes:
   before:
     category: time
     english: 'before'
+    hebrew: 'לפני'
     french: 'avant'
     polish: 'przed'
     russian: 'до'
@@ -1378,6 +1421,7 @@ semantic-primes:
   after:
     category: time
     english: 'after'
+    hebrew: 'אחרי'
     french: 'après'
     polish: 'po'
     russian: 'после' 'потом'
@@ -1410,6 +1454,7 @@ semantic-primes:
   a-long-time:
     category: time
     english: 'a-long-time'
+    hebrew: 'זמן-רב'
     french: 'longtemps'
     polish: 'długo'
     russian: 'долго'
@@ -1442,6 +1487,7 @@ semantic-primes:
   a-short-time:
     category: time
     english: 'a-short-time'
+    hebrew: 'זמן-קצר'
     french: 'peu-de-temps'
     polish: 'krótko'
     russian: 'недолго'
@@ -1474,6 +1520,7 @@ semantic-primes:
   for-some-time:
     category: time
     english: 'for-some-time'
+    hebrew: 'זמן-מה'
     french: 'pendant-un-certain-temps'
     polish: 'przez-jakiś-czas'
     russian: 'некоторое-время'
@@ -1506,6 +1553,7 @@ semantic-primes:
   moment:
     category: time
     english: 'moment'
+    hebrew: 'רגע'
     french: 'instant'
     polish: 'chwila'
     russian: 'момент'
@@ -1538,6 +1586,7 @@ semantic-primes:
   where:
     category: space
     english: 'where' 'place'
+    hebrew: 'איפה' 'מקום'
     french: 'où' 'endroit'
     polish: 'gdzie' 'miejsce'
     russian: 'где' 'место'
@@ -1570,6 +1619,7 @@ semantic-primes:
   here:
     category: space
     english: 'here'
+    hebrew: 'כאן'
     french: 'ici'
     polish: 'tutaj'
     russian: 'здесь'
@@ -1602,6 +1652,7 @@ semantic-primes:
   above:
     category: space
     english: 'above'
+    hebrew: 'מעל'
     french: 'au-dessus'
     polish: 'nad'
     russian: 'над'
@@ -1634,6 +1685,7 @@ semantic-primes:
   below:
     category: space
     english: 'below'
+    hebrew: 'מתחת'
     french: 'au-dessous'
     polish: 'pod'
     russian: 'под'
@@ -1666,6 +1718,7 @@ semantic-primes:
   far:
     category: space
     english: 'far'
+    hebrew: 'רחוק'
     french: 'loin'
     polish: 'daleko'
     russian: 'далеко'
@@ -1698,6 +1751,7 @@ semantic-primes:
   near:
     category: space
     english: 'near'
+    hebrew: 'קרוב'
     french: 'près'
     polish: 'blisko'
     russian: 'близко'
@@ -1730,6 +1784,7 @@ semantic-primes:
   side:
     category: space
     english: 'side'
+    hebrew: 'צד'
     french: 'côté'
     polish: 'strona'
     russian: 'сторона'
@@ -1762,6 +1817,7 @@ semantic-primes:
   inside:
     category: space
     english: 'inside'
+    hebrew: 'בפנים'
     french: 'dedans'
     polish: 'wewnątrz'
     russian: 'внутри' 'в'
@@ -1794,6 +1850,7 @@ semantic-primes:
   touch:
     category: space
     english: 'touch'
+    hebrew: 'נוגע'
     french: 'toucher'
     polish: 'dotykać'
     russian: 'касаться'
@@ -1826,6 +1883,7 @@ semantic-primes:
   not:
     category: logical
     english: 'not'
+    hebrew: 'לא'
     french: 'ne' 'pas'
     polish: 'nie'
     russian: 'не' 'нет'
@@ -1858,6 +1916,7 @@ semantic-primes:
   maybe:
     category: logical
     english: 'maybe'
+    hebrew: 'אולי'
     french: 'peut-être'
     polish: 'może'
     russian: 'может-быть'
@@ -1890,6 +1949,7 @@ semantic-primes:
   can:
     category: logical
     english: 'can'
+    hebrew: 'יכול'
     french: 'pouvoir'
     polish: 'móc'
     russian: 'мочь'
@@ -1922,6 +1982,7 @@ semantic-primes:
   because:
     category: logical
     english: 'because'
+    hebrew: 'כי'
     french: 'parce-que'
     polish: 'bo'
     russian: 'потому-что'
@@ -1954,6 +2015,7 @@ semantic-primes:
   if:
     category: logical
     english: 'if'
+    hebrew: 'אם'
     french: 'si'
     polish: 'jeżeli'
     russian: 'если'
@@ -1986,6 +2048,7 @@ semantic-primes:
   very:
     category: intensifier
     english: 'very'
+    hebrew: 'מאוד'
     french: 'très'
     polish: 'bardzo'
     russian: 'очень'
@@ -2018,6 +2081,7 @@ semantic-primes:
   more:
     category: augmentor
     english: 'more'
+    hebrew: 'יותר'
     french: 'plus'
     polish: 'bardziej' 'więcej'
     russian: 'больше'
@@ -2050,6 +2114,7 @@ semantic-primes:
   like:
     category: similarity
     english: 'like' 'as' 'how' 'way'
+    hebrew: 'כמו' 'כך'
     french: 'comme' 'comment'
     polish: 'jak' 'tak'
     russian: 'как' 'вот' 'так'

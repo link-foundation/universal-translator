@@ -23,7 +23,7 @@ const { expectedNaturalTexts } =
   await import('../../examples/programs/write-natural.mjs');
 const texts = expectedNaturalTexts();
 
-// The 30 most spoken languages the issue asks for, each in a small
+// The 30 most spoken languages and Hebrew, each in a small
 // controlled version, and the controlled language standards it names.
 const languages = [
   'english',
@@ -53,6 +53,7 @@ const languages = [
   'polish',
   'ukrainian',
   'hausa',
+  'hebrew',
   'gujarati',
   'punjabi',
   'dutch',
@@ -74,6 +75,7 @@ const profiles = {
   'minimal-german': 'Minimal German',
   'minimal-gujarati': 'Minimal Gujarati',
   'minimal-hausa': 'Minimal Hausa',
+  'minimal-hebrew': 'Minimal Hebrew',
   'minimal-hindi': 'Minimal Hindi',
   'minimal-indonesian': 'Minimal Indonesian',
   'minimal-italian': 'Minimal Italian',
@@ -104,7 +106,7 @@ const profiles = {
 describe('controlled natural languages', () => {
   it('describes at least 30 natural languages and every named standard', () => {
     const ids = naturalLanguageIds();
-    expect(languages.length).toBe(30);
+    expect(languages.length).toBe(31);
     for (const id of [...languages, ...Object.keys(profiles)]) {
       expect(ids).toContain(id);
     }

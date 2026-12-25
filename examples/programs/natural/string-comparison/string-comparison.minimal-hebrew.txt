@@ -1,0 +1,6 @@
+הערה: Compare texts in Unicode scalar order
+
+אמור scalar-compare («😀», «») בשורה אחת.
+אמור scalar-compare («cat», «catalog») בשורה אחת.
+אמור scalar-compare («café», «café») בשורה אחת.
+אמור scalar-compare («é», «é») בשורה אחת.

@@ -2,6 +2,7 @@ vocabulary:
   how-good:
     part: phrase
     english: 'how good'
+    hebrew: 'כמה טוב'
     french: "comme c'est bien"
     polish: 'jak dobrze'
     russian: 'как хорошо'
@@ -34,6 +35,7 @@ vocabulary:
   good-morning:
     part: phrase
     english: 'good morning'
+    hebrew: 'בוקר טוב'
     french: 'bonjour'
     polish: 'dzień dobry'
     russian: 'доброе утро'
@@ -66,6 +68,7 @@ vocabulary:
   good-night:
     part: phrase
     english: 'good night'
+    hebrew: 'לילה טוב'
     french: 'bonne nuit'
     polish: 'dobranoc'
     russian: 'спокойной ночи' 'доброй ночи'
@@ -98,6 +101,7 @@ vocabulary:
   thank-you:
     part: phrase
     english: 'thank you'
+    hebrew: 'תודה לך'
     french: 'merci'
     polish: 'dziękuję' 'dziękujemy'
     russian: 'спасибо' 'благодарю'
@@ -130,6 +134,7 @@ vocabulary:
   see-you:
     part: phrase
     english: 'see you'
+    hebrew: 'נתראה'
     french: 'à bientôt' 'à plus'
     polish: 'do zobaczenia'
     russian: 'увидимся' 'до встречи'
@@ -162,6 +167,7 @@ vocabulary:
   hello:
     part: interjection
     english: 'hello' 'hi'
+    hebrew: 'שלום' 'היי'
     french: 'bonjour' 'salut'
     polish: 'cześć' 'dzień dobry'
     russian: 'привет' 'здравствуйте'
@@ -194,6 +200,7 @@ vocabulary:
   goodbye:
     part: interjection
     english: 'goodbye' 'bye'
+    hebrew: 'להתראות'
     french: 'au revoir' 'salut'
     polish: 'do widzenia' 'pa'
     russian: 'до свидания' 'пока'
@@ -226,6 +233,7 @@ vocabulary:
   thanks:
     part: interjection
     english: 'thanks'
+    hebrew: 'תודה'
     french: 'merci' 'merci beaucoup'
     polish: 'dzięki' 'dziękuję'
     russian: 'спасибо' 'благодарю'
@@ -258,6 +266,7 @@ vocabulary:
   please:
     part: interjection
     english: 'please'
+    hebrew: 'בבקשה'
     french: "s'il vous plaît" "s'il te plaît"
     polish: 'proszę'
     russian: 'пожалуйста'
@@ -290,6 +299,7 @@ vocabulary:
   yes:
     part: interjection
     english: 'yes' 'yeah'
+    hebrew: 'כן'
     french: 'oui' 'ouais'
     polish: 'tak'
     russian: 'да' 'ага'
@@ -322,6 +332,7 @@ vocabulary:
   no:
     part: interjection
     english: 'no' 'nope'
+    hebrew: 'לא'
     french: 'non'
     polish: 'nie'
     russian: 'нет'
@@ -354,6 +365,7 @@ vocabulary:
   sorry:
     part: interjection
     english: 'sorry'
+    hebrew: 'סליחה'
     french: 'désolé' 'pardon' 'excusez-moi'
     polish: 'przepraszam' 'przykro mi' 'wybacz'
     russian: 'извини' 'прости' 'простите' 'извините'
@@ -386,6 +398,7 @@ vocabulary:
   okay:
     part: interjection
     english: 'okay' 'ok'
+    hebrew: 'בסדר'
     french: "d'accord" 'ok' 'bon'
     polish: 'dobrze' 'okej' 'ok' 'w porządku'
     russian: 'хорошо' 'ладно' 'окей' 'ок'
@@ -418,6 +431,7 @@ vocabulary:
   how:
     part: interrogative
     english: 'how'
+    hebrew: 'איך'
     french: 'comment'
     polish: 'jak'
     russian: 'как'
@@ -450,6 +464,7 @@ vocabulary:
   what:
     part: interrogative
     english: 'what'
+    hebrew: 'מה'
     french: 'quoi' 'que' "qu'est-ce que"
     polish: 'co'
     russian: 'что' 'чего' 'чему' 'чем' 'чём'
@@ -482,6 +497,7 @@ vocabulary:
   who:
     part: interrogative
     english: 'who' 'whom' 'whose'
+    hebrew: 'מי'
     french: 'qui' 'à qui'
     polish: 'kto' 'kogo' 'komu' 'kim'
     russian: 'кто' 'кого' 'кому' 'кем' 'ком'
@@ -514,6 +530,7 @@ vocabulary:
   why:
     part: interrogative
     english: 'why'
+    hebrew: 'למה'
     french: 'pourquoi'
     polish: 'dlaczego' 'czemu'
     russian: 'почему' 'зачем' 'отчего'
@@ -546,6 +563,7 @@ vocabulary:
   which:
     part: interrogative
     english: 'which' 'whichever'
+    hebrew: 'איזה'
     french: 'quel' 'quelle' 'quels' 'quelles'
     polish: 'który' 'która' 'które' 'którzy'
     russian: 'какой' 'какая' 'какое' 'какие' 'который'
@@ -578,6 +596,7 @@ vocabulary:
   how-many:
     part: interrogative
     english: 'how many' 'how much'
+    hebrew: 'כמה'
     french: 'combien' 'combien de'
     polish: 'ile' 'ilu' 'ile razy'
     russian: 'сколько' 'скольких' 'скольким' 'сколькими'
@@ -610,6 +629,7 @@ vocabulary:
   he:
     part: pronoun
     english: 'he' 'him' 'his'
+    hebrew: 'הוא'
     french: 'il' 'lui' 'son'
     polish: 'on' 'jego' 'mu' 'jemu'
     russian: 'он' 'его' 'ему' 'им' 'нём'
@@ -642,6 +662,7 @@ vocabulary:
   she:
     part: pronoun
     english: 'she' 'her' 'hers'
+    hebrew: 'היא'
     french: 'elle' 'la' 'lui' 'sa'
     polish: 'ona' 'jej' 'ją' 'nią'
     russian: 'она' 'её' 'ей' 'ней'
@@ -674,6 +695,7 @@ vocabulary:
   it:
     part: pronoun
     english: 'it' 'its' 'itself'
+    hebrew: 'זה'
     french: 'il' 'elle' 'le' 'la' 'ça'
     polish: 'ono' 'go' 'je' 'jemu'
     russian: 'оно' 'его' 'ему' 'им'
@@ -706,6 +728,7 @@ vocabulary:
   we:
     part: pronoun
     english: 'we' 'us' 'our' 'ours'
+    hebrew: 'אנחנו'
     french: 'nous' 'notre' 'nos'
     polish: 'my' 'nas' 'nam' 'nami' 'nasz'
     russian: 'мы' 'нас' 'нам' 'нами' 'наш'
@@ -738,6 +761,7 @@ vocabulary:
   they:
     part: pronoun
     english: 'they' 'them' 'their' 'theirs'
+    hebrew: 'הם'
     french: 'ils' 'elles' 'eux' 'leur'
     polish: 'oni' 'one' 'ich' 'im' 'nimi'
     russian: 'они' 'их' 'им' 'ими' 'них'
@@ -770,6 +794,7 @@ vocabulary:
   the:
     part: article
     english: 'the'
+    hebrew: 'ה'
     french: 'le' 'la' 'les' "l'"
     spanish: 'el' 'la' 'los' 'las'
     dutch: 'de' 'het'
@@ -780,6 +805,7 @@ vocabulary:
   a:
     part: article
     english: 'a' 'an'
+    hebrew: 'אחד'
     french: 'un' 'une' 'des'
     spanish: 'un' 'una' 'unos' 'unas'
     dutch: 'een'
@@ -790,6 +816,7 @@ vocabulary:
   and:
     part: conjunction
     english: 'and'
+    hebrew: 'ו'
     french: 'et'
     polish: 'i' 'a'
     russian: 'и' 'а'
@@ -822,6 +849,7 @@ vocabulary:
   or:
     part: conjunction
     english: 'or' 'either'
+    hebrew: 'או'
     french: 'ou' 'ou bien'
     polish: 'lub' 'albo' 'czy' 'bądź'
     russian: 'или' 'либо'
@@ -854,6 +882,7 @@ vocabulary:
   but:
     part: conjunction
     english: 'but' 'yet' 'however'
+    hebrew: 'אבל'
     french: 'mais' 'cependant' 'pourtant'
     polish: 'ale' 'lecz' 'jednak' 'natomiast'
     russian: 'но' 'а' 'однако' 'зато'
@@ -886,6 +915,7 @@ vocabulary:
   in:
     part: preposition
     english: 'in' 'inside' 'into'
+    hebrew: 'בתוך'
     french: 'dans' 'en' 'dedans'
     polish: 'w' 'we' 'wewnątrz'
     russian: 'в' 'во' 'внутри'
@@ -918,6 +948,7 @@ vocabulary:
   on:
     part: preposition
     english: 'on' 'upon' 'onto'
+    hebrew: 'על'
     french: 'sur' 'dessus' 'à'
     polish: 'na' 'nad' 'po'
     russian: 'на' 'над' 'по'
@@ -950,6 +981,7 @@ vocabulary:
   with:
     part: preposition
     english: 'with' 'along with'
+    hebrew: 'עם'
     french: 'avec' 'chez'
     polish: 'z' 'ze' 'razem z'
     russian: 'с' 'со' 'вместе с'
@@ -982,6 +1014,7 @@ vocabulary:
   without:
     part: preposition
     english: 'without' 'lacking'
+    hebrew: 'בלי'
     french: 'sans' 'sans que' 'dépourvu de'
     polish: 'bez' 'beze'
     russian: 'без' 'безо'
@@ -1014,6 +1047,7 @@ vocabulary:
   from:
     part: preposition
     english: 'from' 'out of' 'since'
+    hebrew: 'מן'
     french: 'de' 'depuis' 'à partir de' 'du'
     polish: 'z' 'od' 'ze' 'spod'
     russian: 'из' 'от' 'с' 'со'
@@ -1046,6 +1080,7 @@ vocabulary:
   to:
     part: preposition
     english: 'to' 'towards' 'until'
+    hebrew: 'אל'
     french: 'à' 'vers' "jusqu'à" 'au'
     polish: 'do' 'ku' 'w kierunku'
     russian: 'к' 'ко' 'до' 'в'
@@ -1078,6 +1113,7 @@ vocabulary:
   for:
     part: preposition
     english: 'for' 'during'
+    hebrew: 'עבור'
     french: 'pour' 'pendant' 'durant'
     polish: 'dla' 'na' 'przez' 'za'
     russian: 'для' 'на' 'за' 'ради'
@@ -1110,6 +1146,7 @@ vocabulary:
   about:
     part: preposition
     english: 'about' 'around' 'regarding' 'approximately'
+    hebrew: 'אודות'
     french: 'à propos de' 'sur' 'environ' 'autour de'
     polish: 'o' 'około' 'na temat' 'wokół'
     russian: 'о' 'об' 'про' 'около'
@@ -1142,6 +1179,7 @@ vocabulary:
   world:
     part: noun
     english: 'world' 'worlds'
+    hebrew: 'עולם'
     french: 'monde' 'mondes'
     polish: 'świat' 'świata' 'światu' 'światem' 'światy'
     russian: 'мир' 'мира' 'миру' 'миром' 'мире'
@@ -1174,6 +1212,7 @@ vocabulary:
   peace:
     part: noun
     english: 'peace'
+    hebrew: 'שלום'
     french: 'paix'
     polish: 'pokój' 'pokoju' 'pokojowi' 'pokojem' 'pokoje'
     russian: 'мир' 'мира' 'миру' 'миром' 'мире'
@@ -1206,6 +1245,7 @@ vocabulary:
   man:
     part: noun
     english: 'man' 'men'
+    hebrew: 'איש'
     french: 'homme' 'hommes'
     polish: 'mężczyzna' 'mężczyzny' 'mężczyznę' 'mężczyźni' 'mężczyzn'
     russian: 'мужчина' 'мужчины' 'мужчине' 'мужчину' 'мужчиной'
@@ -1238,6 +1278,7 @@ vocabulary:
   woman:
     part: noun
     english: 'woman' 'women'
+    hebrew: 'אישה'
     french: 'femme' 'femmes'
     polish: 'kobieta' 'kobiety' 'kobiecie' 'kobietę' 'kobietą'
     russian: 'женщина' 'женщины' 'женщине' 'женщину' 'женщиной'
@@ -1270,6 +1311,7 @@ vocabulary:
   child:
     part: noun
     english: 'child' 'children'
+    hebrew: 'ילד'
     french: 'enfant' 'enfants'
     polish: 'dziecko' 'dziecka' 'dziecku' 'dzieckiem' 'dzieci'
     russian: 'ребёнок' 'ребёнка' 'ребёнку' 'ребёнком' 'дети'
@@ -1302,6 +1344,7 @@ vocabulary:
   friend:
     part: noun
     english: 'friend' 'friends'
+    hebrew: 'חבר'
     french: 'ami' 'amie' 'amis' 'amies'
     polish: 'przyjaciel' 'przyjaciela' 'przyjacielowi' 'przyjacielem' 'przyjaciele'
     russian: 'друг' 'друга' 'другу' 'другом' 'друзья'
@@ -1334,6 +1377,7 @@ vocabulary:
   family:
     part: noun
     english: 'family' 'families'
+    hebrew: 'משפחה'
     french: 'famille' 'familles'
     polish: 'rodzina' 'rodziny' 'rodzinie' 'rodzinę' 'rodziną'
     russian: 'семья' 'семьи' 'семье' 'семью' 'семьёй'
@@ -1366,6 +1410,7 @@ vocabulary:
   house:
     part: noun
     english: 'house' 'houses'
+    hebrew: 'בית'
     french: 'maison' 'maisons'
     polish: 'dom' 'domu' 'domowi' 'domem' 'domy'
     russian: 'дом' 'дома' 'дому' 'домом' 'доме'
@@ -1398,6 +1443,7 @@ vocabulary:
   water:
     part: noun
     english: 'water' 'waters'
+    hebrew: 'מים'
     french: 'eau' 'eaux'
     polish: 'woda' 'wody' 'wodzie' 'wodę' 'wodą'
     russian: 'вода' 'воды' 'воде' 'воду' 'водой'
@@ -1430,6 +1476,7 @@ vocabulary:
   food:
     part: noun
     english: 'food' 'foods'
+    hebrew: 'אוכל'
     french: 'nourriture' 'aliment' 'aliments' 'nourritures'
     polish: 'jedzenie' 'jedzenia' 'jedzeniu' 'jedzeniem' 'żywność'
     russian: 'еда' 'еды' 'еде' 'еду' 'едой'
@@ -1462,6 +1509,7 @@ vocabulary:
   day:
     part: noun
     english: 'day' 'days'
+    hebrew: 'יום'
     french: 'jour' 'jours' 'journée' 'journées'
     polish: 'dzień' 'dnia' 'dniu' 'dniem' 'dni'
     russian: 'день' 'дня' 'дню' 'днём' 'дни'
@@ -1494,6 +1542,7 @@ vocabulary:
   night:
     part: noun
     english: 'night' 'nights'
+    hebrew: 'לילה'
     french: 'nuit' 'nuits' 'soir'
     polish: 'noc' 'nocy' 'nocą' 'noce'
     russian: 'ночь' 'ночи' 'ночью' 'ночей'
@@ -1526,6 +1575,7 @@ vocabulary:
   today:
     part: noun
     english: 'today'
+    hebrew: 'היום'
     french: "aujourd'hui"
     polish: 'dzisiaj' 'dziś' 'dzisiejszy'
     russian: 'сегодня' 'сегодняшний' 'сегодняшнего'
@@ -1558,6 +1608,7 @@ vocabulary:
   tomorrow:
     part: noun
     english: 'tomorrow'
+    hebrew: 'מחר'
     french: 'demain'
     polish: 'jutro' 'jutrzejszy'
     russian: 'завтра' 'завтрашний'
@@ -1590,6 +1641,7 @@ vocabulary:
   yesterday:
     part: noun
     english: 'yesterday'
+    hebrew: 'אתמול'
     french: 'hier'
     polish: 'wczoraj' 'wczorajszy'
     russian: 'вчера' 'вчерашний'
@@ -1622,6 +1674,7 @@ vocabulary:
   morning:
     part: noun
     english: 'morning' 'mornings'
+    hebrew: 'בוקר'
     french: 'matin' 'matinée' 'matins' 'matinées'
     polish: 'poranek' 'poranka' 'porankiem' 'poranki' 'rano'
     russian: 'утро' 'утра' 'утру' 'утром' 'утре'
@@ -1654,6 +1707,7 @@ vocabulary:
   evening:
     part: noun
     english: 'evening' 'evenings'
+    hebrew: 'ערב'
     french: 'soir' 'soirs' 'soirée' 'soirées'
     polish: 'wieczór' 'wieczoru' 'wieczorowi' 'wieczorem' 'wieczory'
     russian: 'вечер' 'вечера' 'вечеру' 'вечером' 'вечере'
@@ -1686,6 +1740,7 @@ vocabulary:
   city:
     part: noun
     english: 'city' 'cities'
+    hebrew: 'עיר'
     french: 'ville' 'villes' 'cité'
     polish: 'miasto' 'miasta' 'miastu' 'miastem' 'miast'
     russian: 'город' 'города' 'городу' 'городом' 'городе'
@@ -1718,6 +1773,7 @@ vocabulary:
   country:
     part: noun
     english: 'country' 'countries'
+    hebrew: 'מדינה'
     french: 'pays' 'contrée' 'nation'
     polish: 'kraj' 'kraju' 'krajowi' 'krajem' 'kraje'
     russian: 'страна' 'страны' 'стране' 'страну' 'страной'
@@ -1750,6 +1806,7 @@ vocabulary:
   language:
     part: noun
     english: 'language' 'languages'
+    hebrew: 'שפה'
     french: 'langue' 'langage' 'langues' 'langages'
     polish: 'język' 'języka' 'językowi' 'językiem' 'języki'
     russian: 'язык' 'языка' 'языку' 'языком' 'языке'
@@ -1782,6 +1839,7 @@ vocabulary:
   name:
     part: noun
     english: 'name' 'names'
+    hebrew: 'שם'
     french: 'nom' 'noms' 'prénom'
     polish: 'imię' 'imienia' 'imieniu' 'imieniem' 'imiona'
     russian: 'имя' 'имени' 'именем' 'имена' 'имён'
@@ -1814,6 +1872,7 @@ vocabulary:
   book:
     part: noun
     english: 'book' 'books'
+    hebrew: 'ספר'
     french: 'livre' 'livres' 'bouquin'
     polish: 'książka' 'książki' 'książce' 'książkę' 'książką'
     russian: 'книга' 'книги' 'книге' 'книгу' 'книгой'
@@ -1846,6 +1905,7 @@ vocabulary:
   school:
     part: noun
     english: 'school' 'schools'
+    hebrew: 'בית ספר'
     french: 'école' 'écoles'
     polish: 'szkoła' 'szkoły' 'szkole' 'szkołę' 'szkołą'
     russian: 'школа' 'школы' 'школе' 'школу' 'школой'
@@ -1878,6 +1938,7 @@ vocabulary:
   job:
     part: noun
     english: 'job' 'work'
+    hebrew: 'עבודה'
     french: 'travail' 'emploi' 'boulot' 'métier'
     polish: 'praca' 'pracy' 'pracę' 'pracą' 'prace'
     russian: 'работа' 'работы' 'работе' 'работу' 'работой'
@@ -1910,6 +1971,7 @@ vocabulary:
   money:
     part: noun
     english: 'money' 'moneys'
+    hebrew: 'כסף'
     french: 'argent' 'monnaie' 'fric'
     polish: 'pieniądze' 'pieniędzy' 'pieniądzom' 'pieniędzmi'
     russian: 'деньги' 'денег' 'деньгам' 'деньгами' 'деньгах'
@@ -1942,6 +2004,7 @@ vocabulary:
   car:
     part: noun
     english: 'car' 'cars'
+    hebrew: 'מכונית'
     french: 'voiture' 'voitures' 'auto' 'automobile'
     polish: 'samochód' 'samochodu' 'samochodowi' 'samochodem' 'samochody'
     russian: 'машина' 'машины' 'машине' 'машину' 'машиной'
@@ -1974,6 +2037,7 @@ vocabulary:
   sun:
     part: noun
     english: 'sun' 'suns'
+    hebrew: 'שמש'
     french: 'soleil' 'soleils'
     polish: 'słońce' 'słońca' 'słońcu' 'słońcem'
     russian: 'солнце' 'солнца' 'солнцу' 'солнцем'
@@ -2006,6 +2070,7 @@ vocabulary:
   sky:
     part: noun
     english: 'sky' 'skies'
+    hebrew: 'שמיים'
     french: 'ciel' 'cieux' 'ciels'
     polish: 'niebo' 'nieba' 'niebu' 'niebem' 'niebiosa'
     russian: 'небо' 'неба' 'небу' 'небом' 'небе'
@@ -2038,6 +2103,7 @@ vocabulary:
   tree:
     part: noun
     english: 'tree' 'trees'
+    hebrew: 'עץ'
     french: 'arbre' 'arbres'
     polish: 'drzewo' 'drzewa' 'drzewu' 'drzewem' 'drzewie'
     russian: 'дерево' 'дерева' 'дереву' 'деревом' 'деревья'
@@ -2070,6 +2136,7 @@ vocabulary:
   dog:
     part: noun
     english: 'dog' 'dogs'
+    hebrew: 'כלב'
     french: 'chien' 'chienne' 'chiens' 'chiennes'
     polish: 'pies' 'psa' 'psu' 'psem' 'psy'
     russian: 'собака' 'собаки' 'собаке' 'собаку' 'собакой'
@@ -2102,6 +2169,7 @@ vocabulary:
   cat:
     part: noun
     english: 'cat' 'cats'
+    hebrew: 'חתול'
     french: 'chat' 'chatte' 'chats' 'chattes'
     polish: 'kot' 'kota' 'kotu' 'kotem' 'koty'
     russian: 'кошка' 'кошки' 'кошке' 'кошку' 'кошкой'
@@ -2134,6 +2202,7 @@ vocabulary:
   life:
     part: noun
     english: 'life' 'lives'
+    hebrew: 'חיים'
     french: 'vie' 'vies'
     polish: 'życie' 'życia' 'życiu' 'życiem'
     russian: 'жизнь' 'жизни' 'жизнью' 'жизней'
@@ -2166,6 +2235,7 @@ vocabulary:
   hand:
     part: noun
     english: 'hand' 'hands'
+    hebrew: 'יד'
     french: 'main' 'mains'
     polish: 'ręka' 'ręki' 'ręce' 'rękę' 'ręką'
     russian: 'рука' 'руки' 'руке' 'руку' 'рукой'
@@ -2198,6 +2268,7 @@ vocabulary:
   eye:
     part: noun
     english: 'eye' 'eyes'
+    hebrew: 'עין'
     french: 'œil' 'yeux'
     polish: 'oko' 'oka' 'oku' 'okiem' 'oczy'
     russian: 'глаз' 'глаза' 'глазу' 'глазом' 'глазе'
@@ -2230,6 +2301,7 @@ vocabulary:
   heart:
     part: noun
     english: 'heart' 'hearts'
+    hebrew: 'לב'
     french: 'cœur' 'cœurs'
     polish: 'serce' 'serca' 'sercu' 'sercem'
     russian: 'сердце' 'сердца' 'сердцу' 'сердцем' 'сердцах'
@@ -2262,6 +2334,7 @@ vocabulary:
   question:
     part: noun
     english: 'question' 'questions'
+    hebrew: 'שאלה'
     french: 'question' 'questions'
     polish: 'pytanie' 'pytania' 'pytaniu' 'pytaniem'
     russian: 'вопрос' 'вопроса' 'вопросу' 'вопросом' 'вопросы'
@@ -2294,6 +2367,7 @@ vocabulary:
   answer:
     part: noun
     english: 'answer' 'answers'
+    hebrew: 'תשובה'
     french: 'réponse' 'réponses'
     polish: 'odpowiedź' 'odpowiedzi' 'odpowiedzią'
     russian: 'ответ' 'ответа' 'ответу' 'ответом' 'ответы'
@@ -2326,6 +2400,7 @@ vocabulary:
   problem:
     part: noun
     english: 'problem' 'problems'
+    hebrew: 'בעיה'
     french: 'problème' 'problèmes'
     polish: 'problem' 'problemu' 'problemowi' 'problemem' 'problemy'
     russian: 'проблема' 'проблемы' 'проблеме' 'проблему' 'проблемой'
@@ -2358,6 +2433,7 @@ vocabulary:
   idea:
     part: noun
     english: 'idea' 'ideas'
+    hebrew: 'רעיון'
     french: 'idée' 'idées'
     polish: 'pomysł' 'pomysłu' 'pomysłowi' 'pomysłem' 'pomysły'
     russian: 'идея' 'идеи' 'идее' 'идею' 'идеей'
@@ -2390,6 +2466,7 @@ vocabulary:
   example:
     part: noun
     english: 'example' 'examples'
+    hebrew: 'דוגמה'
     french: 'exemple' 'exemples'
     polish: 'przykład' 'przykładu' 'przykładowi' 'przykładem' 'przykłady'
     russian: 'пример' 'примера' 'примеру' 'примером' 'примеры'
@@ -2422,6 +2499,7 @@ vocabulary:
   story:
     part: noun
     english: 'story' 'stories'
+    hebrew: 'סיפור'
     french: 'histoire' 'histoires' 'récit' 'conte'
     polish: 'historia' 'historii' 'historię' 'historią' 'opowieść'
     russian: 'история' 'истории' 'историю' 'историей'
@@ -2454,6 +2532,7 @@ vocabulary:
   music:
     part: noun
     english: 'music'
+    hebrew: 'מוזיקה'
     french: 'musique' 'musiques'
     polish: 'muzyka' 'muzyki' 'muzyce' 'muzykę' 'muzyką'
     russian: 'музыка' 'музыки' 'музыке' 'музыку' 'музыкой'
@@ -2486,6 +2565,7 @@ vocabulary:
   game:
     part: noun
     english: 'game' 'games'
+    hebrew: 'משחק'
     french: 'jeu' 'jeux' 'partie'
     polish: 'gra' 'gry' 'grze' 'grę' 'grą'
     russian: 'игра' 'игры' 'игре' 'игру' 'игрой'
@@ -2518,6 +2598,7 @@ vocabulary:
   computer:
     part: noun
     english: 'computer' 'computers'
+    hebrew: 'מחשב'
     french: 'ordinateur' 'ordinateurs' 'ordi'
     polish: 'komputer' 'komputera' 'komputerowi' 'komputerem' 'komputery'
     russian: 'компьютер' 'компьютера' 'компьютеру' 'компьютером' 'компьютеры'
@@ -2550,6 +2631,7 @@ vocabulary:
   program:
     part: noun
     english: 'program' 'programs'
+    hebrew: 'תוכנית'
     french: 'programme' 'programmes'
     polish: 'program' 'programu' 'programowi' 'programem' 'programy'
     russian: 'программа' 'программы' 'программе' 'программу' 'программой'
@@ -2582,6 +2664,7 @@ vocabulary:
   code:
     part: noun
     english: 'code' 'codes'
+    hebrew: 'קוד'
     french: 'code' 'codes'
     polish: 'kod' 'kodu' 'kodowi' 'kodem' 'kody'
     russian: 'код' 'кода' 'коду' 'кодом' 'коды'
@@ -2614,6 +2697,7 @@ vocabulary:
   function:
     part: noun
     english: 'function' 'functions'
+    hebrew: 'פונקציה'
     french: 'fonction' 'fonctions'
     polish: 'funkcja' 'funkcji' 'funkcję' 'funkcją' 'funkcje'
     russian: 'функция' 'функции' 'функцию' 'функцией'
@@ -2646,6 +2730,7 @@ vocabulary:
   file:
     part: noun
     english: 'file' 'files'
+    hebrew: 'קובץ'
     french: 'fichier' 'fichiers'
     polish: 'plik' 'pliku' 'plikowi' 'plikiem' 'pliki'
     russian: 'файл' 'файла' 'файлу' 'файлом' 'файлы'
@@ -2678,6 +2763,7 @@ vocabulary:
   text:
     part: noun
     english: 'text' 'texts'
+    hebrew: 'טקסט'
     french: 'texte' 'textes'
     polish: 'tekst' 'tekstu' 'tekstowi' 'tekstem' 'teksty'
     russian: 'текст' 'текста' 'тексту' 'текстом' 'тексты'
@@ -2710,6 +2796,7 @@ vocabulary:
   error:
     part: noun
     english: 'error' 'errors'
+    hebrew: 'שגיאה'
     french: 'erreur' 'erreurs' 'faute'
     polish: 'błąd' 'błędu' 'błędowi' 'błędem' 'błędy'
     russian: 'ошибка' 'ошибки' 'ошибке' 'ошибку' 'ошибкой'
@@ -2742,6 +2829,7 @@ vocabulary:
   data:
     part: noun
     english: 'data'
+    hebrew: 'נתונים'
     french: 'données' 'donnée' 'donnés'
     polish: 'dane' 'danych' 'danym' 'danymi'
     russian: 'данные' 'данных' 'данным' 'данными'
@@ -2774,6 +2862,7 @@ vocabulary:
   user:
     part: noun
     english: 'user' 'users'
+    hebrew: 'משתמש'
     french: 'utilisateur' 'utilisatrice' 'utilisateurs'
     polish: 'użytkownik' 'użytkownika' 'użytkownikowi' 'użytkownikiem' 'użytkownicy'
     russian: 'пользователь' 'пользователя' 'пользователю' 'пользователем' 'пользователи'
@@ -2806,6 +2895,7 @@ vocabulary:
   value:
     part: noun
     english: 'value' 'values'
+    hebrew: 'ערך'
     french: 'valeur' 'valeurs'
     polish: 'wartość' 'wartości' 'wartością' 'wartościom'
     russian: 'значение' 'значения' 'значению' 'значением' 'значении'
@@ -2838,6 +2928,7 @@ vocabulary:
   result:
     part: noun
     english: 'result' 'results'
+    hebrew: 'תוצאה'
     french: 'résultat' 'résultats'
     polish: 'wynik' 'wyniku' 'wynikowi' 'wynikiem' 'wyniki'
     russian: 'результат' 'результата' 'результату' 'результатом' 'результаты'
@@ -2870,6 +2961,7 @@ vocabulary:
   list:
     part: noun
     english: 'list' 'lists'
+    hebrew: 'רשימה'
     french: 'liste' 'listes'
     polish: 'lista' 'listy' 'liście' 'listę' 'listą'
     russian: 'список' 'списка' 'списку' 'списком' 'списки'
@@ -2902,6 +2994,7 @@ vocabulary:
   test:
     part: noun
     english: 'test' 'tests'
+    hebrew: 'בדיקה'
     french: 'test' 'tests' 'essai' 'épreuve'
     polish: 'test' 'testu' 'testowi' 'testem' 'testy'
     russian: 'тест' 'теста' 'тесту' 'тестом' 'тесты'
@@ -2934,6 +3027,7 @@ vocabulary:
   message:
     part: noun
     english: 'message' 'messages'
+    hebrew: 'הודעה'
     french: 'message' 'messages'
     polish: 'wiadomość' 'wiadomości' 'wiadomością' 'komunikat'
     russian: 'сообщение' 'сообщения' 'сообщению' 'сообщением' 'сообщений'
@@ -2966,6 +3060,7 @@ vocabulary:
   comment:
     part: noun
     english: 'comment' 'comments'
+    hebrew: 'הערה'
     french: 'commentaire' 'commentaires'
     polish: 'komentarz' 'komentarza' 'komentarzowi' 'komentarzem' 'komentarze'
     russian: 'комментарий' 'комментария' 'комментарию' 'комментарием' 'комментарии'
@@ -2998,6 +3093,7 @@ vocabulary:
   translation:
     part: noun
     english: 'translation' 'translations'
+    hebrew: 'תרגום'
     french: 'traduction' 'traductions'
     polish: 'tłumaczenie' 'tłumaczenia' 'tłumaczeniu' 'tłumaczeniem' 'tłumaczeń'
     russian: 'перевод' 'перевода' 'переводу' 'переводом' 'переводы'
@@ -3030,6 +3126,7 @@ vocabulary:
   letter:
     part: noun
     english: 'letter' 'letters'
+    hebrew: 'אות'
     french: 'lettre' 'lettres'
     polish: 'list' 'listu' 'listowi' 'listem' 'listy'
     russian: 'письмо' 'письма' 'письму' 'письмом' 'письме'
@@ -3062,6 +3159,7 @@ vocabulary:
   page:
     part: noun
     english: 'page' 'pages'
+    hebrew: 'עמוד'
     french: 'page' 'pages'
     polish: 'strona' 'strony' 'stronie' 'stronę' 'stroną'
     russian: 'страница' 'страницы' 'странице' 'страницу' 'страницей'
@@ -3094,6 +3192,7 @@ vocabulary:
   variable:
     part: noun
     english: 'variable' 'variables'
+    hebrew: 'משתנה'
     french: 'variable' 'variables'
     polish: 'zmienna' 'zmiennej' 'zmienną' 'zmienne' 'zmiennych'
     russian: 'переменная' 'переменной' 'переменную' 'переменные' 'переменных'
@@ -3126,6 +3225,7 @@ vocabulary:
   loop:
     part: noun
     english: 'loop' 'loops'
+    hebrew: 'לולאה'
     french: 'boucle' 'boucles'
     polish: 'pętla' 'pętli' 'pętlę' 'pętlą' 'pętle'
     russian: 'цикл' 'цикла' 'циклу' 'циклом' 'циклы'
@@ -3158,6 +3258,7 @@ vocabulary:
   condition:
     part: noun
     english: 'condition' 'conditions'
+    hebrew: 'תנאי'
     french: 'condition' 'conditions'
     polish: 'warunek' 'warunku' 'warunkowi' 'warunkiem' 'warunki'
     russian: 'условие' 'условия' 'условию' 'условием' 'условии'
@@ -3190,6 +3291,7 @@ vocabulary:
   sentence:
     part: noun
     english: 'sentence' 'sentences'
+    hebrew: 'משפט'
     french: 'phrase' 'phrases'
     polish: 'zdanie' 'zdania' 'zdaniu' 'zdaniem' 'zdań'
     russian: 'предложение' 'предложения' 'предложению' 'предложением' 'предложении'
@@ -3222,6 +3324,7 @@ vocabulary:
   line:
     part: noun
     english: 'line' 'lines'
+    hebrew: 'שורה'
     french: 'ligne' 'lignes'
     polish: 'linia' 'linii' 'linię' 'linią' 'linie'
     russian: 'строка' 'строки' 'строке' 'строку' 'строкой'
@@ -3254,6 +3357,7 @@ vocabulary:
   poop:
     part: verb
     english: 'poop' 'poops' 'pooped' 'pooping'
+    hebrew: 'צואה'
     french: 'chier' 'chie' 'chié' 'chiant'
     polish: 'kupkać' 'kupkuje' 'kupkę robić' 'kupkę zrobić'
     russian: 'покакать' 'какает' 'покакал' 'покакала' 'какать'
@@ -3286,6 +3390,7 @@ vocabulary:
   go:
     part: verb
     english: 'go' 'goes' 'went' 'going' 'gone'
+    hebrew: 'לך'
     french: 'aller' 'va' 'allé' 'allant' 'vais'
     polish: 'iść' 'idzie' 'szedł' 'szła' 'idąc'
     russian: 'идти' 'идёт' 'шёл' 'шла' 'иду'
@@ -3318,6 +3423,7 @@ vocabulary:
   come:
     part: verb
     english: 'come' 'comes' 'came' 'coming'
+    hebrew: 'בוא'
     french: 'venir' 'vient' 'venu' 'venant' 'viens'
     polish: 'przychodzić' 'przychodzi' 'przyszedł' 'przyszła' 'przyjść'
     russian: 'приходить' 'приходит' 'пришёл' 'пришла' 'прийти'
@@ -3350,6 +3456,7 @@ vocabulary:
   eat:
     part: verb
     english: 'eat' 'eats' 'ate' 'eating' 'eaten'
+    hebrew: 'אכול'
     french: 'manger' 'mange' 'mangé' 'mangeant' 'mangeons'
     polish: 'jeść' 'je' 'jadł' 'jadła' 'jedząc'
     russian: 'есть' 'ест' 'ел' 'ела' 'едят'
@@ -3382,6 +3489,7 @@ vocabulary:
   drink:
     part: verb
     english: 'drink' 'drinks' 'drank' 'drinking' 'drunk'
+    hebrew: 'שתה'
     french: 'boire' 'boit' 'bu' 'buvant' 'buvons'
     polish: 'pić' 'pije' 'pił' 'piła' 'pijąc'
     russian: 'пить' 'пьёт' 'пил' 'пила' 'пью'
@@ -3414,6 +3522,7 @@ vocabulary:
   sleep:
     part: verb
     english: 'sleep' 'sleeps' 'slept' 'sleeping'
+    hebrew: 'ישן'
     french: 'dormir' 'dort' 'dormi' 'dormant' 'dors'
     polish: 'spać' 'śpi' 'spał' 'spała' 'śpiąc'
     russian: 'спать' 'спит' 'спал' 'спала' 'сплю'
@@ -3446,6 +3555,7 @@ vocabulary:
   give:
     part: verb
     english: 'give' 'gives' 'gave' 'giving' 'given'
+    hebrew: 'תן'
     french: 'donner' 'donne' 'donné' 'donnant' 'donnons'
     polish: 'dawać' 'daje' 'dawał' 'dała' 'dając'
     russian: 'давать' 'даёт' 'давал' 'давала' 'дать'
@@ -3478,6 +3588,7 @@ vocabulary:
   take:
     part: verb
     english: 'take' 'takes' 'took' 'taking' 'taken'
+    hebrew: 'קח'
     french: 'prendre' 'prend' 'pris' 'prenant' 'prenons'
     polish: 'brać' 'bierze' 'brał' 'wziął' 'biorąc'
     russian: 'брать' 'берёт' 'брал' 'брала' 'взять'
@@ -3510,6 +3621,7 @@ vocabulary:
   make:
     part: verb
     english: 'make' 'makes' 'made' 'making'
+    hebrew: 'צור'
     french: 'faire' 'fait' 'faisant' 'faisons'
     polish: 'robić' 'robi' 'robił' 'zrobił' 'robiąc'
     russian: 'делать' 'делает' 'делал' 'делала' 'сделать'
@@ -3542,6 +3654,7 @@ vocabulary:
   write:
     part: verb
     english: 'write' 'writes' 'wrote' 'writing' 'written'
+    hebrew: 'כתוב'
     french: 'écrire' 'écrit' 'écrivant' 'écrivons' 'écris'
     polish: 'pisać' 'pisze' 'pisał' 'napisał' 'pisząc' 'napisać' 'napisz'
     russian: 'писать' 'пишет' 'писал' 'писала' 'написать' 'записать' 'запиши' 'напиши'
@@ -3574,6 +3687,7 @@ vocabulary:
   read:
     part: verb
     english: 'read' 'reads' 'reading'
+    hebrew: 'קרא'
     french: 'lire' 'lit' 'lu' 'lisant' 'lisons'
     polish: 'czytać' 'czyta' 'czytał' 'czytała' 'czytając' 'przeczytać' 'przeczytaj' 'wczytać' 'wczytaj'
     russian: 'читать' 'читает' 'читал' 'читала' 'прочитать' 'прочитай' 'читай'
@@ -3606,6 +3720,7 @@ vocabulary:
   speak:
     part: verb
     english: 'speak' 'speaks' 'spoke' 'speaking' 'spoken'
+    hebrew: 'דבר'
     french: 'parler' 'parle' 'parlé' 'parlant' 'parlons'
     polish: 'mówić' 'mówi' 'mówił' 'mówiła' 'mówiąc'
     russian: 'говорить' 'говорит' 'говорил' 'говорила' 'сказать'
@@ -3638,6 +3753,7 @@ vocabulary:
   learn:
     part: verb
     english: 'learn' 'learns' 'learned' 'learning'
+    hebrew: 'למד'
     french: 'apprendre' 'apprend' 'appris' 'apprenant' 'apprenons'
     polish: 'uczyć się' 'uczy się' 'uczył się' 'uczyła się' 'ucząc się'
     russian: 'учить' 'учит' 'учил' 'училa' 'учиться'
@@ -3670,6 +3786,7 @@ vocabulary:
   understand:
     part: verb
     english: 'understand' 'understands' 'understood' 'understanding'
+    hebrew: 'הבן'
     french: 'comprendre' 'comprend' 'compris' 'comprenant' 'comprenons'
     polish: 'rozumieć' 'rozumie' 'rozumiał' 'zrozumiał' 'rozumiejąc'
     russian: 'понимать' 'понимает' 'понимал' 'понимала' 'понять'
@@ -3702,6 +3819,7 @@ vocabulary:
   love:
     part: verb
     english: 'love' 'loves' 'loved' 'loving'
+    hebrew: 'אוהב'
     french: 'aimer' 'aime' 'aimé' 'aimant' 'aimons'
     polish: 'kochać' 'kocha' 'kochał' 'kochała' 'kochając'
     russian: 'любить' 'любит' 'любил' 'любила' 'люблю'
@@ -3734,6 +3852,7 @@ vocabulary:
   help:
     part: verb
     english: 'help' 'helps' 'helped' 'helping'
+    hebrew: 'עזור'
     french: 'aider' 'aide' 'aidé' 'aidant' 'aidons'
     polish: 'pomagać' 'pomaga' 'pomagał' 'pomogła' 'pomagając'
     russian: 'помогать' 'помогает' 'помогал' 'помогала' 'помочь'
@@ -3766,6 +3885,7 @@ vocabulary:
   work:
     part: verb
     english: 'work' 'works' 'worked' 'working'
+    hebrew: 'עבוד'
     french: 'travailler' 'travaille' 'travaillé' 'travaillant' 'travaillons'
     polish: 'pracować' 'pracuje' 'pracował' 'pracowała' 'pracując'
     russian: 'работать' 'работает' 'работал' 'работала' 'поработать'
@@ -3798,6 +3918,7 @@ vocabulary:
   play:
     part: verb
     english: 'play' 'plays' 'played' 'playing'
+    hebrew: 'שחק'
     french: 'jouer' 'joue' 'joué' 'jouant' 'jouons'
     polish: 'grać' 'gra' 'grał' 'grała' 'grając'
     russian: 'играть' 'играет' 'играл' 'играла' 'сыграть'
@@ -3830,6 +3951,7 @@ vocabulary:
   find:
     part: verb
     english: 'find' 'finds' 'found' 'finding'
+    hebrew: 'מצא'
     french: 'trouver' 'trouve' 'trouvé' 'trouvant' 'trouvons'
     polish: 'znajdować' 'znajduje' 'znajdował' 'znalazł' 'znajdując' 'znaleźć' 'znajdź'
     russian: 'находить' 'находит' 'находил' 'находила' 'найти' 'найди' 'найдите'
@@ -3862,6 +3984,7 @@ vocabulary:
   open:
     part: verb
     english: 'open' 'opens' 'opened' 'opening'
+    hebrew: 'פתח'
     french: 'ouvrir' 'ouvre' 'ouvert' 'ouvrant' 'ouvrons'
     polish: 'otwierać' 'otwiera' 'otwierał' 'otworzył' 'otwierając' 'otworzyć' 'otwórz'
     russian: 'открывать' 'открывает' 'открывал' 'открывала' 'открыть' 'открой'
@@ -3894,6 +4017,7 @@ vocabulary:
   close:
     part: verb
     english: 'close' 'closes' 'closed' 'closing'
+    hebrew: 'סגור'
     french: 'fermer' 'ferme' 'fermé' 'fermant' 'fermons'
     polish: 'zamykać' 'zamyka' 'zamykał' 'zamknął' 'zamykając' 'zamknąć' 'zamknij'
     russian: 'закрывать' 'закрывает' 'закрывал' 'закрывала' 'закрыть' 'закрой'
@@ -3926,6 +4050,7 @@ vocabulary:
   begin:
     part: verb
     english: 'begin' 'begins' 'began' 'beginning' 'begun' 'starts' 'started'
+    hebrew: 'התחל'
     french: 'commencer' 'commence' 'commencé' 'commençant' 'commençons'
     polish: 'zaczynać' 'zaczyna' 'zaczynał' 'zaczął' 'zaczynając' 'zacząć' 'zacznij' 'rozpocząć' 'rozpocznij'
     russian: 'начинать' 'начинает' 'начинал' 'начинала' 'начать' 'начни'
@@ -3958,6 +4083,7 @@ vocabulary:
   finish:
     part: verb
     english: 'finish' 'finishes' 'finished' 'finishing'
+    hebrew: 'סיים'
     french: 'finir' 'finit' 'fini' 'finissant' 'finissons'
     polish: 'kończyć' 'kończy' 'kończył' 'skończył' 'kończąc' 'zakończyć' 'zakończ'
     russian: 'заканчивать' 'заканчивает' 'заканчивал' 'заканчивала' 'закончить' 'закончи' 'завершить' 'заверши'
@@ -3990,6 +4116,7 @@ vocabulary:
   call:
     part: verb
     english: 'call' 'calls' 'called' 'calling'
+    hebrew: 'קרא'
     french: 'appeler' 'appelle' 'appelé' 'appelant' 'appelons'
     polish: 'dzwonić' 'dzwoni' 'dzwonił' 'zadzwonił' 'dzwoniąc' 'wywoływać' 'wywołuje' 'wywołać' 'wywołaj'
     russian: 'звонить' 'звонит' 'звонил' 'звонила' 'позвонить' 'вызывать' 'вызывает' 'вызвать' 'вызови'
@@ -4022,6 +4149,7 @@ vocabulary:
   run:
     part: verb
     english: 'run' 'runs' 'ran' 'running'
+    hebrew: 'הרץ'
     french: 'courir' 'court' 'couru' 'courant' 'courons'
     polish: 'biec' 'biegnie' 'biegł' 'biegła' 'biegnąc' 'uruchamiać' 'uruchamia' 'uruchomić' 'uruchom'
     russian: 'бежать' 'бежит' 'бежал' 'бежала' 'бегать' 'запускать' 'запускает' 'запустить' 'запусти'
@@ -4054,6 +4182,7 @@ vocabulary:
   print:
     part: verb
     english: 'print' 'prints' 'printed' 'printing'
+    hebrew: 'הדפס'
     french: 'imprimer' 'imprime' 'imprimé' 'imprimant' 'imprimons'
     polish: 'drukować' 'drukuje' 'drukował' 'wydrukował' 'drukując' 'wypisać' 'wypisz' 'wypisuje' 'wydrukować' 'wydrukuj' 'drukuj'
     russian: 'печатать' 'печатает' 'печатал' 'печатала' 'напечатать' 'вывести' 'выводить' 'выведи' 'выводит' 'напечатай' 'печатай' 'выведите'
@@ -4086,6 +4215,7 @@ vocabulary:
   translate:
     part: verb
     english: 'translate' 'translates' 'translated' 'translating'
+    hebrew: 'תרגם'
     french: 'traduire' 'traduit' 'traduisant' 'traduisons' 'traduis'
     polish: 'tłumaczyć' 'tłumaczy' 'tłumaczył' 'przetłumaczył' 'tłumacząc'
     russian: 'переводить' 'переводит' 'переводил' 'переводила' 'перевести'
@@ -4118,6 +4248,7 @@ vocabulary:
   ask:
     part: verb
     english: 'ask' 'asks' 'asked' 'asking'
+    hebrew: 'שאל'
     french: 'demander' 'demande' 'demandé' 'demandant' 'demandons'
     polish: 'pytać' 'pyta' 'pytał' 'zapytał' 'pytając'
     russian: 'спрашивать' 'спрашивает' 'спрашивал' 'спрашивала' 'спросить'
@@ -4150,6 +4281,7 @@ vocabulary:
   buy:
     part: verb
     english: 'buy' 'buys' 'bought' 'buying'
+    hebrew: 'קנה'
     french: 'acheter' 'achète' 'acheté' 'achetant' 'achetons'
     polish: 'kupować' 'kupuje' 'kupował' 'kupił' 'kupując'
     russian: 'покупать' 'покупает' 'покупал' 'покупала' 'купить'
@@ -4182,6 +4314,7 @@ vocabulary:
   wait:
     part: verb
     english: 'wait' 'waits' 'waited' 'waiting'
+    hebrew: 'חכה'
     french: 'attendre' 'attend' 'attendu' 'attendant' 'attendons'
     polish: 'czekać' 'czeka' 'czekał' 'czekała' 'czekając'
     russian: 'ждать' 'ждёт' 'ждал' 'ждала' 'подождать'
@@ -4214,6 +4347,7 @@ vocabulary:
   need:
     part: verb
     english: 'need' 'needs' 'needed' 'needing'
+    hebrew: 'צריך'
     french: 'avoir besoin' 'a besoin' 'eu besoin' 'ayant besoin' 'besoin'
     polish: 'potrzebować' 'potrzebuje' 'potrzebował' 'potrzebowała' 'potrzebując'
     russian: 'нуждаться' 'нуждается' 'нуждался' 'нуждалась' 'нужно'
@@ -4246,6 +4380,7 @@ vocabulary:
   use:
     part: verb
     english: 'use' 'uses' 'used' 'using'
+    hebrew: 'השתמש'
     french: 'utiliser' 'utilise' 'utilisé' 'utilisant' 'utilisons'
     polish: 'używać' 'używa' 'używał' 'użył' 'używając' 'użyć' 'użyj'
     russian: 'использовать' 'использует' 'использовал' 'использовала' 'пользоваться' 'используй'
@@ -4278,6 +4413,7 @@ vocabulary:
   look:
     part: verb
     english: 'look' 'looks' 'looked' 'looking'
+    hebrew: 'הבט'
     french: 'regarder' 'regarde' 'regardé' 'regardant' 'regardons'
     polish: 'patrzeć' 'patrzy' 'patrzył' 'patrzyła' 'patrząc'
     russian: 'смотреть' 'смотрит' 'смотрел' 'смотрела' 'посмотреть'
@@ -4310,6 +4446,7 @@ vocabulary:
   show:
     part: verb
     english: 'show' 'shows' 'showed' 'showing' 'shown' 'display' 'displays' 'displayed' 'displaying'
+    hebrew: 'הצג'
     french: 'montrer' 'montre' 'montré' 'montrant' 'montrons' 'afficher' 'affiche' 'affiché' 'affichant'
     polish: 'pokazywać' 'pokazuje' 'pokazywał' 'pokazał' 'pokazując' 'pokazać' 'pokaż' 'wyświetlać' 'wyświetla' 'wyświetlić' 'wyświetl'
     russian: 'показывать' 'показывает' 'показывал' 'показывала' 'показать' 'покажи' 'отображать' 'отображает' 'отобразить' 'отобрази'
@@ -4342,6 +4479,7 @@ vocabulary:
   stop:
     part: verb
     english: 'stop' 'stops' 'stopped' 'stopping'
+    hebrew: 'עצור'
     french: 'arrêter' 'arrête' 'arrêté' 'arrêtant' 'arrêtons'
     polish: 'zatrzymywać' 'zatrzymuje' 'zatrzymał' 'przestać' 'przestaje' 'zatrzymać' 'zatrzymaj'
     russian: 'останавливать' 'останавливает' 'останавливал' 'остановил' 'остановить' 'останови'
@@ -4374,6 +4512,7 @@ vocabulary:
   try:
     part: verb
     english: 'try' 'tries' 'tried' 'trying'
+    hebrew: 'נסה'
     french: 'essayer' 'essaie' 'essayé' 'essayant' 'essayons'
     polish: 'próbować' 'próbuje' 'próbował' 'spróbował' 'próbując'
     russian: 'пытаться' 'пытается' 'пытался' 'пыталась' 'попробовать'
@@ -4406,6 +4545,7 @@ vocabulary:
   change:
     part: verb
     english: 'change' 'changes' 'changed' 'changing'
+    hebrew: 'שנה'
     french: 'changer' 'change' 'changé' 'changeant' 'changeons'
     polish: 'zmieniać' 'zmienia' 'zmieniał' 'zmienił' 'zmieniając'
     russian: 'менять' 'меняет' 'менял' 'меняла' 'изменить'
@@ -4438,6 +4578,7 @@ vocabulary:
   create:
     part: verb
     english: 'create' 'creates' 'created' 'creating'
+    hebrew: 'צור'
     french: 'créer' 'crée' 'créé' 'créant' 'créons'
     polish: 'tworzyć' 'tworzy' 'tworzył' 'stworzył' 'tworząc' 'utworzyć' 'utwórz' 'stworzyć' 'stwórz'
     russian: 'создавать' 'создаёт' 'создавал' 'создавала' 'создать' 'создай'
@@ -4470,6 +4611,7 @@ vocabulary:
   check:
     part: verb
     english: 'check' 'checks' 'checked' 'checking'
+    hebrew: 'בדוק'
     french: 'vérifier' 'vérifie' 'vérifié' 'vérifiant' 'vérifions'
     polish: 'sprawdzać' 'sprawdza' 'sprawdzał' 'sprawdził' 'sprawdzając' 'sprawdzić' 'sprawdź'
     russian: 'проверять' 'проверяет' 'проверял' 'проверяла' 'проверить' 'проверь'
@@ -4502,6 +4644,7 @@ vocabulary:
   remove:
     part: verb
     english: 'remove' 'removes' 'removed' 'removing'
+    hebrew: 'הסר'
     french: 'supprimer' 'supprime' 'supprimé' 'supprimant' 'supprimons'
     polish: 'usuwać' 'usuwa' 'usuwał' 'usunął' 'usuwając' 'usunąć' 'usuń'
     russian: 'удалять' 'удаляет' 'удалял' 'удаляла' 'удалить' 'удали'
@@ -4534,6 +4677,7 @@ vocabulary:
   keep:
     part: verb
     english: 'keep' 'keeps' 'kept' 'keeping'
+    hebrew: 'שמור'
     french: 'garder' 'garde' 'gardé' 'gardant' 'gardons'
     polish: 'trzymać' 'trzyma' 'trzymał' 'zatrzymał' 'trzymając'
     russian: 'держать' 'держит' 'держал' 'держала' 'хранить'
@@ -4566,6 +4710,7 @@ vocabulary:
   send:
     part: verb
     english: 'send' 'sends' 'sent' 'sending'
+    hebrew: 'שלח'
     french: 'envoyer' 'envoie' 'envoyé' 'envoyant' 'envoyons'
     polish: 'wysyłać' 'wysyła' 'wysyłał' 'wysłał' 'wysyłając'
     russian: 'отправлять' 'отправляет' 'отправлял' 'отправляла' 'отправить'
@@ -4598,6 +4743,7 @@ vocabulary:
   get:
     part: verb
     english: 'get' 'gets' 'got' 'getting' 'gotten'
+    hebrew: 'קבל'
     french: 'obtenir' 'obtient' 'obtenu' 'obtenant' 'obtenons'
     polish: 'dostawać' 'dostaje' 'dostawał' 'dostał' 'dostając'
     russian: 'получать' 'получает' 'получал' 'получала' 'получить'
@@ -4630,6 +4776,7 @@ vocabulary:
   put:
     part: verb
     english: 'put' 'puts' 'putting'
+    hebrew: 'שים'
     french: 'mettre' 'met' 'mis' 'mettant' 'mettons'
     polish: 'kłaść' 'kładzie' 'kładł' 'położył' 'kładąc'
     russian: 'класть' 'кладёт' 'клал' 'клала' 'положить'
@@ -4662,6 +4809,7 @@ vocabulary:
   have:
     part: verb
     english: 'have' 'has' 'had' 'having'
+    hebrew: 'יש'
     french: 'avoir' 'a' 'eu' 'ayant' 'avons'
     polish: 'mieć' 'ma' 'miał' 'miała' 'mając'
     russian: 'иметь' 'имеет' 'имел' 'имела' 'есть'
@@ -4694,6 +4842,7 @@ vocabulary:
   new:
     part: adjective
     english: 'new'
+    hebrew: 'חדש'
     french: 'nouveau' 'nouvelle' 'nouveaux' 'nouvelles' 'nouvel'
     polish: 'nowy' 'nowa' 'nowe' 'nowego' 'nowych'
     russian: 'новый' 'новая' 'новое' 'новые' 'нового'
@@ -4726,6 +4875,7 @@ vocabulary:
   old:
     part: adjective
     english: 'old'
+    hebrew: 'ישן'
     french: 'vieux' 'vieille' 'vieilles' 'vieil'
     polish: 'stary' 'stara' 'stare' 'starego' 'starych'
     russian: 'старый' 'старая' 'старое' 'старые' 'старого'
@@ -4758,6 +4908,7 @@ vocabulary:
   beautiful:
     part: adjective
     english: 'beautiful'
+    hebrew: 'יפה'
     french: 'beau' 'belle' 'beaux' 'belles' 'bel'
     polish: 'piękny' 'piękna' 'piękne' 'pięknego' 'pięknych'
     russian: 'красивый' 'красивая' 'красивое' 'красивые' 'красивого'
@@ -4790,6 +4941,7 @@ vocabulary:
   happy:
     part: adjective
     english: 'happy'
+    hebrew: 'שמח'
     french: 'heureux' 'heureuse' 'heureuses' 'content'
     polish: 'szczęśliwy' 'szczęśliwa' 'szczęśliwe' 'szczęśliwego' 'radosny'
     russian: 'счастливый' 'счастливая' 'счастливое' 'счастливые' 'рад'
@@ -4822,6 +4974,7 @@ vocabulary:
   sad:
     part: adjective
     english: 'sad'
+    hebrew: 'עצוב'
     french: 'triste' 'tristes' 'malheureux' 'malheureuse'
     polish: 'smutny' 'smutna' 'smutne' 'smutnego' 'smutnych'
     russian: 'грустный' 'грустная' 'грустное' 'грустные' 'печальный'
@@ -4854,6 +5007,7 @@ vocabulary:
   hot:
     part: adjective
     english: 'hot'
+    hebrew: 'חם'
     french: 'chaud' 'chaude' 'chauds' 'chaudes'
     polish: 'gorący' 'gorąca' 'gorące' 'gorącego' 'upalny'
     russian: 'горячий' 'горячая' 'горячее' 'горячие' 'жаркий'
@@ -4886,6 +5040,7 @@ vocabulary:
   cold:
     part: adjective
     english: 'cold'
+    hebrew: 'קר'
     french: 'froid' 'froide' 'froids' 'froides'
     polish: 'zimny' 'zimna' 'zimne' 'zimnego' 'zimnych'
     russian: 'холодный' 'холодная' 'холодное' 'холодные' 'холодно'
@@ -4918,6 +5073,7 @@ vocabulary:
   fast:
     part: adjective
     english: 'fast'
+    hebrew: 'מהיר'
     french: 'rapide' 'rapides' 'vite' 'rapidement'
     polish: 'szybki' 'szybka' 'szybkie' 'szybkiego' 'szybko'
     russian: 'быстрый' 'быстрая' 'быстрое' 'быстрые' 'быстро'
@@ -4950,6 +5106,7 @@ vocabulary:
   slow:
     part: adjective
     english: 'slow'
+    hebrew: 'איטי'
     french: 'lent' 'lente' 'lents' 'lentes'
     polish: 'wolny' 'wolna' 'wolne' 'wolnego' 'wolno'
     russian: 'медленный' 'медленная' 'медленное' 'медленные' 'медленно'
@@ -4982,6 +5139,7 @@ vocabulary:
   easy:
     part: adjective
     english: 'easy'
+    hebrew: 'קל'
     french: 'facile' 'faciles' 'aisé' 'simple'
     polish: 'łatwy' 'łatwa' 'łatwe' 'łatwego' 'łatwo'
     russian: 'лёгкий' 'лёгкая' 'лёгкое' 'лёгкие' 'легко'
@@ -5014,6 +5172,7 @@ vocabulary:
   difficult:
     part: adjective
     english: 'difficult'
+    hebrew: 'קשה'
     french: 'difficile' 'difficiles' 'dur' 'dure'
     polish: 'trudny' 'trudna' 'trudne' 'trudnego' 'trudno'
     russian: 'трудный' 'трудная' 'трудное' 'трудные' 'сложный'
@@ -5046,6 +5205,7 @@ vocabulary:
   important:
     part: adjective
     english: 'important'
+    hebrew: 'חשוב'
     french: 'important' 'importante' 'importants' 'importantes'
     polish: 'ważny' 'ważna' 'ważne' 'ważnego' 'ważnych'
     russian: 'важный' 'важная' 'важное' 'важные' 'важно'
@@ -5078,6 +5238,7 @@ vocabulary:
   correct:
     part: adjective
     english: 'correct'
+    hebrew: 'נכון'
     french: 'correct' 'correcte' 'corrects' 'correctes' 'juste'
     polish: 'poprawny' 'poprawna' 'poprawne' 'prawidłowy' 'dobry'
     russian: 'правильный' 'правильная' 'правильное' 'правильные' 'верный'
@@ -5110,6 +5271,7 @@ vocabulary:
   wrong:
     part: adjective
     english: 'wrong'
+    hebrew: 'שגוי'
     french: 'faux' 'fausse' 'fausses' 'incorrect'
     polish: 'zły' 'błędny' 'niewłaściwy' 'niepoprawny' 'niewłaściwa'
     russian: 'неправильный' 'неправильная' 'неправильное' 'неправильные' 'неверный'
@@ -5142,6 +5304,7 @@ vocabulary:
   last:
     part: adjective
     english: 'last'
+    hebrew: 'אחרון'
     french: 'dernier' 'dernière' 'derniers' 'dernières'
     polish: 'ostatni' 'ostatnia' 'ostatnie' 'ostatniego' 'ostatnich'
     russian: 'последний' 'последняя' 'последнее' 'последние' 'последнего'
@@ -5174,6 +5337,7 @@ vocabulary:
   simple:
     part: adjective
     english: 'simple'
+    hebrew: 'פשוט'
     french: 'simple' 'simples' 'facile' 'basique'
     polish: 'prosty' 'prosta' 'proste' 'prostego' 'prostych'
     russian: 'простой' 'простая' 'простое' 'простые' 'простого'
@@ -5206,6 +5370,7 @@ vocabulary:
   free:
     part: adjective
     english: 'free'
+    hebrew: 'חופשי'
     french: 'libre' 'libres' 'gratuit' 'gratuite'
     polish: 'wolny' 'wolna' 'wolne' 'bezpłatny' 'darmowy'
     russian: 'свободный' 'свободная' 'свободное' 'свободные' 'бесплатный'
@@ -5238,6 +5403,7 @@ vocabulary:
   empty:
     part: adjective
     english: 'empty'
+    hebrew: 'ריק'
     french: 'vide' 'vides' 'vacant' 'vacante'
     polish: 'pusty' 'pusta' 'puste' 'pustego' 'pustych'
     russian: 'пустой' 'пустая' 'пустое' 'пустые' 'пустого'
@@ -5270,6 +5436,7 @@ vocabulary:
   full:
     part: adjective
     english: 'full'
+    hebrew: 'מלא'
     french: 'plein' 'pleine' 'pleins' 'pleines'
     polish: 'pełny' 'pełna' 'pełne' 'pełnego' 'pełnych'
     russian: 'полный' 'полная' 'полное' 'полные' 'полного'
@@ -5302,6 +5469,7 @@ vocabulary:
   white:
     part: adjective
     english: 'white'
+    hebrew: 'לבן'
     french: 'blanc' 'blanche' 'blancs' 'blanches'
     polish: 'biały' 'biała' 'białe' 'białego' 'białych'
     russian: 'белый' 'белая' 'белое' 'белые' 'белого'
@@ -5334,6 +5502,7 @@ vocabulary:
   black:
     part: adjective
     english: 'black'
+    hebrew: 'שחור'
     french: 'noir' 'noire' 'noirs' 'noires'
     polish: 'czarny' 'czarna' 'czarne' 'czarnego' 'czarnych'
     russian: 'чёрный' 'чёрная' 'чёрное' 'чёрные' 'чёрного'
@@ -5366,6 +5535,7 @@ vocabulary:
   red:
     part: adjective
     english: 'red'
+    hebrew: 'אדום'
     french: 'rouge' 'rouges' 'rousse' 'roux'
     polish: 'czerwony' 'czerwona' 'czerwone' 'czerwonego' 'czerwonych'
     russian: 'красный' 'красная' 'красное' 'красные' 'красного'
@@ -5398,6 +5568,7 @@ vocabulary:
   well:
     part: adverb
     english: 'well'
+    hebrew: 'היטב'
     french: 'bien' 'bien sûr'
     polish: 'dobrze' 'dobry' 'lepiej'
     russian: 'хорошо' 'лучше' 'отлично'
@@ -5430,6 +5601,7 @@ vocabulary:
   also:
     part: adverb
     english: 'also' 'too'
+    hebrew: 'גם'
     french: 'aussi' 'également' 'de plus'
     polish: 'także' 'też' 'również'
     russian: 'также' 'тоже' 'ещё'
@@ -5462,6 +5634,7 @@ vocabulary:
   again:
     part: adverb
     english: 'again'
+    hebrew: 'שוב'
     french: 'encore' 'de nouveau' 'à nouveau'
     polish: 'znowu' 'ponownie' 'jeszcze raz'
     russian: 'снова' 'опять' 'ещё раз'
@@ -5494,6 +5667,7 @@ vocabulary:
   always:
     part: adverb
     english: 'always'
+    hebrew: 'תמיד'
     french: 'toujours' 'tout le temps'
     polish: 'zawsze' 'stale' 'wciąż'
     russian: 'всегда' 'постоянно' 'завсегда'
@@ -5526,6 +5700,7 @@ vocabulary:
   never:
     part: adverb
     english: 'never'
+    hebrew: 'לעולם לא'
     french: 'jamais' 'nullement'
     polish: 'nigdy' 'nigdzie' 'wcale'
     russian: 'никогда' 'ни разу' 'отнюдь'
@@ -5558,6 +5733,7 @@ vocabulary:
   only:
     part: adverb
     english: 'only' 'just'
+    hebrew: 'רק'
     french: 'seulement' 'uniquement' 'juste'
     polish: 'tylko' 'jedynie' 'wyłącznie'
     russian: 'только' 'лишь' 'всего лишь'
@@ -5590,6 +5766,7 @@ vocabulary:
   already:
     part: adverb
     english: 'already'
+    hebrew: 'כבר'
     french: 'déjà' 'dès à présent'
     polish: 'już' 'uprzednio' 'wcześniej'
     russian: 'уже' 'давно' 'прежде'
@@ -5622,6 +5799,7 @@ vocabulary:
   still:
     part: adverb
     english: 'still' 'yet'
+    hebrew: 'עדיין'
     french: 'encore' 'toujours' 'pourtant'
     polish: 'nadal' 'wciąż' 'jeszcze'
     russian: 'всё ещё' 'пока' 'по-прежнему'
@@ -5654,6 +5832,7 @@ vocabulary:
   together:
     part: adverb
     english: 'together'
+    hebrew: 'יחד'
     french: 'ensemble' 'conjointement' 'à plusieurs'
     polish: 'razem' 'wspólnie' 'łącznie'
     russian: 'вместе' 'совместно' 'сообща'
@@ -5686,6 +5865,7 @@ vocabulary:
   greet:
     part: verb
     english: 'greet' 'greets' 'greeted' 'greeting'
+    hebrew: 'ברך'
     french: 'saluer' 'salue' 'salué' 'saluant'
     polish: 'witać' 'wita' 'witał' 'witając' 'przywitać' 'przywitaj'
     russian: 'приветствовать' 'приветствует' 'приветствовал' 'приветствуя' 'поприветствовать' 'поприветствуй'
@@ -5700,6 +5880,7 @@ vocabulary:
   return:
     part: verb
     english: 'return' 'returns' 'returned' 'returning'
+    hebrew: 'החזר'
     french: 'retourner' 'retourne' 'retourné' 'retournant' 'renvoyer' 'renvoie'
     polish: 'zwracać' 'zwraca' 'zwracał' 'zwracając' 'zwrócić' 'zwróć'
     russian: 'возвращать' 'возвращает' 'возвращал' 'возвращая' 'вернуть' 'верни'
@@ -5714,6 +5895,7 @@ vocabulary:
   compute:
     part: verb
     english: 'compute' 'computes' 'computed' 'computing'
+    hebrew: 'חשב'
     french: 'calculer' 'calcule' 'calculé' 'calculant'
     polish: 'obliczać' 'oblicza' 'obliczał' 'obliczając' 'obliczyć' 'oblicz'
     russian: 'вычислять' 'вычисляет' 'вычислял' 'вычисляя' 'вычислить' 'вычисли'
@@ -5728,6 +5910,7 @@ vocabulary:
   calculate:
     part: verb
     english: 'calculate' 'calculates' 'calculated' 'calculating'
+    hebrew: 'חשב'
     french: 'calculer' 'calcule' 'calculé' 'calculant'
     polish: 'wyliczać' 'wylicza' 'wyliczał' 'wyliczając' 'wyliczyć' 'wylicz'
     russian: 'рассчитывать' 'рассчитывает' 'рассчитывал' 'рассчитывая' 'рассчитать' 'рассчитай' 'посчитать' 'посчитай'
@@ -5742,6 +5925,7 @@ vocabulary:
   count:
     part: verb
     english: 'count' 'counts' 'counted' 'counting'
+    hebrew: 'ספור'
     french: 'compter' 'compte' 'compté' 'comptant'
     polish: 'liczyć' 'liczy' 'liczył' 'licząc' 'policzyć' 'policz' 'zliczyć' 'zlicz'
     russian: 'считать' 'считает' 'считал' 'считая' 'подсчитать' 'подсчитай' 'сосчитать'
@@ -5756,6 +5940,7 @@ vocabulary:
   add:
     part: verb
     english: 'add' 'adds' 'added' 'adding'
+    hebrew: 'הוסף'
     french: 'ajouter' 'ajoute' 'ajouté' 'ajoutant' 'additionner' 'additionne'
     polish: 'dodawać' 'dodaje' 'dodawał' 'dodając' 'dodać' 'dodaj'
     russian: 'добавлять' 'добавляет' 'добавлял' 'добавляя' 'сложить' 'сложи' 'складывать' 'складывает' 'прибавить' 'прибавь' 'добавить' 'добавь'
@@ -5770,6 +5955,7 @@ vocabulary:
   sort:
     part: verb
     english: 'sort' 'sorts' 'sorted' 'sorting'
+    hebrew: 'מיין'
     french: 'trier' 'trie' 'trié' 'triant'
     polish: 'sortować' 'sortuje' 'sortował' 'sortując' 'posortować' 'posortuj'
     russian: 'сортировать' 'сортирует' 'сортировал' 'сортируя' 'отсортировать' 'отсортируй' 'упорядочить'
@@ -5784,6 +5970,7 @@ vocabulary:
   swap:
     part: verb
     english: 'swap' 'swaps' 'swapped' 'swapping'
+    hebrew: 'החלף'
     french: 'échanger' 'échange' 'échangé' 'échangeant'
     polish: 'zamieniać' 'zamienia' 'zamieniał' 'zamieniając' 'zamienić' 'zamień'
     russian: 'менять местами' 'меняет местами' 'менял местами' 'меняя местами' 'поменять местами' 'поменяй местами'
@@ -5798,6 +5985,7 @@ vocabulary:
   move:
     part: verb
     english: 'move' 'moves' 'moved' 'moving'
+    hebrew: 'העבר'
     french: 'déplacer' 'déplace' 'déplacé' 'déplaçant'
     polish: 'przesuwać' 'przesuwa' 'przesuwał' 'przesuwając'
     russian: 'перемещать' 'перемещает' 'перемещал' 'перемещая'
@@ -5812,6 +6000,7 @@ vocabulary:
   increase:
     part: verb
     english: 'increase' 'increases' 'increased' 'increasing'
+    hebrew: 'הגדל'
     french: 'augmenter' 'augmente' 'augmenté' 'augmentant'
     polish: 'zwiększać' 'zwiększa' 'zwiększał' 'zwiększając' 'zwiększyć' 'zwiększ'
     russian: 'увеличивать' 'увеличивает' 'увеличивал' 'увеличивая' 'увеличить' 'увеличь'
@@ -5826,6 +6015,7 @@ vocabulary:
   decrease:
     part: verb
     english: 'decrease' 'decreases' 'decreased' 'decreasing'
+    hebrew: 'הקטן'
     french: 'diminuer' 'diminue' 'diminué' 'diminuant'
     polish: 'zmniejszać' 'zmniejsza' 'zmniejszał' 'zmniejszając' 'zmniejszyć' 'zmniejsz'
     russian: 'уменьшать' 'уменьшает' 'уменьшал' 'уменьшая' 'уменьшить' 'уменьши'
@@ -5840,6 +6030,7 @@ vocabulary:
   divide:
     part: verb
     english: 'divide' 'divides' 'divided' 'dividing'
+    hebrew: 'חלק'
     french: 'diviser' 'divise' 'divisé' 'divisant'
     polish: 'dzielić' 'dzieli' 'dzielił' 'dzieląc' 'podzielić' 'podziel'
     russian: 'делить' 'делит' 'делил' 'деля' 'разделить' 'раздели' 'поделить' 'подели'
@@ -5854,6 +6045,7 @@ vocabulary:
   multiply:
     part: verb
     english: 'multiply' 'multiplies' 'multiplied' 'multiplying'
+    hebrew: 'הכפל'
     french: 'multiplier' 'multiplie' 'multiplié' 'multipliant'
     polish: 'mnożyć' 'mnoży' 'mnożył' 'mnożąc' 'pomnożyć' 'pomnóż'
     russian: 'умножать' 'умножает' 'умножал' 'умножая' 'умножить' 'умножь'
@@ -5868,6 +6060,7 @@ vocabulary:
   repeat:
     part: verb
     english: 'repeat' 'repeats' 'repeated' 'repeating'
+    hebrew: 'חזור'
     french: 'répéter' 'répète' 'répété' 'répétant'
     polish: 'powtarzać' 'powtarza' 'powtarzał' 'powtarzając' 'powtórzyć' 'powtórz'
     russian: 'повторять' 'повторяет' 'повторял' 'повторяя' 'повторить' 'повтори'
@@ -5882,6 +6075,7 @@ vocabulary:
   store:
     part: verb
     english: 'store' 'stores' 'stored' 'storing'
+    hebrew: 'אחסן'
     french: 'stocker' 'stocke' 'stocké' 'stockant'
     polish: 'przechowywać' 'przechowuje' 'przechowywał' 'przechowując'
     russian: 'хранить' 'хранит' 'хранил' 'храня'
@@ -5896,6 +6090,7 @@ vocabulary:
   convert:
     part: verb
     english: 'convert' 'converts' 'converted' 'converting'
+    hebrew: 'המר'
     french: 'convertir' 'convertit' 'converti' 'convertissant'
     polish: 'konwertować' 'konwertuje' 'konwertował' 'konwertując' 'przekonwertować' 'przekonwertuj' 'przekształcić'
     russian: 'преобразовывать' 'преобразовывает' 'преобразовывал' 'преобразовывая' 'преобразовать' 'преобразуй'
@@ -5910,6 +6105,7 @@ vocabulary:
   compare:
     part: verb
     english: 'compare' 'compares' 'compared' 'comparing'
+    hebrew: 'השווה'
     french: 'comparer' 'compare' 'comparé' 'comparant'
     polish: 'porównywać' 'porównuje' 'porównywał' 'porównując' 'porównać' 'porównaj'
     russian: 'сравнивать' 'сравнивает' 'сравнивал' 'сравнивая' 'сравнить' 'сравни'
@@ -5924,6 +6120,7 @@ vocabulary:
   array:
     part: noun
     english: 'array' 'arrays'
+    hebrew: 'מערך'
     french: 'tableau' 'tableaux'
     polish: 'tablica' 'tablicy' 'tablicę' 'tablicą' 'tablice' 'tablic'
     russian: 'массив' 'массива' 'массиву' 'массивом' 'массиве' 'массивы' 'массивов'
@@ -5938,6 +6135,7 @@ vocabulary:
   element:
     part: noun
     english: 'element' 'elements' 'item' 'items'
+    hebrew: 'איבר'
     french: 'élément' 'éléments'
     polish: 'element' 'elementu' 'elementem' 'elementy' 'elementów'
     russian: 'элемент' 'элемента' 'элементу' 'элементом' 'элементе' 'элементы' 'элементов'
@@ -5952,6 +6150,7 @@ vocabulary:
   digit:
     part: noun
     english: 'digit' 'digits'
+    hebrew: 'ספרה'
     french: 'chiffre' 'chiffres'
     polish: 'cyfra' 'cyfry' 'cyfrę' 'cyfrą' 'cyfr'
     russian: 'цифра' 'цифры' 'цифру' 'цифрой' 'цифр'
@@ -5966,6 +6165,7 @@ vocabulary:
   square:
     part: noun
     english: 'square' 'squares'
+    hebrew: 'ריבוע'
     french: 'carré' 'carrés'
     polish: 'kwadrat' 'kwadratu' 'kwadratem' 'kwadraty' 'kwadratów'
     russian: 'квадрат' 'квадрата' 'квадрату' 'квадратом' 'квадраты' 'квадратов'
@@ -5980,6 +6180,7 @@ vocabulary:
   prime-number:
     part: noun
     english: 'prime number' 'prime numbers'
+    hebrew: 'מספר ראשוני'
     french: 'nombre premier' 'nombres premiers'
     polish: 'liczba pierwsza' 'liczby pierwsze' 'liczbę pierwszą'
     russian: 'простое число' 'простые числа' 'простого числа' 'простых чисел'
@@ -5994,6 +6195,7 @@ vocabulary:
   divided-by:
     part: phrase
     english: 'divided by' 'divide by'
+    hebrew: 'חלקי'
     french: 'divisé par' 'diviser par'
     polish: 'podzielone przez' 'podzielić przez'
     russian: 'делённое на' 'разделить на' 'деленное на'
@@ -6007,6 +6209,7 @@ vocabulary:
   multiplied-by:
     part: phrase
     english: 'multiplied by' 'multiply by'
+    hebrew: 'כפול'
     french: 'multiplié par' 'multiplier par'
     polish: 'pomnożone przez' 'pomnożyć przez'
     russian: 'умноженное на' 'умножить на'
@@ -6020,6 +6223,7 @@ vocabulary:
   console:
     part: noun
     english: 'console' 'consoles'
+    hebrew: 'מסוף'
     french: 'console' 'consoles'
     polish: 'konsola' 'konsoli' 'konsolę' 'konsolą'
     russian: 'консоль' 'консоли' 'консолью'
@@ -6034,6 +6238,7 @@ vocabulary:
   screen:
     part: noun
     english: 'screen' 'screens'
+    hebrew: 'מסך'
     french: 'écran' 'écrans'
     polish: 'ekran' 'ekranu' 'ekranie' 'ekrany'
     russian: 'экран' 'экрана' 'экрану' 'экраном' 'экране'
@@ -6048,6 +6253,7 @@ vocabulary:
   output:
     part: noun
     english: 'output' 'outputs'
+    hebrew: 'פלט'
     french: 'sortie' 'sorties'
     polish: 'wyjście' 'wyjścia' 'wyjściu' 'wyjściem'
     russian: 'вывод' 'вывода' 'выводу' 'выводом' 'выводе'
@@ -6062,6 +6268,7 @@ vocabulary:
   input:
     part: noun
     english: 'input' 'inputs'
+    hebrew: 'קלט'
     french: 'entrée' 'entrées'
     polish: 'wejście' 'wejścia' 'wejściu' 'wejściem'
     russian: 'ввод' 'ввода' 'вводу' 'вводом' 'вводе'
@@ -6076,6 +6283,7 @@ vocabulary:
   integer:
     part: noun
     english: 'integer' 'integers' 'whole number' 'whole numbers'
+    hebrew: 'מספר שלם'
     french: 'entier' 'entiers' 'nombre entier' 'nombres entiers'
     polish: 'liczba całkowita' 'liczby całkowite' 'liczbę całkowitą' 'liczb całkowitych'
     russian: 'целое число' 'целые числа' 'целого числа' 'целых чисел' 'целое'
@@ -6090,6 +6298,7 @@ vocabulary:
   string:
     part: noun
     english: 'string' 'strings'
+    hebrew: 'מחרוזת'
     french: 'chaîne' 'chaînes' 'chaîne de caractères'
     polish: 'napis' 'napisu' 'napisy' 'łańcuch znaków' 'ciąg znaków'
     russian: 'строка' 'строки' 'строку' 'строкой' 'строке'
@@ -6104,6 +6313,7 @@ vocabulary:
   character:
     part: noun
     english: 'character' 'characters' 'char' 'chars'
+    hebrew: 'תו'
     french: 'caractère' 'caractères'
     polish: 'znak' 'znaku' 'znakiem' 'znaki' 'znaków'
     russian: 'символ' 'символа' 'символу' 'символом' 'символы' 'символов'
@@ -6118,6 +6328,7 @@ vocabulary:
   maximum:
     part: noun
     english: 'maximum' 'max' 'maximums' 'maxima'
+    hebrew: 'מקסימום'
     french: 'maximum' 'maximums' 'maximale'
     polish: 'maksimum' 'maksymalny' 'maksymalna' 'maksymalne'
     russian: 'максимум' 'максимума' 'максимальный' 'максимальное' 'максимальное значение'
@@ -6132,6 +6343,7 @@ vocabulary:
   minimum:
     part: noun
     english: 'minimum' 'min' 'minimums' 'minima'
+    hebrew: 'מינימום'
     french: 'minimum' 'minimums' 'minimale'
     polish: 'minimum' 'minimalny' 'minimalna' 'minimalne'
     russian: 'минимум' 'минимума' 'минимальный' 'минимальное' 'минимальное значение'
@@ -6146,6 +6358,7 @@ vocabulary:
   iteration:
     part: noun
     english: 'iteration' 'iterations'
+    hebrew: 'איטרציה'
     french: 'itération' 'itérations'
     polish: 'iteracja' 'iteracji' 'iterację' 'iteracją'
     russian: 'итерация' 'итерации' 'итерацию' 'итерацией'
@@ -6160,6 +6373,7 @@ vocabulary:
   procedure:
     part: noun
     english: 'procedure' 'procedures'
+    hebrew: 'הליך'
     french: 'procédure' 'procédures'
     polish: 'procedura' 'procedury' 'procedurę' 'procedurą'
     russian: 'процедура' 'процедуры' 'процедуру' 'процедурой' 'процедуре'
@@ -6174,6 +6388,7 @@ vocabulary:
   method:
     part: noun
     english: 'method' 'methods'
+    hebrew: 'שיטה'
     french: 'méthode' 'méthodes'
     polish: 'metoda' 'metody' 'metodę' 'metodą'
     russian: 'метод' 'метода' 'методу' 'методом' 'методы'
@@ -6188,6 +6403,7 @@ vocabulary:
   argument:
     part: noun
     english: 'argument' 'arguments'
+    hebrew: 'ארגומנט'
     french: 'argument' 'arguments'
     polish: 'argument' 'argumentu' 'argumentem' 'argumenty' 'argumentów'
     russian: 'аргумент' 'аргумента' 'аргументу' 'аргументом' 'аргументы' 'аргументов'
@@ -6202,6 +6418,7 @@ vocabulary:
   parameter:
     part: noun
     english: 'parameter' 'parameters'
+    hebrew: 'פרמטר'
     french: 'paramètre' 'paramètres'
     polish: 'parametr' 'parametru' 'parametrem' 'parametry' 'parametrów'
     russian: 'параметр' 'параметра' 'параметру' 'параметром' 'параметры' 'параметров'
@@ -6216,6 +6433,7 @@ vocabulary:
   beginning:
     part: noun
     english: 'beginning' 'start'
+    hebrew: 'התחלה'
     french: 'début'
     polish: 'początek' 'początku' 'początkiem'
     russian: 'начало' 'начала' 'началу' 'началом' 'начале'
@@ -6230,6 +6448,7 @@ vocabulary:
   end:
     part: noun
     english: 'end' 'ends'
+    hebrew: 'סוף'
     french: 'fin'
     polish: 'koniec' 'końca' 'końcu' 'końcem'
     russian: 'конец' 'конца' 'концу' 'концом' 'конце'
@@ -6244,6 +6463,7 @@ vocabulary:
   average:
     part: noun
     english: 'average' 'averages' 'mean'
+    hebrew: 'ממוצע'
     french: 'moyenne' 'moyennes'
     polish: 'średnia' 'średniej' 'średnią' 'wartość średnia'
     russian: 'среднее' 'среднее значение' 'среднего' 'среднее арифметическое'
@@ -6258,6 +6478,7 @@ vocabulary:
   recursion:
     part: noun
     english: 'recursion'
+    hebrew: 'רקורסיה'
     french: 'récursion' 'récursivité'
     polish: 'rekurencja' 'rekurencji' 'rekurencję' 'rekursja'
     russian: 'рекурсия' 'рекурсии' 'рекурсию' 'рекурсией'
@@ -6272,6 +6493,7 @@ vocabulary:
   greeting:
     part: noun
     english: 'greeting' 'greetings'
+    hebrew: 'ברכה'
     french: 'salutation' 'salutations'
     polish: 'powitanie' 'powitania' 'pozdrowienie'
     russian: 'приветствие' 'приветствия' 'приветствию' 'приветствием'
@@ -6286,6 +6508,7 @@ vocabulary:
   size:
     part: noun
     english: 'size' 'sizes'
+    hebrew: 'גודל'
     french: 'taille' 'tailles'
     polish: 'rozmiar' 'rozmiaru' 'rozmiarem'
     russian: 'размер' 'размера' 'размеру' 'размером' 'размере'
@@ -6300,6 +6523,7 @@ vocabulary:
   length:
     part: noun
     english: 'length' 'lengths'
+    hebrew: 'אורך'
     french: 'longueur' 'longueurs'
     polish: 'długość' 'długości' 'długością'
     russian: 'длина' 'длины' 'длину' 'длиной' 'длине'
@@ -6314,6 +6538,7 @@ vocabulary:
   key:
     part: noun
     english: 'key' 'keys'
+    hebrew: 'מפתח'
     french: 'clé' 'clés'
     polish: 'klucz' 'klucza' 'kluczem' 'klucze'
     russian: 'ключ' 'ключа' 'ключу' 'ключом' 'ключи' 'ключей'
@@ -6328,6 +6553,7 @@ vocabulary:
   object:
     part: noun
     english: 'object' 'objects'
+    hebrew: 'אובייקט'
     french: 'objet' 'objets'
     polish: 'obiekt' 'obiektu' 'obiektem' 'obiekty'
     russian: 'объект' 'объекта' 'объекту' 'объектом' 'объекты'
@@ -6342,6 +6568,7 @@ vocabulary:
   class:
     part: noun
     english: 'class' 'classes'
+    hebrew: 'מחלקה'
     french: 'classe' 'classes'
     polish: 'klasa' 'klasy' 'klasę' 'klasą'
     russian: 'класс' 'класса' 'классу' 'классом' 'классы'
@@ -6356,6 +6583,7 @@ vocabulary:
   type:
     part: noun
     english: 'type' 'types'
+    hebrew: 'סוג'
     french: 'type' 'types'
     polish: 'typ' 'typu' 'typem' 'typy'
     russian: 'тип' 'типа' 'типу' 'типом' 'типы'
@@ -6370,6 +6598,7 @@ vocabulary:
   matrix:
     part: noun
     english: 'matrix' 'matrices'
+    hebrew: 'מטריצה'
     french: 'matrice' 'matrices'
     polish: 'macierz' 'macierzy' 'macierzą'
     russian: 'матрица' 'матрицы' 'матрицу' 'матрицей'
@@ -6384,6 +6613,7 @@ vocabulary:
   counter:
     part: noun
     english: 'counter' 'counters'
+    hebrew: 'מונה'
     french: 'compteur' 'compteurs'
     polish: 'licznik' 'licznika' 'licznikiem'
     russian: 'счётчик' 'счетчик' 'счётчика' 'счетчика' 'счётчику'
@@ -6398,6 +6628,7 @@ vocabulary:
   difference:
     part: noun
     english: 'difference' 'differences'
+    hebrew: 'הפרש'
     french: 'différence' 'différences'
     polish: 'różnica' 'różnicy' 'różnicę'
     russian: 'разность' 'разница' 'разности' 'разницу'
@@ -6412,6 +6643,7 @@ vocabulary:
   zero:
     part: noun
     english: 'zero' 'zeros' 'zeroes'
+    hebrew: 'אפס'
     french: 'zéro' 'zéros'
     polish: 'zero'
     russian: 'ноль' 'нуль' 'нуля' 'нулю' 'нулём' 'нулем' 'нули'
@@ -6426,6 +6658,7 @@ vocabulary:
   root:
     part: noun
     english: 'root' 'roots'
+    hebrew: 'שורש'
     french: 'racine' 'racines'
     polish: 'pierwiastek' 'pierwiastka' 'pierwiastkiem' 'korzeń'
     russian: 'корень' 'корня' 'корню' 'корнем' 'корни'
@@ -6440,6 +6673,7 @@ vocabulary:
   power:
     part: noun
     english: 'power' 'powers'
+    hebrew: 'חזקה'
     french: 'puissance' 'puissances'
     polish: 'potęga' 'potęgi' 'potęgę' 'potęgą'
     russian: 'степень' 'степени' 'степенью'
@@ -6454,6 +6688,7 @@ vocabulary:
   stack:
     part: noun
     english: 'stack' 'stacks'
+    hebrew: 'מחסנית'
     french: 'pile' 'piles'
     polish: 'stos' 'stosu' 'stosem'
     russian: 'стек' 'стека' 'стеку' 'стеком'
@@ -6468,6 +6703,7 @@ vocabulary:
   queue:
     part: noun
     english: 'queue' 'queues'
+    hebrew: 'תור'
     french: "file d'attente" 'file'
     polish: 'kolejka' 'kolejki' 'kolejkę' 'kolejką'
     russian: 'очередь' 'очереди' 'очередью'
@@ -6482,6 +6718,7 @@ vocabulary:
   node:
     part: noun
     english: 'node' 'nodes'
+    hebrew: 'צומת'
     french: 'nœud' 'nœuds' 'noeud'
     polish: 'węzeł' 'węzła' 'węzłem' 'węzły'
     russian: 'узел' 'узла' 'узлу' 'узлом' 'узлы' 'узлов'
@@ -6496,6 +6733,7 @@ vocabulary:
   memory:
     part: noun
     english: 'memory'
+    hebrew: 'זיכרון'
     french: 'mémoire'
     polish: 'pamięć' 'pamięci' 'pamięcią'
     russian: 'память' 'памяти' 'памятью'
@@ -6510,6 +6748,7 @@ vocabulary:
   table:
     part: noun
     english: 'table' 'tables'
+    hebrew: 'טבלה'
     french: 'table' 'tables'
     polish: 'tabela' 'tabeli' 'tabelę' 'tabelą'
     russian: 'таблица' 'таблицы' 'таблицу' 'таблицей' 'таблице'
@@ -6524,6 +6763,7 @@ vocabulary:
   column:
     part: noun
     english: 'column' 'columns'
+    hebrew: 'עמודה'
     french: 'colonne' 'colonnes'
     polish: 'kolumna' 'kolumny' 'kolumnę' 'kolumną'
     russian: 'столбец' 'столбца' 'столбцу' 'столбцом' 'столбцы' 'колонка'
@@ -6538,6 +6778,7 @@ vocabulary:
   dictionary:
     part: noun
     english: 'dictionary' 'dictionaries'
+    hebrew: 'מילון'
     french: 'dictionnaire' 'dictionnaires'
     polish: 'słownik' 'słownika' 'słownikiem'
     russian: 'словарь' 'словаря' 'словарю' 'словарём' 'словарем'
@@ -6552,6 +6793,7 @@ vocabulary:
   operation:
     part: noun
     english: 'operation' 'operations'
+    hebrew: 'פעולה'
     french: 'opération' 'opérations'
     polish: 'operacja' 'operacji' 'operację' 'operacją'
     russian: 'операция' 'операции' 'операцию' 'операцией'
@@ -6566,6 +6808,7 @@ vocabulary:
   expression:
     part: noun
     english: 'expression' 'expressions'
+    hebrew: 'ביטוי'
     french: 'expression' 'expressions'
     polish: 'wyrażenie' 'wyrażenia' 'wyrażeniem'
     russian: 'выражение' 'выражения' 'выражению' 'выражением'
@@ -6580,6 +6823,7 @@ vocabulary:
   largest:
     part: adjective
     english: 'largest' 'biggest'
+    hebrew: 'הגדול ביותר'
     french: 'le plus grand' 'la plus grande'
     polish: 'największy' 'największa' 'największe'
     russian: 'самый большой' 'самое большое' 'самая большая' 'самого большого'
@@ -6594,6 +6838,7 @@ vocabulary:
   smallest:
     part: adjective
     english: 'smallest'
+    hebrew: 'הקטן ביותר'
     french: 'le plus petit' 'la plus petite'
     polish: 'najmniejszy' 'najmniejsza' 'najmniejsze'
     russian: 'наименьший' 'наименьшее' 'наименьшая' 'самый маленький' 'самое маленькое'
@@ -6608,6 +6853,7 @@ vocabulary:
   recursive:
     part: adjective
     english: 'recursive'
+    hebrew: 'רקורסיבי'
     french: 'récursif' 'récursive' 'récursivement'
     polish: 'rekurencyjny' 'rekurencyjna' 'rekurencyjne' 'rekurencyjnie'
     russian: 'рекурсивный' 'рекурсивная' 'рекурсивное' 'рекурсивно'
@@ -6622,6 +6868,7 @@ vocabulary:
   true:
     part: adjective
     english: 'true'
+    hebrew: 'אמת'
     french: 'vrai' 'vraie'
     polish: 'prawda' 'prawdziwy' 'prawdziwe'
     russian: 'истина' 'истинный' 'истинно' 'истинное'
@@ -6636,6 +6883,7 @@ vocabulary:
   false:
     part: adjective
     english: 'false'
+    hebrew: 'שקר'
     french: 'faux' 'fausse'
     polish: 'fałsz' 'fałszywy' 'fałszywe'
     russian: 'ложь' 'ложный' 'ложно' 'ложное'
@@ -6650,6 +6898,7 @@ vocabulary:
   even:
     part: adjective
     english: 'even'
+    hebrew: 'זוגי'
     french: 'pair' 'paire' 'pairs'
     polish: 'parzysty' 'parzysta' 'parzyste' 'parzystych'
     russian: 'чётный' 'четный' 'чётное' 'четное' 'чётные' 'четные' 'чётных' 'четных' 'чётным' 'четным'
@@ -6664,6 +6913,7 @@ vocabulary:
   odd:
     part: adjective
     english: 'odd'
+    hebrew: 'אי זוגי'
     french: 'impair' 'impaire' 'impairs'
     polish: 'nieparzysty' 'nieparzysta' 'nieparzyste' 'nieparzystych'
     russian: 'нечётный' 'нечетный' 'нечётное' 'нечетное' 'нечётные' 'нечетные' 'нечётных' 'нечетных' 'нечётным' 'нечетным'
@@ -6678,6 +6928,7 @@ vocabulary:
   positive:
     part: adjective
     english: 'positive'
+    hebrew: 'חיובי'
     french: 'positif' 'positive' 'positifs'
     polish: 'dodatni' 'dodatnia' 'dodatnie' 'dodatnich'
     russian: 'положительный' 'положительное' 'положительные' 'положительных'
@@ -6692,6 +6943,7 @@ vocabulary:
   negative:
     part: adjective
     english: 'negative'
+    hebrew: 'שלילי'
     french: 'négatif' 'négative' 'négatifs'
     polish: 'ujemny' 'ujemna' 'ujemne' 'ujemnych'
     russian: 'отрицательный' 'отрицательное' 'отрицательные' 'отрицательных'
@@ -6706,6 +6958,7 @@ vocabulary:
   random:
     part: adjective
     english: 'random'
+    hebrew: 'אקראי'
     french: 'aléatoire' 'aléatoires'
     polish: 'losowy' 'losowa' 'losowe' 'losowych'
     russian: 'случайный' 'случайное' 'случайная' 'случайные' 'случайных'
@@ -6720,6 +6973,7 @@ vocabulary:
   else:
     part: adverb
     english: 'else' 'otherwise'
+    hebrew: 'אחרת'
     french: 'sinon'
     polish: 'w przeciwnym razie' 'inaczej'
     russian: 'иначе' 'в противном случае'
@@ -6734,6 +6988,7 @@ vocabulary:
   search:
     part: verb
     english: 'search' 'searches' 'searched' 'searching'
+    hebrew: 'חפש'
     french: 'chercher' 'cherche' 'cherché' 'cherchant' 'rechercher'
     polish: 'szukać' 'szuka' 'szukał' 'szukaj' 'wyszukać'
     russian: 'искать' 'ищет' 'искал' 'ищи' 'поискать'
@@ -6748,6 +7003,7 @@ vocabulary:
   iterate:
     part: verb
     english: 'iterate' 'iterates' 'iterated' 'iterating'
+    hebrew: 'עבור'
     french: 'itérer' 'itère' 'itéré' 'itérant' 'parcourir'
     polish: 'iterować' 'iteruje' 'iterował' 'iteruj'
     russian: 'перебирать' 'перебирает' 'перебирал' 'перебрать' 'перебери'
@@ -6762,6 +7018,7 @@ vocabulary:
   enter:
     part: verb
     english: 'enter' 'enters' 'entered' 'entering'
+    hebrew: 'הזן'
     french: 'saisir' 'saisit' 'saisi' 'saisissant' 'entrer'
     polish: 'wprowadzać' 'wprowadza' 'wprowadzić' 'wprowadź' 'podaj'
     russian: 'вводить' 'вводит' 'вводил' 'ввести' 'введите' 'введи'
@@ -6776,6 +7033,7 @@ vocabulary:
   initialize:
     part: verb
     english: 'initialize' 'initializes' 'initialized' 'initializing' 'initialise'
+    hebrew: 'אתחל'
     french: 'initialiser' 'initialise' 'initialisé' 'initialisant'
     polish: 'inicjalizować' 'inicjalizuje' 'zainicjalizować' 'zainicjalizuj' 'zainicjuj'
     russian: 'инициализировать' 'инициализирует' 'инициализировал' 'инициализируй' 'проинициализировать'
@@ -6790,6 +7048,7 @@ vocabulary:
   subtract:
     part: verb
     english: 'subtract' 'subtracts' 'subtracted' 'subtracting'
+    hebrew: 'הפחת'
     french: 'soustraire' 'soustrait' 'soustrayant'
     polish: 'odejmować' 'odejmuje' 'odejmował' 'odjąć' 'odejmij'
     russian: 'вычитать' 'вычитает' 'вычитал' 'вычесть' 'вычти' 'отнять' 'отними'
@@ -6804,6 +7063,7 @@ vocabulary:
   reverse:
     part: verb
     english: 'reverse' 'reverses' 'reversed' 'reversing'
+    hebrew: 'הפוך'
     french: 'inverser' 'inverse' 'inversé' 'inversant'
     polish: 'odwracać' 'odwraca' 'odwrócić' 'odwróć'
     russian: 'переворачивать' 'переворачивает' 'перевернуть' 'переверни' 'развернуть' 'разверни'
@@ -6818,6 +7078,7 @@ vocabulary:
   copy:
     part: verb
     english: 'copy' 'copies' 'copied' 'copying'
+    hebrew: 'העתק'
     french: 'copier' 'copie' 'copié' 'copiant'
     polish: 'kopiować' 'kopiuje' 'kopiował' 'skopiować' 'skopiuj'
     russian: 'копировать' 'копирует' 'копировал' 'скопировать' 'скопируй'
@@ -6832,6 +7093,7 @@ vocabulary:
   insert:
     part: verb
     english: 'insert' 'inserts' 'inserted' 'inserting'
+    hebrew: 'הכנס'
     french: 'insérer' 'insère' 'inséré' 'insérant'
     polish: 'wstawiać' 'wstawia' 'wstawiał' 'wstawić' 'wstaw'
     russian: 'вставлять' 'вставляет' 'вставлял' 'вставить' 'вставь'
@@ -6846,6 +7108,7 @@ vocabulary:
   update:
     part: verb
     english: 'update' 'updates' 'updated' 'updating'
+    hebrew: 'עדכן'
     french: 'mettre à jour' 'met à jour' 'mis à jour'
     polish: 'aktualizować' 'aktualizuje' 'aktualizował' 'zaktualizować' 'zaktualizuj'
     russian: 'обновлять' 'обновляет' 'обновлял' 'обновить' 'обнови'
@@ -6860,6 +7123,7 @@ vocabulary:
   assign:
     part: verb
     english: 'assign' 'assigns' 'assigned' 'assigning'
+    hebrew: 'הקצה'
     french: 'affecter' 'affecte' 'affecté' 'affectant' 'assigner'
     polish: 'przypisywać' 'przypisuje' 'przypisywał' 'przypisać' 'przypisz'
     russian: 'присваивать' 'присваивает' 'присваивал' 'присвоить' 'присвой'
@@ -6874,6 +7138,7 @@ vocabulary:
   declare:
     part: verb
     english: 'declare' 'declares' 'declared' 'declaring'
+    hebrew: 'הצהר'
     french: 'déclarer' 'déclare' 'déclaré' 'déclarant'
     polish: 'deklarować' 'deklaruje' 'deklarował' 'zadeklarować' 'zadeklaruj'
     russian: 'объявлять' 'объявляет' 'объявлял' 'объявить' 'объяви'
@@ -6888,6 +7153,7 @@ vocabulary:
   define:
     part: verb
     english: 'define' 'defines' 'defined' 'defining'
+    hebrew: 'הגדר'
     french: 'définir' 'définit' 'défini' 'définissant'
     polish: 'definiować' 'definiuje' 'definiował' 'zdefiniować' 'zdefiniuj'
     russian: 'определять' 'определяет' 'определял' 'определить' 'определи'
@@ -6902,6 +7168,7 @@ vocabulary:
   exit:
     part: verb
     english: 'exit' 'exits' 'exited' 'exiting'
+    hebrew: 'צא'
     french: 'quitter' 'quitte' 'quitté' 'quittant' 'sortir'
     polish: 'wychodzić' 'wychodzi' 'wychodził' 'wyjść' 'wyjdź'
     russian: 'выходить' 'выходит' 'выходил' 'выйти' 'выйди'
@@ -6916,6 +7183,7 @@ vocabulary:
   skip:
     part: verb
     english: 'skip' 'skips' 'skipped' 'skipping'
+    hebrew: 'דלג'
     french: 'ignorer' 'ignore' 'ignoré' 'ignorant' 'sauter'
     polish: 'pomijać' 'pomija' 'pomijał' 'pominąć' 'pomiń'
     russian: 'пропускать' 'пропускает' 'пропускал' 'пропустить' 'пропусти'
@@ -6930,6 +7198,7 @@ vocabulary:
   continue:
     part: verb
     english: 'continue' 'continues' 'continued' 'continuing'
+    hebrew: 'המשך'
     french: 'continuer' 'continue' 'continué' 'continuant'
     polish: 'kontynuować' 'kontynuuje' 'kontynuował' 'kontynuuj'
     russian: 'продолжать' 'продолжает' 'продолжал' 'продолжить' 'продолжи'
@@ -6944,6 +7213,7 @@ vocabulary:
   process:
     part: verb
     english: 'process' 'processes' 'processed' 'processing'
+    hebrew: 'עבד'
     french: 'traiter' 'traite' 'traité' 'traitant'
     polish: 'przetwarzać' 'przetwarza' 'przetwarzał' 'przetworzyć' 'przetwórz'
     russian: 'обрабатывать' 'обрабатывает' 'обрабатывал' 'обработать' 'обработай'
@@ -6958,6 +7228,7 @@ vocabulary:
   parse:
     part: verb
     english: 'parse' 'parses' 'parsed' 'parsing'
+    hebrew: 'נתח'
     french: 'analyser' 'analyse' 'analysé' 'analysant' 'parser'
     polish: 'parsować' 'parsuje' 'parsował' 'sparsować' 'parsuj'
     russian: 'разбирать' 'разбирает' 'разбирал' 'разобрать' 'разбери' 'парсить'
@@ -6972,6 +7243,7 @@ vocabulary:
   load:
     part: verb
     english: 'load' 'loads' 'loaded' 'loading'
+    hebrew: 'טען'
     french: 'charger' 'charge' 'chargé' 'chargeant'
     polish: 'ładować' 'ładuje' 'ładował' 'załadować' 'załaduj'
     russian: 'загружать' 'загружает' 'загружал' 'загрузить' 'загрузи'
@@ -6986,6 +7258,7 @@ vocabulary:
   save:
     part: verb
     english: 'save' 'saves' 'saved' 'saving'
+    hebrew: 'שמור'
     french: 'enregistrer' 'enregistre' 'enregistré' 'enregistrant' 'sauvegarder'
     polish: 'zapisywać' 'zapisuje' 'zapisywał' 'zapisać' 'zapisz' 'zachować'
     russian: 'сохранять' 'сохраняет' 'сохранял' 'сохранить' 'сохрани'
@@ -7000,6 +7273,7 @@ vocabulary:
   join:
     part: verb
     english: 'join' 'joins' 'joined' 'joining'
+    hebrew: 'צרף'
     french: 'joindre' 'joint' 'joignant' 'concaténer'
     polish: 'łączyć' 'łączy' 'łączył' 'połączyć' 'połącz'
     russian: 'объединять' 'объединяет' 'объединял' 'объединить' 'объедини' 'соединить'
@@ -7014,6 +7288,7 @@ vocabulary:
   split:
     part: verb
     english: 'split' 'splits' 'splitting'
+    hebrew: 'פצל'
     french: 'découper' 'découpe' 'découpé' 'découpant' 'scinder'
     polish: 'rozdzielać' 'rozdziela' 'rozdzielał' 'rozdzielić' 'rozdziel'
     russian: 'разбивать' 'разбивает' 'разбивал' 'разбить' 'разбей'
@@ -7028,6 +7303,7 @@ vocabulary:
   fill:
     part: verb
     english: 'fill' 'fills' 'filled' 'filling'
+    hebrew: 'מלא'
     french: 'remplir' 'remplit' 'rempli' 'remplissant'
     polish: 'wypełniać' 'wypełnia' 'wypełniał' 'wypełnić' 'wypełnij'
     russian: 'заполнять' 'заполняет' 'заполнял' 'заполнить' 'заполни'
@@ -7042,6 +7318,7 @@ vocabulary:
   generate:
     part: verb
     english: 'generate' 'generates' 'generated' 'generating'
+    hebrew: 'צור'
     french: 'générer' 'génère' 'généré' 'générant'
     polish: 'generować' 'generuje' 'generował' 'wygenerować' 'wygeneruj'
     russian: 'генерировать' 'генерирует' 'генерировал' 'сгенерировать' 'сгенерируй'
@@ -7056,6 +7333,7 @@ vocabulary:
   sequence:
     part: noun
     english: 'sequence'
+    hebrew: 'רצף'
     french: 'suite'
     polish: 'ciąg'
     russian: 'последовательность'
@@ -7088,6 +7366,7 @@ vocabulary:
   iteratively:
     part: adverb
     english: 'iteratively'
+    hebrew: 'באופן איטרטיבי'
     french: 'itérativement'
     polish: 'iteracyjnie'
     russian: 'итеративно'

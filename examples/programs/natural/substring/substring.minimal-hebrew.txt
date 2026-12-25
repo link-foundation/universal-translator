@@ -1,0 +1,6 @@
+הערה: Extract a range by scalar position
+
+יש input והוא «a😀éz».
+אמור scalar-slice (input, 1, 4) בשורה אחת.
+אמור scalar-slice (input, -2, 2) בשורה אחת.
+אמור scalar-slice (input, 4, 2) בשורה אחת.

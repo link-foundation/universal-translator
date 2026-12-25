@@ -1,0 +1,9 @@
+הערה: Reverse the scalar values in a text
+
+צור input עם הערך «a😀é».
+צור reversed עם הערך «».
+צור characters עם הערך scalar-characters (input).
+לכל אינדקס מן 0 עד האורך של characters פחות 1 חזור על זה:
+  צור scalar עם הערך האיבר אינדקס בתוך characters.
+  שנה reversed עד scalar ואחריו reversed.
+הדפס reversed ואז עבור לשורה חדשה.

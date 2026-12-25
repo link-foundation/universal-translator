@@ -1,0 +1,20 @@
+הערה: Count non-overlapping occurrences of a substring
+
+הגדר occurrences עם haystack ו needle:
+  צור width עם הערך scalar-length (needle).
+  אם width שווה 0 אז עשה זאת:
+    החזר 0.
+  צור ספירה עם הערך 0.
+  צור אינדקס עם הערך 0.
+  צור size עם הערך scalar-length (haystack).
+  כל עוד אינדקס ועוד width אינו גדול מן size חזור על כך:
+    אם scalar-compare (scalar-slice (haystack, אינדקס, אינדקס ועוד width), needle) שווה 0 אז עשה זאת:
+      שנה ספירה עד ספירה ועוד 1.
+      שנה אינדקס עד אינדקס ועוד width.
+    אחרת עשה זאת:
+      שנה אינדקס עד אינדקס ועוד 1.
+  החזר ספירה.
+
+הדפס occurrences («😀a😀a😀», «😀a») ואז עבור לשורה חדשה.
+הדפס occurrences («aaaaa», «aa») ואז עבור לשורה חדשה.
+הדפס occurrences («😀», «») ואז עבור לשורה חדשה.

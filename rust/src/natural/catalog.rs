@@ -98,6 +98,10 @@ pub const SOURCES: &[(&str, &str)] = &[
         include_str!("../../../data/natural/hausa.lino"),
     ),
     (
+        "hebrew.lino",
+        include_str!("../../../data/natural/hebrew.lino"),
+    ),
+    (
         "hindi.lino",
         include_str!("../../../data/natural/hindi.lino"),
     ),
@@ -156,6 +160,10 @@ pub const SOURCES: &[(&str, &str)] = &[
     (
         "minimal-hausa.lino",
         include_str!("../../../data/natural/minimal-hausa.lino"),
+    ),
+    (
+        "minimal-hebrew.lino",
+        include_str!("../../../data/natural/minimal-hebrew.lino"),
     ),
     (
         "minimal-hindi.lino",

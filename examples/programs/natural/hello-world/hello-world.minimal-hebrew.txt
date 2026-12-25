@@ -1,0 +1,4 @@
+הערה: Hello World in JavaScript
+
+הערה: print "Hello World!" into console followed by new line symbol by function call
+אמור «Hello World!» בשורה אחת.

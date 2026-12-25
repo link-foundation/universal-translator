@@ -1,0 +1,7 @@
+הערה: Find an absolute value and count the elements of an array and a string.
+יש signed-value והוא -4.
+יש items והוא הדברים האלה (1, 2, 3).
+יש text והוא «a😀».
+אמור absolute-value (signed-value) בשורה אחת.
+אמור כמה חלקים בתוך items בשורה אחת.
+אמור utf16-length (text) בשורה אחת.

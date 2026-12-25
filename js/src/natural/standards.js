@@ -327,6 +327,7 @@ export const wikidataLanguageCodes = {
   german: 'de',
   gujarati: 'gu',
   hausa: 'ha',
+  hebrew: 'he',
   hindi: 'hi',
   indonesian: 'id',
   italian: 'it',

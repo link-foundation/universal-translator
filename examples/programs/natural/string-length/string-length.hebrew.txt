@@ -1,0 +1,5 @@
+הערה: Count the scalar values in a text
+
+צור input עם הערך «a😀é».
+הדפס scalar-length (input) ואז עבור לשורה חדשה.
+הדפס scalar-length («») ואז עבור לשורה חדשה.

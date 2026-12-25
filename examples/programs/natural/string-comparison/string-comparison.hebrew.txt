@@ -1,0 +1,6 @@
+הערה: Compare texts in Unicode scalar order
+
+הדפס scalar-compare («😀», «») ואז עבור לשורה חדשה.
+הדפס scalar-compare («cat», «catalog») ואז עבור לשורה חדשה.
+הדפס scalar-compare («café», «café») ואז עבור לשורה חדשה.
+הדפס scalar-compare («é», «é») ואז עבור לשורה חדשה.

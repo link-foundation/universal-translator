@@ -1,0 +1,14 @@
+הערה: Check if a text reads the same in both directions
+
+הגדר palindrome עם input:
+  צור size עם הערך scalar-length (input).
+  לכל אינדקס מן 0 עד size פחות 1 חזור על זה:
+    צור ראשון עם הערך scalar-at (input, אינדקס).
+    צור last עם הערך scalar-at (input, size פחות אינדקס פחות 1).
+    אם scalar-compare (ראשון, last) אינו שווה 0 אז עשה זאת:
+      החזר «no».
+  החזר «yes».
+
+הדפס palindrome («😀a😀») ואז עבור לשורה חדשה.
+הדפס palindrome («😀ab») ואז עבור לשורה חדשה.
+הדפס palindrome («») ואז עבור לשורה חדשה.
