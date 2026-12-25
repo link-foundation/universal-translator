@@ -15,7 +15,7 @@ const emit = (name, fields) => {
     const literal = Array.isArray(value) ? value.join(' ') : String(value);
     if (literal) {
       lines.push(
-        `    ${key}: ${literal.includes(':') ? `'${literal}'` : literal}`
+        `    ${key} ${literal.includes(':') ? `'${literal}'` : literal}`
       );
     }
   }

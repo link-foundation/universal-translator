@@ -4,6 +4,7 @@ import {
   linkFields,
   namedLinks,
   parseLinks,
+  readRelations,
   reference,
   references,
 } from '../../js/src/meta/links.js';
@@ -30,7 +31,7 @@ function observation(values) {
 
 export function referentInput() {
   const [link] = namedLinks(
-    parseLinks(translationData('referent-input.lino')),
+    readRelations(parseLinks(translationData('referent-input.lino'))),
     'referents'
   );
   const fields = linkFields(link);

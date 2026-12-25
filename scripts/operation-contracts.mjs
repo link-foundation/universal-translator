@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {
   linkFields,
   parseLinks,
+  readRelations,
   reference,
   references,
 } from '../js/src/meta/links.js';
@@ -99,7 +100,7 @@ function collection(fields) {
 }
 
 export function contracts(source) {
-  const root = linkFields(parseLinks(source));
+  const root = linkFields(readRelations(parseLinks(source)));
   assert.deepEqual([...root.keys()], ['operations']);
   const rows = { io: {}, collection: {} };
   for (const [member, links] of linkFields(root.get('operations'))) {

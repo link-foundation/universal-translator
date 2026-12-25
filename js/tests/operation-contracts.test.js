@@ -17,11 +17,11 @@ it('projects both ordered runtime tables from the ontology and operation links',
 it('rejects dangling operation, type, argument and ownership links', () => {
   for (const [from, to] of [
     ['library-read-file:', 'missing:'],
-    ['result: tcp-stream', 'result: tcp-unknown'],
-    ['parameters: path destination', 'parameters: path'],
-    ['borrows: stream text', 'borrows: stream content'],
-    ['stores: 2', 'stores: 3'],
-    ['access: write', 'acces: write'],
+    ['result tcp-stream', 'result tcp-unknown'],
+    ['parameters path destination', 'parameters path'],
+    ['borrows stream text', 'borrows stream content'],
+    ['stores 2', 'stores 3'],
+    ['access write', 'acces write'],
   ]) {
     assert.throws(() => contracts(source.replace(from, to)), {
       name: 'AssertionError',

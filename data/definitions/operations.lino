@@ -1,177 +1,177 @@
 operations:
   library-read-character:
-    stream: true
+    stream true
   library-read-line:
-    stream: true
+    stream true
   library-read-file:
-    parameters: path
-    stream: true
+    parameters path
+    stream true
   library-read-file-lines:
-    parameters: path
-    stream: true
+    parameters path
+    stream true
   library-write-file:
-    parameters: path contents
-    stream: true
+    parameters path contents
+    stream true
   library-append-file:
-    parameters: path contents
-    machine: false
-    stream: true
+    parameters path contents
+    machine false
+    stream true
   library-is-file:
-    parameters: path
-    machine: false
-    filesystem: true
+    parameters path
+    machine false
+    filesystem true
   library-is-directory:
-    parameters: path
-    machine: false
-    filesystem: true
+    parameters path
+    machine false
+    filesystem true
   library-is-symlink:
-    parameters: path
-    machine: false
-    filesystem: true
+    parameters path
+    machine false
+    filesystem true
   library-list-directory:
-    parameters: path
-    machine: false
-    filesystem: true
+    parameters path
+    machine false
+    filesystem true
   library-real-path:
-    parameters: path
-    machine: false
-    filesystem: true
+    parameters path
+    machine false
+    filesystem true
   library-file-size:
-    parameters: path
-    machine: false
-    filesystem: true
+    parameters path
+    machine false
+    filesystem true
   library-make-directory:
-    parameters: path
-    machine: false
-    filesystem: true
+    parameters path
+    machine false
+    filesystem true
   library-remove-file:
-    parameters: path
-    machine: false
-    filesystem: true
+    parameters path
+    machine false
+    filesystem true
   library-remove-directory:
-    parameters: path
-    machine: false
-    filesystem: true
+    parameters path
+    machine false
+    filesystem true
   library-rename-path:
-    parameters: path destination
-    machine: false
-    filesystem: true
+    parameters path destination
+    machine false
+    filesystem true
   library-try-truncate-file:
-    parameters: path size
-    machine: false
-    filesystem: true
-    borrows: path
+    parameters path size
+    machine false
+    filesystem true
+    borrows path
   library-read-file-bytes:
-    parameters: path
-    machine: false
-    stream: true
+    parameters path
+    machine false
+    stream true
   library-write-file-bytes:
-    parameters: path contents
-    machine: false
-    stream: true
+    parameters path contents
+    machine false
+    stream true
   library-thread-start:
-    parameters: worker
-    result: thread-handle
-    rustType: 'common_library::ThreadHandle'
-    borrows: none
+    parameters worker
+    result thread-handle
+    rustType 'common_library::ThreadHandle'
+    borrows none
   library-thread-join:
-    parameters: thread
-    result: integer
-    borrows: none
+    parameters thread
+    result integer
+    borrows none
   library-tcp-listen:
-    parameters: host port
-    result: tcp-listener
-    rustType: 'common_library::TcpListener'
-    borrows: host
+    parameters host port
+    result tcp-listener
+    rustType 'common_library::TcpListener'
+    borrows host
   library-tcp-local-port:
-    parameters: listener
-    result: integer
-    borrows: listener
+    parameters listener
+    result integer
+    borrows listener
   library-tcp-connect:
-    parameters: host port
-    result: tcp-stream
-    rustType: 'common_library::TcpStream'
-    borrows: host
+    parameters host port
+    result tcp-stream
+    rustType 'common_library::TcpStream'
+    borrows host
   library-tcp-accept:
-    parameters: listener
-    result: tcp-stream
-    borrows: listener
+    parameters listener
+    result tcp-stream
+    borrows listener
   library-tcp-send:
-    parameters: stream text
-    result: nothing
-    borrows: stream text
+    parameters stream text
+    result nothing
+    borrows stream text
   library-tcp-receive:
-    parameters: stream byte-count
-    result: text
-    borrows: stream
+    parameters stream byte-count
+    result text
+    borrows stream
   library-tcp-close:
-    parameters: socket
-    result: nothing
-    borrows: none
+    parameters socket
+    result nothing
+    borrows none
   library-map-create:
-    arity: 0
-    result: map
+    arity 0
+    result map
   library-map-set:
-    arity: 3
-    result: nothing
-    access: write
-    stores: 2
-    key: true
+    arity 3
+    result nothing
+    access write
+    stores 2
+    key true
   library-map-get:
-    arity: 2
-    result: element
-    access: read
-    key: true
+    arity 2
+    result element
+    access read
+    key true
   library-map-has:
-    arity: 2
-    result: boolean
-    access: read
-    key: true
+    arity 2
+    result boolean
+    access read
+    key true
   library-map-keys:
-    arity: 1
-    result: array<text>
-    access: read
+    arity 1
+    result array<text>
+    access read
   library-map-size:
-    arity: 1
-    result: integer
-    access: read
+    arity 1
+    result integer
+    access read
   library-stack-create:
-    arity: 0
-    result: stack
+    arity 0
+    result stack
   library-stack-push:
-    arity: 2
-    result: nothing
-    access: write
-    stores: 1
+    arity 2
+    result nothing
+    access write
+    stores 1
   library-stack-pop:
-    arity: 1
-    result: element
-    access: write
+    arity 1
+    result element
+    access write
   library-stack-peek:
-    arity: 1
-    result: element
-    access: read
+    arity 1
+    result element
+    access read
   library-stack-size:
-    arity: 1
-    result: integer
-    access: read
+    arity 1
+    result integer
+    access read
   library-queue-create:
-    arity: 0
-    result: queue
+    arity 0
+    result queue
   library-queue-enqueue:
-    arity: 2
-    result: nothing
-    access: write
-    stores: 1
+    arity 2
+    result nothing
+    access write
+    stores 1
   library-queue-dequeue:
-    arity: 1
-    result: element
-    access: write
+    arity 1
+    result element
+    access write
   library-queue-peek:
-    arity: 1
-    result: element
-    access: read
+    arity 1
+    result element
+    access read
   library-queue-size:
-    arity: 1
-    result: integer
-    access: read
+    arity 1
+    result integer
+    access read

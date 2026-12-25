@@ -51,6 +51,7 @@ pub struct Ranking {
 pub fn read_referent_input(source: &str) -> Result<(String, Vec<Candidate>), String> {
     let document =
         links_notation::parse_lino_to_links(source).map_err(|error| error.to_string())?;
+    let document = links::read_relations(document);
     let [root] = document.as_slice() else {
         return Err("Expected one referents link".into());
     };
