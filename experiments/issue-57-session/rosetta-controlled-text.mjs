@@ -1,4 +1,4 @@
-import controlledProfiles from '../../examples/rosetta/priority/controlled-profiles.json' with { type: 'json' };
+import controlledProfiles from '../../examples/rosetta/priority/controlled-profiles.mjs';
 import greeting from '../../examples/rosetta/19.json' with { type: 'json' };
 import empty from '../../examples/rosetta/96.json' with { type: 'json' };
 import {

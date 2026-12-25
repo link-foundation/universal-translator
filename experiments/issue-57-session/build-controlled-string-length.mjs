@@ -1,4 +1,4 @@
-import controlledProfiles from '../../examples/rosetta/priority/controlled-profiles.json' with { type: 'json' };
+import controlledProfiles from '../../examples/rosetta/priority/controlled-profiles.mjs';
 import { readFile, writeFile } from 'node:fs/promises';
 
 const contractPath = new URL(

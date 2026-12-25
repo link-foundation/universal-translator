@@ -15,7 +15,7 @@ const meta = translator.toMeta(source, 'elixir');
 console.log(translator.fromMeta(meta, 'crystal', { from: 'elixir' }));
 ```
 
-[Six independent examples](../examples/scalar/functions.json) each define an addition function and print the result of a call. Both implementations check the meaning against the same JavaScript program. The examples below link to syntax references.
+[Six independent examples](../examples/scalar/functions.lino) each define an addition function and print the result of a call. Both implementations check the meaning against the same JavaScript program. The examples below link to syntax references.
 
 | Profile                                                                                                 | Supported forms                                                                                                                                                     |
 | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -43,4 +43,4 @@ The [natural program examples](../examples/programs/natural/) include both forms
 
 ## Coverage accounting
 
-The Rosetta inventory includes all eight new profile IDs. Independent Rosetta contracts retain their original [controlled profile order](../examples/rosetta/priority/controlled-profiles.json) and programming profiles. A missing source for a new profile appears as an inventory gap. Previously required inputs, revisions and binary fixtures remain mandatory.
+The Rosetta inventory includes all eight new profile IDs. Independent Rosetta contracts retain their original [controlled profile order](../examples/rosetta/priority/controlled-profiles.lino) and programming profiles. A missing source for a new profile appears as an inventory gap. Previously required inputs, revisions and binary fixtures remain mandatory.

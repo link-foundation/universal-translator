@@ -2,7 +2,7 @@
 // independent, executable Python solution. Only simple integer expressions,
 // assignments, pre-tested loops, one-sided branches and printing are allowed.
 // No production translator or grammar is involved in these templates.
-import controlledProfiles from '../../examples/rosetta/priority/controlled-profiles.json' with { type: 'json' };
+import controlledProfiles from '../../examples/rosetta/priority/controlled-profiles.mjs';
 import { naturalLanguage } from '../../js/src/natural/catalog.js';
 import { fixtureLocals } from './integer-locals.mjs';
 import { machineSources } from './integer-machines.mjs';

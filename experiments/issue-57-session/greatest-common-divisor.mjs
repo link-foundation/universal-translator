@@ -1,4 +1,4 @@
-import controlledProfiles from '../../examples/rosetta/priority/controlled-profiles.json' with { type: 'json' };
+import controlledProfiles from '../../examples/rosetta/priority/controlled-profiles.mjs';
 import { nativeProbeTargets } from './native-probe-targets.mjs';
 import task from '../../examples/rosetta/790.json' with { type: 'json' };
 import { observeProgram } from '../../examples/programs/verify-native.mjs';

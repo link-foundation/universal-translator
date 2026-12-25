@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import controlledProfiles from '../examples/rosetta/priority/controlled-profiles.json' with { type: 'json' };
+import controlledProfiles from '../examples/rosetta/priority/controlled-profiles.mjs';
 import {
   attachControlled,
   controlledFile,

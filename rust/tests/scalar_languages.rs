@@ -15,8 +15,43 @@ fn scalar_sources_keep_their_concrete_syntax_and_meaning() {
             "javascript",
         )
         .unwrap();
-    let sources: std::collections::BTreeMap<String, String> =
-        serde_json::from_str(include_str!("../../examples/scalar/functions.json")).unwrap();
+    let roots =
+        links_notation::parse_lino_to_links(include_str!("../../examples/scalar/functions.lino"))
+            .unwrap();
+    let [
+        links_notation::LiNo::Link {
+            id: Some(name),
+            values,
+        },
+    ] = roots.as_slice()
+    else {
+        panic!("Expected a functions document");
+    };
+    assert_eq!(name, "functions");
+    let sources = values
+        .iter()
+        .map(|sample| {
+            let links_notation::LiNo::Link {
+                id: Some(language),
+                values: lines,
+            } = sample
+            else {
+                panic!("Expected a named example");
+            };
+            let mut source = String::new();
+            for line in lines {
+                let links_notation::LiNo::Ref(text) = line else {
+                    panic!("Expected one line")
+                };
+                if text != "blank-line" {
+                    source.push_str(text);
+                }
+                source.push('\n');
+            }
+            (language.as_str(), source)
+        })
+        .collect::<std::collections::BTreeMap<_, _>>();
+    assert_eq!(sources.len(), SCALAR_LANGUAGE_IDS.len());
     assert_eq!(
         languages()
             .iter()

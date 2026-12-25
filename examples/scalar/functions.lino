@@ -1,0 +1,50 @@
+functions:
+  agda:
+    '{-# OPTIONS --guardedness #-}'
+    'module Main where'
+    'open import Data.Nat using (ℕ; _+_)'
+    'open import Data.Nat.Show using (show)'
+    'open import IO'
+    blank-line
+    'add : ℕ → ℕ → ℕ'
+    'add a b = a + b'
+    blank-line
+    'main : Main'
+    'main = run (putStrLn (show (add 13 9)))'
+  blood:
+    'namespace arithmetic'
+    blank-line
+    'fn add(a: i64, b: i64) -> i64 { a + b }'
+    blank-line
+    'pub fn main() fails { std.sys.IoError } {'
+    '    provide { std.sys.Host } {'
+    '        std.sys.Stdio.write_out("${add(13, 9)}\n")?'
+    '    }'
+    '}'
+  crystal:
+    'def add(a : Int32, b : Int32) : Int32'
+    '  a + b'
+    'end'
+    'puts add(13, 9)'
+  elixir:
+    'defmodule Arithmetic do'
+    '  def add(a, b), do: a + b'
+    'end'
+    'IO.puts Arithmetic.add(13, 9)'
+  kova:
+    'import std'
+    'import std::stdout'
+    blank-line
+    'fn add(a: i64, b: i64) i64 {'
+    '    return a + b'
+    '}'
+    blank-line
+    'fn main(io: std::Io) !std::IoError {'
+    '    try stdout::print("${add(13, 9)}\n", io)'
+    '}'
+  rattle:
+    'fn add(a: i64, b: i64) -> i64 { a + b }'
+    blank-line
+    'fn main() {'
+    '    println!("{}", add(13, 9));'
+    '}'

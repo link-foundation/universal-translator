@@ -1578,13 +1578,26 @@ fn reads_independent_rosetta_contracts_in_every_pinned_controlled_profile() {
         let expected = translator
             .to_meta(task["source"].as_str().unwrap(), "javascript")
             .unwrap();
-        let profiles: Vec<&str> = serde_json::from_str(include_str!(
-            "../../examples/rosetta/priority/controlled-profiles.json"
+        let order = links_notation::parse_lino_to_links(include_str!(
+            "../../examples/rosetta/priority/controlled-profiles.lino"
         ))
         .unwrap();
-        assert_eq!(profiles.len(), 71);
-        for profile in profiles {
-            let source = task["sources"][profile].as_str().unwrap();
+        let [
+            links_notation::LiNo::Link {
+                id: Some(name),
+                values,
+            },
+        ] = order.as_slice()
+        else {
+            panic!("Expected an ordered list of profiles");
+        };
+        assert_eq!(name, "controlled-profiles");
+        assert_eq!(values.len(), 71);
+        for item in values {
+            let links_notation::LiNo::Ref(profile) = item else {
+                panic!("Expected a profile reference");
+            };
+            let source = task["sources"][profile.as_str()].as_str().unwrap();
             let meta = translator
                 .to_meta(source, profile)
                 .unwrap_or_else(|error| panic!("{profile}: {error}"));

@@ -1,4 +1,4 @@
-import controlledProfiles from '../../examples/rosetta/priority/controlled-profiles.json' with { type: 'json' };
+import controlledProfiles from '../../examples/rosetta/priority/controlled-profiles.mjs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { technicalSyntax } from '../../js/src/meta/natural-syntax.js';
 import { naturalLanguage } from '../../js/src/natural/catalog.js';

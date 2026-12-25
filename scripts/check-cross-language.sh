@@ -231,7 +231,7 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-loops ]]; th
 fi
 
 rosetta_controlled_profiles() {
-  bun --eval 'import profiles from "./examples/rosetta/priority/controlled-profiles.json"; console.log(profiles.join(","));'
+  bun --eval 'import profiles from "./examples/rosetta/priority/controlled-profiles.mjs"; console.log(profiles.join(","));'
 }
 
 check_rosetta_native() {

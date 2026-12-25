@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'test-anywhere';
-import functions from '../../examples/scalar/functions.json' with { type: 'json' };
+import { readFileSync } from 'node:fs';
+import { parseLinks, references } from '../src/meta/links.js';
 import {
   createTranslator,
   scalarLanguageIds,
@@ -9,6 +10,16 @@ import { languageSyntax } from '../src/formal/languages.js';
 import { parseProgram } from '../src/formal/parser.js';
 import { meaningDifference } from '../src/meta/tree.js';
 
+const file = new URL('../../examples/scalar/functions.lino', import.meta.url);
+const [definition] = parseLinks(readFileSync(file, 'utf8'));
+const functions = Object.fromEntries(
+  definition.values.map(({ id, values }) => [
+    id,
+    `${references(values)
+      .map((line) => (line === 'blank-line' ? '' : line))
+      .join('\n')}\n`,
+  ])
+);
 const translator = createTranslator();
 const addition =
   'function add(a, b) { return a + b; }\nconsole.log(add(13, 9));\n';

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Independent algorithms, written in the profiles' sentence templates. This
 // builder never consumes the JS reference or invokes the translator.
-import controlledProfiles from '../../examples/rosetta/priority/controlled-profiles.json' with { type: 'json' };
+import controlledProfiles from '../../examples/rosetta/priority/controlled-profiles.mjs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { naturalLanguage } from '../../js/src/natural/catalog.js';
 import { render } from './controlled-phrases.mjs';

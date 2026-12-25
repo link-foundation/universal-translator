@@ -1,6 +1,6 @@
 // The examples use the public vocabulary and sentence templates directly.
 // Never derive an independent input from an engine's generated translation.
-import controlledProfiles from './controlled-profiles.json' with { type: 'json' };
+import controlledProfiles from './controlled-profiles.mjs';
 import { createHash } from 'node:crypto';
 import { juliaSource } from './julia.mjs';
 import { perlSource } from './perl.mjs';
