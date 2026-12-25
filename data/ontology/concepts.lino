@@ -1450,7 +1450,13 @@ ontology:
     is: node
     gloss: 'a record of how a text was read: concrete syntax, prose and tokens'
   ConcreteSyntax:
-    is: reading
+    is: source-span
+    carries: language unit children productions errors
+    language: word
+    unit: word
+    children: nodes
+    productions: nodes
+    errors: nodes
   Prose:
     is: reading
   Paragraph:
@@ -1460,11 +1466,21 @@ ontology:
   Word:
     is: reading
   Token:
-    is: reading
+    is: source-span
+    carries: type text
+    type: word
+    text: text
+  Trivia:
+    is: Token
   Production:
-    is: reading
+    is: source-span
+    carries: rule concept
+    rule: word
+    concept: word
   Error:
-    is: reading
+    is: source-span
+    carries: message
+    message: text
   List:
     is: reading
   Unit:
@@ -2881,3 +2897,306 @@ ontology:
     is: text-predicate-export
     means: TextLength
     gloss: 'the input has zero length'
+  bind-native-call:
+    is: binding-form
+  c-string-operation:
+    is: library-member
+  c-syntax:
+    is: node
+    surface: c
+    carries: before
+    before: word
+  c-atom:
+    is: c-syntax
+    carries: spelling
+    spelling: word
+  c-group:
+    is: c-syntax
+    carries: parts tail
+    parts: nodes
+    tail: word
+  CTranslationUnit:
+    is: c-group
+  CBlock:
+    is: c-group
+  CIndex:
+    is: c-group
+  CGroup:
+    is: c-group
+  CStringOperation:
+    is: c-syntax
+    carries: operation
+    operation: text
+  CField:
+    is: c-atom
+  CNumber:
+    is: c-atom
+  CCharacter:
+    is: c-atom
+  CString:
+    is: c-atom
+  CCallee:
+    is: c-atom
+  CIdentifier:
+    is: c-atom
+  CPunctuation:
+    is: c-atom
+  CIndirectMember:
+    is: c-atom
+  CConditional:
+    is: c-atom
+  CIncrement:
+    is: c-atom
+  CDecrement:
+    is: c-atom
+  CIndirection:
+    is: c-atom
+  CAddress:
+    is: c-atom
+  CRecordTag:
+    is: c-atom
+  CNullPointer:
+    is: c-atom
+  CSizeType:
+    is: c-atom
+  CBooleanType:
+    is: c-atom
+  CBranch:
+    is: c-atom
+  CIteration:
+    is: c-atom
+  CResult:
+    is: c-atom
+  CContinue:
+    is: c-atom
+  find-character:
+    is: c-string-operation
+    means: CStringOperation
+    binding:
+      form: bind-native-call
+      literal: strchr
+      languages: c
+    binding:
+      form: bind-native-call
+      literal: 'std::strchr'
+      languages: cpp
+  byte-length:
+    is: c-string-operation
+    means: CStringOperation
+    binding:
+      form: bind-native-call
+      literal: strlen
+      languages: c
+    binding:
+      form: bind-native-call
+      literal: 'std::strlen'
+      languages: cpp
+  compare-prefix:
+    is: c-string-operation
+    means: CStringOperation
+    binding:
+      form: bind-native-call
+      literal: strncmp
+      languages: c
+    binding:
+      form: bind-native-call
+      literal: 'std::strncmp'
+      languages: cpp
+  compare:
+    is: c-string-operation
+    means: CStringOperation
+    binding:
+      form: bind-native-call
+      literal: strcmp
+      languages: c
+    binding:
+      form: bind-native-call
+      literal: 'std::strcmp'
+      languages: cpp
+  find-string:
+    is: c-string-operation
+    means: CStringOperation
+    binding:
+      form: bind-native-call
+      literal: strstr
+      languages: c
+    binding:
+      form: bind-native-call
+      literal: 'std::strstr'
+      languages: cpp
+  copy-bytes:
+    is: c-string-operation
+    means: CStringOperation
+    binding:
+      form: bind-native-call
+      literal: memcpy
+      languages: c
+    binding:
+      form: bind-native-call
+      literal: 'std::memcpy'
+      languages: cpp
+  fill-bytes:
+    is: c-string-operation
+    means: CStringOperation
+    binding:
+      form: bind-native-call
+      literal: memset
+      languages: c
+    binding:
+      form: bind-native-call
+      literal: 'std::memset'
+      languages: cpp
+  AddressBinding:
+    is: node
+    carries: identifier storage depth
+    identifier: word
+    storage: word
+    depth: count
+  ReferenceRead:
+    is: expression
+    carries: identifier depth
+    identifier: word
+    depth: count
+  ReferenceOperator:
+    is: node
+    carries: operator
+    operator: word
+  ReferenceFragment:
+    is: statement
+    carries: binding storage parts print
+    binding: AddressBinding
+    storage: word
+    parts: nodes
+    print: truth
+  source-span:
+    is: reading
+    carries: start end
+    start: count
+    end: count
+    gloss: 'a half-open interval of UTF-8 bytes in the original source'
+  Layout:
+    is: source-span
+    carries: syntax references
+    syntax: ConcreteSyntax
+    references: layout-references
+  layout-references:
+    is: sort
+    element: LayoutReference
+  LayoutReference:
+    is: source-span
+    carries: field index
+    field: word
+    index: count
+  SourceItem:
+    is: LayoutReference
+    carries: value
+    value: any
+  source-items:
+    is: sort
+    element: SourceItem
+  SequenceProgram:
+    is: node
+    carries: items
+    items: source-items
+  Missing:
+    is: reading
+    gloss: 'a placeholder for an absent part of a partial parse'
+  Fragment:
+    is: reading
+    carries: parts
+    parts: nodes
+  Untranslated:
+    is: reading
+    carries: line source
+    line: count
+    source: word
+  AdaArrayLength:
+    is: expression
+    surface: ada
+    carries: value
+    value: expression
+    yields: integer
+  AdaTextImage:
+    is: expression
+    surface: ada
+    carries: value
+    value: expression
+    yields: text
+  BuiltTextJoin:
+    is: expression
+    carries: parts
+    parts: expressions
+    yields: text
+  BuiltTextPart:
+    is: expression
+    carries: value
+    value: expression
+    yields: text
+  Binary64Operand:
+    is: expression
+    carries: operand type
+    operand: expression
+    type: real
+    yields: real
+  Choice:
+    is: expression
+    carries: test then otherwise
+    test: expression
+    then: expression
+    otherwise: expression
+  JavaCallbackInterface:
+    is: node
+    surface: java
+    carries: type signature
+    type: word
+    signature: function
+  JavaCallback:
+    is: JavaCallbackInterface
+    carries: name owner
+    name: word
+    owner: word
+  JavaFactory:
+    is: JavaCallbackInterface
+    carries: name captures value
+    name: word
+    captures: parameters
+    value: expression
+  RocqBoundValue:
+    is: expression
+    surface: rocq
+    carries: name type
+    name: word
+    type: type
+  RustBorrow:
+    is: expression
+    surface: rust
+    carries: operand mutable
+    operand: expression
+    mutable: truth
+  SqlCast:
+    is: expression
+    surface: sql
+    carries: operand target
+    operand: expression
+    target: word
+  runtime-adapter:
+    is: node
+    carries: parameters
+    parameters: count
+    gloss: 'a typed runtime operation identified before lowering to a core node'
+  JoinText:
+    is: runtime-adapter
+    signatureParameters: text text
+    yields: text
+  ShowInteger:
+    is: runtime-adapter
+    signatureParameters: integer
+    yields: text
+  IntegerText:
+    is: ShowInteger
+    signatureParameters: integer
+    yields: text
+  PrintInteger:
+    is: runtime-adapter
+    signatureParameters: integer
+    yields: nothing

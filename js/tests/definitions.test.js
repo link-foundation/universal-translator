@@ -1,8 +1,11 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'test-anywhere';
 import { createTranslator } from '../src/index.js';
 import { bindingValues, resolveDefinitions } from '../src/meta/definitions.js';
 import { parseLinks } from '../src/meta/links.js';
 import {
+  fieldSort,
+  reaches,
   librarySpellings,
   ontology,
   termsUnder,
@@ -108,4 +111,47 @@ describe('recursive concept definitions', () => {
       'Expected a reference'
     );
   });
+});
+
+describe('ontology coverage in both engines', () => {
+  it('distinguishes carried fields from relations and follows inherited fields', () => {
+    expect(fieldSort('ReferenceFragment', 'binding')).toBe('AddressBinding');
+    expect(fieldSort('SourceItem', 'field')).toBe('word');
+    expect(fieldSort('SourceItem', 'start')).toBe('count');
+    expect(fieldSort('CField', 'spelling')).toBe('word');
+    expect(librarySpellings('byte-length', 'native-call', 'cpp')).toEqual([
+      'std::strlen',
+    ]);
+  });
+
+  // Complement execution over the example corpus with coverage of transient
+  // nodes that only occur inside parsers, recovery and lowering passes.
+  for (const [directory, extension, constructor] of [
+    ['js/src', '.js', /(?:\bnode\(\s*|\bkind:\s*)'([A-Z][A-Za-z0-9]*)'/gu],
+    [
+      'rust/src',
+      '.rs',
+      /(?:\bNode::new\(\s*|\.kind\s*=\s*)"([A-Z][A-Za-z0-9]*)"/gu,
+    ],
+  ]) {
+    it(`defines the literal node kinds constructed under ${directory}`, () => {
+      const known = new Set();
+      const missing = new Set();
+      for (const file of readdirSync(directory, { recursive: true })) {
+        if (!file.endsWith(extension) || file.endsWith('-sources.js')) {
+          continue;
+        }
+        const source = readFileSync(`${directory}/${file}`, 'utf8');
+        for (const [, kind] of source.matchAll(constructor)) {
+          if (reaches(kind, 'node')) {
+            known.add(kind);
+          } else {
+            missing.add(`${file} uses undefined node ${kind}`);
+          }
+        }
+      }
+      expect([...missing]).toEqual([]);
+      expect(known.size).toBeGreaterThan(90);
+    });
+  }
 });

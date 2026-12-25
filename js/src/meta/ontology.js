@@ -59,7 +59,7 @@ function entriesOf(source, root) {
     keys: values.map((link) => ({
       key: link.id,
       values:
-        root === 'ontology' && link.id === 'binding'
+        root === 'ontology' && link.id === 'binding' && link.values.length !== 1
           ? bindingValues(link.values)
           : references(link.values),
     })),
@@ -192,12 +192,12 @@ export function validateOntology() {
         }
         continue;
       }
-      const field = node && inherited.includes(key) && !relationOf(key);
+      const field = node && inherited.includes(key);
       if (!field && !relationOf(key)) {
         report(entry, `key ${key} is neither a relation nor a carried field`);
         continue;
       }
-      if (key === 'binding') {
+      if (key === 'binding' && !field) {
         if (
           !reaches(entry.id, 'library-member') ||
           values.length < 2 ||
@@ -229,7 +229,9 @@ function checkMultiplicity(entry, report) {
     if (!values.length) {
       report(entry, `empty ${key}`);
     }
-    if (seen.has(key) && !['binding', 'with', 'without'].includes(key)) {
+    const repeats =
+      key === 'binding' ? values.length > 1 : ['with', 'without'].includes(key);
+    if (seen.has(key) && !repeats) {
       report(entry, `duplicate ${key}`);
     }
     seen.add(key);
@@ -707,6 +709,9 @@ const outputTerms = {
 function libraryTerms(node) {
   if (Object.hasOwn(outputTerms, node.kind)) {
     return [outputTerms[node.kind][Number(Boolean(node.newline))]];
+  }
+  if (node.kind === 'CStringOperation') {
+    return [node.operation];
   }
   if (node.kind === 'CollectionCall') {
     return [`library-${node.operation}`];

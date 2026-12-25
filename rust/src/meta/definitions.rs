@@ -177,7 +177,7 @@ pub(super) fn resolve(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::meta::ontology::ontology;
+    use crate::meta::ontology::{library_spellings, ontology};
 
     fn parents() -> Parents {
         [
@@ -243,6 +243,23 @@ mod tests {
                 "{body}"
             );
         }
+    }
+
+    #[test]
+    fn distinguishes_carried_fields_from_relations() {
+        let terms = ontology();
+        for (kind, field, sort) in [
+            ("ReferenceFragment", "binding", "AddressBinding"),
+            ("SourceItem", "field", "word"),
+            ("SourceItem", "start", "count"),
+            ("CField", "spelling", "word"),
+        ] {
+            assert_eq!(terms.field_sort(kind, field).as_deref(), Some(sort));
+        }
+        assert_eq!(
+            library_spellings("byte-length", "native-call", Some("cpp")),
+            ["std::strlen"]
+        );
     }
 
     #[test]

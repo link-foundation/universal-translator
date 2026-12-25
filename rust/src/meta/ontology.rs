@@ -52,7 +52,7 @@ fn entries_of(source: &str, root: &str) -> Result<Vec<Entry>, String> {
         let mut keys = Vec::new();
         for link in links {
             let (key, children) = named(link)?;
-            let values = if root == "ontology" && key == "binding" {
+            let values = if root == "ontology" && key == "binding" && children.len() != 1 {
                 definitions::binding_values(children)?
             } else {
                 references(children)?
@@ -227,7 +227,9 @@ impl Ontology {
                 if values.is_empty() {
                     report(format!("empty {key}"));
                 }
-                if !seen.insert(key) && !matches!(key.as_str(), "binding" | "with" | "without") {
+                let repeats = matches!(key.as_str(), "with" | "without")
+                    || (key == "binding" && values.len() > 1);
+                if !seen.insert(key) && !repeats {
                     report(format!("duplicate {key}"));
                 }
                 if key == "gloss" {
@@ -236,7 +238,7 @@ impl Ontology {
                     }
                     continue;
                 }
-                let field = node && inherited.contains(key) && !relation(key);
+                let field = node && inherited.contains(key);
                 if !field && !relation(key) {
                     report(format!(
                         "key {key} is neither a relation nor a carried field"
@@ -246,7 +248,7 @@ impl Ontology {
                 if field && values.len() != 1 {
                     report(format!("field {key} holds exactly one sort"));
                 }
-                if key == "binding" {
+                if key == "binding" && !field {
                     if !self.reaches(term, "library-member")
                         || values.len() < 2
                         || !self.member("binding-forms", &format!("bind-{}", values[0]))
@@ -424,6 +426,11 @@ fn add_member_terms(node: &Node, present: &mut BTreeSet<String>) {
                 (false, false) => "library-print",
             };
             present.insert(term.to_owned());
+        }
+        "CStringOperation" => {
+            if let Some(operation) = node.str("operation") {
+                present.insert(operation.to_owned());
+            }
         }
         "CollectionCall" => {
             if let Some(operation) = node.str("operation") {
