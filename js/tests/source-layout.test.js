@@ -65,3 +65,18 @@ it('retains only original source for fragments and line-oriented readings', () =
     expect(reconstructConcrete(program.layout.syntax)).toBe(text);
   }
 });
+
+it('interleaves Rust imports between a script binding and a function', () => {
+  const mixed =
+    'let mut map = HashMap::new();\nmod helper;\nuse crate::helper::greet;\nfn main () { let mut map=HashMap::new(); map.insert("key","value"); }';
+  const seq = t.toMeta(mixed, 'rust', { representation: 'sequence' });
+  expect(seq.items.map((item) => item.field).slice(0, 4)).toEqual([
+    'main.statements',
+    'imports',
+    'imports',
+    'functions',
+  ]);
+  expect(t.fromMeta(seq, 'javascript', { from: 'rust' })).toContain(
+    'map.set("key", "value")'
+  );
+});

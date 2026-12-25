@@ -87,6 +87,26 @@ fn references(node: &Node) -> Vec<Node> {
             _ => {}
         }
     }
+    if let Some(syntax) = node
+        .concrete()
+        .filter(|_| !node.texts("imports").is_empty())
+    {
+        let imports = syntax
+            .nodes("productions")
+            .into_iter()
+            .filter(|p| p.str("concept") == Some("Import"))
+            .collect::<Vec<_>>();
+        let mut entries = refs
+            .iter_mut()
+            .filter(|item| item.str("field") == Some("imports"))
+            .collect::<Vec<_>>();
+        if entries.len() == imports.len() {
+            for (entry, decl) in entries.iter_mut().zip(imports) {
+                entry.set_opt("start", decl.number("start"));
+                entry.set_opt("end", decl.number("end"));
+            }
+        }
+    }
     refs.sort_by_key(|r| r.number("start").unwrap_or(f64::INFINITY) as usize);
     refs
 }

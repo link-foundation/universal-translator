@@ -30,7 +30,19 @@ function reference(field, index, item, origin) {
   };
 }
 
-function references(value) {
+// Imports are strings in the grouped view. Their grammar productions
+// still carry the byte ranges of the original declarations.
+function importRanges(value, syntax) {
+  if (!value.imports?.length || !syntax?.productions) {
+    return [];
+  }
+  const found = syntax.productions.filter((p) => p.concept === 'Import');
+  return found.length === value.imports.length
+    ? found.map(({ start, end }) => ({ covered: [[start, end]] }))
+    : [];
+}
+
+function references(value, syntax) {
   const result = [];
   for (const [key, child] of Object.entries(value)) {
     if (key === 'layout') {
@@ -41,7 +53,8 @@ function references(value) {
         result.push(reference('main.statements', i, item));
       }
     } else if (Array.isArray(child)) {
-      const origins = commentOrigins(child);
+      const origins =
+        key === 'imports' ? importRanges(value, syntax) : commentOrigins(child);
       child.forEach((item, i) => {
         if (
           item?.kind ||
@@ -102,7 +115,7 @@ export function retainLayout(program, source, language, syntax) {
         start: 0,
         end: concrete.end,
         syntax: concrete,
-        references: references(program),
+        references: references(program, concrete),
       };
     },
   });

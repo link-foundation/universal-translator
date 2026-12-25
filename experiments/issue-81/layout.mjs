@@ -18,3 +18,6 @@ const seq = t.toMeta(source, 'javascript', { representation: 'sequence' });
 console.log(seq.items.map((x) => [x.field, x.value.kind, x.start]));
 console.log(t.fromMeta(seq, 'python'));
 console.log(formatMeta(meta, { layout: true }).slice(0, 480));
+const mixed =
+  'let mut map = HashMap::new();\nmod helper;\nuse crate::helper::greet;\nfn main () { let mut map=HashMap::new(); map.insert("key","value"); }';
+console.log(t.toMeta(mixed, 'rust').layout.references);
