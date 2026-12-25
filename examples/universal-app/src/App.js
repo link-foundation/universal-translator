@@ -25,6 +25,7 @@ import { defaultChoices, languageEntries } from './languages.js';
 import { exampleKinds, randomExample } from './examples.js';
 import { LanguagePicker } from './LanguagePicker.js';
 import { RulesEditor, ruleCount, toRules, toRows } from './RulesEditor.js';
+import { Docs } from './Docs.js';
 import { AppHeader } from './AppHeader.js';
 import { version } from '../../../package.json';
 import { StandardsView } from './StandardsView.js';
@@ -650,6 +651,7 @@ export function App({ initialSettings }) {
           },
         })
       ),
+    docs: () => h(Docs, { repositoryUrl, t }),
   };
 
   return h(

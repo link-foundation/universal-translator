@@ -1176,3 +1176,15 @@ button.link {
   overflow-wrap: anywhere;
   color: var(--error);
 }
+
+.docs pre {
+  padding: 1rem;
+  background: var(--code);
+  border-radius: var(--control-radius);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.docs a {
+  color: var(--color-primary);
+  text-underline-offset: 0.2em;
+}

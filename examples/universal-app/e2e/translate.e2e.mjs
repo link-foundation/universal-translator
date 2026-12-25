@@ -597,7 +597,8 @@ async function checksNavigationAndPreferences() {
   await page.locator('#tab-translate').focus();
   for (const [key, tab] of [
     ['ArrowRight', 'rules'],
-    ['End', 'standards'],
+    ['End', 'docs'],
+    ['ArrowLeft', 'standards'],
     ['Home', 'translate'],
   ]) {
     await page.keyboard.press(key);
