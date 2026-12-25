@@ -442,7 +442,16 @@ fn entry_point(source: Node, language: Option<&str>) -> Node {
         .into_iter()
         .filter(|statement| !is_call_to(statement, entry_name) && !is_python_main_guard(statement))
         .collect();
-    if language == Some("rust") && statements.iter().any(|s| s.is("Declaration")) {
+    if language == Some("rust")
+        && let Some(body) = entry.node("body")
+        && statements.iter().any(|s| {
+            s.is("Declaration")
+                && body
+                    .nodes("statements")
+                    .iter()
+                    .any(|local| local.is("Declaration") && local.str("name") == s.str("name"))
+        })
+    {
         statements.push(
             Node::new("Evaluate").with(
                 "expression",

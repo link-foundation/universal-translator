@@ -116,6 +116,12 @@ pub(super) fn read(source: &str, syntax: &Syntax) -> Option<Node> {
     }
     let mut language = syntax.clone();
     if syntax.id == "c" {
+        if source
+            .lines()
+            .any(|line| line.trim_start().starts_with('#'))
+        {
+            return None;
+        }
         language.quotes = &['"', '\''];
     }
     let tokens = tokenize(source, &language).ok()?;

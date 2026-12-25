@@ -1,4 +1,3 @@
-import { readPointerUnit } from './c-pointers.js';
 import {
   bodyParameters,
   callbackPrimary,
@@ -111,19 +110,11 @@ const doWhileLanguages = new Set([
   'typescript',
 ]);
 export function parseProgram(source, syntax) {
-  try {
-    return (
-      readReduction(source, syntax.id) ??
-      readLookup(source, syntax.id) ??
-      parseSource(source, syntax, parserFor(syntax))
-    );
-  } catch (error) {
-    const pointers = readPointerUnit(source, syntax);
-    if (pointers) {
-      return pointers;
-    }
-    throw error;
-  }
+  return (
+    readReduction(source, syntax.id) ??
+    readLookup(source, syntax.id) ??
+    parseSource(source, syntax, parserFor(syntax))
+  );
 }
 
 // Dialects extend the shared parser and retain its expression and token helpers.

@@ -306,7 +306,16 @@ export function findEntryPoint(source, { from } = {}) {
   );
   // A Rust snippet may mix script statements with a main function.
   // Keep the scopes distinct when both declare local bindings.
-  if (id === 'rust' && leftovers.some((item) => item.kind === 'Declaration')) {
+  if (
+    id === 'rust' &&
+    leftovers.some(
+      (item) =>
+        item.kind === 'Declaration' &&
+        entry.body.statements.some(
+          (local) => local.kind === 'Declaration' && local.name === item.name
+        )
+    )
+  ) {
     return {
       ...program,
       main: block([

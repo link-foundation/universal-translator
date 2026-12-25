@@ -17,7 +17,10 @@ const shared = new Set([
   'groovy',
   'lua',
   'julia',
+  'zig',
+  'wat',
   'c',
+  'objc',
 ]);
 
 function effects(body, signatures) {

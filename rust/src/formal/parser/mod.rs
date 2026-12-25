@@ -78,7 +78,6 @@ pub fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
         return Ok(tree);
     }
     concrete::parse_program(source, syntax)
-        .or_else(|error| super::c_pointers::read(source, syntax).ok_or(error))
 }
 
 /// Binary operators by precedence level with their spellings.

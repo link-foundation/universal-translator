@@ -46,6 +46,8 @@ include = [
     "/examples/rosetta/loops-while/**",
     "/examples/rosetta/quarter-square/**",
     "/examples/rosetta/sum-of-squares/**",
+    "/experiments/issue-81/key-path.c",
+    "/experiments/issue-81/pointers.cpp",
     "/experiments/issue-57-session/JasminGuardedRange.j",
     "/experiments/issue-57-session/JasminReturnGuard.j",
     "/experiments/issue-57-session/JasminUnicode.j",

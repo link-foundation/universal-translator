@@ -47,7 +47,10 @@ pub(super) fn infer(mut program: Node, settings: &Settings) -> Node {
             | "groovy"
             | "lua"
             | "julia"
+            | "zig"
+            | "wat"
             | "c"
+            | "objc"
     ) || program.nodes("functions").is_empty()
     {
         return program;

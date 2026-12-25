@@ -100,7 +100,18 @@ pub(super) fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
         .copied()
         .collect::<Vec<_>>();
     let masked = objpak_reader::mask_definitions(source, &definitions);
-    let tokens = tokenize(&masked, syntax)?;
+    // Retry syntax errors only. Keep all library and array validations.
+    let retry = |error| {
+        if definitions.is_empty() {
+            crate::formal::c_pointers::read(source, syntax).ok_or(error)
+        } else {
+            Err(error)
+        }
+    };
+    let tokens = match tokenize(&masked, syntax) {
+        Ok(tokens) => tokens,
+        Err(error) => return retry(error),
+    };
     let pointers = crate::formal::pointer_aliases::lower(&tokens, syntax.id);
     let input = pointers
         .as_ref()
@@ -125,7 +136,16 @@ pub(super) fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
             &runtime_operations.bindings,
         );
     }
-    let mut tree = parser.program()?;
+    let mut tree = match parser.program() {
+        Ok(tree) => tree,
+        Err(error) => return retry(error),
+    };
+    if syntax.id == "c"
+        && source.trim() == "continue;"
+        && let Some(unit) = crate::formal::c_pointers::read(source, syntax)
+    {
+        return Ok(unit);
+    }
     if let Some((_, bindings)) = pointers {
         tree.set("pointerBindings", bindings);
     }

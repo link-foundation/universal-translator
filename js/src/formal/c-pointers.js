@@ -121,7 +121,9 @@ export function readPointerUnit(source, syntax) {
       })
     );
   }
-  if (syntax.id !== 'c') {
+  // The common subset covers self-contained declarations and expressions.
+  // Preprocessed dependencies require the regular C reader.
+  if (syntax.id !== 'c' || /^\s*#/mu.test(source)) {
     return undefined;
   }
   const tokens = tokenize(source, { ...syntax, quotes: ['"', "'"] });
