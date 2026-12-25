@@ -1,0 +1,160 @@
+# Translate a question into a function or query
+
+In the editor choose English on the left and Python on the right. Enter
+`Which CPU your machine has?` or `Which GPU your machine has?`. Swap the
+languages and translate the generated function back into English to see
+which interface it calls, which inputs it expects and what it returns.
+
+From a checkout, try these commands.
+
+```sh
+echo 'Which CPU your machine has?' | node bin/universal-translator.js translate english python -
+echo 'What is account.name?' | node bin/universal-translator.js translate english jsonpath -
+```
+
+Translation produces source text. The generated CPU or GPU function reads the
+machine where **you call the function**. Translating a question never runs
+a hardware probe.
+
+## Choose a binding
+
+```js
+import {
+  createTranslator,
+  translateQuestion,
+} from '@link-foundation/universal-translator';
+
+const translator = createTranslator();
+const question = 'Which CPU your machine has?';
+const code = translator.translate(question, 'english', 'javascript');
+console.log(translator.translate(code, 'javascript', 'english'));
+console.log(
+  translator.translate(question, 'english', 'python', {
+    questionApi: 'model',
+  })
+);
+console.log(
+  translateQuestion('What is account.name?', 'python', {
+    api: 'web',
+  })
+);
+```
+
+The same `questionApi` option works for fragment, partial and live JavaScript
+translations. In Rust, use `Translator::translate` for the default or
+`universal_translator::questions::translate(question, "english", "python", Some("model"))`
+to request a binding.
+
+| API       | Function inputs and dependencies                                                                                                                                                                                                                                                                   |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`    | Prefer the built-in system implementation for the target, then a model lookup.                                                                                                                                                                                                                     |
+| `model`   | Read a supplied record, map, callback or host getter. For example, Python reads `data["machine"]["cpu"]`.                                                                                                                                                                                          |
+| `os`      | Node.js and TypeScript use [os.cpus()](https://nodejs.org/api/os.html#oscpus) for the first logical CPU model. Python, Bash, Ruby and Rust read [Linux procfs](https://www.kernel.org/doc/html/latest/filesystems/proc.html). Python and JavaScript also support `What is your operating system?`. |
+| `bios`    | `What is the BIOS version of your machine?` reads the [Linux firmware attribute](https://github.com/torvalds/linux/blob/master/drivers/firmware/dmi-id.c) from Python, Bash or JavaScript.                                                                                                         |
+| `driver`  | Python, JavaScript, TypeScript and Bash request GPU names from [nvidia-smi](https://docs.nvidia.com/deploy/nvidia-smi/). This requires the NVIDIA utility and driver. Use a model for other devices.                                                                                               |
+| `program` | `What is the program version?` asks the JavaScript or Python runtime. Other selectors call a getter such as `api.account.name()` on an argument you supply.                                                                                                                                        |
+| `web`     | JavaScript, TypeScript and Python accept a trusted URL argument, retrieve JSON and return the selected field.                                                                                                                                                                                      |
+
+Explicit API requests fail if the target has no corresponding implementation.
+The default model bindings for static languages may be methods to place
+inside a class or module. A lookup callback receives the model and field
+names in that order. Assembly, bytecode and some scalar languages expect
+a host getter named `get_machine_cpu` for `machine.cpu`, with the return type
+shown in the generated code. For WebAssembly the host returns an i32 handle.
+Bash expects an associative array called `data` with dotted keys.
+
+## Describe your own model
+
+Use `What is account.name?` or `What is the name of the account?`. Bind
+application-specific wording with
+`translateQuestion('Who owns this?', 'python', { path: 'account.owner' })`.
+The supported projection has exactly two identifiers, each starting with
+an ASCII letter followed by up to 63 ASCII letters or digits. Use field
+aliases for unsupported names and reserved words. The reader rejects
+`constructor` and `prototype`. Choose a compatible target language edition
+for the emitted function.
+
+The ordinary translator and the question API both accept these query
+dialects. They read and write a single projection. SQL also has a broader
+relational grammar.
+
+| Target             | Result for `What is account.name?`                                                                                                                                     |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `json`, `jsonpath` | [JSONPath](https://www.rfc-editor.org/rfc/rfc9535.html) `$.account.name`                                                                                               |
+| `yaml`, `yq`       | [yq traversal](https://mikefarah.gitbook.io/yq/operators/traverse-read) `.account.name`                                                                                |
+| `xml`, `xpath`     | [XPath](https://www.w3.org/TR/xpath-31/) `/account/name/text()`                                                                                                        |
+| `sql`              | `SELECT "name" FROM "account";`                                                                                                                                        |
+| `linq`             | [LINQ](https://learn.microsoft.com/en-us/dotnet/csharp/linq/get-started/query-expression-basics) `from item in account select item.name`                               |
+| `graphql`          | [GraphQL](https://graphql.org/learn/queries/) `query { account { name } }`                                                                                             |
+| `links`, `lino`    | [link-cli read substitution](https://github.com/link-foundation/link-cli/blob/main/docs/HOW-IT-WORKS.md) `((($id: account_name $value)) (($id: account_name $value)))` |
+
+For Links, the named source link represents the field and the target link
+represents its value. Identical restriction and substitution preserve the
+matched triples. SQL and LINQ return one projection per row. JSONPath and
+XPath use their native match semantics.
+
+## Discover a missing binding
+
+For a question with unknown wording, let the JavaScript discovery API
+propose field names from documentation and test them against known answers.
+This example works offline.
+
+```js
+import {
+  discoverQuestion,
+  translateLive,
+} from '@link-foundation/universal-translator';
+
+const source = 'How full is the battery?';
+const discovery = {
+  evidence: [
+    { text: 'Battery level uses battery.remaining', votes: 70 },
+    { text: 'Battery level uses battery.level', votes: 25 },
+  ],
+  examples: [{ data: { battery: { level: 80, remaining: 75 } }, expected: 80 }],
+};
+const result = await discoverQuestion(source, 'python', discovery);
+console.log(result.path, result.code, result.attempts);
+const live = await translateLive({ source, to: 'python' }, { discovery });
+console.log(live.right, live.discovery);
+```
+
+The higher-voted proposal fails this example. The second proposal passes.
+The translator records the winning path as a `Question` with aspect
+`lookup` and a named subject in the meta program. Pass the returned `meta`
+to `fromMeta` to emit another target. To reuse a verified binding in Rust,
+translate `What is battery.level?` with the selected API.
+
+- The verifier tries local knowledge and supplied evidence first. To search
+  public sources on a miss, set `publicSearch: 'battery level javascript'`
+  on the discovery options. Only those explicit terms go to
+  [GitHub issue search](https://docs.github.com/en/rest/search/search#search-issues-and-pull-requests),
+  [Stack Overflow question search](https://api.stackexchange.com/docs/advanced-search)
+  and the npm registry. The [answer lookup](https://api.stackexchange.com/docs/answers-on-questions)
+  receives public question IDs. Keep private details out of the search terms.
+- Following [Formal AI's evidence model](https://github.com/link-assistant/formal-ai/blob/main/rust/src/knowledge.rs),
+  the reader extracts property accesses and known API signatures from short
+  passages, ranks by shared terms, votes and acceptance, then removes duplicate
+  paths. Search returns at most five entries per provider. Each request has
+  a six-second timeout and a 512 KiB response limit.
+- Each candidate must survive a target read-back. The model experiment
+  projects own data properties from each example and compares primitive
+  answers exactly. This checks the selected field independently of the
+  document. It does not compile the target language.
+- For native or application APIs, supply an independent
+  `verify: async ({ path, code, meta }) => boolean` experiment against a
+  controlled fixture. The verifier must return `true`. No retrieved snippet
+  is evaluated. The built-in emitter supplies all code. The returned
+  `attempts` and `errors` report failed checks and provider failures. If
+  nothing passes, the exception exposes the same diagnostics.
+- The second argument of `translateLive` is trusted application configuration.
+  It accepts discovery for whole English questions and leaves execution off.
+  Live discovery checks that the worker output still matches the verified
+  code. A client cannot enable search or attach a verifier in a request
+  body. Synchronous translation stays offline.
+
+The [binding catalog](../data/translation/question-context.json) and
+[query and function templates](../data/translation/questions.json) are
+shared by JavaScript and Rust. Reverse recognition checks the entire generated
+body. Altered functions go through ordinary parsing. Existing reflection
+questions and collection queries keep their own grammars.
