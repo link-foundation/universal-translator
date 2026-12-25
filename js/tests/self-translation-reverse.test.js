@@ -7,6 +7,7 @@ import { translateModule } from '../../experiments/issue-32/translate-source.mjs
 import { translateTextModule } from '../../experiments/issue-57-session/text-functions.mjs';
 import { scanInputs } from '../../experiments/issue-57-session/scan-inputs.mjs';
 import { blockCommentEnd } from '../src/translation/comment-syntax.js';
+import { checkDefinitions, parseLinks } from '../src/meta/links.js';
 import {
   arithmeticParser,
   convertArithmetic,
@@ -178,6 +179,12 @@ describe('bidirectional engine translation', () => {
   });
 });
 
+function moduleOperations(meta) {
+  const links = parseLinks(meta);
+  checkDefinitions(links);
+  return links[0].values.map((operation) => operation.values[0].id);
+}
+
 describe('text functions through the meta language', () => {
   it('preserves ordered delimiter transitions, nesting and source positions', async () => {
     const js = read('js/src/translation/comment-syntax.js');
@@ -191,7 +198,7 @@ describe('text functions through the meta language', () => {
     assert.equal(reverse(translated.output), js);
     assert.match(
       translated.meta,
-      /steps: toggle-quote skip-quoted enter-delimiter leave-delimiter/u
+      /^ {4}steps toggle-quote skip-quoted enter-delimiter leave-delimiter$/mu
     );
     const other = await load(recovered.output);
     for (const [
@@ -262,7 +269,9 @@ describe('text functions through the meta language', () => {
       /delimiter/u
     );
   });
+});
 
+describe('text modules through the meta language', () => {
   it('translates a complete module with multiple operations and Unicode comments', async () => {
     const source = `// Код разделителя
 export function startsHere(value) {
@@ -282,7 +291,12 @@ export function empty(value) {
 }
 `;
     const { output, meta } = translateTextModule(source, 'javascript');
-    assert.match(meta, /starts-with:/u);
+    assert.deepEqual(moduleOperations(meta), [
+      'starts-with',
+      'ends-with',
+      'contains',
+      'is-empty',
+    ]);
     assert.match(output, /value\.contains\('π'\)/u);
     const returned = translateTextModule(output, 'rust');
     assert.equal(returned.meta, meta);
@@ -302,7 +316,7 @@ export function empty(value) {
       .replaceAll('id,', 'left,')
       .replaceAll("'@'", "'π'");
     const { output, meta } = translateTextModule(source, 'rust');
-    assert.match(meta, /name: parse-pair/u);
+    assert.match(meta, /^ {4}name parse-pair$/mu);
     assert.equal(forward(output), source);
     const { parsePair } = await load(output);
     assert.deepEqual(parsePair('aπ'), { left: 'a', rightSide: '' });
