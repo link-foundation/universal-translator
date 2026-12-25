@@ -5,7 +5,9 @@ export function recognizedSource(data) {
     data.blocks?.flatMap((block) =>
       block.paragraphs.flatMap((paragraph) => paragraph.lines)
     ) ?? [];
-  if (!lines.length) return data.text.trimEnd();
+  if (!lines.length) {
+    return data.text.trimEnd();
+  }
   const gutter =
     lines.filter((line) => /^\d+$/u.test(line.words[0]?.text)).length >
     lines.length / 2;
@@ -54,7 +56,9 @@ export async function readImage(file, createWorker) {
       { text: true, blocks: true }
     );
     const text = recognizedSource(data);
-    if (!text.trim()) throw new Error('Empty image');
+    if (!text.trim()) {
+      throw new Error('Empty image');
+    }
     return text;
   } finally {
     await worker.terminate();

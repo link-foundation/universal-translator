@@ -101,7 +101,11 @@ pub(super) fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
         .collect::<Vec<_>>();
     let masked = objpak_reader::mask_definitions(source, &definitions);
     let tokens = tokenize(&masked, syntax)?;
-    let normalized = crate::formal::rectangular_arrays::flatten(&tokens, syntax.id)?;
+    let pointers = crate::formal::pointer_aliases::lower(&tokens, syntax.id);
+    let input = pointers
+        .as_ref()
+        .map_or(tokens.as_slice(), |(input, _)| input.as_slice());
+    let normalized = crate::formal::rectangular_arrays::flatten(input, syntax.id)?;
     let normalized = if syntax.id == "python" {
         python_recovery::recover(normalized)
     } else {
@@ -122,6 +126,9 @@ pub(super) fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
         );
     }
     let mut tree = parser.program()?;
+    if let Some((_, bindings)) = pointers {
+        tree.set("pointerBindings", bindings);
+    }
     parser.validate_results()?;
     parser.validate_rest_calls()?;
     parser.validate_d_references(&tree)?;

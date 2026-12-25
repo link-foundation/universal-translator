@@ -1,3 +1,4 @@
+import { readPointerUnit } from './c-pointers.js';
 import {
   bodyParameters,
   callbackPrimary,
@@ -110,11 +111,19 @@ const doWhileLanguages = new Set([
   'typescript',
 ]);
 export function parseProgram(source, syntax) {
-  return (
-    readReduction(source, syntax.id) ??
-    readLookup(source, syntax.id) ??
-    parseSource(source, syntax, parserFor(syntax))
-  );
+  try {
+    return (
+      readReduction(source, syntax.id) ??
+      readLookup(source, syntax.id) ??
+      parseSource(source, syntax, parserFor(syntax))
+    );
+  } catch (error) {
+    const pointers = readPointerUnit(source, syntax);
+    if (pointers) {
+      return pointers;
+    }
+    throw error;
+  }
 }
 
 // Dialects extend the shared parser and retain its expression and token helpers.
@@ -511,6 +520,31 @@ class BaseParser extends FunctionParser {
     });
   }
 
+  annotatedParameter() {
+    if (this.syntax.id === 'swift' && this.peek(1).type === 'name') {
+      this.next(); // argument label such as "_"
+    } else if (this.syntax.id === 'rust') {
+      this.accept('mut');
+    }
+    const parameterName = this.expectName();
+    const annotated = this.accept(':');
+    const byReference =
+      annotated &&
+      this.syntax.id === 'rust' &&
+      this.is('&') &&
+      this.is('mut', 1) &&
+      this.is('Vec', 2);
+    if (byReference) {
+      this.position += 2;
+    }
+    const type = annotated ? this.typeExpression() : undefined;
+    return this.finishParameter({
+      name: parameterName,
+      type,
+      ...(byReference ? { passing: 'mutable-reference' } : {}),
+    });
+  }
+
   parameterList() {
     this.expect('(');
     const parameters = [];
@@ -535,28 +569,7 @@ class BaseParser extends FunctionParser {
           }
         }
       } else {
-        if (this.syntax.id === 'swift' && this.peek(1).type === 'name') {
-          this.next(); // argument label such as "_"
-        } else if (this.syntax.id === 'rust') {
-          this.accept('mut');
-        }
-        const parameterName = this.expectName();
-        const annotated = this.accept(':');
-        const byReference =
-          annotated &&
-          this.syntax.id === 'rust' &&
-          this.is('&') &&
-          this.is('mut', 1) &&
-          this.is('Vec', 2);
-        if (byReference) this.position += 2;
-        const type = annotated ? this.typeExpression() : undefined;
-        parameters.push(
-          this.finishParameter({
-            name: parameterName,
-            type,
-            ...(byReference ? { passing: 'mutable-reference' } : {}),
-          })
-        );
+        parameters.push(this.annotatedParameter());
       }
       if (!this.accept(',')) {
         break;

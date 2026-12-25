@@ -1,3 +1,4 @@
+import { writePointerUnit } from './c-pointers.js';
 import { writeLookup } from './sqlite-lookup.js';
 import { writeReduction } from './real-reductions.js';
 import { prepareStorage } from './c-array-lengths.js';
@@ -959,8 +960,12 @@ class BaseEmitter {
     const parameterType = ({ type, cppType, passing }) => {
       const written = this.type(this.id === 'cpp' ? (cppType ?? type) : type);
       if (passing === 'mutable-reference') {
-        if (this.id === 'rust') return `&mut ${written}`;
-        if (this.id === 'cpp') return `${written}&`;
+        if (this.id === 'rust') {
+          return `&mut ${written}`;
+        }
+        if (this.id === 'cpp') {
+          return `${written}&`;
+        }
       }
       return written;
     };
@@ -1299,7 +1304,9 @@ export function emitProgram(program, languageId) {
   const syntax = languageSyntax(languageId);
   requireProgramWriterSupport(program, languageId, syntax);
   const reduction =
-    writeReduction(program, languageId) ?? writeLookup(program, languageId);
+    writePointerUnit(program, syntax.id) ??
+    writeReduction(program, languageId) ??
+    writeLookup(program, languageId);
   if (reduction) {
     return reduction;
   }

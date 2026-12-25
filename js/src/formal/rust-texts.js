@@ -261,7 +261,9 @@ export const withOwnedTexts = (Base) =>
                 if (library || parameters[index]?.type === 'text') {
                   return this.borrowed(value);
                 }
-                if (value.passing === 'reborrow') return value;
+                if (value.passing === 'reborrow') {
+                  return value;
+                }
                 if (value.passing === 'mutable-reference') {
                   return node('RustBorrow', { operand: value, mutable: true });
                 }

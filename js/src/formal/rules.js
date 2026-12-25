@@ -290,6 +290,9 @@ export function findEntryPoint(source, { from } = {}) {
     unqualifyClassCalls(collectItems(flattenClasses(items)), items),
     id
   );
+  if (source.pointerBindings) {
+    program.pointerBindings = source.pointerBindings;
+  }
   const own = from && languageSyntax(from).mainName;
   const entry = program.functions.find(
     (item) => entryNames.has(item.name) || item.name === own

@@ -410,6 +410,9 @@ fn entry_point(source: Node, language: Option<&str>) -> Node {
     }
     let program = unqualify_class_calls(collect_items(flatten_classes(items.clone())), &items);
     let mut program = super::parser::callbacks::read_callbacks(program, language);
+    if let Some(bindings) = source.get("pointerBindings") {
+        program.set("pointerBindings", bindings.clone());
+    }
     let mut functions = program.node_list("functions");
     let Some(index) = functions
         .iter()

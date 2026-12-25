@@ -1,3 +1,4 @@
+import { pointerAliases } from './pointer-aliases.js';
 import { recoverPythonTests } from './python-recovery.js';
 // Parsing and library contracts retain a separate lossless concrete record.
 import {
@@ -50,8 +51,12 @@ export function parseSource(source, syntax, LanguageParser) {
   const rangeLibrary = rangeRuntimeSource(binary64.source, syntax);
   const library = objpakSource(rangeLibrary.source, syntax.id, syntax);
   const tokens = tokenize(library.source, syntax);
+  const pointers = pointerAliases(tokens, syntax.id);
   const named = lowerNamedParameters(
-    flattenRectangles(recoverPythonTests(tokens, syntax.id), syntax.id),
+    flattenRectangles(
+      recoverPythonTests(pointers.tokens, syntax.id),
+      syntax.id
+    ),
     syntax.id
   );
   const { parser, locations } = concreteParser(
@@ -68,6 +73,7 @@ export function parseSource(source, syntax, LanguageParser) {
   }
   parser.closureHandles = closures.definitions.length > 0;
   const tree = parser.program();
+  attachBindings(tree, pointers);
   validateResults(parser);
   validateRestCalls(parser);
   validateDReferences(tree, parser);
@@ -166,4 +172,10 @@ export function parseSource(source, syntax, LanguageParser) {
       concreteSyntax(source, syntax.id, concreteTokens, tree, locations)
     ),
   };
+}
+
+function attachBindings(tree, pointers) {
+  if (pointers.bindings) {
+    tree.pointerBindings = pointers.bindings;
+  }
 }

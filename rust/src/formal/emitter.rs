@@ -1790,6 +1790,9 @@ pub fn spaced_after<N: std::borrow::Borrow<Node>>(functions: &[N], index: usize)
 
 pub fn emit_program(program: &Node, language: &str) -> Result<String> {
     let syntax = language_syntax(language)?;
+    if let Some(result) = super::c_pointers::write(program, syntax.id) {
+        return result;
+    }
     if syntax.id == "sql"
         || matches!(syntax.id, "c" | "objc")
         || !program.nodes("definitions").is_empty()
