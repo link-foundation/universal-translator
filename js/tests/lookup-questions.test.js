@@ -1,0 +1,117 @@
+import { describe, it } from 'test-anywhere';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import {
+  createTranslator,
+  formatMeta,
+  translateQuestion,
+} from '../src/index.js';
+import { parseLinks } from '../src/meta/links.js';
+
+const translator = createTranslator();
+const cpu = 'Which CPU your machine has?';
+const gpu = 'Which GPU your machine has?';
+
+describe('questions about data and system APIs', () => {
+  it('round-trips model and system questions through every target', () => {
+    for (const source of [cpu, gpu, 'What is account.name?']) {
+      const meta = translator.toMeta(source, 'english');
+      assert.match(formatMeta(meta), /question lookup/u);
+      for (const { id } of [
+        ...translator.languages(),
+        ...translator.naturalLanguages(),
+      ]) {
+        const text = translator.fromMeta(meta, id);
+        assert.ok(!text.includes('@m') && !text.includes('@f'), text);
+        const description = translator.translate(text, id, 'english');
+        assert.ok(description.includes(source), `${id} ${description}`);
+        assert.deepEqual(translator.unsupportedConceptsOfMeta(meta, id), []);
+      }
+    }
+  });
+  it('explains each actual binding and rejects changed code', () => {
+    const source = translator.translateFragment(cpu, 'english', 'python');
+    assert.match(source, /\/proc\/cpuinfo/u);
+    assert.match(
+      translator.translate(source, 'python', 'english'),
+      /no arguments.*Linux.*model name/u
+    );
+    assert.match(
+      translator.translatePartial(gpu, 'english', 'javascript').text,
+      /nvidia-smi/u
+    );
+    assert.throws(
+      () =>
+        translateQuestion(source.replace('cpuinfo', 'other'), 'english', {
+          from: 'python',
+        }),
+      /Unknown lookup/u
+    );
+    assert.throws(
+      () =>
+        translateQuestion('What is account.name?', 'python', { api: 'bios' }),
+      /No bios/u
+    );
+    assert.throws(
+      () => translateQuestion(cpu, 'python', { path: 'x.y()' }),
+      /model.field/u
+    );
+  });
+  it('projects a named model using query standards', () => {
+    for (const [to, expected] of Object.entries({
+      json: '$.machine.cpu',
+      yaml: '.machine.cpu',
+      xml: '/machine/cpu/text()',
+      graphql: 'query { machine { cpu } }',
+      linq: 'from item in machine select item.cpu',
+      sql: 'SELECT "cpu" FROM "machine";',
+    })) {
+      const query = translateQuestion(cpu, to);
+      assert.equal(query.trim(), expected);
+      assert.ok(
+        translateQuestion(query, 'english', { from: to }).includes(cpu)
+      );
+    }
+    const links = translateQuestion(cpu, 'lino');
+    assert.equal(parseLinks(links).length, 1);
+    assert.equal(
+      translateQuestion(links, 'json', { from: 'links' }).trim(),
+      '$.machine.cpu'
+    );
+  });
+  it('executes model, program, web and system reads against controlled fixtures', () => {
+    const python = translator.translate(cpu, 'english', 'python', {
+      questionApi: 'model',
+    });
+    const fixture = [
+      python,
+      "assert answer_machine_cpu({'machine':{'cpu':'model'}}) == 'model'",
+      translateQuestion(cpu, 'python'),
+      'from unittest.mock import patch, mock_open',
+      "with patch('builtins.open', mock_open(read_data='model name : unit\\n')):",
+      "    assert answer_machine_cpu() == 'unit'",
+      translateQuestion(gpu, 'python'),
+      'def check_output(args, text):',
+      "    assert args == ['nvidia-smi','--query-gpu=name','--format=csv,noheader'] and text",
+      "    return 'driver\\n'",
+      "assert answer_machine_gpu() == 'driver'",
+      translateQuestion('What is the BIOS version of your machine?', 'python'),
+      "with patch.object(Path, 'read_text', return_value='firmware\\n'):",
+      "    assert answer_machine_bios() == 'firmware'",
+    ].join('\n');
+    execFileSync('python3', ['-c', fixture], { timeout: 5000 });
+    const js = [
+      translateQuestion('What is account.balance?', 'javascript', {
+        api: 'program',
+      }),
+      'if (answer_account_balance({account:{balance:()=>42}})!==42) throw Error();',
+      translateQuestion(cpu, 'javascript', { api: 'web' }),
+      "const fetch = async () => ({ok:true,json:async()=>({machine:{cpu:'unit'}})});",
+      "if(await answer_machine_cpu('fixture')!=='unit') throw Error();",
+    ].join('\n');
+    execFileSync('node', ['--input-type=module', '-'], {
+      input: js,
+      timeout: 5000,
+    });
+  });
+});

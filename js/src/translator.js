@@ -1,3 +1,4 @@
+import { readLookup, writeLookup, lookupOf } from './questions/lookup.js';
 import {
   recoverModule,
   supportsModule,
@@ -40,6 +41,7 @@ import {
 
 import {
   grammarLanguageIds,
+  scalarLanguageIds,
   queryLanguageIds,
   languageSyntax,
 } from './formal/languages.js';
@@ -241,6 +243,9 @@ function checkTarget(to, mode, commonLibrary) {
   }
   if (commonLibrary && machineTargetIds.includes(to)) {
     throw new Error(`Machine targets have no common library (${to})`);
+  }
+  if (commonLibrary && scalarLanguageIds.includes(splitVersion(to).id)) {
+    throw new Error(`Scalar targets have no common library (${to})`);
   }
   if (commonLibrary && queryLanguageIds.includes(splitVersion(to).id)) {
     throw new Error(`Query languages have no common library (${to})`);
@@ -612,15 +617,18 @@ function completed(meta) {
 // The grammar languages with their versions, then the machine targets.
 function listLanguages() {
   return [
-    ...[...grammarLanguageIds, ...queryLanguageIds].map((id) => {
-      const versions = versionsOf(id);
-      return {
-        id,
-        label: languageSyntax(id).label,
-        ...(queryLanguageIds.includes(id) ? { query: true } : {}),
-        ...(versions.length ? { versions } : {}),
-      };
-    }),
+    ...[...grammarLanguageIds, ...scalarLanguageIds, ...queryLanguageIds].map(
+      (id) => {
+        const versions = versionsOf(id);
+        return {
+          id,
+          label: languageSyntax(id).label,
+          ...(scalarLanguageIds.includes(id) ? { scalar: true } : {}),
+          ...(queryLanguageIds.includes(id) ? { query: true } : {}),
+          ...(versions.length ? { versions } : {}),
+        };
+      }
+    ),
     ...machineTargetIds.map((id) => ({
       id,
       label: machineTargets[id].label,
@@ -725,6 +733,10 @@ function requireRouteSupport(transformed, to) {
 }
 
 function writeTarget(stages, adapted, to, from) {
+  const lookup = lookupOf(adapted);
+  if (lookup) {
+    return writeLookup(lookup, to);
+  }
   const natural = isNaturalLanguage(to);
   const machine = machineTargetIds.includes(to);
   requireSupport(adapted, to, from);
@@ -818,6 +830,11 @@ function capabilityMethods(toMeta, transform, adapt) {
   // refusals come first. A program is read once and asked about every
   // target.
   const unsupportedConceptsOfMeta = (meta, to, options = {}) => {
+    const lookup = lookupOf(meta);
+    if (lookup) {
+      writeLookup(lookup, to, options.questionApi);
+      return [];
+    }
     const { commonLibrary = false, ...rest } = options;
     const route =
       commonLibrary && !isNaturalLanguage(to)
@@ -869,6 +886,13 @@ function buildTranslator(settings, wrapReader = (read) => read) {
 
   function readMeta(text, from) {
     const source = custom.source(text, from);
+    const lookup = readLookup(source, from);
+    if (lookup) {
+      trace('parsed', concreteSourceTree(source, from, lookup));
+      trace(isNaturalLanguage(from) ? 'read' : 'understood', lookup);
+      trace('typed', lookup);
+      return lookup;
+    }
     if (isNaturalLanguage(from)) {
       // Sentence reading supplies semantic nodes alongside the concrete record.
       const read = inferMutability(
@@ -917,6 +941,9 @@ function buildTranslator(settings, wrapReader = (read) => read) {
       : transform(meta, settings);
     const transformed = inIdentifierLanguage(routed, options);
     trace('transformed', transformed);
+    if (lookupOf(transformed)) {
+      return transformed;
+    }
     const ordered = ['python', 'javascript', 'typescript'].includes(settings.to)
       ? raiseEvaluationOrder(transformed)
       : transformed;
@@ -946,6 +973,12 @@ function buildTranslator(settings, wrapReader = (read) => read) {
     custom.output(writeTarget(stages, adapted, to, from), to);
 
   function writeMeta(meta, to, options = {}) {
+    if (options.questionApi && lookupOf(meta)) {
+      return custom.output(
+        writeLookup(lookupOf(meta), to, options.questionApi),
+        to
+      );
+    }
     return write(adapt(meta, to, options), to, options.from);
   }
 

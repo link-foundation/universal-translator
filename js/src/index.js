@@ -48,6 +48,7 @@ export {
 export { decorateStages, stageNames } from './translation/decorators.js';
 export {
   grammarLanguageIds,
+  scalarLanguageIds,
   queryLanguageIds,
   languages,
 } from './formal/languages.js';
@@ -189,3 +190,4 @@ export {
   editRules,
 } from './live/api.js';
 export { simplify } from './live/simplify.js';
+export { translateQuestion } from './questions/lookup.js';

@@ -620,3 +620,8 @@ export declare function editStandards(
   definitions?: string;
   result?: DefinitionResult;
 }>;
+export {
+  translateQuestion,
+  type QuestionApi,
+  type QuestionOptions,
+} from './questions/lookup.js';

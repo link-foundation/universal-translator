@@ -1,0 +1,120 @@
+{
+  "natural": {
+    "arabic": "دالة تعيد قيمة @m.@f.",
+    "bengali": "একটি ফাংশন যা @m.@f এর মান ফেরত দেয়।",
+    "chinese": "返回 @m.@f 的值的函数。",
+    "dutch": "Een functie die de waarde van @m.@f teruggeeft.",
+    "english": "A function which answers the question “What is @m.@f?”",
+    "french": "Une fonction qui renvoie la valeur de @m.@f.",
+    "german": "Eine Funktion, die den Wert von @m.@f zurückgibt.",
+    "gujarati": "એક ફંક્શન જે @m.@f નું મૂલ્ય પરત કરે છે.",
+    "hausa": "Aiki da ke mayar da ƙimar @m.@f.",
+    "hebrew": "פונקציה שמחזירה את הערך של @m.@f.",
+    "hindi": "एक फ़ंक्शन जो @m.@f का मान लौटाता है।",
+    "indonesian": "Fungsi yang mengembalikan nilai @m.@f.",
+    "italian": "Una funzione che restituisce il valore di @m.@f.",
+    "japanese": "@m.@f の値を返す関数。",
+    "korean": "@m.@f 값을 반환하는 함수입니다.",
+    "marathi": "@m.@f चे मूल्य परत करणारे फंक्शन.",
+    "persian": "تابعی که مقدار @m.@f را برمی‌گرداند.",
+    "polish": "Funkcja, która zwraca wartość @m.@f.",
+    "portuguese": "Uma função que retorna o valor de @m.@f.",
+    "punjabi": "ਇੱਕ ਫੰਕਸ਼ਨ ਜੋ @m.@f ਦਾ ਮੁੱਲ ਵਾਪਸ ਕਰਦਾ ਹੈ।",
+    "russian": "Функция, которая возвращает значение @m.@f.",
+    "spanish": "Una función que devuelve el valor de @m.@f.",
+    "swahili": "Chaguo la kukokotoa linalorudisha thamani ya @m.@f.",
+    "tagalog": "Isang function na nagbabalik ng halaga ng @m.@f.",
+    "tamil": "@m.@f மதிப்பைத் திருப்பித் தரும் செயல்கூறு.",
+    "telugu": "@m.@f విలువను తిరిగి ఇచ్చే ఫంక్షన్.",
+    "thai": "ฟังก์ชันที่คืนค่าของ @m.@f",
+    "turkish": "@m.@f değerini döndüren bir işlev.",
+    "ukrainian": "Функція, що повертає значення @m.@f.",
+    "urdu": "ایک فنکشن جو @m.@f کی قدر واپس کرتا ہے۔",
+    "vietnamese": "Hàm trả về giá trị của @m.@f."
+  },
+  "names": {
+    "machine.cpu": "Which CPU your machine has?",
+    "machine.gpu": "Which GPU your machine has?",
+    "machine.bios": "What is the BIOS version of your machine?",
+    "machine.os": "What is your operating system?",
+    "program.version": "What is the program version?"
+  },
+  "bindings": [
+    {
+      "path": "machine.cpu",
+      "api": "os",
+      "description": "It takes no arguments, asks Node's OS module for the logical CPUs and returns the first model name, or undefined if the list is empty.",
+      "code": {
+        "javascript": "import { cpus } from 'node:os';\n\nfunction answer_machine_cpu() { return cpus()[0]?.model; }",
+        "typescript": "import { cpus } from 'node:os';\n\nfunction answer_machine_cpu() { return cpus()[0]?.model; }"
+      }
+    },
+    {
+      "path": "machine.cpu",
+      "api": "os",
+      "description": "It takes no arguments, reads Linux processor information and returns the first model name, or an empty string when the field is absent.",
+      "code": {
+        "python": "def answer_machine_cpu():\n    with open('/proc/cpuinfo') as info:\n        return next((line.partition(':')[2].strip() for line in info if line.startswith('model name')), '')",
+        "bash": "answer_machine_cpu() { sed -n 's/^model name[[:space:]]*:[[:space:]]*//p' /proc/cpuinfo | head -n 1; }",
+        "ruby": "def answer_machine_cpu\n  File.foreach('/proc/cpuinfo').find { |line| line.start_with?('model name') }.to_s.partition(':').last.strip\nend",
+        "rust": "fn answer_machine_cpu() -> std::io::Result<String> {\n    let info = std::fs::read_to_string(\"/proc/cpuinfo\")?;\n    Ok(info.lines().find(|line| line.starts_with(\"model name\")).and_then(|line| line.split_once(':')).map_or(\"\", |(_, name)| name.trim()).to_owned())\n}"
+      }
+    },
+    {
+      "path": "machine.gpu",
+      "api": "driver",
+      "description": "It takes no arguments and asks the NVIDIA driver utility nvidia-smi for GPU names without CSV headers. It returns one name per line and requires a working NVIDIA installation.",
+      "code": {
+        "python": "from subprocess import check_output\n\ndef answer_machine_gpu():\n    return check_output(['nvidia-smi', '--query-gpu=name', '--format=csv,noheader'], text=True).strip()",
+        "javascript": "import { execFileSync } from 'node:child_process';\n\nfunction answer_machine_gpu() { return execFileSync('nvidia-smi', ['--query-gpu=name', '--format=csv,noheader'], { encoding: 'utf8' }).trim(); }",
+        "typescript": "import { execFileSync } from 'node:child_process';\n\nfunction answer_machine_gpu() { return execFileSync('nvidia-smi', ['--query-gpu=name', '--format=csv,noheader'], { encoding: 'utf8' }).trim(); }",
+        "bash": "answer_machine_gpu() { nvidia-smi --query-gpu=name --format=csv,noheader; }"
+      }
+    },
+    {
+      "path": "machine.bios",
+      "api": "bios",
+      "description": "It takes no arguments and returns the firmware version exported by Linux through the DMI sysfs interface.",
+      "code": {
+        "python": "from pathlib import Path\n\ndef answer_machine_bios():\n    return Path('/sys/class/dmi/id/bios_version').read_text().strip()",
+        "javascript": "import { readFileSync } from 'node:fs';\n\nfunction answer_machine_bios() { return readFileSync('/sys/class/dmi/id/bios_version', 'utf8').trim(); }",
+        "bash": "answer_machine_bios() { cat /sys/class/dmi/id/bios_version; }"
+      }
+    },
+    {
+      "path": "machine.os",
+      "api": "os",
+      "description": "It takes no arguments and returns the operating system name from the standard library.",
+      "code": {
+        "python": "import platform\n\ndef answer_machine_os():\n    return platform.system()",
+        "javascript": "import { type } from 'node:os';\n\nfunction answer_machine_os() { return type(); }"
+      }
+    },
+    {
+      "path": "program.version",
+      "api": "program",
+      "description": "It takes no arguments and reads the running interpreter's version from its runtime API.",
+      "code": {
+        "python": "import platform\n\ndef answer_program_version():\n    return platform.python_version()",
+        "javascript": "function answer_program_version() { return process.version; }"
+      }
+    }
+  ],
+  "services": {
+    "web": {
+      "description": "It accepts an endpoint, requests its JSON representation, checks the HTTP status and returns the selected field.",
+      "code": {
+        "javascript": "async function answer_@m_@f(url) {\n    const response = await fetch(url);\n    if (!response.ok) throw new Error(String(response.status));\n    return (await response.json()).@m.@f;\n}",
+        "typescript": "async function answer_@m_@f(url: string) {\n    const response = await fetch(url);\n    if (!response.ok) throw new Error(String(response.status));\n    return (await response.json()).@m.@f;\n}",
+        "python": "import json\nfrom urllib.request import urlopen\n\ndef answer_@m_@f(url):\n    with urlopen(url, timeout=10) as response:\n        return json.load(response)['@m']['@f']"
+      }
+    },
+    "program": {
+      "description": "It accepts an API object and calls its selected getter without arguments.",
+      "code": {
+        "javascript": "function answer_@m_@f(api) { return api.@m.@f(); }",
+        "python": "def answer_@m_@f(api):\n    return api.@m.@f()"
+      }
+    }
+  }
+}

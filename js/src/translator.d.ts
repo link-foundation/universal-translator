@@ -3,6 +3,8 @@ import type { ConcreteSyntax } from './translation/concrete-syntax.js';
 export type TranslationMode = 'context-dependent' | 'literal' | 'same-effect';
 
 export interface TranslationOptions {
+  /** Select a system or data-model binding for a lookup question. */
+  questionApi?: import('./questions/lookup.js').QuestionApi;
   mode?: TranslationMode;
   /** Print through the operations of `common-library/` instead of the
    * target's own output statements. */
@@ -183,6 +185,8 @@ export interface GrammarTranslator {
     machine?: boolean;
     /** A relational query target, with separate imperative-language coverage. */
     query?: boolean;
+    /** Scalar expressions, functions and output without a common library. */
+    scalar?: boolean;
     versions?: { version: string; label: string; default: boolean }[];
   }[];
   /** Controlled natural languages and profiles (base is the language a profile extends). */
