@@ -152,3 +152,20 @@ describe('questions about data and system APIs', () => {
     });
   });
 });
+
+it('uses the same fragment writer for grouped and sequential Meta', () => {
+  for (const representation of ['dictionary', 'sequence']) {
+    const meta = translator.toMeta(cpu, 'english', { representation });
+    for (const target of ['python', 'jsonpath', 'sql', 'rattle', 'lino']) {
+      const options = { questionApi: 'model' };
+      assert.equal(
+        translator.fromMeta(meta, target, {
+          ...options,
+          from: 'english',
+          fragment: true,
+        }),
+        translator.translateFragment(cpu, 'english', target, options)
+      );
+    }
+  }
+});

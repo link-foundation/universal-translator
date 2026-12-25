@@ -121,10 +121,7 @@ import {
   translateProgramIdentifiers,
 } from './translation/identifier-language.js';
 import { declaredNames } from './formal/names.js';
-import {
-  createFragmentTranslator,
-  writeBetweenMarkers,
-} from './translation/fragments.js';
+import { createFragmentTranslator } from './translation/fragments.js';
 import { createPartialTranslator } from './translation/partial.js';
 import { createRegionMapper } from './translation/region-map.js';
 import { createCandidateTranslator } from './translation/candidates.js';
@@ -925,7 +922,7 @@ function sourceReader({
   };
 }
 
-function metaWriter({ infer, meaning, adapt, emit, custom, writeMeta }) {
+function metaWriter({ infer, meaning, writeFragment, writeMeta }) {
   // A meta program given from outside may be written in its general form
   // (calls to the standard library) and leave out empty lists and types.
   return function fromMeta(meta, to, options = {}) {
@@ -936,20 +933,9 @@ function metaWriter({ infer, meaning, adapt, emit, custom, writeMeta }) {
       completed(dictionaryMeta(meta)),
       from
     );
-    if (options.fragment && !isNaturalLanguage(to)) {
-      const adapted = adapt(typed, to, options);
-      requireSupport(adapted, to, options.from);
-      return custom.output(
-        writeBetweenMarkers(
-          adapted,
-          typed.functions.length ? 'functions' : 'statements',
-          to,
-          emit
-        ),
-        to
-      );
-    }
-    return writeMeta(typed, to, options);
+    return options.fragment
+      ? writeFragment(typed, to, options)
+      : writeMeta(typed, to, options);
   };
 }
 
@@ -1051,20 +1037,18 @@ function buildTranslator(settings, wrapReader = (read) => read) {
     return write(adapt(meta, to, options), to, options.from, options);
   }
 
-  const fromMeta = metaWriter({
-    infer,
-    meaning,
-    adapt,
-    emit,
-    custom,
-    writeMeta,
-  });
   const fragments = createFragmentTranslator({
     toMeta,
     adapt,
     write,
     emit: (adapted, to) => custom.output(emit(adapted, to), to),
     requireSupport,
+  });
+  const fromMeta = metaWriter({
+    infer,
+    meaning,
+    writeFragment: fragments.writeFragment,
+    writeMeta,
   });
   fragments.translateFragment = withModuleFallback(fragments.translateFragment);
   const partial = createPartialTranslator({ ...fragments, translateProse });

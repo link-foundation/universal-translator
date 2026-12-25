@@ -314,7 +314,7 @@ function emptyLines(shape, to, emit) {
 }
 
 // The adapted fragment written in the target, between marker comments.
-export function writeBetweenMarkers(adapted, kind, to, emit) {
+function writeBetweenMarkers(adapted, kind, to, emit) {
   const comments = (adapted.comments ?? []).map(comment);
   const shape =
     kind === 'statements'
@@ -528,8 +528,13 @@ export function createFragmentTranslator({
   // Translate a fragment into the same kind of fragment in the target.
   function translateFragment(source, from, to, options = {}) {
     const { kind, program: meta } = parseFragment(source, from);
-    const adapted = adapt(meta, to, { ...options, from });
-    if (kind === 'program' || isNaturalLanguage(to)) {
+    return writeFragment(meta, to, { ...options, from }, kind);
+  }
+
+  function writeFragment(meta, to, options, kind = programKind(meta)) {
+    const { from } = options;
+    const adapted = adapt(meta, to, options);
+    if (!kind || kind === 'program' || isNaturalLanguage(to)) {
       return write(adapted, to, from, options);
     }
     requireSupport(adapted, to, from);
@@ -563,5 +568,5 @@ export function createFragmentTranslator({
     return writeBetweenMarkers(adapted, 'statements', to, emit);
   }
 
-  return { parseFragment, translateFragment, writeNotes };
+  return { parseFragment, translateFragment, writeFragment, writeNotes };
 }

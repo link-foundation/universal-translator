@@ -42,6 +42,16 @@ describe('context recovery and independent fragments', () => {
       expect(js(text).trim().length > 0).toBe(true);
     }
   });
+  it('keeps both a definition and its call when writing a mixed fragment', () => {
+    const source = `${fn}\nmain()`;
+    const meta = t.toMeta(source, 'python');
+    const written = t.fromMeta(meta, 'javascript', {
+      from: 'python',
+      fragment: true,
+    });
+    expect(written).toBe(js(source));
+    expect(written).toContain('main();');
+  });
   it('separates script and function map bindings and translates module items', () => {
     const code = [create, module, rustFn].join('\n');
     const result = js(code, 'rust');
