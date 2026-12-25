@@ -166,9 +166,9 @@ fn description(path: &str, binding: &str) -> String {
     format!("A function which answers the question “{question}” {details}")
 }
 
-fn read_english(source: &str) -> Option<String> {
+fn read_english(source: &str) -> Option<Node> {
     let Some(title) = source.strip_prefix("A function which answers the question “") else {
-        return english_path(source);
+        return Some(program(&english_path(source)?, "auto"));
     };
     let path = english_path(title.split_once('”')?.0)?;
     let native = CONTEXT
@@ -176,13 +176,15 @@ fn read_english(source: &str) -> Option<String> {
         .iter()
         .filter(|item| item.path == path)
         .flat_map(|item| item.code.keys());
-    let found = CONTEXT
+    let binding = CONTEXT
         .services
         .keys()
         .chain(TEMPLATES.queries.keys())
         .chain(native)
-        .any(|binding| description(&path, binding) == source);
-    (found || description(&path, "model") == source).then_some(path)
+        .map(String::as_str)
+        .chain(["model"])
+        .find(|candidate| description(&path, candidate) == source)?;
+    Some(program(&path, binding))
 }
 
 fn program(path: &str, binding: &str) -> Node {
@@ -229,11 +231,10 @@ fn read(text: &str, from: &str) -> Option<Node> {
     let id = language(from);
     let natural = profile(id);
     if let Some(sentence) = CONTEXT.natural.get(natural) {
-        let path = if natural == "english" {
-            read_english(source)
-        } else {
-            parse_template(sentence, source)
-        }?;
+        if natural == "english" {
+            return read_english(source);
+        }
+        let path = parse_template(sentence, source)?;
         return Some(program(&path, "auto"));
     }
     for native in &CONTEXT.bindings {
@@ -296,7 +297,9 @@ pub(crate) fn write(
 ) -> Result<String, GrammarError> {
     let id = language(to);
     let natural = profile(id);
-    let api = api.unwrap_or(if matches!(binding, "web" | "program" | "model") {
+    let api = api.unwrap_or(if TEMPLATES.queries.contains_key(binding) {
+        "model"
+    } else if matches!(binding, "web" | "program" | "model") {
         binding
     } else {
         "auto"

@@ -101,6 +101,21 @@ describe('questions about data and system APIs', () => {
       result.views.every((view) => view.meta.includes('question lookup'))
     );
   });
+  it('preserves the data source across queries and English explanations', () => {
+    const selector = translator.translate(cpu, 'english', 'json');
+    assert.match(
+      translator.translate(selector, 'json', 'python'),
+      /data\["machine"\]/u
+    );
+    for (const api of ['web', 'model', 'os']) {
+      const original = translateQuestion(cpu, 'python', { api });
+      const explanation = translator.translate(original, 'python', 'english');
+      assert.equal(
+        translator.translate(explanation, 'english', 'python'),
+        original
+      );
+    }
+  });
   it('executes model, program, web and system reads against controlled fixtures', () => {
     const python = translator.translate(cpu, 'english', 'python', {
       questionApi: 'model',

@@ -30,6 +30,10 @@ fn lookup_targets_and_explanations() {
 fn lookup_api_selection_and_query_readback() {
     let cpu = "Which CPU your machine has?";
     let model = questions::translate(cpu, "english", "python", Some("model")).unwrap();
+    assert_eq!(
+        questions::translate("$.machine.cpu", "json", "python", None).unwrap(),
+        model
+    );
     assert!(model.contains("data[\"machine\"][\"cpu\"]"));
     assert_eq!(
         questions::translate(&model, "python", "json", None).unwrap(),

@@ -121,13 +121,13 @@ function accepts(path, examples) {
 
 async function experiment(candidate, to, { examples, verify, api }) {
   const { path } = candidate;
-  const meta = lookupProgram(path);
   const code = writeLookup(
-    lookupOf(meta),
+    lookupOf(lookupProgram(path)),
     to,
     api ?? (examples.length ? 'model' : 'auto')
   );
-  const parsed = lookupOf(readLookup(code, to));
+  const meta = readLookup(code, to);
+  const parsed = lookupOf(meta);
   if (parsed?.path !== path || !accepts(parsed.path, examples)) {
     return undefined;
   }

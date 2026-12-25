@@ -165,7 +165,8 @@ function description(path, binding) {
 function readEnglish(source) {
   const prefix = 'A function which answers the question “';
   if (!source.startsWith(prefix)) {
-    return englishPath(source);
+    const path = englishPath(source);
+    return path ? lookupProgram(path) : undefined;
   }
   const question = source.slice(prefix.length).split('”')[0];
   const path = englishPath(question);
@@ -180,9 +181,10 @@ function readEnglish(source) {
       .filter((item) => item.path === path)
       .flatMap((item) => Object.keys(item.code)),
   ];
-  return bindings.some((binding) => description(path, binding) === source)
-    ? path
-    : undefined;
+  const binding = bindings.find(
+    (candidate) => description(path, candidate) === source
+  );
+  return binding ? lookupProgram(path, binding) : undefined;
 }
 
 export function readLookup(text, from) {
@@ -194,10 +196,10 @@ export function readLookup(text, from) {
   const natural = profile(id);
   const sentence = own(context.natural, natural);
   if (sentence) {
-    const path =
-      natural === 'english'
-        ? readEnglish(source)
-        : matchTemplate(sentence, source);
+    if (natural === 'english') {
+      return readEnglish(source);
+    }
+    const path = matchTemplate(sentence, source);
     return path ? lookupProgram(path) : undefined;
   }
   for (const { path, code } of context.bindings) {
@@ -217,7 +219,13 @@ export function readLookup(text, from) {
 }
 
 export function writeLookup({ path, binding }, to, api) {
-  api ??= ['model', 'web', 'program'].includes(binding) ? binding : 'auto';
+  // A projection over a supplied model must keep reading that model even
+  // when the destination also offers a local system implementation.
+  api ??= own(templates.queries, binding)
+    ? 'model'
+    : ['model', 'web', 'program'].includes(binding)
+      ? binding
+      : 'auto';
   const id = language(to);
   const natural = profile(id);
   const sentence = own(context.natural, natural);
