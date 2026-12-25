@@ -67,3 +67,30 @@ it('returns ownership on direct replacement and clones a borrowed return', () =>
   expect(share).toContain('touch(&mut data)');
   expect(share).toContain('return v.clone()');
 });
+
+it('infers the vector from an isolated indexed write and translates every part', () => {
+  const body = source.slice(0, source.indexOf('}') + 1);
+  expect(translator.translateFragment(body, 'javascript', 'rust')).toContain(
+    'zero_first(list: &mut Vec<i64>)'
+  );
+  for (const part of [
+    'list[0] = 0;',
+    'const values = [5, 6];',
+    'zeroFirst(values);',
+    'console.log(`first = ${values[0]}`);',
+    '`first = ${values[0]}`',
+    'zeroFirst(values)',
+    'values[0]',
+    'list[0]',
+    'list',
+    'values',
+    '[5,6]',
+    '0',
+    '5',
+    '6',
+  ]) {
+    const written = translator.translateFragment(part, 'javascript', 'rust');
+    expect(written.trim().length > 0).toBe(true);
+    expect(written).not.toContain('untranslated');
+  }
+});

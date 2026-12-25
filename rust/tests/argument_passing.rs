@@ -39,3 +39,16 @@ fn replacing_a_binding_preserves_ownership() {
     assert!(written.contains("fn touch(v: Vec<i64>)"));
     assert!(!written.contains("&mut"));
 }
+
+#[test]
+fn isolated_writes_infer_the_vector_element_type() {
+    let output = Translator::new()
+        .translate_fragment(
+            "function zeroFirst(list){list[0]=0;}",
+            "javascript",
+            "rust",
+            Default::default(),
+        )
+        .unwrap();
+    assert!(output.contains("zero_first(list: &mut Vec<i64>)"));
+}

@@ -733,6 +733,30 @@ function returnType(signature, returns) {
   return values[0] ?? signature.returnType;
 }
 
+// Without a declaration or caller, an indexed write still constrains
+// the parameter. Use its element type before falling back to integer.
+function inferIndexedParameters(functions, signatures) {
+  for (const fn of functions) {
+    const signature = signatures.get(fn.name);
+    if (!signature.parameters.includes(undefined)) {
+      continue;
+    }
+    walk(fn.body, (item) => {
+      if (item.kind !== 'IndexAssignment') {
+        return;
+      }
+      const i = fn.parameters.findIndex((p) => p.name === item.name);
+      if (i < 0 || signature.parameters[i] !== undefined) {
+        return;
+      }
+      const type = item.value.type;
+      signature.parameters[i] = ['real', 'text'].includes(type)
+        ? `array<${type}>`
+        : 'array';
+    });
+  }
+}
+
 export function inferTypes({ nativeByteText, memberLanguage, ...input }) {
   const program = inferCallables(input, memberLanguage === 'ada');
   const signatures = new Map(
@@ -814,6 +838,7 @@ export function inferTypes({ nativeByteText, memberLanguage, ...input }) {
           mergeArgumentType(type, types[index])
       );
     }
+    inferIndexedParameters(functions, signatures);
     // Field inference also reads expressions from the preceding typed body.
     const state = JSON.stringify([
       Array.from(signatures, ([name, info]) => [
