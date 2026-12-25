@@ -1,0 +1,111 @@
+import { describe, expect, it } from 'test-anywhere';
+import { createTranslator } from '../src/index.js';
+import { bindingValues, resolveDefinitions } from '../src/meta/definitions.js';
+import { parseLinks } from '../src/meta/links.js';
+import {
+  librarySpellings,
+  ontology,
+  termsUnder,
+  validateOntology,
+} from '../src/meta/ontology.js';
+
+const parents = new Map([
+  ['concept', 'concept'],
+  ['value', 'concept'],
+  ['number', 'value'],
+  ['natural', 'number'],
+]);
+const definitions = (body) =>
+  resolveDefinitions(`definitions:\n${body}\n`, parents);
+
+describe('recursive concept definitions', () => {
+  it('resolves mutual references and recursively follows direct children', () => {
+    const sets = definitions(`  descendants:
+    children:
+      include: family
+  family:
+    union:
+      terms: value
+      include: descendants`);
+    expect([...sets.get('family')].sort()).toEqual([
+      'natural',
+      'number',
+      'value',
+    ]);
+    expect([...sets.get('descendants')].sort()).toEqual(['natural', 'number']);
+  });
+  for (const [name, body, problem] of [
+    [
+      'undefined term',
+      '  sample:\n    union:\n      terms: value\n      children:\n        terms: missing',
+      'sample/union/children/terms: missing is not defined',
+    ],
+    [
+      'undefined set',
+      '  sample:\n    include: missing',
+      'sample/include: missing is not defined',
+    ],
+    [
+      'unproductive cycle',
+      '  first:\n    include: second\n  second:\n    include: first',
+      'no grounded members',
+    ],
+    [
+      'duplicate definition',
+      '  sample:\n    terms: value\n  sample:\n    terms: number',
+      'unique field',
+    ],
+    ['shadowed term', '  value:\n    terms: number', 'distinct definition'],
+    [
+      'hidden nested reference',
+      '  sample:\n    terms:\n      number: missing',
+      'Expected a reference',
+    ],
+    ['unknown operator', '  sample:\n    unknown: value', 'unknown expression'],
+    [
+      'second document',
+      '  sample:\n    terms: value\nextra: missing',
+      'single nonempty definitions',
+    ],
+  ]) {
+    it(`rejects ${name}`, () => {
+      expect(() => definitions(body)).toThrow(problem);
+    });
+  }
+  it('validates every registered language and the resolved relation ranges', () => {
+    const ids = createTranslator()
+      .languages()
+      .map(({ id }) => id)
+      .sort();
+    expect(termsUnder('language').sort()).toEqual(ids);
+    expect(validateOntology()).toEqual([]);
+    const members = (name) =>
+      ontology()
+        .get(name)
+        .keys.find((link) => link.key === 'members').values;
+    expect(members('binding-languages')).toEqual(ids);
+    expect(members('field-sorts')).toContain('CountingLoop');
+    expect(members('scalar-result-types')).toEqual([
+      'boolean',
+      'integer',
+      'nothing',
+      'text',
+    ]);
+    expect(
+      librarySpellings('library-array-length', 'call', 'python')
+    ).toContain('len');
+  });
+  it('rejects stray binding fields and preserves literal punctuation', () => {
+    const row = (source) =>
+      bindingValues(
+        parseLinks(
+          `binding:\n  form: bind-stream\n  literal: 'std::cout'\n  ${source}\n`
+        )[0].values
+      );
+    expect(row('languages: cpp')).toEqual(['stream', 'std::cout', 'cpp']);
+    expect(() => row('typo: cpp')).toThrow('Unknown binding field typo');
+    expect(() => row('languages:\n    cpp: missing')).toThrow(
+      'Expected a reference'
+    );
+  });
+});

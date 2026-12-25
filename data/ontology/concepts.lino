@@ -41,21 +41,27 @@ ontology:
     gloss: 'a key of a node kind named in its carries list; its value is the sort the field holds'
   signatureParameters:
     is: relation
+    range: all-types
     gloss: 'the ordered types accepted by a callable signature'
   operands:
     is: relation
+    range: all-types
     gloss: 'the sorts of the operands of an operator'
   yields:
     is: relation
+    range: all-types
     gloss: 'the type an operator or an expression produces'
   element:
     is: relation
+    range: element-sorts
     gloss: 'the type of the elements of a container type'
   means:
     is: relation
+    range: meaning-terms
     gloss: 'the terms a derived concept is recognized from'
   surface:
     is: relation
+    range: all-languages
     gloss: 'the language whose surface syntax a node copies instead of a language-independent concept'
   with:
     is: relation
@@ -63,6 +69,54 @@ ontology:
   without:
     is: relation
     gloss: 'a refinement of means: a field the node must leave empty'
+  definition-operation:
+    is: concept
+  terms:
+    is: definition-operation
+    gloss: 'the explicitly referenced concepts'
+  include:
+    is: definition-operation
+    gloss: 'members of each referenced concept set'
+  union:
+    is: definition-operation
+    gloss: 'members of any child expression'
+  children:
+    is: definition-operation
+    gloss: 'terms whose immediate parent belongs to the child expression'
+  binding-field:
+    is: concept
+  form:
+    is: binding-field
+  literal:
+    is: binding-field
+  languages:
+    is: binding-field
+  concept-set:
+    is: concept
+  members:
+    is: relation
+  range:
+    is: relation
+  binding-form:
+    is: concept
+  bind-call:
+    is: binding-form
+  bind-common-call:
+    is: binding-form
+  bind-format:
+    is: binding-form
+  bind-method:
+    is: binding-form
+  bind-property:
+    is: binding-form
+  bind-stream:
+    is: binding-form
+  bind-stream-first:
+    is: binding-form
+  bind-stream-last:
+    is: binding-form
+  bind-wrapper:
+    is: binding-form
   binding:
     is: relation
     gloss: 'a source spelling: its form, the spelling, and optional language ids; common-call uses the normalized name of an imported common library member'
@@ -72,165 +126,526 @@ ontology:
   library-array-length:
     is: library-member
     means: Length
-    binding: call len python go nim
-    binding: call length julia r pascal
-    binding: call count php
-    binding: call numel matlab
-    binding: call scalar perl
-    binding: call array_length gml
-    binding: property length javascript typescript java dart scala d ruby
-    binding: property Length csharp vb
-    binding: property size ruby kotlin
-    binding: property count swift
-    binding: property len nim zig
-    binding: method length ruby
-    binding: method size ruby cpp groovy
-    binding: method len rust
-    binding: method __len__ python
+    binding:
+      form: bind-call
+      literal: len
+      languages: python go nim
+    binding:
+      form: bind-call
+      literal: length
+      languages: julia r pascal
+    binding:
+      form: bind-call
+      literal: count
+      languages: php
+    binding:
+      form: bind-call
+      literal: numel
+      languages: matlab
+    binding:
+      form: bind-call
+      literal: scalar
+      languages: perl
+    binding:
+      form: bind-call
+      literal: array_length
+      languages: gml
+    binding:
+      form: bind-property
+      literal: length
+      languages: javascript typescript java dart scala d ruby
+    binding:
+      form: bind-property
+      literal: Length
+      languages: csharp vb
+    binding:
+      form: bind-property
+      literal: size
+      languages: ruby kotlin
+    binding:
+      form: bind-property
+      literal: count
+      languages: swift
+    binding:
+      form: bind-property
+      literal: len
+      languages: nim zig
+    binding:
+      form: bind-method
+      literal: length
+      languages: ruby
+    binding:
+      form: bind-method
+      literal: size
+      languages: ruby cpp groovy
+    binding:
+      form: bind-method
+      literal: len
+      languages: rust
+    binding:
+      form: bind-method
+      literal: __len__
+      languages: python
   library-scalar-length:
     is: library-member
     means: TextLength
-    binding: call len python
-    binding: call length julia
-    binding: call String.length lean
-    binding: call string_length gml
-    binding: property length ruby lean
-    binding: property size ruby
-    binding: method length ruby
-    binding: method size ruby
-    binding: method __len__ python
+    binding:
+      form: bind-call
+      literal: len
+      languages: python
+    binding:
+      form: bind-call
+      literal: length
+      languages: julia
+    binding:
+      form: bind-call
+      literal: String.length
+      languages: lean
+    binding:
+      form: bind-call
+      literal: string_length
+      languages: gml
+    binding:
+      form: bind-property
+      literal: length
+      languages: ruby lean
+    binding:
+      form: bind-property
+      literal: size
+      languages: ruby
+    binding:
+      form: bind-method
+      literal: length
+      languages: ruby
+    binding:
+      form: bind-method
+      literal: size
+      languages: ruby
+    binding:
+      form: bind-method
+      literal: __len__
+      languages: python
   library-utf16-length:
     is: library-member
     means: TextUtf16Length
-    binding: property length javascript typescript kotlin dart scala
-    binding: property Length csharp vb
-    binding: method length java groovy
+    binding:
+      form: bind-property
+      literal: length
+      languages: javascript typescript kotlin dart scala
+    binding:
+      form: bind-property
+      literal: Length
+      languages: csharp vb
+    binding:
+      form: bind-method
+      literal: length
+      languages: java groovy
   library-utf8-length:
     is: library-member
     means: TextUtf8Length
-    binding: method len rust
-    binding: method size cpp
-    binding: call len go nim
-    binding: call ncodeunits julia
-    binding: call strlen php
-    binding: call string.len lua
-    binding: call String.utf8ByteSize lean
-    binding: call string_byte_length gml
-    binding: property len zig
-    binding: property length d
-    binding: property utf8ByteSize lean
+    binding:
+      form: bind-method
+      literal: len
+      languages: rust
+    binding:
+      form: bind-method
+      literal: size
+      languages: cpp
+    binding:
+      form: bind-call
+      literal: len
+      languages: go nim
+    binding:
+      form: bind-call
+      literal: ncodeunits
+      languages: julia
+    binding:
+      form: bind-call
+      literal: strlen
+      languages: php
+    binding:
+      form: bind-call
+      literal: string.len
+      languages: lua
+    binding:
+      form: bind-call
+      literal: String.utf8ByteSize
+      languages: lean
+    binding:
+      form: bind-call
+      literal: string_byte_length
+      languages: gml
+    binding:
+      form: bind-property
+      literal: len
+      languages: zig
+    binding:
+      form: bind-property
+      literal: length
+      languages: d
+    binding:
+      form: bind-property
+      literal: utf8ByteSize
+      languages: lean
   library-print-line:
     is: library-member
     means: Print
-    binding: call console.log javascript typescript
-    binding: call System.Console.WriteLine csharp vb
-    binding: call Console.WriteLine csharp vb
-    binding: call Console.Out.WriteLine csharp vb
-    binding: call System.out.println java
-    binding: call fmt.Println go
-    binding: call print
-    binding: call puts
-    binding: call println
-    binding: call println! rust
-    binding: stream 'std::cout' cpp
+    binding:
+      form: bind-call
+      literal: console.log
+      languages: javascript typescript
+    binding:
+      form: bind-call
+      literal: System.Console.WriteLine
+      languages: csharp vb
+    binding:
+      form: bind-call
+      literal: Console.WriteLine
+      languages: csharp vb
+    binding:
+      form: bind-call
+      literal: Console.Out.WriteLine
+      languages: csharp vb
+    binding:
+      form: bind-call
+      literal: System.out.println
+      languages: java
+    binding:
+      form: bind-call
+      literal: fmt.Println
+      languages: go
+    binding:
+      form: bind-call
+      literal: print
+    binding:
+      form: bind-call
+      literal: puts
+    binding:
+      form: bind-call
+      literal: println
+    binding:
+      form: bind-call
+      literal: println!
+      languages: rust
+    binding:
+      form: bind-stream
+      literal: 'std::cout'
+      languages: cpp
   library-print:
     is: library-member
     means: Print
-    binding: call System.Console.Write csharp vb
-    binding: call Console.Write csharp vb
-    binding: call System.out.print java
-    binding: call fmt.Print go
-    binding: call process.stdout.write javascript typescript
-    binding: call sys.stdout.write python
-    binding: call io.write lua
-    binding: format printf c objc php
-    binding: format fmt.Printf go
-    binding: format print! rust
+    binding:
+      form: bind-call
+      literal: System.Console.Write
+      languages: csharp vb
+    binding:
+      form: bind-call
+      literal: Console.Write
+      languages: csharp vb
+    binding:
+      form: bind-call
+      literal: System.out.print
+      languages: java
+    binding:
+      form: bind-call
+      literal: fmt.Print
+      languages: go
+    binding:
+      form: bind-call
+      literal: process.stdout.write
+      languages: javascript typescript
+    binding:
+      form: bind-call
+      literal: sys.stdout.write
+      languages: python
+    binding:
+      form: bind-call
+      literal: io.write
+      languages: lua
+    binding:
+      form: bind-format
+      literal: printf
+      languages: c objc php
+    binding:
+      form: bind-format
+      literal: fmt.Printf
+      languages: go
+    binding:
+      form: bind-format
+      literal: print!
+      languages: rust
   library-print-error-line:
     is: library-member
     means: PrintError
-    binding: call console.error javascript typescript
-    binding: call System.err.println java kotlin groovy scala
-    binding: call System.Console.Error.WriteLine csharp vb
-    binding: call Console.Error.WriteLine csharp vb
-    binding: call stderr.writeln d dart
-    binding: call eprintln! rust
-    binding: stream-first 'fmt.Fprintln os.Stderr' go
-    binding: stream-first 'println stderr' julia
+    binding:
+      form: bind-call
+      literal: console.error
+      languages: javascript typescript
+    binding:
+      form: bind-call
+      literal: System.err.println
+      languages: java kotlin groovy scala
+    binding:
+      form: bind-call
+      literal: System.Console.Error.WriteLine
+      languages: csharp vb
+    binding:
+      form: bind-call
+      literal: Console.Error.WriteLine
+      languages: csharp vb
+    binding:
+      form: bind-call
+      literal: stderr.writeln
+      languages: d dart
+    binding:
+      form: bind-call
+      literal: eprintln!
+      languages: rust
+    binding:
+      form: bind-stream-first
+      literal: 'fmt.Fprintln os.Stderr'
+      languages: go
+    binding:
+      form: bind-stream-first
+      literal: 'println stderr'
+      languages: julia
   library-print-error:
     is: library-member
     means: PrintError
-    binding: call process.stderr.write javascript typescript
-    binding: call sys.stderr.write python
-    binding: call System.err.print java kotlin groovy scala
-    binding: call System.Console.Error.Write csharp vb
-    binding: call Console.Error.Write csharp vb
-    binding: call stderr.write nim d dart
-    binding: call eprint! rust
-    binding: call STDERR.write ruby
-    binding: stream-first 'fmt.Fprint os.Stderr' go
-    binding: stream-first 'print stderr' julia
-    binding: stream-first 'io.stderr.write io.stderr' lua
-    binding: stream-first 'fwrite STDERR' php
-    binding: stream-last 'fputs stderr' c objc
-    binding: stream 'std::cerr' cpp
+    binding:
+      form: bind-call
+      literal: process.stderr.write
+      languages: javascript typescript
+    binding:
+      form: bind-call
+      literal: sys.stderr.write
+      languages: python
+    binding:
+      form: bind-call
+      literal: System.err.print
+      languages: java kotlin groovy scala
+    binding:
+      form: bind-call
+      literal: System.Console.Error.Write
+      languages: csharp vb
+    binding:
+      form: bind-call
+      literal: Console.Error.Write
+      languages: csharp vb
+    binding:
+      form: bind-call
+      literal: stderr.write
+      languages: nim d dart
+    binding:
+      form: bind-call
+      literal: eprint!
+      languages: rust
+    binding:
+      form: bind-call
+      literal: STDERR.write
+      languages: ruby
+    binding:
+      form: bind-stream-first
+      literal: 'fmt.Fprint os.Stderr'
+      languages: go
+    binding:
+      form: bind-stream-first
+      literal: 'print stderr'
+      languages: julia
+    binding:
+      form: bind-stream-first
+      literal: 'io.stderr.write io.stderr'
+      languages: lua
+    binding:
+      form: bind-stream-first
+      literal: 'fwrite STDERR'
+      languages: php
+    binding:
+      form: bind-stream-last
+      literal: 'fputs stderr'
+      languages: c objc
+    binding:
+      form: bind-stream
+      literal: 'std::cerr'
+      languages: cpp
   library-array-append:
     is: library-member
     means: ArrayAppend
-    binding: method push javascript typescript ruby rust
-    binding: method append python swift
-    binding: call append go r
-    binding: call array_push php
-    binding: call table.insert lua
-    binding: call push! julia
-    binding: call push perl
-    binding: method push_back cpp
-    binding: method add nim dart
+    binding:
+      form: bind-method
+      literal: push
+      languages: javascript typescript ruby rust
+    binding:
+      form: bind-method
+      literal: append
+      languages: python swift
+    binding:
+      form: bind-call
+      literal: append
+      languages: go r
+    binding:
+      form: bind-call
+      literal: array_push
+      languages: php
+    binding:
+      form: bind-call
+      literal: table.insert
+      languages: lua
+    binding:
+      form: bind-call
+      literal: push!
+      languages: julia
+    binding:
+      form: bind-call
+      literal: push
+      languages: perl
+    binding:
+      form: bind-method
+      literal: push_back
+      languages: cpp
+    binding:
+      form: bind-method
+      literal: add
+      languages: nim dart
   library-format-text:
     is: library-member
     means: Interpolation
-    binding: format fmt.Sprintf go
-    binding: call fmt.Sprint go
+    binding:
+      form: bind-format
+      literal: fmt.Sprintf
+      languages: go
+    binding:
+      form: bind-call
+      literal: fmt.Sprint
+      languages: go
   library-array-construction:
     is: library-member
     means: NewArray ArrayLiteral
-    binding: call 'new Array' javascript typescript
-    binding: call Array javascript typescript scala
-    binding: call .fill javascript typescript
-    binding: call Array.new ruby
-    binding: call array php
-    binding: call array_fill php
-    binding: call make go
-    binding: call arrayOf kotlin
-    binding: call intArrayOf kotlin
-    binding: call doubleArrayOf kotlin
-    binding: call List.filled dart
-    binding: call fill julia
-    binding: call c r
-    binding: call rep r
-    binding: call newSeqWith nim
-    binding: call spread fortran
-    binding: call setlength pascal
-    binding: call repmat matlab
-    binding: call array_create gml
+    binding:
+      form: bind-call
+      literal: 'new Array'
+      languages: javascript typescript
+    binding:
+      form: bind-call
+      literal: Array
+      languages: javascript typescript scala
+    binding:
+      form: bind-call
+      literal: .fill
+      languages: javascript typescript
+    binding:
+      form: bind-call
+      literal: Array.new
+      languages: ruby
+    binding:
+      form: bind-call
+      literal: array
+      languages: php
+    binding:
+      form: bind-call
+      literal: array_fill
+      languages: php
+    binding:
+      form: bind-call
+      literal: make
+      languages: go
+    binding:
+      form: bind-call
+      literal: arrayOf
+      languages: kotlin
+    binding:
+      form: bind-call
+      literal: intArrayOf
+      languages: kotlin
+    binding:
+      form: bind-call
+      literal: doubleArrayOf
+      languages: kotlin
+    binding:
+      form: bind-call
+      literal: List.filled
+      languages: dart
+    binding:
+      form: bind-call
+      literal: fill
+      languages: julia
+    binding:
+      form: bind-call
+      literal: c
+      languages: r
+    binding:
+      form: bind-call
+      literal: rep
+      languages: r
+    binding:
+      form: bind-call
+      literal: newSeqWith
+      languages: nim
+    binding:
+      form: bind-call
+      literal: spread
+      languages: fortran
+    binding:
+      form: bind-call
+      literal: setlength
+      languages: pascal
+    binding:
+      form: bind-call
+      literal: repmat
+      languages: matlab
+    binding:
+      form: bind-call
+      literal: array_create
+      languages: gml
   library-integer-division:
     is: library-member
     means: divide
-    binding: wrapper Math.trunc
-    binding: wrapper '~~'
-    binding: wrapper int
-    binding: call intdiv
-    binding: wrapper '(int) ' php
-    binding: wrapper fix matlab
-    binding: call div julia
-    binding: method intdiv groovy
-    binding: call '@divTrunc' zig
+    binding:
+      form: bind-wrapper
+      literal: Math.trunc
+    binding:
+      form: bind-wrapper
+      literal: '~~'
+    binding:
+      form: bind-wrapper
+      literal: int
+    binding:
+      form: bind-call
+      literal: intdiv
+    binding:
+      form: bind-wrapper
+      literal: '(int) '
+      languages: php
+    binding:
+      form: bind-wrapper
+      literal: fix
+      languages: matlab
+    binding:
+      form: bind-call
+      literal: div
+      languages: julia
+    binding:
+      form: bind-method
+      literal: intdiv
+      languages: groovy
+    binding:
+      form: bind-call
+      literal: '@divTrunc'
+      languages: zig
   library-floor-division:
     is: library-member
     means: floorDivide
-    binding: wrapper Math.floor
-    binding: wrapper math.floor lua
-    binding: method div ruby
+    binding:
+      form: bind-wrapper
+      literal: Math.floor
+    binding:
+      form: bind-wrapper
+      literal: math.floor
+      languages: lua
+    binding:
+      form: bind-method
+      literal: div
+      languages: ruby
   library-text-item:
     is: library-member
     means: TextItem
@@ -250,218 +665,360 @@ ontology:
   library-documentation-write:
     is: library-member
     means: PropertyAssignment
-    binding: property __doc__ javascript typescript python
+    binding:
+      form: bind-property
+      literal: __doc__
+      languages: javascript typescript python
     gloss: 'replace the runtime documentation associated with a value'
+  library-question-lookup:
+    is: library-member
+    means: Question
+    gloss: 'read a property of the subject through the selected source API'
   library-question-documentation:
     is: library-member
     means: Question
-    binding: property __doc__ javascript typescript python
+    binding:
+      form: bind-property
+      literal: __doc__
+      languages: javascript typescript python
     gloss: 'read the runtime documentation associated with a value'
   library-question-type:
     is: library-member
     means: Question
-    binding: call type python
-    binding: call Object.getPrototypeOf javascript typescript
+    binding:
+      form: bind-call
+      literal: type
+      languages: python
+    binding:
+      form: bind-call
+      literal: Object.getPrototypeOf
+      languages: javascript typescript
     gloss: 'inspect the runtime type of a value'
   library-question-source:
     is: library-member
     means: Question
-    binding: call inspect.getsource python
-    binding: call Function.prototype.toString.call javascript typescript
+    binding:
+      form: bind-call
+      literal: inspect.getsource
+      languages: python
+    binding:
+      form: bind-call
+      literal: Function.prototype.toString.call
+      languages: javascript typescript
     gloss: 'inspect the source text of a value'
   library-read-character:
     is: library-member
     means: ReadCharacter
-    binding: common-call read-character
+    binding:
+      form: bind-common-call
+      literal: read-character
   library-read-line:
     is: library-member
     means: ReadLine
-    binding: common-call read-line
+    binding:
+      form: bind-common-call
+      literal: read-line
   library-read-file:
     is: library-member
     means: ReadFile
-    binding: common-call read-file
+    binding:
+      form: bind-common-call
+      literal: read-file
   library-read-file-lines:
     is: library-member
     means: ReadFileLines
-    binding: common-call read-file-lines
+    binding:
+      form: bind-common-call
+      literal: read-file-lines
   library-write-file:
     is: library-member
     means: WriteFile
-    binding: common-call write-file
+    binding:
+      form: bind-common-call
+      literal: write-file
   library-append-file:
     is: library-member
     means: AppendFile
-    binding: common-call append-file
+    binding:
+      form: bind-common-call
+      literal: append-file
   library-is-file:
     is: library-member
     means: IsFile
-    binding: common-call is-file
+    binding:
+      form: bind-common-call
+      literal: is-file
   library-is-directory:
     is: library-member
     means: IsDirectory
-    binding: common-call is-directory
+    binding:
+      form: bind-common-call
+      literal: is-directory
   library-is-symlink:
     is: library-member
     means: IsSymlink
-    binding: common-call is-symlink
+    binding:
+      form: bind-common-call
+      literal: is-symlink
   library-list-directory:
     is: library-member
     means: ListDirectory
-    binding: common-call list-directory
+    binding:
+      form: bind-common-call
+      literal: list-directory
   library-real-path:
     is: library-member
     means: RealPath
-    binding: common-call real-path
+    binding:
+      form: bind-common-call
+      literal: real-path
   library-file-size:
     is: library-member
     means: FileSize
-    binding: common-call file-size
+    binding:
+      form: bind-common-call
+      literal: file-size
   library-make-directory:
     is: library-member
     means: MakeDirectory
-    binding: common-call make-directory
+    binding:
+      form: bind-common-call
+      literal: make-directory
   library-remove-file:
     is: library-member
     means: RemoveFile
-    binding: common-call remove-file
+    binding:
+      form: bind-common-call
+      literal: remove-file
   library-remove-directory:
     is: library-member
     means: RemoveDirectory
-    binding: common-call remove-directory
+    binding:
+      form: bind-common-call
+      literal: remove-directory
   library-rename-path:
     is: library-member
     means: RenamePath
-    binding: common-call rename-path
+    binding:
+      form: bind-common-call
+      literal: rename-path
   library-try-truncate-file:
     is: library-member
     means: TryTruncateFile
-    binding: common-call try-truncate-file
+    binding:
+      form: bind-common-call
+      literal: try-truncate-file
   library-read-file-bytes:
     is: library-member
     means: ReadFileBytes
-    binding: common-call read-file-bytes
+    binding:
+      form: bind-common-call
+      literal: read-file-bytes
   library-write-file-bytes:
     is: library-member
     means: WriteFileBytes
-    binding: common-call write-file-bytes
+    binding:
+      form: bind-common-call
+      literal: write-file-bytes
   library-process-arguments:
     is: library-member
     means: ProcessArguments
-    binding: common-call process-arguments
+    binding:
+      form: bind-common-call
+      literal: process-arguments
   library-thread-start:
     is: library-member
     means: ThreadStart
-    binding: common-call thread-start
+    binding:
+      form: bind-common-call
+      literal: thread-start
   library-thread-join:
     is: library-member
     means: ThreadJoin
-    binding: common-call thread-join
+    binding:
+      form: bind-common-call
+      literal: thread-join
   library-tcp-listen:
     is: library-member
     means: TcpListen
-    binding: common-call tcp-listen
+    binding:
+      form: bind-common-call
+      literal: tcp-listen
   library-tcp-local-port:
     is: library-member
     means: TcpLocalPort
-    binding: common-call tcp-local-port
+    binding:
+      form: bind-common-call
+      literal: tcp-local-port
   library-tcp-connect:
     is: library-member
     means: TcpConnect
-    binding: common-call tcp-connect
+    binding:
+      form: bind-common-call
+      literal: tcp-connect
   library-tcp-accept:
     is: library-member
     means: TcpAccept
-    binding: common-call tcp-accept
+    binding:
+      form: bind-common-call
+      literal: tcp-accept
   library-tcp-send:
     is: library-member
     means: TcpSend
-    binding: common-call tcp-send
+    binding:
+      form: bind-common-call
+      literal: tcp-send
   library-tcp-receive:
     is: library-member
     means: TcpReceive
-    binding: common-call tcp-receive
+    binding:
+      form: bind-common-call
+      literal: tcp-receive
   library-tcp-close:
     is: library-member
     means: TcpClose
-    binding: common-call tcp-close
+    binding:
+      form: bind-common-call
+      literal: tcp-close
   library-map-create:
     is: library-member
     means: CollectionCall
-    binding: common-call map-create
+    binding:
+      form: bind-common-call
+      literal: map-create
   library-map-set:
     is: library-member
     means: CollectionCall
-    binding: common-call map-set
+    binding:
+      form: bind-common-call
+      literal: map-set
   library-map-get:
     is: library-member
     means: CollectionCall
-    binding: common-call map-get
+    binding:
+      form: bind-common-call
+      literal: map-get
   library-map-has:
     is: library-member
     means: CollectionCall
-    binding: common-call map-has
+    binding:
+      form: bind-common-call
+      literal: map-has
   library-map-keys:
     is: library-member
     means: CollectionCall
-    binding: common-call map-keys
+    binding:
+      form: bind-common-call
+      literal: map-keys
   library-map-size:
     is: library-member
     means: CollectionCall
-    binding: common-call map-size
+    binding:
+      form: bind-common-call
+      literal: map-size
   library-stack-create:
     is: library-member
     means: CollectionCall
-    binding: common-call stack-create
+    binding:
+      form: bind-common-call
+      literal: stack-create
   library-stack-push:
     is: library-member
     means: CollectionCall
-    binding: common-call stack-push
+    binding:
+      form: bind-common-call
+      literal: stack-push
   library-stack-pop:
     is: library-member
     means: CollectionCall
-    binding: common-call stack-pop
+    binding:
+      form: bind-common-call
+      literal: stack-pop
   library-stack-peek:
     is: library-member
     means: CollectionCall
-    binding: common-call stack-peek
+    binding:
+      form: bind-common-call
+      literal: stack-peek
   library-stack-size:
     is: library-member
     means: CollectionCall
-    binding: common-call stack-size
+    binding:
+      form: bind-common-call
+      literal: stack-size
   library-queue-create:
     is: library-member
     means: CollectionCall
-    binding: common-call queue-create
+    binding:
+      form: bind-common-call
+      literal: queue-create
   library-queue-enqueue:
     is: library-member
     means: CollectionCall
-    binding: common-call queue-enqueue
+    binding:
+      form: bind-common-call
+      literal: queue-enqueue
   library-queue-dequeue:
     is: library-member
     means: CollectionCall
-    binding: common-call queue-dequeue
+    binding:
+      form: bind-common-call
+      literal: queue-dequeue
   library-queue-peek:
     is: library-member
     means: CollectionCall
-    binding: common-call queue-peek
+    binding:
+      form: bind-common-call
+      literal: queue-peek
   library-queue-size:
     is: library-member
     means: CollectionCall
-    binding: common-call queue-size
+    binding:
+      form: bind-common-call
+      literal: queue-size
   library-absolute-value:
     is: library-member
     means: AbsoluteValue
-    binding: call Math.abs javascript typescript java
-    binding: call abs python
-    binding: call System.Math.Abs csharp vb
-    binding: call Math.Abs csharp vb
-    binding: call 'i64::abs' rust
-    binding: call 'f64::abs' rust
-    binding: call 'i32::abs' rust
-    binding: call 'f32::abs' rust
-    binding: method abs ruby rust
-    binding: method __abs__ python
+    binding:
+      form: bind-call
+      literal: Math.abs
+      languages: javascript typescript java
+    binding:
+      form: bind-call
+      literal: abs
+      languages: python
+    binding:
+      form: bind-call
+      literal: System.Math.Abs
+      languages: csharp vb
+    binding:
+      form: bind-call
+      literal: Math.Abs
+      languages: csharp vb
+    binding:
+      form: bind-call
+      literal: 'i64::abs'
+      languages: rust
+    binding:
+      form: bind-call
+      literal: 'f64::abs'
+      languages: rust
+    binding:
+      form: bind-call
+      literal: 'i32::abs'
+      languages: rust
+    binding:
+      form: bind-call
+      literal: 'f32::abs'
+      languages: rust
+    binding:
+      form: bind-method
+      literal: abs
+      languages: ruby rust
+    binding:
+      form: bind-method
+      literal: __abs__
+      languages: python
   shape:
     is: concept
     gloss: 'a property of a value or node'
@@ -645,6 +1202,80 @@ ontology:
   language:
     is: concept
     gloss: 'a formal language the translator reads or writes'
+  ada:
+    is: language
+  agda:
+    is: language
+  arm64:
+    is: language
+  bash:
+    is: language
+  blood:
+    is: language
+  cil:
+    is: language
+  crystal:
+    is: language
+  csharp:
+    is: language
+  d:
+    is: language
+  dart:
+    is: language
+  elixir:
+    is: language
+  fortran:
+    is: language
+  gas:
+    is: language
+  gml:
+    is: language
+  go:
+    is: language
+  groovy:
+    is: language
+  java:
+    is: language
+  julia:
+    is: language
+  jvm:
+    is: language
+  kotlin:
+    is: language
+  kova:
+    is: language
+  llvm:
+    is: language
+  lua:
+    is: language
+  matlab:
+    is: language
+  nasm:
+    is: language
+  nim:
+    is: language
+  pascal:
+    is: language
+  perl:
+    is: language
+  php:
+    is: language
+  r:
+    is: language
+  rattle:
+    is: language
+  rocq:
+    is: language
+  ruby:
+    is: language
+  scala:
+    is: language
+  swift:
+    is: language
+  wat:
+    is: language
+  zig:
+    is: language
   javascript:
     is: language
   python:
@@ -1318,9 +1949,10 @@ ontology:
     gloss: 'lexicographic scalar order, yielding -1, 0 or 1'
   Question:
     is: expression
-    carries: aspect subject
+    carries: aspect subject sourceMember
     aspect: word
     subject: expression
+    sourceMember: word
   Query:
     is: expression
     carries: source variable condition projection eager

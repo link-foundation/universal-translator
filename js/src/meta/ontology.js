@@ -17,10 +17,11 @@ import {
 // them is refused with that reason, never written as code that looks right
 // but is not (see docs/case-studies/issue-18/ARCHITECTURE.md).
 //
-// Both files are embedded by scripts/build-ontology-sources.mjs; Rust reads
+// The documents are embedded by scripts/build-ontology-sources.mjs; Rust reads
 // the same files (rust/src/meta/ontology.rs), so both engines share one
 // vocabulary and one support contract.
-import { parseLinks } from './links.js';
+import { parseLinks, references } from './links.js';
+import { bindingValues, resolveDefinitions } from './definitions.js';
 import { ontologySources } from './ontology-sources.js';
 import { isSqlOutput, isSqlSelection } from './sql-values.js';
 import { walk } from './tree.js';
@@ -50,30 +51,52 @@ const sourceOf = (file) => {
 // { id, keys: [{ key, values: [term, ...] }] }.
 function entriesOf(source, root) {
   const [document, ...rest] = parseLinks(source);
-  if (!document || rest.length || document.id !== root) {
+  if (!document?.values.length || rest.length || document.id !== root) {
     throw new Error(`Expected a single ${root} document`);
   }
   return document.values.map(({ id, values }) => ({
     id,
     keys: values.map((link) => ({
       key: link.id,
-      values: link.values.map((value) => value.id),
+      values:
+        root === 'ontology' && link.id === 'binding'
+          ? bindingValues(link.values)
+          : references(link.values),
     })),
   }));
 }
 
 let loaded;
+let definitions;
+const member = (name, value) => {
+  ontology();
+  return definitions.get(name).has(value);
+};
 
 // The ontology: a map from term to its entry.
 export function ontology() {
   if (!loaded) {
-    loaded = new Map();
+    const terms = new Map();
     for (const entry of entriesOf(sourceOf('concepts.lino'), 'ontology')) {
-      if (loaded.has(entry.id)) {
+      if (terms.has(entry.id)) {
         throw new Error(`The ontology defines ${entry.id} twice`);
       }
-      loaded.set(entry.id, entry);
+      terms.set(entry.id, entry);
     }
+    const parents = new Map(
+      [...terms].map(([id, entry]) => [id, firstValues(entry, 'is')[0]])
+    );
+    definitions = resolveDefinitions(sourceOf('definitions.lino'), parents);
+    for (const [id, members] of definitions) {
+      terms.set(id, {
+        id,
+        keys: [
+          { key: 'is', values: ['concept-set'] },
+          { key: 'members', values: [...members].sort() },
+        ],
+      });
+    }
+    loaded = terms;
   }
   return loaded;
 }
@@ -143,8 +166,6 @@ export function fieldsOf(kind) {
   return fields;
 }
 
-const fieldValueParents = ['sort', 'type', 'operator', 'node'];
-
 // The problems of the ontology: an empty list when every term is formally
 // defined. Each rule is checked for every entry so one run reports them all.
 export function validateOntology() {
@@ -161,6 +182,7 @@ export function validateOntology() {
   const relationOf = (key) => terms.has(key) && reaches(key, 'relation');
   for (const entry of terms.values()) {
     checkParent(entry, report, defined);
+    checkMultiplicity(entry, report);
     const node = reaches(entry.id, 'node');
     const inherited = fieldsOf(entry.id);
     for (const { key, values } of entry.keys) {
@@ -179,22 +201,17 @@ export function validateOntology() {
         if (
           !reaches(entry.id, 'library-member') ||
           values.length < 2 ||
-          ![
-            'call',
-            'common-call',
-            'method',
-            'property',
-            'format',
-            'stream',
-            'stream-first',
-            'stream-last',
-            'wrapper',
-          ].includes(values[0])
+          !member('binding-forms', `bind-${values[0]}`)
         ) {
           report(
             entry,
             'binding needs a source form and spelling on a library member'
           );
+        }
+        for (const language of values.slice(2)) {
+          if (!member('binding-languages', language)) {
+            report(entry, `binding language ${language} is not defined`);
+          }
         }
         continue;
       }
@@ -206,6 +223,19 @@ export function validateOntology() {
   return problems;
 }
 
+function checkMultiplicity(entry, report) {
+  const seen = new Set();
+  for (const { key, values } of entry.keys) {
+    if (!values.length) {
+      report(entry, `empty ${key}`);
+    }
+    if (seen.has(key) && !['binding', 'with', 'without'].includes(key)) {
+      report(entry, `duplicate ${key}`);
+    }
+    seen.add(key);
+  }
+}
+
 // Every term has exactly one parent, and reaches `concept` through it.
 function checkParent(entry, report, defined) {
   const parents = valuesOf(entry, 'is');
@@ -213,7 +243,9 @@ function checkParent(entry, report, defined) {
     report(entry, 'needs exactly one is');
   } else if (
     defined(entry, parents[0][0], 'parent') &&
-    !reaches(entry.id, 'concept')
+    (entry.id === 'concept'
+      ? parents[0][0] !== 'concept'
+      : !reaches(entry.id, 'concept'))
   ) {
     report(entry, 'does not reach concept');
   }
@@ -231,7 +263,7 @@ function checkValues(entry, key, values, field, report, defined) {
     if (
       defined(entry, value, `value of ${key}`) &&
       field &&
-      !fieldValueParents.some((root) => reaches(value, root))
+      !member('field-sorts', value)
     ) {
       report(entry, `field ${key} holds ${value}, which is not a sort`);
     }
@@ -250,25 +282,30 @@ function checkCarried(entry, node, report) {
 }
 
 // The rules for the relations beyond `is`, `carries` and the fields.
-function checkRelations(entry, report, defined) {
-  const expect = (key, roots) => {
-    for (const values of valuesOf(entry, key)) {
+function checkRanges(entry, report) {
+  for (const { key, values } of entry.keys) {
+    const relation = ontology().get(key);
+    const range = relation && firstValues(relation, 'range')[0];
+    if (range && definitions.has(range)) {
       for (const value of values) {
-        if (
-          defined(entry, value, `value of ${key}`) &&
-          !roots.some((root) => reaches(value, root))
-        ) {
-          report(entry, `${key} ${value} is not ${roots.join(' or ')}`);
+        if (!member(range, value)) {
+          report(entry, `${key} ${value} is outside ${range}`);
         }
       }
     }
-  };
-  expect('operands', ['type']);
-  expect('signatureParameters', ['type']);
-  expect('yields', ['type']);
-  expect('element', ['type', 'node', 'sort']);
-  expect('surface', ['language']);
-  expect('means', ['node', 'type', 'operator']);
+  }
+  for (const range of valuesOf(entry, 'range')) {
+    if (
+      range.length !== 1 ||
+      !definitions.has(range[0]) ||
+      !reaches(entry.id, 'relation')
+    ) {
+      report(entry, 'range requires one defined concept set on a relation');
+    }
+  }
+}
+function checkRelations(entry, report, defined) {
+  checkRanges(entry, report);
   const nodes = firstValues(entry, 'means').filter((term) =>
     reaches(term, 'node')
   );
@@ -450,59 +487,35 @@ function hasNumericArrayParameterLength({ parameters = [], body }) {
   return found;
 }
 
-const scalarKinds = new Set([
-  'Program',
-  'Function',
-  'Parameter',
-  'Block',
-  'Comment',
-  'Blank',
-  'Declaration',
-  'Assignment',
-  'Return',
-  'Print',
-  'Evaluate',
-  'Text',
-  'Number',
-  'Boolean',
-  'Name',
-  'Call',
-  'Binary',
-  'Unary',
-  'Interpolation',
-]);
 function beyondScalar(node) {
-  if (!scalarKinds.has(node.kind)) {
+  if (!member('scalar-nodes', node.kind)) {
     return true;
   }
-  if (['Declaration', 'Assignment', 'Return'].includes(node.kind)) {
+  if (member('value-statements', node.kind)) {
     return !node.value;
   }
   if (node.kind === 'Function') {
     return (
-      !['integer', 'text', 'boolean', 'nothing'].includes(node.returnType) ||
-      node.parameters.some(
-        (p) => !['integer', 'text', 'boolean'].includes(p.type)
-      )
+      !member('scalar-result-types', node.returnType) ||
+      node.parameters.some((p) => !member('scalar-input-types', p.type))
     );
   }
   return node.type === 'real';
 }
 function beyondEquations(node) {
+  if (member('non-equational-nodes', node.kind)) {
+    return true;
+  }
   switch (node.kind) {
-    case 'Assignment':
-    case 'Unary':
-    case 'Interpolation':
-      return true;
     case 'Declaration':
       return node.mutable;
     case 'Number':
       return node.value < 0;
     case 'Binary':
-      return !['add', 'multiply'].includes(node.operator);
+      return !member('natural-equation-operators', node.operator);
     case 'Function': {
       const body = node.body.statements.filter(
-        (s) => !['Comment', 'Blank'].includes(s.kind)
+        (s) => !member('trivia', s.kind)
       );
       return body.length !== 1 || body[0].kind !== 'Return';
     }
