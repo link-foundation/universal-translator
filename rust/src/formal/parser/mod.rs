@@ -826,12 +826,24 @@ impl Parser {
                         self.accept("mut");
                     }
                     let parameter_name = self.expect_name()?;
-                    let kind = if self.accept(":") {
+                    let annotated = self.accept(":");
+                    let by_reference = annotated
+                        && self.syntax.id == "rust"
+                        && self.is("&")
+                        && self.is_at("mut", 1)
+                        && self.is_at("Vec", 2);
+                    if by_reference {
+                        self.position += 2;
+                    }
+                    let kind = if annotated {
                         self.type_expression()?
                     } else {
                         None
                     };
                     let mut argument = self.annotated_hint(parameter(parameter_name, kind))?;
+                    if by_reference {
+                        argument.set("passing", "mutable-reference");
+                    }
                     if self.syntax.id == "python" && self.accept("=") {
                         self.python_default_count += 1;
                         argument.set("defaultValue", self.expression()?);

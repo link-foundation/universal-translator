@@ -956,8 +956,14 @@ class BaseEmitter {
   // ---- functions and program ----
   signature(item) {
     const write = signatures[this.id] ?? signatures.typedPrefix;
-    const parameterType = ({ type, cppType }) =>
-      this.type(this.id === 'cpp' ? (cppType ?? type) : type);
+    const parameterType = ({ type, cppType, passing }) => {
+      const written = this.type(this.id === 'cpp' ? (cppType ?? type) : type);
+      if (passing === 'mutable-reference') {
+        if (this.id === 'rust') return `&mut ${written}`;
+        if (this.id === 'cpp') return `${written}&`;
+      }
+      return written;
+    };
     const typed = (render) =>
       item.parameters
         .map((parameter) =>

@@ -189,7 +189,7 @@ export const withOwnedTexts = (Base) =>
         return `'\\u{${expression.value.codePointAt(0).toString(16)}}'`;
       }
       return expression.kind === 'RustBorrow'
-        ? `&${super.expression(expression.operand, 9)}`
+        ? `&${expression.mutable ? 'mut ' : ''}${super.expression(expression.operand, 9)}`
         : super.expression(expression, parent);
     }
 
@@ -260,6 +260,10 @@ export const withOwnedTexts = (Base) =>
               arguments: expression.arguments.map((value, index) => {
                 if (library || parameters[index]?.type === 'text') {
                   return this.borrowed(value);
+                }
+                if (value.passing === 'reborrow') return value;
+                if (value.passing === 'mutable-reference') {
+                  return node('RustBorrow', { operand: value, mutable: true });
                 }
                 // A Vec parameter takes ownership. Keep named vectors
                 // available to the caller, including the next iteration.

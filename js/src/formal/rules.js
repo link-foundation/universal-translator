@@ -1,3 +1,4 @@
+import { argumentPassing, borrowArguments } from './argument-passing.js';
 import { readCallbacks } from './callbacks.js';
 import { lowerCArrayResults, raiseCArrayResults } from './c-array-results.js';
 import perlFunctions from '../../../data/runtime/perl-functions.json' with { type: 'json' };
@@ -283,7 +284,13 @@ export function findEntryPoint(source, { from } = {}) {
   const entry = program.functions.find(
     (item) => entryNames.has(item.name) || item.name === own
   );
-  if (!entry) {
+  if (
+    !entry ||
+    (from &&
+      id !== 'vb' &&
+      languageSyntax(from).entryPoint === 'top-level' &&
+      !program.main.statements.some(isPythonMainGuard))
+  ) {
     return program;
   }
   const leftovers = program.main.statements.filter(
@@ -965,6 +972,7 @@ export const meaningRules = [
   raiseBufferedGmlLines,
   normalizeObjectiveCConditions,
   normalizeIntegerConditions,
+  argumentPassing,
 ];
 
 // ---------------------------------------------------------------------------
@@ -1062,6 +1070,7 @@ export function commentGlossary(phrases) {
 // `var first: Long = initialFirst`.
 export function copyReassignedParameters(program, { to }) {
   const { id, immutableParameters: immutable } = languageSyntax(to);
+  program = borrowArguments(program, id);
   if (!immutable) {
     return program;
   }
@@ -1071,7 +1080,14 @@ export function copyReassignedParameters(program, { to }) {
       const { assigned, stored } = mutations(item.body);
       if (['rust', 'swift', 'nim'].includes(id)) {
         for (const identifier of stored) {
-          assigned.add(identifier);
+          if (
+            id !== 'rust' ||
+            !item.parameters.some(
+              (p) => p.name === identifier && p.passing === 'mutable-reference'
+            )
+          ) {
+            assigned.add(identifier);
+          }
         }
       }
       const source = (parameter) =>

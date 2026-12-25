@@ -541,8 +541,22 @@ class BaseParser extends FunctionParser {
           this.accept('mut');
         }
         const parameterName = this.expectName();
-        const type = this.accept(':') ? this.typeExpression() : undefined;
-        parameters.push(this.finishParameter({ name: parameterName, type }));
+        const annotated = this.accept(':');
+        const byReference =
+          annotated &&
+          this.syntax.id === 'rust' &&
+          this.is('&') &&
+          this.is('mut', 1) &&
+          this.is('Vec', 2);
+        if (byReference) this.position += 2;
+        const type = annotated ? this.typeExpression() : undefined;
+        parameters.push(
+          this.finishParameter({
+            name: parameterName,
+            type,
+            ...(byReference ? { passing: 'mutable-reference' } : {}),
+          })
+        );
       }
       if (!this.accept(',')) {
         break;

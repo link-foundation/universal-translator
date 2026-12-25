@@ -5,6 +5,7 @@
 //! independent meta program; "meaning" rules run after type inference;
 //! "context" rules adapt the program to its target (for example comments).
 
+mod argument_passing;
 use crate::meta::ontology::library_spellings;
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, LazyLock};
@@ -158,6 +159,7 @@ pub fn meaning_rules() -> Vec<Rule> {
                 program
             }
         }),
+        rule("argumentPassing", argument_passing::infer),
     ]
 }
 
@@ -415,6 +417,17 @@ fn entry_point(source: Node, language: Option<&str>) -> Node {
     else {
         return program;
     };
+    if language
+        .and_then(|id| language_syntax(id).ok())
+        .is_some_and(|s| s.id != "vb" && s.entry_point == super::languages::EntryPoint::TopLevel)
+        && !program.node("main").is_some_and(|main| {
+            main.nodes("statements")
+                .into_iter()
+                .any(is_python_main_guard)
+        })
+    {
+        return program;
+    }
     let entry = functions.remove(index);
     let entry_name = entry.str("name").unwrap_or_default();
     let main = program
@@ -1604,6 +1617,7 @@ pub fn copy_reassigned_parameters(mut program: Node, settings: &Settings) -> Nod
     let Ok(syntax) = language_syntax(&settings.to) else {
         return program;
     };
+    program = argument_passing::borrow(program, syntax.id);
     let immutable = syntax.immutable_parameters;
     if immutable == ImmutableParameters::No {
         return program;
@@ -1616,7 +1630,13 @@ pub fn copy_reassigned_parameters(mut program: Node, settings: &Settings) -> Nod
             let body = item.node("body").cloned().unwrap_or_else(|| block(vec![]));
             let (mut assigned, stored) = mutations(&body);
             if matches!(syntax.id, "rust" | "swift" | "nim") {
-                assigned.extend(stored);
+                assigned.extend(stored.into_iter().filter(|name| {
+                    syntax.id != "rust"
+                        || !item.nodes("parameters").iter().any(|p| {
+                            p.str("name") == Some(name.as_str())
+                                && p.str("passing") == Some("mutable-reference")
+                        })
+                }));
             }
             let source = |name: &str| {
                 if renamed && assigned.contains(name) {

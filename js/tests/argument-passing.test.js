@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'test-anywhere';
+import { createTranslator } from '../src/index.js';
+
+const translator = createTranslator();
+const source = `function zeroFirst(list) {
+    list[0] = 0;
+}
+const values = [5, 6];
+zeroFirst(values);
+console.log(\`first = \${values[0]}\`);`;
+
+describe('source scopes and argument passing', () => {
+  it('keeps main as an ordinary function in a script', () => {
+    const definition = 'def main():\n    a = 10\n    b = 20\n';
+    for (const suffix of ['', '\nmain()\n', '\nmain()\nmain()\n']) {
+      const result = translator.translateFragment(
+        definition + suffix,
+        'python',
+        'javascript'
+      );
+      expect(result).toContain('function main()');
+      expect(result.match(/main\(\);/gu)?.length ?? 0).toBe(
+        suffix.match(/main/gu)?.length ?? 0
+      );
+    }
+  });
+
+  for (const mode of ['context-dependent', 'same-effect']) {
+    it(`preserves observable writes in ${mode} mode`, () => {
+      const meta = translator.toMeta(source, 'javascript');
+      expect(meta.functions[0].parameters[0].passing).toBe('mutable-reference');
+      const written = translator.fromMeta(meta, 'rust', { mode });
+      expect(written).toContain('zero_first(list: &mut Vec<i64>)');
+      expect(written).toContain('let mut values');
+      expect(written).toContain('zero_first(&mut values);');
+      expect(written).not.toContain('clone()');
+      expect(
+        translator.toMeta(written, 'rust').functions[0].parameters[0].passing
+      ).toBe('mutable-reference');
+    });
+  }
+
+  it('reborrows forwarded arrays and distinguishes separate parameters', () => {
+    const code =
+      'function write(x, y) { x[0] = y[0]; } function forward(a,b) { write(a,b); } const v = [1]; const w = [2]; forward(v,w);';
+    const result = translator.translate(code, 'javascript', 'rust');
+    expect(result).toContain('forward(a: &mut Vec<i64>, b: Vec<i64>)');
+    expect(result).toContain('write(a, b.clone())');
+    expect(result).toContain('forward(&mut v, w.clone())');
+  });
+});

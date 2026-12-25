@@ -1431,7 +1431,18 @@ impl Emitter {
         let typed = |emitter: &mut Self, render: &dyn Fn(&str, &str) -> String| {
             parameters
                 .iter()
-                .map(|(id, kind)| render(id, &emitter.type_name(kind)))
+                .zip(item.nodes("parameters"))
+                .map(|((id, kind), parameter)| {
+                    let mut written = emitter.type_name(kind);
+                    if parameter.str("passing") == Some("mutable-reference") {
+                        match emitter.id() {
+                            "rust" => written = format!("&mut {written}"),
+                            "cpp" => written.push('&'),
+                            _ => {}
+                        }
+                    }
+                    render(id, &written)
+                })
                 .collect::<Vec<_>>()
                 .join(", ")
         };
