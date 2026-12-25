@@ -954,6 +954,31 @@ async function linkedSublineRegions(tab) {
   }
 }
 
+// Type unindented snippets, but paste complete files as a single edit.
+// Typing their leading spaces after Monaco has auto-indented each line can
+// wrap the mapped expression out of the editor's visible range.
+async function pasteFile(tab, text) {
+  await tab.click('#source-text .view-lines');
+  await tab.keyboard.press('ControlOrMeta+A');
+  await tab.evaluate((value) => {
+    const clipboardData = new globalThis.DataTransfer();
+    clipboardData.setData('text/plain', value);
+    globalThis.document.activeElement.dispatchEvent(
+      new globalThis.ClipboardEvent('paste', {
+        clipboardData,
+        bubbles: true,
+        cancelable: true,
+      })
+    );
+  }, text);
+  await tab.waitForFunction(
+    (source) =>
+      globalThis.document.querySelector('#source-text').dataset.value ===
+      source,
+    text
+  );
+}
+
 async function linkedSemanticRegions(tab) {
   await tab.selectOption('#source-language', 'java');
   await tab.selectOption('#target-language', 'bash');
@@ -961,7 +986,8 @@ async function linkedSemanticRegions(tab) {
     new URL('../../translation/mapping.java', import.meta.url),
     'utf8'
   );
-  await typeInMonaco(tab, source);
+  await pasteFile(tab, source);
+  await tab.keyboard.press('ControlOrMeta+End');
   await tab.waitForSelector('#target-text[data-value*="echo"]');
   const colours = await mappedColours(tab, [
     ['print', '#source-text', 'System.out.println'],
@@ -979,13 +1005,14 @@ async function linkedCommentHeaders(tab) {
   await tab.selectOption('#target-language', 'python');
   await tab.selectOption('#comment-from', 'russian');
   await tab.selectOption('#comment-language', 'english');
-  await typeInMonaco(
+  await pasteFile(
     tab,
     readFileSync(
       new URL('../../translation/comment-headers.f90', import.meta.url),
       'utf8'
     )
   );
+  await tab.keyboard.press('ControlOrMeta+Home');
   await tab.waitForSelector('#target-text[data-value*="# sequence"]');
   const colours = await mappedColours(tab, [
     ['file', '#source-text', '! число'],
