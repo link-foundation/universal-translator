@@ -264,3 +264,31 @@ module.exports = {
   readFileBytes: readFileBytes,
   writeFileBytes: writeFileBytes,
 };
+
+module.exports.threadStart = function (work) {
+  return require('./system.cjs').threadStart(work);
+};
+module.exports.threadJoin = function (handle) {
+  return require('./system.cjs').threadJoin(handle);
+};
+module.exports.tcpListen = function (host, port) {
+  return require('./system.cjs').tcpListen(host, port);
+};
+module.exports.tcpConnect = function (host, port) {
+  return require('./system.cjs').tcpConnect(host, port);
+};
+module.exports.tcpLocalPort = function (listener) {
+  return require('./system.cjs').tcpLocalPort(listener);
+};
+module.exports.tcpAccept = function (listener) {
+  return require('./system.cjs').tcpAccept(listener);
+};
+module.exports.tcpSend = function (stream, text) {
+  return require('./system.cjs').tcpSend(stream, text);
+};
+module.exports.tcpReceive = function (stream, count) {
+  return require('./system.cjs').tcpReceive(stream, count);
+};
+module.exports.tcpClose = function (socket) {
+  return require('./system.cjs').tcpClose(socket);
+};

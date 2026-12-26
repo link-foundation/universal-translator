@@ -18,6 +18,15 @@ export function endLine(): void {
 }
 
 export {
+  threadStart,
+  threadJoin,
+  tcpListen,
+  tcpConnect,
+  tcpLocalPort,
+  tcpAccept,
+  tcpSend,
+  tcpReceive,
+  tcpClose,
   mapCreate,
   mapSet,
   mapGet,

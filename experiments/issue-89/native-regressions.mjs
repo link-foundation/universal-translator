@@ -59,6 +59,17 @@ function keys() {
   run('./keys');
 }
 
+function javascript() {
+  const script = resolve('experiments/issue-89/socket-runtime.cjs');
+  run('node', script);
+  run(
+    'node',
+    '-e',
+    'globalThis.SharedArrayBuffer=undefined;require(process.argv[1])',
+    script
+  );
+}
+
 function tcp() {
   run(
     'clang',
@@ -107,7 +118,7 @@ console.log(queueDequeue(q));`;
 }
 
 try {
-  for (const check of [keys, tcp, absolute, collections]) {
+  for (const check of [keys, tcp, javascript, absolute, collections]) {
     if (process.argv.length === 2 || process.argv.includes(check.name)) {
       check();
       console.log(`Verified ${check.name}`);

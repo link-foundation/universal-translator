@@ -267,3 +267,33 @@ export function writeFileBytes(path, contents) {
 export function processArguments(includeProgram) {
   return process.argv.slice(includeProgram ? 1 : 2);
 }
+
+import { createRequire } from 'node:module';
+const loadSystem = createRequire(import.meta.url);
+export function threadStart(work) {
+  return loadSystem('./system.cjs').threadStart(work);
+}
+export function threadJoin(handle) {
+  return loadSystem('./system.cjs').threadJoin(handle);
+}
+export function tcpListen(host, port) {
+  return loadSystem('./system.cjs').tcpListen(host, port);
+}
+export function tcpConnect(host, port) {
+  return loadSystem('./system.cjs').tcpConnect(host, port);
+}
+export function tcpLocalPort(listener) {
+  return loadSystem('./system.cjs').tcpLocalPort(listener);
+}
+export function tcpAccept(listener) {
+  return loadSystem('./system.cjs').tcpAccept(listener);
+}
+export function tcpSend(stream, text) {
+  return loadSystem('./system.cjs').tcpSend(stream, text);
+}
+export function tcpReceive(stream, count) {
+  return loadSystem('./system.cjs').tcpReceive(stream, count);
+}
+export function tcpClose(socket) {
+  return loadSystem('./system.cjs').tcpClose(socket);
+}

@@ -308,10 +308,20 @@ function runTypeScript(file, _library, execution) {
     );
   }
   const args = ['run', '--quiet'];
+  const source = readFileSync(file, 'utf8');
+  const sockets = /\btcp(?:Listen|Connect)\(/u.test(source);
+  const system = sockets || /\bthreadStart\(/u.test(source);
+  if (sockets) {
+    args.push('--allow-net=127.0.0.1');
+  }
+  if (system && !execution) {
+    args.push(`--allow-read=${dirname(file)}`);
+  }
   if (execution) {
-    const readPaths = execution.randomDraws
-      ? [execution.cwd, dirname(file)]
-      : [execution.cwd];
+    const readPaths =
+      execution.randomDraws || system
+        ? [execution.cwd, dirname(file)]
+        : [execution.cwd];
     args.push(
       `--allow-read=${readPaths.join(',')}`,
       `--allow-write=${execution.cwd}`

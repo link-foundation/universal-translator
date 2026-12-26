@@ -98,11 +98,18 @@ export function usesContractLibrary(base, source) {
 
 // The common library implementation of each language.
 export const libraryFiles = {
-  javascript: ['common-library.mjs', 'common-library.cjs'],
+  javascript: [
+    'common-library.mjs',
+    'common-library.cjs',
+    'system.cjs',
+    'system-legacy.cjs',
+  ],
   typescript: [
     'common-library.ts',
     'common-library.mjs',
     'common-library.d.mts',
+    'system.cjs',
+    'system-legacy.cjs',
   ],
   python: 'common_library.py',
   ruby: 'common_library.rb',
