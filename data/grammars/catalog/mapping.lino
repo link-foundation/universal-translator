@@ -1,0 +1,1086 @@
+production-groups:
+  sql
+    Block block
+    Call invocation
+    Function function_declaration
+    Grouped parenthesized_expression
+    Name _identifier
+    NamedArgument named_argument
+    Number _integer _natural_number _unsigned_integer
+    SourceProgram program
+    SqlBetween between_expression
+    SqlBinary binary_expression
+    SqlCast cast
+    SqlUnary unary_expression
+    Text _literal_string _postgres_escape_string _single_quote_string
+    Token keyword_action keyword_add keyword_admin keyword_after keyword_all keyword_alter keyword_always keyword_analyze
+    Token keyword_and keyword_any keyword_array keyword_as keyword_asc keyword_atomic keyword_attribute keyword_authorization
+    Token keyword_auto_increment keyword_avro keyword_before keyword_begin keyword_between keyword_bigint keyword_bigserial keyword_bin_pack
+    Token keyword_binary keyword_bit keyword_boolean keyword_box2d keyword_box3d keyword_brin keyword_btree keyword_by
+    Token keyword_bytea keyword_cache keyword_cached keyword_called keyword_cascade keyword_cascaded keyword_case keyword_cast
+    Token keyword_change keyword_char keyword_character keyword_characteristics keyword_check keyword_collate keyword_column keyword_columns
+    Token keyword_comment keyword_commit keyword_committed keyword_compression keyword_compute keyword_concurrently keyword_conflict keyword_connection
+    Token keyword_constraint keyword_constraints keyword_copy keyword_cost keyword_create keyword_cross keyword_csv keyword_current
+    Token keyword_current_role keyword_current_timestamp keyword_current_user keyword_cycle keyword_data keyword_database keyword_date keyword_datetime
+    Token keyword_datetime2 keyword_datetimeoffset keyword_decimal keyword_declare keyword_default keyword_deferrable keyword_deferred keyword_definer
+    Token keyword_delayed keyword_delete keyword_delimited keyword_delimiter keyword_desc keyword_disable keyword_distinct keyword_do
+    Token keyword_double keyword_drop keyword_duplicate keyword_each keyword_else keyword_enable keyword_encoding keyword_encrypted
+    Token keyword_end keyword_engine keyword_enum keyword_escape keyword_escaped keyword_except keyword_exclude keyword_execute
+    Token keyword_exists keyword_explain keyword_extended keyword_extension keyword_external keyword_false keyword_fields keyword_filter
+    Token keyword_first keyword_float keyword_following keyword_follows keyword_for keyword_force keyword_force_not_null keyword_force_null
+    Token keyword_force_quote keyword_foreign keyword_format keyword_freeze keyword_from keyword_full keyword_function keyword_generated
+    Token keyword_geography keyword_geometry keyword_gin keyword_gist keyword_grant keyword_granted keyword_group keyword_groups
+    Token keyword_hash keyword_having keyword_header keyword_high_priority keyword_if keyword_ignore keyword_image keyword_immediate
+    Token keyword_immutable keyword_in keyword_include keyword_increment keyword_incremental keyword_index keyword_inet keyword_initially
+    Token keyword_inner keyword_inout keyword_input keyword_inputformat keyword_insert keyword_instead keyword_int keyword_intersect
+    Token keyword_interval keyword_into keyword_invoker keyword_is keyword_isolation keyword_join keyword_json keyword_jsonb
+    Token keyword_jsonfile keyword_key keyword_language keyword_last keyword_lateral keyword_leakproof keyword_left keyword_level
+    Token keyword_like keyword_limit keyword_lines keyword_local keyword_location keyword_logged keyword_low_priority keyword_main
+    Token keyword_maintain keyword_match keyword_matched keyword_materialized keyword_maxvalue keyword_mediumint keyword_merge keyword_metadata
+    Token keyword_minvalue keyword_modify keyword_money keyword_name keyword_names keyword_natural keyword_nchar keyword_new
+    Token keyword_no keyword_none keyword_noscan keyword_not keyword_nothing keyword_nowait keyword_null keyword_nulls
+    Token keyword_numeric keyword_nvarchar keyword_object_id keyword_of keyword_off keyword_offset keyword_oid keyword_oids
+    Token keyword_old keyword_on keyword_only keyword_optimize keyword_option keyword_or keyword_orc keyword_order
+    Token keyword_ordinality keyword_others keyword_out keyword_outer keyword_outputformat keyword_over keyword_overwrite keyword_owned
+    Token keyword_owner keyword_parallel keyword_parquet keyword_partition keyword_partitioned keyword_password keyword_permissive keyword_pivot
+    Token keyword_plain keyword_policy keyword_precedes keyword_preceding keyword_precision keyword_primary keyword_privileges keyword_procedure
+    Token keyword_program keyword_public keyword_qualify keyword_quote keyword_range keyword_rcfile keyword_read keyword_real
+    Token keyword_recursive keyword_references keyword_referencing keyword_refresh keyword_regclass keyword_regnamespace keyword_regproc keyword_regtype
+    Token keyword_rename keyword_repeatable keyword_replace keyword_replication keyword_reset keyword_respect keyword_restart keyword_restrict
+    Token keyword_restricted keyword_restrictive keyword_return keyword_returning keyword_returns keyword_revoke keyword_rewrite keyword_right
+    Token keyword_rlike keyword_role keyword_rollback keyword_row keyword_rows keyword_safe keyword_schema keyword_security
+    Token keyword_select keyword_separator keyword_sequence keyword_sequencefile keyword_serde keyword_serial keyword_serializable keyword_session
+    Token keyword_session_user keyword_set keyword_setof keyword_show keyword_similar keyword_smalldatetime keyword_smallint keyword_smallmoney
+    Token keyword_smallserial keyword_snapshot keyword_some keyword_sort keyword_spgist keyword_split keyword_stable keyword_start
+    Token keyword_statement keyword_statistics keyword_stats keyword_stdin keyword_storage keyword_stored keyword_strict keyword_string
+    Token keyword_support keyword_table keyword_tables keyword_tablespace keyword_tablets keyword_tblproperties keyword_temp keyword_temporary
+    Token keyword_terminated keyword_text keyword_textfile keyword_then keyword_ties keyword_time keyword_timestamp keyword_timestamptz
+    Token keyword_tinyint keyword_to keyword_transaction keyword_trigger keyword_true keyword_truncate keyword_type keyword_unbounded
+    Token keyword_uncached keyword_uncommitted keyword_union keyword_unique keyword_unload keyword_unlogged keyword_unpivot keyword_unsafe
+    Token keyword_unsigned keyword_until keyword_update keyword_use keyword_user keyword_using keyword_uuid keyword_vacuum
+    Token keyword_valid keyword_value keyword_values keyword_varbinary keyword_varchar keyword_variadic keyword_varying keyword_verbose
+    Token keyword_version keyword_view keyword_virtual keyword_volatile keyword_wait keyword_when keyword_where keyword_while
+    Token keyword_window keyword_with keyword_within keyword_without keyword_write keyword_xml keyword_zerofill keyword_zone
+    expression _expression
+    statement statement
+    surface _argument _array_size_definition _check_option _column_comment _column_constraint _column_list _current_row _default_null
+    surface _exclude_current_row _exclude_group _exclude_no_others _exclude_ties _if_exists _if_not_exists _include_time_zone _not_null
+    surface _or_replace _primary_key _subquery_body _temporary
+    type _type array_type bigint binary bit char datetime datetimeoffset
+    type decimal double enum float int mediumint nchar numeric
+    type nvarchar smallint time timestamp timestamptz tinyint varbinary varchar
+  typescript
+    Declaration lexical_declaration variable_declaration
+    EcmaBindingPattern _destructuring_pattern array_pattern assignment_pattern object_assignment_pattern object_pattern pair_pattern pattern rest_pattern
+    EcmaConditionalValue ternary_expression
+    EcmaDoWhile do_statement
+    EcmaDynamicProperty computed_property_name
+    EcmaGeneratorFunction generator_function generator_function_declaration
+    EcmaModuleExport export_statement
+    EcmaOptionalChain optional_chain
+    EcmaRegExp regex
+    EcmaSpread spread_element
+    EcmaSwitch switch_statement
+    Grouped parenthesized_expression
+    LoopControl break_statement continue_statement
+    Method method_definition
+    Name _identifier
+    Parameter optional_parameter required_parameter
+    TypeScriptComposedType intersection_type union_type
+    TypeScriptDeclaration abstract_class_declaration ambient_declaration enum_assignment enum_declaration function_signature import_alias import_require_clause interface_declaration
+    TypeScriptDeclaration internal_module module type_alias_declaration
+    TypeScriptGeneric constraint default_type generic_type type_arguments type_parameter type_parameters
+    TypeScriptStructuralType abstract_method_signature call_signature construct_signature field_definition index_signature method_signature object_type property_signature
+    TypeScriptStructuralType public_field_definition
+    TypeScriptTypeProjection _type_query_call_expression _type_query_call_expression_in_type_annotation _type_query_instantiation_expression _type_query_member_expression _type_query_member_expression_in_type_annotation _type_query_subscript_expression index_type_query lookup_type
+    TypeScriptTypeProjection mapped_type_clause type_query
+    expression _lhs_expression as_expression await_expression decorator_parenthesized_expression expression instantiation_expression jsx_element jsx_expression
+    expression jsx_self_closing_element member_expression meta_property new_expression non_null_expression object primary_expression satisfies_expression
+    expression super this type_assertion undefined yield_expression
+    expressions _expressions
+    statement debugger_statement for_in_statement for_statement labeled_statement statement with_statement
+    surface __error_recovery _augmented_assignment_lhs _automatic_semicolon _call_signature _extends_clause_single _for_header _formal_parameter _from_clause
+    surface _function_signature_automatic_semicolon _import_identifier _initializer _jsx_attribute _jsx_attribute_name _jsx_attribute_value _jsx_child _jsx_element
+    surface _jsx_element_name _jsx_identifier _jsx_start_opening_element _jsx_string _module _module_export_name _number _parameter_name
+    surface _property_name _reserved_identifier _semicolon _template_chars _ternary_qmark _tuple_type_member _type_identifier accessibility_modifier
+    surface adding_type_annotation arguments asserts asserts_annotation class_body class_heritage class_static_block declaration
+    surface decorator decorator_call_expression decorator_member_expression else_clause enum_body escape_sequence export_clause export_specifier
+    surface extends_clause extends_type_clause finally_clause hash_bang_line html_character_reference implements_clause import import_attribute
+    surface import_clause import_specifier jsx_attribute jsx_closing_element jsx_identifier jsx_namespace_name jsx_opening_element jsx_text
+    surface named_imports namespace_export namespace_import nested_identifier omitting_type_annotation opting_type_annotation optional_tuple_parameter override_modifier
+    surface pair private_property_identifier regex_flags regex_pattern switch_body switch_case switch_default template_substitution
+    surface tuple_parameter type_annotation type_predicate type_predicate_annotation unescaped_double_jsx_string_fragment unescaped_double_string_fragment unescaped_single_jsx_string_fragment unescaped_single_string_fragment
+    type array_type conditional_type constructor_type existential_type flow_maybe_type function_type infer_type literal_type
+    type nested_type_identifier optional_type parenthesized_type predefined_type primary_type readonly_type rest_type template_literal_type
+    type template_type tuple_type type
+  ruby
+    Block block
+    Interpolation interpolation
+    Null nil
+    Parameters parameters
+    Skip empty_statement
+    SourceProgram program
+    expression _expression
+    statement _statement
+    statements _statements
+    surface _line_break _terminator argument_list escape_sequence string_content
+  lua
+    Assignment _variable_assignment assignment_statement
+    Binary binary_expression
+    Block _block _function_body
+    Call function_call
+    Declaration _global_implicit_variable_declaration _global_variable_declaration variable_declaration
+    Function _global_function_declaration _local_function_declaration function_declaration
+    Grouped parenthesized_expression
+    Index bracket_index_expression
+    Lambda function_definition
+    LoopControl break_statement
+    Name _function_name
+    Null nil
+    Number number
+    Parameters _parameter_list parameters
+    Skip empty_statement
+    SourceProgram chunk
+    Text _block_string _quote_string string
+    Unary unary_expression
+    expression _prefix_expression dot_index_expression expression method_index_expression table_constructor vararg_expression variable
+    expressions _expression_list
+    statement declaration do_statement for_statement goto_statement label_statement repeat_statement statement
+    surface _att_name_list _attrib _block_comment_content _block_comment_end _block_comment_start _block_string_content _block_string_end _block_string_start
+    surface _contextual_keyword _doublequote_string_content _field_list _field_sep _function_name_dot_index_expression _function_name_method_index_expression _function_name_prefix_expression _name_list
+    surface _singlequote_string_content _vararg_parameter _variable_assignment_explist _variable_assignment_varlist arguments else_statement elseif_statement escape_sequence
+    surface field for_generic_clause for_numeric_clause hash_bang_line
+  php
+    AssignmentExpression assignment_expression augmented_assignment_expression
+    Binary binary_expression
+    Block compound_statement
+    Catch catch_clause
+    Class class_declaration
+    Evaluate expression_statement
+    Function function_definition
+    Grouped parenthesized_expression
+    Lambda arrow_function
+    LoopControl break_statement continue_statement
+    Method method_declaration
+    Null null
+    Parameters formal_parameters
+    Skip empty_statement
+    SourceProgram program
+    Try try_statement
+    Update update_expression
+    expression expression primary_expression
+    expressions _expressions
+    statement statement
+    surface _automatic_semicolon _semicolon arguments declaration_list else_clause escape_sequence finally_clause string_content
+    surface visibility_modifier
+    type primitive_type type
+  c
+    surface system_lib_string variadic_parameter
+    Annotation attribute_declaration
+    AssignmentExpression assignment_expression
+    Binary binary_expression
+    Block compound_statement
+    Call call_expression
+    Declaration declaration init_declarator
+    Evaluate expression_statement
+    ExpressionSequence comma_expression
+    Function _old_style_function_definition function_definition
+    Grouped parenthesized_expression
+    Index subscript_expression
+    LoopControl break_statement continue_statement
+    Null null
+    Number number_literal
+    Parameter parameter_declaration
+    Parameters parameter_list
+    SizeOf sizeof_expression
+    SourceProgram translation_unit
+    Text concatenated_string string_literal
+    Unary unary_expression
+    Update update_expression
+    expression _expression_not_binary _preproc_expression alignof_expression cast_expression char_literal compound_literal_expression conditional_expression expression
+    expression extension_expression field_expression generic_expression gnu_asm_expression offsetof_expression pointer_expression preproc_binary_expression preproc_call_expression
+    expression preproc_defined preproc_parenthesized_expression preproc_unary_expression
+    statement _non_case_statement _top_level_expression_statement _top_level_statement attributed_statement case_statement do_statement for_statement goto_statement
+    statement labeled_statement seh_leave_statement seh_try_statement statement switch_statement
+    surface _abstract_declarator _assignment_left_expression _block_item _declaration_declarator _declaration_modifiers _declaration_specifiers _declarator _empty_declaration
+    surface _field_declaration_declarator _field_declaration_list_item _field_declarator _field_identifier _for_statement_body _function_declaration_declarator _old_style_function_declarator _old_style_parameter_list
+    surface _statement_identifier _string _top_level_item _type_declarator _type_definition_declarators _type_definition_type _type_identifier abstract_array_declarator
+    surface abstract_function_declarator abstract_parenthesized_declarator abstract_pointer_declarator alignas_qualifier argument_list array_declarator array_field_declarator array_type_declarator
+    surface attribute attribute_specifier attributed_declarator attributed_field_declarator attributed_type_declarator bitfield_clause declaration_list else_clause
+    surface enumerator_list escape_sequence field_declaration_list field_designator function_declarator function_field_declarator function_type_declarator gnu_asm_clobber_list
+    surface gnu_asm_goto_list gnu_asm_input_operand gnu_asm_input_operand_list gnu_asm_output_operand gnu_asm_output_operand_list gnu_asm_qualifier initializer_list initializer_pair
+    surface ms_based_modifier ms_call_modifier ms_declspec_modifier ms_pointer_modifier ms_restrict_modifier ms_signed_ptr_modifier ms_unaligned_ptr_modifier ms_unsigned_ptr_modifier
+    surface parenthesized_declarator parenthesized_field_declarator parenthesized_type_declarator pointer_declarator pointer_field_declarator pointer_type_declarator preproc_arg preproc_argument_list
+    surface preproc_directive preproc_elif preproc_elif_in_enumerator_list preproc_elif_in_enumerator_list_no_comma preproc_elif_in_field_declaration_list preproc_elifdef preproc_elifdef_in_enumerator_list preproc_elifdef_in_enumerator_list_no_comma
+    surface preproc_elifdef_in_field_declaration_list preproc_else preproc_else_in_enumerator_list preproc_else_in_enumerator_list_no_comma preproc_else_in_field_declaration_list preproc_if_in_enumerator_list preproc_if_in_enumerator_list_no_comma preproc_if_in_field_declaration_list
+    surface preproc_ifdef_in_enumerator_list preproc_ifdef_in_enumerator_list_no_comma preproc_ifdef_in_field_declaration_list preproc_params seh_except_clause seh_finally_clause storage_class_specifier subscript_designator
+    surface subscript_range_designator type_qualifier
+    type enum_specifier macro_type_specifier primitive_type sized_type_specifier struct_specifier type_descriptor type_specifier union_specifier
+  cpp
+    Annotation annotation
+    AssignmentExpression assignment_expression
+    Binary binary_expression
+    Block compound_statement
+    Call call_expression
+    Catch catch_clause
+    Evaluate expression_statement
+    ExpressionSequence comma_expression
+    Function function_definition
+    Grouped parenthesized_expression
+    Import import_declaration
+    Index subscript_expression
+    Lambda lambda_expression
+    LoopControl break_statement continue_statement
+    Null null
+    Number number_literal
+    Parameter parameter_declaration
+    Parameters parameter_list
+    SizeOf sizeof_expression
+    SourceProgram translation_unit
+    Text raw_string_literal string_literal
+    Throw throw_statement
+    Try try_statement
+    Unary unary_expression
+    Update update_expression
+    expression _expression_not_binary alignof_expression cast_expression compound_literal_expression conditional_expression expression extension_expression field_expression
+    expression generic_expression gnu_asm_expression offsetof_expression pointer_expression
+    statement _non_case_statement _top_level_expression_statement _top_level_statement attributed_statement case_statement do_statement for_statement goto_statement
+    statement labeled_statement seh_leave_statement seh_try_statement statement switch_statement
+    surface _assignment_left_expression _block_item _field_declaration_declarator _field_declaration_list_item _field_identifier _for_statement_body _old_style_parameter_list _statement_identifier
+    surface _string _top_level_item _type_identifier alignas_qualifier argument_list bitfield_clause declaration_list else_clause
+    surface enumerator_list escape_sequence field_declaration_list field_designator gnu_asm_clobber_list gnu_asm_goto_list gnu_asm_input_operand gnu_asm_input_operand_list
+    surface gnu_asm_output_operand gnu_asm_output_operand_list gnu_asm_qualifier initializer_list initializer_pair preproc_elif_in_block preproc_elif_in_enumerator_list preproc_elif_in_enumerator_list_no_comma
+    surface preproc_elif_in_field_declaration_list preproc_elifdef_in_block preproc_elifdef_in_enumerator_list preproc_elifdef_in_enumerator_list_no_comma preproc_elifdef_in_field_declaration_list preproc_else_in_block preproc_else_in_enumerator_list preproc_else_in_enumerator_list_no_comma
+    surface preproc_else_in_field_declaration_list preproc_if_in_block preproc_if_in_enumerator_list preproc_if_in_enumerator_list_no_comma preproc_if_in_field_declaration_list preproc_ifdef_in_block preproc_ifdef_in_enumerator_list preproc_ifdef_in_enumerator_list_no_comma
+    surface preproc_ifdef_in_field_declaration_list seh_except_clause seh_finally_clause subscript_designator subscript_range_designator type_qualifier
+    type enum_specifier macro_type_specifier primitive_type sized_type_specifier struct_specifier type_descriptor type_specifier union_specifier
+  csharp
+    AssignmentExpression assignment_expression
+    Binary binary_expression
+    Block block
+    Catch catch_clause
+    Class class_declaration
+    Declaration variable_declaration variable_declarator
+    Evaluate expression_statement
+    Grouped parenthesized_expression
+    Interpolation interpolation
+    Lambda lambda_expression
+    LoopControl break_statement continue_statement
+    Method method_declaration
+    Null null_literal
+    Number real_literal
+    Parameter parameter
+    Parameters parameter_list
+    SizeOf sizeof_expression
+    Skip empty_statement
+    Text raw_string_literal string_literal
+    Throw throw_statement
+    Try try_statement
+    expression expression
+    statement statement
+    surface _reserved_identifier _top_level_item argument_list declaration_list escape_sequence finally_clause
+    type array_type nullable_type pointer_type tuple_type type
+  java
+    FunctionReference method_reference
+    RecordDefinition record_declaration
+    Annotation marker_annotation
+    expression character_literal
+    surface package_declaration module_directive requires_module_directive exports_module_directive opens_module_directive uses_module_directive provides_module_directive
+    Annotation annotation
+    ArrayLiteral array_initializer
+    AssignmentExpression assignment_expression
+    Binary binary_expression
+    Block block constructor_body
+    Catch catch_clause
+    Class class_declaration
+    Declaration local_variable_declaration variable_declarator
+    Evaluate expression_statement
+    ForEach enhanced_for_statement
+    Grouped parenthesized_expression
+    Import import_declaration
+    Index array_access
+    Interpolation string_interpolation
+    Lambda lambda_expression
+    LoopControl break_statement continue_statement
+    Method method_declaration
+    MethodCall method_invocation
+    Name scoped_identifier
+    NewArray array_creation_expression
+    Null null_literal
+    Number binary_integer_literal decimal_floating_point_literal decimal_integer_literal hex_floating_point_literal hex_integer_literal octal_integer_literal
+    ObjectConstruction _unqualified_object_creation_expression object_creation_expression
+    Parameter catch_formal_parameter formal_parameter receiver_parameter spread_parameter
+    Parameters formal_parameters inferred_parameters
+    SourceProgram program
+    Text string_literal
+    Throw throw_statement
+    Try try_statement
+    Unary unary_expression
+    Update update_expression
+    expression _literal cast_expression class_literal expression field_access instanceof_expression primary_expression super
+    expression template_expression ternary_expression this
+    statement _toplevel_statement assert_statement do_statement for_statement labeled_statement statement synchronized_statement try_with_resources_statement
+    statement yield_statement
+    surface _annotation _class_body_declaration _constructor_declarator _default_value _element_value _escape_sequence _method_declarator _method_header
+    surface _multiline_string_fragment _multiline_string_literal _name _reserved_identifier _string_literal _variable_declarator_id _variable_declarator_list _variable_initializer
+    surface _wildcard_bounds annotation_argument_list annotation_type_body argument_list asterisk catch_type class_body dimensions
+    surface dimensions_expr element_value_array_initializer element_value_pair enum_body enum_body_declarations escape_sequence extends_interfaces finally_clause
+    surface guard interface_body modifiers module_body pattern permits record_pattern record_pattern_body
+    surface record_pattern_component requires_modifier resource_specification string_fragment super_interfaces superclass switch_block switch_block_statement_group
+    surface switch_label switch_rule throws type_arguments type_bound type_list type_parameter type_parameters
+    surface type_pattern underscore_pattern wildcard
+    type _simple_type _type _unannotated_type annotated_type array_type boolean_type floating_point_type generic_type
+    type integral_type scoped_type_identifier void_type
+  go
+    Declaration const_declaration var_declaration
+    surface type_spec
+    Assignment assignment_statement
+    Binary binary_expression
+    Block block
+    Call call_expression
+    Declaration const_spec short_var_declaration var_spec
+    Evaluate expression_statement
+    Function function_declaration
+    Grouped parenthesized_expression
+    Import import_declaration
+    Index index_expression
+    Lambda func_literal
+    LoopControl break_statement continue_statement
+    Method method_declaration
+    Null nil
+    Parameter parameter_declaration variadic_parameter_declaration
+    Parameters parameter_list
+    Skip empty_statement
+    SourceProgram source_file
+    Text interpreted_string_literal raw_string_literal
+    Unary unary_expression
+    Update dec_statement inc_statement
+    expression _expression composite_literal imaginary_literal iota rune_literal selector_expression slice_expression type_assertion_expression
+    expression type_conversion_expression type_instantiation_expression
+    expressions expression_list
+    statement _simple_statement _statement defer_statement empty_labeled_statement expression_switch_statement fallthrough_statement for_statement go_statement
+    statement goto_statement labeled_statement receive_statement select_statement send_statement type_switch_statement
+    statements statement_list
+    surface _declaration _field_identifier _interface_elem _package_identifier _string_literal _top_level_declaration _type_identifier _type_switch_header
+    surface argument_list blank_identifier communication_case default_case dot escape_sequence expression_case field_declaration_list
+    surface field_name_list for_clause import_spec import_spec_list keyed_element literal_element literal_value method_elem
+    surface package_clause range_clause special_argument_list type_arguments type_case type_elem type_parameter_declaration type_parameter_list
+    surface var_spec_list variadic_argument
+    type _simple_type _type array_type channel_type function_type generic_type implicit_length_array_type interface_type
+    type map_type negated_type parenthesized_type pointer_type qualified_type slice_type struct_type
+  kotlin
+    Annotation annotation
+    Call call_expression
+    Class class_declaration
+    Declaration variable_declaration
+    Function function_declaration
+    Grouped parenthesized_expression
+    Null null_literal
+    Number real_literal
+    Parameter parameter
+    SourceProgram source_file
+    Text string_literal
+    expression _expression _primary_expression
+    statement _statement
+    surface _automatic_semicolon class_body modifiers string_content visibility_modifier
+    type _type function_type nullable_type
+  swift
+    ArrayLiteral array_literal
+    Call call_expression
+    Class class_declaration
+    Function function_declaration
+    Import import_declaration
+    Null nil_literal
+    Number real_literal
+    Parameter parameter
+    SourceProgram source_file
+    Text raw_string_literal
+    expression _expression _primary_expression
+    surface class_body modifiers visibility_modifier
+    type _type array_type function_type tuple_type
+  perl
+    AssignmentExpression assignment_expression
+    Binary binary_expression
+    Block block
+    Declaration variable_declaration
+    Evaluate expression_statement
+    Grouped parenthesized_expression
+    Name _identifier
+    SourceProgram source_file
+    Text string_literal
+    Try try_statement
+    Unary unary_expression
+    expression _expr
+    surface _semicolon escape_sequence
+  dart
+    Annotation annotation
+    AssignmentExpression assignment_expression
+    Block block
+    Catch catch_clause
+    Class class_definition
+    Comment documentation_comment
+    Declaration variable_declaration
+    Evaluate expression_statement
+    Grouped parenthesized_expression
+    Lambda lambda_expression
+    LoopControl break_statement continue_statement
+    NamedArgument named_argument
+    Null null_literal
+    Number decimal_integer_literal hex_integer_literal
+    Parameter formal_parameter
+    Skip empty_statement
+    SourceProgram program
+    Text string_literal
+    Throw throw_statement
+    Try try_statement
+    Unary unary_expression
+    expression _expression
+    statement _statement
+    surface _argument_list _semicolon arguments class_body escape_sequence finally_clause
+    type _type function_type nullable_type
+  scala
+    Annotation annotation
+    AssignmentExpression assignment_expression
+    Block block
+    Call call_expression
+    Catch catch_clause
+    Class class_definition
+    Function function_declaration function_definition
+    Grouped parenthesized_expression
+    Import import_declaration
+    Interpolation interpolated_string interpolation
+    Lambda lambda_expression
+    Name _identifier
+    Null null_literal
+    Number floating_point_literal
+    Parameter parameter
+    Parameters parameters
+    expression _simple_expression expression
+    surface _argument_list _automatic_semicolon _semicolon _type_identifier access_modifier arguments escape_sequence finally_clause
+    surface modifiers
+    type _type function_type generic_type tuple_type
+  julia
+    Binary binary_expression
+    Block block compound_statement
+    Call call_expression
+    Catch catch_clause
+    Function function_definition
+    Grouped parenthesized_expression
+    Import import_statement
+    Index index_expression
+    LoopControl break_statement continue_statement
+    SourceProgram source_file
+    Text string_literal
+    Try try_statement
+    Unary unary_expression
+    expression _expression _primary_expression
+    statement _statement
+    surface _semicolon _terminator else_clause escape_sequence finally_clause
+  r
+    Block braced_expression
+    Call call
+    ForEach for_statement
+    Function function_definition
+    Grouped parenthesized_expression
+    LoopControl break next
+    Name _identifier _parameter_name
+    NamedArgument _argument_named
+    Null null
+    Number _float_literal _hex_literal _number_literal float
+    Parameter _parameter_with_default _parameter_without_default parameter
+    Parameters parameters
+    SourceProgram program
+    Text _double_quoted_string _raw_string _single_quoted_string string
+    expression _argument_value _expression binary_operator complex extract_operator inf na namespace_operator
+    expression nan subset subset2 unary_operator
+    statement repeat_statement
+    surface _argument_name_string_or_identifier_or_null _argument_unnamed _close_brace _close_bracket _close_bracket2 _close_parenthesis _double_quoted_string_content _else
+    surface _error_sentinel _external_close_brace _external_close_bracket _external_close_bracket2 _external_close_parenthesis _external_else _external_open_brace _external_open_bracket
+    surface _external_open_bracket2 _external_open_parenthesis _newline _open_brace _open_bracket _open_bracket2 _open_parenthesis _raw_string_close
+    surface _raw_string_content _raw_string_open _semicolon _single_quoted_string_content _start _string_or_identifier argument call_arguments
+    surface comma dot_dot_i dots escape_sequence subset2_arguments subset_arguments
+  groovy
+    Annotation annotation
+    ArrayLiteral list
+    Assignment assignment
+    Call __immediately_invoked_closure _immediately_invoked_closure function_call juxt_function_call
+    Class class_definition
+    Declaration declaration
+    Documentation groovy_doc
+    ForEach for_in_loop
+    Function function_declaration function_definition
+    Grouped parenthesized_expression
+    Import groovy_import
+    Index index
+    Interpolation _interpolate_string interpolation
+    Lambda closure
+    Name dotted_identifier quoted_identifier
+    Number number_literal
+    Parameter parameter
+    Parameters parameter_list
+    Return return
+    SourceProgram source_file
+    Text _plain_string
+    Try try_statement
+    While while_loop
+    expression _expression _primary_expression access_op binary_op increment_op map pipeline string
+    expression ternary_op unary_op
+    statement _statement assertion do_while_loop for_loop label switch_statement
+    surface _callable_expression _import_name _juxt_argument_list _juxtable_expression _param_list _type_identifier access_modifier argument_list
+    surface case escape_sequence for_parameters generic_param generic_parameters generics groovy_doc_at_text groovy_doc_param
+    surface groovy_doc_tag groovy_doc_throws groovy_package map_item modifier shebang switch_block
+    type _type array_type builtintype type_with_generics
+  objc
+    ArrayLiteral array_literal
+    AssignmentExpression assignment_expression
+    Binary binary_expression
+    Block compound_statement
+    Call call_expression
+    Catch catch_clause
+    Class class_declaration
+    Evaluate expression_statement
+    ExpressionSequence comma_expression
+    Function function_definition
+    Grouped parenthesized_expression
+    Index subscript_expression
+    LoopControl break_statement continue_statement
+    Method method_declaration method_definition
+    Null null
+    Number number_literal
+    Parameter parameter_declaration
+    Parameters parameter_list
+    SizeOf sizeof_expression
+    SourceProgram translation_unit
+    Text string_literal
+    Throw throw_statement
+    Try try_statement
+    Unary unary_expression
+    Update update_expression
+    expression _expression_not_binary alignof_expression cast_expression compound_literal_expression conditional_expression expression extension_expression field_expression
+    expression generic_expression gnu_asm_expression offsetof_expression pointer_expression
+    statement _non_case_statement _top_level_expression_statement _top_level_statement attributed_statement case_statement do_statement for_statement goto_statement
+    statement labeled_statement seh_leave_statement seh_try_statement statement switch_statement
+    surface _assignment_left_expression _block_item _field_declaration_declarator _field_declaration_list_item _field_identifier _for_statement_body _old_style_parameter_list _statement_identifier
+    surface _string _top_level_item _type_identifier alignas_qualifier argument_list bitfield_clause declaration_list else_clause
+    surface enumerator_list escape_sequence field_declaration_list field_designator finally_clause gnu_asm_clobber_list gnu_asm_goto_list gnu_asm_input_operand
+    surface gnu_asm_input_operand_list gnu_asm_output_operand gnu_asm_output_operand_list gnu_asm_qualifier initializer_list initializer_pair preproc_elif_in_enumerator preproc_elif_in_enumerator_list
+    surface preproc_elif_in_enumerator_list_no_comma preproc_elif_in_field_declaration_list preproc_elif_in_implementation_definition preproc_elif_in_interface_declaration preproc_elifdef_in_enumerator preproc_elifdef_in_enumerator_list preproc_elifdef_in_enumerator_list_no_comma preproc_elifdef_in_field_declaration_list
+    surface preproc_elifdef_in_implementation_definition preproc_elifdef_in_interface_declaration preproc_else_in_enumerator preproc_else_in_enumerator_list preproc_else_in_enumerator_list_no_comma preproc_else_in_field_declaration_list preproc_else_in_implementation_definition preproc_else_in_interface_declaration
+    surface preproc_if_in_enumerator preproc_if_in_enumerator_list preproc_if_in_enumerator_list_no_comma preproc_if_in_field_declaration_list preproc_if_in_implementation_definition preproc_if_in_interface_declaration preproc_ifdef_in_enumerator preproc_ifdef_in_enumerator_list
+    surface preproc_ifdef_in_enumerator_list_no_comma preproc_ifdef_in_field_declaration_list preproc_ifdef_in_implementation_definition preproc_ifdef_in_interface_declaration seh_except_clause seh_finally_clause subscript_designator subscript_range_designator
+    surface type_qualifier
+    type enum_specifier macro_type_specifier primitive_type sized_type_specifier struct_specifier type_descriptor type_specifier union_specifier
+  nim
+    Block block
+    Comment documentation_comment
+    Declaration variable_declaration
+    Import import_statement
+    LoopControl break_statement continue_statement
+    Method method_declaration
+    Null nil_literal
+    SourceProgram source_file
+    Text raw_string_literal
+    expression _expression _simple_expression
+    expressions expression_list
+    statement _simple_statement _statement
+    statements statement_list
+    surface escape_sequence
+    type pointer_type tuple_type
+  d
+    ArrayLiteral array_literal
+    AssignmentExpression assignment_expression
+    Binary binary_expression
+    Call call_expression
+    Class class_declaration
+    Declaration variable_declaration
+    Evaluate expression_statement
+    Function function_declaration
+    Import import_declaration
+    Index index_expression
+    LoopControl break_statement continue_statement
+    NamedArgument named_argument
+    Null null
+    Parameter parameter
+    Parameters parameters
+    SourceProgram source_file
+    Text string_literal
+    Try try_statement
+    Unary unary_expression
+    expression _expr expression primary_expression
+    expressions expression_list
+    statement _statement
+    surface _argument_list arguments escape_sequence shebang
+    type type
+  pascal
+    Block block
+    SourceProgram program
+    expression _expr
+    statement _statement statement
+    statements _statements
+    type type
+  fortran
+    ArrayLiteral array_literal
+    Assignment assignment_statement
+    Call call_expression
+    Declaration variable_declaration
+    Grouped parenthesized_expression
+    Null nil_literal null_literal
+    Number number_literal
+    Parameters parameters
+    SourceProgram translation_unit
+    Text string_literal
+    Unary unary_expression
+    expression _expression
+    statement _statement
+    statements _statements
+    surface _argument_list _newline _top_level_item argument_list else_clause string_content
+  ada
+    Assignment assignment_statement
+    Number numeric_literal
+    Text string_literal
+    expression _simple_expression expression
+    statement _simple_statement _statement
+  vb
+    Assignment assignment_statement
+    Binary binary_expression
+    Block block
+    Catch catch_clause
+    Declaration variable_declarator
+    Evaluate expression_statement
+    Grouped parenthesized_expression
+    Interpolation interpolation
+    Lambda lambda_expression
+    LoopControl continue_statement
+    Method method_declaration
+    NamedArgument named_argument
+    Parameter parameter
+    Parameters parameter_list
+    SourceProgram source_file
+    Text string_literal
+    Throw throw_statement
+    Try try_statement
+    Unary unary_expression
+    expression _expression _primary_expression
+    statement _simple_statement _statement
+    surface _block_item _newline _terminator argument_list else_clause finally_clause modifiers
+    type _type array_type nullable_type primitive_type tuple_type
+  bash
+    Binary binary_expression
+    Function function_definition
+    Grouped parenthesized_expression
+    SourceProgram program
+    Unary unary_expression
+    expression _expression _primary_expression
+    statement _statement
+    statements _statements
+    surface _terminator else_clause string_content
+  matlab
+    Block block
+    Catch catch_clause
+    Class class_definition
+    Function function_definition
+    LoopControl break_statement continue_statement
+    SourceProgram source_file
+    Try try_statement
+    expression _expression
+    statement _statement
+    surface arguments else_clause escape_sequence string_content
+  zig
+    AssignmentExpression assignment_expression
+    Binary binary_expression
+    Block block
+    Boolean boolean
+    Call call_expression
+    Declaration variable_declaration
+    Evaluate expression_statement
+    Function function_declaration
+    Grouped parenthesized_expression
+    Index index_expression
+    LoopControl break_expression continue_expression
+    Name _identifier builtin_identifier
+    Number float
+    Parameter parameter
+    Parameters parameters
+    Return return_expression
+    SourceProgram source_file
+    Text multiline_string string
+    Unary unary_expression
+    expression anonymous_struct_initializer asm_expression async_expression await_expression block_expression builtin_function catch_expression character
+    expression comptime_expression dereference_expression expression field_expression for_expression if_expression nosuspend_expression null_coercion_expression
+    expression range_expression resume_expression struct_initializer switch_expression try_expression while_expression
+    statement _block_expr_statement _variable_declaration_expression_statement comptime_statement defer_statement errdefer_statement for_statement labeled_statement nosuspend_statement
+    statement statement suspend_statement
+    surface _conditional_body _container_members _for_prefix _function_prototype _if_prefix _reserved_identifier _switch_case_exp _variable_declaration_header
+    surface _while_prefix address_space arguments asm_clobbers asm_input asm_input_item asm_output asm_output_item
+    surface block_label break_label byte_alignment calling_convention else_clause escape_sequence field_initializer initializer_list
+    surface link_section payload switch_case
+    type anyframe_type array_type builtin_type comptime_type_expression error_type error_union_type if_type_expression labeled_type_expression
+    type nullable_type pointer_type primary_type_expression slice_type type_expression
+  lean
+    ArrayLiteral array
+    Assignment reassign
+    Binary binary_expression
+    Block do
+    Boolean boolean
+    Call application
+    Catch do_catch
+    Declaration do_let
+    ForEach for_in
+    Grouped parenthesized
+    If do_if if
+    Import import
+    Index subscript
+    Interpolation interpolated_string interpolation
+    Lambda fun
+    LoopControl do_break do_continue
+    Name escaped_identifier name
+    NamedArgument named_argument
+    Number float number
+    Parameters parameters
+    Return do_return return
+    SourceProgram module
+    Text string
+    Try do_try try
+    Unary unary_expression
+    While do_while
+    expression expression
+    surface binding_body bracketed_binder do_match_arm do_then_else escape_sequence fragment_element match_arm module_header
+    surface quantifier_binders range_specification string_content then_else type_specification word_characters
+  rocq
+    Import import_command require_command
+    Name qualified_identifier
+    Number big_integer big_natural_number decimal_natural_number hexadecimal_natural_number integer natural number
+    SourceProgram source_file
+    Text string
+    surface attributes digit fail_prefix hexadecimal_digit import_categories import_wildcard word_characters
+    type type
+  gml
+    Call CallExpression
+    Token AdditiveOperator AssignmentOperator BitwiseANDOperator BitwiseOROperator BitwiseXOROperator BreakToken CaseToken CatchToken
+    Token ClassToken ContinueToken DefaultToken DeleteToken DoToken ElseToken EnumToken EqualityOperator
+    Token ExitToken ForToken GML_FunctionToken GlobalVarToken IfToken LogicalANDOperator LogicalOROperator MultiplicativeOperator
+    Token PostfixOperator RelationalOperator RepeatToken ReturnToken ShiftOperator SwitchToken UnaryOperator UntilToken
+    Token VarToken WhileToken WithToken
+    expression LeftHandSideExpression MemberExpression
+    expressions ArgumentList
+    statement DefineStatement ExitStatement GlobalVarStatement LabelledStatement RepeatStatement SwitchStatement WithStatement
+    surface Arguments CaseBlock CaseClause CaseClauses DataStructureAccessor DecimalDigit DefaultClause DoubleStringCharacter
+    surface EOF EOS GML_IdentifierPart HexDigit IdentifierPart IdentifierStart Initialiser Keyword
+    surface Ll Lm Lo Lt Lu Mc Mn Nd
+    surface Nl NonZeroDigit Pc ReservedWord SingleStringCharacter SourceCharacter SourceElement SourceElements
+    surface TupleArgumentList UnicodeCombiningMark UnicodeConnectorPunctuation UnicodeDigit UnicodeLetter VariableDeclarationList Zs _
+    surface __
+  nasm
+    surface __pseudo_instruction_dx_atom __pseudo_instruction_dx_duplist __pseudo_instruction_dx_list __pseudo_instruction_dx_parlist __pseudo_instruction_dx_type __pseudo_instruction_dx_value assembl_directive_absolute assembl_directive_common
+    surface assembl_directive_cpu assembl_directive_defaults assembl_directive_floathandling assembl_directive_org assembl_directive_sectalign assembl_directive_sections assembl_directive_sections_properties assembl_directive_symbolfixes
+    surface assembl_directive_symbols assembl_directive_target
+  cil
+    Block scopeBlock
+    Catch catchClause
+    Try tryBlock
+    surface ABSTRACT_ AGGRESSIVEINLINING_ AGGRESSIVEOPTIMIZATION_ ALGORITHM_ ALIGNMENT_ AMD64_ ANSI_ ANY_
+    surface ARM64_ ARM_ ARRAY_ ASSEMBLY_ ASSERT_ ASYNC_ AS_ AT_
+    surface AUTOCHAR_ AUTO_ BAD_LITERAL_ BEFOREFIELDINIT_ BESTFIT_ BLOB_ BLOB_OBJECT_ BOOL_
+    surface BSTR_ BYREFLIKE_ BYTEARRAY_ BYVALSTR_ CALLCONV_ CALLMOSTDERIVED_ CARRAY_ CATCH_
+    surface CDECL_ CF_ CHARMAPERROR_ CHAR_ CIL_ CLASS_ CLSID_ CONSTRAINT_
+    surface CURRENCY_ CUSTOM_ DATE_ DECIMAL_ DEFAULT_ DEMAND_ DENY_ ENUM_
+    surface ERROR_ EXPLICIT_ EXTENDED_ EXTENDS_ EXTERN_ FALSE_ FAMANDASSEM_ FAMILY_
+    surface FAMORASSEM_ FASTCALL_ FAULT_ FIELD_ FILETIME_ FILTER_ FINALLY_ FINAL_
+    surface FIXED_ FLAGS_ FLOAT32_ FLOAT64_ FLOAT_ FORWARDER_ FORWARDREF_ FROMUNMANAGED_
+    surface HANDLER_ HIDEBYSIG_ HRESULT_ IDISPATCH_ IIDPARAM_ IL_ALIAS IL_BIND_CA IL_BIND_F
+    surface IL_BIND_M IL_BIND_MR IL_BIND_T IL_BIND_TS IL_CONTINUE IL_DIGIT IL_END_NUMBER IL_EXPONENT
+    surface IL_HEX IL_OCTAL IL_RESERVED IL_START IL_SUFFIX IL_TYPEDEF IMPLEMENTS_ IMPORT_
+    surface INHERITCHECK_ INITONLY_ INIT_ INSTANCE_ INSTR_BRTARGET INSTR_FIELD INSTR_I INSTR_I8
+    surface INSTR_METHOD INSTR_NONE INSTR_R INSTR_SIG INSTR_STRING INSTR_SWITCH INSTR_TOK INSTR_TYPE
+    surface INSTR_VAR INT16_ INT32_ INT64_ INT8_ INTERFACE_ INTERNALCALL_ INT_
+    surface IN_ IUNKNOWN_ LASTERR_ LEGACY_ LIBRARY_ LINKCHECK_ LITERAL_ LPSTRUCT_
+    surface LPSTR_ LPTSTR_ LPVOID_ LPWSTR_ MANAGED_ MARSHAL_ MDTOKEN_ METHOD_
+    surface MODOPT_ MODREQ_ NATIVE_ NESTED_ NEWSLOT_ NOINLINING_ NOMANGLE_ NOMETADATA_
+    surface NONCASDEMAND_ NONCASINHERITANCE_ NONCASLINKDEMAND_ NOOPTIMIZATION_ NOPLATFORM_ NOTSERIALIZED_ NULLREF_ NULL_
+    surface OBJECTREF_ OBJECT_ OFF_ ON_ OPTIL_ OPT_ OUT_ PERMITONLY_
+    surface PINNED_ PINVOKEIMPL_ PREJITDENY_ PREJITGRANT_ PRESERVESIG_ PRIVATESCOPE_ PRIVATE_ PROPERTY_
+    surface PUBLIC_ P_DEFINE P_ELSE P_ENDIF P_IFDEF P_IFNDEF P_INCLUDE P_LINE
+    surface P_UNDEF RECORD_ REQMIN_ REQOPT_ REQREFUSE_ REQSECOBJ_ REQUEST_ RETAINAPPDOMAIN_
+    surface RETARGETABLE_ RTSPECIALNAME_ RUNTIME_ SAFEARRAY_ SEALED_ SEQUENTIAL_ SERIALIZABLE_ SPECIALNAME_
+    surface SQSTRING STATIC_ STDCALL_ STORAGE_ STORED_OBJECT_ STREAMED_OBJECT_ STREAM_ STRICT_
+    surface STRING_ STRUCT_ SYNCHRONIZED_ SYSCHAR_ SYSSTRING_ TBSTR_ THISCALL_ TLS_
+    surface TO_ TRUE_ TYPEDEF_CA TYPEDEF_F TYPEDEF_M TYPEDEF_MR TYPEDEF_T TYPEDEF_TS
+    surface TYPEDREF_ TYPE_ UINT16_ UINT32_ UINT64_ UINT8_ UINT_ UNICODE_
+    surface UNMANAGEDEXP_ UNMANAGED_ UNSIGNED_ USERDEFINED_ VALUETYPE_ VALUE_ VARARG_ VARIANT_
+    surface VECTOR_ VIRTUAL_ VOID_ WINAPI_ WINDOWSRUNTIME_ WITH_ X86_ _ADDON
+    surface _ASSEMBLY _BASE _CCTOR _CLASS _CORFLAGS _CTOR _CUSTOM _DATA
+    surface _EMITBYTE _ENTRYPOINT _EVENT _EXPORT _FIELD _FILE _FIRE _GET
+    surface _HASH _IMAGEBASE _INTERFACEIMPL _LANGUAGE _LINE _LOCALE _LOCALS _MAXSTACK
+    surface _METHOD _MODULE _MRESOURCE _MSCORLIB _NAMESPACE _NESTER _OTHER _OVERRIDE
+    surface _PACK _PARAM _PERMISSION _PERMISSIONSET _PROPERTY _PUBLICKEY _PUBLICKEYTOKEN _REMOVEON
+    surface _SET _SIZE _STACKRESERVE _SUBSYSTEM _TEMPLATE _THIS _TRY _TYPEDEF
+    surface _TYPELIST _VER _VTABLE _VTENTRY _VTFIXUP _ZEROINIT atOpt callConv
+    surface callKind classAttr classDecls classHead classHeadBegin classNameSeq eventAttr eventDecls
+    surface eventHead extendsClause fieldAttr filterHead genArity genArityNotEmpty implAttr implClause
+    surface implList initOpt localsHead methAttr methodDecls methodHead methodHeadPart1 paramAttr
+    surface pinvAttr propDecls propHead repeatOpt sehClauses tryHead tyBound typarAttrib
+    surface typarAttribs typars typarsClause typarsRest typeList
+  jvm
+    Error error
+    surface ABSTRACT ANNOTATION BRIDGE CLASS DANNOTATION DATTRIBUTE DBYTECODE DCATCH
+    surface DCLASS DDEBUG DDEPRECATED DEFAULT DENCLOSING DEND DFIELD DIMPLEMENTS
+    surface DINNER DINTERFACE DLIMIT DLINE DMETHOD DSET DSIGNATURE DSOURCE
+    surface DSTACK DSUPER DTHROWS DVAR ENUM FIELD FINAL FROM
+    surface INNER INTERFACE INVISIBLE INVISIBLEPARAM IS JVM_BOUNDARY JVM_BOUND_NAME JVM_DEC32
+    surface JVM_DEC64 JVM_DIGITS JVM_FINAL_SEPARATOR JVM_HEX JVM_HEX32 JVM_HEX64 JVM_LIMIT JVM_LIMIT_DEC
+    surface JVM_LIMIT_HEX JVM_LIMIT_VALUE_HEX JVM_NAME_CHAR JVM_NEGATIVE_ZERO JVM_QUOTED_KEY JVM_RESERVED JVM_SET JVM_SIGN
+    surface JVM_UNICODE LOCALS LOOKUPSWITCH METHOD NATIVE OFFSET OUTER PRIVATE
+    surface PROTECTED PUBLIC SEP SIGNATURE STACK STATIC STRICT SYNCHRONIZED
+    surface SYNTHETIC TABLESWITCH TO TRANSIENT USE USING VARARGS VISIBLE
+    surface VISIBLEPARAM VOLATILE access_item access_items access_list ann_arg_list ann_arglist ann_cls_list
+    surface ann_def_val ann_nest ann_value_items ann_value_list annotations debug_list endannotation endannotationsep
+    surface endfield endmethod endstack field_ext_list field_exts field_list field_start generic_list
+    surface implements_list inner_list method_list optional_default optional_signature stack_items
+  llvm
+    ArrayLiteral array_value
+    Unary constant_fneg
+    expression constant_expr
+    surface _call_part _global_prefix _instruction_body _load_store_suffix _unwind_label _value_array _within argument_list
+    surface array_vector_body attribute_name metadata_refs param_or_return_attrs struct_body
+    type global_type type_keyword
+  wat
+    Block func_body
+    expression const_expr expr expr1 literal wconst
+    statement block_instr call_instr instr plain_instr
+    surface ALIGN_EQ_NAT ASSERT_EXHAUSTION ASSERT_INVALID ASSERT_MALFORMED ASSERT_RETURN ASSERT_RETURN_ARITHMETIC_NAN ASSERT_RETURN_CANONICAL_NAN ASSERT_TRAP
+    surface ASSERT_UNLINKABLE Ascii Ascii_no_nl BIN BINARY BLOCK BR BR_IF
+    surface BR_TABLE CALL CALL_INDIRECT COMPARE CONST CONVERT Char DATA
+    surface DROP Digit ELEM ELSE END EXPORT Escape FUNC
+    surface FUNCREF FXX Frac GET GLOBAL GLOBAL_GET GLOBAL_SET HexDigit
+    surface HexFrac HexNum IF IMPORT INPUT INVOKE IXX LOAD
+    surface LOCAL LOCAL_GET LOCAL_SET LOCAL_TEE LOOP Letter MEMORY MEMORY_GROW
+    surface MEMORY_SIZE MEM_SIZE MIXX MODULE MUT NOP NXX Num
+    surface OFFSET OFFSET_EQ_NAT OUTPUT PARAM QUOTE REGISTER RESULT RETURN
+    surface SCRIPT SELECT SIGN START_ STORE Sign Symbol TABLE
+    surface TEST THEN TYPE UNARY UNREACHABLE Utf8 Utf8Cont Utf8Enc
+    surface Utf8_no_nl WAT_NEXT WAT_PAIR WAT_SCALAR action_ assertion call_expr_params call_expr_results
+    surface call_expr_type call_instr_instr call_instr_params call_instr_params_instr call_instr_results_instr cmd const_list data
+    surface elem export_ export_desc func_fields func_fields_body func_fields_import func_fields_import_result func_result_body
+    surface global_fields if_block import_desc inline_export instr_list memory memory_fields meta
+    surface offset script script_module sglobal start_ table table_fields type_
+    surface type_def
+    type block_type def_type elem_type global_type memory_type table_type
+  native-c
+    surface system_library_string variadic_parameter
+    Annotation attribute_declaration
+    AssignmentExpression assignment_expression
+    Binary binary_expression
+    Block compound_statement
+    Call call_expression
+    Declaration declaration initialized_declarator
+    Evaluate expression_statement
+    ExpressionSequence comma_expression
+    Function function_definition old_style_function_definition
+    Grouped parenthesized_expression
+    Index subscript_expression
+    LoopControl break_statement continue_statement
+    Null null
+    Number number_literal
+    Parameter parameter_declaration
+    Parameters parameter_list
+    SizeOf size_of_expression
+    SourceProgram translation_unit
+    Text concatenated_string string_literal
+    Unary unary_expression
+    Update update_expression
+    expression alignment_of_expression cast_expression character_literal compound_literal_expression conditional_expression expression expression_not_binary extension_expression
+    expression field_expression generic_expression gnu_assembly_expression offset_of_expression pointer_expression preprocessor_binary_expression preprocessor_call_expression preprocessor_defined
+    expression preprocessor_expression preprocessor_parenthesized_expression preprocessor_unary_expression
+    statement attributed_statement case_statement do_statement for_statement go_to_statement labeled_statement non_case_statement statement
+    statement structured_exception_handling_leave_statement structured_exception_handling_try_statement switch_statement top_level_expression_statement top_level_statement
+    surface abstract_array_declarator abstract_declarator abstract_function_declarator abstract_parenthesized_declarator abstract_pointer_declarator align_as_qualifier argument_list array_declarator
+    surface array_field_declarator array_type_declarator assignment_left_expression attribute attribute_specifier attributed_declarator attributed_field_declarator attributed_type_declarator
+    surface bit_field_clause block_item declaration_declarator declaration_list declaration_modifiers declaration_specifiers declarator else_clause
+    surface empty_declaration enumerator_list escape_sequence field_declaration_declarator field_declaration_list field_declaration_list_item field_declarator field_designator
+    surface field_identifier_alias for_statement_body function_declaration_declarator function_declarator function_field_declarator function_type_declarator gnu_assembly_clobber_list gnu_assembly_go_to_list
+    surface gnu_assembly_input_operand gnu_assembly_input_operand_list gnu_assembly_output_operand gnu_assembly_output_operand_list gnu_assembly_qualifier initializer_list initializer_pair microsoft_based_modifier
+    surface microsoft_call_modifier microsoft_declaration_specifier_modifier microsoft_pointer_modifier microsoft_restrict_modifier microsoft_signed_pointer_modifier microsoft_unaligned_pointer_modifier microsoft_unsigned_pointer_modifier old_style_function_declarator
+    surface old_style_parameter_list parenthesized_declarator parenthesized_field_declarator parenthesized_type_declarator pointer_declarator pointer_field_declarator pointer_type_declarator preprocessor_argument
+    surface preprocessor_argument_list preprocessor_directive preprocessor_else preprocessor_else_if preprocessor_else_if_defined preprocessor_else_if_defined_in_enumerator_list preprocessor_else_if_defined_in_enumerator_list_no_comma preprocessor_else_if_defined_in_field_declaration_list
+    surface preprocessor_else_if_in_enumerator_list preprocessor_else_if_in_enumerator_list_no_comma preprocessor_else_if_in_field_declaration_list preprocessor_else_in_enumerator_list preprocessor_else_in_enumerator_list_no_comma preprocessor_else_in_field_declaration_list preprocessor_if_defined_in_enumerator_list preprocessor_if_defined_in_enumerator_list_no_comma
+    surface preprocessor_if_defined_in_field_declaration_list preprocessor_if_in_enumerator_list preprocessor_if_in_enumerator_list_no_comma preprocessor_if_in_field_declaration_list preprocessor_parameters statement_identifier_alias storage_class_specifier string
+    surface structured_exception_handling_except_clause structured_exception_handling_finally_clause subscript_designator subscript_range_designator top_level_item type_declarator type_definition_declarator_list type_definition_type
+    surface type_identifier_alias type_qualifier word_characters
+    type enumeration_specifier macro_type_specifier primitive_type sized_type_specifier structure_specifier type_descriptor type_specifier union_specifier
+  native-go
+    Declaration constant_declaration
+    surface type_specification
+    Assignment assignment_statement
+    Binary binary_expression
+    Block block
+    Call call_expression
+    Declaration constant_specification short_variable_declaration variable_declaration variable_specification
+    Evaluate expression_statement
+    Function function_declaration
+    Grouped parenthesized_expression
+    Import import_declaration
+    Index index_expression
+    Lambda function_literal
+    LoopControl break_statement continue_statement
+    Method method_declaration
+    Null nil
+    Parameter parameter_declaration variadic_parameter_declaration
+    Parameters parameter_list
+    Skip empty_statement
+    SourceProgram source_file
+    Text interpreted_string_literal raw_string_literal string_literal
+    Unary unary_expression
+    Update dec_statement inc_statement
+    expression composite_literal expression imaginary_literal iota rune_literal selector_expression slice_expression type_assertion_expression
+    expression type_conversion_expression type_instantiation_expression
+    expressions expression_list
+    statement defer_statement empty_labeled_statement expression_switch_statement fall_through_statement for_statement go_statement go_to_statement labeled_statement
+    statement receive_statement select_statement send_statement simple_statement statement type_switch_statement
+    statements statement_list
+    surface argument_list blank_identifier communication_case declaration default_case dot escape_sequence expression_case
+    surface field_declaration_list field_identifier_alias field_name_list for_clause import_specification import_specification_list interface_element keyed_element
+    surface literal_element literal_value method_element package_clause package_identifier_alias range_clause special_argument_list top_level_declaration
+    surface type_arguments type_case type_element type_identifier_alias type_parameter_declaration type_parameter_list type_switch_header variable_specification_list
+    surface variadic_argument word_characters
+    type array_type channel_type function_type generic_type implicit_length_array_type interface_type map_type negated_type
+    type parenthesized_type pointer_type qualified_type simple_type slice_type structure_type type
+  native-java
+    FunctionReference method_reference
+    RecordDefinition record_declaration
+    Annotation marker_annotation
+    expression character_literal
+    surface package_declaration module_directive requires_module_directive exports_module_directive opens_module_directive uses_module_directive provides_module_directive
+    Annotation annotation
+    ArrayLiteral array_initializer
+    AssignmentExpression assignment_expression
+    Binary binary_expression
+    Block block constructor_body
+    Catch catch_clause
+    Class class_declaration
+    Declaration local_variable_declaration variable_declarator
+    Evaluate expression_statement
+    ForEach enhanced_for_statement
+    Grouped parenthesized_expression
+    Import import_declaration
+    Index array_access
+    Interpolation string_interpolation
+    Lambda lambda_expression
+    LoopControl break_statement continue_statement
+    Method method_declaration
+    MethodCall method_invocation
+    Name scoped_identifier
+    NewArray array_creation_expression
+    Null null_literal
+    Number binary_integer_literal decimal_floating_point_literal decimal_integer_literal hex_floating_point_literal hex_integer_literal octal_integer_literal
+    ObjectConstruction object_creation_expression unqualified_object_creation_expression
+    Parameter catch_formal_parameter formal_parameter receiver_parameter spread_parameter
+    Parameters formal_parameters inferred_parameters
+    SourceProgram program
+    Text string_literal
+    Throw throw_statement
+    Try try_statement
+    Unary unary_expression
+    Update update_expression
+    expression cast_expression class_literal expression field_access instance_of_expression literal primary_expression super
+    expression template_expression ternary_expression this
+    statement assert_statement do_statement for_statement labeled_statement statement synchronized_statement top_level_statement try_with_resources_statement
+    statement yield_statement
+    surface annotation_argument_list annotation_choice annotation_type_body argument_list asterisk catch_type class_body class_body_declaration
+    surface constructor_declarator default_value dimensions dimensions_expression element_value element_value_array_initializer element_value_pair enumeration_body
+    surface enumeration_body_declarations escape_sequence escape_sequence_choice extends_interfaces finally_clause guard interface_body method_declarator
+    surface method_header modifiers module_body name pattern permits record_pattern record_pattern_body
+    surface record_pattern_component requires_modifier reserved_identifier resource_specification single_line_string_literal string_fragment super_interfaces superclass
+    surface switch_block switch_block_statement_group switch_label switch_rule text_block text_block_fragment_choice throws type_arguments
+    surface type_bound type_list type_parameter type_parameters type_pattern underscore_pattern variable_declarator_identifier variable_declarator_list
+    surface variable_initializer wildcard wildcard_bounds word_characters
+    type annotated_type array_type boolean_type floating_point_type generic_type integral_type scoped_type_identifier simple_type
+    type type unannotated_type void_type
+  native-javascript
+    Declaration variable_declaration
+    Grouped parenthesized_expression
+    LoopControl break_statement continue_statement
+    Method method_definition
+    Parameter formal_parameter
+    expression expression primary_expression
+    expressions expressions
+    statement statement
+    surface arguments array_pattern assignment_pattern augmented_assignment_left_hand_side await_expression call_signature class_body class_heritage
+    surface class_static_block computed_property_name debugger_statement declaration decorator decorator_call_expression decorator_member_expression destructuring_pattern
+    surface do_statement else_clause escape_sequence export_clause export_specifier export_statement field_definition finally_clause
+    surface for_header for_in_statement for_statement from_clause generator_function generator_function_declaration hash_bang_line html_character_reference
+    surface identifier_choice import import_attribute import_clause import_specifier initializer jsx_attribute jsx_attribute_choice
+    surface jsx_attribute_name jsx_attribute_value jsx_child jsx_closing_element jsx_element jsx_element_choice jsx_element_name jsx_expression
+    surface jsx_identifier jsx_identifier_choice jsx_namespace_name jsx_opening_element jsx_self_closing_element jsx_string labeled_statement left_hand_side_expression
+    surface lexical_declaration member_expression meta_property module_export_name named_imports namespace_export namespace_import nested_identifier
+    surface new_expression object object_assignment_pattern object_pattern optional_chain pair pair_pattern pattern
+    surface private_property_identifier property_name regular_expression regular_expression_flags regular_expression_pattern reserved_identifier rest_pattern semicolon
+    surface spread_element super switch_body switch_case switch_default switch_statement template_substitution ternary_expression
+    surface this undefined unescaped_double_jsx_string_fragment unescaped_double_string_fragment unescaped_single_jsx_string_fragment unescaped_single_string_fragment using_declaration with_statement
+    surface word_characters yield_expression
+  native-typescript
+    Declaration lexical_declaration variable_declaration
+    EcmaBindingPattern array_pattern assignment_pattern destructuring_pattern object_assignment_pattern object_pattern pair_pattern pattern rest_pattern
+    EcmaConditionalValue ternary_expression
+    EcmaDoWhile do_statement
+    EcmaDynamicProperty computed_property_name
+    EcmaGeneratorFunction generator_function generator_function_declaration
+    EcmaModuleExport export_statement
+    EcmaOptionalChain optional_chain
+    EcmaRegExp regular_expression
+    EcmaSpread spread_element
+    EcmaSwitch switch_statement
+    Grouped parenthesized_expression
+    LoopControl break_statement continue_statement
+    Method method_definition
+    Name identifier_choice
+    Parameter formal_parameter optional_parameter required_parameter
+    TypeScriptComposedType intersection_type union_type
+    TypeScriptDeclaration abstract_class_declaration ambient_declaration enumeration_assignment enumeration_declaration function_signature import_alias import_require_clause interface_declaration
+    TypeScriptDeclaration internal_module module type_alias_declaration
+    TypeScriptGeneric constraint default_type generic_type type_arguments type_parameter type_parameters
+    TypeScriptStructuralType abstract_method_signature call_signature construct_signature field_definition index_signature method_signature object_type property_signature
+    TypeScriptStructuralType public_field_definition
+    TypeScriptTypeProjection index_type_query lookup_type mapped_type_clause type_query type_query_call_expression type_query_call_expression_in_type_annotation type_query_instantiation_expression type_query_member_expression
+    TypeScriptTypeProjection type_query_member_expression_in_type_annotation type_query_subscript_expression
+    expression as_expression await_expression decorator_parenthesized_expression expression instantiation_expression jsx_element jsx_expression jsx_self_closing_element
+    expression left_hand_side_expression member_expression meta_property new_expression non_null_expression object primary_expression satisfies_expression
+    expression super this type_assertion undefined yield_expression
+    expressions expressions
+    statement debugger_statement for_in_statement for_statement labeled_statement statement with_statement
+    surface accessibility_modifier adding_type_annotation arguments assertion_signature asserts_annotation augmented_assignment_left_hand_side call_signature_parts class_body
+    surface class_heritage class_static_block declaration decorator decorator_call_expression decorator_member_expression else_clause enumeration_body
+    surface escape_sequence export_clause export_specifier extends_clause extends_clause_single extends_type_clause finally_clause for_header
+    surface from_clause hash_bang_line html_character_reference implements_clause import import_attribute import_clause import_identifier
+    surface import_specifier initializer jsx_attribute jsx_attribute_choice jsx_attribute_name jsx_attribute_value jsx_child jsx_closing_element
+    surface jsx_element_choice jsx_element_name jsx_identifier jsx_identifier_choice jsx_namespace_name jsx_opening_element jsx_start_opening_element jsx_string
+    surface module_export_name module_name_and_body named_imports namespace_export namespace_import nested_identifier opting_type_annotation optional_tuple_parameter
+    surface override_modifier pair parameter_name private_property_identifier property_name regular_expression_flags regular_expression_pattern required_type_annotation
+    surface reserved_identifier semicolon signed_number switch_body switch_case switch_default template_substitution tuple_parameter
+    surface tuple_type_member type_annotation type_identifier_alias type_predicate type_predicate_annotation unescaped_double_jsx_string_fragment unescaped_double_string_fragment unescaped_single_jsx_string_fragment
+    surface unescaped_single_string_fragment word_characters
+    type array_type conditional_type constructor_type existential_type flow_maybe_type function_type infer_type literal_type
+    type nested_type_identifier optional_type parenthesized_type predefined_type primary_type readonly_type rest_type template_literal_type
+    type template_type tuple_type type
+  native-rust
+    surface frontmatter
+    Grouped parenthesized_expression
+    expression expression
+    statement statement
+    surface abstract_type arguments associated_type asynchronous_block attribute attribute_item await_expression base_field_initializer
+    surface block_documentation_comment_marker bounded_type bracketed_type break_expression by_reference_pattern captured_pattern character_literal condition
+    surface constant_block constant_parameter continue_expression crate declaration_list declaration_statement delimited_token_tree delimited_tokens
+    surface dynamic_type else_clause enumeration_item enumeration_variant enumeration_variant_list escape_sequence expression_ending_with_block expression_except_range
+    surface extern_modifier field_declaration_list field_identifier_alias field_initializer field_initializer_list field_pattern for_lifetimes foreign_module_item
+    surface fragment_specifier function_modifiers function_signature_item generator_block generic_function generic_pattern generic_type_with_turbofish higher_ranked_trait_bound
+    surface implementation_item inner_attribute_item inner_line_documentation_comment_marker label last_match_arm let_chain_alias let_condition lifetime
+    surface lifetime_parameter line_documentation_comment_marker literal literal_pattern loop_expression macro_definition macro_invocation macro_rule
+    surface match_arm match_block match_expression match_pattern metavariable module_item mutable_pattern mutable_specifier
+    surface negative_literal never_type non_delimited_token non_special_token or_pattern ordered_field_declaration_list outer_line_documentation_comment_marker path
+    surface pattern qualified_type range_expression range_pattern reference_expression reference_pattern reference_type remaining_field_pattern
+    surface removed_trait_bound reserved_identifier scoped_identifier scoped_type_identifier scoped_type_identifier_in_expression_position scoped_use_list self shebang
+    surface shorthand_field_initializer slice_pattern structure_pattern super token_binding_pattern token_pattern token_repetition token_repetition_pattern
+    surface token_tree token_tree_pattern tokens trait_bounds trait_item try_block try_expression tuple_expression
+    surface tuple_pattern tuple_structure_pattern type_arguments type_binding type_cast_expression type_identifier_alias type_item type_parameter
+    surface type_parameters union_item unit_expression unit_type unsafe_block use_as_clause use_bounds use_clause
+    surface use_list use_wildcard variadic_parameter visibility_modifier where_clause where_predicate word_characters yield_expression
+    type function_type generic_type pointer_type tuple_type type

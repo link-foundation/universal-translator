@@ -1249,3 +1249,33 @@ fn shared_tree_sitter_companion_preserves_order_and_concrete_source() {
     assert_eq!(syntax["productions"][0]["concept"], "SourceProgram");
     assert_eq!(write_syntax(&syntax).unwrap(), source);
 }
+
+#[test]
+fn mapped_executable_grammar_validates_roles_and_preserves_source() {
+    let mut workspace = GrammarWorkspace::new();
+    workspace
+        .import(GrammarSource::new(
+            "sample",
+            "lua",
+            "ebnf",
+            r#"start = name ; name = "x" ;"#,
+        ))
+        .unwrap();
+    let mapping =
+        "production-mapping:\n  language lua\n  start\n    surface lua\n  name\n    means Name\n";
+    let parse =
+        |text: &str| workspace.parse_mapped("x", "sample", text, FeatureParseOptions::default());
+    let reading = parse(mapping).unwrap();
+    assert_eq!(reconstruct_concrete(&reading.syntax).unwrap(), "x");
+    let roles = reading.syntax.nodes("productions");
+    assert!(roles.iter().any(|node| node.str("concept") == Some("Name")));
+    assert!(roles.iter().any(|node| node.str("surface") == Some("lua")));
+    for changed in [
+        mapping.replace("language lua", "language r"),
+        mapping.replace("means Name", "means unknown-role"),
+        mapping.replace("  name", "  missing"),
+        mapping.replace("surface lua", "surface r"),
+    ] {
+        assert!(parse(&changed).is_err());
+    }
+}

@@ -208,6 +208,10 @@ it('converts every scalar grammar offline and replays handwritten and generated 
         format: 'links',
         source,
       });
+      const mapping = await readFile(
+        join(directory, id, 'production-mapping.lino'),
+        'utf8'
+      );
       checkRangeSyntax(workspace, id);
       assert.equal(grammar.rule('identifier').concept, 'grammar.identifier');
       assert.deepEqual(grammar.rule('name').sourceNames, [
@@ -242,7 +246,13 @@ it('converts every scalar grammar offline and replays handwritten and generated 
         ].map((input) => translator.translate(input, 'python', language)),
       ];
       for (const program of examples) {
-        const parsed = workspace.parse(program, { sourceId: id });
+        const parsed = workspace.parse(program, { sourceId: id, mapping });
+        assert.ok(
+          parsed.syntax.productions.some(
+            ({ rule, concept }) => rule === 'output' && concept === 'Print'
+          ),
+          id
+        );
         assert.ok(parsed.ok, `${language}: ${program}`);
         assert.equal(reconstructConcrete(parsed.syntax), program);
         assert.equal(

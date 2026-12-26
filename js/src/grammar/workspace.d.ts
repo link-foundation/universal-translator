@@ -36,6 +36,8 @@ export interface GrammarSelection {
   edition?: string;
   sourceId?: string;
   limits?: GrammarParseOptions;
+  /** A production-mapping document for this executable grammar. */
+  mapping?: string;
 }
 export interface GrammarConcreteSyntax extends ConcreteSyntax {
   grammar: GrammarProvenance[];

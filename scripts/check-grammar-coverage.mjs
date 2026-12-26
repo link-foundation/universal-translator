@@ -5,7 +5,10 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import catalog from '../data/grammars/catalog.json' with { type: 'json' };
 import { artifact, safeName } from './grammar-cache.mjs';
-import { productionCoverage } from './grammar-production-coverage.mjs';
+import {
+  expandGroups,
+  productionCoverage,
+} from './grammar-production-coverage.mjs';
 import { linkFields, parseLinks, readRelations } from '../js/src/meta/links.js';
 import { treeSitterCoverage } from '../js/src/grammar/tree-sitter-coverage.js';
 
@@ -41,7 +44,10 @@ async function baseMappings(directory) {
       mappings.set(id, document.values.slice(1));
     }
   }
-  return mappings;
+  return expandGroups(
+    mappings,
+    await optionalDocument(join(directory, 'catalog', 'mapping.lino'))
+  );
 }
 
 export function newlyUnmapped(current, previous, fields) {

@@ -61,6 +61,7 @@ const json = (value) => `${JSON.stringify(value, null, 2)}\n`;
 const generatedNames = new Set([
   'executable.lino',
   'production-coverage.lino',
+  'production-mapping.lino',
   'translator.LICENSE',
   'source.json',
   'conversion.json',
@@ -465,6 +466,7 @@ export async function importGrammarCatalog(
     await mkdir(directory, { recursive: true });
     await rm(join(directory, 'executable.lino'), { force: true });
     await rm(join(directory, 'production-coverage.lino'), { force: true });
+    await rm(join(directory, 'production-mapping.lino'), { force: true });
     const result = {
       id: entry.id,
       language: entry.language,

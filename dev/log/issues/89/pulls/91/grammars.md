@@ -16,9 +16,9 @@ more than once. A named external repeated in the rule table counts once.
 
 | Inspected inputs | Entries | Concept associations | Language-specific syntax | Unmapped |
 | --- | ---: | ---: | ---: | ---: |
-| SHA-256 checked Tree-sitter JSON | 35 | 376 | 405 | 6,809 |
-| Pinned native Links inputs before corrections | 8 | 138 | 0 | 1,300 |
-| Checked-in GML, CIL, JVM and WAT grammars | 4 | 115 | 13 | 875 |
+| SHA-256 checked Tree-sitter JSON | 35 | 1,749 | 1,055 | 4,786 |
+| Pinned native Links inputs before corrections | 8 | 531 | 541 | 366 |
+| Checked-in GML, CIL, JVM and WAT grammars | 4 | 181 | 626 | 196 |
 | Newly composed scalar grammars | 6 | 112 | 2 | 0 |
 
 The existing JavaScript, Python and Rust mappings cover all 496 production
@@ -30,13 +30,26 @@ expression association can encompass multiple possible node kinds.
 For example, the optional tail of a product allows a single operand,
 so treating every product as binary would overstate the evidence.
 
-The other 42 entries have partial [mappings](../../../../../../data/grammars/catalog-mappings.lino).
-The 8,984 unclassified names remain visible in the measurement. The
-earlier sample had 9,369. Review covered 385 additional existing names
-and five new scalar productions. Catalog import checks actual executable
-rules for non-Tree-sitter sources, so its counts can differ from the
-pre-correction and checked-in samples above. Classifying an LLVM return
-instruction does not demonstrate execution of generated code.
+The second review adds [grouped associations](../../../../../../data/grammars/catalog/mapping.lino)
+to the [individual declarations](../../../../../../data/grammars/catalog-mappings.lino).
+It accounts for 3,636 more names than the first pass. The measurement now
+has 20 entries with no unclassified names. The other 33 still have 5,348
+unclassified names, down from 8,984. TypeScript, Lua, R, Groovy, GML,
+WAT and the native JavaScript, TypeScript and Rust samples gained complete
+role coverage. These totals include lexical roles such as 384 SQL keyword
+tokens, broad categories such as expression, and language-specific syntax
+such as CIL assembler directives. They measure classification only.
+Catalog import checks actual executable rules for non-Tree-sitter sources,
+so its counts can differ from the pre-correction and checked-in samples.
+Classifying an LLVM return instruction does not demonstrate execution
+of generated code.
+
+The importer writes reusable Links mappings. The scalar workspace test
+uses each exported mapping to identify Print productions in concrete
+parses and checks byte-for-byte source reconstruction. Rust has an
+equivalent native mapping reader and a regression test for invalid
+relations. Tree-sitter inputs use the original parser production names,
+including the upstream generator aliases for C#, VB and assembly.
 
 The ECMAScript comparison covers all 36 JavaScript concept associations
 in TypeScript. Seven definitions differ in their grammar JSON and needed

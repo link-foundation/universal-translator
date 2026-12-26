@@ -1,3 +1,4 @@
+import { readTreeSitterMapping } from './tree-sitter-coverage.js';
 import { composeGrammar } from './substitutions.js';
 import { mergeGrammarSyntax } from './roundtrip.js';
 import { reconstructConcrete } from '../translation/concrete-syntax.js';
@@ -120,6 +121,13 @@ function prepareGrammar(group, options, get, run) {
     provenance: provenance(group.sources, get),
   };
   const grammar = checkedGrammar(run('beforeCompile', group.grammar, context));
+  const mapping =
+    options?.mapping === undefined
+      ? undefined
+      : readTreeSitterMapping(
+          { name: group.language, rules: Object.fromEntries(grammar.rules) },
+          options.mapping
+        );
   const parser = createGrammarParser(grammar, {
     ...limits,
     ...options?.limits,
@@ -137,7 +145,8 @@ function prepareGrammar(group, options, get, run) {
         source,
         group.language,
         outcome,
-        context.provenance.map((entry) => ({ ...entry }))
+        context.provenance.map((entry) => ({ ...entry })),
+        mapping
       ),
     };
   };

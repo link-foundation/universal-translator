@@ -284,7 +284,7 @@ revision and SHA-256 of the compiler source in `source.json`.
 
 ## Reviewing production coverage
 
-Each catalog conversion emits `production-coverage.lino` and counts in
+Each conversion emits `production-mapping.lino`, `production-coverage.lino` and counts in
 `conversion.json`. The `source` basis counts Tree-sitter productions and
 named externals once, before scanner transformations. The `executable`
 basis counts rules after conversion and composition for other formats.
@@ -296,6 +296,23 @@ whose descriptor differs from the published one.
 JavaScript, Python and Rust reuse the standalone `mapping.lino` documents.
 For other sources, add reviewed production relations under their catalog
 IDs in [catalog-mappings.lino](../data/grammars/catalog-mappings.lino).
+The [grouped supplement](../data/grammars/catalog/mapping.lino) lets
+one role cover a list of explicitly named productions in the same source.
+For instance, `LoopControl break_statement continue_statement` expands
+into two individual associations. The importer checks both documents
+together and rejects duplicate names even across groups.
+
+Use a source-basis mapping with `readTreeSitterMapping` in JavaScript or
+`Documents::read_syntax` in Rust. The upstream generator names `c_sharp`,
+`vbnet` and `asm` accept their corresponding catalog language IDs.
+For executable-basis mappings, import the accompanying `executable.lino`
+into a grammar workspace. Pass the text of `production-mapping.lino` as
+`mapping` in `workspace.parse(source, { sourceId, mapping })` or call
+`workspace.parse_mapped(source, source_id, mapping, options)` in Rust.
+Inspect `syntax.productions` for concepts, surface roles and byte ranges.
+An embedded grammar has a separate namespace. Parent roles stop at the
+embedding boundary.
+
 Follow the existing indentation and run `node scripts/indent-definitions.mjs`.
 Unknown rules, duplicate fields and invalid concepts fail conversion.
 The mapping describes a rule's role. A translator still needs to lower

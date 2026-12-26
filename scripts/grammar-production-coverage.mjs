@@ -2,7 +2,14 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import catalog from '../data/grammars/catalog.json' with { type: 'json' };
-import { linkFields, parseLinks, readRelations } from '../js/src/meta/links.js';
+import { Link, formatNested } from 'links-notation';
+import {
+  linkFields,
+  parseLinks,
+  readRelations,
+  references,
+  relation,
+} from '../js/src/meta/links.js';
 import {
   formatTreeSitterCoverage,
   readProductionRelations,
@@ -13,7 +20,39 @@ import {
 const data = new URL('../data/grammars/', import.meta.url);
 const full = new Set(['javascript', 'python', 'rust']);
 
-export function catalogMappings(text) {
+// A group names a reviewed set of productions in one pinned source.
+// Expand before validation to catch overlaps with individual declarations.
+export function expandGroups(fields, groups) {
+  if (!groups) {
+    return fields;
+  }
+  if (groups.id !== 'production-groups') {
+    throw new Error('Expected production-groups');
+  }
+  for (const [id, rows] of linkFields(groups.values)) {
+    const target = fields.get(id);
+    if (!target || !rows.length) {
+      throw new Error(`Unknown or empty production group ${id}`);
+    }
+    const language = catalog.sources.find((entry) => entry.id === id)?.language;
+    for (const { id: term, values } of rows) {
+      if (!term || !values.length) {
+        throw new Error(`Empty production relation in ${id}`);
+      }
+      const meaning =
+        term === 'surface'
+          ? new Link('surface', [new Link(language)])
+          : new Link('means', [new Link(term)]);
+      for (const name of references(values)) {
+        target.push(new Link(name, [meaning]));
+      }
+    }
+    linkFields(target);
+  }
+  return fields;
+}
+
+export function catalogMappings(text, grouped) {
   const [root, ...extra] = readRelations(parseLinks(text));
   if (extra.length || root?.id !== 'catalog-mappings') {
     throw new Error('Expected a catalog-mappings document');
@@ -26,7 +65,14 @@ export function catalogMappings(text) {
   ) {
     throw new Error('Expected mappings for every remaining catalog source');
   }
-  return fields;
+  if (!grouped) {
+    return fields;
+  }
+  const [groups, ...others] = readRelations(parseLinks(grouped));
+  if (!groups || others.length) {
+    throw new Error('Expected one production-groups document');
+  }
+  return expandGroups(fields, groups);
 }
 
 let mappings;
@@ -47,7 +93,8 @@ export async function productionCoverage(entry, inputs, executable) {
       );
     } else {
       mappings ??= catalogMappings(
-        await readFile(new URL('catalog-mappings.lino', data), 'utf8')
+        await readFile(new URL('catalog-mappings.lino', data), 'utf8'),
+        await readFile(new URL('catalog/mapping.lino', data), 'utf8')
       );
       mapping = readProductionRelations(grammar, mappings.get(entry.id));
     }
@@ -59,6 +106,19 @@ export async function productionCoverage(entry, inputs, executable) {
 }
 
 export async function writeProductionCoverage(directory, { basis, report }) {
+  const fields = [relation('language', [new Link(report.language)])];
+  for (const { production, concept } of report.concepts) {
+    fields.push(relation(production, [relation('means', [new Link(concept)])]));
+  }
+  for (const production of report.surface) {
+    fields.push(
+      relation(production, [relation('surface', [new Link(report.language)])])
+    );
+  }
+  await writeFile(
+    join(directory, 'production-mapping.lino'),
+    `${formatNested([new Link('production-mapping', fields)])}\n`
+  );
   await writeFile(
     join(directory, 'production-coverage.lino'),
     formatTreeSitterCoverage(report)

@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { it } from 'test-anywhere';
 import { newlyUnmapped } from '../../scripts/check-grammar-coverage.mjs';
 import {
   catalogMappings,
   productionCoverage,
+  writeProductionCoverage,
 } from '../../scripts/grammar-production-coverage.mjs';
 import { naturalCoverage } from '../../scripts/natural-grammar-coverage.mjs';
 import catalog from '../../data/grammars/catalog.json' with { type: 'json' };
@@ -22,12 +25,23 @@ it('validates every additional production relation and rejects unknown rules or 
     new URL('../../data/grammars/catalog-mappings.lino', import.meta.url),
     'utf8'
   );
-  const mappings = catalogMappings(text);
+  const grouped = await read('data/grammars/catalog/mapping.lino');
+  const mappings = catalogMappings(text, grouped);
+  assert.throws(
+    () =>
+      catalogMappings(text, grouped.replace('Block block', 'Block identifier')),
+    /unique field/u
+  );
+  assert.throws(
+    () => catalogMappings(text, grouped.replace('  sql\n', '  bogus\n')),
+    /Unknown or empty/u
+  );
   for (const [id, fields] of mappings) {
     const rules = Object.fromEntries(
       fields.map(({ id: name }) => [name, null])
     );
-    const mapping = readProductionRelations({ name: id, rules }, fields);
+    const { language } = catalog.sources.find((entry) => entry.id === id);
+    const mapping = readProductionRelations({ name: language, rules }, fields);
     assert.equal(mapping.size, fields.length);
   }
   assert.throws(
@@ -54,11 +68,16 @@ it('validates every additional production relation and rejects unknown rules or 
 
 it('includes unique named externals and withholds published mappings from custom sources', async () => {
   const sql = catalog.sources.find(({ id }) => id === 'sql');
+  const fields = catalogMappings(
+    await read('data/grammars/catalog-mappings.lino'),
+    await read('data/grammars/catalog/mapping.lino')
+  ).get('sql');
+  const rules = Object.fromEntries(fields.map(({ id }) => [id, null]));
   const inputs = new Map([
     [
       sql.source,
       JSON.stringify({
-        rules: { identifier: null, comment: null, while_statement: null },
+        rules,
         externals: [
           { type: 'SYMBOL', name: 'comment' },
           { type: 'SYMBOL', name: 'extra' },
@@ -69,17 +88,21 @@ it('includes unique named externals and withholds published mappings from custom
   const { report, basis } = await productionCoverage(sql, inputs);
   assert.equal(basis, 'source');
   assert.deepEqual(report.unmapped, ['extra']);
-  assert.equal(report.concepts.length, 3);
+  assert.equal(report.concepts.length + report.surface.length, fields.length);
+  assert.ok(
+    report.concepts.some(
+      ({ production, concept }) =>
+        production === 'between_expression' && concept === 'SqlBetween'
+    )
+  );
   const other = await productionCoverage(
     { ...sql, revision: 'custom' },
     inputs
   );
-  assert.deepEqual(other.report.unmapped, [
-    'comment',
-    'extra',
-    'identifier',
-    'while_statement',
-  ]);
+  assert.deepEqual(
+    other.report.unmapped,
+    [...Object.keys(rules), 'extra'].sort()
+  );
 });
 
 it('accounts for every compiled controlled-language form and identifies optional omissions', () => {
@@ -127,7 +150,8 @@ async function targetRules(target, fields) {
 
 it('keeps reviewed ECMAScript and Rust concept associations aligned across sources', async () => {
   const mappings = catalogMappings(
-    await read('data/grammars/catalog-mappings.lino')
+    await read('data/grammars/catalog-mappings.lino'),
+    await read('data/grammars/catalog/mapping.lino')
   );
   for (const language of ['javascript', 'rust']) {
     const directory = `data/grammars/${language}`;
@@ -190,4 +214,40 @@ it('detects lost classifications and new externals even when the count falls', (
     'new_external',
   ]);
   assert.deepEqual(newlyUnmapped(current, undefined), current.unmapped);
+});
+
+it('outputs reusable Links mappings with canonical languages for upstream parser names', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'grammar-mapping-'));
+  try {
+    for (const [name, language] of [
+      ['c_sharp', 'csharp'],
+      ['vbnet', 'vb'],
+      ['asm', 'gas'],
+      ['asm', 'arm64'],
+      ['typescript', 'typescript'],
+    ]) {
+      const grammar = {
+        name,
+        rules: { identifier: null, layout: null, unknown: null },
+      };
+      const report = {
+        language,
+        concepts: [{ production: 'identifier', concept: 'Name' }],
+        surface: ['layout'],
+        unmapped: ['unknown'],
+      };
+      await writeProductionCoverage(dir, { basis: 'source', report });
+      const text = await readFile(join(dir, 'production-mapping.lino'), 'utf8');
+      const mapping = readTreeSitterMapping(grammar, text);
+      assert.deepEqual(mapping.get('identifier'), { concept: 'Name' });
+      assert.deepEqual(mapping.get('layout'), { surface: language });
+      assert.equal(mapping.has('unknown'), false);
+      assert.throws(
+        () => readTreeSitterMapping({ ...grammar, name: 'ruby' }, text),
+        /Expected a production mapping/u
+      );
+    }
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });

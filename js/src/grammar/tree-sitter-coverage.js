@@ -32,15 +32,24 @@ function productionRelation(name, language, { id, values }) {
 /** Read the declared `means` and `surface` relations for a grammar. */
 export function readTreeSitterMapping(grammar, source) {
   const [document, ...rest] = readRelations(parseLinks(source));
+  // The same upstream ASM generator serves two catalog profiles.
+  const aliases = { c_sharp: ['csharp'], vbnet: ['vb'], asm: ['gas', 'arm64'] };
+  const language =
+    document?.values[0]?.id === 'language'
+      ? reference(document.values[0].values)
+      : undefined;
   if (
     rest.length ||
     document?.id !== 'production-mapping' ||
-    document.values[0]?.id !== 'language' ||
-    reference(document.values[0].values) !== grammar.name
+    !language ||
+    (language !== grammar.name && !aliases[grammar.name]?.includes(language))
   ) {
     throw new Error(`Expected a production mapping for ${grammar.name}`);
   }
-  return readProductionRelations(grammar, document.values.slice(1));
+  return readProductionRelations(
+    { ...grammar, name: language },
+    document.values.slice(1)
+  );
 }
 
 /** Validate production fields in both standalone and composite mappings. */

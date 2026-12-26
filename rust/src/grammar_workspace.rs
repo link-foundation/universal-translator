@@ -2,6 +2,7 @@
 
 mod lexer_scopes;
 mod links;
+mod production_mapping;
 pub use links::{parse_grammar_links, render_grammar_links};
 mod roundtrip;
 mod substitutions;
@@ -268,6 +269,29 @@ impl GrammarWorkspace {
         source_id: Option<&str>,
         options: FeatureParseOptions,
     ) -> Result<GrammarReading, GrammarError> {
+        self.parse_with_mapping(source, language, edition, source_id, options, None)
+    }
+
+    /// Execute one imported grammar using its reviewed production links.
+    pub fn parse_mapped(
+        &self,
+        source: &str,
+        source_id: &str,
+        mapping: &str,
+        options: FeatureParseOptions,
+    ) -> Result<GrammarReading, GrammarError> {
+        self.parse_with_mapping(source, "", "", Some(source_id), options, Some(mapping))
+    }
+
+    fn parse_with_mapping(
+        &self,
+        source: &str,
+        language: &str,
+        edition: &str,
+        source_id: Option<&str>,
+        options: FeatureParseOptions,
+        mapping: Option<&str>,
+    ) -> Result<GrammarReading, GrammarError> {
         let language = if let Some(id) = source_id {
             &self.get(id)?.language
         } else {
@@ -278,6 +302,10 @@ impl GrammarWorkspace {
         for transform in &self.hooks.before_compile {
             grammar = transform(grammar, language)?;
         }
+        let roles = mapping
+            .map(|text| production_mapping::read(&grammar, language, text))
+            .transpose()
+            .map_err(error)?;
         let resolve = |id: &str| self.sources.get(id).and_then(|entry| entry.grammar.clone());
         let bounded = FeatureParseOptions {
             max_depth: options.max_depth.or(Some(256)),
@@ -295,7 +323,7 @@ impl GrammarWorkspace {
         for transform in &self.hooks.after_parse {
             outcome = transform(outcome, source)?;
         }
-        let mut syntax = concrete(source, language, &outcome)?;
+        let mut syntax = concrete(source, language, &outcome, roles.as_ref())?;
         let provenance: Vec<_> = ids
             .iter()
             .map(|id| {
@@ -419,7 +447,12 @@ pub fn source_node(mut node: Node, tree: &SyntaxTree, source: &str) -> Result<No
     Ok(node)
 }
 
-fn concrete(source: &str, language: &str, outcome: &ParseOutcome) -> Result<Node, GrammarError> {
+fn concrete(
+    source: &str,
+    language: &str,
+    outcome: &ParseOutcome,
+    roles: Option<&production_mapping::Roles>,
+) -> Result<Node, GrammarError> {
     let mut leaves = Vec::new();
     let mut productions = Vec::new();
     let mut errors = Vec::new();
@@ -428,6 +461,7 @@ fn concrete(source: &str, language: &str, outcome: &ParseOutcome) -> Result<Node
         leaves: &mut Vec<(usize, usize, bool, String)>,
         productions: &mut Vec<Node>,
         errors: &mut Vec<Node>,
+        roles: Option<&production_mapping::Roles>,
     ) {
         match tree {
             SyntaxTree::Node {
@@ -437,15 +471,17 @@ fn concrete(source: &str, language: &str, outcome: &ParseOutcome) -> Result<Node
                 children,
                 ..
             } => {
-                productions.push(
-                    Node::new("Production")
-                        .with("rule", kind.as_str())
-                        .with("start", *start as f64)
-                        .with("end", *end as f64),
-                );
+                let mut production = Node::new("Production")
+                    .with("rule", kind.as_str())
+                    .with("start", *start as f64)
+                    .with("end", *end as f64);
+                if let Some((field, value)) = roles.and_then(|map| map.get(kind.as_str())) {
+                    production.set(field, value.as_str());
+                }
+                productions.push(production);
                 children
                     .iter()
-                    .for_each(|child| visit(child, leaves, productions, errors));
+                    .for_each(|child| visit(child, leaves, productions, errors, roles));
             }
             SyntaxTree::Embed {
                 language,
@@ -460,7 +496,7 @@ fn concrete(source: &str, language: &str, outcome: &ParseOutcome) -> Result<Node
                         .with("start", *start as f64)
                         .with("end", *end as f64),
                 );
-                visit(root, leaves, productions, errors);
+                visit(root, leaves, productions, errors, None);
             }
             SyntaxTree::Token {
                 start,
@@ -495,7 +531,7 @@ fn concrete(source: &str, language: &str, outcome: &ParseOutcome) -> Result<Node
     }
     if let Some(tree) = &outcome.tree {
         validate_ranges(tree, source, 0, source.len())?;
-        visit(tree, &mut leaves, &mut productions, &mut errors);
+        visit(tree, &mut leaves, &mut productions, &mut errors, roles);
     }
     let mut children = Vec::new();
     let mut position = 0;
