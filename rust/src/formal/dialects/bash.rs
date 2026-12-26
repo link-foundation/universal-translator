@@ -331,6 +331,12 @@ fn substitution(p: &mut Parser) -> Parsed {
             return Ok(Node::new("Length").with("array", array));
         }
         let found = name(p.expect_name()?);
+        if p.accept("[") {
+            let index = p.expression()?;
+            p.expect("]")?;
+            p.expect("}")?;
+            return Ok(Node::new("Index").with("array", found).with("index", index));
+        }
         p.expect("}")?;
         return Ok(found);
     }
@@ -955,6 +961,9 @@ fn word_of(e: &mut Emitter, value: &Node, nested: bool) -> Result<String> {
             }
             format!("({})", words.join(" "))
         }
+        "Index" if value.str("type") == Some("text") => {
+            quoted(format!("${{{}}}", e.expression(value)?))
+        }
         "Length" => quoted(e.expression(value)?),
         _ => {
             // $(((a ... reads as $(( (a ..., so the inner bracket stands apart.
@@ -1011,7 +1020,8 @@ fn lift(e: &mut Emitter, expression: &Node) -> Result<Node> {
             state.placeholders += 1;
             let placeholder = format!("{PLACEHOLDER}{}", state.placeholders);
             state.pending = Some(placeholder.clone());
-            state.pending_array = expression.is("ReadFileBytes");
+            state.pending_array =
+                expression.is("ReadFileBytes") || expression.str("operation") == Some("map-keys");
             return Ok(if state.pending_array {
                 state
                     .moved
@@ -1395,7 +1405,16 @@ impl EmitterDialect for Bash {
     }
 
     fn program(&self, e: &mut Emitter, program: &Node) -> Result<String> {
-        Ok(format!("#!/usr/bin/env bash\n{}", e.base_program(program)?))
+        let program = crate::meta::rewrite(program.clone(), |mut item| {
+            if item.is("CollectionCall") {
+                item.kind = "Call".into();
+            }
+            item
+        });
+        Ok(format!(
+            "#!/usr/bin/env bash\n{}",
+            e.base_program(&program)?
+        ))
     }
 }
 

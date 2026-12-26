@@ -4,7 +4,7 @@
 // becomes `g "$x"` and then `f "$REPLY"`. A value is a word: a number,
 // literal text, "$name" or $((arithmetic)).
 
-import { block, node, number, text, walk } from '../../meta/tree.js';
+import { block, node, number, text, rewrite, walk } from '../../meta/tree.js';
 import { runtimeOperation } from '../../meta/runtime-operations.js';
 import { SyntaxError, bashDelimiterEnd, tokenize } from '../lexer.js';
 import { countingLoop } from '../loop-parser.js';
@@ -296,6 +296,26 @@ function positionalLocal(parser) {
   return parser.is('$', start) && parser.peek(start + 1).type === 'number';
 }
 
+function bracedValue(parser) {
+  // ${#a[@]}: the length of the array a.
+  if (parser.accept('#')) {
+    const array = node('Name', { name: parser.expectName() });
+    for (const symbol of ['[', '@', ']', '}']) {
+      parser.expect(symbol);
+    }
+    return node('Length', { array });
+  }
+  const name = node('Name', { name: parser.expectName() });
+  if (parser.accept('[')) {
+    const index = parser.expression();
+    parser.expect(']');
+    parser.expect('}');
+    return node('Index', { array: name, index });
+  }
+  parser.expect('}');
+  return name;
+}
+
 // Words: what a command receives as arguments and what $(( )) computes
 // with.
 const words = (Base) =>
@@ -338,17 +358,7 @@ const words = (Base) =>
         return readCommandSubstitution(this);
       }
       if (this.accept('{')) {
-        // ${#a[@]}: the length of the array a.
-        if (this.accept('#')) {
-          const array = node('Name', { name: this.expectName() });
-          for (const symbol of ['[', '@', ']', '}']) {
-            this.expect(symbol);
-          }
-          return node('Length', { array });
-        }
-        const name = node('Name', { name: this.expectName() });
-        this.expect('}');
-        return name;
+        return bracedValue(this);
       }
       const token = this.next();
       if (token.type === 'name') {
@@ -424,7 +434,7 @@ const words = (Base) =>
             ? rest[1]
             : rest.slice(0, 2);
           index += 2;
-        } else if (rest.startsWith('${#')) {
+        } else if (rest.startsWith('${')) {
           const end = rest.indexOf('}');
           if (end < 0) {
             throw new SyntaxError('Unclosed Bash array length', token.line);
@@ -1012,6 +1022,11 @@ const wordEmitter = (Base) =>
           return this.interpolation(value.parts);
         case 'ArrayLiteral':
           return `(${value.elements.map((element) => this.word(element)).join(' ')})`;
+        case 'Index':
+          if (value.type === 'text') {
+            return quoted(`\${${this.expression(value)}}`);
+          }
+          return `$((${this.expression(value)}))`;
         case 'Length':
           return quoted(this.expression(value));
         default: {
@@ -1092,7 +1107,9 @@ const commandEmitter = (Base) =>
     liftCall(expression) {
       const values = expression.arguments.map((part) => this.lift(part));
       this.run({ ...expression, arguments: values });
-      const bytes = expression.kind === 'ReadFileBytes';
+      const bytes =
+        expression.kind === 'ReadFileBytes' ||
+        expression.operation === 'map-keys';
       this.pending = node('Name', {
         name: bytes ? byteReply : reply,
         ...(bytes ? { type: 'array' } : {}),
@@ -1297,7 +1314,10 @@ const emitter = (Base) =>
     }
 
     program(program) {
-      return `#!/usr/bin/env bash\n${super.program(program)}`;
+      const commands = rewrite(program, (item) =>
+        item.kind === 'CollectionCall' ? { ...item, kind: 'Call' } : item
+      );
+      return `#!/usr/bin/env bash\n${super.program(commands)}`;
     }
   };
 
