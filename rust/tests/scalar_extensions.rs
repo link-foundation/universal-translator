@@ -53,3 +53,11 @@ fn array_construction_iteration_and_indexed_updates() {
         verify(source, &["crystal"]);
     }
 }
+
+#[test]
+fn comprehension_rebinding() {
+    verify(
+        "let x = 1; for(let i=0;i<3;i++){ x = x + i; } console.log(x);",
+        &["elixir"],
+    );
+}

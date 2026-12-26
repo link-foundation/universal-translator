@@ -548,31 +548,23 @@ function containsNode(program, test) {
   return found;
 }
 
-// A branch expression can yield its final value. Elixir does not carry
-// rebinding outside a branch or implicitly return from an earlier branch.
-function escapingBranch(item, tail, nested = false) {
-  if (item.kind === 'While') {
-    return escapingBranch(item.body, false, nested);
-  }
-  if (item.kind === 'CountingLoop') {
-    return escapingBranch(item.body, false, true);
+function escapingBranch(item, tail) {
+  if (['CountingLoop', 'ForEach', 'While'].includes(item.kind)) {
+    return escapingBranch(item.body, false);
   }
   if (item.kind === 'Block') {
     const statements = item.statements.filter((s) => !member('trivia', s.kind));
     return statements.some((s, i) =>
-      escapingBranch(s, tail && i === statements.length - 1, nested)
+      escapingBranch(s, tail && i === statements.length - 1)
     );
   }
   if (item.kind === 'If') {
     return (
-      escapingBranch(item.then, tail && !!item.otherwise, nested) ||
-      (item.otherwise && escapingBranch(item.otherwise, tail, nested))
+      escapingBranch(item.then, tail && !!item.otherwise) ||
+      (item.otherwise && escapingBranch(item.otherwise, tail))
     );
   }
-  return (
-    (nested && item.kind === 'Assignment') ||
-    (!tail && item.kind === 'Return' && !item.value)
-  );
+  return !tail && item.kind === 'Return' && !item.value;
 }
 const shapes = {
   nonempty: (value) => Array.isArray(value) && value.length > 0,

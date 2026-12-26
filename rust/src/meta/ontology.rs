@@ -685,14 +685,11 @@ fn contains_node(program: &Node, test: fn(&Node) -> bool) -> bool {
     found
 }
 
-fn escaping_branch(item: &Node, tail: bool, nested: bool) -> bool {
+fn escaping_branch(item: &Node, tail: bool) -> bool {
     match item.kind.as_str() {
-        "While" => item
-            .node("body")
-            .is_some_and(|s| escaping_branch(s, false, nested)),
-        "CountingLoop" => item
-            .node("body")
-            .is_some_and(|s| escaping_branch(s, false, true)),
+        "While" | "CountingLoop" | "ForEach" => {
+            item.node("body").is_some_and(|s| escaping_branch(s, false))
+        }
         "Block" => {
             let mut statements = item
                 .nodes("statements")
@@ -700,7 +697,7 @@ fn escaping_branch(item: &Node, tail: bool, nested: bool) -> bool {
                 .filter(|s| !ontology().member("trivia", &s.kind))
                 .peekable();
             while let Some(s) = statements.next() {
-                if escaping_branch(s, tail && statements.peek().is_none(), nested) {
+                if escaping_branch(s, tail && statements.peek().is_none()) {
                     return true;
                 }
             }
@@ -709,10 +706,9 @@ fn escaping_branch(item: &Node, tail: bool, nested: bool) -> bool {
         "If" => {
             let other = item.node("otherwise");
             item.node("then")
-                .is_some_and(|s| escaping_branch(s, tail && other.is_some(), nested))
-                || other.is_some_and(|s| escaping_branch(s, tail, nested))
+                .is_some_and(|s| escaping_branch(s, tail && other.is_some()))
+                || other.is_some_and(|s| escaping_branch(s, tail))
         }
-        "Assignment" => nested,
         "Return" => !tail && item.node("value").is_none(),
         _ => false,
     }
@@ -724,10 +720,10 @@ fn has_node_shape(shape: &str, node: &Node) -> bool {
         "beyond-scalar-functions" => contains_node(node, beyond_scalar),
         "nonlocal-branch-effect" => {
             node.node("main")
-                .is_some_and(|body| escaping_branch(body, false, false))
+                .is_some_and(|body| escaping_branch(body, false))
                 || node.nodes("functions").iter().any(|f| {
                     f.node("body")
-                        .is_some_and(|body| escaping_branch(body, true, false))
+                        .is_some_and(|body| escaping_branch(body, true))
                 })
         }
         "beyond-natural-equations" => contains_node(node, beyond_equations),

@@ -15,17 +15,52 @@ export function stateTuple(node) {
       }
     } else if (s.kind === 'Declaration') {
       locals.add(s.name);
-    } else if (s.kind === 'Assignment' && !locals.has(s.name)) {
+    } else if (
+      ['Assignment', 'IndexAssignment'].includes(s.kind) &&
+      !locals.has(s.name)
+    ) {
       names.add(s.name);
     } else if (s.kind === 'If') {
       visit(s.then, locals);
       visit(s.otherwise, locals);
-    } else if (s.kind === 'While') {
+    } else if (['While', 'CountingLoop', 'ForEach'].includes(s.kind)) {
       visit(s.body, locals);
     }
   }
   visit(node, new Set());
   return `{${[...names].join(', ')}}`;
+}
+
+function comprehensionEnd(tokens, out, same, j, tuple, fail) {
+  let k = j + 2;
+  while (
+    k < tokens.length &&
+    tokens[k].type !== 'newline' &&
+    !same(k, [',', 'reduce', ':'])
+  ) {
+    k++;
+  }
+  const header = [
+    ',',
+    'reduce',
+    ':',
+    ...tuple,
+    'do',
+    '\n',
+    ...tuple,
+    '->',
+    '\n',
+  ];
+  if (!same(k, header)) {
+    fail();
+  }
+
+  out.push(
+    ...tokens.slice(j + 1, k),
+    tokens[k + 3 + tuple.length],
+    tokens[k + 4 + tuple.length]
+  );
+  return k + header.length - 1;
 }
 
 // Restrict lowering to the complete tuple protocol. A different accumulator
@@ -125,6 +160,11 @@ export function lowerState(tokens) {
       continue;
     }
     const { tuple, j } = readTuple(i, fail);
+    if (same(j, ['=', 'for'])) {
+      i = comprehensionEnd(tokens, out, same, j, tuple, fail);
+      stack.push({ tuple, otherwise: true });
+      continue;
+    }
     if (same(j, ['=', 'if'])) {
       stack.push({ tuple });
       i = j;
@@ -235,4 +275,24 @@ export function earlyReturns(tokens, closing) {
     fail(tokens.at(-1));
   }
   return out;
+}
+
+export function comprehension(e, s) {
+  const tuple = stateTuple(s);
+  const items =
+    s.kind === 'ForEach'
+      ? e.expression(s.array)
+      : `${e.expression(s.start)}..(${e.expression(s.end, 5)} - 1)//1`;
+  const header = `for ${s.variable} <- ${items}`;
+  if (tuple === '{}') {
+    e.openBlock(`${header} do`);
+    e.body(s.body);
+  } else {
+    e.openBlock(`${tuple} = ${header}, reduce: ${tuple} do`);
+    e.openBlock(`${tuple} ->`);
+    e.body(s.body);
+    e.line(tuple);
+    e.depth--;
+  }
+  e.closeBlock();
 }

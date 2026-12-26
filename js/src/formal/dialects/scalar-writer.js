@@ -3,7 +3,7 @@ import {
   prepareRuntimeOperations,
   runtimeOperationDefinitions,
 } from '../runtime-operations.js';
-import { stateTuple } from './elixir-state.js';
+import { comprehension, stateTuple } from './elixir-state.js';
 import { renderLines } from '../../translation/emission-map.js';
 
 export function scalarRange(id, name, from, to) {
@@ -232,6 +232,10 @@ const withOutputAndControlFlow = (Base) =>
     }
   };
 
+function isComprehension(id, s) {
+  return id === 'elixir' && ['CountingLoop', 'ForEach'].includes(s.kind);
+}
+
 export const scalarWriter = (Base) =>
   class ScalarEmitter extends withOutputAndControlFlow(Base) {
     scalarType(type) {
@@ -247,6 +251,9 @@ export const scalarWriter = (Base) =>
       return this.expression(value);
     }
     statement(s) {
+      if (isComprehension(this.id, s)) {
+        return comprehension(this, s);
+      }
       if (
         [
           'Comment',

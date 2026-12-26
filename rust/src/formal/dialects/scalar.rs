@@ -185,13 +185,13 @@ fn state_tuple(node: &Node) -> String {
                 }
             }
             "Declaration" => locals.push(node.str("name").unwrap_or_default().into()),
-            "Assignment" => {
+            "Assignment" | "IndexAssignment" => {
                 let name = node.str("name").unwrap_or_default().to_owned();
                 if !locals.contains(&name) && !names.contains(&name) {
                     names.push(name);
                 }
             }
-            "If" | "While" => {
+            "If" | "While" | "CountingLoop" | "ForEach" => {
                 for field in ["then", "otherwise", "body"] {
                     if let Some(child) = node.node(field) {
                         visit(child, locals, names);
@@ -204,6 +204,24 @@ fn state_tuple(node: &Node) -> String {
     let mut names = vec![];
     visit(node, &mut vec![], &mut names);
     format!("{{{}}}", names.join(", "))
+}
+
+fn comprehension(e: &mut Emitter, s: &Node, items: &str) -> Result<()> {
+    let tuple = state_tuple(s);
+    let var = s.str("variable").unwrap_or_default();
+    let header = format!("for {var} <- {items}");
+    if tuple == "{}" {
+        e.open_block(&format!("{header} do"));
+        e.body(field(s, "body")?)?;
+    } else {
+        e.open_block(&format!("{tuple} = {header}, reduce: {tuple} do"));
+        e.open_block(&format!("{tuple} ->"));
+        e.body(field(s, "body")?)?;
+        e.line(&tuple);
+        e.depth -= 1;
+    }
+    e.close_block();
+    Ok(())
 }
 
 impl EmitterDialect for Scalar {
@@ -314,9 +332,7 @@ impl EmitterDialect for Scalar {
             "elixir" => {
                 let from = e.expression(start)?;
                 let to = e.expression_in(end, 5.0)?;
-                e.open_block(&format!("for {var} <- {from}..({to} - 1)//1 do"));
-                e.body(body)?;
-                e.close_block();
+                return comprehension(e, s, &format!("{from}..({to} - 1)//1"));
             }
             _ => return e.base_counting_loop(s),
         }
@@ -324,6 +340,10 @@ impl EmitterDialect for Scalar {
     }
 
     fn statement(&self, e: &mut Emitter, s: &Node) -> Result<()> {
+        if e.id() == "elixir" && s.is("ForEach") {
+            let items = e.expression(field(s, "array")?)?;
+            return comprehension(e, s, &items);
+        }
         if e.id() == "elixir" && s.is("While") {
             let tuple = state_tuple(s);
             let test = e.condition(field(s, "condition")?)?;

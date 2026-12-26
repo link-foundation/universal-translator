@@ -91,7 +91,31 @@ pub(super) fn lower(ts: &[Token]) -> Parsed<Vec<Token>> {
             }
             tuple.push("}");
             j += 1;
-            if at(ts, j, &["=", "if"]) {
+            if at(ts, j, &["=", "for"]) {
+                let mut k = j + 2;
+                while k < ts.len()
+                    && ts[k].kind != TokenType::Newline
+                    && !at(ts, k, &[",", "reduce", ":"])
+                {
+                    k += 1;
+                }
+                let mut head = vec![",", "reduce", ":"];
+                head.extend_from_slice(&tuple);
+                head.extend(["do", "\n"]);
+                head.extend_from_slice(&tuple);
+                head.extend(["->", "\n"]);
+                if !same(ts, k, &head) {
+                    return Err(invalid());
+                }
+                out.extend_from_slice(&ts[j + 1..k]);
+                out.extend_from_slice(&ts[k + 3 + tuple.len()..k + 5 + tuple.len()]);
+                stack.push(State {
+                    tuple,
+                    reduction: false,
+                    otherwise: true,
+                });
+                i = k + head.len() - 1;
+            } else if at(ts, j, &["=", "if"]) {
                 stack.push(State {
                     tuple,
                     reduction: false,

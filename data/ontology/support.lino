@@ -78,7 +78,7 @@ support:
   non-equational-program
     agda 'Agda requires pure equations, immutable bindings, natural arithmetic and comparisons, and a single output per branch or iteration'
   escaping-branch
-    elixir 'Early returns or rebinding in a comprehension require a different control flow'
+    elixir 'A nonlocal return requires a value'
   imperative-loop
     elixir 'Break and continue require explicit loop control'
   array-operations
