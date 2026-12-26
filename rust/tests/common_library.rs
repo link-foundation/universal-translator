@@ -309,10 +309,9 @@ fn system_operations_round_trip() {
         include_str!("../../examples/programs/objects-and-concurrency/concurrent-computing.py"),
         include_str!("../../examples/programs/objects-and-concurrency/sockets.py"),
     ] {
-        for target in machine_target_ids()
-            .into_iter()
-            .chain(["swift", "d", "nim", "dart", "ada", "pascal"])
-        {
+        for target in machine_target_ids().into_iter().chain([
+            "swift", "d", "nim", "dart", "ada", "pascal", "zig", "lean", "rocq",
+        ]) {
             let result = universal_translator::check_equivalence(
                 &translator,
                 (source, "python"),

@@ -27,6 +27,9 @@ for (const [task, output] of [
     'dart',
     'ada',
     'pascal',
+    'zig',
+    'lean',
+    'rocq',
   ]) {
     it(`${task} round trips via ${to}`, () => {
       expect(
