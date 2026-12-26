@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 use universal_translator::{Options, Translator, check_equivalence};
 
 fn scripts() -> BTreeMap<String, String> {
-    serde_json::from_str(include_str!("fixtures/sqlite-actions.json")).unwrap()
+    serde_json::from_str(include_str!("../fixtures/sqlite-actions.json")).unwrap()
 }
 
 #[test]

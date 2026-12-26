@@ -1,3 +1,4 @@
+#[path = "sql_values/sqlite_actions.rs"]
 mod sqlite_actions;
 
 use universal_translator::formal::{
