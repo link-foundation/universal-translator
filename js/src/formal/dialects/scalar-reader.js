@@ -29,10 +29,8 @@ function closing(tokens, start, left = '(', right = ')') {
 }
 
 function agdaOperator(t) {
-  if (t.value === '<ᵇ' || t.value === '≡ᵇ') {
-    return token(t, t.value === '<ᵇ' ? '<' : '==');
-  }
-  return t;
+  const operators = { '<ᵇ': '<', '≤ᵇ': '<=', '≡ᵇ': '==', '∧': '&&', '∨': '||' };
+  return Object.hasOwn(operators, t.value) ? token(t, operators[t.value]) : t;
 }
 
 function agdaExpression(tokens, arities, depth = 0) {
@@ -84,6 +82,9 @@ function agdaExpression(tokens, arities, depth = 0) {
 // Preserve grouping around an application while exposing the control
 // boundaries to the existing block parser.
 function agdaAction(line, arities) {
+  if (matches(line, 0, 'flip', 'visit')) {
+    line = line.slice(1);
+  }
   const head = line[0];
   const expression = (start, end) =>
     agdaExpression(line.slice(start, end), arities);
@@ -135,7 +136,13 @@ function agdaAction(line, arities) {
   return agdaExpression(line, arities);
 }
 
+function agdaMainStart(line) {
+  const start = matches(line, 2, 'run') ? 3 : 2;
+  return matches(line, start, 'do') ? start + 1 : start;
+}
+
 function agda(tokens) {
+  const bindings = new Set();
   const out = [];
   const arities = new Map([
     ['show', 1],
@@ -163,22 +170,15 @@ function agda(tokens) {
       !matches(line, 1, ':')
     ) {
       if (head.value === 'main' && eq === 1) {
-        let start = 2;
-        if (matches(line, start, 'run')) {
-          start += 1;
-        }
-        if (matches(line, start, 'do')) {
-          start += 1;
-        }
-        out.push(...agdaAction(line.slice(start), arities));
+        out.push(...agdaAction(line.slice(agdaMainStart(line)), arities));
       } else if (eq > 0) {
         if (head.value === 'let' && eq === 2) {
-          out.push(
-            head,
-            line[1],
-            line[2],
-            ...agdaExpression(line.slice(3), arities)
-          );
+          // A second let shadows the previous value in Agda's main do block.
+          if (!bindings.has(line[1].value)) {
+            bindings.add(line[1].value);
+            out.push(head);
+          }
+          out.push(line[1], line[2], ...agdaExpression(line.slice(3), arities));
           line = [];
           out.push(t);
           continue;

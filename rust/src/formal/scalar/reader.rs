@@ -46,6 +46,11 @@ pub(super) fn close(ts: &[Token], start: usize, left: &str, right: &str) -> Pars
 }
 
 fn application(ts: &[Token], arities: &HashMap<String, usize>, out: &mut Vec<Token>) -> Parsed<()> {
+    let ts = if at(ts, 0, &["flip", "visit"]) {
+        &ts[1..]
+    } else {
+        ts
+    };
     if at(ts, 0, &["if", "("]) {
         let test = close(ts, 1, "(", ")")?;
         if at(ts, test + 1, &["then", "("]) {
@@ -102,8 +107,16 @@ fn nested_application(
     let mut i = 0;
     while i < ts.len() {
         let t = &ts[i];
-        if code(t) && matches!(t.value.as_str(), "<ᵇ" | "≡ᵇ") {
-            out.push(symbol(t, if t.value == "<ᵇ" { "<" } else { "==" }));
+        let operator = match t.value.as_str() {
+            "<ᵇ" => Some("<"),
+            "≤ᵇ" => Some("<="),
+            "≡ᵇ" => Some("=="),
+            "∧" => Some("&&"),
+            "∨" => Some("||"),
+            _ => None,
+        };
+        if let Some(op) = operator.filter(|_| code(t)) {
+            out.push(symbol(t, op));
         } else if let Some(&arity) = arities.get(&t.value).filter(|_| code(t)) {
             if t.value != "show" && t.value != "showBool" {
                 out.push(t.clone());
@@ -138,6 +151,7 @@ fn nested_application(
 }
 
 fn agda(ts: &[Token]) -> Parsed<Vec<Token>> {
+    let mut bindings = HashSet::new();
     let mut arities = HashMap::from([
         ("show".to_owned(), 1),
         ("showBool".to_owned(), 1),
@@ -172,7 +186,8 @@ fn agda(ts: &[Token]) -> Parsed<Vec<Token>> {
                 }
                 application(&line[begin..], &arities, &mut out)?;
             } else if at(line, 0, &["let"]) && at(line, 2, &["="]) {
-                out.extend_from_slice(&line[..3]);
+                let first = bindings.insert(line[1].value.as_str());
+                out.extend_from_slice(&line[usize::from(!first)..3]);
                 application(&line[3..], &arities, &mut out)?;
             } else if let Some(eq) = line
                 .iter()

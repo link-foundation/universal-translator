@@ -30,7 +30,7 @@ pub(super) fn syntax(id: &str) -> Result<Syntax, GrammarError> {
             label: "Agda",
             line_comment: "--",
             block_comment: Some(("{-", "-}")),
-            symbols: &["→", "ℕ", "⊤", "∞", "<ᵇ", "≡ᵇ", "′", "λ"],
+            symbols: &["→", "ℕ", "⊤", "∞", "<ᵇ", "≡ᵇ", "≤ᵇ", "∧", "∨", "′", "λ"],
             function_keyword: Some("fn"),
             declarations: &["let"],
             types: Some(Types {

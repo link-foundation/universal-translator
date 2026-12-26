@@ -652,15 +652,18 @@ fn beyond_equations(node: &Node) -> bool {
         return true;
     }
     match node.kind.as_str() {
-        "Declaration" => node.flag("mutable") == Some(true),
         "Number" => node.number("value").is_some_and(|x| x < 0.0),
         "Binary" => {
-            !ontology().member(
-                "natural-equation-operators",
-                node.str("operator").unwrap_or_default(),
-            ) || ["left", "right"]
-                .iter()
-                .any(|side| node.node(side).and_then(|n| n.str("type")) != Some("integer"))
+            let op = node.str("operator").unwrap_or_default();
+            let expected = if matches!(op, "and" | "or") {
+                "boolean"
+            } else {
+                "integer"
+            };
+            !ontology().member("natural-equation-operators", op)
+                || ["left", "right"]
+                    .iter()
+                    .any(|side| node.node(side).and_then(|n| n.str("type")) != Some(expected))
         }
         "If" => {
             !node.node("then").is_some_and(single_output)

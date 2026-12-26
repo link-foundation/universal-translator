@@ -921,7 +921,7 @@ Object.assign(languages, {
     label: 'Agda',
     lineComment: '--',
     blockComment: ['{-', '-}'],
-    symbols: ['→', 'ℕ', '⊤', '∞', '<ᵇ', '≡ᵇ', '′', 'λ'],
+    symbols: ['→', 'ℕ', '⊤', '∞', '<ᵇ', '≡ᵇ', '≤ᵇ', '∧', '∨', '′', 'λ'],
     functionKeyword: 'fn',
     declarations: ['let'],
     types: { integer: 'ℕ', text: 'String', boolean: 'Bool', nothing: '⊤' },

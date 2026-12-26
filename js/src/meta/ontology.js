@@ -517,16 +517,18 @@ function beyondEquations(node) {
     return true;
   }
   switch (node.kind) {
-    case 'Declaration':
-      return node.mutable;
     case 'Number':
       return node.value < 0;
-    case 'Binary':
+    case 'Binary': {
+      const type = ['and', 'or'].includes(node.operator)
+        ? 'boolean'
+        : 'integer';
       return (
         !member('natural-equation-operators', node.operator) ||
-        node.left.type !== 'integer' ||
-        node.right.type !== 'integer'
+        node.left.type !== type ||
+        node.right.type !== type
       );
+    }
     case 'If':
       return !singleOutput(node.then) || !singleOutput(node.otherwise);
     case 'CountingLoop':

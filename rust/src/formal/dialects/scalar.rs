@@ -87,6 +87,9 @@ fn agda_value(e: &mut Emitter, v: &Node) -> Result<String> {
                 Some("add") => "+",
                 Some("multiply") => "*",
                 Some("less") => "<ᵇ",
+                Some("lessOrEqual") => "≤ᵇ",
+                Some("and") => "∧",
+                Some("or") => "∨",
                 Some("equal") => "≡ᵇ",
                 _ => return Err(unsupported(e, &v.kind)),
             };
@@ -326,7 +329,7 @@ impl EmitterDialect for Scalar {
                 let end = agda_value(e, end)?;
                 let action = self.print(e, agda_action(body)?)?;
                 e.line(&format!(
-                    "visit (drop ({start}) (upTo ({end}))) (λ {var} → {action})"
+                    "flip visit (drop ({start}) (upTo ({end}))) (λ {var} → {action})"
                 ));
             }
             "elixir" => {
@@ -380,10 +383,9 @@ impl EmitterDialect for Scalar {
             "Evaluate" => value(e, field(s, "expression")?)?,
             "Declaration" | "Assignment" => {
                 let mutable = s.flag("mutable") == Some(true);
-                if e.id() == "agda" && (mutable || s.is("Assignment")) {
-                    return Err(unsupported(e, "mutation"));
-                }
-                let prefix = if s.is("Assignment") || e.id() == "elixir" {
+                let prefix = if e.id() == "agda" {
+                    "let "
+                } else if s.is("Assignment") || e.id() == "elixir" {
                     ""
                 } else if e.id() == "kova" && (mutable || s.flag("elementsAssigned") == Some(true))
                 {
@@ -467,14 +469,15 @@ impl EmitterDialect for Scalar {
                 for line in [
                     "{-# OPTIONS --guardedness #-}",
                     "module Main where",
-                    "open import Data.Nat using (ℕ; _+_; _*_; _<ᵇ_; _≡ᵇ_)",
+                    "open import Data.Nat.Base using (ℕ; _+_; _*_; _<ᵇ_; _≤ᵇ_; _≡ᵇ_)",
                     "open import Data.List.Base using (drop; upTo)",
-                    "open import Data.Nat.Show using (show)",
-                    "open import Data.String using (String)",
-                    "open import Data.Bool using (Bool; true; false; if_then_else_)",
+                    "open import Agda.Builtin.String renaming (primShowNat to show)",
+                    "open import Agda.Builtin.String using (String)",
+                    "open import Data.Bool.Base using (Bool; _∧_; _∨_; true; false; if_then_else_)",
                     "open import Data.Bool.Show renaming (show to showBool)",
                     "open import IO using (Main; run; putStr; putStrLn; _>>_)",
-                    "open IO.List renaming (forM′ to visit)",
+                    "open import Function.Base using (flip)",
+                    "open IO.List renaming (mapM′ to visit)",
                 ] {
                     e.line(line);
                 }

@@ -62,7 +62,7 @@ definitions:
   scalar-expressions:
     union
       include scalar-literals
-      terms Name Call Binary Unary Interpolation TextLength TextItem TextSlice TextCompare TextUtf8Length TextUtf16Length
+      terms Name Call Binary Unary Interpolation TextLength TextItem TextSlice TextCharacters TextCompare TextUtf8Length TextUtf16Length
   value-statements:
     terms Declaration Assignment Return
   trivia:
@@ -76,6 +76,6 @@ definitions:
       include scalar-expressions scalar-statements
       terms Program Block Function Parameter AbsoluteValue ArrayLiteral NewArray Length Index ForEach IndexAssignment
   natural-equation-operators:
-    terms add multiply less equal
+    terms add multiply less lessOrEqual equal and or
   non-equational-nodes:
-    terms Assignment Unary Interpolation While LoopControl
+    terms Unary Interpolation While LoopControl

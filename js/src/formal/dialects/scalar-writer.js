@@ -36,14 +36,15 @@ function hasNestedReturn(body) {
 const agdaPrelude = [
   '{-# OPTIONS --guardedness #-}',
   'module Main where',
-  'open import Data.Nat using (ℕ; _+_; _*_; _<ᵇ_; _≡ᵇ_)',
+  'open import Data.Nat.Base using (ℕ; _+_; _*_; _<ᵇ_; _≤ᵇ_; _≡ᵇ_)',
   'open import Data.List.Base using (drop; upTo)',
-  'open import Data.Nat.Show using (show)',
-  'open import Data.String using (String)',
-  'open import Data.Bool using (Bool; true; false; if_then_else_)',
+  'open import Agda.Builtin.String renaming (primShowNat to show)',
+  'open import Agda.Builtin.String using (String)',
+  'open import Data.Bool.Base using (Bool; _∧_; _∨_; true; false; if_then_else_)',
   'open import Data.Bool.Show renaming (show to showBool)',
   'open import IO using (Main; run; putStr; putStrLn; _>>_)',
-  'open IO.List renaming (forM′ to visit)',
+  'open import Function.Base using (flip)',
+  'open IO.List renaming (mapM′ to visit)',
 ];
 
 function unsupported(id, kind) {
@@ -60,9 +61,15 @@ function agdaValue(e, value) {
     ].join(' ');
   }
   if (value.kind === 'Binary') {
-    const op = { add: '+', multiply: '*', less: '<ᵇ', equal: '≡ᵇ' }[
-      value.operator
-    ];
+    const op = {
+      add: '+',
+      multiply: '*',
+      less: '<ᵇ',
+      lessOrEqual: '≤ᵇ',
+      equal: '≡ᵇ',
+      and: '∧',
+      or: '∨',
+    }[value.operator];
     if (op) {
       return `(${agdaValue(e, value.left)}) ${op} (${agdaValue(e, value.right)})`;
     }
@@ -227,12 +234,15 @@ const withOutputAndControlFlow = (Base) =>
       const end = agdaValue(this, loop.end);
       const action = this.print(loop.body.statements[0]);
       this.line(
-        `visit (drop (${start}) (upTo (${end}))) (λ ${loop.variable} → ${action})`
+        `flip visit (drop (${start}) (upTo (${end}))) (λ ${loop.variable} → ${action})`
       );
     }
   };
 
 function bindingPrefix(id, s) {
+  if (id === 'agda') {
+    return 'let ';
+  }
   if (s.kind !== 'Declaration' || id === 'elixir') {
     return '';
   }
@@ -283,9 +293,6 @@ export const scalarWriter = (Base) =>
         return this.line(this.valueOfNode(s.expression));
       }
       if (['Declaration', 'Assignment'].includes(s.kind) && s.value) {
-        if (this.id === 'agda' && (s.mutable || s.kind === 'Assignment')) {
-          unsupported(this.id, 'mutation');
-        }
         const prefix = bindingPrefix(this.id, s);
         return this.line(`${prefix + s.name} = ${this.valueOfNode(s.value)}`);
       }
