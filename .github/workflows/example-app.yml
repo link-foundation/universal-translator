@@ -112,8 +112,12 @@ jobs:
           node scripts/update-meta-grammar.mjs
           npm ci --prefix examples/universal-app --no-audit --no-fund
 
-      - name: Test worker execution and cancellation
-        run: node --test --test-timeout=30000 examples/universal-app/e2e/execution.e2e.mjs
+      - name: Test worker execution, examples and localized controls
+        run: >-
+          node --test --test-timeout=30000 --test-concurrency=1
+          examples/universal-app/e2e/execution.e2e.mjs
+          examples/universal-app/e2e/interface.mjs
+          examples/universal-app/e2e/examples.mjs
 
       - name: Build app
         run: npm run example:web:build
