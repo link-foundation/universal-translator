@@ -252,3 +252,32 @@ fn agda_io_applications_preserve_programs_and_runtime_operands() {
         assert!(checked.translation.ends_with(&body), "{file}");
     }
 }
+
+#[test]
+fn agda_returns_and_flat_action_tails_follow_the_reader_limits() {
+    let t = Translator::new();
+    let actions = |n| {
+        format!(
+            "let i = 0;\n{}while (i < 113) {{ i = i + 1; }} console.log(i);",
+            "i = i + 1;\n".repeat(n)
+        )
+    };
+    for source in [
+        "function f(x) { if (x < 1) { return 0; } else { return 1; } } console.log(f(2));"
+            .to_owned(),
+        actions(112),
+    ] {
+        let meta = t.to_meta(&source, "javascript").unwrap();
+        let code = t
+            .from_meta(&meta, "agda", Some("javascript"), Mode::default())
+            .unwrap();
+        assert!(same_meaning(&meta, &t.to_meta(&code, "agda").unwrap()));
+        let nested = code.replace("(execute ", &format!("(execute {}", "(next ".repeat(170)));
+        assert!(t.to_meta(&nested, "agda").is_err());
+    }
+    let large = t.to_meta(&actions(170), "javascript").unwrap();
+    assert!(
+        t.from_meta(&large, "agda", Some("javascript"), Mode::default())
+            .is_err()
+    );
+}

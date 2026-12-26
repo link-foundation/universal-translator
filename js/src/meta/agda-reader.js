@@ -1,6 +1,6 @@
 import data from '../../../data/runtime/agda-equations.json' with { type: 'json' };
 import { node, block } from './tree.js';
-import { prefix, network } from './agda-equations.js';
+import { application, prefix, network } from './agda-equations.js';
 import { sourceTree } from '../translation/source-syntax.js';
 
 const byName = (table) =>
@@ -23,32 +23,6 @@ function name(token, prefixName = 'v') {
       /^[a-zA-Z][a-zA-Z0-9]*(?:-[a-zA-Z0-9]+)*$/u.test(token.slice(2))
   );
   return token.slice(2).replaceAll('-', '_');
-}
-function application(source) {
-  const tokens = source.match(/"(?:[^"\\]|\\["\\])*"|[()]|[^\s()"]+/gu) ?? [];
-  expect(
-    tokens.join('') ===
-      source.replace(/"(?:[^"\\]|\\["\\])*"|\s+/gu, (t) =>
-        t.startsWith('"') ? t : ''
-      )
-  );
-  let i = 0;
-  function parse(depth) {
-    expect(depth < 100 && i < tokens.length);
-    const t = tokens[i++];
-    if (t !== '(') {
-      return t;
-    }
-    const parts = [];
-    while (tokens[i] !== ')') {
-      parts.push(parse(depth + 1));
-    }
-    i++;
-    return parts;
-  }
-  const tree = parse(0);
-  expect(i === tokens.length);
-  return tree;
 }
 function arity(term, n) {
   expect(Array.isArray(term) && term.length === n + 1);

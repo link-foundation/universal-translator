@@ -176,6 +176,9 @@ function statement(s) {
   }
 }
 function block(b) {
+  if (b.kind === 'If') {
+    return app('next', statement(b), 'done');
+  }
   return b.statements.reduceRight((tail, s) => {
     if (['Blank', 'Comment'].includes(s.kind)) {
       return tail;
@@ -225,7 +228,8 @@ function needsIO(program) {
       ].includes(x.kind) ||
       x.type === 'real' ||
       (x.kind === 'If' && !x.otherwise) ||
-      (x.kind === 'Function' && x.body.statements.length > 1)
+      (x.kind === 'Function' &&
+        (x.body.statements.length > 1 || x.body.statements[0]?.kind === 'If'))
     ) {
       needed = true;
     }
@@ -244,6 +248,39 @@ function definitions(program) {
     : [];
 }
 
+export function application(source) {
+  const tokens = source.match(/"(?:[^"\\]|\\["\\])*"|[()]|[^\s()"]+/gu) ?? [];
+  requireValue(
+    tokens.join('') ===
+      source.replace(/"(?:[^"\\]|\\["\\])*"|\s+/gu, (t) =>
+        t.startsWith('"') ? t : ''
+      )
+  );
+  // Local bindings and "next" form a linked list, consumed iteratively by
+  // body(). Give their tails a separate budget from nested expressions.
+  const root = [];
+  const stack = [{ parts: root, depth: 0 }];
+  for (const token of tokens) {
+    const { parts, depth } = stack.at(-1);
+    if (token === '(') {
+      const tail =
+        (parts[0] === 'next' && parts.length === 2) ||
+        (parts[0] === 'local' && parts.length === 3);
+      const childDepth = depth + (tail ? 0 : 1);
+      requireValue(childDepth < 100 && stack.length <= 160);
+      const child = [];
+      parts.push(child);
+      stack.push({ parts: child, depth: childDepth });
+    } else if (token === ')') {
+      requireValue(stack.length > 1 && typeof parts[0] === 'string');
+      stack.pop();
+    } else {
+      parts.push(token);
+    }
+  }
+  requireValue(stack.length === 1 && root.length === 1);
+  return root[0];
+}
 export function agdaPlan(program, target) {
   if (
     target !== 'agda' ||
@@ -270,6 +307,13 @@ export function agdaPlan(program, target) {
         : '')
     }\n${body}`;
     if (body.length <= 64000) {
+      // The generated equations must fit the same bounds as handwritten input.
+      for (const line of lines) {
+        const sep = line.indexOf(' = ');
+        if (sep >= 0) {
+          application(line.slice(sep + 3));
+        }
+      }
       return result;
     }
   } catch (error) {

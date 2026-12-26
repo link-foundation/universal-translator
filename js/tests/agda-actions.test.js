@@ -60,3 +60,34 @@ it('dispatches renamed methods with different field updates', () => {
   expect(checked.equivalent).toBe(true);
   expect(checked.translation.includes('multiply')).toBe(true);
 });
+
+it('reads branches with early returns and long flat Agda actions within the reader limits', () => {
+  const actions = (count) =>
+    `let i = 0;\n${'i = i + 1;\n'.repeat(
+      count
+    )}while (i < 113) { i = i + 1; } console.log(i);`;
+  for (const source of [
+    'function f(x) { if (x < 1) { return 0; } else { return 1; } } console.log(f(2));',
+    actions(112),
+  ]) {
+    const checked = checkEquivalence(translator, {
+      source,
+      from: 'javascript',
+      to: 'agda',
+    });
+    expect(checked.equivalent).toBe(true);
+    expect(() =>
+      translator.toMeta(
+        checked.translation.replace(
+          '(execute ',
+          `(execute ${'(next '.repeat(170)}`
+        ),
+        'agda'
+      )
+    ).toThrow();
+  }
+  const large = translator.toMeta(actions(170), 'javascript');
+  expect(() =>
+    translator.fromMeta(large, 'agda', { from: 'javascript' })
+  ).toThrow();
+});

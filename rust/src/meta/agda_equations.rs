@@ -253,6 +253,9 @@ fn local(s: &Node, value: &str, tail: &str) -> Option<String> {
     ))
 }
 fn block(b: &Node) -> Option<String> {
+    if b.is("If") {
+        return Some(format!("(next {} done)", statement(b)?));
+    }
     let mut tail = "done".to_owned();
     for s in b.nodes("statements").into_iter().rev() {
         tail = match s.kind.as_str() {
@@ -308,8 +311,10 @@ fn needs_io(program: &Node) -> bool {
             || x.str("type") == Some("real")
             || x.is("If") && x.node("otherwise").is_none()
             || x.is("Function")
-                && x.node("body")
-                    .is_some_and(|b| b.nodes("statements").len() > 1);
+                && x.node("body").is_some_and(|b| {
+                    let body = b.nodes("statements");
+                    body.len() > 1 || body.first().is_some_and(|s| s.is("If"))
+                });
     });
     needed
 }
@@ -337,7 +342,7 @@ pub(crate) fn plan(program: &Node) -> Option<String> {
         "main : IO ⊤\nmain = (execute {})\n",
         block(program.node("main")?)?
     ));
-    if body.encode_utf16().count() > 64000 {
+    if body.encode_utf16().count() > 64000 || !super::agda_reader::within_limits(&body) {
         return None;
     }
     let net = if SOCKET.is_match(&body) {

@@ -14,26 +14,45 @@ struct Term<'a> {
     args: Vec<Term<'a>>,
 }
 impl<'a> Term<'a> {
-    fn parse(
-        tokens: &mut std::iter::Peekable<impl Iterator<Item = &'a str>>,
-        depth: usize,
-    ) -> Option<Self> {
-        if depth >= 100 {
-            return None;
-        }
-        let mut head = tokens.next()?;
-        let mut args = Vec::new();
-        if head == "(" {
-            head = tokens.next()?;
-            while *tokens.peek()? != ")" {
-                args.push(Self::parse(tokens, depth + 1)?);
+    // The body reader walks local and next tails in a loop. Parse those
+    // chains without allocating a call frame per statement.
+    fn parse(mut tokens: impl Iterator<Item = &'a str>) -> Option<Self> {
+        let mut stack: Vec<(Self, usize)> = Vec::new();
+        let mut result = None;
+        while let Some(token) = tokens.next() {
+            let term = match token {
+                "(" => {
+                    let depth = stack.last().map_or(1, |(parent, depth)| {
+                        let tail =
+                            matches!((parent.head, parent.args.len()), ("next", 1) | ("local", 2));
+                        depth + usize::from(!tail)
+                    });
+                    let head = tokens.next()?;
+                    if depth >= 100 || stack.len() >= 160 || matches!(head, "(" | ")") {
+                        return None;
+                    }
+                    stack.push((
+                        Self {
+                            head,
+                            args: Vec::new(),
+                        },
+                        depth,
+                    ));
+                    continue;
+                }
+                ")" => stack.pop()?.0,
+                head => Self {
+                    head,
+                    args: Vec::new(),
+                },
+            };
+            if let Some((parent, _)) = stack.last_mut() {
+                parent.args.push(term);
+            } else if result.replace(term).is_some() {
+                return None;
             }
-            tokens.next()?;
         }
-        if matches!(head, "(" | ")") {
-            return None;
-        }
-        Some(Self { head, args })
+        if stack.is_empty() { result } else { None }
     }
     fn atom(&self) -> Option<&'a str> {
         self.args.is_empty().then_some(self.head)
@@ -257,9 +276,12 @@ fn application(source: &str) -> Option<Term<'_>> {
     if !source[end..].trim().is_empty() {
         return None;
     }
-    let mut tokens = tokens.into_iter().peekable();
-    let result = Term::parse(&mut tokens, 0)?;
-    tokens.next().is_none().then_some(result)
+    Term::parse(tokens.into_iter())
+}
+pub(super) fn within_limits(body: &str) -> bool {
+    body.lines()
+        .filter_map(|line| line.split_once(" = "))
+        .all(|(_, rhs)| application(rhs).is_some())
 }
 fn equation(signature: &str, line: &str) -> Option<Node> {
     let (key, sig) = signature.trim().split_once(" : ")?;
