@@ -215,3 +215,18 @@ it('round trips named worker launches and borrowed TCP streams', () => {
     }
   }
 });
+
+it('refuses Kova launches outside a task group or requiring I/O', () => {
+  for (const source of [
+    'def compute():\n    return 7\n\nprint(thread_join(thread_start(compute)))',
+    'def compute():\n    print(7)\n    return 7\n\nh = thread_start(compute)\nprint(thread_join(h))',
+  ]) {
+    const meta = translator.toMeta(
+      `from common_library import thread_start, thread_join\n\n${source}\n`,
+      'python'
+    );
+    expect(() => translator.fromMeta(meta, 'kova', { from: 'python' })).toThrow(
+      /Kova/u
+    );
+  }
+});

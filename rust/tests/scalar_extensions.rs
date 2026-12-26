@@ -207,3 +207,19 @@ fn named_workers_and_tcp_streams() {
         }
     }
 }
+
+#[test]
+fn reject_ungrouped_or_effectful_kova_workers() {
+    let t = Translator::new();
+    for source in [
+        "def compute():\n    return 7\n\nprint(thread_join(thread_start(compute)))",
+        "def compute():\n    print(7)\n    return 7\n\nh = thread_start(compute)\nprint(thread_join(h))",
+    ] {
+        let program = format!("from common_library import thread_start, thread_join\n\n{source}\n");
+        let meta = t.to_meta(&program, "python").unwrap();
+        assert!(
+            t.from_meta(&meta, "kova", Some("python"), Mode::default())
+                .is_err()
+        );
+    }
+}

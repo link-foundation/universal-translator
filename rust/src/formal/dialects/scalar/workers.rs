@@ -2,10 +2,23 @@
 use super::{Emitter, GrammarError, Node, Result, field};
 use std::collections::HashSet;
 pub(super) fn body(e: &mut Emitter, p: &Node) -> Result<()> {
-    let wrappers:HashSet<&str>=p.nodes("functions").into_iter().filter(|f|{
-        let Some(body)=f.node("body") else{return false};
-        matches!(body.nodes("statements").as_slice(),[s] if f.nodes("parameters").is_empty() && s.is("Return") && s.node("value").is_some_and(|v|v.is("ThreadStart")))
-    }).filter_map(|f|f.str("name")).collect();
+    let wrappers: HashSet<&str> = p
+        .nodes("functions")
+        .into_iter()
+        .filter(|f| {
+            let Some(body) = f.node("body") else {
+                return false;
+            };
+            let statements = body.nodes("statements");
+            let [s] = statements.as_slice() else {
+                return false;
+            };
+            f.nodes("parameters").is_empty()
+                && s.is("Return")
+                && s.node("value").is_some_and(|v| v.is("ThreadStart"))
+        })
+        .filter_map(|f| f.str("name"))
+        .collect();
     let start = |v: &Node| {
         v.is("ThreadStart")
             || (v.is("Call") && v.str("callee").is_some_and(|c| wrappers.contains(c)))

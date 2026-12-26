@@ -456,10 +456,12 @@ function readArithmetic(current) {
   }
   return current;
 }
-function readThreadStart(current) {
+function readThreadStart(current, language) {
+  const named = ['kova', 'blood', 'gml'].includes(language);
   const [worker] = current.arguments;
   if (
     current.arguments.length === 1 &&
+    named &&
     ['Name', 'FunctionReference'].includes(worker.kind)
   ) {
     return node('ThreadStart', {
@@ -467,7 +469,7 @@ function readThreadStart(current) {
       sourceMember: current.callee,
     });
   }
-  if (current.arguments.length !== 1 || worker.kind !== 'Text') {
+  if (named || current.arguments.length !== 1 || worker.kind !== 'Text') {
     return current;
   }
   return node('ThreadStart', {
@@ -506,7 +508,7 @@ function recognizeHelperCall(current, kind, language) {
     RealArithmetic: readArithmetic,
   }[kind];
   if (reader) {
-    return reader(current);
+    return reader(current, language);
   }
   if (ioOperations.get(kind)?.parameters.length === current.arguments.length) {
     return node(kind, {

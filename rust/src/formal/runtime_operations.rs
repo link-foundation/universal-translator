@@ -447,8 +447,14 @@ pub(super) fn recognize(mut program: Node) -> Node {
             if kind == "ThreadStart"
                 && let [worker] = args.as_slice()
                 && let Some(name) = match worker.kind.as_str() {
-                    "Name" | "FunctionReference" => worker.str("name"),
-                    "Text" => worker.str("value"),
+                    "Name" | "FunctionReference"
+                        if matches!(language.as_str(), "kova" | "blood" | "gml") =>
+                    {
+                        worker.str("name")
+                    }
+                    "Text" if !matches!(language.as_str(), "kova" | "blood" | "gml") => {
+                        worker.str("value")
+                    }
                     _ => None,
                 }
             {
