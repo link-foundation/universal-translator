@@ -12,6 +12,7 @@ import {
   localeNames,
 } from '../src/i18n.js';
 import { exampleKinds } from '../src/examples.js';
+import { settingsSchema } from '../src/settings.js';
 import { modes } from '../src/Options.js';
 
 const locales = new URL('../src/locales/', import.meta.url);
@@ -44,13 +45,29 @@ it('falls back to an available interface when a preference is missing', () => {
   assert.equal(interfaceLocale('xx', ['xx', 'pt']), 'pt');
   assert.equal(interfaceLocale('he', ['pt']), 'he');
   assert.equal(interfaceLocale('auto', ['xx']), 'en');
+  assert.equal(interfaceLocale('auto', ['fil']), 'tl');
+  assert.equal(interfaceLocale('iw'), 'he');
+  assert.equal(interfaceLocale('in'), 'id');
 });
 
 for (const locale of interfaceLocales) {
   it(`keeps every interface key and placeholder in ${locale}`, () => {
     const messages = catalogs[locale];
     const { t, panelMessages, direction } = createInterfaceText(source, locale);
-    assert.equal(direction, locale === 'he' ? 'rtl' : 'ltr');
+    const field = settingsSchema(t).fields.get('locale');
+    assert.deepEqual(field.options, ['auto', ...interfaceLocales]);
+    assert.deepEqual(
+      field.props['option-labels'].slice(1),
+      Object.entries(localeNames)
+    );
+    assert.equal(field.label, messages['settings.locale']);
+    assert.ok(localeNames[locale]?.trim());
+    assert.equal(interfaceLocale(locale, ['en']), locale);
+    assert.equal(interfaceLocale('auto', [locale.toUpperCase()]), locale);
+    assert.equal(
+      direction,
+      ['he', 'ar', 'fa', 'ur'].includes(locale) ? 'rtl' : 'ltr'
+    );
     assert.deepEqual(
       Object.keys(messages).sort(),
       Object.keys(catalogs.en).sort()

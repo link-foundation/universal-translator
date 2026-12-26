@@ -67,16 +67,24 @@ node --test --test-concurrency=1 js/tests/{demo-fragments,universal-app*}.test.j
   printed Ackermann values, Function completed without output, Statement
   printed `Hello World!` and Expression completed without output. The exact
   draw sequence can change as supported translations and tasks change.
-- Switching between all ten interface languages in Chromium preserved four
+- Switching between the initial ten interface languages in Chromium preserved four
   example buttons, three translation modes and a successful output. Hebrew
   used [right-to-left controls and left-to-right code](demo-hebrew.png).
   The other nine interfaces used left-to-right controls.
 - The catalog tests compare all 196 keys and their placeholders in each
   language before fallback. They check literal UI lookups, dynamic example
-  and mode names, settings messages and locale selection. Japanese, Portuguese
-  and Hebrew join the original seven interfaces. Language names use the
-  existing language codes and the runtime's localized names, with native
-  labels alongside them. This gives every natural language a visible name.
-  It does not provide separate interface catalogs for all 31 languages.
-  Coverage checks cannot assess human translation quality. The new catalogs
-  have not had independent native-speaker review.
+  and mode names, settings messages and locale selection. The focused run
+  of `node --test examples/universal-app/e2e/interface.mjs` passed 35 tests
+  after expanding the interface to all 31 base natural languages. Tests
+  verify that each interface exposes every native name in its settings and
+  that Arabic, Hebrew, Persian and Urdu activate right-to-left layout.
+  The expanded browser loop is included for CI. The browser observations
+  above cover the initial ten locales only.
+
+## Translation review
+
+Japanese, Portuguese and Hebrew joined the original seven interfaces first.
+The remaining 21 catalogs were drafted from the same message inventory.
+All 24 new catalogs are automated drafts requiring native-speaker review,
+particularly for programming terminology, plurals and text length in the
+controls. Key and placeholder checks cannot assess translation quality.

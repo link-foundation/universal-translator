@@ -3,19 +3,17 @@
 
 import { createLocalizer, readCatalogs } from '@link-foundation/ui-i18n';
 
-// Each language named in itself, so a reader finds their own.
-export const localeNames = {
-  en: 'English',
-  ru: 'Русский',
-  de: 'Deutsch',
-  fr: 'Français',
-  es: 'Español',
-  zh: '中文',
-  hi: 'हिन्दी',
-  ja: '日本語',
-  pt: 'Português',
-  he: 'עברית',
-};
+import { naturalLanguage } from '../../../js/src/natural/catalog.js';
+import { wikidataLanguageCodes } from '../../../js/src/natural/standards.js';
+import { baseNaturalLanguageIds } from '../../../js/src/natural/variants.js';
+
+// Use the same names and language codes as the translation picker.
+export const localeNames = Object.fromEntries(
+  baseNaturalLanguageIds().map((id) => [
+    wikidataLanguageCodes[id],
+    naturalLanguage(id)['native-label'],
+  ])
+);
 export const interfaceLocales = Object.keys(localeNames);
 
 const panelKeys = [
@@ -66,11 +64,9 @@ const panelKeys = [
 // The locale to show: the one chosen in the settings, or the first browser
 // language the interface is written in.
 export function interfaceLocale(choice, browserLanguages = []) {
-  if (interfaceLocales.includes(choice)) {
-    return choice;
-  }
-  for (const language of browserLanguages) {
-    const code = String(language).toLowerCase().split('-')[0];
+  for (const language of [choice, ...browserLanguages]) {
+    const tag = String(language).toLowerCase().split('-')[0];
+    const code = { fil: 'tl', iw: 'he', in: 'id' }[tag] ?? tag;
     if (interfaceLocales.includes(code)) {
       return code;
     }
@@ -78,10 +74,18 @@ export function interfaceLocale(choice, browserLanguages = []) {
   return 'en';
 }
 
+// Reuse the parsed dictionaries while switching languages.
+let cachedSource;
+let catalogs;
+
 // { locale, direction, t(key, params), panelMessages }
 export function createInterfaceText(catalogText, locale) {
+  if (catalogText !== cachedSource) {
+    catalogs = readCatalogs(catalogText);
+    cachedSource = catalogText;
+  }
   const localizer = createLocalizer({
-    catalogs: readCatalogs(catalogText),
+    catalogs,
     languages: [locale],
     defaultLocale: 'en',
   });

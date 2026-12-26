@@ -18,6 +18,7 @@
 // Usage: node examples/universal-app/e2e/translate.e2e.mjs <url> [screenshot.png]
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { interfaceLocales } from '../src/i18n.js';
 import { previewEditorsReady } from '../preview-readiness.mjs';
 import { responsiveTranslation } from './responsive.e2e.mjs';
 
@@ -529,23 +530,20 @@ async function showsRandomExamples() {
     );
   }
   assert.equal(await page.locator('button[data-kind="Sentence"]').count(), 0);
-  for (const [locale, direction] of [
-    ['he', 'rtl'],
-    ['ja', 'ltr'],
-    ['pt', 'ltr'],
-    ['en', 'ltr'],
+  for (const locale of [
+    ...interfaceLocales.filter((code) => code !== 'en'),
+    'en',
   ]) {
+    const direction = ['he', 'ar', 'fa', 'ur'].includes(locale) ? 'rtl' : 'ltr';
     await page.selectOption('#quick-locale', locale);
     await page.waitForSelector(`html[lang="${locale}"][dir="${direction}"]`);
     assert.equal(await page.locator('#mode option').count(), 3);
     assert.equal(await page.locator('button[data-kind]').count(), 4);
-    assert.equal(
-      await page
-        .locator('#example-note')
-        .textContent()
-        .then((note) => note.includes('Expression')),
-      locale === 'en'
-    );
+    const label = await page
+      .locator('button[data-kind="Expression"]')
+      .textContent();
+    const note = await page.locator('#example-note').textContent();
+    assert.ok(label && note.includes(label), locale);
   }
 }
 

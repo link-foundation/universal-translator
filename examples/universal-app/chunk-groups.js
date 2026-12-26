@@ -11,6 +11,7 @@
 // each other, allowing parsers and writers to share their positions. Prose
 // readings and code detection both read corpus frequencies from a shared chunk.
 const chunkGroups = [
+  ['interface-locales', /[\\/]src[\\/]locales[\\/][^\\/]+\.lino\?raw$/],
   ['react', /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/],
   [
     'ui-components',

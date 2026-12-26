@@ -27,17 +27,18 @@ interface language on every tab. Settings also includes contrast, motion,
 text size, editor and wrapping. Preferences persist in the browser.
 The footer shows the build version and links to its GitHub release.
 
-The interface is available in English, Russian, German, French, Spanish,
-Chinese, Hindi, Japanese, Portuguese and Hebrew. Translation modes, version
+The interface is available in all 31 base natural languages. Translation modes, version
 labels and example notes follow the selected interface language. The
 language picker shows each natural language in its own script alongside its
 localized name. Browsers without `Intl.DisplayNames` use the catalog name.
-In the Hebrew interface the labels read right to left while the code and
+Arabic, Hebrew, Persian and Urdu labels read right to left while code and
 the source-to-target line map keep their orientation.
 
-The app embeds every `src/locales/*.lino` file. Add a new locale's own name
-to `localeNames` in `src/i18n.js` and provide a complete catalog in that
-folder. Include each new message in every locale with the same placeholders.
+The app embeds every `src/locales/*.lino` file. The selector uses the base
+language registry, native labels and the same language codes as the picker.
+For each new base language, add a complete catalog in that folder. Include
+each new message in every locale with the same placeholders. The new
+catalogs are automated drafts awaiting native-speaker review.
 Check the catalogs with `node --test examples/universal-app/e2e/interface.mjs`
 from the repository root.
 
