@@ -109,7 +109,31 @@ it('restores typed subprogram environments and rejects edited captures', () => {
   }
 });
 
+it('keeps nested callable slots separate from scalar captures', () => {
+  const source = readFileSync(
+    new URL(
+      '../../examples/programs/callables/function-composition.js',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  for (const target of ['blood', 'kova', 'crystal']) {
+    const code = translator.translate(source, 'javascript', target);
+    expect(code).toContain('ut_collection_map_get_map(ut_fn_env, "1")');
+    if (target !== 'crystal') {
+      expect(code).toContain(
+        'ut_collection_map_set_map(mut ut_fn_env, "0", ut_fn_slot0)'
+      );
+      expect(code).toContain(
+        'compose(outer: UtCollection, inner: UtCollection)'
+      );
+    }
+  }
+});
 const environmentReaders = [
+  'blood',
+  'kova',
+  'crystal',
   'objc',
   'fortran',
   'gml',

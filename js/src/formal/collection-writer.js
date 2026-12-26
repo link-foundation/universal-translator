@@ -3,6 +3,15 @@ import { splitVersion } from './versions.js';
 
 import targets from '../../../data/collection-targets.json' with { type: 'json' };
 
+function typedSuffix(id, operation, kind) {
+  return (
+    scalarSuffixes.has(kind) ||
+    (['crystal', 'kova', 'blood'].includes(id) &&
+      kind === 'map' &&
+      (operation === 'map-get' ||
+        (id !== 'crystal' && operation === 'map-set')))
+  );
+}
 const scalarSuffixes = new Set(['text', 'real', 'boolean']);
 
 function typedElement(target, operation) {
@@ -30,7 +39,7 @@ export function collectionName(id, expression) {
     operation +
     (target?.typed &&
     typedElement(target, operation) &&
-    scalarSuffixes.has(element)
+    typedSuffix(id, operation, element)
       ? `-${element}`
       : '')
   );
@@ -68,7 +77,7 @@ function readTypedName(id, target, operation) {
     const index = operation.lastIndexOf('-');
     const base = operation.slice(0, index);
     if (
-      scalarSuffixes.has(operation.slice(index + 1)) &&
+      typedSuffix(id, base, operation.slice(index + 1)) &&
       typedElement(target, base)
     ) {
       return base;

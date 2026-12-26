@@ -108,6 +108,9 @@ fn reads_callable_examples_back_in_each_supported_callable_reader() {
             "gml",
             "bash",
             "elixir",
+            "blood",
+            "kova",
+            "crystal",
             "rattle",
             "wat",
             "llvm",
@@ -129,6 +132,19 @@ fn reads_callable_examples_back_in_each_supported_callable_reader() {
                 "{} -> {language}",
                 path.display()
             );
+        }
+    }
+}
+
+#[test]
+fn keeps_nested_callable_slots_separate_from_scalar_captures() {
+    let source = include_str!("../../examples/programs/callables/function-composition.js");
+    for target in ["blood", "kova", "crystal"] {
+        let code = translate(source, "javascript", target);
+        assert!(code.contains(r#"ut_collection_map_get_map(ut_fn_env, "1")"#));
+        if target != "crystal" {
+            assert!(code.contains(r#"ut_collection_map_set_map(mut ut_fn_env, "0", ut_fn_slot0)"#));
+            assert!(code.contains("compose(outer: UtCollection, inner: UtCollection)"));
         }
     }
 }

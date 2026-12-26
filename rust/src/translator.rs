@@ -760,16 +760,15 @@ impl Translator {
         if natural {
             return self.in_comment_language(transformed, options);
         }
-        let transformed = if let Some(handle) = crate::formal::objects::syntax(&settings.target)
-            .handle
-            .as_deref()
-        {
-            crate::formal::machine_objects::lower_for(transformed, handle, &settings.to)?
-        } else {
-            transformed
-        };
-        let transformed = if crate::formal::objects::syntax(&settings.target).closures {
-            crate::formal::machine_closures::lower_formal(transformed)
+        let object_syntax = crate::formal::objects::syntax(&settings.target);
+        let transformed = if let Some(handle) = object_syntax.handle.as_deref() {
+            let objects =
+                crate::formal::machine_objects::lower_for(transformed, handle, &settings.to)?;
+            if object_syntax.closures {
+                crate::formal::machine_closures::lower_formal(objects, handle)
+            } else {
+                objects
+            }
         } else {
             transformed
         };

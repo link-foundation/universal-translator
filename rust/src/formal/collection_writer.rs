@@ -26,8 +26,11 @@ pub(super) fn declaration(id: &str, kind: &str) -> Option<&'static str> {
     None
 }
 
-fn typed_element(operation: &str, kind: &str, stores: bool) -> bool {
-    matches!(kind, "text" | "boolean" | "real")
+fn typed_element(id: &str, operation: &str, kind: &str, stores: bool) -> bool {
+    (matches!(kind, "text" | "boolean" | "real")
+        || (kind == "map"
+            && matches!(id, "blood" | "kova" | "crystal")
+            && (operation == "map-get" || (id != "crystal" && operation == "map-set"))))
         && OPERATIONS.get(operation).is_some_and(|contract| {
             contract.result == "element" || (stores && contract.stores.is_some())
         })
@@ -57,7 +60,7 @@ pub(super) fn name(id: &str, node: &Node) -> Option<String> {
         ""
     };
     Some(
-        if target.typed && typed_element(operation, kind, target.typed_stores) {
+        if target.typed && typed_element(id, operation, kind, target.typed_stores) {
             format!("{prefix}{operation}-{kind}")
         } else {
             format!("{prefix}{operation}")
@@ -95,7 +98,7 @@ pub(super) fn read_name<'a>(
     }
     if target.is_some_and(|target| target.typed)
         && let Some((base, suffix)) = operation.rsplit_once('-')
-        && typed_element(base, suffix, target.is_some_and(|t| t.typed_stores))
+        && typed_element(id, base, suffix, target.is_some_and(|t| t.typed_stores))
     {
         return Some(base);
     }

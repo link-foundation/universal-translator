@@ -63,13 +63,13 @@ fn get(key: &str) -> Node {
     map("map-get", field(key), "integer")
 }
 
-fn set(key: &str, value: Node) -> Node {
+fn set(key: &str, value: Node, ty: &str) -> Node {
     let mut args = field(key);
-    args.push(value.with("type", "integer"));
+    args.push(value.with("type", ty));
     Node::new("Evaluate").with("expression", map("map-set", args, "nothing"))
 }
 
-fn constructor(index: usize, count: usize) -> Node {
+fn constructor(index: usize, count: usize, types: &[&str], handle: &str) -> Node {
     let params = (0..count)
         .map(|i| format!("ut_fn_slot{i}"))
         .collect::<Vec<_>>();
@@ -79,19 +79,25 @@ fn constructor(index: usize, count: usize) -> Node {
             .with("type", "map")
             .with("value", map("map-create", vec![], "map"))
             .with("mutable", false),
-        set("tag", number(index as f64)),
+        set("tag", number(index as f64), "integer"),
     ];
-    statements.extend(
-        params
-            .iter()
-            .enumerate()
-            .map(|(i, p)| set(&i.to_string(), name(p))),
-    );
+    statements.extend(params.iter().enumerate().map(|(i, p)| {
+        set(
+            &i.to_string(),
+            name(p),
+            types.get(i).copied().unwrap_or("integer"),
+        )
+    }));
     statements.push(result(name(ENV)));
-    helper(&make(index), params, statements)
+    let function = helper(&make(index), params, statements).with("returnType", handle);
+    let mut args = function.node_list("parameters");
+    for (arg, ty) in args.iter_mut().zip(types) {
+        arg.set("type", *ty);
+    }
+    function.with("parameters", args)
 }
 
-fn dispatch(ids: &[String]) -> Node {
+fn dispatch(ids: &[String], handle: &str) -> Node {
     let mut branches = Vec::new();
     for (i, id) in ids.iter().enumerate() {
         let args = if evaluator(id) {
@@ -111,37 +117,50 @@ fn dispatch(ids: &[String]) -> Node {
         );
     }
     branches.push(result(number(0.0)));
-    helper(
+    let function = helper(
         "ut_fn_apply",
         vec![ENV.to_owned(), ARG.to_owned()],
         branches,
-    )
+    );
+    let mut args = function.node_list("parameters");
+    args[0].set("type", handle);
+    function.with("parameters", args)
 }
 
-fn erase(mut item: Node, indices: &HashMap<&str, usize>) -> Node {
+fn erase(mut item: Node, indices: &HashMap<&str, usize>, handle: &str) -> Node {
     if item.is("Call") {
         let args = item.nodes("arguments");
         match item.str("callee") {
             Some("ut_fn_value" | "ut_fn_at") => {
-                return get(&args[1].number("value").expect("capture index").to_string());
+                let ty = if item.str("callee") == Some("ut_fn_at") {
+                    handle
+                } else {
+                    "integer"
+                };
+                return get(&args[1].number("value").expect("capture index").to_string())
+                    .with("type", ty);
             }
             Some("ut_fn_box") => return args[0].clone(),
             Some("ut_fn_named" | "ut_fn_bind") => {
                 let i = indices[args[0].str("name").expect("closure function")];
-                return call(&make(i), args.into_iter().skip(2).cloned().collect());
+                return call(&make(i), args.into_iter().skip(2).cloned().collect())
+                    .with("type", handle);
             }
             _ => {}
         }
     }
     for key in ["type", "returnType"] {
         if item.str(key) == Some(HANDLE) {
-            item.set(key, "integer");
+            item.set(key, handle);
         }
     }
     item
 }
 
 pub(crate) fn lower(program: Node) -> Node {
+    lower_with(program, "integer")
+}
+fn lower_with(program: Node, handle: &str) -> Node {
     let mut lowered = c_closures::lower(program, "machine");
     if lowered.remove("subprogramClosures").is_none() {
         return lowered;
@@ -152,7 +171,16 @@ pub(crate) fn lower(program: Node) -> Node {
             let args = item.nodes("arguments");
             slots.insert(
                 args[0].str("name").expect("closure function").to_owned(),
-                args.len().saturating_sub(2),
+                args.iter()
+                    .skip(2)
+                    .map(|arg| {
+                        if arg.str("callee") == Some("ut_fn_box") {
+                            "integer"
+                        } else {
+                            handle
+                        }
+                    })
+                    .collect::<Vec<_>>(),
             );
         }
     });
@@ -168,12 +196,12 @@ pub(crate) fn lower(program: Node) -> Node {
         .enumerate()
         .map(|(i, id)| (id.as_str(), i))
         .collect();
-    let rewritten = rewrite(lowered, |item| erase(item, &indices));
-    let mut functions = vec![dispatch(&ids)];
+    let rewritten = rewrite(lowered, |item| erase(item, &indices, handle));
+    let mut functions = vec![dispatch(&ids, handle)];
     functions.extend(
         ids.iter()
             .enumerate()
-            .map(|(i, id)| constructor(i, slots[id])),
+            .map(|(i, id)| constructor(i, slots[id].len(), &slots[id], handle)),
     );
     functions.extend(rewritten.node_list("functions"));
     rewritten.with("functions", functions)
@@ -261,8 +289,8 @@ fn branch_id(branch: &Node) -> Result<String> {
         .ok_or_else(invalid)
 }
 
-pub(crate) fn lower_formal(program: Node) -> Node {
-    let lowered = lower(program);
+pub(crate) fn lower_formal(program: Node, handle: &str) -> Node {
+    let lowered = lower_with(program, handle);
     if !encoded(&lowered) {
         return lowered;
     }
@@ -308,7 +336,7 @@ pub(crate) fn read(program: Node) -> Result<Node> {
         .collect::<HashSet<_>>();
     if ids.is_empty()
         || ids.iter().any(|id| !available.remove(id.as_str()))
-        || !same_meaning(dispatcher, &dispatch(&ids))
+        || !same_meaning(dispatcher, &dispatch(&ids, "integer"))
     {
         return Err(invalid());
     }
@@ -316,7 +344,9 @@ pub(crate) fn read(program: Node) -> Result<Node> {
     let mut constructors = HashMap::new();
     for (i, id) in ids.iter().enumerate() {
         let count = rest[i].nodes("parameters").len();
-        if (count != 0 && !evaluator(id)) || !same_meaning(rest[i], &constructor(i, count)) {
+        if (count != 0 && !evaluator(id))
+            || !same_meaning(rest[i], &constructor(i, count, &[], "integer"))
+        {
             return Err(invalid());
         }
         constructors.insert(make(i), (id.as_str(), count));

@@ -36,18 +36,14 @@ const field = (key) => [
   { ...text(key), type: 'text' },
 ];
 const get = (key) => map('map-get', field(key), 'integer');
-const set = (key, value) =>
+const set = (key, value, type = 'integer') =>
   node('Evaluate', {
-    expression: map(
-      'map-set',
-      [...field(key), { ...value, type: 'integer' }],
-      'nothing'
-    ),
+    expression: map('map-set', [...field(key), { ...value, type }], 'nothing'),
   });
 
-function constructorFor(index, count) {
+function constructorFor(index, count, types = [], handle = 'integer') {
   const params = Array.from({ length: count }, (_, i) => `ut_fn_slot${i}`);
-  return helper(make(index), params, [
+  const fn = helper(make(index), params, [
     node('Declaration', {
       name: env,
       type: 'map',
@@ -55,12 +51,17 @@ function constructorFor(index, count) {
       mutable: false,
     }),
     set('tag', number(index)),
-    ...params.map((p, i) => set(String(i), name(p))),
+    ...params.map((p, i) => set(String(i), name(p), types[i])),
     result(name(env)),
   ]);
+  fn.returnType = handle;
+  fn.parameters.forEach((p, i) => {
+    p.type = types[i] ?? 'integer';
+  });
+  return fn;
 }
 
-function dispatch(ids) {
+function dispatch(ids, handle = 'integer') {
   const branches = ids.map((id, i) =>
     node('If', {
       condition: node('Binary', {
@@ -74,23 +75,26 @@ function dispatch(ids) {
       ]),
     })
   );
-  return helper(apply, [env, arg], [...branches, result(number(0))]);
+  const fn = helper(apply, [env, arg], [...branches, result(number(0))]);
+  fn.parameters[0].type = handle;
+  return fn;
 }
 
-function erase(item) {
+function erase(item, handle) {
   if (item.type === 'source:ut_fn') {
-    item.type = 'integer';
+    item.type = handle;
   }
   if (item.kind === 'Function') {
-    item.parameters = item.parameters.map((p) => erase({ ...p }));
+    item.parameters = item.parameters.map((p) => erase({ ...p }, handle));
     if (item.returnType === 'source:ut_fn') {
-      item.returnType = 'integer';
+      item.returnType = handle;
     }
   }
   return item;
 }
 
-export function lowerMachineClosures(program, formal = false) {
+export function lowerMachineClosures(program, formal) {
+  const handle = formal ?? 'integer';
   const lowered = lowerCClosures(program, 'machine');
   if (lowered === program) {
     return program;
@@ -103,7 +107,9 @@ export function lowerMachineClosures(program, formal = false) {
     ) {
       slots.set(
         item.arguments[0].name,
-        item.arguments.length === 1 ? 0 : item.arguments[1].value
+        item.arguments
+          .slice(2)
+          .map((value) => (value.callee === 'ut_fn_box' ? 'integer' : handle))
       );
     }
   });
@@ -115,23 +121,29 @@ export function lowerMachineClosures(program, formal = false) {
       const args = item.arguments;
       switch (item.callee) {
         case 'ut_fn_value':
-        case 'ut_fn_at':
           return get(String(args[1].value));
+        case 'ut_fn_at':
+          return { ...get(String(args[1].value)), type: handle };
         case 'ut_fn_box':
           return args[0];
         case 'ut_fn_named':
         case 'ut_fn_bind':
-          return call(make(ids.indexOf(args[0].name)), args.slice(2));
+          return {
+            ...call(make(ids.indexOf(args[0].name)), args.slice(2)),
+            type: handle,
+          };
         default:
           break;
       }
     }
-    return erase(item);
+    return erase(item, handle);
   });
   delete rewritten.subprogramClosures;
   rewritten.functions.unshift(
-    dispatch(ids),
-    ...ids.map((id, i) => constructorFor(i, slots.get(id)))
+    dispatch(ids, handle),
+    ...ids.map((id, i) =>
+      constructorFor(i, slots.get(id).length, slots.get(id), handle)
+    )
   );
   return formal
     ? renameDeclared(rewritten, (id) =>

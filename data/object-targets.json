@@ -1,8 +1,8 @@
 {
-  "kova": { "handle": "map" },
-  "blood": { "handle": "map" },
+  "kova": { "closures": true, "handle": "map" },
+  "blood": { "closures": true, "handle": "map" },
   "rattle": { "closures": true, "handle": "integer" },
-  "crystal": { "handle": "integer" },
+  "crystal": { "closures": true, "handle": "map" },
   "elixir": { "closures": true, "handle": "integer" },
   "rocq": { "handle": "integer" },
   "lean": { "handle": "integer" },
