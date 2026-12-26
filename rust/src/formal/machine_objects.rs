@@ -177,15 +177,16 @@ fn lower_item(mut item: Node, handle: &str, target: &str) -> Node {
             &format!(".{property}"),
             item.node("value").cloned(),
         ),
-        "Evaluate" if matches!(target, "r" | "nim") => {
+        "Evaluate" if matches!(target, "r" | "nim" | "fortran" | "ada") => {
             if let Some(expression) = item.node("expression").filter(|e| {
                 e.str("callee")
                     .is_some_and(|id| id.starts_with("ut_obj_call"))
             }) {
-                let wrapper = if target == "r" {
-                    "invisible"
-                } else {
-                    "utObjectDiscard"
+                let wrapper = match target {
+                    "r" => "invisible",
+                    "fortran" => "ut_object_discard",
+                    "ada" => "Ut_Object_Discard",
+                    _ => "utObjectDiscard",
                 };
                 item.set("expression", call(wrapper, vec![expression.clone()]));
             }
@@ -234,12 +235,23 @@ pub(crate) fn lower_for(program: Node, handle: &str, target: &str) -> Result<Nod
     }
     helpers.extend(methods.into_iter().map(Dispatch::finish));
     helpers.extend(program.node_list("functions"));
-    Ok(rewrite(
+    let lowered = rewrite(
         program
             .with("definitions", others)
             .with("functions", helpers),
         |item| lower_item(item, handle, target),
-    ))
+    );
+    if target == "fortran" {
+        Ok(super::names::rename_declared(lowered, |id, _| {
+            if id.starts_with("ut_obj_") {
+                id.replace('_', "-")
+            } else {
+                id.to_owned()
+            }
+        }))
+    } else {
+        Ok(lowered)
+    }
 }
 
 fn normalize(mut item: Node) -> Node {
@@ -247,7 +259,13 @@ fn normalize(mut item: Node) -> Node {
         && let Some(value) = item.node("expression")
         && matches!(
             value.str("callee"),
-            Some("invisible" | "ut-object-discard" | "utObjectDiscard")
+            Some(
+                "invisible"
+                    | "ut-object-discard"
+                    | "utObjectDiscard"
+                    | "ut_object_discard"
+                    | "Ut_Object_Discard"
+            )
         )
         && let [call] = value.node_list("arguments").as_slice()
         && call

@@ -154,6 +154,12 @@ impl ParserDialect for Fortran {
             p.expect(")")?;
             return Ok(text("\n"));
         }
+        if p.is("ut_map_key_text") && p.is_at("(", 1) {
+            p.position += 2;
+            let element = p.expression()?;
+            p.expect(")")?;
+            return Ok(element);
+        }
         if p.is("mod") && p.is_at("(", 1) {
             p.position += 2;
             let left = p.expression()?;
@@ -798,6 +804,7 @@ fn declaration(
         Some("integer") => Some("array"),
         Some("real") => Some("array<real>"),
         Some("text") => Some("array<text>"),
+        _ if head == "type" && modifiers.starts_with("(ut_key)") => Some("array<text>"),
         _ => None,
     };
     loop {
@@ -921,6 +928,7 @@ fn declared_type(kind: &str) -> &'static str {
         // An array is allocated by its first assignment.
         "array" => "integer(8), allocatable, dimension(:)",
         "array<real>" => "real(8), allocatable, dimension(:)",
+        "array<ut-key>" => "type(ut_key), allocatable, dimension(:)",
         "array<text>" => "character(len=:), allocatable, dimension(:)",
         _ => "integer(8)",
     }
@@ -1062,7 +1070,7 @@ impl EmitterDialect for Fortran {
     }
 
     fn expression_in(&self, e: &mut Emitter, expression: &Node, parent: f64) -> Result<String> {
-        if !expression.is("Call") {
+        if !expression.is("Call") && !expression.is("CollectionCall") {
             return e.base_expression_in(expression, parent);
         }
         let values = expression

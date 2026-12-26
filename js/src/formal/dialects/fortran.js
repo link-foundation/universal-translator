@@ -123,6 +123,7 @@ function readDeclaration(parser, scope) {
     integer: 'array',
     real: 'array<real>',
     character: 'array<text>',
+    type: modifiers.startsWith('(ut_key)') ? 'array<text>' : undefined,
   }[head];
   do {
     const binding = parser.expectName().toLowerCase();
@@ -150,6 +151,13 @@ function readDeclaration(parser, scope) {
 }
 
 function readArrayIndex(parser) {
+  if (parser.is('ut_map_key_text') && parser.is('(', 1)) {
+    parser.position += 2;
+    const element = parser.expression();
+    parser.expect(')');
+    return element;
+  }
+
   const token = parser.peek();
   const binding = token.value.toLowerCase();
   if (
@@ -825,6 +833,9 @@ const parser = (Base) =>
 
 // Declared types: deferred-length text is allocated by its assignment.
 const declaredTypes = {
+  map: 'integer(8)',
+  stack: 'integer(8)',
+  queue: 'integer(8)',
   integer: 'integer(8)',
   real: 'real(8)',
   boolean: 'logical',
@@ -832,6 +843,7 @@ const declaredTypes = {
   // An array is allocated by its first assignment.
   array: 'integer(8), allocatable, dimension(:)',
   'array<real>': 'real(8), allocatable, dimension(:)',
+  'array<ut-key>': 'type(ut_key), allocatable, dimension(:)',
   'array<text>': 'character(len=:), allocatable, dimension(:)',
 };
 
@@ -1059,7 +1071,7 @@ const emitter = (Base) =>
     }
 
     expression(expression, parent = 0) {
-      if (expression.kind !== 'Call') {
+      if (!['Call', 'CollectionCall'].includes(expression.kind)) {
         return super.expression(expression, parent);
       }
       const values = expression.arguments.map((value) => this.argument(value));

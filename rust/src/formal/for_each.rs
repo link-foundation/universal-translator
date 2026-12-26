@@ -16,7 +16,7 @@ pub fn expand_for_each(program: Node, settings: &Settings) -> Node {
     }
     // Managed C string buffers use indexed loops, not ObjPak blocks.
     let mut keys = std::collections::HashSet::new();
-    if settings.to == "objc" {
+    if matches!(settings.to.as_str(), "objc" | "fortran") {
         crate::meta::walk(&program, |item| {
             if item.is("Declaration")
                 && item.node("value").and_then(|v| v.str("operation")) == Some("map-keys")
@@ -30,7 +30,7 @@ pub fn expand_for_each(program: Node, settings: &Settings) -> Node {
         || language_syntax(&settings.target)
             .ok()
             .is_some_and(|syntax| syntax.for_each.is_some());
-    lower_for_each(program, &|each| {
+    let expanded = lower_for_each(program, &|each| {
         (native
             || settings.to == "rocq"
                 && each
@@ -46,5 +46,27 @@ pub fn expand_for_each(program: Node, settings: &Settings) -> Node {
                     Some("set<text>" | "array<text>")
                 ))
             && is_plain(each)
+    });
+    if settings.to != "fortran" || keys.is_empty() {
+        return expanded;
+    }
+    crate::meta::rewrite(expanded, |item| {
+        if item.is("Declaration")
+            && item.node("value").and_then(|v| v.str("operation")) == Some("map-keys")
+        {
+            return item.with("type", "array<ut-key>");
+        }
+        if item.is("Index")
+            && item
+                .node("array")
+                .and_then(|a| a.str("name"))
+                .is_some_and(|id| keys.contains(id))
+        {
+            return Node::new("Call")
+                .with("callee", "ut_map_key_text")
+                .with("arguments", vec![item])
+                .with("type", "text");
+        }
+        item
     })
 }

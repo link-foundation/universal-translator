@@ -2,7 +2,7 @@ import { planReduction } from '../meta/real-reductions.js';
 // The for-each loop of the meta language is lowered and raised in
 // meta/for-each.js; this rule decides which languages keep it.
 
-import { walk } from '../meta/tree.js';
+import { node, rewrite, walk } from '../meta/tree.js';
 import { languageSyntax } from './languages.js';
 import { isPlain, lowerForEach } from '../meta/for-each.js';
 
@@ -15,7 +15,7 @@ export function expandForEach(program, { to, target = to }) {
     return program;
   }
   const keys = new Set();
-  if (to === 'objc') {
+  if (to === 'objc' || to === 'fortran') {
     walk(program, (item) => {
       if (item.kind === 'Declaration' && item.value?.operation === 'map-keys') {
         keys.add(item.name);
@@ -23,7 +23,7 @@ export function expandForEach(program, { to, target = to }) {
     });
   }
   const native = to === 'sql' || Boolean(languageSyntax(target).forEach);
-  return lowerForEach(
+  const expanded = lowerForEach(
     program,
     (loop) =>
       (native ||
@@ -35,4 +35,20 @@ export function expandForEach(program, { to, target = to }) {
           ['set<text>', 'array<text>'].includes(loop.array.type))) &&
       isPlain(loop)
   );
+  if (to !== 'fortran' || !keys.size) {
+    return expanded;
+  }
+  // A derived element type avoids padding every key to the same length.
+  return rewrite(expanded, (item) => {
+    if (item.kind === 'Declaration' && item.value?.operation === 'map-keys') {
+      return { ...item, type: 'array<ut-key>' };
+    }
+    return item.kind === 'Index' && keys.has(item.array.name)
+      ? node('Call', {
+          callee: 'ut_map_key_text',
+          arguments: [item],
+          type: 'text',
+        })
+      : item;
+  });
 }

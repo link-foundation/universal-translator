@@ -10,8 +10,15 @@ import {
   text,
   walk,
 } from '../meta/tree.js';
+import { renameDeclared } from './names.js';
 import { portableMember } from './objects.js';
 
+const discard = {
+  r: 'invisible',
+  nim: 'utObjectDiscard',
+  fortran: 'ut_object_discard',
+  ada: 'Ut_Object_Discard',
+};
 const self = 'ut_obj_self';
 const prefix = 'ut_obj_';
 const id = (value) =>
@@ -125,13 +132,10 @@ function lower(item, handle, target) {
     case 'Evaluate':
       // R prints bare calls and Nim requires unused results to be discarded.
       if (
-        ['r', 'nim'].includes(target) &&
+        discard[target] &&
         item.expression.callee?.startsWith('ut_obj_call')
       ) {
-        item.expression = call(
-          target === 'r' ? 'invisible' : 'utObjectDiscard',
-          [item.expression]
-        );
+        item.expression = call(discard[target], [item.expression]);
       }
       return item;
     case 'Function':
@@ -187,7 +191,7 @@ export function lowerMachineObjects(program, handle = 'integer', target) {
   for (const [property, branches] of methods) {
     helpers.push(dispatch(property, branches));
   }
-  return rewrite(
+  const lowered = rewrite(
     {
       ...program,
       definitions: program.definitions.filter(
@@ -197,6 +201,13 @@ export function lowerMachineObjects(program, handle = 'integer', target) {
     },
     (item) => lower(item, handle, target)
   );
+  return target === 'fortran'
+    ? renameDeclared(lowered, (identifier) =>
+        identifier.startsWith(prefix)
+          ? identifier.replaceAll('_', '-')
+          : identifier
+      )
+    : lowered;
 }
 const reserved = (value) =>
   value?.startsWith('ut-obj-') ? value.replaceAll('-', '_') : value;
@@ -209,7 +220,7 @@ function normalize(item) {
   }
   if (
     item.kind === 'Evaluate' &&
-    ['invisible', 'ut-object-discard', 'utObjectDiscard'].includes(
+    ['ut-object-discard', ...Object.values(discard)].includes(
       item.expression.callee
     ) &&
     item.expression.arguments.length === 1 &&
