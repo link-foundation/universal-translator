@@ -40,9 +40,14 @@ export function readTreeSitterMapping(grammar, source) {
   ) {
     throw new Error(`Expected a production mapping for ${grammar.name}`);
   }
+  return readProductionRelations(grammar, document.values.slice(1));
+}
+
+/** Validate production fields in both standalone and composite mappings. */
+export function readProductionRelations(grammar, fields) {
   const known = new Set(productions(grammar));
   const mapping = new Map();
-  for (const [name, relations] of linkFields(document.values.slice(1))) {
+  for (const [name, relations] of linkFields(fields)) {
     if (!known.has(name)) {
       throw new Error(`Unknown production ${name}`);
     }

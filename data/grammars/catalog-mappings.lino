@@ -1,0 +1,569 @@
+catalog-mappings:
+  sql
+    identifier
+      means Name
+    comment
+      means Comment
+    while_statement
+      means While
+  typescript
+    identifier
+      means Name
+    comment
+      means Comment
+    if_statement
+      means If
+    while_statement
+      means While
+    return_statement
+      means Return
+    true
+      means Boolean
+    false
+      means Boolean
+  ruby
+    identifier
+      means Name
+    comment
+      means Comment
+    true
+      means Boolean
+    false
+      means Boolean
+    integer
+      means Number
+  lua
+    identifier
+      means Name
+    comment
+      means Comment
+    if_statement
+      means If
+    while_statement
+      means While
+    return_statement
+      means Return
+    true
+      means Boolean
+    false
+      means Boolean
+  php
+    comment
+      means Comment
+    if_statement
+      means If
+    while_statement
+      means While
+    return_statement
+      means Return
+    integer
+      means Number
+  c
+    identifier
+      means Name
+    comment
+      means Comment
+    if_statement
+      means If
+    while_statement
+      means While
+    return_statement
+      means Return
+    true
+      means Boolean
+    false
+      means Boolean
+  cpp
+    identifier
+      means Name
+    comment
+      means Comment
+    if_statement
+      means If
+    while_statement
+      means While
+    return_statement
+      means Return
+    true
+      means Boolean
+    false
+      means Boolean
+  csharp
+    identifier
+      means Name
+    comment
+      means Comment
+    if_statement
+      means If
+    while_statement
+      means While
+    return_statement
+      means Return
+    integer_literal
+      means Number
+    boolean_literal
+      means Boolean
+  java
+    identifier
+      means Name
+    line_comment
+      means Comment
+    block_comment
+      means Comment
+    if_statement
+      means If
+    while_statement
+      means While
+    return_statement
+      means Return
+    true
+      means Boolean
+    false
+      means Boolean
+  go
+    identifier
+      means Name
+    comment
+      means Comment
+    if_statement
+      means If
+    return_statement
+      means Return
+    float_literal
+      means Number
+    int_literal
+      means Number
+    true
+      means Boolean
+    false
+      means Boolean
+  kotlin
+    identifier
+      means Name
+    line_comment
+      means Comment
+    while_statement
+      means While
+    integer_literal
+      means Number
+    boolean_literal
+      means Boolean
+  swift
+    identifier
+      means Name
+    comment
+      means Comment
+    if_statement
+      means If
+    while_statement
+      means While
+    integer_literal
+      means Number
+    boolean_literal
+      means Boolean
+  perl
+    identifier
+      means Name
+    comment
+      means Comment
+  dart
+    identifier
+      means Name
+    comment
+      means Comment
+    if_statement
+      means If
+    while_statement
+      means While
+    return_statement
+      means Return
+    true
+      means Boolean
+    false
+      means Boolean
+  scala
+    identifier
+      means Name
+    comment
+      means Comment
+    block_comment
+      means Comment
+    integer_literal
+      means Number
+    boolean_literal
+      means Boolean
+  julia
+    identifier
+      means Name
+    line_comment
+      means Comment
+    block_comment
+      means Comment
+    if_statement
+      means If
+    while_statement
+      means While
+    return_statement
+      means Return
+    integer_literal
+      means Number
+    float_literal
+      means Number
+    boolean_literal
+      means Boolean
+  r
+    identifier
+      means Name
+    comment
+      means Comment
+    if_statement
+      means If
+    while_statement
+      means While
+    true
+      means Boolean
+    false
+      means Boolean
+    integer
+      means Number
+  groovy
+    identifier
+      means Name
+    comment
+      means Comment
+    if_statement
+      means If
+    boolean_literal
+      means Boolean
+  objc
+    identifier
+      means Name
+    comment
+      means Comment
+    if_statement
+      means If
+    while_statement
+      means While
+    return_statement
+      means Return
+    true
+      means Boolean
+    false
+      means Boolean
+  nim
+    identifier
+      means Name
+    comment
+      means Comment
+    block_comment
+      means Comment
+    return_statement
+      means Return
+    integer_literal
+      means Number
+    float_literal
+      means Number
+  d
+    identifier
+      means Name
+    comment
+      means Comment
+    if_statement
+      means If
+    while_statement
+      means While
+    return_statement
+      means Return
+    float_literal
+      means Number
+    int_literal
+      means Number
+    true
+      means Boolean
+    false
+      means Boolean
+  pascal
+    identifier
+      means Name
+    comment
+      means Comment
+  fortran
+    identifier
+      means Name
+    comment
+      means Comment
+    if_statement
+      means If
+    while_statement
+      means While
+    boolean_literal
+      means Boolean
+  ada
+    identifier
+      means Name
+    comment
+      means Comment
+    if_statement
+      means If
+  vb
+    identifier
+      means Name
+    comment
+      means Comment
+    if_statement
+      means If
+    while_statement
+      means While
+    return_statement
+      means Return
+    integer_literal
+      means Number
+    boolean_literal
+      means Boolean
+  bash
+    comment
+      means Comment
+    if_statement
+      means If
+    while_statement
+      means While
+  matlab
+    identifier
+      means Name
+    comment
+      means Comment
+    if_statement
+      means If
+    while_statement
+      means While
+    return_statement
+      means Return
+  zig
+    identifier
+      means Name
+    comment
+      means Comment
+    if_statement
+      means If
+    while_statement
+      means While
+    integer
+      means Number
+  lean
+    identifier
+      means Name
+    comment
+      means Comment
+    true
+      means Boolean
+    false
+      means Boolean
+  rocq
+    identifier
+      means Name
+    comment
+      means Comment
+  gml
+    Identifier
+      means Name
+    Comment
+      means Comment
+  nasm
+    comment
+      means Comment
+    float_literal
+      means Number
+  gas
+    line_comment
+      means Comment
+    block_comment
+      means Comment
+  arm64
+    line_comment
+      means Comment
+    block_comment
+      means Comment
+  cil
+    IL_COMMENT
+      means Comment
+  jvm
+    Int
+      means Number
+    Str
+      means Text
+  llvm
+    comment
+      means Comment
+  wat
+    COMMENT
+      means Comment
+    block
+      means Block
+    func_
+      means Function
+  native-c
+    identifier
+      means Name
+    comment
+      means Comment
+    if_statement
+      means If
+    while_statement
+      means While
+    return_statement
+      means Return
+    true
+      means Boolean
+    false
+      means Boolean
+  native-go
+    identifier
+      means Name
+    comment
+      means Comment
+    if_statement
+      means If
+    return_statement
+      means Return
+    integer_literal
+      means Number
+    float_literal
+      means Number
+    true
+      means Boolean
+    false
+      means Boolean
+  native-java
+    identifier
+      means Name
+    line_comment
+      means Comment
+    block_comment
+      means Comment
+    if_statement
+      means If
+    while_statement
+      means While
+    return_statement
+      means Return
+    true
+      means Boolean
+    false
+      means Boolean
+  native-javascript
+    identifier
+      means Name
+    comment
+      means Comment
+    if_statement
+      means If
+    while_statement
+      means While
+    return_statement
+      means Return
+    true
+      means Boolean
+    false
+      means Boolean
+  native-typescript
+    identifier
+      means Name
+    comment
+      means Comment
+    if_statement
+      means If
+    while_statement
+      means While
+    return_statement
+      means Return
+    true
+      means Boolean
+    false
+      means Boolean
+  native-rust
+    identifier
+      means Name
+    comment
+      means Comment
+    line_comment
+      means Comment
+    block_comment
+      means Comment
+    integer_literal
+      means Number
+    boolean_literal
+      means Boolean
+  agda
+    identifier
+      means Name
+    number
+      means Number
+    equation
+      means Function
+    output
+      means Print
+    program
+      means Program
+  blood
+    identifier
+      means Name
+    number
+      means Number
+    routine
+      means Function
+    parameter
+      means Parameter
+    output
+      means Print
+    program
+      means Program
+  crystal
+    identifier
+      means Name
+    number
+      means Number
+    routine
+      means Function
+    parameter
+      means Parameter
+    output
+      means Print
+    program
+      means Program
+  elixir
+    identifier
+      means Name
+    number
+      means Number
+    routine
+      means Function
+    output
+      means Print
+    program
+      means Program
+  kova
+    identifier
+      means Name
+    number
+      means Number
+    routine
+      means Function
+    parameter
+      means Parameter
+    output
+      means Print
+    program
+      means Program
+  rattle
+    identifier
+      means Name
+    number
+      means Number
+    routine
+      means Function
+    parameter
+      means Parameter
+    output
+      means Print
+    program
+      means Program

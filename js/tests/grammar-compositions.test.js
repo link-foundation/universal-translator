@@ -148,6 +148,15 @@ it('converts every scalar grammar offline and replays handwritten and generated 
       const { id, language } = result;
       assert.equal(result.status, 'converted', result.error);
       assert.equal(result.scope, 'scalar-subset');
+      const coverage = result.productionCoverage;
+      assert.equal(coverage.basis, 'executable');
+      assert.ok(coverage.concepts > 0);
+      assert.equal(coverage.concepts + coverage.unmapped, result.rules);
+      const coverageText = await readFile(
+        join(directory, id, 'production-coverage.lino'),
+        'utf8'
+      );
+      assert.match(coverageText, /production output\s+means Print/u);
       assert.equal(result.semanticLowering, 'unverified');
       assert.deepEqual(result.diagnostics.components, ['lexicon', 'syntax']);
       assert.deepEqual(result.undefinedRules, []);

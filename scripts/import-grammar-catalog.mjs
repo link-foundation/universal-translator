@@ -1,4 +1,8 @@
 #!/usr/bin/env node
+import {
+  productionCoverage,
+  writeProductionCoverage,
+} from './grammar-production-coverage.mjs';
 import { restrictIdentifiers } from './scalar-keywords.mjs';
 import { composeRocqGrammar } from './rocq-grammar.mjs';
 import { importNasmGrammar } from './nasm-grammar.mjs';
@@ -56,6 +60,7 @@ const json = (value) => `${JSON.stringify(value, null, 2)}\n`;
 
 const generatedNames = new Set([
   'executable.lino',
+  'production-coverage.lino',
   'translator.LICENSE',
   'source.json',
   'conversion.json',
@@ -459,6 +464,7 @@ export async function importGrammarCatalog(
     const directory = join(output, entry.id);
     await mkdir(directory, { recursive: true });
     await rm(join(directory, 'executable.lino'), { force: true });
+    await rm(join(directory, 'production-coverage.lino'), { force: true });
     const result = {
       id: entry.id,
       language: entry.language,
@@ -515,6 +521,10 @@ export async function importGrammarCatalog(
         originalContributions: 'translator.LICENSE',
         sourceGrammar: entry.license,
       };
+      result.productionCoverage = await writeProductionCoverage(
+        directory,
+        await productionCoverage(entry, inputs, copy)
+      );
       await writeFile(join(directory, 'executable.lino'), links);
       Object.assign(result, describeConversion(copy, result.lowering));
     } catch (error) {

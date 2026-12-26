@@ -274,3 +274,38 @@ the same command without `--check`, inspect the word lists and
 [notices](../data/grammars/scalar/NOTICE), then run the scalar catalog
 regenerator and tests above. Each generated lexicon component records the
 revision and SHA-256 of the compiler source in `source.json`.
+
+## Reviewing production coverage
+
+Each catalog conversion emits `production-coverage.lino` and counts in
+`conversion.json`. The `source` basis counts Tree-sitter productions and
+named externals once, before scanner transformations. The `executable`
+basis counts rules after conversion and composition for other formats.
+A `means` entry associates a production with an ontology concept. A
+`surface` entry identifies language-specific syntax. Unreviewed rules
+remain in `unmapped`, including every rule from a custom catalog entry
+whose descriptor differs from the published one.
+
+JavaScript, Python and Rust reuse the standalone `mapping.lino` documents.
+For other sources, add reviewed production relations under their catalog
+IDs in [catalog-mappings.lino](../data/grammars/catalog-mappings.lino).
+Follow the existing indentation and run `node scripts/indent-definitions.mjs`.
+Unknown rules, duplicate fields and invalid concepts fail conversion.
+The mapping describes a rule's role. A translator still needs to lower
+individual syntax trees and preserve their meaning.
+
+For controlled languages, verify the embedded definitions first.
+
+```sh
+node scripts/build-natural-sources.mjs --check
+node scripts/natural-grammar-coverage.mjs .cache/natural-coverage
+```
+
+The report covers active schema forms after profile inheritance and
+derivation, including the separate note syntax. The JSON summary lists
+absent optional forms separately. Missing required forms fail the check.
+The [grammar workflow](../.github/workflows/grammars.yml) checks upstream
+pins and both reports on relevant main pushes, PR synchronizations, PRs
+marked ready for review and manual runs. The artifact includes conversion
+summaries and production coverage. See the [coverage study](../dev/log/issues/89/pulls/91/grammars.md)
+for limitations.
