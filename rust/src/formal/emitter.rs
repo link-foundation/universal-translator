@@ -482,7 +482,7 @@ impl Emitter {
                 Ok(
                     if self.id() == "rust"
                         && expression.str("type").is_some_and(|kind| {
-                            kind == "set<text>"
+                            matches!(kind, "set<text>" | "source:UtObject")
                                 || crate::meta::callables::function_signature(kind).is_some()
                         })
                     {

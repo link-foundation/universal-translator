@@ -47,6 +47,7 @@ function access(object, key, value) {
   ];
   if (!value) {
     return node('CollectionCall', {
+      sourceMember: 'object_map_get',
       operation: 'map-get',
       arguments: args,
       type: 'integer',
@@ -54,6 +55,7 @@ function access(object, key, value) {
   }
   return node('Evaluate', {
     expression: node('CollectionCall', {
+      sourceMember: 'object_map_set',
       operation: 'map-set',
       arguments: [...args, { ...value, type: 'integer' }],
       type: 'nothing',
@@ -67,6 +69,7 @@ function constructorFor(def, index) {
       name: self,
       type: 'map',
       value: node('CollectionCall', {
+        sourceMember: 'object_map_create',
         operation: 'map-create',
         arguments: [],
         type: 'map',

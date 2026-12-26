@@ -77,7 +77,11 @@ pub fn library_imports(language: &str, names: &[String]) -> Vec<String> {
             r#"source(Sys.getenv("{R_COMMON_LIBRARY_PATH}", "common_library.R"))"#
         )];
     }
-    let names = names.join(", ");
+    let names = if language == "rust" && names.iter().any(|name| name == "object_map_create") {
+        format!("UtObject, {}", names.join(", "))
+    } else {
+        names.join(", ")
+    };
     match language {
         "javascript" => vec![format!("import {{ {names} }} from './common-library.mjs';")],
         "typescript" => vec![format!("import {{ {names} }} from './common-library.ts';")],

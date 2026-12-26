@@ -272,7 +272,9 @@ class BaseEmitter {
 
   nameExpression(expression) {
     const name = this.variable(expression.name);
-    return this.id === 'rust' && functionSignature(expression.type)
+    return this.id === 'rust' &&
+      (expression.type === 'source:UtObject' ||
+        functionSignature(expression.type))
       ? `${name}.clone()`
       : name;
   }

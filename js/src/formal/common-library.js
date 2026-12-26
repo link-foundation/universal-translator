@@ -75,7 +75,7 @@ export const commonLibraryAccess = {
   rust: {
     imports: (names) => [
       'mod common_library;',
-      `use common_library::{${names.join(', ')}};`,
+      `use common_library::{${names.includes('object_map_create') ? 'UtObject, ' : ''}${names.join(', ')}};`,
     ],
   },
   kotlin: {},

@@ -39,9 +39,12 @@ fn access(object: Node, key: &str, value: Option<Node>) -> Node {
     let mut args = vec![object.with("type", "map"), text(key).with("type", "text")];
     if let Some(value) = value {
         args.push(value.with("type", "integer"));
-        Node::new("Evaluate").with("expression", map("map-set", args, "nothing"))
+        Node::new("Evaluate").with(
+            "expression",
+            map("map-set", args, "nothing").with("sourceMember", "object_map_set"),
+        )
     } else {
-        map("map-get", args, "integer")
+        map("map-get", args, "integer").with("sourceMember", "object_map_get")
     }
 }
 fn constructor(def: &Node, index: usize) -> Node {
@@ -49,7 +52,10 @@ fn constructor(def: &Node, index: usize) -> Node {
         Node::new("Declaration")
             .with("name", SELF)
             .with("type", "map")
-            .with("value", map("map-create", vec![], "map"))
+            .with(
+                "value",
+                map("map-create", vec![], "map").with("sourceMember", "object_map_create"),
+            )
             .with("mutable", false),
         access(name(SELF), "tag", Some(number(index as f64))),
     ];

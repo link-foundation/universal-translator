@@ -34,6 +34,13 @@ fn typed_element(operation: &str, kind: &str) -> bool {
 pub(super) fn name(id: &str, node: &Node) -> Option<String> {
     let target = TARGETS.get(id)?;
     let operation = node.str("operation")?;
+    if id == "rust"
+        && node
+            .str("sourceMember")
+            .is_some_and(|id| id.starts_with("object_map_"))
+    {
+        return Some(format!("object-{operation}"));
+    }
     let kind = node.str("type").unwrap_or_default();
     let prefix = if target.linked.as_deref() == Some("ut") {
         "ut-"
@@ -58,6 +65,9 @@ pub(super) fn read_name<'a>(
     imported: bool,
 ) -> Option<&'a str> {
     let target = TARGETS.get(id);
+    if id == "rust" && imported && operation.starts_with("object-map-") {
+        return operation.strip_prefix("object-");
+    }
     let operation = match target.and_then(|target| target.linked.as_deref()) {
         Some(prefix) if !callee.starts_with(prefix) => return None,
         Some("ut") => operation.strip_prefix("ut-")?,
@@ -120,6 +130,7 @@ pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, 
     for (index, argument) in arguments.into_iter().enumerate() {
         let value = emitter.expression_in(argument, 9.0)?;
         let prefix = match (rust, index, contract.access.as_deref()) {
+            (true, 0, Some("write")) if callee.starts_with("object_map_") => "&",
             (true, 0, Some("write")) => "&mut ",
             (true, 0, Some("read")) => "&",
             (true, 1, _) if contract.key && !argument.is("Text") => "&",

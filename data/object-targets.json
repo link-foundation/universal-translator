@@ -1,4 +1,5 @@
 {
+  "rust": { "handle": "source:UtObject" },
   "java": { "handle": "source:Object" },
   "cpp": { "handle": "source:UtMap" },
   "d": { "handle": "source:UtMap" },

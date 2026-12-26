@@ -8,6 +8,9 @@ const scalarSuffixes = new Set(['text', 'real', 'boolean']);
 export function collectionName(id, expression) {
   const target = targets[id];
   const { operation, type } = expression;
+  if (id === 'rust' && expression.sourceMember?.startsWith('object_map_')) {
+    return `object-${operation}`;
+  }
   const prefix = target?.linked === 'ut' ? 'ut-' : '';
   const typed =
     target?.typed &&
@@ -30,6 +33,9 @@ export function readCollectionName(id, callee, operation, imported) {
     }
   } else if (!imported) {
     return undefined;
+  }
+  if (id === 'rust' && operation.startsWith('object-map-')) {
+    return operation.slice(7);
   }
   if (target?.typed) {
     const index = operation.lastIndexOf('-');
@@ -104,7 +110,7 @@ export function writeCollectionCall(emitter, expression) {
   const arguments_ = expression.arguments.map((argument, index) => {
     const written = emitter.expression(argument, 9);
     if (rust && index === 0 && contract.access) {
-      return `${contract.access === 'write' ? '&mut ' : '&'}${written}`;
+      return `${contract.access === 'write' && !expression.sourceMember?.startsWith('object_map_') ? '&mut ' : '&'}${written}`;
     }
     if (rust && index === 1 && contract.key && argument.kind !== 'Text') {
       return `&${written}`;
