@@ -631,7 +631,7 @@ const withLoopStatements = (Base) =>
       // The loop variable may follow a declaration or a type: for my $i
       // (...), for (const x of ...), for (int x : ...)
       skipDeclarators(this);
-      if (this.syntax.id === 'rust') {
+      if ((this.syntax.family ?? this.syntax.id) === 'rust') {
         this.accept('&');
       }
       if (['python', 'lua'].includes(this.syntax.id) && this.is(',', 1)) {
@@ -731,7 +731,7 @@ const withLoopStatements = (Base) =>
       const each = forEachOpener(this.syntax);
       const over = each && each !== opener && this.is(each) ? each : opener;
       this.expect(over);
-      if (this.syntax.id === 'rust') {
+      if ((this.syntax.family ?? this.syntax.id) === 'rust') {
         this.accept('&');
       }
       const range = loopRange(this, over !== opener);

@@ -155,7 +155,7 @@ impl Parser {
         // The loop variable may follow a declaration or a type: for my $i
         // (...), for (const x of ...), for (int x : ...)
         self.skip_declarators();
-        if self.syntax.id == "rust" {
+        if self.syntax.family.unwrap_or(self.syntax.id) == "rust" {
             self.accept("&");
         }
         if self.syntax.id == "python" && self.is_at(",", 1) {
@@ -333,7 +333,7 @@ impl Parser {
             .filter(|each| each != opener && self.is(each))
             .unwrap_or_else(|| opener.to_owned());
         self.expect(&over)?;
-        if self.syntax.id == "rust" {
+        if self.syntax.family.unwrap_or(self.syntax.id) == "rust" {
             self.accept("&");
         }
         let conversion = ["base", "::", "as", ".", "double", "("];

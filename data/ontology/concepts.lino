@@ -181,7 +181,7 @@ ontology:
     binding
       form bind-method
       literal len
-      languages rust
+      languages rust rattle
     binding
       form bind-method
       literal __len__
@@ -474,7 +474,7 @@ ontology:
     binding
       form bind-method
       literal push
-      languages javascript typescript ruby rust
+      languages javascript typescript ruby rust rattle
     binding
       form bind-method
       literal append
