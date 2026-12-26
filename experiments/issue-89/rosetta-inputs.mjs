@@ -5,6 +5,7 @@ import {
   attachSupplement,
   supplementFile,
   literalPages,
+  classicPages,
 } from '../../examples/rosetta/priority/supplemental.mjs';
 import {
   checkedTranslation,
@@ -16,6 +17,7 @@ const pages = [
   ...tasks.map((task) => task.pageid),
   1172,
   ...literalPages,
+  ...classicPages,
 ];
 const fixtures = new Map();
 for (const pageid of pages) {

@@ -8,6 +8,7 @@ import {
 } from '../../../experiments/issue-57-session/integer-fixtures.mjs';
 import { naturalLanguage } from '../../../js/src/natural/catalog.js';
 import { elixirInteger } from './elixir.mjs';
+import { classicIntegers } from './classic-integers.mjs';
 import { agdaInteger } from './agda-integers.mjs';
 import { renderer } from './controlled.mjs';
 
@@ -66,7 +67,11 @@ function straightLine({ statements }) {
   ];
   let immutable = true;
   for (const { control, output, left, op, right, name } of statements) {
-    if (control || (op && !['+', '-', '*'].includes(op))) {
+    if (
+      left === undefined ||
+      control ||
+      (op && !['+', '-', '*'].includes(op))
+    ) {
       return {};
     }
     if (output) {
@@ -89,7 +94,12 @@ function straightLine({ statements }) {
 }
 
 export function integerInputs(python) {
-  const program = instructions(python);
+  const program = instructions(python, (line, index, depth) => {
+    const literal = /^print\("([a-zA-Z *]*)"(, end="")?\)$/u.exec(line.trim());
+    if (literal) {
+      return { literal: literal[1], newline: !literal[2], index, depth };
+    }
+  });
   const natural = straightLine(program);
   return Object.fromEntries([
     ['elixir', elixirInteger(program)],
@@ -100,7 +110,10 @@ export function integerInputs(python) {
     ]),
     ...Object.entries(templates).map(([id, syntax]) => [
       id,
-      structured(program, id, syntax),
+      structured(program, id, {
+        ...syntax,
+        printLiteral: (text, nl) => literalLine(id, text, nl),
+      }),
     ]),
   ]);
 }
@@ -114,6 +127,25 @@ export const literalPages = [
   19, 96, 5908, 5909, 5994, 6076, 6077, 6078, 6439, 6452, 6803, 6812, 7349,
   7396, 7485, 7753, 12043, 21840, 21846, 22292,
 ];
+
+function literalLine(id, text, nl) {
+  const quoted = `"${text}"`;
+  const value = `"${text}${nl ? '\\n' : ''}"`;
+  switch (id) {
+    case 'crystal':
+      return (nl ? 'puts ' : 'print ') + quoted;
+    case 'elixir':
+      return (nl ? 'IO.puts ' : 'IO.write ') + quoted;
+    case 'rattle':
+      return `${nl ? 'println!' : 'print!'}(${quoted});`;
+    case 'blood':
+      return `std.sys.Stdio.write_out(${value})?`;
+    case 'kova':
+      return `try stdout::print(${value}, io)`;
+    default:
+      throw new Error('Unknown output profile');
+  }
+}
 
 export function literalInputs(python) {
   const rows = python
@@ -149,13 +181,11 @@ export function literalInputs(python) {
   ] of rows) {
     const nl = key === 'print-line';
     const quoted = `"${text}"`;
-    const value = `"${text}${nl ? '\\n' : ''}"`;
     agda.push(`  ${nl ? 'putStrLn' : 'putStr'} (${quoted})`);
-    outputs.crystal.push((nl ? 'puts ' : 'print ') + quoted);
-    outputs.elixir.push((nl ? 'IO.puts ' : 'IO.write ') + quoted);
-    outputs.rattle.push(`    ${nl ? 'println!' : 'print!'}(${quoted});`);
-    outputs.blood.push(`        std.sys.Stdio.write_out(${value})?`);
-    outputs.kova.push(`    try stdout::print(${value}, io)`);
+    for (const [id, lines] of Object.entries(outputs)) {
+      const depth = templates[id]?.level ?? (templates[id]?.head ? 1 : 0);
+      lines.push('    '.repeat(depth) + literalLine(id, text, nl));
+    }
   }
   if (!rows.length) {
     agda.push('  putStr ("")');
@@ -171,6 +201,11 @@ export function literalInputs(python) {
   return inputs;
 }
 
+export const classicPages = [...classicIntegers.keys()];
+export function classicInputs(pageid, python) {
+  return integerInputs(classicIntegers.get(pageid)(python));
+}
+
 export const supplementFile = new URL('./supplemental.sha256', import.meta.url);
 export function attachSupplement(contracts, recipes, integers, expected) {
   const programs = new Map(
@@ -184,6 +219,9 @@ export function attachSupplement(contracts, recipes, integers, expected) {
   }
   for (const pageid of literalPages) {
     programs.set(pageid, literalInputs);
+  }
+  for (const pageid of classicPages) {
+    programs.set(pageid, (python) => classicInputs(pageid, python));
   }
   const hashes = [];
   for (const [pageid, render] of programs) {

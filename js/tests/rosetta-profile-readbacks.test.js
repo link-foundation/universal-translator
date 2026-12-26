@@ -1,6 +1,8 @@
 import {
   attachSupplement,
   literalPages,
+  classicInputs,
+  classicPages,
   integerInputs,
   literalInputs,
   priorityInputs,
@@ -82,12 +84,24 @@ describe('Rosetta Code generated readbacks for additional profiles', () => {
 });
 
 describe('Independent Rosetta inputs', () => {
-  it('rejects stale and overlapping supplemental inputs', () => {
+  it('rejects stale and overlapping supplemental inputs', async () => {
+    const references = new Map();
+    for (const pageid of classicPages) {
+      references.set(
+        pageid,
+        JSON.parse(
+          await readFile(
+            new URL(`../../examples/rosetta/${pageid}.json`, import.meta.url),
+            'utf8'
+          )
+        ).sources.python
+      );
+    }
     const fixtures = () =>
       new Map(
-        [...literalPages, 1172].map((pageid) => [
+        [...literalPages, 1172, ...classicPages].map((pageid) => [
           pageid,
-          { revision: 1, sources: { python: '' } },
+          { revision: 1, sources: { python: references.get(pageid) ?? '' } },
         ])
       );
     const inputs = fixtures();
@@ -100,7 +114,16 @@ describe('Independent Rosetta inputs', () => {
       /Changed supplemental/u
     );
   });
-  for (const pageid of [...literalPages, 1172, 781, 7361, 6845, 8460, 11948]) {
+  for (const pageid of [
+    ...literalPages,
+    ...classicPages,
+    1172,
+    781,
+    7361,
+    6845,
+    8460,
+    11948,
+  ]) {
     it(`checks every supplemental source for page ${pageid}`, async () => {
       const fixture = JSON.parse(
         await readFile(
@@ -108,17 +131,19 @@ describe('Independent Rosetta inputs', () => {
           'utf8'
         )
       );
-      const inputs = literalPages.includes(pageid)
-        ? literalInputs(fixture.sources.python)
-        : pageid === 7361
-          ? priorityInputs(
-              JSON.parse(
-                (await readFile(controlledFile, 'utf8'))
-                  .split('\n')
-                  .find((line) => line.startsWith('{"pageid":7361,'))
-              ).rows
-            )
-          : integerInputs(fixture.sources.python);
+      const inputs = classicPages.includes(pageid)
+        ? classicInputs(pageid, fixture.sources.python)
+        : literalPages.includes(pageid)
+          ? literalInputs(fixture.sources.python)
+          : pageid === 7361
+            ? priorityInputs(
+                JSON.parse(
+                  (await readFile(controlledFile, 'utf8'))
+                    .split('\n')
+                    .find((line) => line.startsWith('{"pageid":7361,'))
+                ).rows
+              )
+            : integerInputs(fixture.sources.python);
       const observe = fixtureObserver();
       Object.assign(fixture.sources, inputs);
       if (pageid !== 7361) {

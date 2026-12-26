@@ -54,7 +54,7 @@ function statement(line, names, index, depth) {
   return { control, output, name, left, op, right, index, depth };
 }
 
-export function instructions(python) {
+export function instructions(python, readExtra) {
   const names = new Set();
   const statements = [];
   const stack = [];
@@ -69,7 +69,8 @@ export function instructions(python) {
     if (!line) {
       continue;
     }
-    const stmt = statement(line, names, index, depth);
+    const stmt =
+      readExtra?.(line, index, depth) ?? statement(line, names, index, depth);
     statements.push(stmt);
     if (stmt.control) {
       stack.push(stmt);
@@ -79,7 +80,7 @@ export function instructions(python) {
 }
 
 export function sentences({ statements, names }, profile) {
-  const { name, phrase, block, line } = render(profile);
+  const { name, phrase, block, line, text } = render(profile);
   const atom = (v) => (number(v) ? v : name(v));
   const rows = names.map((key) =>
     line(0, 'declare', { name: name(key), value: 0 })
@@ -87,6 +88,8 @@ export function sentences({ statements, names }, profile) {
   for (const {
     end,
     depth,
+    literal,
+    newline,
     control,
     output,
     name: key,
@@ -95,6 +98,12 @@ export function sentences({ statements, names }, profile) {
     right,
   } of statements) {
     if (end) {
+      continue;
+    }
+    if (literal !== undefined) {
+      rows.push(
+        line(depth, newline ? 'print-line' : 'print', { value: text(literal) })
+      );
       continue;
     }
     const value = op
@@ -490,7 +499,11 @@ export function structured(program, id, syntax) {
     rows.push(syntax.begin);
   }
   for (const item of statements) {
-    add(item.depth, formalStatement(item, id, syntax, atom));
+    const value =
+      item.literal === undefined
+        ? formalStatement(item, id, syntax, atom)
+        : syntax.printLiteral(item.literal, item.newline);
+    add(item.depth, value);
   }
   if (syntax.tail) {
     rows.push(syntax.tail);

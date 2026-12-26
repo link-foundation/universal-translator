@@ -91,6 +91,13 @@ export function agdaInteger({ names, statements }) {
       code.push('done', ')'.repeat(counts.pop()), ' ');
       continue;
     }
+    if (item.literal !== undefined) {
+      code.push(
+        `(next (${item.newline ? 'line' : 'write'} (asText (string ${JSON.stringify(item.literal)}))) `
+      );
+      counts[counts.length - 1]++;
+      continue;
+    }
     const value = expression(item);
     if (first.get(item.name)?.item === item) {
       declare(item.name, value);

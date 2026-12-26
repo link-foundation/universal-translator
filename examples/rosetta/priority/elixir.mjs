@@ -51,6 +51,10 @@ export function elixirInteger(program) {
     } else if (item.control === 'if') {
       write(`${state} = if ${value(item)} do`);
       depth++;
+    } else if (item.literal !== undefined) {
+      write(
+        `IO.${item.newline ? 'puts' : 'write'} ${JSON.stringify(item.literal)}`
+      );
     } else if (item.output) {
       write(`IO.puts ${value(item)}`);
     } else {
