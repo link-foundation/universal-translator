@@ -19,7 +19,7 @@ on:
       - 'scripts/tree-sitter-*.mjs'
       - 'vendor/meta-language-grammar/SOURCE.json'
   pull_request:
-    types: [synchronize, ready_for_review]
+    types: [opened, reopened, synchronize, ready_for_review]
     paths: *grammar-paths
   workflow_dispatch:
 
