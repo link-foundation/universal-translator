@@ -423,7 +423,8 @@ impl EmitterDialect for Scalar {
         let body = field(p, "main")?;
         let main = !body.nodes("statements").is_empty();
         let functions = p.nodes("functions");
-        let wrapped = e.id() == "elixir" && !functions.is_empty();
+        let helpers = crate::formal::runtime_operations::definitions(e);
+        let wrapped = e.id() == "elixir" && (!functions.is_empty() || !helpers.is_empty());
         match e.id() {
             "agda" => {
                 for line in [
@@ -451,6 +452,9 @@ impl EmitterDialect for Scalar {
                 e.depth += 1;
             }
             _ => {}
+        }
+        for line in helpers {
+            e.line(&line);
         }
         for f in functions {
             if !e.lines.is_empty() {

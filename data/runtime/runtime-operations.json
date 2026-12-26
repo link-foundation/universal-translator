@@ -423,5 +423,21 @@
     "TextCharacters": "@NAME@ <- function(text) {\n    lapply(ut_input_codes(text), ut_input_text)\n}",
     "TextCompare": "@NAME@ <- function(left, right) {\n    a <- ut_input_codes(left)\n    b <- ut_input_codes(right)\n    for (index in seq_len(min(length(a), length(b)))) {\n        if (a[[index]] < b[[index]]) return(-1L)\n        if (a[[index]] > b[[index]]) return(1L)\n    }\n    sign(length(a) - length(b))\n}",
     "TextUtf16Length": "@NAME@ <- function(text) {\n    values <- ut_input_codes(text)\n    length(values) + sum(values > 65535L)\n}"
+  },
+  "crystal": {
+    "TextLength": "def @NAME@(text)\n  text.size.to_i64\nend",
+    "TextItem": "def @NAME@(text, index)\n  index < 0 ? \"\" : text[index]?.to_s\nend",
+    "TextSlice": "def @NAME@(text, first, limit)\n  start = first.clamp(0, text.size)\n  stop = limit.clamp(start, text.size)\n  text[start...stop]\nend",
+    "TextCompare": "def @NAME@(left, right)\n  (left <=> right).to_i64\nend",
+    "TextUtf8Length": "def @NAME@(text)\n  text.bytesize.to_i64\nend",
+    "TextUtf16Length": "def @NAME@(text)\n  text.each_char.sum(0_i64) { |char| char.ord > 65535 ? 2_i64 : 1_i64 }\nend"
+  },
+  "elixir": {
+    "TextLength": "def @NAME@(text), do: length(String.codepoints(text))",
+    "TextItem": "def @NAME@(text, index) do\n  if index < 0, do: \"\", else: Enum.at(String.codepoints(text), index, \"\")\nend",
+    "TextSlice": "def @NAME@(text, first, limit) do\n  start = max(0, first)\n  text |> String.codepoints() |> Enum.slice(start, max(0, limit - start)) |> Enum.join()\nend",
+    "TextCompare": "def @NAME@(left, right) do\n  cond do\n    left < right -> -1\n    left > right -> 1\n    true -> 0\n  end\nend",
+    "TextUtf8Length": "def @NAME@(text), do: byte_size(text)",
+    "TextUtf16Length": "def @NAME@(text), do: div(byte_size(:unicode.characters_to_binary(text, :utf8, {:utf16, :big})), 2)"
   }
 }

@@ -62,7 +62,7 @@ definitions:
   scalar-expressions:
     union
       include scalar-literals
-      terms Name Call Binary Unary Interpolation
+      terms Name Call Binary Unary Interpolation TextLength TextItem TextSlice TextCompare TextUtf8Length TextUtf16Length
   value-statements:
     terms Declaration Assignment Return
   trivia:

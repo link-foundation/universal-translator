@@ -1,3 +1,7 @@
+import {
+  prepareRuntimeOperations,
+  runtimeOperationDefinitions,
+} from '../runtime-operations.js';
 import { stateTuple } from './elixir-state.js';
 import { renderLines } from '../../translation/emission-map.js';
 
@@ -306,7 +310,11 @@ export const scalarWriter = (Base) =>
     program(program) {
       this.comments(program, 'comments');
       const main = program.main.statements.length > 0;
-      const wrapped = this.id === 'elixir' && program.functions.length > 0;
+      prepareRuntimeOperations(this, program);
+      const helpers = runtimeOperationDefinitions(this);
+      const wrapped =
+        this.id === 'elixir' &&
+        (program.functions.length > 0 || helpers.length > 0);
       if (this.id === 'agda') {
         agdaPrelude.forEach((line) => this.line(line));
       }
@@ -320,6 +328,9 @@ export const scalarWriter = (Base) =>
       if (wrapped) {
         this.line('defmodule Main do');
         this.depth += 1;
+      }
+      for (const line of helpers) {
+        this.line(line);
       }
       for (const f of program.functions) {
         if (this.lines.length) {
