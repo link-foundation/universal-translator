@@ -632,6 +632,16 @@ fn expression_slot(slots: &mut Captured, name: &str) -> Option<Node> {
 }
 
 fn collection_node(key: &str, mut slots: Captured) -> Option<Node> {
+    if let Some(op) = crate::meta::collections::OPERATIONS.get(key) {
+        let arguments = super::collection_templates::roles(op)
+            .map(|slot| expression_slot(&mut slots, slot))
+            .collect::<Option<Vec<_>>>()?;
+        return Some(
+            Node::new("CollectionCall")
+                .with("operation", key)
+                .with("arguments", arguments),
+        );
+    }
     if let Some((kind, operation)) = crate::meta::io::OPERATIONS
         .iter()
         .find(|(_, op)| op.name == key)

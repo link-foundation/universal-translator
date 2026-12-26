@@ -1224,7 +1224,9 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
         });
         without_records.push("javascript@es5");
         let mut without_collections = missing(|id| {
-            machine_target_ids().contains(&id) || crate::formal::collection_writer::supports(id)
+            natural::is_natural_language(id)
+                || machine_target_ids().contains(&id)
+                || crate::formal::collection_writer::supports(id)
         });
         without_collections.push("javascript@es5");
         let mut without_stepped_range = missing(|id| {
@@ -1340,10 +1342,13 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
             ),
             (
                 "writer-system-library",
-                missing(crate::formal::io::supports_system_library)
-                    .into_iter()
-                    .chain(["python@2"])
-                    .collect(),
+                missing(|id| {
+                    natural::is_natural_language(id)
+                        || crate::formal::io::supports_system_library(id)
+                })
+                .into_iter()
+                .chain(["python@2"])
+                .collect(),
             ),
             (
                 "writer-character-input",

@@ -2,6 +2,7 @@
 // syntax. Profiles can supply their own phrases without changing vocabulary.
 import { node, number } from './tree.js';
 import { ioOperations } from './io.js';
+import { collectionOperations } from './collections.js';
 import { sqlBinaryOperators, sqlUnaryOperators } from './sql-values.js';
 import { technicalSyntax } from './natural-syntax.js';
 const ioByName = new Map(
@@ -9,6 +10,7 @@ const ioByName = new Map(
 );
 export const collectionKeys = [
   ...ioByName.keys(),
+  ...collectionOperations.keys(),
   'process-arguments',
   'objpak-string-set',
   'function-reference',
@@ -28,6 +30,15 @@ export const collectionKeys = [
   'sql-truth',
 ];
 const slots = {
+  ...Object.fromEntries(
+    [...collectionOperations].map(([key, spec]) => [
+      key,
+      ['collection', ...(spec.key ? ['key'] : []), 'value'].slice(
+        0,
+        spec.arity
+      ),
+    ])
+  ),
   ...Object.fromEntries(
     [...ioByName].map(([key, { parameters }]) => [key, parameters])
   ),
@@ -81,6 +92,12 @@ function updateNode(key, values) {
 }
 
 export function collectionNode(key, values) {
+  if (collectionOperations.has(key)) {
+    return node('CollectionCall', {
+      operation: key,
+      arguments: slots[key].map((parameter) => values[parameter]),
+    });
+  }
   const operation = ioByName.get(key);
   if (operation) {
     return node(operation.kind, {
@@ -138,18 +155,35 @@ function valueNode(key, values) {
       return updateNode(key, values);
   }
 }
-export function collectionPhrase(expression) {
-  const operation = ioOperations.get(expression.kind);
-  if (operation) {
+function operationPhrase(expression) {
+  const key =
+    expression.kind === 'CollectionCall'
+      ? expression.operation
+      : ioOperations.get(expression.kind)?.name;
+  if (key) {
+    if (
+      !Object.hasOwn(slots, key) ||
+      slots[key].length !== expression.arguments.length
+    ) {
+      throw new Error(`Invalid arguments for ${key}`);
+    }
     return {
-      key: operation.name,
+      key,
       slots: Object.fromEntries(
-        operation.parameters.map((parameter, index) => [
+        slots[key].map((parameter, index) => [
           parameter,
           expression.arguments[index],
         ])
       ),
     };
+  }
+  return undefined;
+}
+
+export function collectionPhrase(expression) {
+  const operation = operationPhrase(expression);
+  if (operation) {
+    return operation;
   }
   switch (expression.kind) {
     case 'Null':

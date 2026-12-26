@@ -225,3 +225,29 @@ console.log(total(), scalar());
     ]);
   });
 });
+
+it('validates the operation and arity of every collection phrase', async () => {
+  const { collectionOperations } = await import('../src/meta/collections.js');
+  const { collectionPhrase, collectionNode } =
+    await import('../src/meta/collection-phrases.js');
+  const { productionSchema } = await import('../src/meta/natural-syntax.js');
+  for (const [operation, { arity }] of collectionOperations) {
+    const input = {
+      kind: 'CollectionCall',
+      operation,
+      arguments: Array.from({ length: arity }, (_, value) => ({
+        kind: 'Number',
+        value,
+      })),
+    };
+    const { key, slots } = collectionPhrase(input);
+    expect(key).toBe(operation);
+    expect(Object.keys(slots)).toEqual([
+      ...productionSchema.get(key).captures.keys(),
+    ]);
+    expect(collectionNode(key, slots)).toEqual(input);
+    expect(() =>
+      collectionPhrase({ ...input, arguments: [...input.arguments, input] })
+    ).toThrow('Invalid arguments');
+  }
+});

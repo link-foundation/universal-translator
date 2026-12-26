@@ -343,11 +343,14 @@ defineSupportGroup(
 );
 defineSupportGroup(
   'writer-collections',
-  (target) => !machineTargetIds.includes(target) && !supportsCollections(target)
+  (target) =>
+    !isNaturalLanguage(target) &&
+    !machineTargetIds.includes(target) &&
+    !supportsCollections(target)
 );
 defineSupportGroup(
   'writer-system-library',
-  (target) => !supportsSystemLibrary(target)
+  (target) => !isNaturalLanguage(target) && !supportsSystemLibrary(target)
 );
 defineSupportGroup('writer-objects', (target) => !supportsObjects(target));
 

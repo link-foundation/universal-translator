@@ -236,6 +236,89 @@ natural-syntax:
       captures
         array primary-expression
         value expression
+    map-create:
+      means CollectionCall
+      required no
+      (captures)
+    map-set:
+      means CollectionCall
+      required no
+      captures
+        collection expression
+        key expression
+        value expression
+    map-get:
+      means CollectionCall
+      required no
+      captures
+        collection expression
+        key expression
+    map-has:
+      means CollectionCall
+      required no
+      captures
+        collection expression
+        key expression
+    map-keys:
+      means CollectionCall
+      required no
+      captures
+        collection expression
+    map-size:
+      means CollectionCall
+      required no
+      captures
+        collection expression
+    stack-create:
+      means CollectionCall
+      required no
+      (captures)
+    stack-push:
+      means CollectionCall
+      required no
+      captures
+        collection expression
+        value expression
+    stack-pop:
+      means CollectionCall
+      required no
+      captures
+        collection expression
+    stack-peek:
+      means CollectionCall
+      required no
+      captures
+        collection expression
+    stack-size:
+      means CollectionCall
+      required no
+      captures
+        collection expression
+    queue-create:
+      means CollectionCall
+      required no
+      (captures)
+    queue-enqueue:
+      means CollectionCall
+      required no
+      captures
+        collection expression
+        value expression
+    queue-dequeue:
+      means CollectionCall
+      required no
+      captures
+        collection expression
+    queue-peek:
+      means CollectionCall
+      required no
+      captures
+        collection expression
+    queue-size:
+      means CollectionCall
+      required no
+      captures
+        collection expression
     set-insert:
       means SetInsert
       required no
