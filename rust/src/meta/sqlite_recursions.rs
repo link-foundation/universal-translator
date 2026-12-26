@@ -100,6 +100,9 @@ impl Rule {
             }
             sql.push_str(&self.render(row));
         }
+        if sql.encode_utf16().count() > 1000000 {
+            return None;
+        }
         let main = program.node("main")?.clone().with("statements", items);
         Some(Script {
             program: program.with("main", main),

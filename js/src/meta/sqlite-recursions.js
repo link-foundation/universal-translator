@@ -53,6 +53,9 @@ function assemble(rule, rows) {
     program.main.statements.push(...part.main.statements);
     sql += render(rule, row);
   }
+  if (sql.length > 1000000) {
+    return;
+  }
   return { program, sql, capabilities: rule.capabilities };
 }
 function match(rule, program) {
