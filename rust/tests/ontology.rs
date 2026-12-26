@@ -2250,9 +2250,16 @@ fn reports_the_declared_collection_capability_on_the_common_library_route() {
     let reported = translator
         .unsupported_concepts(source, "javascript", "javascript@es5", options)
         .unwrap();
+    assert!(reported.is_empty());
+    let reported = translator
+        .unsupported_concepts(source, "javascript", "agda", Options::default())
+        .unwrap()
+        .into_iter()
+        .filter(|(concept, _)| concept == "common-collections")
+        .collect::<Vec<_>>();
     let reason = unsupported_reason(
         "common-collections",
-        "javascript@es5",
+        "agda",
         support_groups(),
         Route::default(),
     )

@@ -168,7 +168,82 @@ function tryTruncateFile(path, size) {
   }
 }
 
+function mapHas(map, key) {
+  return Object.prototype.hasOwnProperty.call(map, key);
+}
+
+function compareKeys(left, right) {
+  var a = bufferOf(left);
+  var b = bufferOf(right);
+  for (var i = 0; i < Math.min(a.length, b.length); i++) {
+    if (a[i] !== b[i]) {
+      return a[i] - b[i];
+    }
+  }
+  return a.length - b.length;
+}
+
+function requireItem(items) {
+  if (!items.length) {
+    throw new RangeError('Collection is empty');
+  }
+}
+
 module.exports = {
+  mapCreate: function () {
+    return Object.create(null);
+  },
+  mapSet: function (map, key, value) {
+    map[key] = value;
+  },
+  mapHas: mapHas,
+  mapGet: function (map, key) {
+    if (!mapHas(map, key)) {
+      throw new RangeError('Map key is absent');
+    }
+    return map[key];
+  },
+  mapKeys: function (map) {
+    return Object.keys(map).sort(compareKeys);
+  },
+  mapSize: function (map) {
+    return Object.keys(map).length;
+  },
+  stackCreate: function () {
+    return [];
+  },
+  stackPush: function (items, value) {
+    items.push(value);
+  },
+  stackPop: function (items) {
+    requireItem(items);
+    return items.pop();
+  },
+  stackPeek: function (items) {
+    requireItem(items);
+    return items[items.length - 1];
+  },
+  stackSize: function (items) {
+    return items.length;
+  },
+  queueCreate: function () {
+    return [];
+  },
+  queueEnqueue: function (items, value) {
+    items.push(value);
+  },
+  queueDequeue: function (items) {
+    requireItem(items);
+    return items.shift();
+  },
+  queuePeek: function (items) {
+    requireItem(items);
+    return items[0];
+  },
+  queueSize: function (items) {
+    return items.length;
+  },
+
   readCharacter: readCharacter,
   readLine: readLine,
   readFile: readFile,

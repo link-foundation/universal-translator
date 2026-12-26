@@ -25,8 +25,9 @@
   "r": { "handle": "integer" },
   "lua": { "handle": "integer" },
   "julia": { "handle": "integer" },
-  "javascript": { "exclude": "es5" },
-  "python": { "exclude": "2" },
+  "javascript": {},
+  "javascript@es5": { "handle": "integer" },
+  "python": {},
   "typescript": {
     "field": "",
     "constructor": "constructor",

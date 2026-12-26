@@ -194,7 +194,13 @@ fn registry_collection_targets_preserve_operations() {
         "collections/empty-collections",
     ] {
         let source = read(task);
-        for target in targets.as_object().unwrap().keys() {
+        for target in targets
+            .as_object()
+            .unwrap()
+            .keys()
+            .map(String::as_str)
+            .chain(["javascript@es5", "python@2"])
+        {
             let result = universal_translator::check_equivalence(
                 &translator,
                 (&source, "javascript"),
@@ -223,6 +229,7 @@ fn instance_state_and_dynamic_dispatch_round_trip() {
             .unwrap()
             .keys()
             .map(String::as_str)
+            .chain(["python@2"])
             .chain(machine_target_ids())
         {
             let result = universal_translator::check_equivalence(

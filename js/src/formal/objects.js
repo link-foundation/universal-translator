@@ -16,7 +16,8 @@ export function supportsObjects(target) {
   );
 }
 
-export const objectSyntax = (id) => targets[id] ?? {};
+export const objectSyntax = (id) =>
+  targets[id] ?? targets[splitVersion(id).id] ?? {};
 
 function error(parser, message) {
   return new SyntaxError(message, parser.peek().line);

@@ -564,7 +564,7 @@ impl Translator {
         } else {
             typed
         };
-        let typed = if crate::formal::objects::syntax(syntax.id).handle.is_some() {
+        let typed = if crate::formal::objects::syntax(from).handle.is_some() {
             crate::formal::machine_objects::read(typed)?
         } else {
             typed
@@ -753,7 +753,7 @@ impl Translator {
         if natural {
             return self.in_comment_language(transformed, options);
         }
-        let transformed = if let Some(handle) = crate::formal::objects::syntax(&settings.to)
+        let transformed = if let Some(handle) = crate::formal::objects::syntax(&settings.target)
             .handle
             .as_deref()
         {
@@ -1236,12 +1236,11 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
                     .is_ok_and(|syntax| crate::formal::records::supports_records(&syntax))
         });
         without_records.push("javascript@es5");
-        let mut without_collections = missing(|id| {
+        let without_collections = missing(|id| {
             natural::is_natural_language(id)
                 || machine_target_ids().contains(&id)
                 || crate::formal::collection_writer::supports(id)
         });
-        without_collections.push("javascript@es5");
         let mut without_stepped_range = missing(|id| {
             matches!(
                 id,
@@ -1352,10 +1351,7 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
                     natural::is_natural_language(id)
                         || machine_target_ids().contains(&id)
                         || crate::formal::objects::supports(id)
-                })
-                .into_iter()
-                .chain(["javascript@es5", "python@2"])
-                .collect(),
+                }),
             ),
             (
                 "writer-system-library",

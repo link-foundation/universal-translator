@@ -68,10 +68,8 @@ export function readCollectionName(id, callee, operation, imported) {
 }
 
 export function supportsCollections(target) {
-  const { id, version } = splitVersion(target);
-  return (
-    Object.hasOwn(targets, id) && !(id === 'javascript' && version === 'es5')
-  );
+  const { id } = splitVersion(target);
+  return Object.hasOwn(targets, id);
 }
 
 const rustEmptyCollectionTypes = {

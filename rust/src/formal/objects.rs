@@ -31,7 +31,10 @@ static TARGETS: LazyLock<BTreeMap<String, ObjectSyntax>> = LazyLock::new(|| {
 
 pub(crate) fn syntax(id: &str) -> &'static ObjectSyntax {
     static EMPTY: LazyLock<ObjectSyntax> = LazyLock::new(ObjectSyntax::default);
-    TARGETS.get(id).unwrap_or(&EMPTY)
+    TARGETS
+        .get(id)
+        .or_else(|| TARGETS.get(split_version(id).0))
+        .unwrap_or(&EMPTY)
 }
 
 pub(super) fn member_separator(id: &str) -> &'static str {

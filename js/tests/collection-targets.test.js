@@ -11,7 +11,7 @@ const example = (task) =>
   );
 
 describe('common collection readers and writers', () => {
-  for (const to of Object.keys(targets)) {
+  for (const to of [...Object.keys(targets), 'javascript@es5', 'python@2']) {
     it(`preserves collection operations through ${to}`, () => {
       for (const task of [
         'stack',

@@ -225,10 +225,15 @@ console.log(total(), scalar());
         'javascript@es5',
         options
       )
+    ).toEqual([]);
+    expect(
+      translator
+        .unsupportedConcepts(source, 'javascript', 'agda')
+        .filter(({ concept }) => concept === 'common-collections')
     ).toEqual([
       {
         concept: 'common-collections',
-        reason: `${unsupportedReason('common-collections', 'javascript@es5')}: "stackCreate", "stackPeek", "stackPop", "stackPush", "stackSize"`,
+        reason: `${unsupportedReason('common-collections', 'agda')}: "stackCreate", "stackPeek", "stackPop", "stackPush", "stackSize"`,
       },
     ]);
   });

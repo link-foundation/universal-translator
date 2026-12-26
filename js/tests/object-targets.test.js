@@ -19,7 +19,7 @@ for (const task of ['classes', 'polymorphism']) {
     ),
     'utf8'
   );
-  for (const to of [...Object.keys(targets), ...machineTargetIds]) {
+  for (const to of [...Object.keys(targets), 'python@2', ...machineTargetIds]) {
     it(`preserves ${task} through ${to}`, () => {
       const result = checkEquivalence(translator, {
         source,

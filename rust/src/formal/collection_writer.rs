@@ -95,8 +95,8 @@ pub(super) fn read_name<'a>(
 }
 
 pub(crate) fn supports(target: &str) -> bool {
-    let (id, version) = split_version(target);
-    TARGETS.contains_key(id) && (id, version) != ("javascript", Some("es5"))
+    let (id, _) = split_version(target);
+    TARGETS.contains_key(id)
 }
 
 pub(super) fn empty_type(kind: &str) -> Option<&'static str> {

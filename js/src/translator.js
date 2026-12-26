@@ -943,7 +943,7 @@ function sourceReader({
     const meta = applyRules(sourceTree, understanding, { from });
     trace('understood', meta);
     const formal = typeFormal(infer, meaning, meta, from, true);
-    const typed = objectSyntax(syntax.id).handle
+    const typed = objectSyntax(from).handle
       ? readMachineObjects(formal)
       : formal;
     trace('typed', typed);
@@ -1038,7 +1038,7 @@ function buildTranslator(settings, wrapReader = (read) => read) {
     if (natural) {
       return inCommentLanguage(rounded, options);
     }
-    const handle = objectSyntax(settings.to).handle;
+    const handle = objectSyntax(settings.target).handle;
     const sequenced = sequenceProgram(
       handle ? lowerMachineObjects(rounded, handle, settings.to) : rounded,
       settings
