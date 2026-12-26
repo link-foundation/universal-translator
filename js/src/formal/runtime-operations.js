@@ -22,9 +22,11 @@ const roundingMarker = 'Universal Translator rounding operation:';
 const ioMarker = 'Universal Translator I/O operation:';
 // OpenGML scripts have no module loader. Bind I/O only after verifying the
 // complete inlined definition, using the same signatures as linked libraries.
+const absHelper = (item) => (item.type === 'real' ? 'RealAbs' : 'IntegerAbs');
 const helpers = {
   ...runtimeOperations,
   IntegerAbs: { native: 'ut_integer_abs' },
+  RealAbs: { native: 'ut_real_abs' },
   Truncate: { native: 'ut_trunc' },
   PrintInteger: { native: 'ut_print_integer' },
   IntegerText: { native: 'ut_integer_text' },
@@ -52,6 +54,7 @@ const markerFor = (kind) =>
   ({
     CollectionCall: ioMarker,
     IntegerAbs: roundingMarker,
+    RealAbs: roundingMarker,
     Truncate: roundingMarker,
     ProcessArguments: ioMarker,
     IntegerText: ioMarker,
@@ -429,7 +432,10 @@ function recognizeHelperCall(current, kind, language) {
       sourceMember: current.callee,
     });
   }
-  if (kind === 'IntegerAbs' && current.arguments.length === 1) {
+  if (
+    ['IntegerAbs', 'RealAbs'].includes(kind) &&
+    current.arguments.length === 1
+  ) {
     return node('AbsoluteValue', { arguments: current.arguments });
   }
   if (kind === 'Truncate' && current.arguments.length === 1) {
@@ -575,10 +581,9 @@ export function prepareRuntimeOperations(emitter, program) {
     // math.Abs takes float64, which would round wide integers.
     if (
       current.kind === 'AbsoluteValue' &&
-      runtimeBody(runtimeTarget(emitter.syntax), 'IntegerAbs') &&
-      current.type !== 'real'
+      runtimeBody(runtimeTarget(emitter.syntax), absHelper(current))
     ) {
-      used.add('IntegerAbs');
+      used.add(absHelper(current));
     }
     if (needsDivisionWrapper(wrapper, current)) {
       used.add(wrapper);
@@ -672,7 +677,9 @@ export function runtimeOperationDefinitions(emitter) {
 function runtimeBinding(emitter, expression) {
   // IntegerAbs is a runtime binding for an AbsoluteValue, not a Meta node.
   const operation =
-    expression.kind === 'AbsoluteValue' ? 'IntegerAbs' : expression.kind;
+    expression.kind === 'AbsoluteValue'
+      ? absHelper(expression)
+      : expression.kind;
   const binding = emitter.runtimeOperations?.get(operation);
   if (
     !binding ||

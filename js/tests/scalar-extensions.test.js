@@ -162,3 +162,15 @@ it('preserves sequences of scalars in text array backends', () => {
 it('retains bare early returns and tail calls in recursive procedures', () => {
   verify('towers-of-hanoi', ['blood', 'crystal', 'elixir', 'kova', 'rattle']);
 });
+it('uses the numeric operand type for absolute value helpers', () => {
+  verify('library-member-resolution', ['bash', 'lean', 'rocq']);
+  const source = 'const delta = -2.25; console.log(Math.abs(delta));';
+  const meta = translator.toMeta(source, 'javascript');
+  for (const id of ['lean', 'rocq', 'blood', 'kova', 'rattle']) {
+    const code = translator.fromMeta(meta, id, { from: 'javascript' });
+    expect(code).toContain('ut_real_abs');
+    expect(meaningDifference(meta, translator.toMeta(code, id))).toBe(
+      undefined
+    );
+  }
+});

@@ -66,7 +66,8 @@ const shellUpdates = new Set([
   'IndexAssignment',
   'CountingLoop',
 ]);
-const numericTextOperations = new Set([
+const numericCommands = new Set([
+  'AbsoluteValue',
   'TextLength',
   'TextUtf8Length',
   'TextUtf16Length',
@@ -970,8 +971,10 @@ const wordEmitter = (Base) =>
       ) {
         throw new Error(lazyDrawError);
       }
-      if (numericTextOperations.has(expression.kind)) {
-        const callee = this.runtimeOperations?.get(expression.kind);
+      if (numericCommands.has(expression.kind)) {
+        const callee = this.runtimeOperations?.get(
+          expression.kind === 'AbsoluteValue' ? 'IntegerAbs' : expression.kind
+        );
         if (callee) {
           return `$(${this.command({ callee, arguments: expression.arguments })})`;
         }
@@ -1008,7 +1011,7 @@ const wordEmitter = (Base) =>
     // A value as one word.
     word(value, nested = false) {
       const quoted = (inner) => (nested ? inner : `"${inner}"`);
-      if (numericTextOperations.has(value.kind)) {
+      if (numericCommands.has(value.kind)) {
         return quoted(this.expression(value));
       }
       switch (value.kind) {
@@ -1076,7 +1079,7 @@ const commandEmitter = (Base) =>
           })
         );
       }
-      if (numericTextOperations.has(expression?.kind)) {
+      if (numericCommands.has(expression?.kind)) {
         return {
           ...expression,
           arguments: expression.arguments.map((part) => this.lift(part)),
@@ -1227,7 +1230,7 @@ const statementEmitter = (Base) =>
       }
       const empty = value.kind === 'Text' && value.value === '';
       if (newline) {
-        if (numericTextOperations.has(value.kind)) {
+        if (numericCommands.has(value.kind)) {
           return `printf '%s\\n' ${this.word(value)}`;
         }
         return empty ? 'echo' : `echo ${this.word(value)}`;

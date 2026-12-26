@@ -39,9 +39,16 @@ const MARKERS: [&str; 8] = [
     RANDOM_MARKER,
 ];
 
+pub(super) fn abs_helper(node: &Node) -> &'static str {
+    if node.str("type") == Some("real") {
+        "RealAbs"
+    } else {
+        "IntegerAbs"
+    }
+}
 fn marker_for(kind: &str) -> &'static str {
     match kind {
-        "IntegerAbs" | "Truncate" => ROUNDING_MARKER,
+        "IntegerAbs" | "RealAbs" | "Truncate" => ROUNDING_MARKER,
         "ParseIntegerRadix" | "FormatIntegerRadix" => RADIX_MARKER,
         "RandomBelow" => RANDOM_MARKER,
         "TextUtf16Length" => UTF16_MARKER,
@@ -154,7 +161,11 @@ fn helpers() -> impl Iterator<Item = (&'static str, &'static str)> {
     OPERATIONS
         .iter()
         .map(|op| (op.kind, op.native))
-        .chain([("Truncate", "ut_trunc"), ("IntegerAbs", "ut_integer_abs")])
+        .chain([
+            ("Truncate", "ut_trunc"),
+            ("IntegerAbs", "ut_integer_abs"),
+            ("RealAbs", "ut_real_abs"),
+        ])
         .chain(IO_HELPERS)
 }
 
@@ -423,7 +434,7 @@ pub(super) fn recognize(mut program: Node) -> Node {
                     .with("includeProgram", include)
                     .with("sourceMember", binding);
             }
-            if kind == "IntegerAbs" && args.len() == 1 {
+            if matches!(kind, "IntegerAbs" | "RealAbs") && args.len() == 1 {
                 return Node::new("AbsoluteValue").with("arguments", args);
             }
             if kind == "Truncate" && args.len() == 1 {
@@ -481,10 +492,9 @@ pub(super) fn prepare(emitter: &mut Emitter, program: &Node) -> Result<(), Gramm
             emitter.uses.insert("perl-utf8");
         }
         if node.is("AbsoluteValue")
-            && runtime_body(runtime_target(&emitter.syntax), "IntegerAbs").is_some()
-            && node.str("type") != Some("real")
+            && runtime_body(runtime_target(&emitter.syntax), abs_helper(node)).is_some()
         {
-            used.insert("IntegerAbs");
+            used.insert(abs_helper(node));
         }
         if let Some(IntegerDivision::RuntimeWrapper(kind)) = emitter.syntax.integer_division
             && node.is("Binary")
@@ -649,7 +659,7 @@ pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, 
     }
     let target = runtime_target(&emitter.syntax);
     let operation = if expression.is("AbsoluteValue") {
-        "IntegerAbs"
+        abs_helper(expression)
     } else {
         expression.kind.as_str()
     };

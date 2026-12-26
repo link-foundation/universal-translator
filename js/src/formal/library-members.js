@@ -24,7 +24,11 @@ export function writeAbsoluteValue(emitter, value) {
   if (language === 'd') {
     emitter.uses.add('std.math');
   }
-  if (value.type !== 'real' && emitter.runtimeOperations?.has('IntegerAbs')) {
+  if (
+    emitter.runtimeOperations?.has(
+      value.type === 'real' ? 'RealAbs' : 'IntegerAbs'
+    )
+  ) {
     return writeRuntimeOperation(emitter, value);
   }
   if (language === 'go') {

@@ -556,11 +556,10 @@ impl Emitter {
                 Ok(format!("\"{}\"", expression.str("raw").unwrap_or_default()))
             }
             "AbsoluteValue" => {
-                if expression.str("type") != Some("real")
-                    && self
-                        .runtime_operations
-                        .iter()
-                        .any(|(kind, _)| *kind == "IntegerAbs")
+                if self
+                    .runtime_operations
+                    .iter()
+                    .any(|(kind, _)| *kind == super::runtime_operations::abs_helper(expression))
                 {
                     return super::runtime_operations::write(self, expression);
                 }

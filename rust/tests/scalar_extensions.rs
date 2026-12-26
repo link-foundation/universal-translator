@@ -169,3 +169,14 @@ fn recursive_procedures() {
         &["blood", "crystal", "elixir", "kova", "rattle"],
     );
 }
+#[test]
+fn typed_abs_helpers() {
+    verify(
+        include_str!("../../examples/programs/library-member-resolution.js"),
+        &["bash", "lean", "rocq"],
+    );
+    verify(
+        "const delta = -2.25; console.log(Math.abs(delta));",
+        &["lean", "rocq", "blood", "kova", "rattle"],
+    );
+}
