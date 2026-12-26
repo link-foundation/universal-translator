@@ -752,7 +752,9 @@ production-groups:
     Number big_integer big_natural_number decimal_natural_number hexadecimal_natural_number integer natural number
     SourceProgram source_file
     Text string
-    surface attributes digit fail_prefix hexadecimal_digit import_categories import_wildcard word_characters
+    surface attributes digit fail_prefix hexadecimal_digit import_categories import_wildcard
+    Unary unary_minus
+    syntax-term operand_term
     type type
   gml
     Call CallExpression
@@ -996,6 +998,8 @@ production-groups:
     type annotated_type array_type boolean_type floating_point_type generic_type integral_type scoped_type_identifier simple_type
     type type unannotated_type void_type
   native-javascript
+    Name contextual_identifier
+    syntax-module export_from_clause
     Declaration variable_declaration
     Grouped parenthesized_expression
     LoopControl break_statement continue_statement
@@ -1018,6 +1022,8 @@ production-groups:
     surface this undefined unescaped_double_jsx_string_fragment unescaped_double_string_fragment unescaped_single_jsx_string_fragment unescaped_single_string_fragment using_declaration with_statement
     surface word_characters yield_expression
   native-typescript
+    Name contextual_identifier
+    syntax-module export_from_clause
     Declaration lexical_declaration variable_declaration
     EcmaBindingPattern array_pattern assignment_pattern destructuring_pattern object_assignment_pattern object_pattern pair_pattern pattern rest_pattern
     EcmaConditionalValue ternary_expression
@@ -1062,6 +1068,9 @@ production-groups:
     type nested_type_identifier optional_type parenthesized_type predefined_type primary_type readonly_type rest_type template_literal_type
     type template_type tuple_type type
   native-rust
+    Name contextual_identifier
+    syntax-string RUST_RAW_LITERAL RUST_RAW_CONTENT
+    syntax-delimiter RUST_RAW_START RUST_RAW_END RUST_DELIMITER RUST_HASHES
     surface frontmatter
     Grouped parenthesized_expression
     expression expression
@@ -1081,6 +1090,6 @@ production-groups:
     surface shorthand_field_initializer slice_pattern structure_pattern super token_binding_pattern token_pattern token_repetition token_repetition_pattern
     surface token_tree token_tree_pattern tokens trait_bounds trait_item try_block try_expression tuple_expression
     surface tuple_pattern tuple_structure_pattern type_arguments type_binding type_cast_expression type_identifier_alias type_item type_parameter
-    surface type_parameters union_item unit_expression unit_type unsafe_block use_as_clause use_bounds use_clause
-    surface use_list use_wildcard variadic_parameter visibility_modifier where_clause where_predicate word_characters yield_expression
+    surface type_parameters union_item unit_type unsafe_block use_as_clause use_bounds use_clause
+    surface use_list use_wildcard variadic_parameter visibility_modifier where_clause where_predicate yield_expression
     type function_type generic_type pointer_type tuple_type type

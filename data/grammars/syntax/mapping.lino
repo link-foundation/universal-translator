@@ -934,7 +934,7 @@ production-groups:
     syntax-term hundred_level_term imp_evaluation_operation infix_operation let_expression_term logical_conjunction logical_disjunction logical_equivalence match_ltac_term metavariable multiplicative_operation
     syntax-term negation_operation ninety_nine_level_term of_type_instance one_level_term one_term oriented_term parenthesized_term projection_term quantifier_term rewrite_term
     syntax-term scoped_term subset_term ten_level_term term term_cast term_in_pattern term_quotation wildcard zero_level_term
-    type of_type one_type
+    type of_type
   nasm
     syntax-argument call_syntax_arguments
     syntax-block body struc_instance_body

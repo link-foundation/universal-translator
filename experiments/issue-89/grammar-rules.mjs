@@ -5,7 +5,10 @@ import { readFile, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { catalogInputs } from '../../scripts/grammar-cache.mjs';
-import { importGrammarCatalog } from '../../scripts/import-grammar-catalog.mjs';
+import {
+  importGrammarCatalog,
+  prepareLinks,
+} from '../../scripts/import-grammar-catalog.mjs';
 import { productionCoverage } from '../../scripts/grammar-production-coverage.mjs';
 import { naturalCoverage } from '../../scripts/natural-grammar-coverage.mjs';
 import catalog from '../../data/grammars/catalog.json' with { type: 'json' };
@@ -23,7 +26,7 @@ async function inspect(entry, directory) {
   } else {
     let text;
     if (format === 'links') {
-      basis = 'native-input';
+      basis = 'native-composed';
       text = await readFile(
         `vendor/meta-language-grammar/src/data/native-grammars/${language}.lino`,
         'utf8'
@@ -33,6 +36,7 @@ async function inspect(entry, directory) {
         artifacts.find((file) => file.name === source).sha256,
         id
       );
+      text = (await prepareLinks(entry, text)).source;
     } else if (format === 'composition') {
       basis = 'composed';
       text = await readFile(join(directory, id, 'executable.lino'), 'utf8');
@@ -44,6 +48,7 @@ async function inspect(entry, directory) {
   }
   const { report } = await productionCoverage(entry, inputs, executable);
   assert.ok(report.concepts.length, id);
+  assert.deepEqual(report.unmapped, [], id);
   return [
     id,
     basis,

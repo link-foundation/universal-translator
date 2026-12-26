@@ -151,7 +151,7 @@ const ecmaCorrections = [
   },
 ];
 
-async function prepareLinks(entry, source, result) {
+export async function prepareLinks(entry, source, result = {}) {
   if (entry.id === 'rocq') {
     result.diagnostics = {
       syntaxCorrections: [

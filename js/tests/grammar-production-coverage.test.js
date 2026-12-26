@@ -12,6 +12,7 @@ import {
   productionCoverage,
   writeProductionCoverage,
 } from '../../scripts/grammar-production-coverage.mjs';
+import { prepareLinks } from '../../scripts/import-grammar-catalog.mjs';
 import { naturalCoverage } from '../../scripts/natural-grammar-coverage.mjs';
 import catalog from '../../data/grammars/catalog.json' with { type: 'json' };
 import { naturalLanguageIds } from '../src/natural/catalog.js';
@@ -175,7 +176,9 @@ async function targetRules(target, fields) {
     const source = await read(
       `vendor/meta-language-grammar/src/data/native-grammars/${target.language}.lino`
     );
-    const native = grammarEngine.parseGrammarLinks(source);
+    const native = grammarEngine.parseGrammarLinks(
+      (await prepareLinks(target, source)).source
+    );
     rules = Object.fromEntries(native.rules);
     for (const rule of native.rules.values()) {
       for (const original of rule.sourceNames ?? []) {
@@ -326,4 +329,34 @@ it('attaches syntax roles to concrete workspace spans independently of concepts'
         !node.concept
     )
   );
+});
+
+it('maps every executable production after native Links corrections', async () => {
+  for (const entry of catalog.sources.filter(
+    ({ format }) => format === 'links'
+  )) {
+    const text = await read(
+      `vendor/meta-language-grammar/src/data/native-grammars/${entry.language}.lino`
+    );
+    const composed = await prepareLinks(entry, text);
+    const grammar = grammarEngine.parseGrammarLinks(composed.source);
+    const { report } = await productionCoverage(entry, undefined, grammar);
+    assert.deepEqual(report.unmapped, [], entry.id);
+    if (entry.id === 'rocq') {
+      assert.ok(
+        report.concepts.some(
+          ({ production, concept }) =>
+            production === 'unary_minus' && concept === 'Unary'
+        )
+      );
+    }
+    if (entry.id === 'native-rust') {
+      assert.ok(
+        report.syntax.some(
+          ({ production, syntaxRole }) =>
+            production === 'RUST_RAW_END' && syntaxRole === 'delimiter'
+        )
+      );
+    }
+  }
 });
