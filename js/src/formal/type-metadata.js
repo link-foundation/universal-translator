@@ -1,8 +1,20 @@
 // Keep application-defined types and declaration annotations through the
 // shared representation. Framework-specific rewrites can inspect the same
 // annotation expressions as calls in the body.
-import { systemMetaTypes } from '../meta/io.js';
+import systemTargets from '../../../data/system-targets.json' with { type: 'json' };
+import { systemMetaTypes, systemRustTypes } from '../meta/io.js';
 import { functionType } from '../meta/callables.js';
+
+// Keep target spelling separate from the self-translated Rust operation map.
+const nativeMetaTypes = new Map(
+  Object.values(systemTargets).flatMap((types) =>
+    Object.entries(types).map(([meta, type]) => [type, meta])
+  )
+);
+
+export function nativeHandleType(id, meta) {
+  return id === 'rust' ? systemRustTypes.get(meta) : systemTargets[id]?.[meta];
+}
 
 // Only recognize complete scalar signatures. Retain the source type for
 // references, pointers or an unrecognized template argument.
@@ -124,7 +136,7 @@ function valueType(spelling) {
     ? systemMetaTypes.get(
         words.replace(/^&\s*/u, '').replace(/\s*::\s*/gu, '::')
       )
-    : systemMetaTypes.get(words);
+    : nativeMetaTypes.get(words);
   if (systemType) {
     return systemType;
   }

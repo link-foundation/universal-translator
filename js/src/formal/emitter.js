@@ -52,7 +52,7 @@ import {
   requiresConcatenation,
 } from './text-building.js';
 import { withRealPrinting } from './real-printing.js';
-import { namedType, withTypeMetadata } from './type-metadata.js';
+import { namedType, nativeHandleType, withTypeMetadata } from './type-metadata.js';
 import { withExceptions } from './exceptions.js';
 import { loopControlWord } from './loop-control.js';
 import { requireProgramWriterSupport } from './writer-support.js';
@@ -87,7 +87,7 @@ import {
   compoundDeclaration,
   writeCollectionCall,
 } from './collection-writer.js';
-import { ioOperations, nativeHandleType } from '../meta/io.js';
+import { ioOperations } from '../meta/io.js';
 import { writeIo } from './io.js';
 import {
   writeRecord,

@@ -1,4 +1,5 @@
-import { ioOperations, systemRustTypes, systemTargets } from '../meta/io.js';
+import systemTargets from '../../../data/system-targets.json' with { type: 'json' };
+import { ioOperations, systemRustTypes } from '../meta/io.js';
 import { readTruthBinding } from '../meta/truth.js';
 import { functionSignature } from '../meta/callables.js';
 import { commonLibraryMember } from '../meta/ontology.js';
