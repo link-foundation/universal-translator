@@ -1,6 +1,6 @@
 // A closed sum or sum of squares. Match the entire computation, including
 // the call sites, so specialization cannot discard observable effects.
-import { block, node, number, sameMeaning } from './tree.js';
+import { block, node, number, sameMeaning, walk } from './tree.js';
 import { closedMain, executable } from './sql-recurrence.js';
 
 const real = (value) => ({ ...number(value), type: 'real' });
@@ -197,4 +197,58 @@ export function liftReduction({ squared, rows }) {
 export function normalizeReduction(program, target) {
   const plan = ['bash', 'sql'].includes(target) && planReduction(program);
   return plan ? liftReduction(plan) : program;
+}
+
+// Bash itself only does integer arithmetic. Pure numeric expressions can
+// use explicit awk calls, but control tests still use the shell's integers.
+export const bashOperators = ['add', 'subtract', 'multiply', 'realDivide'];
+export function bashRealHelper(item) {
+  return item.kind === 'Binary' && item.type === 'real'
+    ? bashOperators.indexOf(item.operator) + 1
+    : undefined;
+}
+const arithmeticNodes = new Set([
+  'Parameter',
+  'Comment',
+  'Blank',
+  'Block',
+  'Program',
+  'Return',
+  'Call',
+  'Print',
+  'Length',
+  'AbsoluteValue',
+  'Name',
+  'ArrayLiteral',
+  'Declaration',
+  'Assignment',
+]);
+function arithmeticNode(item) {
+  switch (item.kind) {
+    case 'Function':
+      return (
+        item.parameters.every((p) => ['integer', 'real'].includes(p.type)) &&
+        ['integer', 'real'].includes(item.returnType)
+      );
+    case 'Index':
+    case 'IndexAssignment':
+      return item.index.type === 'integer';
+    case 'Binary':
+      return (
+        !!bashRealHelper(item) &&
+        (item.operator !== 'realDivide' ||
+          (item.right.kind === 'Number' && item.right.value !== 0))
+      );
+    case 'Number':
+      return Number.isFinite(item.value);
+    default:
+      return arithmeticNodes.has(item.kind);
+  }
+}
+export function bashArithmetic(program) {
+  let supported = true;
+  walk(program, (item) => {
+    supported &&= arithmeticNode(item);
+  });
+  return supported;
 }

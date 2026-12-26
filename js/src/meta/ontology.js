@@ -1,6 +1,6 @@
 import { planRecursion } from './sqlite-recursions.js';
 import { planLookup } from './sqlite-lookup.js';
-import { planReduction } from './real-reductions.js';
+import { bashArithmetic, planReduction } from './real-reductions.js';
 import {
   functionSignature,
   onlyConditionalClosures,
@@ -1040,7 +1040,7 @@ export function unsupportedConcepts(meta, target, route = {}) {
   if (
     ['bash', 'sql'].includes(target) &&
     !route.ways?.length &&
-    planReduction(meta)
+    (planReduction(meta) || (target === 'bash' && bashArithmetic(meta)))
   ) {
     supported.push(target === 'sql' ? 'non-query-program' : 'real-number');
   }

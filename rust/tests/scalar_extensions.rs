@@ -94,7 +94,10 @@ fn real_function_signatures_and_arrays() {
         include_str!("../../examples/programs/temperature-conversion.js"),
         include_str!("../../examples/programs/real-array.js"),
     ] {
-        verify(source, &["blood", "crystal", "elixir", "kova", "rattle"]);
+        verify(
+            source,
+            &["bash", "blood", "crystal", "elixir", "kova", "rattle"],
+        );
     }
 }
 
@@ -177,6 +180,6 @@ fn typed_abs_helpers() {
     );
     verify(
         "const delta = -2.25; console.log(Math.abs(delta));",
-        &["lean", "rocq", "blood", "kova", "rattle"],
+        &["bash", "lean", "rocq", "blood", "kova", "rattle"],
     );
 }

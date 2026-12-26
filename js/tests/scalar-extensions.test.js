@@ -100,7 +100,7 @@ it('round trips OpenGML arguments and UTF-8 file buffers', () => {
 
 it('retains binary64 arrays and function signatures outside Agda', () => {
   for (const task of ['temperature-conversion', 'real-array']) {
-    verify(task, ['blood', 'crystal', 'elixir', 'kova', 'rattle']);
+    verify(task, ['bash', 'blood', 'crystal', 'elixir', 'kova', 'rattle']);
   }
   expect(() =>
     translator.translate('console.log(1.5);', 'javascript', 'agda')
@@ -166,7 +166,7 @@ it('uses the numeric operand type for absolute value helpers', () => {
   verify('library-member-resolution', ['bash', 'lean', 'rocq']);
   const source = 'const delta = -2.25; console.log(Math.abs(delta));';
   const meta = translator.toMeta(source, 'javascript');
-  for (const id of ['lean', 'rocq', 'blood', 'kova', 'rattle']) {
+  for (const id of ['bash', 'lean', 'rocq', 'blood', 'kova', 'rattle']) {
     const code = translator.fromMeta(meta, id, { from: 'javascript' });
     expect(code).toContain('ut_real_abs');
     expect(meaningDifference(meta, translator.toMeta(code, id))).toBe(

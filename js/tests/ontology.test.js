@@ -1040,15 +1040,16 @@ int main() { return sum(); }
 });
 
 describe('translation by declared target support', () => {
-  it('refuses a real number for a target without real arithmetic', () => {
-    const source = 'const half = 7 / 2;\nconsole.log(half);\n';
+  it('refuses division with a dynamic denominator in Bash', () => {
+    const source =
+      'const denominator = 2;\nconst half = 7 / denominator;\nconsole.log(half);\n';
     expect(unsupportedReason('real-number', 'bash')).toContain('integers');
     expect(unsupportedReason('real-number', 'python')).toBe(undefined);
     expect(() => translator.translate(source, 'javascript', 'bash')).toThrow(
       'bash does not support real-number'
     );
     expect(translator.translate(source, 'javascript', 'python')).toContain(
-      'half = 7 / 2'
+      'half = 7 / denominator'
     );
   });
 
@@ -1084,7 +1085,7 @@ describe('translation by declared target support', () => {
       'examples/programs/temperature-conversion.js',
       'utf8'
     );
-    expect(declined(temperature, 'bash')).toEqual(['real-number']);
+    expect(declined(temperature, 'bash')).toEqual([]);
     for (const target of [
       'fortran',
       'pascal',
@@ -1107,7 +1108,7 @@ describe('translation by declared target support', () => {
 
   it('refuses a fragment as it refuses a program, by the first name', () => {
     // A statement fragment: the same refusal as the whole program.
-    const real = 'x = 3.75\nprint(x)\n';
+    const real = 'x = 3.75\nprint(x > 0.5)\n';
     expect(() => translator.translateFragment(real, 'python', 'bash')).toThrow(
       'bash does not support real-number'
     );

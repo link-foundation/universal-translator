@@ -1132,7 +1132,8 @@ pub fn unsupported_concepts(
         target == "sql" && route.ways.is_empty() && present.contains("non-query-program");
     let reduction = matches!(target, "bash" | "sql")
         && route.ways.is_empty()
-        && super::real_reductions::plan(meta).is_some();
+        && (super::real_reductions::plan(meta).is_some()
+            || (target == "bash" && super::real_reductions::bash_arithmetic(meta)));
     let sqlite_stream = sqlite_script
         && present.contains("standard-input")
         && super::sqlite_stream::plan(meta).is_some();

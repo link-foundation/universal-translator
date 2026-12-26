@@ -1,3 +1,4 @@
+import { bashRealHelper } from '../../meta/real-reductions.js';
 // Bash: functions read their arguments into local variables and leave
 // their value in REPLY; integers are computed inside (( )) and $(( )).
 // A call inside a value runs first as a command of its own, so `f(g(x))`
@@ -942,6 +943,11 @@ function variableWord(value, nested) {
 
 // Words: how a value is written as an argument, inside text, and inside
 // arithmetic.
+function bashNumber(value) {
+  return value.type === 'real' && Number.isSafeInteger(value.value)
+    ? `${value.value}.0`
+    : String(value.value);
+}
 const wordEmitter = (Base) =>
   class BashWordEmitter extends Base {
     terminator() {
@@ -973,7 +979,11 @@ const wordEmitter = (Base) =>
       }
       if (numericCommands.has(expression.kind)) {
         const callee = this.runtimeOperations?.get(
-          expression.kind === 'AbsoluteValue' ? 'IntegerAbs' : expression.kind
+          expression.kind === 'AbsoluteValue'
+            ? expression.type === 'real'
+              ? 'RealAbs'
+              : 'IntegerAbs'
+            : expression.kind
         );
         if (callee) {
           return `$(${this.command({ callee, arguments: expression.arguments })})`;
@@ -1016,7 +1026,7 @@ const wordEmitter = (Base) =>
       }
       switch (value.kind) {
         case 'Number':
-          return String(value.value);
+          return bashNumber(value);
         case 'Boolean':
           return this.syntax.words[String(value.value)];
         case 'Text':
@@ -1031,7 +1041,7 @@ const wordEmitter = (Base) =>
         case 'ArrayLiteral':
           return `(${value.elements.map((element) => this.word(element)).join(' ')})`;
         case 'Index':
-          if (value.type === 'text') {
+          if (['text', 'real'].includes(value.type)) {
             return quoted(`\${${this.expression(value)}}`);
           }
           return `$((${this.expression(value)}))`;
@@ -1071,6 +1081,15 @@ const commandEmitter = (Base) =>
     // Calls inside a value run first, innermost first; each leaves its
     // value in REPLY, which the next call or the statement reads.
     lift(expression) {
+      const code = expression && bashRealHelper(expression);
+      if (code) {
+        return this.liftCall(
+          node('Call', {
+            callee: this.runtimeOperations.get('RealArithmetic'),
+            arguments: [number(code), expression.left, expression.right],
+          })
+        );
+      }
       if (['TextItem', 'TextSlice'].includes(expression?.kind)) {
         return this.lift(
           node('Call', {

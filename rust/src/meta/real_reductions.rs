@@ -213,3 +213,41 @@ pub(crate) fn lift(plan: Reduction) -> Node {
         )
         .with("main", block(statements))
 }
+
+pub(crate) const BASH_OPERATORS: [&str; 4] = ["add", "subtract", "multiply", "realDivide"];
+pub(crate) fn bash_real_helper(item: &Node) -> Option<usize> {
+    if !item.is("Binary") || item.str("type") != Some("real") {
+        return None;
+    }
+    let op = item.str("operator")?;
+    BASH_OPERATORS.iter().position(|v| *v == op).map(|i| i + 1)
+}
+pub(crate) fn bash_arithmetic(program: &Node) -> bool {
+    let mut supported = true;
+    super::walk(program, |item| {
+        supported &= match item.kind.as_str() {
+            "Parameter" | "Comment" | "Blank" | "Block" | "Program" | "Return" | "Call"
+            | "Print" | "Length" | "AbsoluteValue" | "Name" | "ArrayLiteral" | "Declaration"
+            | "Assignment" => true,
+            "Function" => {
+                item.nodes("parameters")
+                    .iter()
+                    .all(|p| matches!(p.str("type"), Some("integer" | "real")))
+                    && matches!(item.str("returnType"), Some("integer" | "real"))
+            }
+            "Index" | "IndexAssignment" => {
+                item.node("index").and_then(|n| n.str("type")) == Some("integer")
+            }
+            "Binary" => {
+                bash_real_helper(item).is_some()
+                    && (item.str("operator") != Some("realDivide")
+                        || item
+                            .node("right")
+                            .is_some_and(|n| n.is("Number") && n.number("value") != Some(0.0)))
+            }
+            "Number" => item.number("value").is_some_and(f64::is_finite),
+            _ => false,
+        };
+    });
+    supported
+}

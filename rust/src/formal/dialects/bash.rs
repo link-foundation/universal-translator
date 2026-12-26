@@ -932,6 +932,9 @@ fn word_of(e: &mut Emitter, value: &Node, nested: bool) -> Result<String> {
         }
     };
     Ok(match value.kind.as_str() {
+        "Number" if value.str("type") == Some("real") && value.number("value").is_some() => {
+            crate::formal::numbers::real_text(value.number("value").unwrap_or_default())
+        }
         "Number" => number_text(value),
         "Boolean" => {
             let (yes, no) = e.syntax.words.unwrap_or(("true", "false"));
@@ -961,7 +964,7 @@ fn word_of(e: &mut Emitter, value: &Node, nested: bool) -> Result<String> {
             }
             format!("({})", words.join(" "))
         }
-        "Index" if value.str("type") == Some("text") => {
+        "Index" if matches!(value.str("type"), Some("text" | "real")) => {
             quoted(format!("${{{}}}", e.expression(value)?))
         }
         "Length" => quoted(e.expression(value)?),
@@ -991,6 +994,22 @@ fn random_call(e: &Emitter, expression: &Node) -> Result<Node> {
 /// Calls inside a value run first, innermost first; each leaves its value
 /// in REPLY, which the next call or the statement reads.
 fn lift(e: &mut Emitter, expression: &Node) -> Result<Node> {
+    if let Some(code) = crate::meta::real_reductions::bash_real_helper(expression) {
+        let (_, binding) = e
+            .runtime_operations
+            .iter()
+            .find(|(k, _)| *k == "RealArithmetic")
+            .ok_or_else(|| GrammarError::new("Missing Bash arithmetic helper"))?;
+        let call = Node::new("Call").with("callee", binding.clone()).with(
+            "arguments",
+            vec![
+                number(code as f64),
+                field(expression, "left")?.clone(),
+                field(expression, "right")?.clone(),
+            ],
+        );
+        return lift(e, &call);
+    }
     let mut lifted = expression.clone();
     match expression.kind.as_str() {
         "TextItem" | "TextSlice" => {
@@ -1181,7 +1200,9 @@ impl EmitterDialect for Bash {
             "AbsoluteValue" | "TextLength" | "TextUtf8Length" | "TextUtf16Length"
             | "TextCompare" => {
                 let Some((_, binding)) = e.runtime_operations.iter().find(|(kind, _)| {
-                    expression.is(kind) || (*kind == "IntegerAbs" && expression.is("AbsoluteValue"))
+                    expression.is(kind)
+                        || (*kind == super::super::runtime_operations::abs_helper(expression)
+                            && expression.is("AbsoluteValue"))
                 }) else {
                     return e.base_expression_in(expression, parent);
                 };

@@ -1,3 +1,4 @@
+import { bashRealHelper, bashOperators } from '../meta/real-reductions.js';
 import runtimes from '../../../data/runtime/runtime-operations.json' with { type: 'json' };
 import {
   runtimeOperation,
@@ -27,6 +28,7 @@ const helpers = {
   ...runtimeOperations,
   IntegerAbs: { native: 'ut_integer_abs' },
   RealAbs: { native: 'ut_real_abs' },
+  RealArithmetic: { native: 'ut_real_arithmetic' },
   Truncate: { native: 'ut_trunc' },
   PrintInteger: { native: 'ut_print_integer' },
   IntegerText: { native: 'ut_integer_text' },
@@ -55,6 +57,7 @@ const markerFor = (kind) =>
     CollectionCall: ioMarker,
     IntegerAbs: roundingMarker,
     RealAbs: roundingMarker,
+    RealArithmetic: binary64Marker,
     Truncate: roundingMarker,
     ProcessArguments: ioMarker,
     IntegerText: ioMarker,
@@ -421,6 +424,16 @@ export function recognizeRuntimeHelpers(program) {
   });
 }
 
+function readArithmetic(current) {
+  if (current.arguments.length === 3) {
+    const [code, left, right] = current.arguments;
+    const operator = code.kind === 'Number' && bashOperators[code.value - 1];
+    if (operator) {
+      return node('Binary', { operator, left, right, type: 'real' });
+    }
+  }
+  return current;
+}
 function recognizeHelperCall(current, kind, language) {
   if (
     kind === 'ProcessArguments' &&
@@ -437,6 +450,9 @@ function recognizeHelperCall(current, kind, language) {
     current.arguments.length === 1
   ) {
     return node('AbsoluteValue', { arguments: current.arguments });
+  }
+  if (kind === 'RealArithmetic') {
+    return readArithmetic(current);
   }
   if (kind === 'Truncate' && current.arguments.length === 1) {
     return { ...current, callee: 'Math.trunc' };
@@ -566,6 +582,8 @@ function integerOutput(syntax, current) {
   return undefined;
 }
 
+const requiresArithmetic = (id, current) =>
+  id === 'bash' && bashRealHelper(current);
 export function prepareRuntimeOperations(emitter, program) {
   const wrapper = emitter.syntax.integerDivision?.runtimeWrapper;
   const used = new Set();
@@ -574,6 +592,9 @@ export function prepareRuntimeOperations(emitter, program) {
   walk(program, (current) => {
     readsText ||= textReads.has(current.kind);
     preparePathEncoding(emitter, current);
+    if (requiresArithmetic(emitter.id, current)) {
+      used.add('RealArithmetic');
+    }
     const output = integerOutput(emitter.syntax, current);
     if (output) {
       used.add(output);

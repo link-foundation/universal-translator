@@ -1741,9 +1741,9 @@ fn declares_what_a_way_of_translating_cannot_write() {
 }
 
 #[test]
-fn refuses_a_real_number_for_a_target_without_real_arithmetic() {
+fn refuses_division_with_a_dynamic_denominator_in_bash() {
     let translator = Translator::new();
-    let source = "const half = 7 / 2;\nconsole.log(half);\n";
+    let source = "const denominator = 2;\nconst half = 7 / denominator;\nconsole.log(half);\n";
     assert!(
         unsupported_reason("real-number", "bash", support_groups(), Route::default())
             .is_some_and(|reason| reason.contains("integers"))
@@ -1765,7 +1765,7 @@ fn refuses_a_real_number_for_a_target_without_real_arithmetic() {
         translator
             .translate(source, "javascript", "python", Mode::default())
             .unwrap()
-            .contains("half = 7 / 2")
+            .contains("half = 7 / denominator")
     );
 }
 
@@ -1781,7 +1781,7 @@ fn refuses_a_fragment_as_it_refuses_a_program_by_the_first_name() {
             .collect::<Vec<_>>()
     };
     // A statement fragment: the same refusal as the whole program.
-    let real = "x = 3.75\nprint(x)\n";
+    let real = "x = 3.75\nprint(x > 0.5)\n";
     let error = translator
         .translate_fragment(real, "python", "bash", Options::default())
         .expect_err("declined");
@@ -2355,7 +2355,7 @@ fn lists_what_a_translation_would_refuse_with_the_reason() {
             .map(|(concept, _)| concept)
             .collect::<Vec<_>>()
     };
-    assert_eq!(declined("bash"), ["real-number"]);
+    assert!(declined("bash").is_empty());
     // A target that prints a real through a routine of its own writes it.
     for target in [
         "fortran", "pascal", "ada", "lean", "rocq", "nasm", "gas", "arm64", "llvm", "wat", "cil",
