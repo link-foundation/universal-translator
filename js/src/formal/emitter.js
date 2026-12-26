@@ -79,7 +79,7 @@ import {
 import * as wide from './wide-accumulators.js';
 import { writeArrayAppend } from './array-growth.js';
 import {
-  rustCompoundDeclaration,
+  compoundDeclaration,
   writeCollectionCall,
 } from './collection-writer.js';
 import { ioOperations, systemRustTypes } from '../meta/io.js';
@@ -694,7 +694,7 @@ class BaseEmitter {
   }
 
   declaration(statement) {
-    const compound = rustCompoundDeclaration(this, statement);
+    const compound = compoundDeclaration(this, statement);
     if (compound !== undefined) {
       return compound;
     }

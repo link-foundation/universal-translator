@@ -1056,6 +1056,9 @@ impl Emitter {
             Some(value) => self.initial_value(value, kind)?,
             None => self.initial_value(&number(0.0), kind)?,
         };
+        if let Some(ty) = super::collection_writer::declaration(self.id(), kind) {
+            return Ok(format!("{ty} {name} = {initial};"));
+        }
         if let Some(declaration) =
             super::wide_accumulators::declaration(self.id(), statement, &initial)
         {

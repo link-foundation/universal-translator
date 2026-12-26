@@ -1,11 +1,54 @@
 import { collectionOperations } from '../meta/collections.js';
 import { splitVersion } from './versions.js';
 
-const targets = new Set(['javascript', 'typescript', 'python', 'ruby', 'rust']);
+import targets from '../../../data/collection-targets.json' with { type: 'json' };
+
+const scalarSuffixes = new Set(['text', 'real', 'boolean']);
+
+export function collectionName(id, expression) {
+  const target = targets[id];
+  const { operation, type } = expression;
+  const prefix = target?.linked === 'ut' ? 'ut-' : '';
+  const typed =
+    target?.typed &&
+    scalarSuffixes.has(type) &&
+    collectionOperations.get(operation)?.result === 'element';
+  return prefix + operation + (typed ? `-${type}` : '');
+}
+
+export function readCollectionName(id, callee, operation, imported) {
+  const target = targets[id];
+  if (target?.linked) {
+    if (!callee.startsWith(target.linked)) {
+      return undefined;
+    }
+    if (target.linked === 'ut') {
+      if (!operation.startsWith('ut-')) {
+        return undefined;
+      }
+      operation = operation.slice(3);
+    }
+  } else if (!imported) {
+    return undefined;
+  }
+  if (target?.typed) {
+    const index = operation.lastIndexOf('-');
+    const base = operation.slice(0, index);
+    if (
+      scalarSuffixes.has(operation.slice(index + 1)) &&
+      collectionOperations.get(base)?.result === 'element'
+    ) {
+      return base;
+    }
+  }
+  return operation;
+}
 
 export function supportsCollections(target) {
   const { id, version } = splitVersion(target);
-  return targets.has(id) && !(id === 'javascript' && version === 'es5');
+  return (
+    Object.hasOwn(targets, id) && !(id === 'javascript' && version === 'es5')
+  );
 }
 
 const rustEmptyCollectionTypes = {
@@ -14,10 +57,14 @@ const rustEmptyCollectionTypes = {
   queue: 'std::collections::VecDeque<i64>',
 };
 
-export function rustCompoundDeclaration(
+export function compoundDeclaration(
   emitter,
   { name, type, value, mutable, elementsAssigned, emptyCollection }
 ) {
+  const declaration = targets[emitter.id]?.declaration;
+  if (declaration && ['map', 'stack', 'queue'].includes(type) && value) {
+    return `${declaration} ${name} = ${emitter.expression(value)};`;
+  }
   if (
     emitter.id !== 'rust' ||
     !['record-type', 'map', 'stack', 'queue', 'array<text>'].includes(type) ||

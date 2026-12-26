@@ -299,4 +299,142 @@ final class CommonLibrary {
             return false;
         }
     }
+
+    // Java 1.4 has neither generics nor autoboxing. Keep the untyped handles
+    // here and expose a scalar return type at each read site.
+    static Object mapCreate() { return new java.util.HashMap(); }
+    static void mapSet(Object map, String key, Object value) {
+        ((java.util.Map) map).put(key, value);
+    }
+    static boolean mapHas(Object map, String key) {
+        return ((java.util.Map) map).containsKey(key);
+    }
+    private static Object mapItem(Object map, String key) {
+        if (!mapHas(map, key)) throw new java.util.NoSuchElementException(key);
+        return ((java.util.Map) map).get(key);
+    }
+    static int mapSize(Object map) { return ((java.util.Map) map).size(); }
+
+    // Move the surrogate block above BMP characters for scalar ordering.
+    private static int rank(char c) {
+        if (c < 0xd800) return c;
+        return c < 0xe000 ? c + 0x2000 : c - 0x800;
+    }
+    static String[] mapKeys(Object map) {
+        String[] keys = (String[]) ((java.util.Map) map).keySet().toArray(new String[mapSize(map)]);
+        java.util.Arrays.sort(keys, new java.util.Comparator() {
+            public int compare(Object left, Object right) {
+                String a = (String) left;
+                String b = (String) right;
+                for (int i = 0; i < Math.min(a.length(), b.length()); i++) {
+                    int difference = rank(a.charAt(i)) - rank(b.charAt(i));
+                    if (difference != 0) return difference;
+                }
+                return a.length() - b.length();
+            }
+        });
+        return keys;
+    }
+
+    static Object stackCreate() { return new java.util.LinkedList(); }
+    static void stackPush(Object stack, Object value) { ((java.util.LinkedList) stack).addLast(value); }
+    static int stackSize(Object stack) { return ((java.util.LinkedList) stack).size(); }
+    static Object queueCreate() { return new java.util.LinkedList(); }
+    static void queueEnqueue(Object queue, Object value) { ((java.util.LinkedList) queue).addLast(value); }
+    static int queueSize(Object queue) { return ((java.util.LinkedList) queue).size(); }
+
+    static void mapSet(Object items, String key, int value) {
+        mapSet(items, key, Integer.valueOf(String.valueOf(value)));
+    }
+    static void mapSet(Object items, String key, double value) {
+        mapSet(items, key, Double.valueOf(String.valueOf(value)));
+    }
+    static void mapSet(Object items, String key, boolean value) {
+        mapSet(items, key, Boolean.valueOf(value));
+    }
+
+    static void stackPush(Object items, int value) {
+        stackPush(items, Integer.valueOf(String.valueOf(value)));
+    }
+    static void stackPush(Object items, double value) {
+        stackPush(items, Double.valueOf(String.valueOf(value)));
+    }
+    static void stackPush(Object items, boolean value) {
+        stackPush(items, Boolean.valueOf(value));
+    }
+
+    static void queueEnqueue(Object items, int value) {
+        queueEnqueue(items, Integer.valueOf(String.valueOf(value)));
+    }
+    static void queueEnqueue(Object items, double value) {
+        queueEnqueue(items, Double.valueOf(String.valueOf(value)));
+    }
+    static void queueEnqueue(Object items, boolean value) {
+        queueEnqueue(items, Boolean.valueOf(value));
+    }
+
+    static int mapGet(Object items, String key) {
+        return ((Integer) mapItem(items, key)).intValue();
+    }
+    static String mapGetText(Object items, String key) {
+        return ((String) mapItem(items, key));
+    }
+    static boolean mapGetBoolean(Object items, String key) {
+        return ((Boolean) mapItem(items, key)).booleanValue();
+    }
+    static double mapGetReal(Object items, String key) {
+        return ((Double) mapItem(items, key)).doubleValue();
+    }
+
+    static int stackPop(Object items) {
+        return ((Integer) ((java.util.LinkedList) items).removeLast()).intValue();
+    }
+    static String stackPopText(Object items) {
+        return ((String) ((java.util.LinkedList) items).removeLast());
+    }
+    static boolean stackPopBoolean(Object items) {
+        return ((Boolean) ((java.util.LinkedList) items).removeLast()).booleanValue();
+    }
+    static double stackPopReal(Object items) {
+        return ((Double) ((java.util.LinkedList) items).removeLast()).doubleValue();
+    }
+
+    static int stackPeek(Object items) {
+        return ((Integer) ((java.util.LinkedList) items).getLast()).intValue();
+    }
+    static String stackPeekText(Object items) {
+        return ((String) ((java.util.LinkedList) items).getLast());
+    }
+    static boolean stackPeekBoolean(Object items) {
+        return ((Boolean) ((java.util.LinkedList) items).getLast()).booleanValue();
+    }
+    static double stackPeekReal(Object items) {
+        return ((Double) ((java.util.LinkedList) items).getLast()).doubleValue();
+    }
+
+    static int queueDequeue(Object items) {
+        return ((Integer) ((java.util.LinkedList) items).removeFirst()).intValue();
+    }
+    static String queueDequeueText(Object items) {
+        return ((String) ((java.util.LinkedList) items).removeFirst());
+    }
+    static boolean queueDequeueBoolean(Object items) {
+        return ((Boolean) ((java.util.LinkedList) items).removeFirst()).booleanValue();
+    }
+    static double queueDequeueReal(Object items) {
+        return ((Double) ((java.util.LinkedList) items).removeFirst()).doubleValue();
+    }
+
+    static int queuePeek(Object items) {
+        return ((Integer) ((java.util.LinkedList) items).getFirst()).intValue();
+    }
+    static String queuePeekText(Object items) {
+        return ((String) ((java.util.LinkedList) items).getFirst());
+    }
+    static boolean queuePeekBoolean(Object items) {
+        return ((Boolean) ((java.util.LinkedList) items).getFirst()).booleanValue();
+    }
+    static double queuePeekReal(Object items) {
+        return ((Double) ((java.util.LinkedList) items).getFirst()).doubleValue();
+    }
 }

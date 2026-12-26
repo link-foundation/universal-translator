@@ -97,3 +97,22 @@ function write_file_bytes(path, contents)
     write(path, bytes)
     return nothing
 end
+
+map_create() = Dict{String,Any}()
+map_set(map, key, value) = (map[key] = value; nothing)
+map_has(map, key) = haskey(map, key)
+map_get(map, key) = map[key]
+map_size(map) = length(map)
+map_keys(map) = sort!(collect(keys(map)))
+
+stack_create() = Any[]
+stack_push(stack, value) = (push!(stack, value); nothing)
+stack_pop(stack) = pop!(stack)
+stack_peek(stack) = last(stack)
+stack_size(stack) = length(stack)
+
+queue_create() = Any[]
+queue_enqueue(queue, value) = (push!(queue, value); nothing)
+queue_dequeue(queue) = popfirst!(queue)
+queue_peek(queue) = first(queue)
+queue_size(queue) = length(queue)

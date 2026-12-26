@@ -1,3 +1,7 @@
+using Map = System.Collections.Generic.Dictionary<string, object>;
+using Stack = System.Collections.Generic.Stack<object>;
+using Queue = System.Collections.Generic.Queue<object>;
+
 // Stream and file operations of the common library for C#.
 static class CommonLibrary
 {
@@ -20,6 +24,63 @@ static class CommonLibrary
     {
         System.Console.Write("\n");
     }
+    public static Map MapCreate() { return new Map(); }
+    public static void MapSet(Map map, string key, object value) { map[key] = value; }
+    public static bool MapHas(Map map, string key) { return map.ContainsKey(key); }
+    public static int MapSize(Map map) { return map.Count; }
+
+    static int CompareKeys(string a, string b)
+    {
+        int i = 0;
+        while (i < a.Length && i < b.Length)
+        {
+            int x = char.ConvertToUtf32(a, i);
+            int y = char.ConvertToUtf32(b, i);
+            if (x != y) return x - y;
+            i += x > 0xffff ? 2 : 1;
+        }
+        return a.Length.CompareTo(b.Length);
+    }
+
+    public static string[] MapKeys(Map map)
+    {
+        string[] keys = new string[map.Count];
+        map.Keys.CopyTo(keys, 0);
+        System.Array.Sort(keys, CompareKeys);
+        return keys;
+    }
+
+    public static Stack StackCreate() { return new Stack(); }
+    public static void StackPush(Stack stack, object value) { stack.Push(value); }
+    public static int StackSize(Stack stack) { return stack.Count; }
+    public static Queue QueueCreate() { return new Queue(); }
+    public static void QueueEnqueue(Queue queue, object value) { queue.Enqueue(value); }
+    public static int QueueSize(Queue queue) { return queue.Count; }
+
+    public static int MapGet(Map items, string key) { return (int) items[key]; }
+    public static string MapGetText(Map items, string key) { return (string) items[key]; }
+    public static bool MapGetBoolean(Map items, string key) { return (bool) items[key]; }
+    public static double MapGetReal(Map items, string key) { return (double) items[key]; }
+
+    public static int StackPop(Stack items) { return (int) items.Pop(); }
+    public static string StackPopText(Stack items) { return (string) items.Pop(); }
+    public static bool StackPopBoolean(Stack items) { return (bool) items.Pop(); }
+    public static double StackPopReal(Stack items) { return (double) items.Pop(); }
+
+    public static int StackPeek(Stack items) { return (int) items.Peek(); }
+    public static string StackPeekText(Stack items) { return (string) items.Peek(); }
+    public static bool StackPeekBoolean(Stack items) { return (bool) items.Peek(); }
+    public static double StackPeekReal(Stack items) { return (double) items.Peek(); }
+
+    public static int QueueDequeue(Queue items) { return (int) items.Dequeue(); }
+    public static string QueueDequeueText(Queue items) { return (string) items.Dequeue(); }
+    public static bool QueueDequeueBoolean(Queue items) { return (bool) items.Dequeue(); }
+    public static double QueueDequeueReal(Queue items) { return (double) items.Dequeue(); }
+
+    public static int QueuePeek(Queue items) { return (int) items.Peek(); }
+    public static string QueuePeekText(Queue items) { return (string) items.Peek(); }
+    public static bool QueuePeekBoolean(Queue items) { return (bool) items.Peek(); }
+    public static double QueuePeekReal(Queue items) { return (double) items.Peek(); }
 }
 
 namespace UniversalTranslator.CommonLibrary

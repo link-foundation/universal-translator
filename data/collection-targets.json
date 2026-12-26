@@ -1,0 +1,20 @@
+{
+  "javascript": {},
+  "typescript": {},
+  "python": {},
+  "ruby": {},
+  "rust": {},
+  "php": {},
+  "lua": {},
+  "julia": {},
+  "dart": {},
+  "java": {
+    "linked": "CommonLibrary.",
+    "declaration": "Object",
+    "typed": true
+  },
+  "csharp": { "linked": "CommonLibrary.", "declaration": "var", "typed": true },
+  "cpp": { "declaration": "auto", "typed": true },
+  "go": { "linked": "ut", "typed": true },
+  "kotlin": { "linked": "ut", "typed": true }
+}

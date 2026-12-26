@@ -146,3 +146,55 @@ fun utAppendValue(values: IntArray, item: Int) = values + item
 fun utAppendValue(values: LongArray, item: Long) = values + item
 fun utAppendValue(values: DoubleArray, item: Double) = values + item
 fun utAppendValue(values: Array<String>, item: String) = values + item
+
+fun utMapCreate() = mutableMapOf<String, Any>()
+fun utMapSet(map: MutableMap<String, Any>, key: String, value: Any) { map[key] = value }
+fun utMapHas(map: Map<String, Any>, key: String) = map.containsKey(key)
+fun utMapSize(map: Map<String, Any>) = map.size
+
+private fun compareKeys(a: String, b: String): Int {
+    var i = 0
+    while (i < a.length && i < b.length) {
+        val x = Character.codePointAt(a, i)
+        val y = Character.codePointAt(b, i)
+        if (x != y) return x - y
+        i += Character.charCount(x)
+    }
+    return a.length.compareTo(b.length)
+}
+
+fun utMapKeys(map: Map<String, Any>) =
+    map.keys.sortedWith(Comparator(::compareKeys)).toTypedArray()
+
+fun utStackCreate() = java.util.ArrayDeque<Any>()
+fun utStackPush(stack: java.util.Deque<Any>, value: Any) = stack.addLast(value)
+fun utStackSize(stack: java.util.Deque<Any>) = stack.size
+
+fun utQueueCreate() = java.util.ArrayDeque<Any>()
+fun utQueueEnqueue(queue: java.util.Deque<Any>, value: Any) = queue.addLast(value)
+fun utQueueSize(queue: java.util.Deque<Any>) = queue.size
+
+fun utMapGet(items: Map<String, Any>, key: String) = items.getValue(key) as Int
+fun utMapGetText(items: Map<String, Any>, key: String) = items.getValue(key) as String
+fun utMapGetBoolean(items: Map<String, Any>, key: String) = items.getValue(key) as Boolean
+fun utMapGetReal(items: Map<String, Any>, key: String) = items.getValue(key) as Double
+
+fun utStackPop(items: java.util.Deque<Any>) = items.removeLast() as Int
+fun utStackPopText(items: java.util.Deque<Any>) = items.removeLast() as String
+fun utStackPopBoolean(items: java.util.Deque<Any>) = items.removeLast() as Boolean
+fun utStackPopReal(items: java.util.Deque<Any>) = items.removeLast() as Double
+
+fun utStackPeek(items: java.util.Deque<Any>) = items.getLast() as Int
+fun utStackPeekText(items: java.util.Deque<Any>) = items.getLast() as String
+fun utStackPeekBoolean(items: java.util.Deque<Any>) = items.getLast() as Boolean
+fun utStackPeekReal(items: java.util.Deque<Any>) = items.getLast() as Double
+
+fun utQueueDequeue(items: java.util.Deque<Any>) = items.removeFirst() as Int
+fun utQueueDequeueText(items: java.util.Deque<Any>) = items.removeFirst() as String
+fun utQueueDequeueBoolean(items: java.util.Deque<Any>) = items.removeFirst() as Boolean
+fun utQueueDequeueReal(items: java.util.Deque<Any>) = items.removeFirst() as Double
+
+fun utQueuePeek(items: java.util.Deque<Any>) = items.getFirst() as Int
+fun utQueuePeekText(items: java.util.Deque<Any>) = items.getFirst() as String
+fun utQueuePeekBoolean(items: java.util.Deque<Any>) = items.getFirst() as Boolean
+fun utQueuePeekReal(items: java.util.Deque<Any>) = items.getFirst() as Double

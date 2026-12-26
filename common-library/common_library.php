@@ -207,3 +207,48 @@ function utTryTruncateFile($path, $size)
     $ok = $info !== false && $size < $info['size'] && ftruncate($file, $size);
     return fclose($file) && $ok;
 }
+
+// Object handles retain identity when the collection is passed to a function.
+function mapCreate() { return (object) array('items' => array()); }
+// Prefixes keep decimal strings from becoming integer array keys.
+function mapSet($map, $key, $value) { $map->items[':' . $key] = $value; }
+function mapHas($map, $key) { return array_key_exists(':' . $key, $map->items); }
+function mapGet($map, $key)
+{
+    if (!mapHas($map, $key)) {
+        throw new OutOfBoundsException('Missing map key');
+    }
+    return $map->items[':' . $key];
+}
+function mapKeys($map)
+{
+    $keys = array();
+    foreach ($map->items as $key => $value) {
+        $keys[] = substr($key, 1);
+    }
+    sort($keys, SORT_STRING);
+    return $keys;
+}
+function mapSize($map) { return count($map->items); }
+
+function stackCreate() { return (object) array('items' => array()); }
+function stackPush($stack, $value) { $stack->items[] = $value; }
+function stackPeek($stack)
+{
+    if (!$stack->items) {
+        throw new UnderflowException('Empty stack');
+    }
+    return $stack->items[count($stack->items) - 1];
+}
+function stackPop($stack)
+{
+    stackPeek($stack);
+    return array_pop($stack->items);
+}
+function stackSize($stack) { return count($stack->items); }
+
+function queueCreate() { return new SplQueue(); }
+function queueEnqueue($queue, $value) { $queue->enqueue($value); }
+function queuePeek($queue) { return $queue->bottom(); }
+function queueDequeue($queue) { return $queue->dequeue(); }
+function queueSize($queue) { return $queue->count(); }

@@ -400,7 +400,12 @@ pub fn recognize_common_library(program: Node, language: &str) -> Node {
         {
             return current.with("type", contract.result.as_str());
         }
-        if (imported || id == "csharp" || super::io::has_linked_io(id)) && current.is("Call") {
+        if (imported
+            || id == "csharp"
+            || super::io::has_linked_io(id)
+            || super::collection_writer::linked(id))
+            && current.is("Call")
+        {
             let callee = current.str("callee").unwrap_or_default();
             let leaf = callee.rsplit(['.', ':']).next().unwrap_or_default();
             let operation = name_words(leaf).join("-");
@@ -415,13 +420,14 @@ pub fn recognize_common_library(program: Node, language: &str) -> Node {
             {
                 return io;
             }
-            if imported
-                && !own_functions.contains(callee)
-                && let Some(spec) = OPERATIONS.get(&operation)
+            if !own_functions.contains(callee)
+                && let Some(operation) =
+                    super::collection_writer::read_name(id, callee, &operation, imported)
+                && let Some(spec) = OPERATIONS.get(operation)
             {
                 let arguments = current.node_list("arguments");
                 if spec.arity == arguments.len()
-                    && crate::meta::ontology::common_library_member(&operation)
+                    && crate::meta::ontology::common_library_member(operation)
                 {
                     return Node::new("CollectionCall")
                         .with("operation", operation)
@@ -559,7 +565,10 @@ pub fn spell_common_library(program: Node, settings: &Settings) -> Node {
         {
             "process-arguments"
         } else if node.is("CollectionCall") {
-            node.str("operation")?
+            return Some(spell_name(
+                &super::collection_writer::name(&settings.to, node)?,
+                convention,
+            ));
         } else if uses_library && node.is("Call") && node.str("library") == Some("common") {
             node.str("callee")?
         } else {

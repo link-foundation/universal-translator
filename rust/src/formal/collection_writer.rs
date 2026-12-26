@@ -1,11 +1,81 @@
 use super::emitter::Emitter;
 use super::versions::split_version;
 use crate::meta::{GrammarError, Node, collections::OPERATIONS};
+use std::collections::BTreeMap;
+use std::sync::LazyLock;
+
+#[derive(serde::Deserialize)]
+struct Target {
+    linked: Option<String>,
+    declaration: Option<String>,
+    #[serde(default)]
+    typed: bool,
+}
+
+static TARGETS: LazyLock<BTreeMap<String, Target>> = LazyLock::new(|| {
+    serde_json::from_str(include_str!("../../../data/collection-targets.json"))
+        .expect("valid collection targets")
+});
+
+pub(super) fn declaration(id: &str, kind: &str) -> Option<&'static str> {
+    if matches!(kind, "map" | "stack" | "queue") {
+        return TARGETS.get(id)?.declaration.as_deref();
+    }
+    None
+}
+
+fn typed_element(operation: &str, kind: &str) -> bool {
+    matches!(kind, "text" | "boolean" | "real")
+        && OPERATIONS
+            .get(operation)
+            .is_some_and(|contract| contract.result == "element")
+}
+
+pub(super) fn name(id: &str, node: &Node) -> Option<String> {
+    let target = TARGETS.get(id)?;
+    let operation = node.str("operation")?;
+    let kind = node.str("type").unwrap_or_default();
+    let prefix = if target.linked.as_deref() == Some("ut") {
+        "ut-"
+    } else {
+        ""
+    };
+    Some(if target.typed && typed_element(operation, kind) {
+        format!("{prefix}{operation}-{kind}")
+    } else {
+        format!("{prefix}{operation}")
+    })
+}
+
+pub(super) fn linked(id: &str) -> bool {
+    TARGETS.get(id).is_some_and(|t| t.linked.is_some())
+}
+
+pub(super) fn read_name<'a>(
+    id: &str,
+    callee: &str,
+    operation: &'a str,
+    imported: bool,
+) -> Option<&'a str> {
+    let target = TARGETS.get(id);
+    let operation = match target.and_then(|target| target.linked.as_deref()) {
+        Some(prefix) if !callee.starts_with(prefix) => return None,
+        Some("ut") => operation.strip_prefix("ut-")?,
+        None if !imported => return None,
+        _ => operation,
+    };
+    if target.is_some_and(|target| target.typed)
+        && let Some((base, suffix)) = operation.rsplit_once('-')
+        && typed_element(base, suffix)
+    {
+        return Some(base);
+    }
+    Some(operation)
+}
 
 pub(crate) fn supports(target: &str) -> bool {
     let (id, version) = split_version(target);
-    matches!(id, "javascript" | "typescript" | "python" | "ruby" | "rust")
-        && (id, version) != ("javascript", Some("es5"))
+    TARGETS.contains_key(id) && (id, version) != ("javascript", Some("es5"))
 }
 
 pub(super) fn empty_type(kind: &str) -> Option<&'static str> {
