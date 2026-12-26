@@ -501,7 +501,9 @@ describe('Rosetta Code Scala argument handling', () => {
       tool('scalac', 'touch "$2/Main.class"');
       tool(
         'java',
-        `[ "$1" = -cp ] && [ "$3" = Main ] || exit 1
+        `[ "$1" = -XX:+PerfDisableSharedMem ] || exit 1
+shift
+[ "$1" = -cp ] && [ "$3" = Main ] || exit 1
 [ -f "\${2%%:*}/Main.class" ] || exit 1
 shift 3
 printf '%s\\n' "$@"`

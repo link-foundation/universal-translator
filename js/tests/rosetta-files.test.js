@@ -5,6 +5,8 @@ import { describe, expect, it } from 'test-anywhere';
 import { observeProgram } from '../../examples/programs/verify-native.mjs';
 import { caseProblems } from '../../scripts/check-rosetta.mjs';
 
+const javaOptions = 'set -eu\n[ "$1" = -XX:+PerfDisableSharedMem ]\nshift\n';
+
 it('launches Java file-byte programs and their library as compiled classes', () => {
   const directory = mkdtempSync(join(tmpdir(), 'rosetta-java-library-'));
   const priorPath = process.env.PATH;
@@ -26,8 +28,7 @@ touch "$2/Main.class" "$2/CommonLibrary.class"
     writeFileSync(
       join(directory, 'java'),
       `#!/bin/sh
-set -eu
-[ "$#" -eq 3 ]
+${javaOptions}[ "$#" -eq 3 ]
 [ "$1" = -cp ]
 [ "$3" = Main ]
 [ -f "$2/Main.class" ]
@@ -79,8 +80,7 @@ describe('Rosetta Code execution files', () => {
       writeFileSync(
         join(directory, 'java'),
         `#!/bin/sh
-set -eu
-[ "$#" -eq 4 ]
+${javaOptions}[ "$#" -eq 4 ]
 [ "$1" = -cp ]
 [ "$3" = 'samples.Greeting𐐀' ]
 [ -f "$2/samples/Greeting𐐀.class" ]
@@ -144,7 +144,9 @@ chmod +x "$2"
         const options =
           target === 'php'
             ? 'set -e\n[ "$1" = -d ] && [ "$2" = memory_limit=192M ] || exit 1\nshift 2\n'
-            : '';
+            : target === 'java'
+              ? javaOptions
+              : '';
         const launcher =
           launch === 'interpreter'
             ? `#!/bin/sh\n${options}shift\n${program.split('\n').slice(1).join('\n')}`
