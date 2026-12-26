@@ -436,3 +436,75 @@ pub fn queueDequeueText(handle: i64) []const u8 {
 pub fn queueDequeueBoolean(handle: i64) bool {
     return sequenceItem(handle, false, true).boolean;
 }
+
+// Joining publishes the worker's integer result to its caller.
+const Worker = struct {
+    thread: std.Thread,
+    value: i64,
+
+    fn run(self: *Worker, work: *const fn () i64) void {
+        self.value = work();
+    }
+};
+pub const UtThreadHandle = *Worker;
+
+pub fn threadStart(work: *const fn () i64) UtThreadHandle {
+    const worker = std.heap.page_allocator.create(Worker) catch @panic("cannot allocate worker");
+    worker.thread = std.Thread.spawn(.{}, Worker.run, .{ worker, work }) catch @panic("cannot start worker");
+    return worker;
+}
+
+pub fn threadJoin(worker: UtThreadHandle) i64 {
+    worker.thread.join();
+    defer std.heap.page_allocator.destroy(worker);
+    return worker.value;
+}
+
+const net = std.Io.net;
+pub const UtTcpListener = *net.Server;
+pub const UtTcpStream = net.Stream;
+
+fn endpoint(host: []const u8, port: i64) net.IpAddress {
+    return net.IpAddress.parse(host, @intCast(port)) catch @panic("invalid TCP address");
+}
+
+pub fn tcpListen(host: []const u8, port: i64) UtTcpListener {
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const listener = input.allocator().create(net.Server) catch @panic("cannot allocate listener");
+    listener.* = endpoint(host, port).listen(io, .{}) catch @panic("cannot listen");
+    return listener;
+}
+
+pub fn tcpLocalPort(listener: UtTcpListener) i64 {
+    return listener.socket.address.getPort();
+}
+
+pub fn tcpConnect(host: []const u8, port: i64) UtTcpStream {
+    const io = std.Io.Threaded.global_single_threaded.io();
+    return endpoint(host, port).connect(io, .{ .mode = .stream }) catch @panic("cannot connect");
+}
+
+pub fn tcpAccept(listener: UtTcpListener) UtTcpStream {
+    const io = std.Io.Threaded.global_single_threaded.io();
+    return listener.accept(io) catch @panic("cannot accept connection");
+}
+
+pub fn tcpSend(stream: UtTcpStream, message: []const u8) void {
+    const io = std.Io.Threaded.global_single_threaded.io();
+    var writer = stream.writer(io, &.{});
+    writer.interface.writeAll(message) catch @panic("TCP send failed");
+}
+
+pub fn tcpReceive(stream: UtTcpStream, count: i64) []const u8 {
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const bytes = input.allocator().alloc(u8, @intCast(count)) catch @panic("cannot allocate TCP buffer");
+    var reader = stream.reader(io, &.{});
+    reader.interface.readSliceAll(bytes) catch @panic("TCP receive failed");
+    if (!std.unicode.utf8ValidateSlice(bytes)) @panic("invalid UTF-8");
+    return bytes;
+}
+
+pub fn tcpClose(handle: anytype) void {
+    const io = std.Io.Threaded.global_single_threaded.io();
+    if (@TypeOf(handle) == UtTcpListener) handle.deinit(io) else handle.close(io);
+}
