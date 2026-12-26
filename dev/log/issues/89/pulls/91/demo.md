@@ -78,8 +78,37 @@ node --test --test-concurrency=1 js/tests/{demo-fragments,universal-app*}.test.j
   after expanding the interface to all 31 base natural languages. Tests
   verify that each interface exposes every native name in its settings and
   that Arabic, Hebrew, Persian and Urdu activate right-to-left layout.
-  The expanded browser loop is included for CI. The browser observations
-  above cover the initial ten locales only.
+
+## Chromium replay with 31 interfaces
+
+Playwright exercised the Vite development server with the plain editor,
+`?seed=7` and the same four clicks in order. Each row had four nonempty
+source and target pairs, one shared result per pair, and no execution
+warning, translation error or untranslated section. The status line
+confirmed the execution backend. The table lists the tasks drawn in this
+run. The selected backend and available translations affect which draws pass.
+
+| Page       | Selection   | Runtime     | Program                     | Function           | Statement                   | Expression                  |
+| ---------- | ----------- | ----------- | --------------------------- | ------------------ | --------------------------- | --------------------------- |
+| Main       | Meta        | WebAssembly | primality-by-trial-division | perfect-numbers    | string-length               | hello-world                 |
+| Main       | WebAssembly | WebAssembly | ackermann-function          | towers-of-hanoi    | hello-world                 | sum-digits-of-an-integer    |
+| Main       | JavaScript  | JavaScript  | towers-of-hanoi             | ackermann-function | sum-and-product-of-an-array | string-comparison           |
+| `/to/wat/` | WebAssembly | WebAssembly | ackermann-function          | factorial          | fibonacci-sequence          | primality-by-trial-division |
+
+A development server reload during concurrent source edits interrupted the
+first locked-page attempt. Repeating all four clicks kept `wat` selected
+throughout. Then Playwright blocked requests for `execution-worker.js` and
+clicked Program. After four blocked requests the app reported “No example
+was found; try again” and retained the previous source text.
+
+On the main page after the WebAssembly Expression draw, Playwright selected
+every explicit language in the header, returning to English last. All 31
+selections matched the document language and expected direction, kept
+three modes and four example buttons, and showed the localized Expression
+label in the note. The output remained successful and the translated text
+retained its length. No selection caused horizontal page overflow at the
+tested viewport. This checks one browser layout and one successful example
+across languages. It does not exhaust every task, device or target.
 
 ## Translation review
 

@@ -27,8 +27,9 @@ interface language on every tab. Settings also includes contrast, motion,
 text size, editor and wrapping. Preferences persist in the browser.
 The footer shows the build version and links to its GitHub release.
 
-The interface is available in all 31 base natural languages. Translation modes, version
-labels and example notes follow the selected interface language. The
+The interface is available in all 31 base natural languages. Translation
+modes, version labels and example notes follow the selected interface
+language. Changing the interface keeps the current source and translation. The
 language picker shows each natural language in its own script alongside its
 localized name. Browsers without `Intl.DisplayNames` use the catalog name.
 Arabic, Hebrew, Persian and Urdu labels read right to left while code and
@@ -105,9 +106,16 @@ A fragment can depend on a surrounding declaration. If a draw cannot run,
 the demo tries another, then falls back to a small addition example. Editing
 the text or choosing another example cancels a pending draw. If custom rules
 or runtime limits prevent even the fallback, your text stays in place.
-Add `?seed=7` to the page URL to repeat a sequence of draws with the same
-settings. The [worker tests](e2e/examples.mjs) run all four fallback kinds on
-every target page.
+The same applies if the browser blocks execution workers. Check that the
+app can load its worker files if you repeatedly see “No example was found”.
+
+To replay the [browser checks](../../dev/log/issues/89/pulls/91/demo.md),
+open `/?seed=7`, select WebAssembly, and click each example button in order.
+Wait for each result before the next click. Try `/to/wat/?seed=7` to keep
+the destination fixed. The seed controls the draw order. Changes to the
+backend, available translations or execution limits can change which draw
+succeeds. The [worker tests](e2e/examples.mjs) run all four fallback kinds
+on every target page.
 
 ## Execution and inspection
 
