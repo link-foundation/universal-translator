@@ -230,13 +230,16 @@ func utQueueDequeueBoolean(_ items: UtSequence) -> Bool { return items.values.re
 
 // Each handle owns one result. The semaphore publishes the result to join.
 final class UtThreadHandle: @unchecked Sendable {
+    // Generated callbacks are named top-level functions with no captures.
+    private let work: () -> Int
     private let ready = DispatchSemaphore(value: 0)
     private var result = 0
     private var joined = false
 
-    init(_ work: @escaping @Sendable () -> Int) {
+    init(_ work: @escaping () -> Int) {
+        self.work = work
         Thread.detachNewThread {
-            self.result = work()
+            self.result = self.work()
             self.ready.signal()
         }
     }
@@ -249,7 +252,7 @@ final class UtThreadHandle: @unchecked Sendable {
     }
 }
 
-func utThreadStart(_ work: @escaping @Sendable () -> Int) -> UtThreadHandle {
+func utThreadStart(_ work: @escaping () -> Int) -> UtThreadHandle {
     return UtThreadHandle(work)
 }
 
