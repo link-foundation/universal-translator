@@ -1229,6 +1229,23 @@ pub fn unsupported_concepts(
             {
                 return None;
             }
+            if term == "object-methods"
+                && target.split('@').next() == Some("csharp")
+                && meta.nodes("definitions").into_iter().any(|class| {
+                    class.is("ClassDefinition")
+                        && class
+                            .nodes("fields")
+                            .into_iter()
+                            .chain(class.nodes("methods"))
+                            .any(|member| member.str("name") == class.str("name"))
+                })
+            {
+                return Some((
+                    term,
+                    "C# fields and methods cannot share the name of their enclosing class"
+                        .to_owned(),
+                ));
+            }
             let reason = unsupported_reason(&term, target, groups, route)?;
             let reason = if let Some(spellings) = member_spellings.get(&term) {
                 let members = spellings

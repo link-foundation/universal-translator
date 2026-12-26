@@ -55,3 +55,21 @@ it('rejects a changed instance tag during readback', () => {
     'Invalid machine object representation'
   );
 });
+
+it('rejects C# fields and methods named after their enclosing class', () => {
+  for (const source of [
+    'class Counter { Counter() { return 1; } } const c = new Counter(); console.log(c.Counter());',
+    'class Counter { constructor(value) { this.Counter = value; } read() { return this.Counter; } } const c = new Counter(1); console.log(c.read());',
+  ]) {
+    const [issue] = translator.unsupportedConcepts(
+      source,
+      'javascript',
+      'csharp'
+    );
+    expect(issue.concept).toBe('object-methods');
+    expect(issue.reason).toContain('enclosing class');
+    expect(() => translator.translate(source, 'javascript', 'csharp')).toThrow(
+      'enclosing class'
+    );
+  }
+});

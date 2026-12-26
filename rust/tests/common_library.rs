@@ -247,3 +247,25 @@ fn instance_state_and_dynamic_dispatch_round_trip() {
         }
     }
 }
+
+#[test]
+fn csharp_rejects_members_named_after_their_enclosing_class() {
+    let translator = Translator::new();
+    for source in [
+        "class Counter { Counter() { return 1; } } const c = new Counter(); console.log(c.Counter());",
+        "class Counter { constructor(value) { this.Counter = value; } read() { return this.Counter; } } const c = new Counter(1); console.log(c.read());",
+    ] {
+        let issues = translator
+            .unsupported_concepts(source, "javascript", "csharp", Options::default())
+            .unwrap();
+        assert_eq!(issues[0].0, "object-methods");
+        assert!(issues[0].1.contains("enclosing class"));
+        assert!(
+            translator
+                .translate(source, "javascript", "csharp", Mode::ContextDependent)
+                .unwrap_err()
+                .to_string()
+                .contains("enclosing class")
+        );
+    }
+}

@@ -1032,6 +1032,14 @@ function nativeNamespace(meta, target, memberSpellings) {
 
 // The capabilities a program needs that a translation does not support, by
 // name, so both engines refuse with the same first one.
+function csharpMemberCollision(meta) {
+  return meta.definitions?.some(
+    ({ kind, name, fields, methods }) =>
+      kind === 'ClassDefinition' &&
+      [...fields, ...methods].some((member) => member.name === name)
+  );
+}
+
 export function unsupportedConcepts(meta, target, route = {}) {
   const found = [];
   const { present, memberSpellings } = evidenceOf(meta);
@@ -1051,7 +1059,12 @@ export function unsupportedConcepts(meta, target, route = {}) {
     if (supported.includes(term)) {
       continue;
     }
-    const reason = unsupportedReason(term, target, route);
+    const reason =
+      term === 'object-methods' &&
+      target.split('@')[0] === 'csharp' &&
+      csharpMemberCollision(meta)
+        ? 'C# fields and methods cannot share the name of their enclosing class'
+        : unsupportedReason(term, target, route);
     if (reason !== undefined) {
       const spellings = memberSpellings.get(term);
       const detail = spellings
