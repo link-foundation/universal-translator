@@ -561,30 +561,11 @@ function containsNode(program, test) {
   return found;
 }
 
-function escapingBranch(item, tail) {
-  if (['CountingLoop', 'ForEach', 'While'].includes(item.kind)) {
-    return escapingBranch(item.body, false);
-  }
-  if (item.kind === 'Block') {
-    const statements = item.statements.filter((s) => !member('trivia', s.kind));
-    return statements.some((s, i) =>
-      escapingBranch(s, tail && i === statements.length - 1)
-    );
-  }
-  if (item.kind === 'If') {
-    return (
-      escapingBranch(item.then, tail && !!item.otherwise) ||
-      (item.otherwise && escapingBranch(item.otherwise, tail))
-    );
-  }
-  return !tail && item.kind === 'Return' && !item.value;
-}
 const shapes = {
   nonempty: (value) => Array.isArray(value) && value.length > 0,
   'beyond-scalar-functions': (program) => containsNode(program, beyondScalar),
-  'nonlocal-branch-effect': ({ main, functions = [] }) =>
-    (main && escapingBranch(main, false)) ||
-    functions.some((f) => f.body && escapingBranch(f.body, true)),
+  'nonlocal-branch-effect': ({ main }) =>
+    main && containsNode(main, (item) => item.kind === 'Return'),
   'beyond-natural-equations': (program) =>
     containsNode(program, beyondEquations),
   'non-selection-program': ({ functions, main }) => {

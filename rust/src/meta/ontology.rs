@@ -697,47 +697,13 @@ fn contains_node(program: &Node, test: fn(&Node) -> bool) -> bool {
     found
 }
 
-fn escaping_branch(item: &Node, tail: bool) -> bool {
-    match item.kind.as_str() {
-        "While" | "CountingLoop" | "ForEach" => {
-            item.node("body").is_some_and(|s| escaping_branch(s, false))
-        }
-        "Block" => {
-            let mut statements = item
-                .nodes("statements")
-                .into_iter()
-                .filter(|s| !ontology().member("trivia", &s.kind))
-                .peekable();
-            while let Some(s) = statements.next() {
-                if escaping_branch(s, tail && statements.peek().is_none()) {
-                    return true;
-                }
-            }
-            false
-        }
-        "If" => {
-            let other = item.node("otherwise");
-            item.node("then")
-                .is_some_and(|s| escaping_branch(s, tail && other.is_some()))
-                || other.is_some_and(|s| escaping_branch(s, tail))
-        }
-        "Return" => !tail && item.node("value").is_none(),
-        _ => false,
-    }
-}
-
 fn has_node_shape(shape: &str, node: &Node) -> bool {
     match shape {
         "has-numeric-array-parameter-length" => has_numeric_array_parameter_length(node),
         "beyond-scalar-functions" => contains_node(node, beyond_scalar),
-        "nonlocal-branch-effect" => {
-            node.node("main")
-                .is_some_and(|body| escaping_branch(body, false))
-                || node.nodes("functions").iter().any(|f| {
-                    f.node("body")
-                        .is_some_and(|body| escaping_branch(body, true))
-                })
-        }
+        "nonlocal-branch-effect" => node
+            .node("main")
+            .is_some_and(|main| contains_node(main, |item| item.is("Return"))),
         "beyond-natural-equations" => contains_node(node, beyond_equations),
         "non-selection-program" => {
             !node.nodes("functions").is_empty()

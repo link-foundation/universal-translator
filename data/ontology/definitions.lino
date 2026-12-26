@@ -64,13 +64,13 @@ definitions:
       include scalar-literals
       terms Name Call Binary Unary Interpolation TextLength TextItem TextSlice TextCharacters TextCompare TextUtf8Length TextUtf16Length
   value-statements:
-    terms Declaration Assignment Return
+    terms Declaration Assignment
   trivia:
     terms Comment Blank
   scalar-statements:
     union
       include value-statements trivia
-      terms Print Evaluate If While LoopControl CountingLoop
+      terms Return Print Evaluate If While LoopControl CountingLoop
   scalar-nodes:
     union
       include scalar-expressions scalar-statements

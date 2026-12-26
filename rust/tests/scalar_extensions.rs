@@ -162,3 +162,10 @@ fn objective_c_text_files() {
         verify(source, &["objc"]);
     }
 }
+#[test]
+fn recursive_procedures() {
+    verify(
+        include_str!("../../examples/programs/towers-of-hanoi.js"),
+        &["blood", "crystal", "elixir", "kova", "rattle"],
+    );
+}

@@ -27,7 +27,7 @@ export function scalarRange(id, name, from, to) {
 function hasNestedReturn(body) {
   let result = false;
   for (const statement of body.statements) {
-    if (statement.kind !== 'Return') {
+    if (statement.kind !== 'Return' || !statement.value) {
       walk(statement, (s) => {
         result ||= s.kind === 'Return';
       });
@@ -248,6 +248,11 @@ const withOutputAndControlFlow = (Base) =>
       this.closeBlock();
     }
     writeResult(s) {
+      if (!s.value) {
+        return this.line(
+          this.id === 'elixir' ? 'throw({:ut_return, nil})' : 'return'
+        );
+      }
       if (this.id === 'elixir' && this.depth > 2) {
         return this.line(`throw({:ut_return, ${this.valueOfNode(s.value)}})`);
       }
@@ -366,7 +371,7 @@ export const scalarWriter = (Base) =>
       ) {
         return super.statement(s);
       }
-      if (s.kind === 'Return' && s.value) {
+      if (s.kind === 'Return') {
         return this.writeResult(s);
       }
       if (s.kind === 'Evaluate') {

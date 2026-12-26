@@ -159,3 +159,6 @@ it('preserves sequences of scalars in text array backends', () => {
     expect(translator.translate(source, 'javascript', id)).toContain(fragment);
   }
 });
+it('retains bare early returns and tail calls in recursive procedures', () => {
+  verify('towers-of-hanoi', ['blood', 'crystal', 'elixir', 'kova', 'rattle']);
+});

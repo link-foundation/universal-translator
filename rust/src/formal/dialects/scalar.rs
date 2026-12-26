@@ -15,7 +15,13 @@ impl ParserDialect for Scalar {
             && matches!(p.syntax.id, "blood" | "elixir" | "rattle")
             && let Some(Value::Node(body)) = method.fields.get_mut("body")
         {
-            implicit_result(body);
+            let mut procedure = false;
+            crate::meta::walk(body, |item| {
+                procedure |= item.is("Return") && item.node("value").is_none()
+            });
+            if !procedure {
+                implicit_result(body);
+            }
         }
         Ok(method)
     }
@@ -392,6 +398,13 @@ impl EmitterDialect for Scalar {
             | "IndexAssignment" | "ForEach" => {
                 return e.base_statement(s);
             }
+            "Return" if s.node("value").is_none() => {
+                if e.id() == "elixir" {
+                    "throw({:ut_return, nil})".to_owned()
+                } else {
+                    "return".to_owned()
+                }
+            }
             "Return" if e.id() == "elixir" && e.depth > 2 => {
                 format!("throw({{:ut_return, {}}})", value(e, field(s, "value")?)?)
             }
@@ -471,7 +484,7 @@ impl EmitterDialect for Scalar {
         if elixir {
             let mut nested = false;
             for statement in field(f, "body")?.nodes("statements") {
-                if !statement.is("Return") {
+                if !statement.is("Return") || statement.node("value").is_none() {
                     crate::meta::walk(statement, |node| nested |= node.is("Return"));
                 }
             }

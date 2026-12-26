@@ -208,7 +208,11 @@ pub(super) fn early_returns(ts: &[Token]) -> Parsed<Vec<Token>> {
             stops.insert(end - 1);
             pending = true;
             out.push(word(t, "return"));
-            i += 5;
+            i += if at(ts, i + 6, &["nil", "}", ")"]) {
+                6
+            } else {
+                5
+            };
         } else if stops.contains(&i) {
             i += 1;
         } else if pending

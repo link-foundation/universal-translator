@@ -1,3 +1,4 @@
+import { walk } from '../../meta/tree.js';
 import { capabilityTokens } from './scalar-io.js';
 import { earlyReturns, lowerState } from './elixir-state.js';
 // Adapt surface tokens, keeping the original stream and byte spans for the
@@ -530,7 +531,13 @@ export const scalarReader = (Base) =>
         (this.syntax.id !== 'blood' || method.returnType) &&
         ['blood', 'elixir', 'rattle'].includes(this.syntax.id)
       ) {
-        implicitResult(method.body);
+        let procedure = false;
+        walk(method.body, (item) => {
+          procedure ||= item.kind === 'Return' && !item.value;
+        });
+        if (!procedure) {
+          implicitResult(method.body);
+        }
       }
       return method;
     }

@@ -1084,7 +1084,7 @@ ontology:
     gloss 'a program requiring more than scalar values, calls, bindings, control flow and output'
   nonlocal-branch-effect:
     is shape
-    gloss 'a branch which rebinds state or returns before the tail of its function'
+    gloss 'a return in the top-level program outside a function'
   beyond-natural-equations:
     is shape
     gloss 'a program requiring mutation, multiple statements in a function or operations outside natural-number equations'

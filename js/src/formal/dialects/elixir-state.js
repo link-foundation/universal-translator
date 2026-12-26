@@ -244,7 +244,7 @@ export function earlyReturns(tokens, closing) {
       close.add(j - 2);
       pending = true;
       out.push({ ...t, value: 'return' });
-      i += 5;
+      i += at(i + 6, 'nil', '}', ')') ? 6 : 5;
     } else if (close.has(i)) {
       i++;
     } else if (
