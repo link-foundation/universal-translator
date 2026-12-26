@@ -1,4 +1,5 @@
 {
+  "lean": { "handle": "integer" },
   "bash": { "handle": "integer" },
   "gml": { "handle": "integer" },
   "ada": { "handle": "integer" },

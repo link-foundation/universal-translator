@@ -1,4 +1,5 @@
 {
+  "lean": { "typed": true, "typedStores": true },
   "bash": {},
   "gml": { "linked": "ut" },
   "ada": { "typed": true, "typedStores": true },

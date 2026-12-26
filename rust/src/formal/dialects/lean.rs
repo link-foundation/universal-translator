@@ -661,6 +661,7 @@ fn uses_io(expression: &Node, effects: &HashSet<String>) -> bool {
     walk(expression, |node| {
         found |= io_expression(node)
             || node.is("RandomBelow")
+            || node.is("CollectionCall")
             || (node.is("Call")
                 && node
                     .str("callee")
@@ -792,9 +793,10 @@ impl EmitterDialect for Lean {
             );
         }
         match expression.kind.as_str() {
-            "Call" => {
-                let lift = expression.str("type") != Some("nothing")
-                    && e.state::<Writing>().io_functions.contains(callee);
+            "Call" | "CollectionCall" => {
+                let lift = expression.str("type").is_some_and(|ty| ty != "nothing")
+                    && (expression.is("CollectionCall")
+                        || e.state::<Writing>().io_functions.contains(callee));
                 let written = call(
                     e,
                     callee,

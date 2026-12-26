@@ -739,6 +739,7 @@ function usesIo(expression, effects) {
       ioOperations.has(current.kind) ||
       current.kind === 'ProcessArguments' ||
       current.kind === 'RandomBelow' ||
+      current.kind === 'CollectionCall' ||
       (current.kind === 'Call' && effects?.has(current.callee));
   });
   return found;
@@ -812,22 +813,29 @@ const emitter = (Base) =>
       return meta === 'array<text>' ? 'Array String' : super.type(meta);
     }
 
+    effectfulCall(expression, parent) {
+      const lift =
+        (expression.kind === 'CollectionCall' ||
+          this.ioFunctions?.has(expression.callee)) &&
+        expression.type &&
+        expression.type !== 'nothing';
+      const written = this.application(
+        expression.callee,
+        expression.arguments,
+        lift ? 0 : parent
+      );
+      return lift ? `(← ${written})` : written;
+    }
+
     expression(expression, parent = 0) {
       const effect = ioApplication(this, expression);
       if (effect) {
         return effect;
       }
       switch (expression.kind) {
+        case 'CollectionCall':
         case 'Call': {
-          const lift =
-            this.ioFunctions?.has(expression.callee) &&
-            expression.type !== 'nothing';
-          const written = this.application(
-            expression.callee,
-            expression.arguments,
-            lift ? 0 : parent
-          );
-          return lift ? `(← ${written})` : written;
+          return this.effectfulCall(expression, parent);
         }
         case 'ArrayLiteral':
           return `#[${expression.elements.map((element) => this.expression(realValue(element, expression.type === 'array<real>' ? 'real' : undefined, this.syntax))).join(', ')}]`;
