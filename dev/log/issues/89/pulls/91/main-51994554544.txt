@@ -1,0 +1,8 @@
+0_Pipeline Status.txt:298 2026-12-26T21:05:51.3191073Z ##[error]cross-language. No supersede accounts for these cancellations; timeout-minutes would otherwise leave the run grey.
+0_Pipeline Status.txt:299 2026-12-26T21:05:51.3198913Z ##[error]Process completed with exit code 1.
+61_cross-language _ rosetta-loop-control.txt:2242 2026-12-26T20:45:58.9875534Z ##[error]
+61_cross-language _ rosetta-loop-control.txt:2251 2026-12-26T20:45:58.9893253Z ##[error]Process completed with exit code 1.
+113_cross-language _ rosetta-priority-23.txt:2188 2026-12-26T20:07:21.5409080Z ##[error]The operation was canceled.
+143_Rosetta Code task inventory (directions 2_2).txt:480 2026-12-26T19:13:44.7410137Z ##[warning]1793 of 1793 Rosetta Code tasks have incomplete contracts across 131 target language identifiers. Set ROSETTA_VERBOSE=1 for all gaps.
+144_Rosetta Code task inventory (directions 1_2).txt:502 2026-12-26T19:13:00.2614292Z ##[warning]1793 of 1793 Rosetta Code tasks have incomplete contracts across 131 target language identifiers. Set ROSETTA_VERBOSE=1 for all gaps.
+144_Rosetta Code task inventory (directions 1_2).txt:549 2026-12-26T19:13:48.7659644Z ##[warning]Skipped live Rosetta Code membership verification. Could not verify Category:Programming_Tasks: Rosetta Code returned HTTP 403 (Cloudflare challenge).
