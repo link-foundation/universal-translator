@@ -982,11 +982,39 @@ ontology:
     binding
       form bind-call
       literal Math.abs
-      languages javascript typescript java
+      languages javascript typescript java groovy
     binding
       form bind-call
       literal abs
-      languages python
+      languages python php swift perl julia r nim pascal fortran ada matlab gml elixir c objc
+    binding
+      form bind-call
+      literal math.abs
+      languages lua scala
+    binding
+      form bind-call
+      literal math.Abs
+      languages go
+    binding
+      form bind-call
+      literal '@abs'
+      languages zig
+    binding
+      form bind-call
+      literal kotlin.math.abs
+      languages kotlin
+    binding
+      form bind-call
+      literal std.math.abs
+      languages d
+    binding
+      form bind-call
+      literal fabs
+      languages c objc
+    binding
+      form bind-call
+      literal 'std::abs'
+      languages cpp
     binding
       form bind-call
       literal System.Math.Abs
@@ -1014,7 +1042,7 @@ ontology:
     binding
       form bind-method
       literal abs
-      languages ruby rust
+      languages ruby rust dart crystal
     binding
       form bind-method
       literal __abs__

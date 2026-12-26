@@ -37,7 +37,7 @@ const MARKERS: [&str; 8] = [
 
 fn marker_for(kind: &str) -> &'static str {
     match kind {
-        "Truncate" => ROUNDING_MARKER,
+        "IntegerAbs" | "Truncate" => ROUNDING_MARKER,
         "ParseIntegerRadix" | "FormatIntegerRadix" => RADIX_MARKER,
         "RandomBelow" => RANDOM_MARKER,
         "TextUtf16Length" => UTF16_MARKER,
@@ -142,7 +142,7 @@ fn helpers() -> impl Iterator<Item = (&'static str, &'static str)> {
     OPERATIONS
         .iter()
         .map(|op| (op.kind, op.native))
-        .chain([("Truncate", "ut_trunc")])
+        .chain([("Truncate", "ut_trunc"), ("IntegerAbs", "ut_integer_abs")])
         .chain(IO_HELPERS)
 }
 
@@ -389,6 +389,9 @@ pub(super) fn recognize(mut program: Node) -> Node {
                     .with("includeProgram", include)
                     .with("sourceMember", binding);
             }
+            if kind == "IntegerAbs" && args.len() == 1 {
+                return Node::new("AbsoluteValue").with("arguments", args);
+            }
             if kind == "Truncate" && args.len() == 1 {
                 return node.with("callee", "Math.trunc");
             }
@@ -442,6 +445,9 @@ pub(super) fn prepare(emitter: &mut Emitter, program: &Node) -> Result<(), Gramm
                 .is_some_and(|spec| spec.parameters.first().is_some_and(|name| name == "path"))
         {
             emitter.uses.insert("perl-utf8");
+        }
+        if emitter.id() == "go" && node.is("AbsoluteValue") && node.str("type") != Some("real") {
+            used.insert("IntegerAbs");
         }
         if let Some(IntegerDivision::RuntimeWrapper(kind)) = emitter.syntax.integer_division
             && node.is("Binary")

@@ -776,13 +776,16 @@ const parser = (Base) =>
       }
       if (
         this.is('@') &&
-        ['intCast', 'floatFromInt'].includes(this.peek(1).value) &&
+        ['intCast', 'floatFromInt', 'abs'].includes(this.peek(1).value) &&
         this.is('(', 2)
       ) {
+        const absolute = this.is('abs', 1);
         this.position += 3;
         const value = this.expression();
         this.expect(')');
-        return value;
+        return absolute
+          ? node('Call', { callee: '@abs', arguments: [value] })
+          : value;
       }
       if (this.is('@') && this.is('as', 1) && this.is('(', 2)) {
         this.position += 3;

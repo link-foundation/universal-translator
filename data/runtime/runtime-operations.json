@@ -89,6 +89,7 @@
     "TextCompare": "integer(8) function @NAME@(left, right) result(order)\n    character(len=*), intent(in) :: left, right\n    integer(8) :: pos, delta\n    do pos = 1_8, min(len(left, kind=8), len(right, kind=8))\n        delta = iachar(left(pos:pos), kind=8) - iachar(right(pos:pos), kind=8)\n        if (delta /= 0_8) then\n            order = sign(1_8, delta)\n            return\n        end if\n    end do\n    delta = len(left, kind=8) - len(right, kind=8)\n    order = merge(0_8, sign(1_8, delta), delta == 0_8)\nend function @NAME@"
   },
   "go": {
+    "IntegerAbs": "func @NAME@(value int) int {\n    if value < 0 {\n        return -value\n    }\n    return value\n}",
     "RandomBelow": "var @NAME@ = rand.Intn",
     "TextUtf8Length": "func @NAME@(text string) int {\n    return len(text)\n}",
     "TextUtf16Length": "func @NAME@(text string) int {\n    count := 0\n    for _, value := range text {\n        count++\n        if value > 0xFFFF {\n            count++\n        }\n    }\n    return count\n}",

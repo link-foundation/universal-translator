@@ -22,6 +22,7 @@ const ioMarker = 'Universal Translator I/O operation:';
 // complete inlined definition, using the same signatures as linked libraries.
 const helpers = {
   ...runtimeOperations,
+  IntegerAbs: { native: 'ut_integer_abs' },
   Truncate: { native: 'ut_trunc' },
   PrintInteger: { native: 'ut_print_integer' },
   IntegerText: { native: 'ut_integer_text' },
@@ -43,6 +44,7 @@ const markers = [
 const markerSuffix = (syntax) => (syntax.id === 'rocq' ? ' *)' : '');
 const markerFor = (kind) =>
   ({
+    IntegerAbs: roundingMarker,
     Truncate: roundingMarker,
     ProcessArguments: ioMarker,
     IntegerText: ioMarker,
@@ -395,6 +397,9 @@ function recognizeHelperCall(current, kind, language) {
       sourceMember: current.callee,
     });
   }
+  if (kind === 'IntegerAbs' && current.arguments.length === 1) {
+    return node('AbsoluteValue', { arguments: current.arguments });
+  }
   if (kind === 'Truncate' && current.arguments.length === 1) {
     return { ...current, callee: 'Math.trunc' };
   }
@@ -532,6 +537,14 @@ export function prepareRuntimeOperations(emitter, program) {
     const output = integerOutput(emitter.syntax, current);
     if (output) {
       used.add(output);
+    }
+    // math.Abs takes float64, which would round wide integers.
+    if (
+      emitter.id === 'go' &&
+      current.kind === 'AbsoluteValue' &&
+      current.type !== 'real'
+    ) {
+      used.add('IntegerAbs');
     }
     if (needsDivisionWrapper(wrapper, current)) {
       used.add(wrapper);

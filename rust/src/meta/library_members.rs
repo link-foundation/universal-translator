@@ -33,6 +33,12 @@ pub(crate) fn absolute_value_spelling(
     shadowed: bool,
 ) -> Option<String> {
     let calls = library_spellings(ABS, "call", Some(language));
+    if matches!(language, "c" | "objc") && kind == Some("real") {
+        return calls
+            .into_iter()
+            .find(|word| *word == "fabs")
+            .map(str::to_owned);
+    }
     if language == "rust" {
         let path = if kind == Some("real") {
             "f64::"

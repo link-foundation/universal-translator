@@ -547,13 +547,52 @@ impl Emitter {
             "AbsoluteValue" => {
                 let shadowed = self.python_names.contains("abs");
                 let callee = crate::meta::library_members::absolute_value_spelling(
-                    self.id(),
+                    self.syntax.id,
                     expression.str("type"),
                     shadowed,
                 )
                 .ok_or_else(|| {
                     GrammarError::new("No numeric absolute value binding for Math.abs")
                 })?;
+                match self.syntax.id {
+                    "c" | "objc" => {
+                        self.uses.insert(if callee == "fabs" {
+                            "math.h"
+                        } else {
+                            "stdlib.h"
+                        });
+                    }
+                    "go" if expression.str("type") != Some("real") => {
+                        return super::runtime_operations::write(
+                            self,
+                            &Node::new("IntegerAbs")
+                                .with("arguments", expression.node_list("arguments")),
+                        );
+                    }
+                    "go" => {
+                        self.uses.insert("math");
+                    }
+                    "cpp" => {
+                        self.uses.insert("cmath");
+                    }
+                    "d" => {
+                        self.uses.insert("std.math");
+                    }
+                    _ => {}
+                }
+                if let [value] = expression.nodes("arguments").as_slice() {
+                    if self.syntax.id == "zig" {
+                        let call = format!("{callee}({})", self.expression(value)?);
+                        return Ok(if expression.str("type") == Some("real") {
+                            call
+                        } else {
+                            format!("@as(i64, @intCast({call}))")
+                        });
+                    }
+                    if self.syntax.id == "crystal" {
+                        return Ok(format!("(({}){callee}())", self.expression(value)?));
+                    }
+                }
                 if shadowed && let [value] = expression.nodes("arguments").as_slice() {
                     return Ok(format!("({}){callee}()", self.expression(value)?));
                 }

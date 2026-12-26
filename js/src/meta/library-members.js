@@ -26,6 +26,11 @@ export function absoluteValue(callee, args) {
 }
 
 export function absoluteValueSpelling(language, type, shadowed = false) {
+  if (['c', 'objc'].includes(language) && type === 'real') {
+    return librarySpellings(absMember, 'call', language).find(
+      (word) => word === 'fabs'
+    );
+  }
   if (language === 'rust') {
     return librarySpellings(absMember, 'call', language).find((spelling) =>
       spelling.startsWith(type === 'real' ? 'f64::' : 'i64::')
