@@ -1,4 +1,5 @@
 {
+  "gml": { "linked": "ut" },
   "ada": { "typed": true, "typedStores": true },
   "fortran": { "typed": true, "typedStores": true },
   "pascal": { "typed": true, "typedStores": true },

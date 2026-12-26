@@ -1,4 +1,5 @@
 {
+  "gml": { "handle": "integer" },
   "ada": { "handle": "integer" },
   "fortran": { "handle": "integer" },
   "pascal": { "handle": "integer" },
