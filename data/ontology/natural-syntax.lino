@@ -548,12 +548,14 @@ natural-syntax:
         value expression
     increase:
       means Assignment
+      evaluate __increase__
       required no
       captures
         name word
         value expression
     decrease:
       means Assignment
+      evaluate __decrease__
       required no
       captures
         name word
@@ -644,6 +646,7 @@ natural-syntax:
         step expression
     for-each:
       means ForEach
+      evaluate __for_each__
       required no
       captures
         variable word

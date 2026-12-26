@@ -931,7 +931,7 @@ pub fn write_natural(program: &Node, id: &str) -> Result<String, String> {
 
 /// Write with a compiled profile, including an independently defined one.
 pub fn write_natural_with(program: &Node, language: &Language) -> Result<String, String> {
-    let sentence = !language.variants("for-each").is_empty();
+    let sentence = language.explicit_for_each;
     Writer {
         language,
         lines: Default::default(),

@@ -484,3 +484,46 @@ console.log(box.value());";
         .join("\n");
     assert!(translator.to_meta(&missing, "english").is_err());
 }
+
+#[test]
+fn every_controlled_traversal_and_arithmetic_update_keeps_the_profile_rules() {
+    for id in natural_language_ids() {
+        let language = natural_language(id).unwrap();
+        for key in ["increase", "decrease", "for-each"] {
+            let variants = language.templates.get(key).unwrap();
+            assert!(!variants.is_empty(), "{id}/{key}");
+            for variant in variants {
+                let mut source = variant
+                    .replace("{name}", "x")
+                    .replace("{value}", "2")
+                    .replace("{variable}", "x")
+                    .replace("{array}", "xs");
+                if key == "for-each" {
+                    source.push_str(&language.block_end);
+                    source.push_str("\n  ");
+                    source.push_str(
+                        &language.templates.get("print-line").unwrap()[0].replace("{value}", "x"),
+                    );
+                }
+                source.push_str(&language.sentence_end);
+                assert!(
+                    check_text(&source, id).unwrap().is_empty(),
+                    "{id}: {source}"
+                );
+                let program = read_natural(&source, id).unwrap();
+                let statement = program.node("main").unwrap().nodes("statements")[0];
+                if key == "for-each" {
+                    assert!(statement.is("ForEach"), "{id}: {source}");
+                    assert_eq!(statement.node("array").unwrap().str("name"), Some("xs"));
+                } else {
+                    assert!(statement.is("Assignment"), "{id}: {source}");
+                    let operator = if key == "increase" { "add" } else { "subtract" };
+                    assert_eq!(
+                        statement.node("value").unwrap().str("operator"),
+                        Some(operator)
+                    );
+                }
+            }
+        }
+    }
+}

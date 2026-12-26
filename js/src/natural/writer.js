@@ -749,7 +749,7 @@ class Writer {
 
 export function writeNatural(program, id) {
   const language = naturalLanguage(id);
-  const sentence = language.compiled['for-each'].length > 0;
+  const sentence = language.explicitForEach;
   return mappedEmitter(new Writer(language)).program(
     lowerForEach(program, () => sentence)
   );

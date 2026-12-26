@@ -9,6 +9,22 @@ import {
 import { productionSchema } from '../js/src/meta/natural-syntax.js';
 import { writeProductionCoverage } from './grammar-production-coverage.mjs';
 
+function checkSlots(id, production, variants, spec) {
+  const expected = [...spec.captures.keys()].sort();
+  for (const variant of variants) {
+    const slots = variant
+      .filter((token) => token.type === 'slot')
+      .map((token) => token.value)
+      .sort();
+    if (
+      slots.length !== expected.length ||
+      slots.some((value, index) => value !== expected[index])
+    ) {
+      throw new Error(`${id} has invalid captures for ${production}`);
+    }
+  }
+}
+
 export function naturalCoverage(id, profile = naturalLanguage(id)) {
   const concepts = [];
   const absent = [];
@@ -18,6 +34,9 @@ export function naturalCoverage(id, profile = naturalLanguage(id)) {
         ? profile.note
         : profile.compiled[production]?.length;
     if (present) {
+      if (production !== 'note') {
+        checkSlots(id, production, profile.compiled[production], spec);
+      }
       concepts.push({ production, concept: spec.meaning });
     } else if (spec.required) {
       throw new Error(`${id} lacks required production ${production}`);

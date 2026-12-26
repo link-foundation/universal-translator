@@ -266,6 +266,11 @@ function compile(description) {
   }
   const language = {
     ...description,
+    // Derived operation forms are accepted on input. Keep counting-loop
+    // output for profiles without a dedicated traversal sentence.
+    explicitForEach:
+      description.explicitForEach ??
+      Object.hasOwn(description.templates, 'for-each'),
     sentenceEnd: description['sentence-end'] ?? '.',
     blockEnd: description['block-end'] ?? ':',
     listSeparator: description['list-separator'] ?? ',',
