@@ -89,9 +89,16 @@ jobs:
       group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.event.pull_request.draft && github.ref) || github.run_id }}-web-build
       cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.event.pull_request.draft }}
     steps:
+      # A stalled Git fetch can otherwise consume the entire job budget.
       - uses: actions/checkout@v7
-        with:
+        id: source-checkout
+        timeout-minutes: 2
+        continue-on-error: true
+        with: &source-inputs
           persist-credentials: false
+      - uses: actions/checkout@v7
+        if: steps.source-checkout.outcome == 'failure'
+        with: *source-inputs
 
       - name: Setup Node.js
         uses: actions/setup-node@v7

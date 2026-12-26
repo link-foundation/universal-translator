@@ -30,8 +30,20 @@ describe('workflow linting job', () => {
   it('runs PR workflows on synchronization and on entry to the ready tier', () => {
     for (const file of activeWorkflows) {
       expect(readWorkflow(file)).toMatch(
-        /^ {2}pull_request:\n {4}types: \[synchronize, ready_for_review\]$/m
+        file.endsWith('/release.yml')
+          ? /^ {2}pull_request:\n {4}types: \[opened, reopened, synchronize, ready_for_review\]$/m
+          : /^ {2}pull_request:\n {4}types: \[synchronize, ready_for_review\]$/m
       );
+    }
+  });
+
+  it('retries stalled application and workflow checkouts without skipping the second failure', () => {
+    for (const workflow of [exampleAppWorkflow, workflowsWorkflow]) {
+      expect(workflow).toContain('id: source-checkout');
+      expect(workflow).toContain(
+        "if: steps.source-checkout.outcome == 'failure'"
+      );
+      expect(workflow).toContain('with: *source-inputs');
     }
   });
 
