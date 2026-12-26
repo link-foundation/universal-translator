@@ -7,20 +7,78 @@ catalog-mappings:
     while_statement
       means While
   typescript
-    identifier
-      means Name
+    array
+      means ArrayLiteral
+    arrow_function
+      means Lambda
+    assignment_expression
+      means AssignmentExpression
+    augmented_assignment_expression
+      means AssignmentExpression
+    binary_expression
+      means Binary
+    call_expression
+      means Call
+    catch_clause
+      means Catch
+    class
+      means Class
+    class_declaration
+      means Class
     comment
       means Comment
-    if_statement
-      means If
-    while_statement
-      means While
-    return_statement
-      means Return
-    true
-      means Boolean
+    empty_statement
+      means Skip
+    expression_statement
+      means Evaluate
     false
       means Boolean
+    formal_parameters
+      means Parameters
+    function_declaration
+      means Function
+    function_expression
+      means Lambda
+    html_comment
+      means Comment
+    identifier
+      means Name
+    if_statement
+      means If
+    import_statement
+      means Import
+    null
+      means Null
+    number
+      means Number
+    program
+      means SourceProgram
+    return_statement
+      means Return
+    sequence_expression
+      means ExpressionSequence
+    statement_block
+      means Block
+    string
+      means Text
+    subscript_expression
+      means Index
+    template_string
+      means Interpolation
+    throw_statement
+      means Throw
+    true
+      means Boolean
+    try_statement
+      means Try
+    unary_expression
+      means Unary
+    update_expression
+      means Update
+    variable_declarator
+      means Declaration
+    while_statement
+      means While
   ruby
     identifier
       means Name
@@ -867,48 +925,226 @@ catalog-mappings:
     false
       means Boolean
   native-javascript
-    identifier
-      means Name
+    array
+      means ArrayLiteral
+    arrow_function
+      means Lambda
+    assignment_expression
+      means AssignmentExpression
+    augmented_assignment_expression
+      means AssignmentExpression
+    binary_expression
+      means Binary
+    call_expression
+      means Call
+    catch_clause
+      means Catch
+    class
+      means Class
+    class_declaration
+      means Class
     comment
       means Comment
-    if_statement
-      means If
-    while_statement
-      means While
-    return_statement
-      means Return
-    true
-      means Boolean
+    empty_statement
+      means Skip
+    expression_statement
+      means Evaluate
     false
       means Boolean
+    formal_parameters
+      means Parameters
+    function_declaration
+      means Function
+    function_expression
+      means Lambda
+    identifier
+      means Name
+    if_statement
+      means If
+    import_statement
+      means Import
+    null
+      means Null
+    number
+      means Number
+    program
+      means SourceProgram
+    return_statement
+      means Return
+    sequence_expression
+      means ExpressionSequence
+    statement_block
+      means Block
+    string
+      means Text
+    subscript_expression
+      means Index
+    template_string
+      means Interpolation
+    throw_statement
+      means Throw
+    true
+      means Boolean
+    try_statement
+      means Try
+    unary_expression
+      means Unary
+    update_expression
+      means Update
+    variable_declarator
+      means Declaration
+    while_statement
+      means While
   native-typescript
-    identifier
-      means Name
+    array
+      means ArrayLiteral
+    arrow_function
+      means Lambda
+    assignment_expression
+      means AssignmentExpression
+    augmented_assignment_expression
+      means AssignmentExpression
+    binary_expression
+      means Binary
+    call_expression
+      means Call
+    catch_clause
+      means Catch
+    class
+      means Class
+    class_declaration
+      means Class
     comment
       means Comment
-    if_statement
-      means If
-    while_statement
-      means While
-    return_statement
-      means Return
-    true
-      means Boolean
+    empty_statement
+      means Skip
+    expression_statement
+      means Evaluate
     false
       means Boolean
-  native-rust
+    formal_parameters
+      means Parameters
+    function_declaration
+      means Function
+    function_expression
+      means Lambda
     identifier
       means Name
-    comment
-      means Comment
-    line_comment
-      means Comment
+    if_statement
+      means If
+    import_statement
+      means Import
+    null
+      means Null
+    number
+      means Number
+    program
+      means SourceProgram
+    return_statement
+      means Return
+    sequence_expression
+      means ExpressionSequence
+    statement_block
+      means Block
+    string
+      means Text
+    subscript_expression
+      means Index
+    template_string
+      means Interpolation
+    throw_statement
+      means Throw
+    true
+      means Boolean
+    try_statement
+      means Try
+    unary_expression
+      means Unary
+    update_expression
+      means Update
+    variable_declarator
+      means Declaration
+    while_statement
+      means While
+  native-rust
+    array_expression
+      means ArrayLiteral
+    array_type
+      means ArrayType
+    assignment_expression
+      means AssignmentExpression
+    binary_expression
+      means Binary
+    block
+      means Block
     block_comment
       means Comment
-    integer_literal
-      means Number
     boolean_literal
       means Boolean
+    call_expression
+      means Call
+    closure_expression
+      means Lambda
+    closure_parameters
+      means Parameters
+    compound_assignment_expression
+      means AssignmentExpression
+    constant_item
+      means Declaration
+    empty_statement
+      means Skip
+    expression_statement
+      means Evaluate
+    extern_crate_declaration
+      means Import
+    field_declaration
+      means RecordField
+    field_expression
+      means RecordFieldRead
+    for_expression
+      means ForEach
+    function_item
+      means Function
+    identifier
+      means Name
+    if_expression
+      means If
+    index_expression
+      means Index
+    integer_literal
+      means Number
+    let_declaration
+      means Declaration
+    line_comment
+      means Comment
+    parameter
+      means Parameter
+    parameters
+      means Parameters
+    raw_string_literal
+      means Text
+    return_expression
+      means Return
+    self_parameter
+      means Parameter
+    source_file
+      means SourceProgram
+    static_item
+      means Declaration
+    string_literal
+      means Text
+    structure_expression
+      means RecordConstruction
+    structure_item
+      means RecordDefinition
+    unary_expression
+      means Unary
+    use_declaration
+      means Import
+    while_expression
+      means While
+    comment
+      means Comment
   agda
     counting
       means CountingLoop
