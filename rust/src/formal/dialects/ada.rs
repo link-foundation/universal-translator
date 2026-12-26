@@ -914,7 +914,7 @@ impl EmitterDialect for Ada {
             let value = expression.str("value").unwrap_or_default();
             return Ok(as_text(&e.quote(value)));
         }
-        if !expression.is("Call") {
+        if !expression.is("Call") && !expression.is("CollectionCall") {
             return e.base_expression_in(expression, parent);
         }
         let values = expression
@@ -924,7 +924,8 @@ impl EmitterDialect for Ada {
                 let value = e.expression(part)?;
                 Ok(
                     if e.built_text
-                        && expression.str("library") == Some("common")
+                        && (expression.str("library") == Some("common")
+                            || expression.is("CollectionCall"))
                         && part.str("type") == Some("text")
                     {
                         as_string(&value)
@@ -935,11 +936,21 @@ impl EmitterDialect for Ada {
             })
             .collect::<Result<Vec<_>>>()?;
         let callee = expression.str("callee").unwrap_or_default();
-        Ok(if values.is_empty() {
+        let written = if values.is_empty() {
             callee.to_owned()
         } else {
             format!("{callee} ({})", values.join(", "))
-        })
+        };
+        Ok(
+            if e.built_text
+                && expression.is("CollectionCall")
+                && expression.str("type") == Some("text")
+            {
+                as_text(&written)
+            } else {
+                written
+            },
+        )
     }
 
     fn print(&self, e: &mut Emitter, statement: &Node) -> Result<String> {
@@ -1122,6 +1133,7 @@ impl EmitterDialect for Ada {
                 e.uses.insert("text-latin-1");
             }
             if current.is("ReadFileBytes")
+                || current.is("CollectionCall")
                 || current.is("WriteFileBytes")
                 || current.str("library") == Some("common")
             {

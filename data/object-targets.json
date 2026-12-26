@@ -1,4 +1,5 @@
 {
+  "ada": { "handle": "integer" },
   "fortran": { "handle": "integer" },
   "pascal": { "handle": "integer" },
   "c": { "handle": "source:ut_collection" },

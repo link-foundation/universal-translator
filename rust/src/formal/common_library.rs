@@ -393,6 +393,20 @@ pub fn recognize_common_library(program: Node, language: &str) -> Node {
             .with("arguments", Vec::<Node>::new())
             .with("sourceMember", name);
         }
+        let current = if id == "ada"
+            && imported
+            && current.is("Name")
+            && let Some(name) = current.str("name")
+            && matches!(
+                name.to_ascii_lowercase().as_str(),
+                "map_create" | "stack_create" | "queue_create"
+            ) {
+            Node::new("Call")
+                .with("callee", name)
+                .with("arguments", Vec::<Node>::new())
+        } else {
+            current
+        };
         if current.is("Declaration")
             && let Some(value) = current
                 .node("value")

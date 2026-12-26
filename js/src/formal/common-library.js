@@ -370,6 +370,14 @@ const operationOf = ({ callee }) =>
 
 function recognizeCollection(current, mayRead, id, imported) {
   if (
+    id === 'ada' &&
+    imported &&
+    current.kind === 'Name' &&
+    /^(map|stack|queue)_create$/iu.test(current.name)
+  ) {
+    current = node('Call', { callee: current.name, arguments: [] });
+  }
+  if (
     current.kind === 'Declaration' &&
     current.value?.kind === 'CollectionCall' &&
     current.value.operation.endsWith('-create')

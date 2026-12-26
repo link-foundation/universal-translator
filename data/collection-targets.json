@@ -1,4 +1,5 @@
 {
+  "ada": { "typed": true, "typedStores": true },
   "fortran": { "typed": true, "typedStores": true },
   "pascal": { "typed": true, "typedStores": true },
   "c": { "typed": true, "typedStores": true, "declaration": "ut_collection" },

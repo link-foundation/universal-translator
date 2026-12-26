@@ -316,4 +316,222 @@ package body Common_Library is
     begin
         New_Line;
     end End_Line;
+
+    --  Handle indices remain valid as new receivers are appended.
+    use Ada.Strings.Unbounded;
+    type Scalar is record
+        Key, Text : Unbounded_String;
+        Number : Long_Long_Integer := 0;
+        Fraction : Long_Float := 0.0;
+        Flag : Boolean := False;
+    end record;
+    package Row is new Ada.Containers.Vectors (Natural, Scalar);
+    package Store is new Ada.Containers.Vectors (Natural, Row.Vector, Row."=");
+    Collections : Store.Vector;
+
+    function Map_Create return Long_Long_Integer is
+    begin
+        Collections.Append (Row.Empty_Vector);
+        return Long_Long_Integer (Collections.Last_Index);
+    end Map_Create;
+
+    function Stack_Create return Long_Long_Integer is (Map_Create);
+    function Queue_Create return Long_Long_Integer is (Map_Create);
+
+    function Map_Size (Handle : Long_Long_Integer) return Long_Long_Integer is
+        (Long_Long_Integer (Collections (Natural (Handle)).Length));
+    function Stack_Size (Handle : Long_Long_Integer) return Long_Long_Integer is
+        (Map_Size (Handle));
+    function Queue_Size (Handle : Long_Long_Integer) return Long_Long_Integer is
+        (Map_Size (Handle));
+
+    function Find_Key (Handle : Long_Long_Integer; Key : String) return Integer is
+        Items : Row.Vector renames Collections (Natural (Handle));
+    begin
+        for I in Items.First_Index .. Items.Last_Index loop
+            if Items.Element (I).Key = Key then
+                return I;
+            end if;
+        end loop;
+        return -1;
+    end Find_Key;
+
+    function Map_Has (Handle : Long_Long_Integer; Key : String) return Boolean is
+        (Find_Key (Handle, Key) >= 0);
+
+    function Map_Keys (Handle : Long_Long_Integer) return Text_Array is
+        package Names is new Ada.Containers.Vectors (Natural, Unbounded_String);
+        package Ordering is new Names.Generic_Sorting;
+        Keys : Names.Vector;
+        Items : Row.Vector renames Collections (Natural (Handle));
+    begin
+        for Item of Items loop
+            Keys.Append (Item.Key);
+        end loop;
+        Ordering.Sort (Keys);
+        return Result : Text_Array (0 .. Long_Long_Integer (Keys.Last_Index)) do
+            for I in Result'Range loop
+                Result (I) := Keys.Element (Natural (I));
+            end loop;
+        end return;
+    end Map_Keys;
+
+    procedure Store_Item (Handle : Long_Long_Integer; Key : String; Value : Scalar) is
+        Index : constant Integer := Find_Key (Handle, Key);
+        Items : Row.Vector renames Collections (Natural (Handle));
+        Item : Scalar := Value;
+    begin
+        Item.Key := To_Unbounded_String (Key);
+        if Index < 0 then
+            Items.Append (Item);
+        else
+            Items.Replace_Element (Index, Item);
+        end if;
+    end Store_Item;
+
+    function Read_Item (Handle : Long_Long_Integer; Key : String) return Scalar is
+        Index : constant Integer := Find_Key (Handle, Key);
+    begin
+        if Index < 0 then
+            raise Constraint_Error with "missing map key";
+        end if;
+        return Collections (Natural (Handle)).Element (Index);
+    end Read_Item;
+
+    function Take_Item (Handle : Long_Long_Integer; Last, Remove : Boolean) return Scalar is
+        Items : Row.Vector renames Collections (Natural (Handle));
+        Index : constant Natural := (if Last then Items.Last_Index else Items.First_Index);
+        Value : constant Scalar := Items.Element (Index);
+    begin
+        if Remove then
+            Items.Delete (Index);
+        end if;
+        return Value;
+    end Take_Item;
+
+    procedure Ut_Object_Discard (Value : Long_Long_Integer) is
+        pragma Unreferenced (Value);
+    begin
+        null;
+    end Ut_Object_Discard;
+
+    procedure Map_Set (Handle : Long_Long_Integer; Key : String; Value : Long_Long_Integer) is
+    begin
+        Store_Item (Handle, Key, Scalar'(Number => Value, others => <>));
+    end Map_Set;
+
+    procedure Queue_Enqueue (Handle : Long_Long_Integer; Value : Long_Long_Integer) is
+    begin
+        Collections (Natural (Handle)).Append (Scalar'(Number => Value, others => <>));
+    end Queue_Enqueue;
+
+    procedure Stack_Push (Handle : Long_Long_Integer; Value : Long_Long_Integer) is
+    begin
+        Collections (Natural (Handle)).Append (Scalar'(Number => Value, others => <>));
+    end Stack_Push;
+
+    function Map_Get (Handle : Long_Long_Integer; Key : String) return Long_Long_Integer is
+        (Read_Item (Handle, Key).Number);
+
+    function Stack_Peek (Handle : Long_Long_Integer) return Long_Long_Integer is
+        (Take_Item (Handle, True, False).Number);
+
+    function Stack_Pop (Handle : Long_Long_Integer) return Long_Long_Integer is
+        (Take_Item (Handle, True, True).Number);
+
+    function Queue_Peek (Handle : Long_Long_Integer) return Long_Long_Integer is
+        (Take_Item (Handle, False, False).Number);
+
+    function Queue_Dequeue (Handle : Long_Long_Integer) return Long_Long_Integer is
+        (Take_Item (Handle, False, True).Number);
+
+    procedure Map_Set_Text (Handle : Long_Long_Integer; Key : String; Value : String) is
+    begin
+        Store_Item (Handle, Key, Scalar'(Text => To_Unbounded_String (Value), others => <>));
+    end Map_Set_Text;
+
+    procedure Queue_Enqueue_Text (Handle : Long_Long_Integer; Value : String) is
+    begin
+        Collections (Natural (Handle)).Append (Scalar'(Text => To_Unbounded_String (Value), others => <>));
+    end Queue_Enqueue_Text;
+
+    procedure Stack_Push_Text (Handle : Long_Long_Integer; Value : String) is
+    begin
+        Collections (Natural (Handle)).Append (Scalar'(Text => To_Unbounded_String (Value), others => <>));
+    end Stack_Push_Text;
+
+    function Map_Get_Text (Handle : Long_Long_Integer; Key : String) return String is
+        (To_String (Read_Item (Handle, Key).Text));
+
+    function Stack_Peek_Text (Handle : Long_Long_Integer) return String is
+        (To_String (Take_Item (Handle, True, False).Text));
+
+    function Stack_Pop_Text (Handle : Long_Long_Integer) return String is
+        (To_String (Take_Item (Handle, True, True).Text));
+
+    function Queue_Peek_Text (Handle : Long_Long_Integer) return String is
+        (To_String (Take_Item (Handle, False, False).Text));
+
+    function Queue_Dequeue_Text (Handle : Long_Long_Integer) return String is
+        (To_String (Take_Item (Handle, False, True).Text));
+
+    procedure Map_Set_Boolean (Handle : Long_Long_Integer; Key : String; Value : Boolean) is
+    begin
+        Store_Item (Handle, Key, Scalar'(Flag => Value, others => <>));
+    end Map_Set_Boolean;
+
+    procedure Queue_Enqueue_Boolean (Handle : Long_Long_Integer; Value : Boolean) is
+    begin
+        Collections (Natural (Handle)).Append (Scalar'(Flag => Value, others => <>));
+    end Queue_Enqueue_Boolean;
+
+    procedure Stack_Push_Boolean (Handle : Long_Long_Integer; Value : Boolean) is
+    begin
+        Collections (Natural (Handle)).Append (Scalar'(Flag => Value, others => <>));
+    end Stack_Push_Boolean;
+
+    function Map_Get_Boolean (Handle : Long_Long_Integer; Key : String) return Boolean is
+        (Read_Item (Handle, Key).Flag);
+
+    function Stack_Peek_Boolean (Handle : Long_Long_Integer) return Boolean is
+        (Take_Item (Handle, True, False).Flag);
+
+    function Stack_Pop_Boolean (Handle : Long_Long_Integer) return Boolean is
+        (Take_Item (Handle, True, True).Flag);
+
+    function Queue_Peek_Boolean (Handle : Long_Long_Integer) return Boolean is
+        (Take_Item (Handle, False, False).Flag);
+
+    function Queue_Dequeue_Boolean (Handle : Long_Long_Integer) return Boolean is
+        (Take_Item (Handle, False, True).Flag);
+
+    procedure Map_Set_Real (Handle : Long_Long_Integer; Key : String; Value : Long_Float) is
+    begin
+        Store_Item (Handle, Key, Scalar'(Fraction => Value, others => <>));
+    end Map_Set_Real;
+
+    procedure Queue_Enqueue_Real (Handle : Long_Long_Integer; Value : Long_Float) is
+    begin
+        Collections (Natural (Handle)).Append (Scalar'(Fraction => Value, others => <>));
+    end Queue_Enqueue_Real;
+
+    procedure Stack_Push_Real (Handle : Long_Long_Integer; Value : Long_Float) is
+    begin
+        Collections (Natural (Handle)).Append (Scalar'(Fraction => Value, others => <>));
+    end Stack_Push_Real;
+
+    function Map_Get_Real (Handle : Long_Long_Integer; Key : String) return Long_Float is
+        (Read_Item (Handle, Key).Fraction);
+
+    function Stack_Peek_Real (Handle : Long_Long_Integer) return Long_Float is
+        (Take_Item (Handle, True, False).Fraction);
+
+    function Stack_Pop_Real (Handle : Long_Long_Integer) return Long_Float is
+        (Take_Item (Handle, True, True).Fraction);
+
+    function Queue_Peek_Real (Handle : Long_Long_Integer) return Long_Float is
+        (Take_Item (Handle, False, False).Fraction);
+
+    function Queue_Dequeue_Real (Handle : Long_Long_Integer) return Long_Float is
+        (Take_Item (Handle, False, True).Fraction);
 end Common_Library;

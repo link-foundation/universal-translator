@@ -927,20 +927,26 @@ const textEmitter = (Base) =>
       if (this.builtText && expression.kind === 'Text') {
         return this.asText(this.quote(expression.value));
       }
-      if (expression.kind !== 'Call') {
+      if (!['Call', 'CollectionCall'].includes(expression.kind)) {
         return super.expression(expression, parent);
       }
       const values = expression.arguments.map((part) => {
         const value = this.expression(part);
         return this.builtText &&
-          expression.library === 'common' &&
+          (expression.library === 'common' ||
+            expression.kind === 'CollectionCall') &&
           part.type === 'text'
           ? this.asString(value)
           : value;
       });
-      return values.length
+      const written = values.length
         ? `${expression.callee} (${values.join(', ')})`
         : expression.callee;
+      return this.builtText &&
+        expression.kind === 'CollectionCall' &&
+        expression.type === 'text'
+        ? this.asText(written)
+        : written;
     }
   };
 
@@ -1150,6 +1156,7 @@ const emitter = (Base) =>
       this.poolPrefix = poolPrefix(program);
       walk(program, ({ kind, type, library }) => {
         if (
+          kind === 'CollectionCall' ||
           kind === 'ReadFileBytes' ||
           kind === 'WriteFileBytes' ||
           library === 'common'
