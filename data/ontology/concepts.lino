@@ -2479,7 +2479,7 @@ ontology:
     with nonlocal-branch-effect
   imperative-loop:
     is capability
-    means While LoopControl CountingLoop
+    means While LoopControl
   non-scalar-program:
     is capability
     means Program

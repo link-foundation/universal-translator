@@ -8,6 +8,9 @@ export function scalarRange(id, name, from, to) {
       return `for ${name} in ${from}..${to}`;
     case 'kova':
       return `for ${name} in ${from}..<${to}`;
+    case 'elixir':
+      // An explicit positive step keeps an empty range from counting down.
+      return `for ${name} <- ${from}..(${to} - 1)//1 do`;
     default:
       return undefined;
   }
@@ -16,12 +19,14 @@ export function scalarRange(id, name, from, to) {
 const agdaPrelude = [
   '{-# OPTIONS --guardedness #-}',
   'module Main where',
-  'open import Data.Nat using (ℕ; _+_; _*_)',
+  'open import Data.Nat using (ℕ; _+_; _*_; _<ᵇ_; _≡ᵇ_)',
+  'open import Data.List.Base using (drop; upTo)',
   'open import Data.Nat.Show using (show)',
   'open import Data.String using (String)',
-  'open import Data.Bool using (Bool; true; false)',
+  'open import Data.Bool using (Bool; true; false; if_then_else_)',
   'open import Data.Bool.Show renaming (show to showBool)',
   'open import IO using (Main; run; putStr; putStrLn; _>>_)',
+  'open IO.List renaming (forM′ to visit)',
 ];
 
 function unsupported(id, kind) {
@@ -37,10 +42,13 @@ function agdaValue(e, value) {
       ...value.arguments.map((arg) => `(${agdaValue(e, arg)})`),
     ].join(' ');
   }
-  if (value.kind === 'Binary' && ['add', 'multiply'].includes(value.operator)) {
-    return `(${agdaValue(e, value.left)}) ${
-      value.operator === 'add' ? '+' : '*'
-    } (${agdaValue(e, value.right)})`;
+  if (value.kind === 'Binary') {
+    const op = { add: '+', multiply: '*', less: '<ᵇ', equal: '≡ᵇ' }[
+      value.operator
+    ];
+    if (op) {
+      return `(${agdaValue(e, value.left)}) ${op} (${agdaValue(e, value.right)})`;
+    }
   }
   if (
     !['Name', 'Number', 'Text', 'Boolean'].includes(value.kind) ||
@@ -123,6 +131,14 @@ const withOutputAndControlFlow = (Base) =>
       return '';
     }
     ifStatement(s) {
+      if (this.id === 'agda') {
+        const yes = this.print(s.then.statements[0]);
+        const no = this.print(s.otherwise.statements[0]);
+        this.line(
+          `if (${agdaValue(this, s.condition)}) then (${yes}) else (${no})`
+        );
+        return;
+      }
       if (this.id !== 'elixir') {
         return super.ifStatement(s);
       }
@@ -139,6 +155,17 @@ const withOutputAndControlFlow = (Base) =>
         }
       }
       this.closeBlock();
+    }
+    countingLoop(loop) {
+      if (this.id !== 'agda') {
+        return super.countingLoop(loop);
+      }
+      const start = agdaValue(this, loop.start);
+      const end = agdaValue(this, loop.end);
+      const action = this.print(loop.body.statements[0]);
+      this.line(
+        `visit (drop (${start}) (upTo (${end}))) (λ ${loop.variable} → ${action})`
+      );
     }
   };
 

@@ -76,6 +76,6 @@ definitions:
       include scalar-expressions scalar-statements
       terms Program Block Function Parameter
   natural-equation-operators:
-    terms add multiply
+    terms add multiply less equal
   non-equational-nodes:
-    terms Assignment Unary Interpolation If While LoopControl CountingLoop
+    terms Assignment Unary Interpolation While LoopControl

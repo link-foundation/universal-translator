@@ -29,7 +29,7 @@ pub(super) fn syntax(id: &str) -> Result<Syntax, GrammarError> {
             label: "Agda",
             line_comment: "--",
             block_comment: Some(("{-", "-}")),
-            symbols: &["→", "ℕ", "⊤", "∞"],
+            symbols: &["→", "ℕ", "⊤", "∞", "<ᵇ", "≡ᵇ", "′", "λ"],
             function_keyword: Some("fn"),
             declarations: &["let"],
             types: Some(Types {
@@ -83,6 +83,8 @@ pub(super) fn syntax(id: &str) -> Result<Syntax, GrammarError> {
         "elixir" => Ok(Syntax {
             id: "elixir",
             label: "Elixir",
+            symbols: &["<-"],
+            for_in: Some("<-"),
             entry_point: super::languages::EntryPoint::MainFunction,
             body_after: Some("do"),
             print_line: "IO.puts",

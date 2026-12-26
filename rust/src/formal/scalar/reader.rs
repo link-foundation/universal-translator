@@ -46,6 +46,45 @@ fn close(ts: &[Token], start: usize, left: &str, right: &str) -> Parsed<usize> {
 }
 
 fn application(ts: &[Token], arities: &HashMap<String, usize>, out: &mut Vec<Token>) -> Parsed<()> {
+    if at(ts, 0, &["if", "("]) {
+        let test = close(ts, 1, "(", ")")?;
+        if at(ts, test + 1, &["then", "("]) {
+            let yes = close(ts, test + 2, "(", ")")?;
+            if at(ts, yes + 1, &["else", "("]) && close(ts, yes + 2, "(", ")")? == ts.len() - 1 {
+                out.push(ts[0].clone());
+                nested_application(&ts[1..=test], arities, out, 0)?;
+                out.push(symbol(&ts[test + 1], "{"));
+                nested_application(&ts[test + 3..yes], arities, out, 0)?;
+                out.extend([
+                    symbol(&ts[yes], "}"),
+                    ts[yes + 1].clone(),
+                    symbol(&ts[yes + 2], "{"),
+                ]);
+                nested_application(&ts[yes + 3..ts.len() - 1], arities, out, 0)?;
+                out.push(symbol(&ts[ts.len() - 1], "}"));
+                return Ok(());
+            }
+        }
+    }
+    if at(ts, 0, &["visit", "(", "drop", "("]) {
+        let start = close(ts, 3, "(", ")")?;
+        if at(ts, start + 1, &["(", "upTo", "("]) {
+            let end = close(ts, start + 3, "(", ")")?;
+            if at(ts, end + 1, &[")", ")", "(", "λ"])
+                && at(ts, end + 6, &["→"])
+                && close(ts, end + 3, "(", ")")? == ts.len() - 1
+            {
+                out.extend([word(&ts[0], "for"), ts[end + 5].clone(), word(&ts[2], "in")]);
+                nested_application(&ts[3..=start], arities, out, 0)?;
+                out.push(symbol(&ts[start + 2], "..<"));
+                nested_application(&ts[start + 3..=end], arities, out, 0)?;
+                out.push(symbol(&ts[end + 6], "{"));
+                nested_application(&ts[end + 7..ts.len() - 1], arities, out, 0)?;
+                out.push(symbol(&ts[ts.len() - 1], "}"));
+                return Ok(());
+            }
+        }
+    }
     nested_application(ts, arities, out, 0)
 }
 fn nested_application(
@@ -63,7 +102,9 @@ fn nested_application(
     let mut i = 0;
     while i < ts.len() {
         let t = &ts[i];
-        if let Some(&arity) = arities.get(&t.value).filter(|_| code(t)) {
+        if code(t) && matches!(t.value.as_str(), "<ᵇ" | "≡ᵇ") {
+            out.push(symbol(t, if t.value == "<ᵇ" { "<" } else { "==" }));
+        } else if let Some(&arity) = arities.get(&t.value).filter(|_| code(t)) {
             if t.value != "show" && t.value != "showBool" {
                 out.push(t.clone());
             }
@@ -159,7 +200,7 @@ fn agda(ts: &[Token]) -> Parsed<Vec<Token>> {
     Ok(out)
 }
 
-fn elixir(ts: &[Token]) -> Vec<Token> {
+fn elixir(ts: &[Token]) -> Parsed<Vec<Token>> {
     let mut out = Vec::new();
     let mut after = Vec::new();
     let mut module = None;
@@ -167,6 +208,25 @@ fn elixir(ts: &[Token]) -> Vec<Token> {
     let mut i = 0;
     while i < ts.len() {
         let t = &ts[i];
+        if at(ts, i, &["..", "("]) {
+            let stop = close(ts, i + 1, "(", ")")?;
+            let one = |j| {
+                ts.get(j)
+                    .is_some_and(|v: &Token| v.kind == TokenType::Number && v.value == "1")
+            };
+            if at(ts, stop - 2, &["-"])
+                && one(stop - 1)
+                && at(ts, stop + 1, &["//"])
+                && one(stop + 2)
+                && at(ts, stop + 3, &["do"])
+            {
+                out.push(symbol(t, "..<"));
+                out.extend_from_slice(&ts[i + 1..stop - 2]);
+                out.push(ts[stop].clone());
+                i = stop + 3;
+                continue;
+            }
+        }
         if at(ts, i, &["defmodule"]) && at(ts, i + 2, &["do"]) {
             module = Some(ts[i + 1].value.as_str());
             end = ts.iter().rposition(|x| code(x) && x.value == "end");
@@ -218,13 +278,13 @@ fn elixir(ts: &[Token]) -> Vec<Token> {
         out.push(t.clone());
         i += 1;
     }
-    out
+    Ok(out)
 }
 
 pub(in crate::formal) fn normalize(mut tokens: Vec<Token>, id: &str) -> Parsed<Vec<Token>> {
     match id {
         "agda" => return agda(&tokens),
-        "elixir" => return Ok(elixir(&tokens)),
+        "elixir" => return elixir(&tokens),
         "crystal" => {
             for i in 1..tokens.len() {
                 if at(&tokens, i - 1, &[":"])

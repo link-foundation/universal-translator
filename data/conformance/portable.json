@@ -4,5 +4,9 @@
   "unicode": "console.log(\"אמר 😃\");",
   "integer": "console.log(123456789);",
   "binding": "let n = 42; console.log(n);",
-  "function": "function square(n) { return n * n; } console.log(square(4));"
+  "function": "function square(n) { return n * n; } console.log(square(4));",
+  "comparison": "console.log(7 < 9);",
+  "equality": "console.log(1 === 2);",
+  "branch": "if (1 < 2) { console.log(\"yes\"); } else { console.log(\"no\"); }",
+  "iteration": "for (let i = 0; i < 4; i++) { console.log(i); }"
 }

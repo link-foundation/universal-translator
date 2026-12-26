@@ -27,6 +27,13 @@ function closing(tokens, start, left = '(', right = ')') {
   throw new SyntaxError(`Expected "${right}"`, tokens[start]?.line);
 }
 
+function agdaOperator(t) {
+  if (t.value === '<ᵇ' || t.value === '≡ᵇ') {
+    return token(t, t.value === '<ᵇ' ? '<' : '==');
+  }
+  return t;
+}
+
 function agdaExpression(tokens, arities, depth = 0) {
   if (depth > 64) {
     throw new SyntaxError('Too many nested applications', tokens[0]?.line ?? 1);
@@ -40,7 +47,7 @@ function agdaExpression(tokens, arities, depth = 0) {
     }
     const arity = arities.get(t.value);
     if (arity === undefined) {
-      out.push(t);
+      out.push(agdaOperator(t));
       continue;
     }
     if (!['show', 'showBool'].includes(t.value)) {
@@ -71,6 +78,60 @@ function agdaExpression(tokens, arities, depth = 0) {
     out.push(token(tokens[Math.min(i, tokens.length - 1)], ')'));
   }
   return out;
+}
+
+// Preserve grouping around an application while exposing the control
+// boundaries to the existing block parser.
+function agdaAction(line, arities) {
+  const head = line[0];
+  const expression = (start, end) =>
+    agdaExpression(line.slice(start, end), arities);
+  if (matches(line, 0, 'if', '(')) {
+    const test = closing(line, 1);
+    if (matches(line, test + 1, 'then', '(')) {
+      const yes = closing(line, test + 2);
+      if (
+        matches(line, yes + 1, 'else', '(') &&
+        closing(line, yes + 2) === line.length - 1
+      ) {
+        return [
+          head,
+          ...expression(1, test + 1),
+          token(line[test + 1], '{'),
+          ...expression(test + 3, yes),
+          token(line[yes], '}'),
+          line[yes + 1],
+          token(line[yes + 2], '{'),
+          ...expression(yes + 3, -1),
+          token(line.at(-1), '}'),
+        ];
+      }
+    }
+  }
+  if (matches(line, 0, 'visit', '(', 'drop', '(')) {
+    const start = closing(line, 3);
+    if (matches(line, start + 1, '(', 'upTo', '(')) {
+      const end = closing(line, start + 3);
+      if (
+        matches(line, end + 1, ')', ')', '(', 'λ') &&
+        matches(line, end + 6, '→') &&
+        closing(line, end + 3) === line.length - 1
+      ) {
+        return [
+          word(head, 'for'),
+          line[end + 5],
+          word(line[2], 'in'),
+          ...expression(3, start + 1),
+          token(line[start + 2], '..<'),
+          ...expression(start + 3, end + 1),
+          token(line[end + 6], '{'),
+          ...expression(end + 7, -1),
+          token(line.at(-1), '}'),
+        ];
+      }
+    }
+  }
+  return agdaExpression(line, arities);
 }
 
 function agda(tokens) {
@@ -108,7 +169,7 @@ function agda(tokens) {
         if (matches(line, start, 'do')) {
           start += 1;
         }
-        out.push(...agdaExpression(line.slice(start), arities));
+        out.push(...agdaAction(line.slice(start), arities));
       } else if (eq > 0) {
         if (head.value === 'let' && eq === 2) {
           out.push(
@@ -139,7 +200,7 @@ function agda(tokens) {
           token(line.at(-1), '}')
         );
       } else {
-        out.push(...agdaExpression(line, arities));
+        out.push(...agdaAction(line, arities));
       }
     }
     line = [];
@@ -165,6 +226,29 @@ function surfaceTokens(tokens, id) {
   }
   return ['blood', 'kova'].includes(id) ? nativeTokens(tokens, id) : tokens;
 }
+function elixirRange(tokens, i, out) {
+  if (!matches(tokens, i, '..', '(')) {
+    return undefined;
+  }
+  const end = closing(tokens, i + 1);
+  const one = (j) => tokens[j]?.type === 'number' && tokens[j].value === '1';
+  if (
+    matches(tokens, end - 2, '-') &&
+    one(end - 1) &&
+    matches(tokens, end + 1, '//') &&
+    one(end + 2) &&
+    matches(tokens, end + 3, 'do')
+  ) {
+    out.push(
+      token(tokens[i], '..<'),
+      ...tokens.slice(i + 1, end - 2),
+      tokens[end]
+    );
+    return end + 2;
+  }
+  return undefined;
+}
+
 function elixir(tokens) {
   const out = [];
 
@@ -174,6 +258,11 @@ function elixir(tokens) {
   for (let i = 0; i < tokens.length; i += 1) {
     const t = tokens[i];
     const at = (...v) => matches(tokens, i, ...v);
+    const last = elixirRange(tokens, i, out);
+    if (last !== undefined) {
+      i = last;
+      continue;
+    }
 
     if (at('defmodule') && matches(tokens, i + 2, 'do')) {
       moduleName = tokens[i + 1].value;
@@ -204,7 +293,7 @@ function elixir(tokens) {
       i += 2;
       continue;
     }
-    if (['newline', 'end', 'comment'].includes(t.type) && after.length) {
+    if (['newline', 'end', 'comment'].includes(t.type)) {
       for (const value of after.reverse()) {
         out.push(token(out.at(-1), value, value === 'end' ? 'name' : 'symbol'));
       }

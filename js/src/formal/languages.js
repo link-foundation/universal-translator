@@ -921,7 +921,7 @@ Object.assign(languages, {
     label: 'Agda',
     lineComment: '--',
     blockComment: ['{-', '-}'],
-    symbols: ['→', 'ℕ', '⊤', '∞'],
+    symbols: ['→', 'ℕ', '⊤', '∞', '<ᵇ', '≡ᵇ', '′', 'λ'],
     functionKeyword: 'fn',
     declarations: ['let'],
     types: { integer: 'ℕ', text: 'String', boolean: 'Bool', nothing: '⊤' },
@@ -946,6 +946,8 @@ Object.assign(languages, {
   elixir: {
     ...languages.ruby,
     label: 'Elixir',
+    symbols: ['<-'],
+    forIn: '<-',
     entryPoint: 'main-function',
     forEach: undefined,
     bodyAfter: 'do',

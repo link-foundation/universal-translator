@@ -76,11 +76,11 @@ support:
   typescript-type-projection
     rust 'The Rust writer has no general lowering for TypeScript mapped, indexed or projected types'
   non-equational-program
-    agda 'Agda requires pure equations, immutable bindings and natural-number addition or multiplication'
+    agda 'Agda requires pure equations, immutable bindings, natural arithmetic and comparisons, and a single output per branch or iteration'
   escaping-branch
     elixir 'A branch with early returns or mutation needs explicit state passing'
   imperative-loop
-    elixir 'Iteration needs recursive state passing'
+    elixir 'While loops and loop control need recursive state passing'
   non-scalar-program
     agda 'This dialect writes scalar functions, bindings, expressions and standard output'
     blood 'This dialect writes scalar functions, bindings, expressions and standard output'
@@ -89,7 +89,7 @@ support:
     kova 'This dialect writes scalar functions, bindings, expressions and standard output'
     rattle 'This dialect writes scalar functions, bindings, expressions and standard output'
   non-query-program
-    writer-sql 'SQL requires top-level selection queries or printable text, literal text lengths, portable integer expressions, closed integer recurrences and bounded conditional ranges in a SQLite script'
+    writer-sql 'SQL requires top-level selection queries or printable text, literal text lengths, portable integer and boolean expressions, closed integer recurrences and bounded conditional ranges in a SQLite script'
   query
     writer-query-es5 'Query emission requires ECMAScript 2015 arrow functions'
     writer-without-query 'This target has no writer for selection queries'

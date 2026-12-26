@@ -643,6 +643,10 @@ fn beyond_scalar(node: &Node) -> bool {
     }
     node.str("type") == Some("real")
 }
+fn single_output(block: &Node) -> bool {
+    block.is("Block") && matches!(block.nodes("statements").as_slice(), [s] if s.is("Print"))
+}
+
 fn beyond_equations(node: &Node) -> bool {
     if ontology().member("non-equational-nodes", &node.kind) {
         return true;
@@ -650,10 +654,21 @@ fn beyond_equations(node: &Node) -> bool {
     match node.kind.as_str() {
         "Declaration" => node.flag("mutable") == Some(true),
         "Number" => node.number("value").is_some_and(|x| x < 0.0),
-        "Binary" => !ontology().member(
-            "natural-equation-operators",
-            node.str("operator").unwrap_or_default(),
-        ),
+        "Binary" => {
+            !ontology().member(
+                "natural-equation-operators",
+                node.str("operator").unwrap_or_default(),
+            ) || ["left", "right"]
+                .iter()
+                .any(|side| node.node(side).and_then(|n| n.str("type")) != Some("integer"))
+        }
+        "If" => {
+            !node.node("then").is_some_and(single_output)
+                || !node.node("otherwise").is_some_and(single_output)
+        }
+        "CountingLoop" => {
+            node.node("step").is_some() || !node.node("body").is_some_and(single_output)
+        }
         "Function" => node.node("body").is_none_or(|body| {
             let mut statements = body
                 .nodes("statements")
@@ -672,6 +687,9 @@ fn contains_node(program: &Node, test: fn(&Node) -> bool) -> bool {
 
 fn escaping_branch(item: &Node, tail: bool, nested: bool) -> bool {
     match item.kind.as_str() {
+        "CountingLoop" => item
+            .node("body")
+            .is_some_and(|s| escaping_branch(s, false, true)),
         "Block" => {
             let mut statements = item
                 .nodes("statements")

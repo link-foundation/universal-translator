@@ -504,6 +504,13 @@ function beyondScalar(node) {
   }
   return node.type === 'real';
 }
+function singleOutput(block) {
+  return (
+    block?.kind === 'Block' &&
+    block.statements.length === 1 &&
+    block.statements[0].kind === 'Print'
+  );
+}
 function beyondEquations(node) {
   if (member('non-equational-nodes', node.kind)) {
     return true;
@@ -514,7 +521,15 @@ function beyondEquations(node) {
     case 'Number':
       return node.value < 0;
     case 'Binary':
-      return !member('natural-equation-operators', node.operator);
+      return (
+        !member('natural-equation-operators', node.operator) ||
+        node.left.type !== 'integer' ||
+        node.right.type !== 'integer'
+      );
+    case 'If':
+      return !singleOutput(node.then) || !singleOutput(node.otherwise);
+    case 'CountingLoop':
+      return node.step !== undefined || !singleOutput(node.body);
     case 'Function': {
       const body = node.body.statements.filter(
         (s) => !member('trivia', s.kind)
@@ -536,6 +551,9 @@ function containsNode(program, test) {
 // A branch expression can yield its final value. Elixir does not carry
 // rebinding outside a branch or implicitly return from an earlier branch.
 function escapingBranch(item, tail, nested = false) {
+  if (item.kind === 'CountingLoop') {
+    return escapingBranch(item.body, false, true);
+  }
   if (item.kind === 'Block') {
     const statements = item.statements.filter((s) => !member('trivia', s.kind));
     return statements.some((s, i) =>
