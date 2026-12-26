@@ -44,8 +44,9 @@ function dispatch(ids, read = false) {
 
 // A worker runs without shared memory or access to the caller's host table.
 // Keep this route to closed computations on local integer values.
-function pure(fn) {
-  let valid = fn?.returnType === 'integer' && fn.parameters.length === 0;
+function pure(fn, untyped = false) {
+  let valid =
+    (untyped || fn?.returnType === 'integer') && fn.parameters.length === 0;
   if (valid) {
     walk(fn.body, (item) => {
       if (
@@ -122,7 +123,7 @@ export function readWorkers(program) {
   if (
     !ids.length ||
     !sameMeaning(fn, dispatch(ids, true)) ||
-    ids.some((id) => !functions.some((f) => f.name === id))
+    ids.some((id) => !functions.some((f) => f.name === id && pure(f, true)))
   ) {
     return fail();
   }

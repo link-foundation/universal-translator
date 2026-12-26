@@ -66,3 +66,21 @@ it('checks Dart awaits throughout the helper chain', () => {
     translator.toMeta(code.replace('await tcpSend', 'tcpSend'), 'dart')
   ).toThrow();
 });
+
+// wat2wasm examples/programs/translated/concurrent-computing/concurrent-computing.wat -o examples/programs/binary/wasm-workers.wasm
+it('reconstructs checked worker references from compiled WebAssembly', async () => {
+  const input = readFileSync(
+    new URL('../../examples/programs/binary/wasm-workers.wasm', import.meta.url)
+  );
+  const result = await execute({
+    program: translator.toMetaWasm(input),
+    language: 'wat',
+    mode: 'wasm',
+  });
+  expect(result.error).toBe(undefined);
+  expect(result.output).toBe('42\n22\n');
+  const tag = input.indexOf(new Uint8Array([0x20, 0, 0x42, 1, 0x52]));
+  expect(tag >= 0).toBe(true);
+  input[tag + 3] = 0;
+  expect(() => translator.toMetaWasm(input)).toThrow(/worker dispatcher/u);
+});

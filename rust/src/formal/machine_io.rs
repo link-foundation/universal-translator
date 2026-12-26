@@ -196,7 +196,6 @@ impl HostIo {
 
     pub(super) fn from_binary_name(name: &str) -> Option<Self> {
         match name {
-            "thread_start" | "thread_join" => None,
             "read_file_bytes" => Some(Self::ReadFileBytes),
             "write_file_bytes" => Some(Self::WriteFileBytes),
             "random_below" => Some(Self::RandomBelow),

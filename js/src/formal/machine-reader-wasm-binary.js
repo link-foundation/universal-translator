@@ -1,4 +1,5 @@
 // The version-1 binary encoding described by the WebAssembly core spec.
+import { readWorkerDispatch } from './machine-reader-wasm-workers.js';
 import {
   i32AddProcedure,
   i32SubtractProcedure,
@@ -133,6 +134,8 @@ const hostImports = new Map([
   ...[
     ['text_scalar_at', [textValue, integerValue], textValue],
     ['text_scalar_slice', [textValue, integerValue, integerValue], textValue],
+    ['thread_start', integerValue, integerValue],
+    ['thread_join', integerValue, integerValue],
     ['tcp_listen', [textValue, integerValue], integerValue],
     ['tcp_connect', [textValue, integerValue], integerValue],
     ['tcp_local_port', integerValue, integerValue],
@@ -1160,7 +1163,23 @@ function endsFunction(opcode, dispatch, result) {
   );
 }
 
+function isWorkerDispatch(type, context) {
+  return (
+    type.name === 'ut_worker_dispatch' &&
+    context.callable.some((op) => op.instruction?.[1] === 'thread_start')
+  );
+}
+
 function readBody(reader, type, context) {
+  if (isWorkerDispatch(type, context)) {
+    return readWorkerDispatch(
+      reader,
+      type,
+      context,
+      integerValue,
+      maxControlDepth
+    );
+  }
   const { params, name, result } = type;
   if (name === 'main' && (params.length !== 0 || result)) {
     throw reader.error('main must have no parameters or results');

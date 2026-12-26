@@ -35,9 +35,9 @@ fn dispatch(ids: &[String], read: bool) -> Node {
     helper(id, vec![tag.to_owned()], branches)
 }
 
-fn pure(function: &Node) -> bool {
-    let mut valid =
-        function.str("returnType") == Some("integer") && function.nodes("parameters").is_empty();
+fn pure(function: &Node, untyped: bool) -> bool {
+    let mut valid = (untyped || function.str("returnType") == Some("integer"))
+        && function.nodes("parameters").is_empty();
     if let Some(body) = function.node("body") {
         walk(body, |item| {
             valid &= matches!(
@@ -71,7 +71,7 @@ pub(crate) fn lower(program: Node) -> Result<Node> {
                 && let Some(id) = worker.str("name")
                 && functions
                     .iter()
-                    .any(|f| f.str("name") == Some(id) && pure(f))
+                    .any(|f| f.str("name") == Some(id) && pure(f, false))
             {
                 if !ids.iter().any(|s| s == id) {
                     ids.push(id.to_owned());
@@ -141,7 +141,7 @@ pub(crate) fn read(program: Node) -> Result<Node> {
             !functions
                 .iter()
                 .skip(1)
-                .any(|f| f.str("name") == Some(id.as_str()))
+                .any(|f| f.str("name") == Some(id.as_str()) && pure(f, true))
         })
     {
         return Err(invalid());

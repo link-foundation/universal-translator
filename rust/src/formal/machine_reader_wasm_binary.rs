@@ -13,6 +13,8 @@ use crate::meta::GrammarError;
 
 #[path = "machine_reader_wasm_control.rs"]
 mod control;
+#[path = "machine_reader_wasm_workers.rs"]
+mod workers;
 use control::StructuredControl;
 
 #[path = "machine_reader_wasm_dispatch.rs"]
@@ -585,9 +587,12 @@ impl Operation {
             HostIo::TcpListen | HostIo::TcpConnect => (Operands::Pair(Text, Integer), Integer),
             HostIo::TcpSend => (Operands::Pair(Integer, Text), Integer),
             HostIo::TcpReceive => (Operands::Uniform(Integer), Text),
-            HostIo::TcpLocalPort | HostIo::TcpAccept | HostIo::TcpClose | HostIo::RandomBelow => {
-                (Operands::Uniform(Integer), Integer)
-            }
+            HostIo::ThreadStart
+            | HostIo::ThreadJoin
+            | HostIo::TcpLocalPort
+            | HostIo::TcpAccept
+            | HostIo::TcpClose
+            | HostIo::RandomBelow => (Operands::Uniform(Integer), Integer),
             HostIo::ShowInteger | HostIo::ShowBoolean => (Operands::Uniform(Integer), Text),
             HostIo::ReadFileBytes => (Operands::Uniform(Text), FileBytes),
             HostIo::WriteFileBytes => (Operands::Pair(Text, FileBytes), Integer),
@@ -948,6 +953,14 @@ fn read_body(
     memory_procedures: &mut Vec<Procedure>,
 ) -> Result<Procedure> {
     let name = &calls.names[index];
+    if name == "ut_worker_dispatch"
+        && calls
+            .imports
+            .iter()
+            .any(|op| matches!(op, HostImport::Io(HostIo::ThreadStart)))
+    {
+        return workers::read(reader, index, calls);
+    }
     let Signature {
         params,
         result,

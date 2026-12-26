@@ -2352,3 +2352,19 @@ fn quotes_ilasm_keywords_and_opcodes_without_changing_program_names() {
         .unwrap();
     assert_eq!(recovered, source);
 }
+
+#[test]
+fn lifts_only_checked_binary_worker_dispatchers() {
+    let mut input = include_bytes!("../../examples/programs/binary/wasm-workers.wasm").to_vec();
+    let translator = Translator::new();
+    let output = translator
+        .translate_wasm(&input, "wat", Options::default())
+        .unwrap();
+    assert!(output.contains("ut_worker_dispatch"));
+    let tag = input
+        .windows(5)
+        .position(|part| part == [0x20, 0, 0x42, 1, 0x52])
+        .unwrap();
+    input[tag + 3] = 0;
+    assert!(translator.to_meta_wasm(&input).is_err());
+}
