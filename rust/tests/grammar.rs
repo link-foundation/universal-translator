@@ -1515,7 +1515,7 @@ fn refuses_programs_it_cannot_lower_with_the_declared_reason() {
     let translator = Translator::new();
     let error = translator
         .translate(
-            "const first = (value) => value; const copy = first; console.log(copy(1));\n",
+            "const add = (x, y) => x + y; const copy = add; console.log(copy(1, 2));\n",
             "javascript",
             "nasm",
             Mode::ContextDependent,

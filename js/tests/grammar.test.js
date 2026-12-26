@@ -433,7 +433,7 @@ describe('machine targets', () => {
     assert.throws(
       () =>
         translator.translate(
-          'const first = (value) => value; const copy = first; console.log(copy(1));\n',
+          'const add = (x, y) => x + y; const copy = add; console.log(copy(1, 2));\n',
           'javascript',
           'nasm'
         ),
