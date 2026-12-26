@@ -91,3 +91,22 @@ it('reads branches with early returns and long flat Agda actions within the read
     translator.fromMeta(large, 'agda', { from: 'javascript' })
   ).toThrow();
 });
+
+it('distinguishes Unicode scalars from encoded bytes in Agda', () => {
+  const { source } = JSON.parse(
+    readFileSync(
+      new URL('../../examples/rosetta/832.json', import.meta.url),
+      'utf8'
+    )
+  );
+  const checked = checkEquivalence(translator, {
+    source,
+    from: 'javascript',
+    to: 'agda',
+  });
+  expect(checked.equivalent).toBe(true);
+  expect(checked.translation.includes('(byteCount (fetch v-text))')).toBe(true);
+  expect(checked.translation.includes('(scalarCount (fetch v-text))')).toBe(
+    true
+  );
+});

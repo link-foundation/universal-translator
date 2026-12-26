@@ -281,3 +281,19 @@ fn agda_returns_and_flat_action_tails_follow_the_reader_limits() {
             .is_err()
     );
 }
+
+#[test]
+fn agda_distinguishes_scalars_and_encoded_bytes() {
+    let t = Translator::new();
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/832.json")).unwrap();
+    let meta = t
+        .to_meta(task["source"].as_str().unwrap(), "javascript")
+        .unwrap();
+    let code = t
+        .from_meta(&meta, "agda", Some("javascript"), Mode::default())
+        .unwrap();
+    assert!(code.contains("(scalarCount (fetch v-text))"));
+    assert!(code.contains("(byteCount (fetch v-text))"));
+    assert!(same_meaning(&meta, &t.to_meta(&code, "agda").unwrap()));
+}
