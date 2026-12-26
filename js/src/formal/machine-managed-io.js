@@ -1,4 +1,8 @@
-import { machineIoOperationsFor, machineIoParameters } from './machine-io.js';
+import {
+  machineIoOperationsFor,
+  machineIoParameters,
+  machineArrayResults,
+} from './machine-io.js';
 import { exact } from './machine-reader-shared.js';
 
 export const cilErrorStream =
@@ -24,11 +28,7 @@ export function managedHostCall(target, name) {
       ? 'call int64 [MachineHostIO]MachineHostIO::write_file_bytes(int64, int64[])'
       : 'invokestatic MachineHostIO/write_file_bytes(J[J)J';
   }
-  const array = [
-    'process_arguments',
-    'read_file_lines',
-    'read_file_bytes',
-  ].includes(name);
+  const array = machineArrayResults.has(name);
   const arity = print ? 1 : machineIoParameters(name);
   if (cil) {
     const result = print ? 'void' : array ? 'int64[]' : 'int64';

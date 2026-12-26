@@ -58,6 +58,14 @@ public static class MachineHostIO
         return count;
     }
 
+    public static long[] text_scalar_characters(long handle)
+    {
+        var items = new List<long>();
+        foreach (Rune scalar in Text(handle).EnumerateRunes())
+            items.Add(text_value(scalar.ToString()));
+        return items.ToArray();
+    }
+
     public static long text_scalar_at(long handle, long index)
     {
         if (index < 0) return text_value("");

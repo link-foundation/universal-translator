@@ -14,6 +14,7 @@ async function run(source) {
 }
 
 for (const [name, expected] of [
+  ['reverse-a-string', '\u0301e😀a\n'],
   ['palindrome-detection', 'yes\nno\nyes\n'],
   ['count-occurrences-of-a-substring', '2\n2\n0\n'],
   ['substring', '😀e\u0301\na😀\n\n'],
@@ -33,4 +34,21 @@ it('preserves a leading BOM in both literal and stored text', async () => {
 
 it('links the bounded random import in the isolated WebAssembly host', async () => {
   expect(await run('console.log(Math.floor(Math.random() * 1));')).toBe('0\n');
+});
+
+it('stores scalar sequences in distinct arrays including empty and NUL text', async () => {
+  const file = new URL(
+    '../../examples/programs/reverse-a-string.js',
+    import.meta.url
+  );
+  const [helper] = readFileSync(file, 'utf8').split('const input');
+  const source = `${helper}
+const empty = ut_scalar_characters("");
+const letters = ut_scalar_characters("😀\\u0000");
+console.log(empty.length);
+console.log(letters.length);
+console.log(letters[0]);
+console.log(letters[1]);
+`;
+  expect(await run(source)).toBe('0\n2\n😀\n\0\n');
 });

@@ -2405,6 +2405,13 @@ fn scalar_operations_respect_target_text_storage() {
         "scala@2.9",
         "groovy",
         "vb",
+        "arm64",
+        "nasm",
+        "gas",
+        "llvm",
+        "jvm",
+        "cil",
+        "wat",
     ] {
         let written = translator
             .translate(

@@ -271,6 +271,22 @@ static value *make_array(size_t count) {
     return words + 1;
 }
 
+value *ut_host_text_scalar_characters(value handle) {
+    const text *input = as_text(handle);
+    value *items = make_array(ut_host_text_scalar_length(handle));
+    size_t index = 0;
+    for (size_t start = 0; start < input->length; ++start) {
+        if (((unsigned char)input->bytes[start] & 0xc0) == 0x80) continue;
+        size_t end = start + 1;
+        while (end < input->length &&
+               ((unsigned char)input->bytes[end] & 0xc0) == 0x80) {
+            ++end;
+        }
+        items[index++] = ut_host_text_value(input->bytes + start, end - start);
+    }
+    return items;
+}
+
 value *ut_host_read_file_bytes(value path) {
     /* The host read retains the raw bytes and their explicit length. */
     const text *file = as_text(ut_host_read_file(path));

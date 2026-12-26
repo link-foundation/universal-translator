@@ -4,7 +4,7 @@
 // of operands, and a stack that is not empty at a jump or a label is saved
 // in "%stack.N" allocas around it.
 
-import { machineIoParameters } from './machine-io.js';
+import { machineIoParameters, machineArrayResults } from './machine-io.js';
 import { machineHostSymbol, nativeHostCalls } from './machine-native-io.js';
 import {
   machineTypeComment,
@@ -80,13 +80,7 @@ function hostSignature(name) {
   if (name === 'write_file_bytes') {
     return ['i64', ['i64', 'ptr']];
   }
-  const result = [
-    'process_arguments',
-    'read_file_lines',
-    'read_file_bytes',
-  ].includes(name)
-    ? 'ptr'
-    : 'i64';
+  const result = machineArrayResults.has(name) ? 'ptr' : 'i64';
   return [result, Array(machineIoParameters(name)).fill('i64')];
 }
 

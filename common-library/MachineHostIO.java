@@ -72,6 +72,12 @@ public final class MachineHostIO {
         return input.codePointCount(0, input.length());
     }
 
+    public static long[] text_scalar_characters(long handle) {
+        return text(handle).codePoints()
+            .mapToLong(scalar -> text_value(new String(Character.toChars(scalar))))
+            .toArray();
+    }
+
     public static long text_scalar_at(long handle, long index) {
         String input = text(handle);
         for (int offset = 0; index >= 0 && offset < input.length(); index--) {

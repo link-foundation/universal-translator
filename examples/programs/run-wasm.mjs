@@ -6,6 +6,7 @@
 //   node examples/programs/run-wasm.mjs program.wat|program.wasm
 
 import {
+  wasmArray,
   wasmScalarOperations,
   drawBelow,
 } from '../../js/src/formal/wasm-host.js';
@@ -72,20 +73,8 @@ function hostOperations(exports, write, args, decoder) {
     }
     return handles.get(value);
   };
-  const array = (items, encode = intern) => {
-    const { memory, array_heap, allocate_array } = exports.current;
-    const required = (array_heap.value >>> 0) + 8 * (items.length + 1);
-    const extra = required - memory.buffer.byteLength;
-    if (extra > 0) {
-      memory.grow(Math.ceil(extra / 65536));
-    }
-    const offset = allocate_array(BigInt(items.length), 0n);
-    const view = new DataView(memory.buffer, Number(offset), items.length * 8);
-    items.forEach((value, index) => {
-      view.setBigInt64(index * 8, encode(value), true);
-    });
-    return offset;
-  };
+  const array = (items, encode = intern) =>
+    wasmArray(exports.current, items, encode);
   const fileByteArray = (offset) => {
     const { buffer } = exports.current.memory;
     const start = Number(offset);
@@ -114,7 +103,7 @@ function hostOperations(exports, write, args, decoder) {
     show_integer: (value) => intern(String(value)),
     text_utf8_length: (value) => BigInt(Buffer.byteLength(text(value))),
     text_utf16_length: (value) => BigInt(text(value).length),
-    ...wasmScalarOperations(text, intern),
+    ...wasmScalarOperations(text, intern, array),
     ...(args && {
       read_character: () => intern(readCharacter()),
       read_line: () => intern(readLine()),

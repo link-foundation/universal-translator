@@ -1,7 +1,23 @@
+export function wasmArray(exports, items, encode) {
+  const { memory, array_heap, allocate_array } = exports;
+  const required = (array_heap.value >>> 0) + 8 * (items.length + 1);
+  const extra = required - memory.buffer.byteLength;
+  if (extra > 0) {
+    memory.grow(Math.ceil(extra / 65536));
+  }
+  const offset = allocate_array(BigInt(items.length), 0n);
+  const view = new DataView(memory.buffer, Number(offset), items.length * 8);
+  items.forEach((value, index) => {
+    view.setBigInt64(index * 8, encode(value), true);
+  });
+  return offset;
+}
+
 // Both execution hosts use opaque, interned i64 handles. Keep Unicode
 // scalar indexing and ordering independent of the host's UTF-16 encoding.
-export function wasmScalarOperations(text, intern) {
+export function wasmScalarOperations(text, intern, array) {
   return {
+    text_scalar_characters: (value) => array([...text(value)]),
     text_scalar_length(value) {
       const input = text(value);
       let count = 0;

@@ -1,5 +1,8 @@
 import { ioOperations } from '../meta/io.js';
-import { runtimeOperation } from '../meta/runtime-operations.js';
+import {
+  runtimeOperation,
+  runtimeOperations,
+} from '../meta/runtime-operations.js';
 import { node } from '../meta/tree.js';
 import { machineTargetIds } from './machine-targets.js';
 
@@ -29,12 +32,13 @@ for (const [name, kind] of machineTextLengths) {
   operations.set(name, { kind, parameters: 1 });
 }
 const scalarOperations = new Map([
+  ['text_scalar_characters', 'TextCharacters'],
   ['text_scalar_at', 'TextItem'],
   ['text_scalar_slice', 'TextSlice'],
   ['text_scalar_compare', 'TextCompare'],
 ]);
 for (const [name, kind] of scalarOperations) {
-  operations.set(name, { kind, parameters: kind === 'TextSlice' ? 3 : 2 });
+  operations.set(name, { kind, parameters: runtimeOperations[kind].arity });
 }
 
 const available = [...operations].filter(([, spec]) => spec.machine !== false);
@@ -53,6 +57,12 @@ export const typedWasmIoImports = new Map([
   ['read_file_bytes', 'read_file_bytes_into_array'],
   ['write_file_bytes', 'write_file_bytes_from_array'],
   ['random_below', 'random_below'],
+]);
+export const machineArrayResults = new Set([
+  'process_arguments',
+  'read_file_lines',
+  'read_file_bytes',
+  'text_scalar_characters',
 ]);
 export const machineIoName = (kind, target) =>
   commonMachineIoNames.get(kind) ?? extraMachineIoNames.get(target)?.get(kind);

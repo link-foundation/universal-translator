@@ -237,6 +237,8 @@ fn read_import(reader: &mut Reader<'_>, types: &[Signature]) -> Result<HostImpor
         ("env", "print_text_value", [Integer], None) => Ok(HostImport::PrintTextValue),
         ("env", _, params, Some(Integer))
             if let Some(operation) = HostIo::from_wat_name(field)
+                // Binary lifting has no scalar-array pointer provenance.
+                && operation != HostIo::TextScalarCharacters
                 && operation.parameters() == params.len()
                 && params.iter().all(|&kind| kind == Integer) =>
         {

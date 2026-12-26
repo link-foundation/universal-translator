@@ -27,6 +27,7 @@ import {
   utf8,
 } from './machine-shared.js';
 import {
+  machineArrayResults,
   machineIoParameters,
   typedWasmIoImports,
   wasmIoSignature,
@@ -413,11 +414,9 @@ export function writeWat(program) {
     new WatFunction(item, calls, text).write()
   );
   const imports = hostImports(program);
-  const hostArrays = [
-    'read_file_lines',
-    'process_arguments',
-    'read_file_bytes',
-  ].some((name) => imports.has(name));
+  const hostArrays = [...imports.keys()].some((name) =>
+    machineArrayResults.has(name)
+  );
   const arrays = createsArrays(program) || hostArrays;
   const uses = (instruction, operand) =>
     allFunctions(program).some((item) =>

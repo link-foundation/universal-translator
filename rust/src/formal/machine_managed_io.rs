@@ -39,17 +39,11 @@ impl ManagedAbi {
             _ => {}
         }
         let print = name == "print_text_value";
-        let array = matches!(
-            name,
-            "process_arguments" | "read_file_lines" | "read_file_bytes"
-        );
-        let arity = if print {
-            1
+        let (array, arity) = if print {
+            (false, 1)
         } else {
-            HostIo::all_native()
-                .find(|operation| operation.name() == name)
-                .expect("known host operation")
-                .parameters()
+            let operation = HostIo::from_native_name(name).expect("known host operation");
+            (operation.returns_array(), operation.parameters())
         };
         match self {
             Self::Cil => {

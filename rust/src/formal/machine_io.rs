@@ -26,6 +26,7 @@ pub enum HostIo {
     TextUtf16Length,
     TextUtf8Length,
     TextScalarLength,
+    TextScalarCharacters,
     TextScalarAt,
     TextScalarSlice,
     TextScalarCompare,
@@ -34,7 +35,7 @@ pub enum HostIo {
 }
 
 impl HostIo {
-    const OPERATIONS: [(&'static str, &'static str, Self); 14] = [
+    const OPERATIONS: [(&'static str, &'static str, Self); 15] = [
         ("read_character", "ReadCharacter", Self::ReadCharacter),
         ("read_line", "ReadLine", Self::ReadLine),
         ("read_file", "ReadFile", Self::ReadFile),
@@ -54,6 +55,11 @@ impl HostIo {
         ),
         ("text_utf8_length", "TextUtf8Length", Self::TextUtf8Length),
         ("text_scalar_length", "TextLength", Self::TextScalarLength),
+        (
+            "text_scalar_characters",
+            "TextCharacters",
+            Self::TextScalarCharacters,
+        ),
         ("text_scalar_at", "TextItem", Self::TextScalarAt),
         ("text_scalar_slice", "TextSlice", Self::TextScalarSlice),
         (
@@ -145,6 +151,16 @@ impl HostIo {
         Self::all().chain([Self::ReadFileBytes, Self::WriteFileBytes, Self::RandomBelow])
     }
 
+    pub(super) fn returns_array(self) -> bool {
+        matches!(
+            self,
+            Self::ProcessArguments
+                | Self::ReadFileLines
+                | Self::ReadFileBytes
+                | Self::TextScalarCharacters
+        )
+    }
+
     pub fn parameters(self) -> usize {
         match self {
             Self::ReadCharacter | Self::ReadLine => 0,
@@ -171,6 +187,7 @@ impl HostIo {
             Self::TextUtf16Length => Some("TextUtf16Length"),
             Self::TextUtf8Length => Some("TextUtf8Length"),
             Self::TextScalarLength => Some("TextLength"),
+            Self::TextScalarCharacters => Some("TextCharacters"),
             Self::TextScalarAt => Some("TextItem"),
             Self::TextScalarSlice => Some("TextSlice"),
             Self::TextScalarCompare => Some("TextCompare"),
