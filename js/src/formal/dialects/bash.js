@@ -75,6 +75,15 @@ const numericCommands = new Set([
   'TextCompare',
 ]);
 const commands = new Set([
+  'ThreadStart',
+  'ThreadJoin',
+  'TcpListen',
+  'TcpLocalPort',
+  'TcpConnect',
+  'TcpAccept',
+  'TcpSend',
+  'TcpReceive',
+  'TcpClose',
   'Call',
   'ReadLine',
   'ReadFile',
@@ -1129,6 +1138,16 @@ const commandEmitter = (Base) =>
     }
 
     liftCall(expression) {
+      if (expression.kind === 'ThreadStart') {
+        const [worker] = expression.arguments;
+        if (worker.kind !== 'FunctionReference') {
+          throw new Error('Bash needs a named worker');
+        }
+        expression = { ...expression, arguments: [text(worker.name)] };
+      }
+      if (expression.kind === 'TcpReceive') {
+        this.uses.add('input-lines');
+      }
       if (expression.kind === 'TextCharacters') {
         expression = {
           ...expression,

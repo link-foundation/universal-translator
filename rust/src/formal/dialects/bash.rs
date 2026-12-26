@@ -1025,13 +1025,25 @@ fn lift(e: &mut Emitter, expression: &Node) -> Result<Node> {
         }
         "AbsoluteValue" | "TextLength" | "TextUtf8Length" | "TextUtf16Length" | "TextCompare"
         | "Call" | "ReadLine" | "ReadFileBytes" | "WriteFileBytes" | "ProcessArguments"
-        | "ReadFile" | "ReadFileLines" | "TextCharacters" | "WriteFile" => {
+        | "ReadFile" | "ReadFileLines" | "TextCharacters" | "WriteFile" | "ThreadStart"
+        | "ThreadJoin" | "TcpListen" | "TcpLocalPort" | "TcpConnect" | "TcpAccept" | "TcpSend"
+        | "TcpReceive" | "TcpClose" => {
             let values = expression
                 .nodes("arguments")
                 .into_iter()
                 .map(|part| lift(e, part))
                 .collect::<Result<Vec<_>>>()?;
-            if expression.is("ProcessArguments") {
+            if expression.is("TcpReceive") {
+                e.uses.insert("input-lines");
+            }
+            if expression.is("ThreadStart") {
+                let worker = values
+                    .first()
+                    .filter(|v| v.is("FunctionReference"))
+                    .and_then(|v| v.str("name"))
+                    .ok_or_else(|| GrammarError::new("Bash needs a named worker"))?;
+                lifted.set("arguments", vec![text(worker)]);
+            } else if expression.is("ProcessArguments") {
                 e.uses.insert("input-lines");
                 lifted.set(
                     "arguments",
@@ -1272,6 +1284,15 @@ impl EmitterDialect for Bash {
                         | "ReadFileLines"
                         | "TextCharacters"
                         | "WriteFile"
+                        | "ThreadStart"
+                        | "ThreadJoin"
+                        | "TcpListen"
+                        | "TcpLocalPort"
+                        | "TcpConnect"
+                        | "TcpAccept"
+                        | "TcpSend"
+                        | "TcpReceive"
+                        | "TcpClose"
                 ) =>
             {
                 lift(e, field(statement, "expression")?)?;

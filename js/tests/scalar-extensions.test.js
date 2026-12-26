@@ -201,6 +201,7 @@ it('round trips named worker launches and borrowed TCP streams', () => {
       'rocq',
       'kova',
       'matlab',
+      'bash',
     ]) {
       const code = translator.fromMeta(meta, id, { from: 'python' });
       if (id === 'kova' && task === 'concurrent-computing') {

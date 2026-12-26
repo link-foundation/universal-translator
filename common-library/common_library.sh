@@ -196,3 +196,91 @@ read_file_lines() {
         REPLY_BYTES+=("$line")
     fi
 }
+
+# Each background function has a private result pipe. Keep its PID so a
+# failed child cannot silently supply a partially written integer.
+thread_start() {
+    local descriptor
+    declare -F "$1" >/dev/null || exit 1
+    exec {descriptor}< <("$1" && printf '%s\n' "$REPLY")
+    REPLY=$descriptor:$!
+}
+
+thread_join() {
+    local descriptor=${1%:*} pid=${1#*:}
+    IFS= read -r -u "$descriptor" REPLY || exit 1
+    exec {descriptor}<&-
+    wait "$pid" || exit 1
+}
+
+# A single Python 3 coprocess owns the socket descriptors. NUL frames all
+# three fields, including multiline messages. The Bash text sentinel is
+# converted only at the socket boundary. Closing the script closes the pipe.
+ut_tcp_request() {
+    if [[ -z ${UT_TCP_PID:-} ]]; then
+        coproc UT_TCP { python3 -I -c '
+import socket
+import sys
+
+def fields():
+    pending = b""
+    while True:
+        chunk = sys.stdin.buffer.read1(65536)
+        if not chunk:
+            return
+        parts = (pending + chunk).split(b"\0")
+        pending = parts.pop()
+        yield from parts
+
+sockets = {}
+messages = fields()
+for op, first, second in zip(messages, messages, messages):
+    result = b""
+    if op == b"listen":
+        host = first.decode()
+        family, _, _, _, address = socket.getaddrinfo(host, int(second), 0, socket.SOCK_STREAM)[0]
+        sock = socket.socket(family)
+        sock.bind(address)
+        sock.listen()
+    elif op == b"connect":
+        sock = socket.create_connection((first.decode(), int(second)))
+    elif op == b"accept":
+        sock, _ = sockets[first].accept()
+    elif op == b"port":
+        result = str(sockets[first].getsockname()[1]).encode()
+    elif op == b"close":
+        sockets.pop(first).close()
+    elif op == b"send":
+        sockets[first].sendall(second.replace(b"\xff", b"\0"))
+    elif op == b"receive":
+        left = int(second)
+        if left < 0:
+            raise ValueError("Negative TCP receive count")
+        data = bytearray()
+        while left:
+            chunk = sockets[first].recv(min(65536, left))
+            if not chunk:
+                raise EOFError("Incomplete TCP message")
+            data.extend(chunk)
+            left -= len(chunk)
+        result = data.decode().encode().replace(b"\0", b"\xff")
+    else:
+        raise ValueError("Unknown TCP request")
+    if op in (b"listen", b"connect", b"accept"):
+        result = str(sock.fileno()).encode()
+        sockets[result] = sock
+    sys.stdout.buffer.write(result + b"\0")
+    sys.stdout.buffer.flush()
+'; }
+    fi
+    printf '%s\0' "$1" "$2" "${3-}" >&"${UT_TCP[1]}" || exit 1
+    LC_ALL=C IFS= read -r -d '' -u "${UT_TCP[0]}" REPLY || exit 1
+}
+
+tcp_listen() { ut_tcp_request listen "$@"; }
+tcp_connect() { ut_tcp_request connect "$@"; }
+tcp_local_port() { ut_tcp_request port "$@"; }
+tcp_accept() { ut_tcp_request accept "$@"; }
+tcp_send() { ut_tcp_request send "$@"; }
+tcp_receive() { ut_tcp_request receive "$@"; }
+tcp_close() { ut_tcp_request close "$@"; }
