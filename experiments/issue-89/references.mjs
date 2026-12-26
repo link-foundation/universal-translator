@@ -10,6 +10,16 @@ const profiles = [
   id,
   ...versions.map(({ version }) => `${id}@${version}`),
 ]);
+// Optionally recheck a set of profiles against a previous full scan. Other
+// targets retain their previous result. CI always runs the complete matrix.
+const [priorFile, ...selected] = process.argv.slice(2);
+const previous = priorFile ? JSON.parse(readFileSync(priorFile, 'utf8')) : {};
+if (
+  priorFile &&
+  (!selected.length || selected.some((id) => !profiles.includes(id)))
+) {
+  throw new Error('Supply a full scan followed by registered profile ids');
+}
 const gap = {};
 let successes = 0;
 const programs = referencePrograms();
@@ -17,6 +27,17 @@ for (const { task, language: from, path } of programs) {
   const source = readFileSync(path, 'utf8');
   const program = translator.toMeta(source, from);
   for (const to of profiles) {
+    if (priorFile && !selected.includes(to)) {
+      const reason = Object.entries(previous[task] ?? {}).find(([, ids]) =>
+        ids.includes(to)
+      )?.[0];
+      if (reason) {
+        ((gap[task] ??= {})[reason] ??= []).push(to);
+      } else {
+        successes++;
+      }
+      continue;
+    }
     try {
       const reported = translator.unsupportedConceptsOfMeta(program, to, {
         from,
