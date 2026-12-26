@@ -243,12 +243,15 @@ scalar profile it converts the bundled inputs offline, reloads the executable
 Links, reconstructs accepted and rejected inputs byte for byte, and compares
 the translator's meta output with and without the grammar parser decorator.
 The fixtures include [independent function examples](../examples/scalar/functions.lino),
-Unicode output, booleans, bindings and nested calls. Five adapters also
-check conditional branches. Blood, Crystal, Kova and Rattle cover while
-loops and half-open counting ranges. Blood and Rattle use `..`, Crystal
-uses `...` and Kova uses `..<`. A different endpoint convention fails
-the subset check. Adding a scalar profile
-requires a grammar, a matching example and regenerated pins. The catalog test
+Unicode output, booleans, bindings, nested calls, comparisons, conditional
+branches and bounded traversal in all six profiles. Blood, Crystal, Kova
+and Rattle also cover while loops. Each profile spells the exclusive end
+differently. Blood and Rattle use `..`, Crystal uses `...` and Kova uses
+`..<`. Elixir subtracts one from the stop and sets a positive step with
+`//1`. Agda drops the first entries of `upTo` and visits the remaining
+list. Negative examples check malformed operators, steps and binders.
+Adding a scalar profile requires a grammar, mappings for its rules, a
+matching example and regenerated pins. The catalog test
 does not download and execute all external grammars. Use the full bulk command
 above when changing upstream sources.
 
@@ -296,7 +299,26 @@ IDs in [catalog-mappings.lino](../data/grammars/catalog-mappings.lino).
 Follow the existing indentation and run `node scripts/indent-definitions.mjs`.
 Unknown rules, duplicate fields and invalid concepts fail conversion.
 The mapping describes a rule's role. A translator still needs to lower
-individual syntax trees and preserve their meaning.
+individual syntax trees and preserve their meaning. For example, a
+`product` can have one operand, so its role is `expression`. Only a
+product with an operator warrants a `Binary` node. A `quoted` token may
+contain interpolation, which the semantic reader checks separately.
+
+The scalar test requires every composed rule to have a reviewed role.
+ECMAScript and Rust tests compare alternate inputs with their standalone
+concept associations, using recorded native aliases when names differ.
+For Tree-sitter updates, PR checks compare individual unclassified names
+with the base catalog, including named externals. A newly unmapped name
+fails even if the total decreases. To reproduce, supply the base checkout's
+grammar directory and the current conversion cache.
+
+```sh
+node scripts/check-grammar-coverage.mjs ../base/data/grammars .cache/grammar-catalog
+```
+
+Unchanged inputs reuse the SHA-256 checked cache. For a changed pin the
+command also fetches the earlier grammar into `base-sources`. It reads
+the base manifests and mappings as data.
 
 For controlled languages, verify the embedded definitions first.
 
