@@ -655,27 +655,27 @@ modules:
     files
       javascript
         js/src/formal/objects.js
-          sha256 649a4ae3979e03e2f799eb468daf3838594bc855ee1dbfbebedc95e3eb30cdcf
+          sha256 69d1ef33ff6bc594de4f3333277bc807369d032928dc8451990e489b6b007a2a
           reexports
       rust
         rust/src/formal/objects.rs
-          sha256 e7985d7382b597956d33941709ef55d10355fa0b0001719f50be853a4fb9af4f
+          sha256 ecb988a938494e2334e7220fa6eef22d0ec5b484d7088e437f033068c6dd4bac
           reexports
     api
       classdefinition
         implementations
           javascript
-            js/src/formal/objects.js function classDefinition 136
+            js/src/formal/objects.js function classDefinition 137
           rust
-            rust/src/formal/objects.rs function class_definition 136
+            rust/src/formal/objects.rs function class_definition 139
       memberseparator
         implementations
           rust
-            rust/src/formal/objects.rs function member_separator 37
+            rust/src/formal/objects.rs function member_separator 40
       normalizemethod
         implementations
           rust
-            rust/src/formal/objects.rs function normalize_method 55
+            rust/src/formal/objects.rs function normalize_method 58
       objectsyntax
         implementations
           javascript
@@ -683,25 +683,25 @@ modules:
       portablemember
         implementations
           javascript
-            js/src/formal/objects.js function portableMember 25
+            js/src/formal/objects.js function portableMember 26
           rust
-            rust/src/formal/objects.rs function portable_member 48
+            rust/src/formal/objects.rs function portable_member 51
       readinstancemethods
         implementations
           javascript
-            js/src/formal/objects.js function readInstanceMethods 34
+            js/src/formal/objects.js function readInstanceMethods 35
       recognize
         implementations
           rust
-            rust/src/formal/objects.rs function recognize 238
+            rust/src/formal/objects.rs function recognize 241
       recognizeobjects
         implementations
           javascript
-            js/src/formal/objects.js function recognizeObjects 211
+            js/src/formal/objects.js function recognizeObjects 212
       supports
         implementations
           rust
-            rust/src/formal/objects.rs function supports 41
+            rust/src/formal/objects.rs function supports 44
       supportsobjects
         implementations
           javascript
@@ -713,17 +713,17 @@ modules:
       writeclass
         implementations
           javascript
-            js/src/formal/objects.js function writeClass 316
+            js/src/formal/objects.js function writeClass 317
           rust
-            rust/src/formal/objects.rs function write_class 320
+            rust/src/formal/objects.rs function write_class 323
       writeexpression
         implementations
           rust
-            rust/src/formal/objects.rs function write_expression 433
+            rust/src/formal/objects.rs function write_expression 436
       writeobjectexpression
         implementations
           javascript
-            js/src/formal/objects.js function writeObjectExpression 355
+            js/src/formal/objects.js function writeObjectExpression 356
   'module:js/src/formal/objpak-expressions.js'
     kind module
     files

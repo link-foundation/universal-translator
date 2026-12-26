@@ -1,4 +1,40 @@
 modules:
+  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.java'
+    kind golden
+    files
+      shared
+        examples/programs/translated/closures-value-capture/closures-value-capture.java
+          sha256 589edd58b0e120943538e114e4d68e7111766535e2270bd99af41d6d75808a2f
+  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.jl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/closures-value-capture/closures-value-capture.jl
+          sha256 b73086647033c366bf88d0796674473687cbd5ca7ff371cd3725a5a3369d20ec
+  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.js'
+    kind golden
+    files
+      shared
+        examples/programs/translated/closures-value-capture/closures-value-capture.js
+          sha256 c62004720e902c28fc8060e3ddaa9136bd9b626cae7983ce8223bc7e4d54a9f0
+  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.kt'
+    kind golden
+    files
+      shared
+        examples/programs/translated/closures-value-capture/closures-value-capture.kt
+          sha256 fe2e8998a9a07c9f7cab21792ecaa393c8fbc93af35164236587a9191d1971ab
+  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.lean'
+    kind golden
+    files
+      shared
+        examples/programs/translated/closures-value-capture/closures-value-capture.lean
+          sha256 4a26135bbfc75bab4160cd5fc3f41351423562050d76479fca2ad339153f9c4f
+  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.ll'
+    kind golden
+    files
+      shared
+        examples/programs/translated/closures-value-capture/closures-value-capture.ll
+          sha256 d7106e7debc70faf04256278c3bebac60bba7cf1b7f7a8e1389eaa67a67f2a43
   'golden:examples/programs/translated/closures-value-capture/closures-value-capture.lua'
     kind golden
     files
@@ -1457,39 +1493,3 @@ modules:
       shared
         examples/programs/translated/function-composition/function-composition.rs
           sha256 2e4e6575e3af0535e35f12fbaceda18382845f527c089c31f2e2b1b4c77878b6
-  'golden:examples/programs/translated/function-composition/function-composition.s'
-    kind golden
-    files
-      shared
-        examples/programs/translated/function-composition/function-composition.s
-          sha256 06c9934da696284d169b1b807386017700a1f380f5e111f964637beb47d97689
-  'golden:examples/programs/translated/function-composition/function-composition.scala'
-    kind golden
-    files
-      shared
-        examples/programs/translated/function-composition/function-composition.scala
-          sha256 5b891592408c2c05e040d88aa05fa20ce87ee84c0bc2c32c61315c4aaeb06de8
-  'golden:examples/programs/translated/function-composition/function-composition.swift'
-    kind golden
-    files
-      shared
-        examples/programs/translated/function-composition/function-composition.swift
-          sha256 5ec5c0eef206414f6574ef96923c598df98e98b99a2db66189d63d4d2104d37e
-  'golden:examples/programs/translated/function-composition/function-composition.ts'
-    kind golden
-    files
-      shared
-        examples/programs/translated/function-composition/function-composition.ts
-          sha256 f859bd11a7471479d071f18f83ead264af72724b5b1b38768f377a7e96124b67
-  'golden:examples/programs/translated/function-composition/function-composition.v'
-    kind golden
-    files
-      shared
-        examples/programs/translated/function-composition/function-composition.v
-          sha256 d6c379e6c8a1e8bbfaa33974dc9b86bb40e78480aa355237031ab2b9ae3bfca0
-  'golden:examples/programs/translated/function-composition/function-composition.vb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/function-composition/function-composition.vb
-          sha256 bb34f07d85fc69202226ec898209253b185ecc2237a0b4476cb632fdbfa28405

@@ -4,7 +4,7 @@ modules:
     files
       javascript
         common-library/common-library.cjs
-          sha256 ae8ee50a8b0029578864acc035c7680c4030f3c479a502b5e678d6364fd9d130
+          sha256 c2fc14622178c12686656a9399f2340b40eeb76e5b65fea08f410081ba82530f
           reexports
         common-library/common-library.d.mts
           sha256 9065324a7f3992223403e2f59005f1d59eae30647ff0fdc18261cdffdbceab35
@@ -146,6 +146,7 @@ modules:
       maphas
         implementations
           javascript
+            common-library/common-library.cjs function mapHas 171
             common-library/common-library.d.mts function mapHas 9
             common-library/common-library.mjs function mapHas 42
           rust

@@ -1,4 +1,40 @@
 modules:
+  'golden:examples/programs/translated/function-composition/function-composition.s'
+    kind golden
+    files
+      shared
+        examples/programs/translated/function-composition/function-composition.s
+          sha256 06c9934da696284d169b1b807386017700a1f380f5e111f964637beb47d97689
+  'golden:examples/programs/translated/function-composition/function-composition.scala'
+    kind golden
+    files
+      shared
+        examples/programs/translated/function-composition/function-composition.scala
+          sha256 5b891592408c2c05e040d88aa05fa20ce87ee84c0bc2c32c61315c4aaeb06de8
+  'golden:examples/programs/translated/function-composition/function-composition.swift'
+    kind golden
+    files
+      shared
+        examples/programs/translated/function-composition/function-composition.swift
+          sha256 5ec5c0eef206414f6574ef96923c598df98e98b99a2db66189d63d4d2104d37e
+  'golden:examples/programs/translated/function-composition/function-composition.ts'
+    kind golden
+    files
+      shared
+        examples/programs/translated/function-composition/function-composition.ts
+          sha256 f859bd11a7471479d071f18f83ead264af72724b5b1b38768f377a7e96124b67
+  'golden:examples/programs/translated/function-composition/function-composition.v'
+    kind golden
+    files
+      shared
+        examples/programs/translated/function-composition/function-composition.v
+          sha256 d6c379e6c8a1e8bbfaa33974dc9b86bb40e78480aa355237031ab2b9ae3bfca0
+  'golden:examples/programs/translated/function-composition/function-composition.vb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/function-composition/function-composition.vb
+          sha256 bb34f07d85fc69202226ec898209253b185ecc2237a0b4476cb632fdbfa28405
   'golden:examples/programs/translated/function-composition/function-composition.wat'
     kind golden
     files
@@ -1457,39 +1493,3 @@ modules:
       shared
         examples/programs/translated/library-member-resolution/library-member-resolution.c
           sha256 938b73f602ff61b8f53634915dc611b342ba64ed4c382b62b341254ab37a2bec
-  'golden:examples/programs/translated/library-member-resolution/library-member-resolution.cpp'
-    kind golden
-    files
-      shared
-        examples/programs/translated/library-member-resolution/library-member-resolution.cpp
-          sha256 86b8dc6d7493b464266b91dd77a11d1fba462d0d6fb95a67f2bb566ecfcf6440
-  'golden:examples/programs/translated/library-member-resolution/library-member-resolution.cs'
-    kind golden
-    files
-      shared
-        examples/programs/translated/library-member-resolution/library-member-resolution.cs
-          sha256 b362d5b9bf8f0e07c99c811632b577b71be78457dfe756045c316a422774ded6
-  'golden:examples/programs/translated/library-member-resolution/library-member-resolution.d'
-    kind golden
-    files
-      shared
-        examples/programs/translated/library-member-resolution/library-member-resolution.d
-          sha256 a74b1bdae2dd7022b5ec04a6ae59da921cceb1f0f885a8d7a17f4d364c1b2ac4
-  'golden:examples/programs/translated/library-member-resolution/library-member-resolution.dart'
-    kind golden
-    files
-      shared
-        examples/programs/translated/library-member-resolution/library-member-resolution.dart
-          sha256 eb1cd754fb8d566843454a451e5423283438f17bf549f16a12c1cd1f80f90dd4
-  'golden:examples/programs/translated/library-member-resolution/library-member-resolution.f90'
-    kind golden
-    files
-      shared
-        examples/programs/translated/library-member-resolution/library-member-resolution.f90
-          sha256 52cae53f305ba10bc33eaeda335e88aeb3480ff6ded0886c50b9c100b4c2a3e6
-  'golden:examples/programs/translated/library-member-resolution/library-member-resolution.gml'
-    kind golden
-    files
-      shared
-        examples/programs/translated/library-member-resolution/library-member-resolution.gml
-          sha256 931083b483f5a384a673cecf8722729b3e02979255123f5fb8d531d434a66aee

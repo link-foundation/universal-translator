@@ -1,4 +1,76 @@
 modules:
+  'golden:examples/programs/translated/user-input-text/user-input-text.jl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.jl
+          sha256 e49342953f676cf60bec43c8354e28224646ee6d742e938e10a81b6514038fcb
+  'golden:examples/programs/translated/user-input-text/user-input-text.js'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.js
+          sha256 47755c51d63bf058419041e09e91e4d9f1d1fbc60a8a4f4b2cb829df76628210
+  'golden:examples/programs/translated/user-input-text/user-input-text.kt'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.kt
+          sha256 c3a794029ed15ba59ba730df26bea6efbdc21c17284994d5b8d6607cf67baaba
+  'golden:examples/programs/translated/user-input-text/user-input-text.lean'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.lean
+          sha256 ab8c76102e99569dad225086f5dd120f313a6ee4d77430c2a964fb09604dbe4f
+  'golden:examples/programs/translated/user-input-text/user-input-text.ll'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.ll
+          sha256 1379cac97c26f0a15e7defbc2ce0a4d903c3d29cd957b308a0faa70416edb55f
+  'golden:examples/programs/translated/user-input-text/user-input-text.lua'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.lua
+          sha256 8b1949c32f77757e7f5d6a8bea08d892ca410e5ad6b7bce1fd076ebecab1eb8c
+  'golden:examples/programs/translated/user-input-text/user-input-text.m'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.m
+          sha256 1d97a670db77ea0cd3591c79bc0f5329f17a7b302cbb8bb620b8fd3ec8faeea8
+  'golden:examples/programs/translated/user-input-text/user-input-text.matlab'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.matlab
+          sha256 9fa4151691d09c76daaa61fbe88e46bf31f5a61998df0430ee6aef0b554284af
+  'golden:examples/programs/translated/user-input-text/user-input-text.nim'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.nim
+          sha256 e2d057f10130386c57536d0fc7f6029ddd9099e384da6d0abb50ffb3067046ef
+  'golden:examples/programs/translated/user-input-text/user-input-text.pas'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.pas
+          sha256 f4451791a764667f152930345fe010f9718d17e183182d9f42df9857182eb3c0
+  'golden:examples/programs/translated/user-input-text/user-input-text.php'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.php
+          sha256 3b8a93f6ab61c460f316b263f9871cf3ad62007df007d13432a379feadfc659d
+  'golden:examples/programs/translated/user-input-text/user-input-text.pl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.pl
+          sha256 e1a42ecc89ccb0e3663a8391e7fe35f8735fc3f0e825f30b671094cc5cee3c13
   'golden:examples/programs/translated/user-input-text/user-input-text.py'
     kind golden
     files

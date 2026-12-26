@@ -569,6 +569,12 @@ modules:
       shared
         examples/programs/translated/associative-array-creation/associative-array-creation.kt
           sha256 593cd036dc50af9ee7b54b874d2d9f5b31691b5414d1153351750048368cbd68
+  'golden:examples/programs/translated/associative-array-creation/associative-array-creation.lean'
+    kind golden
+    files
+      shared
+        examples/programs/translated/associative-array-creation/associative-array-creation.lean
+          sha256 efbc1100cfbb90db9ea28cd602d885648495187cb73c818321f2d7d4227786dd
   'golden:examples/programs/translated/associative-array-creation/associative-array-creation.ll'
     kind golden
     files
@@ -665,6 +671,12 @@ modules:
       shared
         examples/programs/translated/associative-array-creation/associative-array-creation.ts
           sha256 fadf1ce5fabd165a2c592df67b5f6b5a8e26c10d93f408e2192ac35882443bb8
+  'golden:examples/programs/translated/associative-array-creation/associative-array-creation.v'
+    kind golden
+    files
+      shared
+        examples/programs/translated/associative-array-creation/associative-array-creation.v
+          sha256 b99901e3c0a54d14becc93d9ab569364e6e8a1f5b583519a1806cf0f6fba9a6b
   'golden:examples/programs/translated/associative-array-creation/associative-array-creation.vb'
     kind golden
     files
@@ -797,6 +809,12 @@ modules:
       shared
         examples/programs/translated/associative-array-iteration/associative-array-iteration.kt
           sha256 88a4868132dd2c7b5ef6a9bca6d281d5cefa4258b58b8ee216d4968be7567fe0
+  'golden:examples/programs/translated/associative-array-iteration/associative-array-iteration.lean'
+    kind golden
+    files
+      shared
+        examples/programs/translated/associative-array-iteration/associative-array-iteration.lean
+          sha256 03819764c0dd6f46d757a8af9838fb6fcdba54880416a13afc079218532f5b19
   'golden:examples/programs/translated/associative-array-iteration/associative-array-iteration.ll'
     kind golden
     files
@@ -893,6 +911,12 @@ modules:
       shared
         examples/programs/translated/associative-array-iteration/associative-array-iteration.ts
           sha256 04b9fac3f544ca7d57290c73d4eeddd8930df1c208e7cc6c5f89be097820bc96
+  'golden:examples/programs/translated/associative-array-iteration/associative-array-iteration.v'
+    kind golden
+    files
+      shared
+        examples/programs/translated/associative-array-iteration/associative-array-iteration.v
+          sha256 40cf691646b2223ce272c53b643b165753ff2524eb0d3c40339a2cfb811a428f
   'golden:examples/programs/translated/associative-array-iteration/associative-array-iteration.vb'
     kind golden
     files
@@ -1265,6 +1289,12 @@ modules:
       shared
         examples/programs/translated/classes/classes.kt
           sha256 59627f37c18563ebab59a0e9a2b34c31a925c2e214a5c9037c10a77875703753
+  'golden:examples/programs/translated/classes/classes.lean'
+    kind golden
+    files
+      shared
+        examples/programs/translated/classes/classes.lean
+          sha256 f8097e08c2e312de46db4004591c2b8f3997f169bf76dc6c92a1f397de9a0e0e
   'golden:examples/programs/translated/classes/classes.ll'
     kind golden
     files
@@ -1361,6 +1391,12 @@ modules:
       shared
         examples/programs/translated/classes/classes.ts
           sha256 17b6683cb37c7819cbc93cc9636e1ae9dc6b092f5d1395713844ecf54e248fb2
+  'golden:examples/programs/translated/classes/classes.v'
+    kind golden
+    files
+      shared
+        examples/programs/translated/classes/classes.v
+          sha256 a4e9d486b292dcd35edc8b1a63f7a223a3fe815ebf74298e0965d2e8a23f0fbb
   'golden:examples/programs/translated/classes/classes.vb'
     kind golden
     files
@@ -1457,39 +1493,3 @@ modules:
       shared
         examples/programs/translated/closures-value-capture/closures-value-capture.j
           sha256 44cad26323fafe2aff9f590250bee13b7352a4c3643091892c347b8ecd680fd1
-  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.java'
-    kind golden
-    files
-      shared
-        examples/programs/translated/closures-value-capture/closures-value-capture.java
-          sha256 589edd58b0e120943538e114e4d68e7111766535e2270bd99af41d6d75808a2f
-  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.jl'
-    kind golden
-    files
-      shared
-        examples/programs/translated/closures-value-capture/closures-value-capture.jl
-          sha256 b73086647033c366bf88d0796674473687cbd5ca7ff371cd3725a5a3369d20ec
-  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.js'
-    kind golden
-    files
-      shared
-        examples/programs/translated/closures-value-capture/closures-value-capture.js
-          sha256 c62004720e902c28fc8060e3ddaa9136bd9b626cae7983ce8223bc7e4d54a9f0
-  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.kt'
-    kind golden
-    files
-      shared
-        examples/programs/translated/closures-value-capture/closures-value-capture.kt
-          sha256 fe2e8998a9a07c9f7cab21792ecaa393c8fbc93af35164236587a9191d1971ab
-  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.lean'
-    kind golden
-    files
-      shared
-        examples/programs/translated/closures-value-capture/closures-value-capture.lean
-          sha256 4a26135bbfc75bab4160cd5fc3f41351423562050d76479fca2ad339153f9c4f
-  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.ll'
-    kind golden
-    files
-      shared
-        examples/programs/translated/closures-value-capture/closures-value-capture.ll
-          sha256 d7106e7debc70faf04256278c3bebac60bba7cf1b7f7a8e1389eaa67a67f2a43

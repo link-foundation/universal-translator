@@ -168,33 +168,33 @@ modules:
     files
       javascript
         js/src/formal/dialects/lean.js
-          sha256 3b9672fc51947f39ddf3faeed904bf49cf57007400127f3292e959df14dc43b0
+          sha256 a91c3b0016d1928b8a0187a39608c0340aad698ed5cc25871df5f830ffe7965d
           reexports
       rust
         rust/src/formal/dialects/lean.rs
-          sha256 2fc7259682fdc1e3d6348ef9e1c383568f63cb8fe04c7e5a569fd98fbcf17913
+          sha256 56ce54578a9b3afde7b1532756ae53544097fa96ddbd7f367a2bd99d04d4591d
           reexports
     api
       binary
         implementations
           rust
-            rust/src/formal/dialects/lean.rs trait-method binary 848
+            rust/src/formal/dialects/lean.rs trait-method binary 850
       call
         implementations
           rust
-            rust/src/formal/dialects/lean.rs function call 716
+            rust/src/formal/dialects/lean.rs function call 717
       expressionin
         implementations
           rust
-            rust/src/formal/dialects/lean.rs trait-method expression_in 775
+            rust/src/formal/dialects/lean.rs trait-method expression_in 776
       functiondefinition
         implementations
           rust
-            rust/src/formal/dialects/lean.rs trait-method function_definition 1000
+            rust/src/formal/dialects/lean.rs trait-method function_definition 1002
       interpolation
         implementations
           rust
-            rust/src/formal/dialects/lean.rs trait-method interpolation 873
+            rust/src/formal/dialects/lean.rs trait-method interpolation 875
       item
         implementations
           rust
@@ -202,11 +202,11 @@ modules:
       lean
         implementations
           javascript
-            js/src/formal/dialects/lean.js VariableDeclarator lean 954
+            js/src/formal/dialects/lean.js VariableDeclarator lean 962
       main
         implementations
           rust
-            rust/src/formal/dialects/lean.rs trait-method main 1033
+            rust/src/formal/dialects/lean.rs trait-method main 1035
       primary
         implementations
           rust
@@ -214,16 +214,16 @@ modules:
       program
         implementations
           rust
-            rust/src/formal/dialects/lean.rs trait-method program 1022
+            rust/src/formal/dialects/lean.rs trait-method program 1024
       signature
         implementations
           rust
-            rust/src/formal/dialects/lean.rs trait-method signature 968
+            rust/src/formal/dialects/lean.rs trait-method signature 970
       statement
         implementations
           rust
             rust/src/formal/dialects/lean.rs trait-method statement 575
-            rust/src/formal/dialects/lean.rs trait-method statement 886
+            rust/src/formal/dialects/lean.rs trait-method statement 888
   'module:js/src/formal/dialects/matlab.js'
     kind module
     files
@@ -475,7 +475,7 @@ modules:
     files
       javascript
         js/src/formal/dialects/rocq-actions.js
-          sha256 8cc6a25b87afc7abfdc08a2dad8c1049f05187f7d19d45c43b56f5aa16b85790
+          sha256 17fcf68ec41511d0095e38256347c3bc84e326cce208e6dc1b4b62d708f13780
           reexports
         js/src/formal/dialects/rocq-control.js
           sha256 1ce2cf1592cae13b7852ed9435283889233b1837c2a7636097e0588c43230aa5
@@ -486,7 +486,7 @@ modules:
           reexports
       rust
         rust/src/formal/dialects/rocq.rs
-          sha256 e0ddb4f1882760f84d501a7b70375e5669086f36a83f36a548d24f3beaa7089b
+          sha256 4cb29a52dd50c37ef51bba1882a168999bd8dc7bf7b2f39a0cc26795570e0feb
           reexports
     api
       actionscope
@@ -496,11 +496,11 @@ modules:
       binary
         implementations
           rust
-            rust/src/formal/dialects/rocq.rs trait-method binary 1682
+            rust/src/formal/dialects/rocq.rs trait-method binary 1710
       call
         implementations
           rust
-            rust/src/formal/dialects/rocq.rs function call 1442
+            rust/src/formal/dialects/rocq.rs function call 1470
       comparison
         implementations
           rust
@@ -512,55 +512,55 @@ modules:
       expressionin
         implementations
           rust
-            rust/src/formal/dialects/rocq.rs trait-method expression_in 1572
+            rust/src/formal/dialects/rocq.rs trait-method expression_in 1600
       functiondefinition
         implementations
           rust
-            rust/src/formal/dialects/rocq.rs trait-method function_definition 1850
+            rust/src/formal/dialects/rocq.rs trait-method function_definition 1878
       hashostio
         implementations
           javascript
-            js/src/formal/dialects/rocq-actions.js function hasHostIo 94
+            js/src/formal/dialects/rocq-actions.js function hasHostIo 96
       hostfunctions
         implementations
           javascript
-            js/src/formal/dialects/rocq-actions.js function hostFunctions 105
+            js/src/formal/dialects/rocq-actions.js function hostFunctions 107
       interpolation
         implementations
           rust
-            rust/src/formal/dialects/rocq.rs trait-method interpolation 1726
+            rust/src/formal/dialects/rocq.rs trait-method interpolation 1754
       ioemitter
         implementations
           javascript
-            js/src/formal/dialects/rocq-actions.js function ioEmitter 224
+            js/src/formal/dialects/rocq-actions.js function ioEmitter 236
       ioparser
         implementations
           javascript
-            js/src/formal/dialects/rocq-actions.js function ioParser 119
+            js/src/formal/dialects/rocq-actions.js function ioParser 121
       item
         implementations
           rust
-            rust/src/formal/dialects/rocq.rs trait-method item 883
+            rust/src/formal/dialects/rocq.rs trait-method item 901
       main
         implementations
           rust
-            rust/src/formal/dialects/rocq.rs trait-method main 1957
+            rust/src/formal/dialects/rocq.rs trait-method main 1985
       notequal
         implementations
           rust
-            rust/src/formal/dialects/rocq.rs function not_equal 870
+            rust/src/formal/dialects/rocq.rs function not_equal 888
       primary
         implementations
           rust
-            rust/src/formal/dialects/rocq.rs trait-method primary 990
+            rust/src/formal/dialects/rocq.rs trait-method primary 1008
       program
         implementations
           rust
-            rust/src/formal/dialects/rocq.rs trait-method program 1888
+            rust/src/formal/dialects/rocq.rs trait-method program 1916
       quote
         implementations
           rust
-            rust/src/formal/dialects/rocq.rs trait-method quote 1568
+            rust/src/formal/dialects/rocq.rs trait-method quote 1596
       rocq
         implementations
           javascript
@@ -568,8 +568,8 @@ modules:
       statement
         implementations
           rust
-            rust/src/formal/dialects/rocq.rs trait-method statement 928
-            rust/src/formal/dialects/rocq.rs trait-method statement 1740
+            rust/src/formal/dialects/rocq.rs trait-method statement 946
+            rust/src/formal/dialects/rocq.rs trait-method statement 1768
   'module:js/src/formal/dialects/ruby.js'
     kind module
     files
@@ -621,11 +621,11 @@ modules:
     files
       javascript
         js/src/formal/dialects/scalar-reader.js
-          sha256 68785c52aa7d8a831ae68074cc7d04bd3a287067a19e64ca5ea0ef40bfb1965c
+          sha256 81d273adeb8916880f22afca9d5d6b2737f53f2d4b65e5ddaf0fb3b32d1bc351
           reexports
       rust
         rust/src/formal/scalar/reader.rs
-          sha256 a961ae6bce9a20c49c4e101bc3e5043b424647998c60fd670336343730a066a3
+          sha256 1db0ff811ec3a2f32727601d9de98a22daf6bdcf483f22c8767c66f274bd9c05
           reexports
     api
       at
@@ -643,11 +643,11 @@ modules:
       normalize
         implementations
           rust
-            rust/src/formal/scalar/reader.rs function normalize 299
+            rust/src/formal/scalar/reader.rs function normalize 315
       scalarreader
         implementations
           javascript
-            js/src/formal/dialects/scalar-reader.js function scalarReader 460
+            js/src/formal/dialects/scalar-reader.js function scalarReader 471
       symbol
         implementations
           rust
@@ -661,38 +661,38 @@ modules:
     files
       javascript
         js/src/formal/dialects/scalar-writer.js
-          sha256 951cc2199fd0028abdbb8b64811c1c0f64c1937b6a4ba65b00a3a3b5a714d1ac
+          sha256 535b9127eca397cecfddec537ec353939f7f5df547894b52eb69cb18c8a9c66b
           reexports
       rust
         rust/src/formal/dialects/scalar.rs
-          sha256 91769dc7a41289874a43988245aaa30e2734567b5530355a448e7d65a33e834d
+          sha256 49931a695aafb4e4120584d72db7583826b3cf7865700837d5b64710e689c73b
           reexports
     api
       binary
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method binary 231
+            rust/src/formal/dialects/scalar.rs trait-method binary 252
       countingloop
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method counting_loop 321
+            rust/src/formal/dialects/scalar.rs trait-method counting_loop 340
       functiondefinition
         implementations
           rust
             rust/src/formal/dialects/scalar.rs trait-method function_definition 9
-            rust/src/formal/dialects/scalar.rs trait-method function_definition 408
+            rust/src/formal/dialects/scalar.rs trait-method function_definition 423
       ifstatement
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method if_statement 278
+            rust/src/formal/dialects/scalar.rs trait-method if_statement 299
       print
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method print 243
+            rust/src/formal/dialects/scalar.rs trait-method print 264
       program
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method program 460
+            rust/src/formal/dialects/scalar.rs trait-method program 475
       scalarrange
         implementations
           javascript
@@ -700,15 +700,15 @@ modules:
       scalarwriter
         implementations
           javascript
-            js/src/formal/dialects/scalar-writer.js function scalarWriter 256
+            js/src/formal/dialects/scalar-writer.js function scalarWriter 286
       statement
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method statement 345
+            rust/src/formal/dialects/scalar.rs trait-method statement 360
       terminator
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method terminator 274
+            rust/src/formal/dialects/scalar.rs trait-method terminator 295
   'module:js/src/formal/dialects/shared.js'
     kind module
     files
@@ -796,7 +796,7 @@ modules:
     files
       javascript
         js/src/formal/dialects/sql.js
-          sha256 e91a9698dcb96bf2c40d75a578c114cdf1425a861526b76dfb306fb6ddacb7d4
+          sha256 e2e0a5e656139be62726e164981a6e5277684f879e794ad76897eb2e3dd8bf12
           reexports
       rust
         rust/src/formal/dialects/sql.rs
@@ -839,7 +839,7 @@ modules:
       sql
         implementations
           javascript
-            js/src/formal/dialects/sql.js VariableDeclarator sql 879
+            js/src/formal/dialects/sql.js VariableDeclarator sql 881
       unary
         implementations
           rust

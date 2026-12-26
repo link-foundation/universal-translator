@@ -1,4 +1,76 @@
 modules:
+  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.cs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.cs
+          sha256 4b74153e69ca93744370d29bdadc4e7c7cbd0b6ae9b5429e0d9bec734fa82ddf
+  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.d'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.d
+          sha256 b05d1cae3d8324e7e2ec13c8b6f07f0cbd57fa10e66a2d5f9c0a43c2714237f0
+  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.dart'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.dart
+          sha256 be2edd0fe2550212ed36945ba278ef0e633e222be21da30a2fdfb7f396cf2b76
+  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.f90'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.f90
+          sha256 a2a32cd2b5108345efad02a6ce57427fe25109034a5b671909778eb1c670d80f
+  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.gml'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.gml
+          sha256 609ee70482efcf005ed097d5d9d47a25c4f7cfa2f92ac168f944c88051073721
+  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.go'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.go
+          sha256 8b49c8bb47c6bb281b63c6ec7e00537a2593adaaec6e90cc480a4a2b2d4b0b8e
+  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.groovy'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.groovy
+          sha256 596d00a16eb2d6a5c5a73a16d15db4480fc4fef8d2ebbd63ff27169ca13f4338
+  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.il'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.il
+          sha256 62481f1736e73114de68a969f9f6485b78b3e640f9fe72214854600976efa2c4
+  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.j'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.j
+          sha256 bb266d362abf3d4390f63073f91a22163a3bf1e63aa9d9b445e86e2a08ed5d94
+  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.java'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.java
+          sha256 2217dc3a74f28fb5737dda042f9d005105c42b866d9e9df1db631766faab3aae
+  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.jl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.jl
+          sha256 f6f632046ab6a57e9da748f839b5ae84b782e4b5729cb0086c40434aa4fe533f
+  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.js'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.js
+          sha256 b959418caec3cb4e0c9d532966c479b5d545d367355480b1c8f49c637665806f
   'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.kt'
     kind golden
     files
@@ -1421,75 +1493,3 @@ modules:
       shared
         examples/programs/translated/user-input-text/user-input-text.java
           sha256 cf4947e90857db376e9430bd00b67755085aef010da051ae95c7ed37092a0695
-  'golden:examples/programs/translated/user-input-text/user-input-text.jl'
-    kind golden
-    files
-      shared
-        examples/programs/translated/user-input-text/user-input-text.jl
-          sha256 e49342953f676cf60bec43c8354e28224646ee6d742e938e10a81b6514038fcb
-  'golden:examples/programs/translated/user-input-text/user-input-text.js'
-    kind golden
-    files
-      shared
-        examples/programs/translated/user-input-text/user-input-text.js
-          sha256 47755c51d63bf058419041e09e91e4d9f1d1fbc60a8a4f4b2cb829df76628210
-  'golden:examples/programs/translated/user-input-text/user-input-text.kt'
-    kind golden
-    files
-      shared
-        examples/programs/translated/user-input-text/user-input-text.kt
-          sha256 c3a794029ed15ba59ba730df26bea6efbdc21c17284994d5b8d6607cf67baaba
-  'golden:examples/programs/translated/user-input-text/user-input-text.lean'
-    kind golden
-    files
-      shared
-        examples/programs/translated/user-input-text/user-input-text.lean
-          sha256 ab8c76102e99569dad225086f5dd120f313a6ee4d77430c2a964fb09604dbe4f
-  'golden:examples/programs/translated/user-input-text/user-input-text.ll'
-    kind golden
-    files
-      shared
-        examples/programs/translated/user-input-text/user-input-text.ll
-          sha256 1379cac97c26f0a15e7defbc2ce0a4d903c3d29cd957b308a0faa70416edb55f
-  'golden:examples/programs/translated/user-input-text/user-input-text.lua'
-    kind golden
-    files
-      shared
-        examples/programs/translated/user-input-text/user-input-text.lua
-          sha256 8b1949c32f77757e7f5d6a8bea08d892ca410e5ad6b7bce1fd076ebecab1eb8c
-  'golden:examples/programs/translated/user-input-text/user-input-text.m'
-    kind golden
-    files
-      shared
-        examples/programs/translated/user-input-text/user-input-text.m
-          sha256 1d97a670db77ea0cd3591c79bc0f5329f17a7b302cbb8bb620b8fd3ec8faeea8
-  'golden:examples/programs/translated/user-input-text/user-input-text.matlab'
-    kind golden
-    files
-      shared
-        examples/programs/translated/user-input-text/user-input-text.matlab
-          sha256 9fa4151691d09c76daaa61fbe88e46bf31f5a61998df0430ee6aef0b554284af
-  'golden:examples/programs/translated/user-input-text/user-input-text.nim'
-    kind golden
-    files
-      shared
-        examples/programs/translated/user-input-text/user-input-text.nim
-          sha256 e2d057f10130386c57536d0fc7f6029ddd9099e384da6d0abb50ffb3067046ef
-  'golden:examples/programs/translated/user-input-text/user-input-text.pas'
-    kind golden
-    files
-      shared
-        examples/programs/translated/user-input-text/user-input-text.pas
-          sha256 f4451791a764667f152930345fe010f9718d17e183182d9f42df9857182eb3c0
-  'golden:examples/programs/translated/user-input-text/user-input-text.php'
-    kind golden
-    files
-      shared
-        examples/programs/translated/user-input-text/user-input-text.php
-          sha256 3b8a93f6ab61c460f316b263f9871cf3ad62007df007d13432a379feadfc659d
-  'golden:examples/programs/translated/user-input-text/user-input-text.pl'
-    kind golden
-    files
-      shared
-        examples/programs/translated/user-input-text/user-input-text.pl
-          sha256 e1a42ecc89ccb0e3663a8391e7fe35f8735fc3f0e825f30b671094cc5cee3c13
