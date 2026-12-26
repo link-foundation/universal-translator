@@ -181,3 +181,84 @@ function value = queue_dequeue(items)
     values(1) = [];
     items('values') = values;
 end
+
+% Octave on POSIX. A private pipe carries one integer from each child.
+function handle = thread_start(worker)
+    [reader, writer, status, message] = pipe();
+    if status != 0
+        error('%s', message);
+    end
+    fflush(stdout);
+    [pid, message] = fork();
+    if pid == 0
+        fclose(reader);
+        try
+            value = worker();
+            fprintf(writer, '%.17g\n', value);
+            fclose(writer);
+            exit(0);
+        catch
+            exit(1);
+        end
+    end
+    fclose(writer);
+    if pid < 0
+        fclose(reader);
+        error('%s', message);
+    end
+    handle = [pid, reader];
+end
+
+function value = thread_join(handle)
+    [pid, status] = waitpid(handle(1));
+    line = fgetl(handle(2));
+    fclose(handle(2));
+    if pid < 0 || !WIFEXITED(status) || WEXITSTATUS(status) != 0 || !ischar(line)
+        error('Worker failed');
+    end
+    value = str2double(line);
+end
+
+% Octave's JVM bridge retains sockets by reference. Octave character arrays
+% store UTF-8 bytes, whereas Java's InputStream.read returns unsigned octets.
+function socket = tcp_listen(host, port)
+    address = javaMethod('getByName', 'java.net.InetAddress', host);
+    socket = javaObject('java.net.ServerSocket', int32(port), int32(16), address);
+end
+
+function port = tcp_local_port(socket)
+    port = socket.getLocalPort();
+end
+
+function socket = tcp_connect(host, port)
+    socket = javaObject('java.net.Socket', host, int32(port));
+end
+
+function socket = tcp_accept(listener)
+    socket = listener.accept();
+end
+
+function tcp_send(socket, text)
+    stream = socket.getOutputStream();
+    for byte = uint8(text)
+        stream.write(int32(byte));
+    end
+    stream.flush();
+end
+
+function text = tcp_receive(socket, count)
+    stream = socket.getInputStream();
+    bytes = zeros(1, count, 'uint8');
+    for i = 1:count
+        byte = stream.read();
+        if byte < 0
+            error('Unexpected EOF in TCP message');
+        end
+        bytes(i) = byte;
+    end
+    text = char(bytes);
+end
+
+function tcp_close(socket)
+    socket.close();
+end

@@ -193,7 +193,7 @@ fn named_workers_and_tcp_streams() {
     ] {
         let meta = t.to_meta(source, "python").unwrap();
         for id in [
-            "elixir", "crystal", "rattle", "blood", "kova", "lean", "rocq",
+            "elixir", "crystal", "rattle", "blood", "kova", "lean", "rocq", "matlab",
         ] {
             let code = t
                 .from_meta(&meta, id, Some("python"), Mode::default())
