@@ -732,6 +732,20 @@ const statementEmitter = (Base) =>
     }
   };
 
+function effectfulCall(writer, expression, parent) {
+  const lift =
+    (expression.kind === 'CollectionCall' ||
+      writer.ioFunctions?.has(expression.callee)) &&
+    expression.type &&
+    expression.type !== 'nothing';
+  const written = writer.application(
+    expression.callee,
+    expression.arguments,
+    lift ? 0 : parent
+  );
+  return lift ? `(← ${written})` : written;
+}
+
 function usesIo(expression, effects) {
   let found = false;
   walk(expression, (current) => {
@@ -813,20 +827,6 @@ const emitter = (Base) =>
       return meta === 'array<text>' ? 'Array String' : super.type(meta);
     }
 
-    effectfulCall(expression, parent) {
-      const lift =
-        (expression.kind === 'CollectionCall' ||
-          this.ioFunctions?.has(expression.callee)) &&
-        expression.type &&
-        expression.type !== 'nothing';
-      const written = this.application(
-        expression.callee,
-        expression.arguments,
-        lift ? 0 : parent
-      );
-      return lift ? `(← ${written})` : written;
-    }
-
     expression(expression, parent = 0) {
       const effect = ioApplication(this, expression);
       if (effect) {
@@ -835,7 +835,7 @@ const emitter = (Base) =>
       switch (expression.kind) {
         case 'CollectionCall':
         case 'Call': {
-          return this.effectfulCall(expression, parent);
+          return effectfulCall(this, expression, parent);
         }
         case 'ArrayLiteral':
           return `#[${expression.elements.map((element) => this.expression(realValue(element, expression.type === 'array<real>' ? 'real' : undefined, this.syntax))).join(', ')}]`;
