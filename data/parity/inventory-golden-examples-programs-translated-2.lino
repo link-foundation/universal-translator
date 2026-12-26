@@ -191,6 +191,18 @@ modules:
       shared
         examples/programs/translated/command-line-arguments/command-line-arguments.dart
           sha256 322fecd894c36f477392e493409253fe306b5c034aa302848c6259c5ee8ff8ca
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.f90'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.f90
+          sha256 1925bdab68f834e6767c7f0064ea98615812ab2600dcb99815db8288d5e7910a
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.gml'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.gml
+          sha256 13a8af1682b6cdb62bcb07a5cfab1d5cab1362e2343df83c68d54a812cb84b88
   'golden:examples/programs/translated/command-line-arguments/command-line-arguments.go'
     kind golden
     files
@@ -263,6 +275,12 @@ modules:
       shared
         examples/programs/translated/command-line-arguments/command-line-arguments.m
           sha256 ac5f4ab420a2f1c15cf6141384bdea1a877f23bbca08d04c801381234bbb9122
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.matlab'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.matlab
+          sha256 5774519b625b4866b31fa2c988c1bf7caa743aa45cecd94b804303b9df357564
   'golden:examples/programs/translated/command-line-arguments/command-line-arguments.nim'
     kind golden
     files
@@ -317,6 +335,12 @@ modules:
       shared
         examples/programs/translated/command-line-arguments/command-line-arguments.scala
           sha256 7d734605a0d675f4e02bcfd8ed83f8d7113b13180dc5b589874372a5e31a6c6e
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.sh'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.sh
+          sha256 692c1e74ca2dc24243cc0b8bd4322cf5b3faf23f1d93d3695d54070bd7f1c171
   'golden:examples/programs/translated/command-line-arguments/command-line-arguments.swift'
     kind golden
     files
@@ -353,12 +377,24 @@ modules:
       shared
         examples/programs/translated/command-line-arguments/command-line-arguments.zig
           sha256 ff80c97b2076f8b98feffca3d232096b399af447822ec90d3e077160f34c2b45
+  'golden:examples/programs/translated/concurrent-computing/concurrent-computing.pl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/concurrent-computing/concurrent-computing.pl
+          sha256 24930b256a618a6a71d934ec212d13a151e3246cb737123939cd175bd1efc781
   'golden:examples/programs/translated/concurrent-computing/concurrent-computing.py'
     kind golden
     files
       shared
         examples/programs/translated/concurrent-computing/concurrent-computing.py
           sha256 8e9e671e9c8dac99851d555aede06d9e8b1f733d82d4b95e969b856dbcc370f3
+  'golden:examples/programs/translated/concurrent-computing/concurrent-computing.rb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/concurrent-computing/concurrent-computing.rb
+          sha256 6dd00fa76f2fc1d768210c477a652620ae171828e256f7476708236736a9f190
   'golden:examples/programs/translated/concurrent-computing/concurrent-computing.rs'
     kind golden
     files
@@ -1457,39 +1493,3 @@ modules:
       shared
         examples/programs/translated/function-composition/function-composition.nim
           sha256 ba9d3bdb66f60fc6fbe4bb4f5bdf5b0c353979e3344a7799d6051dfe3a953ead
-  'golden:examples/programs/translated/function-composition/function-composition.pas'
-    kind golden
-    files
-      shared
-        examples/programs/translated/function-composition/function-composition.pas
-          sha256 0c9473c6213e72828404d3484fcffea77b46f48aea994bef8e436a6aaf9c11b3
-  'golden:examples/programs/translated/function-composition/function-composition.php'
-    kind golden
-    files
-      shared
-        examples/programs/translated/function-composition/function-composition.php
-          sha256 80938c4dfae8a081c3672f6a13d8f95703441dbe5c3c0bc512e2bee9105cee7e
-  'golden:examples/programs/translated/function-composition/function-composition.pl'
-    kind golden
-    files
-      shared
-        examples/programs/translated/function-composition/function-composition.pl
-          sha256 527ef20d3c1f1c795a8762803b674c841c875dfa320b75c296ab0aa81695278f
-  'golden:examples/programs/translated/function-composition/function-composition.py'
-    kind golden
-    files
-      shared
-        examples/programs/translated/function-composition/function-composition.py
-          sha256 b5ba760e4a2776d90c3d2a2e2dbb750976e1d5bfcc345fd775318df1a5f28e0b
-  'golden:examples/programs/translated/function-composition/function-composition.rb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/function-composition/function-composition.rb
-          sha256 b7f2deea431e9682429a559dbd9ef4afd9c46913b9fca1f3cc294b9d895231ab
-  'golden:examples/programs/translated/function-composition/function-composition.rs'
-    kind golden
-    files
-      shared
-        examples/programs/translated/function-composition/function-composition.rs
-          sha256 2e4e6575e3af0535e35f12fbaceda18382845f527c089c31f2e2b1b4c77878b6

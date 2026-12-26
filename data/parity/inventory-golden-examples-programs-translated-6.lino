@@ -1,4 +1,64 @@
 modules:
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.m'
+    kind golden
+    files
+      shared
+        examples/programs/translated/repeat-a-string/repeat-a-string.m
+          sha256 1e4d9b9abd20b881ef0a43bd7067268c4f0e0198e3aedc3fdf6c0c81f60dc854
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.matlab'
+    kind golden
+    files
+      shared
+        examples/programs/translated/repeat-a-string/repeat-a-string.matlab
+          sha256 2263063204effaae260098c43dacafbfe6dc5299d12d469c8af4965df62b633d
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.nim'
+    kind golden
+    files
+      shared
+        examples/programs/translated/repeat-a-string/repeat-a-string.nim
+          sha256 8fa0848621f16babf778bebeea41f003fc40f44a1853d3ce91f91ad67d686b8f
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.pas'
+    kind golden
+    files
+      shared
+        examples/programs/translated/repeat-a-string/repeat-a-string.pas
+          sha256 667f0933887ca1f7f680a3fa09d86a7d9989ad5cc490932b22f59eef9a084549
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.php'
+    kind golden
+    files
+      shared
+        examples/programs/translated/repeat-a-string/repeat-a-string.php
+          sha256 6235a7ae0f395a63fcfcfea3da2e1bdf45deac57e713592004471e4f6490d447
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.pl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/repeat-a-string/repeat-a-string.pl
+          sha256 f3d88d376bfc51330637c8505461d3f3c0907a942d00a3923f0858c497196422
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.py'
+    kind golden
+    files
+      shared
+        examples/programs/translated/repeat-a-string/repeat-a-string.py
+          sha256 c46ea39d41913466e9d81eba1254ac51c5888e88ac9227df779650baa7319f06
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.rb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/repeat-a-string/repeat-a-string.rb
+          sha256 e63b2ff50d4e78b252d3e42bc2c24f8ecaed45b3c1355b17f993deb41c00ce14
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.rs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/repeat-a-string/repeat-a-string.rs
+          sha256 ff68370ccbeb6c28b5dbb9754dbedbecd255af8378afb91210619c3bfab5f5b4
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.s'
+    kind golden
+    files
+      shared
+        examples/programs/translated/repeat-a-string/repeat-a-string.s
+          sha256 aa51625d2d0044649f7cd0c6dd14345d75cc0f795d79cd96f9b73e9a830baaad
   'golden:examples/programs/translated/repeat-a-string/repeat-a-string.scala'
     kind golden
     files
@@ -485,12 +545,24 @@ modules:
       shared
         examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.zig
           sha256 b0217cafcd42c4fc3d368e4e267aef5626510b1b19f47c4c91f8d771b0a14607
+  'golden:examples/programs/translated/sockets/sockets.pl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sockets/sockets.pl
+          sha256 e84659df8609553b086b544468c6244f89c78081207a70d2f121aabee7ca56f8
   'golden:examples/programs/translated/sockets/sockets.py'
     kind golden
     files
       shared
         examples/programs/translated/sockets/sockets.py
           sha256 befa495819d000dcee59d2c29fba2bba1a573938f2b0ca0f9ce15132526e8508
+  'golden:examples/programs/translated/sockets/sockets.rb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sockets/sockets.rb
+          sha256 1714695118e43c9d79f61ce56df2cb2458dc521820be9f8cb8a13a1b64bf6f75
   'golden:examples/programs/translated/sockets/sockets.rs'
     kind golden
     files
@@ -1421,75 +1493,3 @@ modules:
       shared
         examples/programs/translated/substring/substring.sh
           sha256 0f507888b92ec3eed5e5afbba9f9d4dcfca0c30d2a64af33da15001729beef22
-  'golden:examples/programs/translated/substring/substring.swift'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.swift
-          sha256 62a1ed907f5baefee060da280237949441fba518e69c0c041b668a2e059e34b4
-  'golden:examples/programs/translated/substring/substring.ts'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.ts
-          sha256 1eea7fc977385c0e02e6ad71acf975b662b0f152678709a62e631c17420393ea
-  'golden:examples/programs/translated/substring/substring.v'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.v
-          sha256 5b43e2d53ad694b2ea32c82c9bb60d4f80258ae234030379c66c377d5c2f487d
-  'golden:examples/programs/translated/substring/substring.vb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.vb
-          sha256 de936e4ad5f536c07c86557cf3e37bf63410fc787a2c675fe1606612c7dd62a0
-  'golden:examples/programs/translated/substring/substring.wat'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.wat
-          sha256 75e66c18da1858aa061b7500e17cfb60157fd2735a26c4eb41ff5056a42d09aa
-  'golden:examples/programs/translated/substring/substring.zig'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.zig
-          sha256 c62911db8d8abe4b71990fb20c68fa86b0ff65cd68c4c39dc25af578294c97d6
-  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.R'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.R
-          sha256 a83b6dfc14d5b7f490026a65a6382539c0441d1a3a773f76aa2bef95fe91ba12
-  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.adb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.adb
-          sha256 a4d5b5cb7d586bb2c684107fc4a417896c3a8f453bd7571150de695064442beb
-  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.arm64'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.arm64
-          sha256 cfe16e627f5210ba1bb6c35754ea91213368a1f260ce7661372e029b29b0c28b
-  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.asm'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.asm
-          sha256 6cba15b43140e12c2e007ea109bd6e564ab65545a669474597ef4c964370f9ad
-  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.c'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.c
-          sha256 57dea5b42aead1c10d1194e281f59ad0c1c6545b5b6aef27b5aacb3bbc03bd2e
-  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.cpp'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.cpp
-          sha256 c3c5d208f7d135ed65fdf7f5a80b3282cbe45552d309e80a4a772b56a5ddcf85

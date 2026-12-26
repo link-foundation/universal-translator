@@ -1,4 +1,40 @@
 modules:
+  'golden:examples/programs/translated/perfect-numbers/perfect-numbers.go'
+    kind golden
+    files
+      shared
+        examples/programs/translated/perfect-numbers/perfect-numbers.go
+          sha256 426fc0e773809654ad9aecb4a754de77415c5cfb54eb16977b60710f2631f669
+  'golden:examples/programs/translated/perfect-numbers/perfect-numbers.groovy'
+    kind golden
+    files
+      shared
+        examples/programs/translated/perfect-numbers/perfect-numbers.groovy
+          sha256 bb6e4633723033c3a766679b74ceba081007a59fa3fc8972ba02284273f021dc
+  'golden:examples/programs/translated/perfect-numbers/perfect-numbers.il'
+    kind golden
+    files
+      shared
+        examples/programs/translated/perfect-numbers/perfect-numbers.il
+          sha256 a03a6700430a78668330136f9994aa782582f231f4af4b0dd4a588af2c2871ed
+  'golden:examples/programs/translated/perfect-numbers/perfect-numbers.j'
+    kind golden
+    files
+      shared
+        examples/programs/translated/perfect-numbers/perfect-numbers.j
+          sha256 3dfad81680b53ad62f2fff7742cfe03aeccc4212b85a8de2beee6d387b6a1fcb
+  'golden:examples/programs/translated/perfect-numbers/perfect-numbers.java'
+    kind golden
+    files
+      shared
+        examples/programs/translated/perfect-numbers/perfect-numbers.java
+          sha256 c7e49ad3d280d1c842d3470215eb0ef477b9cfc52f5e70ce5c376ae294cf076e
+  'golden:examples/programs/translated/perfect-numbers/perfect-numbers.jl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/perfect-numbers/perfect-numbers.jl
+          sha256 ab7d29f57e47355b5abc5e349cff0eb51ce18ec37134342193b32a5d5a70b2f3
   'golden:examples/programs/translated/perfect-numbers/perfect-numbers.js'
     kind golden
     files
@@ -911,6 +947,18 @@ modules:
       shared
         examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.dart
           sha256 c8a8bf186abbe6ea8ee428aea196f5676d7a3931e16575a88fe6bc90b76f8130
+  'golden:examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.f90'
+    kind golden
+    files
+      shared
+        examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.f90
+          sha256 096f60781f38ea0904906223f417bb0c05cc76e0b4c7115485ffcee512cf5ff7
+  'golden:examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.gml'
+    kind golden
+    files
+      shared
+        examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.gml
+          sha256 feaa57d5f26f3d3b90e29b865483372abafee5f2ae70e3d2db755e286b86f6d0
   'golden:examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.go'
     kind golden
     files
@@ -977,6 +1025,12 @@ modules:
       shared
         examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.lua
           sha256 980fbf85ba85f292c6f891c4d42557ea6e553832f3dc71005e26edf54f8a63d5
+  'golden:examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.matlab'
+    kind golden
+    files
+      shared
+        examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.matlab
+          sha256 5dce706be5701250132479debc942041ceacef4e5d593213576536aa16b4a64f
   'golden:examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.nim'
     kind golden
     files
@@ -1031,6 +1085,12 @@ modules:
       shared
         examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.scala
           sha256 f24ae36e311d8bbb701093952c3aa4baee9fcd4369f572718e2d57d84cdd96a1
+  'golden:examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.sh'
+    kind golden
+    files
+      shared
+        examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.sh
+          sha256 fd82ed9fe94a4112a90c64b08a01d5dbd9b6f29621a40c4bb66578260227047c
   'golden:examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.swift'
     kind golden
     files
@@ -1433,63 +1493,3 @@ modules:
       shared
         examples/programs/translated/repeat-a-string/repeat-a-string.lua
           sha256 16e69e80735a8e20577cae02aef9e93b41e31fc666792927be816d69b3fa1ca8
-  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.m'
-    kind golden
-    files
-      shared
-        examples/programs/translated/repeat-a-string/repeat-a-string.m
-          sha256 1e4d9b9abd20b881ef0a43bd7067268c4f0e0198e3aedc3fdf6c0c81f60dc854
-  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.matlab'
-    kind golden
-    files
-      shared
-        examples/programs/translated/repeat-a-string/repeat-a-string.matlab
-          sha256 2263063204effaae260098c43dacafbfe6dc5299d12d469c8af4965df62b633d
-  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.nim'
-    kind golden
-    files
-      shared
-        examples/programs/translated/repeat-a-string/repeat-a-string.nim
-          sha256 8fa0848621f16babf778bebeea41f003fc40f44a1853d3ce91f91ad67d686b8f
-  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.pas'
-    kind golden
-    files
-      shared
-        examples/programs/translated/repeat-a-string/repeat-a-string.pas
-          sha256 667f0933887ca1f7f680a3fa09d86a7d9989ad5cc490932b22f59eef9a084549
-  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.php'
-    kind golden
-    files
-      shared
-        examples/programs/translated/repeat-a-string/repeat-a-string.php
-          sha256 6235a7ae0f395a63fcfcfea3da2e1bdf45deac57e713592004471e4f6490d447
-  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.pl'
-    kind golden
-    files
-      shared
-        examples/programs/translated/repeat-a-string/repeat-a-string.pl
-          sha256 f3d88d376bfc51330637c8505461d3f3c0907a942d00a3923f0858c497196422
-  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.py'
-    kind golden
-    files
-      shared
-        examples/programs/translated/repeat-a-string/repeat-a-string.py
-          sha256 c46ea39d41913466e9d81eba1254ac51c5888e88ac9227df779650baa7319f06
-  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.rb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/repeat-a-string/repeat-a-string.rb
-          sha256 e63b2ff50d4e78b252d3e42bc2c24f8ecaed45b3c1355b17f993deb41c00ce14
-  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.rs'
-    kind golden
-    files
-      shared
-        examples/programs/translated/repeat-a-string/repeat-a-string.rs
-          sha256 ff68370ccbeb6c28b5dbb9754dbedbecd255af8378afb91210619c3bfab5f5b4
-  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.s'
-    kind golden
-    files
-      shared
-        examples/programs/translated/repeat-a-string/repeat-a-string.s
-          sha256 aa51625d2d0044649f7cd0c6dd14345d75cc0f795d79cd96f9b73e9a830baaad

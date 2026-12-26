@@ -741,17 +741,17 @@ modules:
     files
       javascript
         js/src/formal/io.js
-          sha256 7984aa3b0b601898030350efd84b2076386581c1ab35b7be29161d75583813a1
+          sha256 e5b0f2173002cb022211c6719631dd655fecaa8230ccc8270ccf95fcb11d93b8
           reexports
       rust
         rust/src/formal/io.rs
-          sha256 a5da144b60ecffa10f9de55ce4882a66113af5d56f2f778c7b8e3bb57d4349b4
+          sha256 7988b67a4c68e6b8aa269cf552420616fd6f5a69726ed66afa8ebc7e4d2a1ea2
           reexports
     api
       bashlibrary
         implementations
           javascript
-            js/src/formal/io.js VariableDeclarator bashLibrary 342
+            js/src/formal/io.js VariableDeclarator bashLibrary 341
       csharpfilebytesprefix
         implementations
           javascript
@@ -777,15 +777,15 @@ modules:
       isiofunction
         implementations
           javascript
-            js/src/formal/io.js function isIoFunction 680
+            js/src/formal/io.js function isIoFunction 682
           rust
-            rust/src/formal/io.rs function is_io_function 535
+            rust/src/formal/io.rs function is_io_function 534
       libraryarguments
         implementations
           javascript
-            js/src/formal/io.js function libraryArguments 311
+            js/src/formal/io.js function libraryArguments 310
           rust
-            rust/src/formal/io.rs function library_arguments 278
+            rust/src/formal/io.rs function library_arguments 277
       linkedioname
         implementations
           javascript
@@ -799,13 +799,13 @@ modules:
       lowersocketparameters
         implementations
           javascript
-            js/src/formal/io.js function lowerSocketParameters 933
+            js/src/formal/io.js function lowerSocketParameters 935
           rust
-            rust/src/formal/io.rs function lower_socket_parameters 1053
+            rust/src/formal/io.rs function lower_socket_parameters 1064
       matlablibrary
         implementations
           javascript
-            js/src/formal/io.js VariableDeclarator matlabLibrary 343
+            js/src/formal/io.js VariableDeclarator matlabLibrary 342
       pathfunctions
         implementations
           javascript
@@ -813,7 +813,7 @@ modules:
       pathoperation
         implementations
           rust
-            rust/src/formal/io.rs function path_operation 499
+            rust/src/formal/io.rs function path_operation 498
       pathoperations
         implementations
           javascript
@@ -821,17 +821,17 @@ modules:
       raiseargumentcalls
         implementations
           javascript
-            js/src/formal/io.js function raiseArgumentCalls 601
+            js/src/formal/io.js function raiseArgumentCalls 603
           rust
-            rust/src/formal/io.rs function raise_argument_calls 360
+            rust/src/formal/io.rs function raise_argument_calls 359
       recognize
         implementations
           rust
-            rust/src/formal/io.rs function recognize 764
+            rust/src/formal/io.rs function recognize 771
       recognizeio
         implementations
           javascript
-            js/src/formal/io.js function recognizeIo 756
+            js/src/formal/io.js function recognizeIo 758
       supports
         implementations
           rust
@@ -893,11 +893,11 @@ modules:
       write
         implementations
           rust
-            rust/src/formal/io.rs function write 883
+            rust/src/formal/io.rs function write 890
       writeio
         implementations
           javascript
-            js/src/formal/io.js function writeIo 817
+            js/src/formal/io.js function writeIo 819
   'module:js/src/formal/java-nio.js'
     kind module
     files
@@ -1206,14 +1206,14 @@ modules:
     files
       javascript
         js/src/formal/library-members.js
-          sha256 2ae1b18d9294300389ff9f3592fc8d8b342564ac3eae960a0a2cc65b61f862b5
+          sha256 c2e91aaf9935d7c188b68d7166e7720da10be05dcaf51531df5e9986b0de3cc5
           reexports
         js/src/meta/library-members.js
-          sha256 e972fb151b32a10b5bad0de4a69eeb258507536772266deaf822e3550e915e86
+          sha256 06a2b083b570f73ab9b8682e33a093d6bfa6adeb2d14e62cc3016a63ad2a4aef
           reexports
       rust
         rust/src/meta/library_members.rs
-          sha256 839a2b6dc987901eda41692c5ca5834b75e1d9f387bbfb55dd69ce9e656c360c
+          sha256 eb17b3385192df3491194ea0f83b426f0736e6b8f81c0d8b8636ae3046d2939b
           reexports
     api
       absolutevalue
@@ -1247,7 +1247,7 @@ modules:
       preparelibrarywriter
         implementations
           javascript
-            js/src/formal/library-members.js function prepareLibraryWriter 5
+            js/src/formal/library-members.js function prepareLibraryWriter 6
       resolveexpression
         implementations
           rust
@@ -1255,11 +1255,11 @@ modules:
       resolvelibraryexpression
         implementations
           javascript
-            js/src/meta/library-members.js function resolveLibraryExpression 1216
+            js/src/meta/library-members.js function resolveLibraryExpression 1221
       writeabsolutevalue
         implementations
           javascript
-            js/src/formal/library-members.js function writeAbsoluteValue 11
+            js/src/formal/library-members.js function writeAbsoluteValue 12
   'module:js/src/formal/lifting.js'
     kind module
     files

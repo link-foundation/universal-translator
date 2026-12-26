@@ -250,63 +250,63 @@ modules:
     files
       javascript
         js/src/formal/array-spellings.js
-          sha256 58d8dd988ae2b07ec0df5a511a83597c3c7386928424480acd382307c7d83bbb
+          sha256 3efbe8740a0d13022506b27680f07547894a4b47ab1eb0c289d431a3f410e955
           reexports
       rust
         rust/src/formal/array_spellings.rs
-          sha256 5463cf062e2f6e0a1c722ab280dc8061c544817258db8a0452d5eb6bb9163a2e
+          sha256 3b561906de0e52782db1b9ad5e04c05d77e7a34f27fff959c374468de627d520
           reexports
     api
       arraycallargument
         implementations
           rust
-            rust/src/formal/array_spellings.rs function array_call_argument 341
+            rust/src/formal/array_spellings.rs function array_call_argument 343
       arrayelementvalue
         implementations
           rust
-            rust/src/formal/array_spellings.rs function array_element_value 312
+            rust/src/formal/array_spellings.rs function array_element_value 314
       arrayexpression
         implementations
           rust
-            rust/src/formal/array_spellings.rs function array_expression 274
+            rust/src/formal/array_spellings.rs function array_expression 276
       arrayprelude
         implementations
           rust
-            rust/src/formal/array_spellings.rs function array_prelude 643
+            rust/src/formal/array_spellings.rs function array_prelude 645
       arraystatement
         implementations
           rust
-            rust/src/formal/array_spellings.rs function array_statement 528
+            rust/src/formal/array_spellings.rs function array_statement 530
       arraytypename
         implementations
           rust
-            rust/src/formal/array_spellings.rs function array_type_name 234
+            rust/src/formal/array_spellings.rs function array_type_name 236
       arrayvalue
         implementations
           javascript
             js/src/formal/array-spellings.js function arrayValue 23
           rust
-            rust/src/formal/array_spellings.rs function array_value 288
+            rust/src/formal/array_spellings.rs function array_value 290
       element
         implementations
           rust
-            rust/src/formal/array_spellings.rs function element 489
+            rust/src/formal/array_spellings.rs function element 491
       grouplengthcast
         implementations
           javascript
-            js/src/formal/array-spellings.js function groupLengthCast 691
+            js/src/formal/array-spellings.js function groupLengthCast 693
       indexassignment
         implementations
           rust
-            rust/src/formal/array_spellings.rs function index_assignment 539
+            rust/src/formal/array_spellings.rs function index_assignment 541
       isarraydeclaration
         implementations
           rust
-            rust/src/formal/array_spellings.rs function is_array_declaration 208
+            rust/src/formal/array_spellings.rs function is_array_declaration 210
       witharrays
         implementations
           javascript
-            js/src/formal/array-spellings.js function withArrays 525
+            js/src/formal/array-spellings.js function withArrays 527
   'module:js/src/formal/arrays.js'
     kind module
     files
@@ -789,11 +789,11 @@ modules:
     files
       javascript
         js/src/formal/collection-writer.js
-          sha256 181b2d731b6a91eca6b21cb41f28b7b6bc28e88e2e41ff2f0abb07d278e5c644
+          sha256 6ea8fea9ea4e6064ec08b3b2ce48bdb798bb6b9664867c6e715999118f465c20
           reexports
       rust
         rust/src/formal/collection_writer.rs
-          sha256 4f2b63a9e06bdffa4bc586991140ceb984a70840f04fe6063c5bb69070519830
+          sha256 d29001173c56dc31967e9ede45a34b4b825cbff0d67b97303eb95fb44aa983a5
           reexports
     api
       collectionname
@@ -803,7 +803,7 @@ modules:
       compounddeclaration
         implementations
           javascript
-            js/src/formal/collection-writer.js function compoundDeclaration 81
+            js/src/formal/collection-writer.js function compoundDeclaration 91
       declaration
         implementations
           rust
@@ -811,7 +811,7 @@ modules:
       emptytype
         implementations
           rust
-            rust/src/formal/collection_writer.rs function empty_type 102
+            rust/src/formal/collection_writer.rs function empty_type 110
       linked
         implementations
           rust
@@ -831,19 +831,19 @@ modules:
       supports
         implementations
           rust
-            rust/src/formal/collection_writer.rs function supports 97
+            rust/src/formal/collection_writer.rs function supports 105
       supportscollections
         implementations
           javascript
-            js/src/formal/collection-writer.js function supportsCollections 70
+            js/src/formal/collection-writer.js function supportsCollections 80
       write
         implementations
           rust
-            rust/src/formal/collection_writer.rs function write 111
+            rust/src/formal/collection_writer.rs function write 119
       writecollectioncall
         implementations
           javascript
-            js/src/formal/collection-writer.js function writeCollectionCall 102
+            js/src/formal/collection-writer.js function writeCollectionCall 125
   'module:js/src/formal/common-library.js'
     kind module
     files

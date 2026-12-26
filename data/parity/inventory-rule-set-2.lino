@@ -76,7 +76,7 @@ modules:
     files
       shared
         data/runtime/runtime-operations.json
-          sha256 d4414916ce30be4a0b98758ee1aa1349a5b0c59885160841f88770d688b18786
+          sha256 399363ceed6809aba4ef2c867aaa77cb4cf130ba22096639eca38a1c6cad4265
   'rule-set:data/runtime/sql-between.json'
     kind rule-set
     files

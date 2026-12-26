@@ -1,4 +1,40 @@
 modules:
+  'golden:examples/programs/translated/leap-year/leap-year.zig'
+    kind golden
+    files
+      shared
+        examples/programs/translated/leap-year/leap-year.zig
+          sha256 3186750bbc4607e34e2489604529ec6e73c821c02e2869af51902381316a1637
+  'golden:examples/programs/translated/library-member-resolution/library-member-resolution.R'
+    kind golden
+    files
+      shared
+        examples/programs/translated/library-member-resolution/library-member-resolution.R
+          sha256 ba76db1a8513d16d3aeb635874b65fbca261d3f2454a5ad212876701d635d511
+  'golden:examples/programs/translated/library-member-resolution/library-member-resolution.adb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/library-member-resolution/library-member-resolution.adb
+          sha256 17756291bbe87159c637dc75dafc348f56fb3d4aa8db9e4d1a8918fea24cee2c
+  'golden:examples/programs/translated/library-member-resolution/library-member-resolution.arm64'
+    kind golden
+    files
+      shared
+        examples/programs/translated/library-member-resolution/library-member-resolution.arm64
+          sha256 d93d485be424471bb3e4ad7137a19db84799f715477eeeb70e56f0dc60d3c107
+  'golden:examples/programs/translated/library-member-resolution/library-member-resolution.asm'
+    kind golden
+    files
+      shared
+        examples/programs/translated/library-member-resolution/library-member-resolution.asm
+          sha256 465c1ec5b6a92dcf1dfb9d34aaf1492eaa3a8380ed14d89067c569dc54be6ccf
+  'golden:examples/programs/translated/library-member-resolution/library-member-resolution.c'
+    kind golden
+    files
+      shared
+        examples/programs/translated/library-member-resolution/library-member-resolution.c
+          sha256 938b73f602ff61b8f53634915dc611b342ba64ed4c382b62b341254ab37a2bec
   'golden:examples/programs/translated/library-member-resolution/library-member-resolution.cpp'
     kind golden
     files
@@ -1457,39 +1493,3 @@ modules:
       shared
         examples/programs/translated/perfect-numbers/perfect-numbers.gml
           sha256 3259c3583792c8397233e54be3f041e9168c013028f23930fcd37947e85bf945
-  'golden:examples/programs/translated/perfect-numbers/perfect-numbers.go'
-    kind golden
-    files
-      shared
-        examples/programs/translated/perfect-numbers/perfect-numbers.go
-          sha256 426fc0e773809654ad9aecb4a754de77415c5cfb54eb16977b60710f2631f669
-  'golden:examples/programs/translated/perfect-numbers/perfect-numbers.groovy'
-    kind golden
-    files
-      shared
-        examples/programs/translated/perfect-numbers/perfect-numbers.groovy
-          sha256 bb6e4633723033c3a766679b74ceba081007a59fa3fc8972ba02284273f021dc
-  'golden:examples/programs/translated/perfect-numbers/perfect-numbers.il'
-    kind golden
-    files
-      shared
-        examples/programs/translated/perfect-numbers/perfect-numbers.il
-          sha256 a03a6700430a78668330136f9994aa782582f231f4af4b0dd4a588af2c2871ed
-  'golden:examples/programs/translated/perfect-numbers/perfect-numbers.j'
-    kind golden
-    files
-      shared
-        examples/programs/translated/perfect-numbers/perfect-numbers.j
-          sha256 3dfad81680b53ad62f2fff7742cfe03aeccc4212b85a8de2beee6d387b6a1fcb
-  'golden:examples/programs/translated/perfect-numbers/perfect-numbers.java'
-    kind golden
-    files
-      shared
-        examples/programs/translated/perfect-numbers/perfect-numbers.java
-          sha256 c7e49ad3d280d1c842d3470215eb0ef477b9cfc52f5e70ce5c376ae294cf076e
-  'golden:examples/programs/translated/perfect-numbers/perfect-numbers.jl'
-    kind golden
-    files
-      shared
-        examples/programs/translated/perfect-numbers/perfect-numbers.jl
-          sha256 ab7d29f57e47355b5abc5e349cff0eb51ce18ec37134342193b32a5d5a70b2f3

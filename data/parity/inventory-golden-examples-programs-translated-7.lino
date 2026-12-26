@@ -1,4 +1,76 @@
 modules:
+  'golden:examples/programs/translated/substring/substring.swift'
+    kind golden
+    files
+      shared
+        examples/programs/translated/substring/substring.swift
+          sha256 62a1ed907f5baefee060da280237949441fba518e69c0c041b668a2e059e34b4
+  'golden:examples/programs/translated/substring/substring.ts'
+    kind golden
+    files
+      shared
+        examples/programs/translated/substring/substring.ts
+          sha256 1eea7fc977385c0e02e6ad71acf975b662b0f152678709a62e631c17420393ea
+  'golden:examples/programs/translated/substring/substring.v'
+    kind golden
+    files
+      shared
+        examples/programs/translated/substring/substring.v
+          sha256 5b43e2d53ad694b2ea32c82c9bb60d4f80258ae234030379c66c377d5c2f487d
+  'golden:examples/programs/translated/substring/substring.vb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/substring/substring.vb
+          sha256 de936e4ad5f536c07c86557cf3e37bf63410fc787a2c675fe1606612c7dd62a0
+  'golden:examples/programs/translated/substring/substring.wat'
+    kind golden
+    files
+      shared
+        examples/programs/translated/substring/substring.wat
+          sha256 75e66c18da1858aa061b7500e17cfb60157fd2735a26c4eb41ff5056a42d09aa
+  'golden:examples/programs/translated/substring/substring.zig'
+    kind golden
+    files
+      shared
+        examples/programs/translated/substring/substring.zig
+          sha256 c62911db8d8abe4b71990fb20c68fa86b0ff65cd68c4c39dc25af578294c97d6
+  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.R'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.R
+          sha256 a83b6dfc14d5b7f490026a65a6382539c0441d1a3a773f76aa2bef95fe91ba12
+  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.adb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.adb
+          sha256 a4d5b5cb7d586bb2c684107fc4a417896c3a8f453bd7571150de695064442beb
+  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.arm64'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.arm64
+          sha256 cfe16e627f5210ba1bb6c35754ea91213368a1f260ce7661372e029b29b0c28b
+  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.asm'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.asm
+          sha256 6cba15b43140e12c2e007ea109bd6e564ab65545a669474597ef4c964370f9ad
+  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.c'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.c
+          sha256 57dea5b42aead1c10d1194e281f59ad0c1c6545b5b6aef27b5aacb3bbc03bd2e
+  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.cpp'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.cpp
+          sha256 c3c5d208f7d135ed65fdf7f5a80b3282cbe45552d309e80a4a772b56a5ddcf85
   'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.cs'
     kind golden
     files
@@ -1421,75 +1493,3 @@ modules:
       shared
         examples/programs/translated/user-input-text/user-input-text.asm
           sha256 b62ec2de18715f9e99d76bb2981732d557f314beba8d3faabd57a11142cb1388
-  'golden:examples/programs/translated/user-input-text/user-input-text.c'
-    kind golden
-    files
-      shared
-        examples/programs/translated/user-input-text/user-input-text.c
-          sha256 afe2b2e8963cdc75d86a8c068098054d05b972fefdfe67d050c2b9d26f0f61be
-  'golden:examples/programs/translated/user-input-text/user-input-text.cpp'
-    kind golden
-    files
-      shared
-        examples/programs/translated/user-input-text/user-input-text.cpp
-          sha256 bbc641b374ba8207e8c2ef4c9d615c43bd7e15fd2e9459cdc78647adfc0300c9
-  'golden:examples/programs/translated/user-input-text/user-input-text.cs'
-    kind golden
-    files
-      shared
-        examples/programs/translated/user-input-text/user-input-text.cs
-          sha256 1355042c126238b4e96ee38570f982ca248afd125a97c54742c5dc44cd66b636
-  'golden:examples/programs/translated/user-input-text/user-input-text.d'
-    kind golden
-    files
-      shared
-        examples/programs/translated/user-input-text/user-input-text.d
-          sha256 a4d1bbf84121dcd9cfcb83aaf254d30471209adb59203a22cb5ed412d270124f
-  'golden:examples/programs/translated/user-input-text/user-input-text.dart'
-    kind golden
-    files
-      shared
-        examples/programs/translated/user-input-text/user-input-text.dart
-          sha256 b111d5bad165f1152d7c3e2e0634c89f020faaac7068bdf4e0ad91e406440956
-  'golden:examples/programs/translated/user-input-text/user-input-text.f90'
-    kind golden
-    files
-      shared
-        examples/programs/translated/user-input-text/user-input-text.f90
-          sha256 b3946ed279041f35e1a8fd63d83b1d19946a0e364332f1a18b4bc37cc592f410
-  'golden:examples/programs/translated/user-input-text/user-input-text.gml'
-    kind golden
-    files
-      shared
-        examples/programs/translated/user-input-text/user-input-text.gml
-          sha256 6e3c27be10381b63769958c446a009c5582e5d10dfb8e53f351003337510b80e
-  'golden:examples/programs/translated/user-input-text/user-input-text.go'
-    kind golden
-    files
-      shared
-        examples/programs/translated/user-input-text/user-input-text.go
-          sha256 cd951474b27cd3c10c4a32cdca6815056acee524c95bf15315ad3933d9332122
-  'golden:examples/programs/translated/user-input-text/user-input-text.groovy'
-    kind golden
-    files
-      shared
-        examples/programs/translated/user-input-text/user-input-text.groovy
-          sha256 da5f9f8eadc2e5ee96c29b56c8683fb526fa9bcdb13f0bea34a7309c77538f88
-  'golden:examples/programs/translated/user-input-text/user-input-text.il'
-    kind golden
-    files
-      shared
-        examples/programs/translated/user-input-text/user-input-text.il
-          sha256 9a55ceb7dbfe687287d0807526e25a3ed59798c5b4a8354c102e31c8e1289d98
-  'golden:examples/programs/translated/user-input-text/user-input-text.j'
-    kind golden
-    files
-      shared
-        examples/programs/translated/user-input-text/user-input-text.j
-          sha256 34d42410f50769b207c6488507286442b3292f5ca60e5da4c70a98500762d540
-  'golden:examples/programs/translated/user-input-text/user-input-text.java'
-    kind golden
-    files
-      shared
-        examples/programs/translated/user-input-text/user-input-text.java
-          sha256 cf4947e90857db376e9430bd00b67755085aef010da051ae95c7ed37092a0695

@@ -17,10 +17,10 @@ modules:
           sha256 54ed605a5e8be50b34da4ffc9e1c1c6b74ad5671c5ba38a123e75a3c08ba31ca
           reexports
         rust/src/meta/mod.rs
-          sha256 e22d9c30413c09a40e76972dbe76a2eb7561898c23173c2c0fcfe3d8ff2c67d5
+          sha256 0abd44fc54aa4d443a01ce7b646747a9ab8e26b6766c9b02bb6a8429d7c41cd3
           reexports
         rust/src/translator.rs
-          sha256 adfa34a5cf2d26b7d2fd9c2bf2a52cb7fa03c74eda7364ba32df0f1747431969
+          sha256 1275b68e829e96c214944d9516ef4b9a8d661a653166704edef8f2e8555fdfa1
           reexports
     api
       adapt
@@ -30,7 +30,7 @@ modules:
       applyrules
         implementations
           rust
-            rust/src/meta/mod.rs function apply_rules 126
+            rust/src/meta/mod.rs function apply_rules 128
       braces
         implementations
           javascript
@@ -169,8 +169,8 @@ modules:
       fmt
         implementations
           rust
-            rust/src/meta/mod.rs trait-method fmt 81
-            rust/src/meta/mod.rs trait-method fmt 113
+            rust/src/meta/mod.rs trait-method fmt 83
+            rust/src/meta/mod.rs trait-method fmt 115
       fragment
         implementations
           javascript
@@ -228,13 +228,13 @@ modules:
       languageids
         implementations
           rust
-            rust/src/translator.rs function language_ids 1444
+            rust/src/translator.rs function language_ids 1441
       languages
         implementations
           javascript
             js/src/translator.d.ts TSMethodSignature GrammarTranslator.languages 179
           rust
-            rust/src/translator.rs function languages 1467
+            rust/src/translator.rs function languages 1464
       layers
         implementations
           javascript
@@ -263,7 +263,7 @@ modules:
       machinetargetids
         implementations
           rust
-            rust/src/translator.rs function machine_target_ids 1508
+            rust/src/translator.rs function machine_target_ids 1505
       meaning
         implementations
           javascript
@@ -271,7 +271,7 @@ modules:
       meaningdifference
         implementations
           rust
-            rust/src/translator.rs function meaning_difference 1514
+            rust/src/translator.rs function meaning_difference 1511
       message
         implementations
           javascript
@@ -293,11 +293,11 @@ modules:
           javascript
             js/src/translator.d.ts TSMethodSignature GrammarTranslator.naturalLanguages 190
           rust
-            rust/src/translator.rs function natural_languages 1495
+            rust/src/translator.rs function natural_languages 1492
       new
         implementations
           rust
-            rust/src/meta/mod.rs function new 64
+            rust/src/meta/mod.rs function new 66
             rust/src/translator.rs function new 263
       output
         implementations
@@ -431,7 +431,7 @@ modules:
           javascript
             js/src/translator.d.ts TSPropertySignature PartialReading.syntax 128
           rust
-            rust/src/meta/mod.rs function syntax 72
+            rust/src/meta/mod.rs function syntax 74
       target
         implementations
           javascript

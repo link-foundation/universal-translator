@@ -63,16 +63,44 @@ modules:
         implementations
           rust
             rust/src/meta/sqlite_files.rs function valid 20
+  'module:js/src/meta/sqlite-fixed.js'
+    kind module
+    files
+      javascript
+        js/src/meta/sqlite-fixed.js
+          sha256 6843ca04ba23c0590b18c9cf90495c1991d31ffae0c341bf2125faf830cbcb80
+          reexports
+      rust
+        rust/src/meta/sqlite_fixed.rs
+          sha256 0a22a4ec790cf7908cd9c6b182a3d14337d28818d10dbf2a5789da4a870cb768
+          reexports
+    api
+      fixedpoint
+        implementations
+          javascript
+            js/src/meta/sqlite-fixed.js function fixedPoint 164
+      operand
+        implementations
+          rust
+            rust/src/meta/sqlite_fixed.rs function operand 178
+      scaled
+        implementations
+          rust
+            rust/src/meta/sqlite_fixed.rs function scaled 17
+      specialize
+        implementations
+          rust
+            rust/src/meta/sqlite_fixed.rs function specialize 138
   'module:js/src/meta/sqlite-flow.js'
     kind module
     files
       javascript
         js/src/meta/sqlite-flow.js
-          sha256 b6391bf7225b6410cc82a38573e1804f2efd5ae5426a8763e921b9bc25697821
+          sha256 480cb4de04d953d99178a5f14fb3daa12421f59defeaba5ea3cea75278cbf5bc
           reexports
       rust
         rust/src/meta/sqlite_flow.rs
-          sha256 399c6766e2277f785e21d575aacd19e16bc33e1c0bf353dec4e38e4ebd766ead
+          sha256 6cc80124dee05d6888129b743a2e9d9ad1acc17869ed8c39eb0863beb4489387
           reexports
     api
       evaluateguard
@@ -96,7 +124,7 @@ modules:
       flowoutput
         implementations
           javascript
-            js/src/meta/sqlite-flow.js function flowOutput 68
+            js/src/meta/sqlite-flow.js function flowOutput 88
       guard
         implementations
           rust
@@ -104,11 +132,11 @@ modules:
       lift
         implementations
           rust
-            rust/src/meta/sqlite_flow.rs function lift 646
+            rust/src/meta/sqlite_flow.rs function lift 655
       liftintegerflow
         implementations
           javascript
-            js/src/meta/sqlite-flow.js function liftIntegerFlow 460
+            js/src/meta/sqlite-flow.js function liftIntegerFlow 491
       output
         implementations
           rust
@@ -116,19 +144,19 @@ modules:
       plan
         implementations
           rust
-            rust/src/meta/sqlite_flow.rs function plan 477
+            rust/src/meta/sqlite_flow.rs function plan 486
       planintegerflow
         implementations
           javascript
-            js/src/meta/sqlite-flow.js function planIntegerFlow 345
+            js/src/meta/sqlite-flow.js function planIntegerFlow 376
       readblock
         implementations
           rust
-            rust/src/meta/sqlite_flow.rs function read_block 490
+            rust/src/meta/sqlite_flow.rs function read_block 499
       readflowblock
         implementations
           javascript
-            js/src/meta/sqlite-flow.js function readFlowBlock 403
+            js/src/meta/sqlite-flow.js function readFlowBlock 434
   'module:js/src/meta/sqlite-helper.js'
     kind module
     files
@@ -313,6 +341,26 @@ modules:
         implementations
           rust
             rust/src/meta/sqlite_range_helper.rs function specialize 137
+  'module:js/src/meta/sqlite-specialize.js'
+    kind module
+    files
+      javascript
+        js/src/meta/sqlite-specialize.js
+          sha256 42aedb71bde5a8e897d71bbcf8367dc13ac7458df2d04d7d9f1e8abab766f311
+          reexports
+      rust
+        rust/src/meta/sqlite_specialize.rs
+          sha256 5767d89258a83a5f3574b61c2595b5057e7aa9d7de88a59a6e3cc90fb95c9af5
+          reexports
+    api
+      specialize
+        implementations
+          rust
+            rust/src/meta/sqlite_specialize.rs function specialize 255
+      specializecalls
+        implementations
+          javascript
+            js/src/meta/sqlite-specialize.js function specializeCalls 181
   'module:js/src/meta/sqlite-stream.js'
     kind module
     files

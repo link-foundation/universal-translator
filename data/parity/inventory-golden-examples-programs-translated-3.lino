@@ -1,4 +1,40 @@
 modules:
+  'golden:examples/programs/translated/function-composition/function-composition.pas'
+    kind golden
+    files
+      shared
+        examples/programs/translated/function-composition/function-composition.pas
+          sha256 0c9473c6213e72828404d3484fcffea77b46f48aea994bef8e436a6aaf9c11b3
+  'golden:examples/programs/translated/function-composition/function-composition.php'
+    kind golden
+    files
+      shared
+        examples/programs/translated/function-composition/function-composition.php
+          sha256 80938c4dfae8a081c3672f6a13d8f95703441dbe5c3c0bc512e2bee9105cee7e
+  'golden:examples/programs/translated/function-composition/function-composition.pl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/function-composition/function-composition.pl
+          sha256 527ef20d3c1f1c795a8762803b674c841c875dfa320b75c296ab0aa81695278f
+  'golden:examples/programs/translated/function-composition/function-composition.py'
+    kind golden
+    files
+      shared
+        examples/programs/translated/function-composition/function-composition.py
+          sha256 b5ba760e4a2776d90c3d2a2e2dbb750976e1d5bfcc345fd775318df1a5f28e0b
+  'golden:examples/programs/translated/function-composition/function-composition.rb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/function-composition/function-composition.rb
+          sha256 b7f2deea431e9682429a559dbd9ef4afd9c46913b9fca1f3cc294b9d895231ab
+  'golden:examples/programs/translated/function-composition/function-composition.rs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/function-composition/function-composition.rs
+          sha256 2e4e6575e3af0535e35f12fbaceda18382845f527c089c31f2e2b1b4c77878b6
   'golden:examples/programs/translated/function-composition/function-composition.s'
     kind golden
     files
@@ -1457,39 +1493,3 @@ modules:
       shared
         examples/programs/translated/leap-year/leap-year.wat
           sha256 f73b080428e6342493b053d9bbeaae846dc80446474375b999c6a2a057665c6f
-  'golden:examples/programs/translated/leap-year/leap-year.zig'
-    kind golden
-    files
-      shared
-        examples/programs/translated/leap-year/leap-year.zig
-          sha256 3186750bbc4607e34e2489604529ec6e73c821c02e2869af51902381316a1637
-  'golden:examples/programs/translated/library-member-resolution/library-member-resolution.R'
-    kind golden
-    files
-      shared
-        examples/programs/translated/library-member-resolution/library-member-resolution.R
-          sha256 ba76db1a8513d16d3aeb635874b65fbca261d3f2454a5ad212876701d635d511
-  'golden:examples/programs/translated/library-member-resolution/library-member-resolution.adb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/library-member-resolution/library-member-resolution.adb
-          sha256 17756291bbe87159c637dc75dafc348f56fb3d4aa8db9e4d1a8918fea24cee2c
-  'golden:examples/programs/translated/library-member-resolution/library-member-resolution.arm64'
-    kind golden
-    files
-      shared
-        examples/programs/translated/library-member-resolution/library-member-resolution.arm64
-          sha256 d93d485be424471bb3e4ad7137a19db84799f715477eeeb70e56f0dc60d3c107
-  'golden:examples/programs/translated/library-member-resolution/library-member-resolution.asm'
-    kind golden
-    files
-      shared
-        examples/programs/translated/library-member-resolution/library-member-resolution.asm
-          sha256 465c1ec5b6a92dcf1dfb9d34aaf1492eaa3a8380ed14d89067c569dc54be6ccf
-  'golden:examples/programs/translated/library-member-resolution/library-member-resolution.c'
-    kind golden
-    files
-      shared
-        examples/programs/translated/library-member-resolution/library-member-resolution.c
-          sha256 938b73f602ff61b8f53634915dc611b342ba64ed4c382b62b341254ab37a2bec
