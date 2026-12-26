@@ -271,8 +271,7 @@ pub(crate) fn supports_arguments(target: &str) -> bool {
 }
 
 pub(crate) fn supports_system_library(target: &str) -> bool {
-    let (id, version) = split_version(target);
-    id == "rust" || (id == "python" && version != Some("2"))
+    matches!(split_version(target).0, "rust" | "python" | "ruby" | "perl")
 }
 
 pub(crate) fn library_arguments(id: &str, include_program: bool) -> bool {
@@ -548,6 +547,13 @@ pub(super) fn is_io_function(language: &str, name: &str) -> bool {
         )
 }
 
+fn system_function(callee: &str) -> bool {
+    OPERATIONS.iter().any(|(kind, spec)| {
+        (kind.starts_with("Thread") || kind.starts_with("Tcp"))
+            && spec.name.replace('-', "_") == callee
+    })
+}
+
 fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
     static ECMASCRIPT: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(r#"^import\s*\{([^}]*)\}\s*from\s*['"][^'"]*/common-library\.(?:mjs|ts)['"]"#)
@@ -603,6 +609,7 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
         }
         "perl" => {
             return (path_operation(language, callee).is_some()
+                || system_function(callee)
                 || matches!(
                     callee,
                     "process_arguments"
@@ -925,7 +932,11 @@ pub(crate) fn write(e: &mut Emitter, expression: &Node) -> Result<String> {
                         |(parameters, result)| parameters.is_empty() && result == "integer",
                     )
                 {
-                    return Ok(value.str("name").unwrap_or_default().to_owned());
+                    return if e.id() == "rust" {
+                        Ok(value.str("name").unwrap_or_default().to_owned())
+                    } else {
+                        e.expression(value)
+                    };
                 }
                 return Err(GrammarError::new(
                     "thread-start requires a named zero-argument integer function",

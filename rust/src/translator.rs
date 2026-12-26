@@ -1358,10 +1358,7 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
                 missing(|id| {
                     natural::is_natural_language(id)
                         || crate::formal::io::supports_system_library(id)
-                })
-                .into_iter()
-                .chain(["python@2"])
-                .collect(),
+                }),
             ),
             (
                 "writer-character-input",

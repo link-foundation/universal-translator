@@ -181,4 +181,55 @@ sub queue_peek {
     return $_[0]->[0];
 }
 
+sub thread_start {
+    require threads;
+    return threads->create($_[0]);
+}
+
+sub thread_join {
+    my ($thread) = @_;
+    my $value = $thread->join();
+    die $thread->error() if defined $thread->error();
+    return $value;
+}
+
+sub tcp_listen {
+    require IO::Socket::INET;
+    return IO::Socket::INET->new(LocalAddr => $_[0], LocalPort => $_[1],
+                                 Proto => 'tcp', Listen => 16) || die "$!";
+}
+
+sub tcp_local_port { return $_[0]->sockport(); }
+sub tcp_connect {
+    require IO::Socket::INET;
+    return IO::Socket::INET->new(PeerAddr => $_[0], PeerPort => $_[1],
+                                 Proto => 'tcp') || die "$!";
+}
+
+sub tcp_accept { return $_[0]->accept() || die "$!"; }
+sub tcp_send {
+    my ($socket, $text) = @_;
+    my $bytes = utf8::is_utf8($text) ? Encode::encode('UTF-8', $text) : $text;
+    my $offset = 0;
+    while ($offset < length($bytes)) {
+        my $n = syswrite($socket, $bytes, length($bytes) - $offset, $offset);
+        die "TCP write failed" unless $n;
+        $offset += $n;
+    }
+}
+
+sub tcp_receive {
+    my ($socket, $count) = @_;
+    die "Negative TCP receive size" if $count < 0;
+    my $bytes = '';
+    while (length($bytes) < $count) {
+        my $n = sysread($socket, $bytes, $count - length($bytes), length($bytes));
+        die "Short TCP read" unless $n;
+    }
+    prepare_text_streams();
+    return Encode::decode('UTF-8', $bytes, Encode::FB_CROAK());
+}
+
+sub tcp_close { close($_[0]) || die "$!"; }
+
 1;

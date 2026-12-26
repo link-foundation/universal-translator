@@ -304,8 +304,7 @@ export function supportsProcessArguments(target) {
 }
 
 export function supportsSystemLibrary(target) {
-  const { id, version } = splitVersion(target);
-  return id === 'rust' || (id === 'python' && version !== '2');
+  return ['rust', 'python', 'ruby', 'perl'].includes(splitVersion(target).id);
 }
 
 export const libraryArguments = (id, includeProgram = false) =>
@@ -425,6 +424,9 @@ const libraryBindings = {
   },
   perl: {
     names: [
+      ...[...operationsByName.values()]
+        .filter(({ kind }) => /^(Thread|Tcp)/u.test(kind))
+        .map(({ name }) => spellName(name, 'snake')),
       'process_arguments',
       'read_file',
       'read_file_lines',
@@ -848,7 +850,7 @@ export function writeIo(emitter, expression) {
           'thread-start requires a named zero-argument integer function'
         );
       }
-      return value.name;
+      return emitter.id === 'rust' ? value.name : emitter.expression(value);
     }
     if (
       emitter.id === 'zig' &&
