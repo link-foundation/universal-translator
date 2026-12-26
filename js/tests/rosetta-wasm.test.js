@@ -32,7 +32,7 @@ it('assembles independent WAT, executes every binary and checks both WebAssembly
   attachWasm(tests, recipes, manifest);
   const assembler = await wabt();
   const engine = javascriptEngine();
-  assert.equal(tests.size, 13);
+  assert.equal(tests.size, 17);
   for (const [id, test] of tests) {
     const wat = test.sources.wat;
     const mod = assembler.parseWat(`${id}.wat`, wat);

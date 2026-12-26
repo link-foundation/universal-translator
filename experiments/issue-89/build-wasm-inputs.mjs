@@ -13,7 +13,8 @@ import {
 } from '../../examples/rosetta/priority/wasm-inputs.mjs';
 
 const selected = new Set([
-  272, 451, 552, 634, 1390, 1595, 1667, 1975, 2301, 2312, 7032, 7361, 14340,
+  272, 451, 552, 634, 1180, 1390, 1595, 1667, 1975, 2301, 2312, 3171, 7032,
+  7361, 7414, 9740, 14340,
 ]);
 const assembler = await wabt();
 const out = [];

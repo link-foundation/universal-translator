@@ -17,6 +17,7 @@ const operators = {
   subtract: 'sub',
   multiply: 'mul',
   equal: 'eq',
+  'not-equal': 'ne',
   greater: 'gt_s',
   less: 'lt_s',
 };
@@ -33,7 +34,7 @@ function tree(rows) {
 }
 function identifier([kind, value]) {
   if (kind === 'literal-name') {
-    return `unicode${value.codePointAt(0)}`;
+    return `unicode${Array.from(value, (c) => c.codePointAt(0)).join('_')}`;
   }
   if (kind !== 'name' || !/^var\d+$/u.test(value)) {
     throw Error('Expected recipe variable');
@@ -45,6 +46,7 @@ class Module {
   imports = new Set();
   bytes = [];
   bodies = [];
+  textFunctions = new Set();
   host(id) {
     this.imports.add(id);
     return `call $${id}`;
@@ -94,6 +96,9 @@ class Procedure {
     if (kind === 'name' || kind === 'literal-name') {
       return [`local.get $${identifier([kind, value])}`];
     }
+    if (kind === 'call-without-arguments') {
+      return [`call $${identifier(value.callee)}`];
+    }
     if (kind === 'call') {
       return [
         ...value.arguments[1].flatMap((arg) => this.expression(arg)),
@@ -114,10 +119,46 @@ class Procedure {
   isText([kind, value]) {
     return (
       (kind === 'add' && this.isText(value.left) && this.isText(value.right)) ||
+      (kind === 'call' &&
+        this.module.textFunctions.has(identifier(value.callee))) ||
       kind === 'text' ||
       kind === 'join' ||
-      (kind === 'name' && this.text.has(value))
+      ((kind === 'name' || kind === 'literal-name') &&
+        this.text.has(identifier([kind, value])))
     );
+  }
+
+  // If a range loop only breaks on its final iteration, guard the
+  // remaining body with the inverse condition instead.
+  loopBody(row) {
+    const result = [];
+    for (const [i, part] of row.body.entries()) {
+      if (
+        part.kind === 'if' &&
+        part.body.length === 1 &&
+        part.body[0].kind === 'break-loop'
+      ) {
+        const [kind, comparison] = part.condition;
+        const [op, bound] = row.last;
+        if (
+          kind !== 'equal' ||
+          identifier(comparison.left) !== identifier(row.variable) ||
+          op !== 'subtract' ||
+          bound.right[1] !== '1' ||
+          Number(bound.left[1]) - 1 !== Number(comparison.right[1])
+        ) {
+          throw Error('Unsupported break');
+        }
+        result.push({
+          ...part,
+          condition: ['not-equal', comparison],
+          body: row.body.slice(i + 1),
+        });
+        return result;
+      }
+      result.push(part);
+    }
+    return result;
   }
   loop(row) {
     const name = identifier(row.variable);
@@ -133,7 +174,7 @@ class Procedure {
       ...this.expression(row.last),
       'i64.gt_s',
       'br_if 1',
-      ...this.block(row.body),
+      ...this.block(this.loopBody(row)),
       get,
       'i64.const 1',
       'i64.add',
@@ -154,6 +195,15 @@ class Procedure {
     }
     out.push('end');
     return tail;
+  }
+  print(row, out) {
+    out.push(
+      ...this.expression(row.value),
+      this.module.host(
+        this.isText(row.value) ? 'print_text_value' : 'print_integer'
+      ),
+      ...(row.kind === 'print-line' ? [this.module.host('print_newline')] : [])
+    );
   }
   block(rows) {
     const out = [];
@@ -187,14 +237,12 @@ class Procedure {
           out.push(...this.expression(row.value), `local.set $${id}`);
           break;
         }
+        case 'evaluate':
+          out.push(...this.expression(row.expression));
+          break;
+        case 'print':
         case 'print-line':
-          out.push(
-            ...this.expression(row.value),
-            this.module.host(
-              this.isText(row.value) ? 'print_text_value' : 'print_integer'
-            ),
-            this.module.host('print_newline')
-          );
+          this.print(row, out);
           break;
         default:
           throw Error(`Unsupported statement ${row.kind}`);
@@ -202,15 +250,53 @@ class Procedure {
     }
     return out;
   }
-  write(rows, fn) {
-    const params = fn?.parameters[1].map(identifier) ?? [];
+  signature(rows, fn, params, code) {
+    if (rows.at(-1).value && this.isText(rows.at(-1).value)) {
+      this.module.textFunctions.add(identifier(fn.name));
+    }
+    // i64 can represent either integers or text handles. Identify text
+    // slots with the host ABI's stack-neutral signature prefix. Slot 0
+    // identifies the result, and parameters are numbered from 1.
+    const slots = params.flatMap((id, i) => (this.text.has(id) ? [i + 1] : []));
+    if (this.module.textFunctions.has(identifier(fn.name))) {
+      slots.unshift(0);
+    }
+    if (slots.length) {
+      code.unshift(
+        `;; @types ${[0, ...params.map((_, i) => i + 1)]
+          .map((i) => (slots.includes(i) ? 'text' : '_'))
+          .join(' ')}`,
+        'i64.const -9223372036854775808',
+        'drop',
+        ...[slots.length, ...slots].flatMap((n) => [`i32.const ${n}`, 'drop'])
+      );
+    }
+  }
+  write(rows, fn, main = []) {
+    const returns = fn?.kind === 'function';
+    const params = fn?.parameters?.[1].map(identifier) ?? [];
     const head = fn
       ? `$${identifier(fn.name)}${params
           .map((id) => ` (param $${id} i64)`)
-          .join('')} (result i64)`
+          .join('')}${returns ? ' (result i64)' : ''}`
       : '(export "main")';
+    if (returns) {
+      for (const { value } of main) {
+        if (
+          value?.[0] === 'call' &&
+          identifier(value[1].callee) === identifier(fn.name)
+        ) {
+          value[1].arguments[1].forEach((arg, index) => {
+            if (arg[0] === 'text') {
+              this.text.add(params[index]);
+            }
+          });
+        }
+      }
+    }
     const code = this.block(rows);
-    if (fn) {
+    if (returns) {
+      this.signature(rows, fn, params, code);
       code.push('local.get $answer');
     }
     const locals = [...this.locals]
@@ -226,9 +312,13 @@ class Procedure {
 export function renderWat(rows) {
   const module = new Module();
   const main = [];
-  for (const item of tree(rows)) {
-    if (item.kind === 'function') {
-      new Procedure(module).write(item.body, item);
+  const all = tree(rows);
+  for (const item of all) {
+    if (
+      item.kind === 'function' ||
+      item.kind === 'function-without-parameters'
+    ) {
+      new Procedure(module).write(item.body, item, all);
     } else {
       main.push(item);
     }
