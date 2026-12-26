@@ -292,8 +292,27 @@ imports whenever a program uses these operations.
 | `tcp-receive(stream, byte-count)` | Read exactly that many bytes and decode UTF-8. A short read at EOF or invalid UTF-8 raises a native error. |
 | `tcp-close(socket)`               | Close a connected stream or listener.                                                                      |
 
-Other targets declare unsupported capabilities for these operations. The
-[native examples](../examples/programs/objects-and-concurrency/) exercise
+The [target registry](../data/system-targets.json) lists the profiles with
+system support. Some use an isolated process or a task to compute the integer
+result. Programs should join every worker once and avoid shared mutable state.
+
+- Bash uses a process substitution and a private result pipe per worker.
+  Its TCP commands start a Python 3 coprocess on first use. Keep
+  `common_library.sh` beside the translated script.
+- The MATLAB profile runs in GNU Octave. Workers require POSIX `fork` and
+  pipes. TCP sockets use the JVM bridge. Put `common_library.m` beside the
+  script.
+- The pinned Linux OpenGML interpreter uses its Unix FFI for worker
+  processes and blocking sockets. Install it with
+  [install-opengml.sh](../scripts/install-opengml.sh). From the repository
+  root, run `cc -std=c11 -shared -fPIC common-library/gml_system.c -o ut_gml_system.so`
+  and run the translation with that shared object in the working directory.
+  The native verifier compiles and links it automatically. The FFI uses
+  NUL-terminated text, so socket messages must exclude embedded NUL bytes.
+- The [scalar profiles](../docs/scalar-languages.md) have additional
+  restrictions on worker declarations and capability passing.
+
+The [native examples](../examples/programs/objects-and-concurrency/) exercise
 independent workers and a bidirectional, local TCP exchange.
 
 ## Rocq host I/O
