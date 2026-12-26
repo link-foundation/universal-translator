@@ -51,6 +51,9 @@ pub(super) fn infer(mut program: Node, settings: &Settings) -> Node {
             | "wat"
             | "c"
             | "objc"
+            | "d"
+            | "vb"
+            | "gml"
     ) || program.nodes("functions").is_empty()
     {
         return program;
@@ -116,7 +119,7 @@ pub(super) fn infer(mut program: Node, settings: &Settings) -> Node {
 }
 
 pub(super) fn borrow(mut program: Node, to: &str) -> Node {
-    if !matches!(to, "rust" | "cpp") {
+    if !matches!(to, "rust" | "cpp" | "swift" | "nim") {
         return program;
     }
     let mut signatures = Signatures::new();
@@ -148,7 +151,7 @@ pub(super) fn borrow(mut program: Node, to: &str) -> Node {
             if item.is("Declaration") && item.str("name").is_some_and(|id| written.contains(id)) {
                 item.set("elementsAssigned", true);
             }
-            if to == "rust"
+            if matches!(to, "rust" | "swift")
                 && item.is("Call")
                 && let Some(indices) = signatures.get(item.str("callee").unwrap_or_default())
             {

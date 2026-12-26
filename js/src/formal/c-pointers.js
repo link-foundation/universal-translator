@@ -68,7 +68,49 @@ function atom(token, previous, next, spelling) {
   );
 }
 
-function nativeSyntax(source, tokens) {
+// Standard headers may accompany a self-contained pointer routine. Keep
+// directives in the syntax tree and leave other preprocessing to the C reader.
+const headersByLanguage = [
+  ['string.h', 'cstring'],
+  ['stddef.h', 'cstddef'],
+  ['stdbool.h', 'stdbool.h'],
+];
+function headerName(spelling, cpp) {
+  const name = /^#\s*include\s*<([^>]+)>\s*$/u.exec(spelling)?.[1];
+  return headersByLanguage.find((pair) => pair.includes(name))?.[cpp ? 1 : 0];
+}
+
+// Read the C++ spellings into the same nodes as their C counterparts.
+// The concrete tokens and the complete source span stay intact.
+function cppNode(bytes, i, spelling) {
+  const at = (...values) => values.every((v, n) => bytes[i + n]?.value === v);
+  let entry;
+  let count = 0;
+  if (spelling === 'std' && at('::')) {
+    const member = bytes[i + 1]?.value;
+    if (
+      member === 'size_t' ||
+      (library().has(member) && bytes[i + 2]?.value === '(')
+    ) {
+      entry = atom(bytes[i + 1], undefined, bytes[i + 2]?.value, member);
+      count = 2;
+    }
+  } else if (
+    spelling === 'static_cast' &&
+    at('<', 'std', '::', 'size_t', '>', '(')
+  ) {
+    entry = node('CGroup', {
+      parts: [node('CSizeType', { before: '', spelling: 'size_t' })],
+      tail: '',
+    });
+    count = 5;
+  } else if (spelling === 'nullptr') {
+    entry = node('CNullPointer', { spelling: 'NULL' });
+  }
+  return { entry, count };
+}
+
+function nativeSyntax(source, tokens, cpp) {
   const locate = sourceLocator(source);
   const bytes = tokens.filter((t) => t.rawSpan);
   let position = 0;
@@ -90,6 +132,29 @@ function nativeSyntax(source, tokens) {
       if ([')', ']', '}'].includes(spelling)) {
         throw new Error('Unmatched C delimiter');
       }
+      if (cpp && token.type === 'name') {
+        const { entry, count } = cppNode(bytes, i, spelling);
+        if (entry) {
+          i += count;
+          position = bytes[i - 1].rawSpan[1];
+          parts.push(withOrigin({ ...entry, before }, locate(start, position)));
+          continue;
+        }
+      }
+      if (
+        cpp &&
+        [
+          '::',
+          'static_cast',
+          'class',
+          'namespace',
+          'template',
+          'new',
+          'delete',
+        ].includes(spelling)
+      ) {
+        throw new Error('Unsupported C++ pointer construct');
+      }
       const pair = groups.get(spelling);
       const entry = pair
         ? node(pair[0], group(pair[1], depth + 1))
@@ -109,24 +174,27 @@ function nativeSyntax(source, tokens) {
 
 // A fallback for shared C-family syntax outside the scalar grammar.
 export function readPointerUnit(source, syntax) {
-  if (syntax.id === 'cpp') {
-    const original = tokenize(source, syntax);
-    const ref = referenceFragment(original);
-    return (
-      ref &&
-      node('SourceProgram', {
-        language: syntax.id,
-        items: [ref],
-        syntax: concreteSyntax(source, syntax.id, original),
-      })
-    );
-  }
-  // The common subset covers self-contained declarations and expressions.
-  // Preprocessed dependencies require the regular C reader.
-  if (syntax.id !== 'c' || /^\s*#/mu.test(source)) {
+  const cpp = syntax.id === 'cpp';
+  if (!cpp && syntax.id !== 'c') {
     return undefined;
   }
   const tokens = tokenize(source, { ...syntax, quotes: ['"', "'"] });
+  if (cpp) {
+    const ref = referenceFragment(tokens);
+    if (ref) {
+      return node('SourceProgram', {
+        language: syntax.id,
+        items: [ref],
+        syntax: concreteSyntax(source, syntax.id, tokens),
+      });
+    }
+    if (!tokens.some((t) => t.type === 'symbol' && t.value === '->')) {
+      return undefined;
+    }
+  }
+  if (tokens.some((t) => t.type === 'directive' && !headerName(t.value, cpp))) {
+    return undefined;
+  }
   if (
     !tokens.some(
       (t) =>
@@ -139,7 +207,7 @@ export function readPointerUnit(source, syntax) {
   ) {
     return undefined;
   }
-  const unit = nativeSyntax(source, tokens);
+  const unit = nativeSyntax(source, tokens, cpp);
   return node('SourceProgram', {
     language: syntax.id,
     items: [unit],
@@ -154,6 +222,12 @@ function compose(entry, cpp, headers) {
   if (entry.parts) {
     const [open, close] = pairs.get(entry.kind) ?? ['', ''];
     return open + sequence(entry.parts, cpp, headers) + entry.tail + close;
+  }
+  if (entry.kind === 'CPunctuation' && entry.spelling.startsWith('#')) {
+    const name = headerName(entry.spelling, cpp);
+    if (name) {
+      return `#include <${name}>`;
+    }
   }
   if (entry.kind === 'CStringOperation') {
     headers.add('cstring');
@@ -210,6 +284,11 @@ export function writePointerUnit(program, target) {
   }
   const headers = new Set();
   const body = compose(unit, target === 'cpp', headers);
+  for (const part of unit.parts) {
+    if (part.kind === 'CPunctuation') {
+      headers.delete(headerName(part.spelling, true));
+    }
+  }
   const includes =
     target === 'cpp' && unit.parts.some((p) => p.kind === 'CBlock')
       ? [...headers]

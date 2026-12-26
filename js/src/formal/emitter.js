@@ -199,9 +199,6 @@ class BaseEmitter {
     for (const sigil of this.syntax.escapeSigils ?? []) {
       result = result.replaceAll(sigil, `\\${sigil}`);
     }
-    if (this.id === 'ruby') {
-      result = result.replace(/#\{/g, '\\#{');
-    }
     if (format === 'percent') {
       result = result.replace(/%/g, '%%');
     }
@@ -963,6 +960,12 @@ class BaseEmitter {
         if (this.id === 'rust') {
           return `&mut ${written}`;
         }
+        if (this.id === 'swift') {
+          return `inout ${written}`;
+        }
+        if (this.id === 'nim') {
+          return `var ${written}`;
+        }
         if (this.id === 'cpp') {
           return `${written}&`;
         }
@@ -972,7 +975,12 @@ class BaseEmitter {
     const typed = (render) =>
       item.parameters
         .map((parameter) =>
-          render(parameter.name, parameterType(parameter), parameter.type)
+          render(
+            parameter.name,
+            parameterType(parameter),
+            parameter.type,
+            parameter.passing
+          )
         )
         .join(', ');
     const names = item.parameters.map((parameter) => parameter.name).join(', ');

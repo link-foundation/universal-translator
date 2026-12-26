@@ -163,7 +163,7 @@ function surfaceTokens(tokens, id) {
         : t
     );
   }
-  return nativeTokens(tokens, id);
+  return ['blood', 'kova'].includes(id) ? nativeTokens(tokens, id) : tokens;
 }
 function elixir(tokens) {
   const out = [];
@@ -314,7 +314,7 @@ export const scalarReader = (Base) =>
       if (
         method.name !== 'main' &&
         tail?.kind === 'Evaluate' &&
-        ['blood', 'crystal', 'elixir', 'rattle'].includes(this.syntax.id) &&
+        ['blood', 'elixir', 'rattle'].includes(this.syntax.id) &&
         ![
           'puts',
           'print',

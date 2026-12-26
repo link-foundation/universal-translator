@@ -119,3 +119,49 @@ it('infers the vector from an isolated indexed write and translates every part',
     expect(written).not.toContain('untranslated');
   }
 });
+
+it('preserves indexed writes across shared arrays and explicit reference parameters', () => {
+  const script =
+    'function zeroFirst(list) { list[0] = 0; } const values = [5, 6]; zeroFirst(values); console.log(values[0]);';
+  for (const target of [
+    'javascript',
+    'typescript',
+    'python',
+    'ruby',
+    'java',
+    'csharp',
+    'go',
+    'lua',
+    'julia',
+    'dart',
+    'kotlin',
+    'scala',
+    'rust',
+    'cpp',
+    'swift',
+    'swift@1',
+    'vb',
+    'd',
+    'nim',
+    'gml',
+    'php',
+    'zig',
+    'groovy',
+    'c',
+    'objc',
+  ]) {
+    const text = translator.translate(script, 'javascript', target);
+    const meta = translator.toMeta(text, target);
+    expect(meta.functions[0].parameters[0].passing).toBe('mutable-reference');
+    expect(translator.fromMeta(meta, 'rust', { from: target })).toContain(
+      'zero_first(&mut values)'
+    );
+    if (target.startsWith('swift')) {
+      expect(text).toContain('zeroFirst(&values)');
+    }
+    if (target.startsWith('swift') || target === 'nim') {
+      expect(text).toContain('var values');
+      expect(text).not.toContain('var list = list');
+    }
+  }
+});

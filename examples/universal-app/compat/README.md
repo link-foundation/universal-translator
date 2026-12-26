@@ -19,13 +19,13 @@ that this repository follows:
 - `plist` 5.0.1 or later provides the patched property list parser. The compatibility probe exercises the synchronous XML API used by signing and mobile tools.
 - `app-builder-lib` uses the patched semver 7.8 series.
 - `global-agent` ^4 no longer depends on `boolean`.
-- `@electron/asar` 4.3.1 is a released ESM implementation. app-builder-lib
+- `@electron/asar` 4.3.4 is a released ESM implementation. app-builder-lib
   loads it through a dynamic import, and electron-winstaller loads it through
   `require()`, which Node.js 24 supports for ESM.
 - `minimatch@>=7 <11` and `glob@>=9 <=14.0.1` are raised past the
   GHSA-g3hv-75wg-m249 and GHSA-3g3m-2fjr-6pw4 advisories.
 - `temp` gets the local `temp-rimraf` adapter described below.
-- `tar` ^8.0.5 is past the advisories that no release of tar 7 fixes, such as
+- `tar` ^8.2.1 is past the advisories that no release of tar 7 fixes, such as
   GHSA-7c32-79xj-j3jp (`tar@<8.0.2`) and GHSA-ffhw-4r4q-5cwv (`tar@<8.0.0`).
   See [tar 8](#tar-8).
 

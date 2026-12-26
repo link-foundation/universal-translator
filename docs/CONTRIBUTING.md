@@ -235,7 +235,7 @@ override them. The desktop overrides and their probe are documented in
 
 Every dependency with an install script needs an explicit `allowScripts`
 decision in its owning package manifest. Approvals pin the exact locked version
-(`"esbuild@0.25.12": true`), so a new release needs a new review; denials name
+(`"electron-winstaller@5.4.0": true`), so a new release needs a new review; denials name
 the package (`"node-pty": false`). The root denies command-stream's optional
 node-pty adapter, because the release scripts only use its ordinary process
 API; Deno reads its own policy from `deno.json`, which denies it as well.

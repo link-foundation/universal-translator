@@ -1120,7 +1120,6 @@ export function copyReassignedParameters(program, { to }) {
       if (['rust', 'swift', 'nim'].includes(id)) {
         for (const identifier of stored) {
           if (
-            id !== 'rust' ||
             !item.parameters.some(
               (p) => p.name === identifier && p.passing === 'mutable-reference'
             )

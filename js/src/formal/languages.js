@@ -122,6 +122,7 @@ export const languages = {
   ruby: {
     naming: 'snake',
     label: 'Ruby',
+    escapeSigils: ['#{'],
     blocks: 'end',
     forEach: 'for {variable} in {array}',
     lineComment: '#',
@@ -929,6 +930,7 @@ Object.assign(languages, {
   blood: {
     ...typedScalar,
     label: 'Blood',
+    escapeSigils: ['${'],
     types: { ...typedScalar.types, text: 'str' },
     interpolation: [{ quote: '"', style: 'dollar-braces' }],
     printCalls: { line: [], text: ['std.sys.Stdio.write_out'] },
@@ -952,6 +954,7 @@ Object.assign(languages, {
   kova: {
     ...typedScalar,
     label: 'Kova',
+    escapeSigils: ['${'],
     declarations: ['let', 'var'],
     types: { ...typedScalar.types, text: 'String' },
     interpolation: [{ quote: '"', style: 'dollar-braces' }],

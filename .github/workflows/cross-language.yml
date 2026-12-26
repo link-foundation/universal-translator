@@ -356,7 +356,7 @@ jobs:
         if: startsWith(matrix.group, 'file-io-')
         run: bash scripts/install-ilasm.sh
 
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/setup-dotnet@v6
         if: startsWith(matrix.group, 'file-io-') || startsWith(matrix.group, 'portable-')
         with:
           dotnet-version: '8.0.x'

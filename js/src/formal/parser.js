@@ -511,23 +511,31 @@ class BaseParser extends FunctionParser {
     });
   }
 
+  referenceAnnotation() {
+    if (this.syntax.id === 'swift') {
+      return this.accept('inout');
+    }
+    if (this.syntax.id === 'nim') {
+      return this.accept('var');
+    }
+    if (this.syntax.id === 'rust' && this.is('&') && this.is('mut', 1) && this.is('Vec', 2)) {
+      this.position += 2;
+      return true;
+    }
+    return false;
+  }
+
   annotatedParameter() {
+    const legacyInout = this.syntax.id === 'swift' && this.is('inout');
     if (this.syntax.id === 'swift' && this.peek(1).type === 'name') {
       this.next(); // argument label such as "_"
     } else if (this.syntax.id === 'rust') {
       this.accept('mut');
     }
+    const phpReference = this.syntax.id === 'php' && this.accept('&');
     const parameterName = this.expectName();
     const annotated = this.accept(':');
-    const byReference =
-      annotated &&
-      this.syntax.id === 'rust' &&
-      this.is('&') &&
-      this.is('mut', 1) &&
-      this.is('Vec', 2);
-    if (byReference) {
-      this.position += 2;
-    }
+    const byReference = legacyInout || phpReference || (annotated && this.referenceAnnotation());
     const type = annotated ? this.typeExpression() : undefined;
     return this.finishParameter({
       name: parameterName,
@@ -1136,6 +1144,10 @@ class BaseParser extends FunctionParser {
     this.expect('(');
     const values = [];
     while (!this.is(')')) {
+      // The inout parameter already carries the passing convention.
+      if (this.syntax.id === 'swift') {
+        this.accept('&');
+      }
       // Where "=" compares (Pascal, Ada, Visual Basic), `f(a = b)`
       // passes a truth value, not a named argument. Swift and Dart label an
       // argument with ":", print(x, terminator: "").

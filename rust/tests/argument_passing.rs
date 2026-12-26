@@ -86,3 +86,57 @@ fn isolated_writes_infer_the_vector_element_type() {
         .unwrap();
     assert!(output.contains("zero_first(list: &mut Vec<i64>)"));
 }
+
+#[test]
+fn shared_and_explicit_reference_arrays_survive_round_trips() {
+    let t = Translator::new();
+    let script = "function zeroFirst(list) { list[0] = 0; } const values = [5, 6]; zeroFirst(values); console.log(values[0]);";
+    for target in [
+        "javascript",
+        "typescript",
+        "python",
+        "ruby",
+        "java",
+        "csharp",
+        "go",
+        "lua",
+        "julia",
+        "dart",
+        "kotlin",
+        "scala",
+        "rust",
+        "cpp",
+        "swift",
+        "swift@1",
+        "vb",
+        "d",
+        "nim",
+        "gml",
+        "php",
+        "zig",
+        "groovy",
+        "c",
+        "objc",
+    ] {
+        let text = t
+            .translate(script, "javascript", target, Mode::default())
+            .unwrap();
+        let meta = t.to_meta(&text, target).unwrap();
+        assert_eq!(
+            meta.nodes("functions")[0].nodes("parameters")[0].str("passing"),
+            Some("mutable-reference"),
+            "{target}: {text}"
+        );
+        let rust = t
+            .from_meta(&meta, "rust", Some(target), Mode::default())
+            .unwrap();
+        assert!(rust.contains("zero_first(&mut values)"), "{target}: {rust}");
+        if target.starts_with("swift") {
+            assert!(text.contains("zeroFirst(&values)"));
+        }
+        if target.starts_with("swift") || target == "nim" {
+            assert!(text.contains("var values"));
+            assert!(!text.contains("var list = list"));
+        }
+    }
+}

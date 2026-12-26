@@ -330,6 +330,14 @@ impl Emitter {
     }
 
     pub(crate) fn array_call_argument(&mut self, argument: &Node) -> Result<String> {
+        if self.id() == "swift"
+            && matches!(
+                argument.str("passing"),
+                Some("mutable-reference" | "reborrow")
+            )
+        {
+            return Ok(format!("&{}", self.expression(argument)?));
+        }
         // Bare braces only work as a declaration initializer in Java and C#.
         if matches!(self.id(), "java" | "csharp") && argument.is("ArrayLiteral") {
             let array_type = self.type_name(argument.str("type").unwrap_or("array"));

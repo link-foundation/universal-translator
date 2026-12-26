@@ -67,7 +67,25 @@ fn atom(token: &Token, previous: Option<&str>, next: Option<&str>, spelling: &st
     Node::new(kind).with("spelling", spelling)
 }
 
+fn header_name(spelling: &str, cpp: bool) -> Option<&'static str> {
+    let name = spelling
+        .strip_prefix('#')?
+        .trim_start()
+        .strip_prefix("include")?
+        .trim_start()
+        .strip_prefix('<')?
+        .trim_end()
+        .strip_suffix('>')?;
+    match name {
+        "string.h" | "cstring" => Some(if cpp { "cstring" } else { "string.h" }),
+        "stddef.h" | "cstddef" => Some(if cpp { "cstddef" } else { "stddef.h" }),
+        "stdbool.h" => Some("stdbool.h"),
+        _ => None,
+    }
+}
+
 struct Reader<'a> {
+    cpp: bool,
     chars: Vec<char>,
     tokens: Vec<&'a Token>,
     index: usize,
@@ -75,6 +93,48 @@ struct Reader<'a> {
     locate: SourceLocator,
 }
 impl Reader<'_> {
+    // Keep the span of the full C++ spelling while lowering the parsing
+    // view to the same library, type and pointer nodes as the C reader.
+    fn cpp_node(&mut self, spelling: &str) -> Option<Node> {
+        let next = &self.tokens[self.index..];
+        let at = |values: &[&str]| {
+            values
+                .iter()
+                .enumerate()
+                .all(|(i, v)| next.get(i).is_some_and(|t| t.value == *v))
+        };
+        let (entry, count) = match spelling {
+            "std" if at(&["::"]) => {
+                let member = next.get(1)?;
+                let after = next.get(2).map(|t| t.value.as_str());
+                if member.value != "size_t"
+                    && !(CALLS.contains_key(member.value.as_str()) && after == Some("("))
+                {
+                    return None;
+                }
+                (atom(member, None, after, &member.value), 2)
+            }
+            "static_cast" if at(&["<", "std", "::", "size_t", ">", "("]) => (
+                Node::new("CGroup")
+                    .with(
+                        "parts",
+                        vec![
+                            Node::new("CSizeType")
+                                .with("before", "")
+                                .with("spelling", "size_t"),
+                        ],
+                    )
+                    .with("tail", ""),
+                5,
+            ),
+            "nullptr" => (Node::new("CNullPointer").with("spelling", "NULL"), 0),
+            _ => return None,
+        };
+        self.index += count;
+        self.position = self.tokens[self.index - 1].raw_span?.1;
+        Some(entry)
+    }
+
     fn group(&mut self, kind: &str, close: &str, depth: usize) -> Option<Node> {
         if depth > 128 {
             return None;
@@ -90,6 +150,23 @@ impl Reader<'_> {
             if spelling == close {
                 tail = Some(before);
                 break;
+            }
+            if self.cpp
+                && token.kind == TokenType::Name
+                && let Some(entry) = self.cpp_node(&spelling)
+            {
+                let mut part = entry.with("before", before);
+                part.origin = Some(self.locate.range(start, self.position));
+                parts.push(part);
+                continue;
+            }
+            if self.cpp
+                && matches!(
+                    spelling.as_str(),
+                    "::" | "static_cast" | "class" | "namespace" | "template" | "new" | "delete"
+                )
+            {
+                return None;
             }
             let entry = match spelling.as_str() {
                 ")" | "]" | "}" => return None,
@@ -123,19 +200,25 @@ pub(super) fn read(source: &str, syntax: &Syntax) -> Option<Node> {
         return None;
     }
     let mut language = syntax.clone();
-    if syntax.id == "c" {
-        if source
-            .lines()
-            .any(|line| line.trim_start().starts_with('#'))
+    let cpp = syntax.id == "cpp";
+    language.quotes = &['"', '\''];
+    let tokens = tokenize(source, &language).ok()?;
+    let unit = if cpp && let Some(fragment) = pointer_aliases::fragment(&tokens) {
+        fragment
+    } else {
+        if cpp
+            && !tokens
+                .iter()
+                .any(|t| t.kind == TokenType::Symbol && t.value == "->")
         {
             return None;
         }
-        language.quotes = &['"', '\''];
-    }
-    let tokens = tokenize(source, &language).ok()?;
-    let unit = if syntax.id == "cpp" {
-        pointer_aliases::fragment(&tokens)?
-    } else {
+        if tokens
+            .iter()
+            .any(|t| t.kind == TokenType::Directive && header_name(&t.value, cpp).is_none())
+        {
+            return None;
+        }
         if !source.trim_start().starts_with('*')
             && source.trim() != "continue;"
             && !tokens.iter().any(|t| {
@@ -149,6 +232,7 @@ pub(super) fn read(source: &str, syntax: &Syntax) -> Option<Node> {
             return None;
         }
         let mut reader = Reader {
+            cpp,
             chars: source.chars().collect(),
             tokens: tokens.iter().filter(|t| t.raw_span.is_some()).collect(),
             position: 0,
@@ -176,6 +260,11 @@ fn compose(entry: &Node, cpp: bool, headers: &mut BTreeSet<&str>) -> Result<Stri
         "CGroup" => ("(", ")"),
         "CIndex" => ("[", "]"),
         "CBlock" => ("{", "}"),
+        "CPunctuation" if entry.str("spelling").is_some_and(|s| s.starts_with('#')) => {
+            let spelling = entry.str("spelling").unwrap_or_default();
+            return Ok(header_name(spelling, cpp)
+                .map_or_else(|| spelling.to_owned(), |name| format!("#include <{name}>")));
+        }
         "CStringOperation" => {
             headers.insert("cstring");
             let operation = entry.str("operation").unwrap_or_default();
@@ -237,6 +326,13 @@ pub(super) fn write(program: &Node, target: &str) -> Option<Result<String, Gramm
         body.push('\n');
     }
     if target == "cpp" && unit.nodes("parts").iter().any(|item| item.is("CBlock")) {
+        for part in unit.nodes("parts") {
+            if part.is("CPunctuation")
+                && let Some(name) = part.str("spelling").and_then(|s| header_name(s, true))
+            {
+                headers.remove(name);
+            }
+        }
         for name in headers.iter().rev() {
             body.insert_str(0, &format!("#include <{name}>\n"));
         }

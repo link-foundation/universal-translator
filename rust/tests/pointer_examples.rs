@@ -37,3 +37,23 @@ fn cpp_chains_preserve_the_storage_location() {
         assert!(out.contains(expected));
     }
 }
+
+#[test]
+fn round_trip_pointer_routine_with_standard_headers() {
+    let code = concat!(
+        "#include <string.h>\n#include <stdbool.h>\n",
+        include_str!("../../experiments/issue-81/key-path.c")
+    );
+    let t = Translator::new();
+    let meta = t.to_meta(code, "c").unwrap();
+    let cpp = t
+        .from_meta(&meta, "cpp", Some("c"), Mode::default())
+        .unwrap();
+    assert_eq!(cpp.matches("#include <cstring>").count(), 1);
+    let back = t.to_meta(&cpp, "cpp").unwrap();
+    assert!(terms_of(&back).contains("find-character"));
+    let result = t
+        .from_meta(&back, "c", Some("cpp"), Mode::default())
+        .unwrap();
+    assert_eq!(result, format!("#include <stddef.h>\n{code}"));
+}

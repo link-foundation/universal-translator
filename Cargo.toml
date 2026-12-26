@@ -116,16 +116,16 @@ name = "universal-translator"
 path = "rust/src/main.rs"
 
 [dependencies]
-syn = { version = "=2.0.119", default-features = false, features = ["full", "parsing", "printing", "visit"] }
-proc-macro2 = { version = "=1.0.107", default-features = false, features = ["span-locations"] }
+syn = { version = "=3.0.10", default-features = false, features = ["full", "parsing", "printing", "visit"] }
+proc-macro2 = { version = "=1.0.109", default-features = false, features = ["span-locations"] }
 quote = { version = "=1.0.47", default-features = false }
 
-meta-language = { version = "=1.1.0", default-features = false }
+meta-language = { version = "=3.2.1", default-features = false }
 relative-meta-logic = { version = "=0.21.0", default-features = false, features = ["core"] }
-regex = "1"
-serde = { version = "1", features = ["derive"] }
+regex = "1.13.2"
+serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
-links-notation = { version = "=0.31.8", default-features = false }
+links-notation = { version = "=0.34.0", default-features = false }
 
 # Grammar matching and concept normalization dominate debug test runtime.
 # Optimize those dependencies for both development and the inherited test

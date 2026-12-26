@@ -101,3 +101,13 @@ it('resolves ten references to shared storage, preserving multiplication and wri
     t.translateFragment('int* ptr = &next;', 'cpp', 'javascript')
   ).toContain('next = nextValue;');
 });
+
+it('round-trips a pointer routine with standard headers through C++', () => {
+  const input = `#include <string.h>\n#include <stdbool.h>\n${source('key-path.c')}`;
+  const cpp = t.translate(input, 'c', 'cpp');
+  expect(cpp.match(/#include <cstring>/gu)?.length).toBe(1);
+  const meta = t.toMeta(cpp, 'cpp');
+  expect(termsOf(meta).has('find-character')).toBe(true);
+  const back = t.fromMeta(meta, 'c', { from: 'cpp' });
+  expect(back).toBe(`#include <stddef.h>\n${input}`);
+});

@@ -1438,6 +1438,8 @@ impl Emitter {
                         match emitter.id() {
                             "rust" => written = format!("&mut {written}"),
                             "cpp" => written.push('&'),
+                            "swift" => written = format!("inout {written}"),
+                            "nim" => written = format!("var {written}"),
                             _ => {}
                         }
                     }
@@ -1471,7 +1473,18 @@ impl Emitter {
             "lua" => format!("local function {name}({names})"),
             "php" => format!(
                 "function {name}({})",
-                typed(self, &|id, _| format!("${id}"))
+                item.nodes("parameters")
+                    .iter()
+                    .map(|p| {
+                        let prefix = if p.str("passing") == Some("mutable-reference") {
+                            "&"
+                        } else {
+                            ""
+                        };
+                        format!("{prefix}${}", p.str("name").unwrap_or_default())
+                    })
+                    .collect::<Vec<_>>()
+                    .join(", ")
             ),
             "go" => {
                 let list = typed(self, &|id, kind| format!("{id} {kind}"));
@@ -1489,6 +1502,9 @@ impl Emitter {
                 let legacy = self.syntax.version == Some("1");
                 let list = typed(self, &|id, kind| {
                     if legacy {
+                        if let Some(value) = kind.strip_prefix("inout ") {
+                            return format!("inout {id}: {value}");
+                        }
                         return format!("{id}: {kind}");
                     }
                     let escaping = if kind.starts_with('(') {

@@ -90,3 +90,30 @@ fn scalar_values_and_nested_calls_round_trip() {
         }
     }
 }
+
+#[test]
+fn scalar_dialects_preserve_script_main_and_literal_interpolation_markers() {
+    let t = Translator::new();
+    for source in [
+        "def main(x):\n    return x + 2\n\nprint(main(4))\n",
+        "print(\"literal #{value} ${value}\")\n",
+    ] {
+        let meta = t.to_meta(source, "python").unwrap();
+        for id in SCALAR_LANGUAGE_IDS {
+            let code = t
+                .from_meta(&meta, id, Some("python"), Mode::default())
+                .unwrap();
+            let back = t.to_meta(&code, id).unwrap();
+            assert!(same_meaning(&meta, &back), "{id}: {code}");
+        }
+    }
+    for id in ["ruby", "crystal"] {
+        let meta = t
+            .to_meta("def main(n)\n  n + 1\nend\nputs main(2)\n", id)
+            .unwrap();
+        let result = t
+            .from_meta(&meta, "python", Some(id), Mode::default())
+            .unwrap();
+        assert!(result.contains("return n + 1"), "{id}: {result}");
+    }
+}

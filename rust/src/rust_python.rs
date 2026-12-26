@@ -353,7 +353,7 @@ impl Writer {
                 bases.push(id.clone());
             }
             for i in &impls {
-                if let Some((_, t, _)) = &i.trait_ {
+                if let Some((t, _)) = &i.trait_ {
                     bases.push(path(t));
                 }
             }

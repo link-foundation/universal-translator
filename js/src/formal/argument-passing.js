@@ -21,6 +21,9 @@ const shared = new Set([
   'wat',
   'c',
   'objc',
+  'd',
+  'vb',
+  'gml',
 ]);
 
 function effects(body, signatures) {
@@ -109,7 +112,7 @@ export function argumentPassing(program, { from } = {}) {
 }
 
 export function borrowArguments(program, to) {
-  if (!['rust', 'cpp'].includes(to)) {
+  if (!['rust', 'cpp', 'swift', 'nim'].includes(to)) {
     return program;
   }
   const signatures = new Map(
@@ -147,7 +150,7 @@ export function borrowArguments(program, to) {
       if (
         item.kind !== 'Call' ||
         !signatures.has(item.callee) ||
-        to !== 'rust'
+        !['rust', 'swift'].includes(to)
       ) {
         return item;
       }

@@ -531,6 +531,7 @@ pub static LANGUAGES: [Syntax; 32] = [
     },
     Syntax {
         id: "ruby",
+        escape_sigils: &["#{"],
         for_each: Some("for {variable} in {array}"),
         label: "Ruby",
         naming: same(Convention::Snake),

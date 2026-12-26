@@ -122,6 +122,17 @@ impl Parser {
         } else {
             words.pop().unwrap_or_default()
         };
+        if self.syntax.id == "cpp"
+            && words.last().is_some_and(|s| s == "&")
+            && !words.iter().any(|s| s == "const")
+            && let Some(kind) = source_type(&words[..words.len() - 1].join(" "))
+                .filter(|ty| ty.starts_with("array"))
+        {
+            return Ok(Node::new("Parameter")
+                .with("name", name)
+                .with("type", kind)
+                .with("passing", "mutable-reference"));
+        }
         let spelling = words.join(" ");
         let mut parameter = Node::new("Parameter")
             .with("name", name)

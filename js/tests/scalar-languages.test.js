@@ -57,3 +57,25 @@ describe('scalar programming languages', () => {
     });
   }
 });
+
+it('keeps script main callable and interpolation markers literal in every scalar dialect', () => {
+  for (const source of [
+    'def main(x):\n    return x + 2\n\nprint(main(4))\n',
+    'print("literal #{value} ${value}")\n',
+  ]) {
+    const meta = translator.toMeta(source, 'python');
+    for (const id of scalarLanguageIds) {
+      const code = translator.fromMeta(meta, id, { from: 'python' });
+      expect(meaningDifference(meta, translator.toMeta(code, id))).toBe(
+        undefined
+      );
+    }
+  }
+});
+
+it('reads implicit results of script functions named main consistently', () => {
+  for (const id of ['ruby', 'crystal']) {
+    const code = 'def main(n)\n  n + 1\nend\nputs main(2)\n';
+    expect(translator.translate(code, id, 'python')).toContain('return n + 1');
+  }
+});

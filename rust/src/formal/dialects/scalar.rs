@@ -9,7 +9,7 @@ impl ParserDialect for Scalar {
     fn function_definition(&self, p: &mut Parser) -> Parsed {
         let mut method = p.base_function_definition()?;
         if method.str("name") != Some("main")
-            && matches!(p.syntax.id, "blood" | "crystal" | "elixir" | "rattle")
+            && matches!(p.syntax.id, "blood" | "elixir" | "rattle")
             && let Some(Value::Node(body)) = method.fields.get_mut("body")
             && let Some(Value::List(statements)) = body.fields.get_mut("statements")
             && let Some(Value::Node(tail)) = statements.iter_mut().rfind(|item| {

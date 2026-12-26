@@ -31,7 +31,10 @@ export const dialects = {
   rust: { emitter: withOwnedTexts, parser: withBorrows },
   perl: { parser: withPerlStandardError },
   ruby,
-  crystal: { emitter: ruby.emitter, parser: scalarReader },
+  crystal: {
+    emitter: ruby.emitter,
+    parser: (Base) => scalarReader(ruby.parser(Base)),
+  },
   agda: { parser: scalarReader, emitter: scalarWriter },
   blood: { parser: scalarReader, emitter: scalarWriter },
   elixir: { parser: scalarReader, emitter: scalarWriter },

@@ -1662,11 +1662,10 @@ pub fn copy_reassigned_parameters(mut program: Node, settings: &Settings) -> Nod
             let (mut assigned, stored) = mutations(&body);
             if matches!(syntax.id, "rust" | "swift" | "nim") {
                 assigned.extend(stored.into_iter().filter(|name| {
-                    syntax.id != "rust"
-                        || !item.nodes("parameters").iter().any(|p| {
-                            p.str("name") == Some(name.as_str())
-                                && p.str("passing") == Some("mutable-reference")
-                        })
+                    !item.nodes("parameters").iter().any(|p| {
+                        p.str("name") == Some(name.as_str())
+                            && p.str("passing") == Some("mutable-reference")
+                    })
                 }));
             }
             let source = |name: &str| {

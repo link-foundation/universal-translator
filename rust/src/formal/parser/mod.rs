@@ -820,21 +820,28 @@ impl Parser {
                     }
                 }
                 _ => {
+                    let legacy_inout = self.syntax.id == "swift" && self.is("inout");
                     if self.syntax.id == "swift" && self.kind(1) == TokenType::Name {
                         self.position += 1; // argument label such as "_"
                     } else if self.syntax.id == "rust" {
                         self.accept("mut");
                     }
+                    let php_reference = self.syntax.id == "php" && self.accept("&");
                     let parameter_name = self.expect_name()?;
                     let annotated = self.accept(":");
-                    let by_reference = annotated
+                    let rust_borrow = annotated
                         && self.syntax.id == "rust"
                         && self.is("&")
                         && self.is_at("mut", 1)
                         && self.is_at("Vec", 2);
-                    if by_reference {
+                    if rust_borrow {
                         self.position += 2;
                     }
+                    let by_reference = legacy_inout
+                        || php_reference
+                        || rust_borrow
+                        || (annotated && self.syntax.id == "swift" && self.accept("inout"))
+                        || (annotated && self.syntax.id == "nim" && self.accept("var"));
                     let kind = if annotated {
                         self.type_expression()?
                     } else {
@@ -1655,6 +1662,10 @@ impl Parser {
         self.expect("(")?;
         let mut values = Vec::new();
         while !self.is(")") {
+            // The inout parameter already carries the passing convention.
+            if self.syntax.id == "swift" {
+                self.accept("&");
+            }
             // Where "=" compares (Pascal, Ada, Visual Basic),
             // `f(a = b)` passes a truth value, not a named argument.
             // Swift and Dart label an argument with ":", print(x,

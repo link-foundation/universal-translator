@@ -130,6 +130,16 @@ function takeParameter(syntax, words) {
     words[3] === '[' &&
     words[4] === ']';
   const name = charPointerArray ? words.splice(2, 3, '*')[0] : words.pop();
+  return prefixParameter(syntax, name, words);
+}
+
+function prefixParameter(syntax, name, words) {
+  if (syntax.id === 'cpp' && words.at(-1) === '&' && !words.includes('const')) {
+    const type = prefixType(syntax.id, words.slice(0, -1).join(' '));
+    if (type?.startsWith('array')) {
+      return { name, type, passing: 'mutable-reference' };
+    }
+  }
   return { name, type: prefixType(syntax.id, words.join(' ')) };
 }
 

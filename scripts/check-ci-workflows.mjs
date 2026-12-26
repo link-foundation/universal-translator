@@ -5,8 +5,8 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 // Verified against the action tag's support/versions table, without network in CI:
-// https://github.com/zizmorcore/zizmor-action/blob/v0.6.4/support/versions
-const supportedZizmor = { 'v0.6.4': '1.30.1' };
+// https://github.com/zizmorcore/zizmor-action/blob/v0.9.2/support/locks/zizmor-1.33.1.txt
+const supportedZizmor = { 'v0.9.2': '1.33.1' };
 
 // First major of each action whose action.yml declares `using: node24`;
 // every earlier major declares node20, checked at each tag. GitHub runs those
