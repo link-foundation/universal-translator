@@ -1,3 +1,4 @@
+import { planRecursion } from './sqlite-recursions.js';
 import { planLookup } from './sqlite-lookup.js';
 import { planReduction } from './real-reductions.js';
 import {
@@ -959,6 +960,10 @@ function sqliteScriptCapabilities(meta, target, route, present) {
     !present.has('non-query-program')
   ) {
     return [];
+  }
+  const recursive = planRecursion(meta);
+  if (recursive) {
+    return recursive.capabilities;
   }
   if (present.has('standard-input') && planStream(meta)) {
     return [

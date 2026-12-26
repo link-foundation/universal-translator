@@ -1,3 +1,4 @@
+import { planRecursion } from './sqlite-recursions.js';
 import { fixedPoint } from './sqlite-fixed.js';
 import { specializeCalls } from './sqlite-specialize.js';
 import { inlineIntegerHelper } from './sqlite-helper.js';
@@ -280,7 +281,8 @@ function outputFunctions(functions) {
 // Each argument is inert, and every inlined statement has a single ordered effect.
 export function lowerSqlOutput(program, target) {
   return target === 'sql'
-    ? (specializeCalls(program) ??
+    ? (planRecursion(program)?.program ??
+        specializeCalls(program) ??
         fixedPoint(program) ??
         specializeOutput(program))
     : program;

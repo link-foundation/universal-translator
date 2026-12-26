@@ -1170,6 +1170,11 @@ pub fn unsupported_concepts(
     let sqlite_stream = sqlite_script
         && present.contains("standard-input")
         && super::sqlite_stream::plan(meta).is_some();
+    let recursive = if sqlite_script {
+        super::sqlite_recursions::plan(meta)
+    } else {
+        None
+    };
     let sqlite_actions = sqlite_script && super::sqlite_actions::plan(meta).is_some();
     let sqlite_files = sqlite_script && super::sqlite_files::plan(meta).is_some();
     let sqlite_draw_loop = sqlite_script
@@ -1212,6 +1217,9 @@ pub fn unsupported_concepts(
                             | "text-indexing"
                             | "text-utf16-length"
                     ))
+                || recursive
+                    .as_ref()
+                    .is_some_and(|script| script.capabilities.contains(&term))
                 || (sqlite_actions
                     && matches!(
                         term.as_str(),

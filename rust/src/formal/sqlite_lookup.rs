@@ -15,6 +15,9 @@ fn query(table: &str) -> String {
 }
 
 pub(super) fn write(program: &Node) -> Option<String> {
+    if let Some(script) = crate::meta::sqlite_recursions::plan(program) {
+        return Some(script.sql);
+    }
     let mut sql = query("stride");
     for (key, value) in plan(program)? {
         let Value::Number(n) = value else {
@@ -53,11 +56,16 @@ fn read_slots(mut source: &str, table: &str) -> Option<Bindings> {
 }
 
 pub(super) fn read(source: &str) -> Option<Node> {
+    if let Some(program) = crate::meta::sqlite_recursions::read(source) {
+        return parsed(source, program);
+    }
     if !source.starts_with("WITH RECURSIVE ut_table(") {
         return None;
     }
     let slots = read_slots(source, "stride").or_else(|| read_slots(source, "increments"))?;
-    let program = lift(&slots);
+    parsed(source, lift(&slots))
+}
+fn parsed(source: &str, program: Node) -> Option<Node> {
     let mut items = program.node_list("functions");
     items.extend(program.node("main")?.node_list("statements"));
     Some(crate::source_syntax::source_tree(source, "sql", &program).with("items", items))

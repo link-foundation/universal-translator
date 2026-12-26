@@ -1,0 +1,1699 @@
+[
+  {
+    "ranges": {
+      "@input": "text",
+      "@no": "text",
+      "@yes": "text"
+    },
+    "capabilities": [
+      "non-query-program",
+      "text-length",
+      "text-indexing",
+      "text-comparison",
+      "text-substring"
+    ],
+    "repeat": true,
+    "query": [
+      "WITH RECURSIVE ut_mirror(value, i) AS (",
+      "  VALUES (@input, 1)",
+      "  UNION ALL SELECT value, i + 1 FROM ut_mirror",
+      "  WHERE i <= length(value) / 2 AND substr(value, i, 1) = substr(value, -i, 1)",
+      ")",
+      "SELECT CASE WHEN max(i) > length(value) / 2 THEN @yes ELSE @no END FROM ut_mirror;"
+    ],
+    "program": {
+      "kind": "Program",
+      "comments": [],
+      "imports": [],
+      "functions": [
+        {
+          "kind": "Function",
+          "name": "$palindrome",
+          "parameters": [
+            {
+              "name": "$input",
+              "type": "text"
+            }
+          ],
+          "returnType": "text",
+          "body": {
+            "kind": "Block",
+            "statements": [
+              {
+                "kind": "Declaration",
+                "name": "$size",
+                "type": "integer",
+                "value": {
+                  "kind": "TextLength",
+                  "arguments": [
+                    {
+                      "kind": "Name",
+                      "name": "$input",
+                      "type": "text"
+                    }
+                  ],
+                  "type": "integer"
+                },
+                "mutable": false
+              },
+              {
+                "kind": "CountingLoop",
+                "variable": "$index",
+                "start": {
+                  "kind": "Number",
+                  "value": 0,
+                  "type": "integer"
+                },
+                "end": {
+                  "kind": "Name",
+                  "name": "$size",
+                  "type": "integer"
+                },
+                "body": {
+                  "kind": "Block",
+                  "statements": [
+                    {
+                      "kind": "Declaration",
+                      "name": "$first",
+                      "type": "text",
+                      "value": {
+                        "kind": "TextItem",
+                        "arguments": [
+                          {
+                            "kind": "Name",
+                            "name": "$input",
+                            "type": "text"
+                          },
+                          {
+                            "kind": "Name",
+                            "name": "$index",
+                            "type": "integer"
+                          }
+                        ],
+                        "type": "text"
+                      },
+                      "mutable": false
+                    },
+                    {
+                      "kind": "Declaration",
+                      "name": "$last",
+                      "type": "text",
+                      "value": {
+                        "kind": "TextItem",
+                        "arguments": [
+                          {
+                            "kind": "Name",
+                            "name": "$input",
+                            "type": "text"
+                          },
+                          {
+                            "kind": "Binary",
+                            "operator": "subtract",
+                            "left": {
+                              "kind": "Binary",
+                              "operator": "subtract",
+                              "left": {
+                                "kind": "Name",
+                                "name": "$size",
+                                "type": "integer"
+                              },
+                              "right": {
+                                "kind": "Name",
+                                "name": "$index",
+                                "type": "integer"
+                              },
+                              "type": "integer"
+                            },
+                            "right": {
+                              "kind": "Number",
+                              "value": 1,
+                              "type": "integer"
+                            },
+                            "type": "integer"
+                          }
+                        ],
+                        "type": "text"
+                      },
+                      "mutable": false
+                    },
+                    {
+                      "kind": "If",
+                      "condition": {
+                        "kind": "Binary",
+                        "operator": "notEqual",
+                        "left": {
+                          "kind": "TextCompare",
+                          "arguments": [
+                            {
+                              "kind": "Name",
+                              "name": "$first",
+                              "type": "text"
+                            },
+                            {
+                              "kind": "Name",
+                              "name": "$last",
+                              "type": "text"
+                            }
+                          ],
+                          "type": "integer"
+                        },
+                        "right": {
+                          "kind": "Number",
+                          "value": 0,
+                          "type": "integer"
+                        },
+                        "type": "boolean"
+                      },
+                      "then": {
+                        "kind": "Block",
+                        "statements": [
+                          {
+                            "kind": "Return",
+                            "value": {
+                              "kind": "Text",
+                              "value": "@no",
+                              "type": "text"
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "kind": "Return",
+                "value": {
+                  "kind": "Text",
+                  "value": "@yes",
+                  "type": "text"
+                }
+              }
+            ]
+          },
+          "comments": [],
+          "blankAfter": true
+        }
+      ],
+      "main": {
+        "kind": "Block",
+        "statements": [
+          {
+            "kind": "Print",
+            "value": {
+              "kind": "Call",
+              "callee": "$palindrome",
+              "arguments": [
+                {
+                  "kind": "Text",
+                  "value": "@input",
+                  "type": "text"
+                }
+              ],
+              "type": "text"
+            },
+            "newline": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "ranges": {
+      "@input": "text",
+      "@needle": "text"
+    },
+    "capabilities": [
+      "non-query-program",
+      "text-length",
+      "text-indexing",
+      "text-comparison",
+      "text-substring"
+    ],
+    "repeat": true,
+    "query": [
+      "WITH RECURSIVE ut_matches(rest, needle, n) AS (",
+      "  VALUES (@input, @needle, 0)",
+      "  UNION ALL SELECT substr(rest, instr(rest, needle) + length(needle)), needle, n + 1",
+      "  FROM ut_matches WHERE length(needle) > 0 AND instr(rest, needle) > 0",
+      ")",
+      "SELECT max(n) FROM ut_matches;"
+    ],
+    "program": {
+      "kind": "Program",
+      "comments": [],
+      "imports": [],
+      "functions": [
+        {
+          "kind": "Function",
+          "name": "$occurrences",
+          "parameters": [
+            {
+              "name": "$haystack",
+              "type": "text"
+            },
+            {
+              "name": "$needle",
+              "type": "text"
+            }
+          ],
+          "returnType": "integer",
+          "body": {
+            "kind": "Block",
+            "statements": [
+              {
+                "kind": "Declaration",
+                "name": "$width",
+                "type": "integer",
+                "value": {
+                  "kind": "TextLength",
+                  "arguments": [
+                    {
+                      "kind": "Name",
+                      "name": "$needle",
+                      "type": "text"
+                    }
+                  ],
+                  "type": "integer"
+                },
+                "mutable": false
+              },
+              {
+                "kind": "If",
+                "condition": {
+                  "kind": "Binary",
+                  "operator": "equal",
+                  "left": {
+                    "kind": "Name",
+                    "name": "$width",
+                    "type": "integer"
+                  },
+                  "right": {
+                    "kind": "Number",
+                    "value": 0,
+                    "type": "integer"
+                  },
+                  "type": "boolean"
+                },
+                "then": {
+                  "kind": "Block",
+                  "statements": [
+                    {
+                      "kind": "Return",
+                      "value": {
+                        "kind": "Number",
+                        "value": 0,
+                        "type": "integer"
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "kind": "Declaration",
+                "name": "$count",
+                "type": "integer",
+                "value": {
+                  "kind": "Number",
+                  "value": 0,
+                  "type": "integer"
+                },
+                "mutable": true
+              },
+              {
+                "kind": "Declaration",
+                "name": "$index",
+                "type": "integer",
+                "value": {
+                  "kind": "Number",
+                  "value": 0,
+                  "type": "integer"
+                },
+                "mutable": true
+              },
+              {
+                "kind": "Declaration",
+                "name": "$size",
+                "type": "integer",
+                "value": {
+                  "kind": "TextLength",
+                  "arguments": [
+                    {
+                      "kind": "Name",
+                      "name": "$haystack",
+                      "type": "text"
+                    }
+                  ],
+                  "type": "integer"
+                },
+                "mutable": false
+              },
+              {
+                "kind": "While",
+                "condition": {
+                  "kind": "Binary",
+                  "operator": "lessOrEqual",
+                  "left": {
+                    "kind": "Binary",
+                    "operator": "add",
+                    "left": {
+                      "kind": "Name",
+                      "name": "$index",
+                      "type": "integer"
+                    },
+                    "right": {
+                      "kind": "Name",
+                      "name": "$width",
+                      "type": "integer"
+                    },
+                    "type": "integer"
+                  },
+                  "right": {
+                    "kind": "Name",
+                    "name": "$size",
+                    "type": "integer"
+                  },
+                  "type": "boolean"
+                },
+                "body": {
+                  "kind": "Block",
+                  "statements": [
+                    {
+                      "kind": "If",
+                      "condition": {
+                        "kind": "Binary",
+                        "operator": "equal",
+                        "left": {
+                          "kind": "TextCompare",
+                          "arguments": [
+                            {
+                              "kind": "TextSlice",
+                              "arguments": [
+                                {
+                                  "kind": "Name",
+                                  "name": "$haystack",
+                                  "type": "text"
+                                },
+                                {
+                                  "kind": "Name",
+                                  "name": "$index",
+                                  "type": "integer"
+                                },
+                                {
+                                  "kind": "Binary",
+                                  "operator": "add",
+                                  "left": {
+                                    "kind": "Name",
+                                    "name": "$index",
+                                    "type": "integer"
+                                  },
+                                  "right": {
+                                    "kind": "Name",
+                                    "name": "$width",
+                                    "type": "integer"
+                                  },
+                                  "type": "integer"
+                                }
+                              ],
+                              "type": "text"
+                            },
+                            {
+                              "kind": "Name",
+                              "name": "$needle",
+                              "type": "text"
+                            }
+                          ],
+                          "type": "integer"
+                        },
+                        "right": {
+                          "kind": "Number",
+                          "value": 0,
+                          "type": "integer"
+                        },
+                        "type": "boolean"
+                      },
+                      "then": {
+                        "kind": "Block",
+                        "statements": [
+                          {
+                            "kind": "Assignment",
+                            "name": "$count",
+                            "operator": "=",
+                            "value": {
+                              "kind": "Binary",
+                              "operator": "add",
+                              "left": {
+                                "kind": "Name",
+                                "name": "$count",
+                                "type": "integer"
+                              },
+                              "right": {
+                                "kind": "Number",
+                                "value": 1,
+                                "type": "integer"
+                              },
+                              "type": "integer"
+                            }
+                          },
+                          {
+                            "kind": "Assignment",
+                            "name": "$index",
+                            "operator": "=",
+                            "value": {
+                              "kind": "Binary",
+                              "operator": "add",
+                              "left": {
+                                "kind": "Name",
+                                "name": "$index",
+                                "type": "integer"
+                              },
+                              "right": {
+                                "kind": "Name",
+                                "name": "$width",
+                                "type": "integer"
+                              },
+                              "type": "integer"
+                            }
+                          }
+                        ]
+                      },
+                      "otherwise": {
+                        "kind": "Block",
+                        "statements": [
+                          {
+                            "kind": "Assignment",
+                            "name": "$index",
+                            "operator": "=",
+                            "value": {
+                              "kind": "Binary",
+                              "operator": "add",
+                              "left": {
+                                "kind": "Name",
+                                "name": "$index",
+                                "type": "integer"
+                              },
+                              "right": {
+                                "kind": "Number",
+                                "value": 1,
+                                "type": "integer"
+                              },
+                              "type": "integer"
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "kind": "Return",
+                "value": {
+                  "kind": "Name",
+                  "name": "$count",
+                  "type": "integer"
+                }
+              }
+            ]
+          },
+          "comments": [],
+          "blankAfter": true
+        }
+      ],
+      "main": {
+        "kind": "Block",
+        "statements": [
+          {
+            "kind": "Print",
+            "value": {
+              "kind": "Call",
+              "callee": "$occurrences",
+              "arguments": [
+                {
+                  "kind": "Text",
+                  "value": "@input",
+                  "type": "text"
+                },
+                {
+                  "kind": "Text",
+                  "value": "@needle",
+                  "type": "text"
+                }
+              ],
+              "type": "integer"
+            },
+            "newline": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "ranges": {
+      "@start": [1, 100001],
+      "@end": [1, 100001]
+    },
+    "capabilities": ["non-query-program"],
+    "repeat": false,
+    "query": [
+      "WITH RECURSIVE ut_candidates(n) AS (",
+      "  SELECT @start WHERE @start < @end",
+      "  UNION ALL SELECT n + 1 FROM ut_candidates WHERE n + 1 < @end",
+      "), divisors(d) AS (",
+      "  VALUES (2) UNION ALL SELECT d + 1 FROM divisors WHERE (d + 1) * (d + 1) < @end",
+      ")",
+      "SELECT n FROM ut_candidates WHERE n > 1 AND n = 1 + coalesce((",
+      "  SELECT sum(d + CASE WHEN d * d = n THEN 0 ELSE n / d END)",
+      "  FROM divisors WHERE d * d <= n AND n % d = 0",
+      "), 0) ORDER BY n;"
+    ],
+    "program": {
+      "kind": "Program",
+      "comments": [],
+      "imports": [],
+      "functions": [
+        {
+          "kind": "Function",
+          "name": "$is-perfect",
+          "parameters": [
+            {
+              "name": "$number",
+              "type": "integer"
+            }
+          ],
+          "returnType": "boolean",
+          "body": {
+            "kind": "Block",
+            "statements": [
+              {
+                "kind": "Declaration",
+                "name": "$sum",
+                "type": "integer",
+                "value": {
+                  "kind": "Number",
+                  "value": 1,
+                  "type": "integer"
+                },
+                "mutable": true
+              },
+              {
+                "kind": "Declaration",
+                "name": "$divisor",
+                "value": {
+                  "kind": "Number",
+                  "value": 2,
+                  "type": "integer"
+                },
+                "mutable": true,
+                "type": "integer"
+              },
+              {
+                "kind": "While",
+                "condition": {
+                  "kind": "Binary",
+                  "operator": "lessOrEqual",
+                  "left": {
+                    "kind": "Binary",
+                    "operator": "multiply",
+                    "left": {
+                      "kind": "Name",
+                      "name": "$divisor",
+                      "type": "integer"
+                    },
+                    "right": {
+                      "kind": "Name",
+                      "name": "$divisor",
+                      "type": "integer"
+                    },
+                    "type": "integer"
+                  },
+                  "right": {
+                    "kind": "Name",
+                    "name": "$number",
+                    "type": "integer"
+                  },
+                  "type": "boolean"
+                },
+                "body": {
+                  "kind": "Block",
+                  "statements": [
+                    {
+                      "kind": "If",
+                      "condition": {
+                        "kind": "Binary",
+                        "operator": "equal",
+                        "left": {
+                          "kind": "Binary",
+                          "operator": "remainder",
+                          "left": {
+                            "kind": "Name",
+                            "name": "$number",
+                            "type": "integer"
+                          },
+                          "right": {
+                            "kind": "Name",
+                            "name": "$divisor",
+                            "type": "integer"
+                          },
+                          "type": "integer"
+                        },
+                        "right": {
+                          "kind": "Number",
+                          "value": 0,
+                          "type": "integer"
+                        },
+                        "type": "boolean"
+                      },
+                      "then": {
+                        "kind": "Block",
+                        "statements": [
+                          {
+                            "kind": "Assignment",
+                            "name": "$sum",
+                            "operator": "=",
+                            "value": {
+                              "kind": "Binary",
+                              "operator": "add",
+                              "left": {
+                                "kind": "Name",
+                                "name": "$sum",
+                                "type": "integer"
+                              },
+                              "right": {
+                                "kind": "Name",
+                                "name": "$divisor",
+                                "type": "integer"
+                              },
+                              "type": "integer"
+                            }
+                          },
+                          {
+                            "kind": "If",
+                            "condition": {
+                              "kind": "Binary",
+                              "operator": "notEqual",
+                              "left": {
+                                "kind": "Binary",
+                                "operator": "multiply",
+                                "left": {
+                                  "kind": "Name",
+                                  "name": "$divisor",
+                                  "type": "integer"
+                                },
+                                "right": {
+                                  "kind": "Name",
+                                  "name": "$divisor",
+                                  "type": "integer"
+                                },
+                                "type": "integer"
+                              },
+                              "right": {
+                                "kind": "Name",
+                                "name": "$number",
+                                "type": "integer"
+                              },
+                              "type": "boolean"
+                            },
+                            "then": {
+                              "kind": "Block",
+                              "statements": [
+                                {
+                                  "kind": "Assignment",
+                                  "name": "$sum",
+                                  "operator": "=",
+                                  "value": {
+                                    "kind": "Binary",
+                                    "operator": "add",
+                                    "left": {
+                                      "kind": "Name",
+                                      "name": "$sum",
+                                      "type": "integer"
+                                    },
+                                    "right": {
+                                      "kind": "Binary",
+                                      "operator": "divide",
+                                      "left": {
+                                        "kind": "Name",
+                                        "name": "$number",
+                                        "type": "integer"
+                                      },
+                                      "right": {
+                                        "kind": "Name",
+                                        "name": "$divisor",
+                                        "type": "integer"
+                                      },
+                                      "type": "integer"
+                                    },
+                                    "type": "integer"
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "kind": "Assignment",
+                      "name": "$divisor",
+                      "operator": "=",
+                      "value": {
+                        "kind": "Binary",
+                        "operator": "add",
+                        "left": {
+                          "kind": "Name",
+                          "name": "$divisor",
+                          "type": "integer"
+                        },
+                        "right": {
+                          "kind": "Number",
+                          "value": 1,
+                          "type": "integer"
+                        },
+                        "type": "integer"
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "kind": "Return",
+                "value": {
+                  "kind": "Binary",
+                  "operator": "and",
+                  "left": {
+                    "kind": "Binary",
+                    "operator": "greater",
+                    "left": {
+                      "kind": "Name",
+                      "name": "$number",
+                      "type": "integer"
+                    },
+                    "right": {
+                      "kind": "Number",
+                      "value": 1,
+                      "type": "integer"
+                    },
+                    "type": "boolean"
+                  },
+                  "right": {
+                    "kind": "Binary",
+                    "operator": "equal",
+                    "left": {
+                      "kind": "Name",
+                      "name": "$sum",
+                      "type": "integer"
+                    },
+                    "right": {
+                      "kind": "Name",
+                      "name": "$number",
+                      "type": "integer"
+                    },
+                    "type": "boolean"
+                  },
+                  "type": "boolean"
+                }
+              }
+            ]
+          },
+          "comments": [],
+          "blankAfter": true
+        }
+      ],
+      "main": {
+        "kind": "Block",
+        "statements": [
+          {
+            "kind": "CountingLoop",
+            "variable": "$number",
+            "start": {
+              "kind": "Number",
+              "value": "@start",
+              "type": "integer"
+            },
+            "end": {
+              "kind": "Number",
+              "value": "@end",
+              "type": "integer"
+            },
+            "body": {
+              "kind": "Block",
+              "statements": [
+                {
+                  "kind": "If",
+                  "condition": {
+                    "kind": "Call",
+                    "callee": "$is-perfect",
+                    "arguments": [
+                      {
+                        "kind": "Name",
+                        "name": "$number",
+                        "type": "integer"
+                      }
+                    ],
+                    "type": "boolean"
+                  },
+                  "then": {
+                    "kind": "Block",
+                    "statements": [
+                      {
+                        "kind": "Print",
+                        "value": {
+                          "kind": "Name",
+                          "name": "$number",
+                          "type": "integer"
+                        },
+                        "newline": true
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "ranges": {
+      "@depth": [0, 12],
+      "@source": [0, 1000000],
+      "@target": [0, 1000000],
+      "@spare": [0, 1000000],
+      "@prefix": "text",
+      "@from": "text",
+      "@to": "text"
+    },
+    "capabilities": ["non-query-program"],
+    "repeat": false,
+    "query": [
+      "WITH RECURSIVE ut_tree(n, a, b, c, path) AS (",
+      "  VALUES (@depth, @source, @target, @spare, '')",
+      "  UNION ALL SELECT n - 1, a, c, b, path || '0' FROM ut_tree WHERE n > 1",
+      "  UNION ALL SELECT n - 1, c, b, a, path || '2' FROM ut_tree WHERE n > 1",
+      ")",
+      "SELECT printf('%s%d%s%d%s%d', @prefix, n, @from, a, @to, b)",
+      "FROM ut_tree WHERE n > 0 ORDER BY path || '1';"
+    ],
+    "program": {
+      "kind": "Program",
+      "comments": [],
+      "imports": [],
+      "functions": [
+        {
+          "kind": "Function",
+          "name": "$move-disks",
+          "parameters": [
+            {
+              "name": "$count",
+              "type": "integer"
+            },
+            {
+              "name": "$source",
+              "type": "integer"
+            },
+            {
+              "name": "$target",
+              "type": "integer"
+            },
+            {
+              "name": "$spare",
+              "type": "integer"
+            }
+          ],
+          "returnType": "nothing",
+          "body": {
+            "kind": "Block",
+            "statements": [
+              {
+                "kind": "If",
+                "condition": {
+                  "kind": "Binary",
+                  "operator": "equal",
+                  "left": {
+                    "kind": "Name",
+                    "name": "$count",
+                    "type": "integer"
+                  },
+                  "right": {
+                    "kind": "Number",
+                    "value": 0,
+                    "type": "integer"
+                  },
+                  "type": "boolean"
+                },
+                "then": {
+                  "kind": "Block",
+                  "statements": [
+                    {
+                      "kind": "Return"
+                    }
+                  ]
+                }
+              },
+              {
+                "kind": "Evaluate",
+                "expression": {
+                  "kind": "Call",
+                  "callee": "$move-disks",
+                  "arguments": [
+                    {
+                      "kind": "Binary",
+                      "operator": "subtract",
+                      "left": {
+                        "kind": "Name",
+                        "name": "$count",
+                        "type": "integer"
+                      },
+                      "right": {
+                        "kind": "Number",
+                        "value": 1,
+                        "type": "integer"
+                      },
+                      "type": "integer"
+                    },
+                    {
+                      "kind": "Name",
+                      "name": "$source",
+                      "type": "integer"
+                    },
+                    {
+                      "kind": "Name",
+                      "name": "$spare",
+                      "type": "integer"
+                    },
+                    {
+                      "kind": "Name",
+                      "name": "$target",
+                      "type": "integer"
+                    }
+                  ]
+                }
+              },
+              {
+                "kind": "Print",
+                "value": {
+                  "kind": "Interpolation",
+                  "parts": [
+                    {
+                      "kind": "Text",
+                      "value": "@prefix",
+                      "type": "text"
+                    },
+                    {
+                      "kind": "Name",
+                      "name": "$count",
+                      "type": "integer"
+                    },
+                    {
+                      "kind": "Text",
+                      "value": "@from",
+                      "type": "text"
+                    },
+                    {
+                      "kind": "Name",
+                      "name": "$source",
+                      "type": "integer"
+                    },
+                    {
+                      "kind": "Text",
+                      "value": "@to",
+                      "type": "text"
+                    },
+                    {
+                      "kind": "Name",
+                      "name": "$target",
+                      "type": "integer"
+                    }
+                  ],
+                  "type": "text"
+                },
+                "newline": true
+              },
+              {
+                "kind": "Evaluate",
+                "expression": {
+                  "kind": "Call",
+                  "callee": "$move-disks",
+                  "arguments": [
+                    {
+                      "kind": "Binary",
+                      "operator": "subtract",
+                      "left": {
+                        "kind": "Name",
+                        "name": "$count",
+                        "type": "integer"
+                      },
+                      "right": {
+                        "kind": "Number",
+                        "value": 1,
+                        "type": "integer"
+                      },
+                      "type": "integer"
+                    },
+                    {
+                      "kind": "Name",
+                      "name": "$spare",
+                      "type": "integer"
+                    },
+                    {
+                      "kind": "Name",
+                      "name": "$target",
+                      "type": "integer"
+                    },
+                    {
+                      "kind": "Name",
+                      "name": "$source",
+                      "type": "integer"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "comments": [],
+          "blankAfter": true
+        }
+      ],
+      "main": {
+        "kind": "Block",
+        "statements": [
+          {
+            "kind": "Evaluate",
+            "expression": {
+              "kind": "Call",
+              "callee": "$move-disks",
+              "arguments": [
+                {
+                  "kind": "Number",
+                  "value": "@depth",
+                  "type": "integer"
+                },
+                {
+                  "kind": "Number",
+                  "value": "@source",
+                  "type": "integer"
+                },
+                {
+                  "kind": "Number",
+                  "value": "@target",
+                  "type": "integer"
+                },
+                {
+                  "kind": "Number",
+                  "value": "@spare",
+                  "type": "integer"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "ranges": {
+      "@start": [0, 256],
+      "@end": [0, 256],
+      "@join": "text",
+      "@split": "text"
+    },
+    "capabilities": ["non-query-program"],
+    "repeat": false,
+    "query": [
+      "WITH RECURSIVE ut_pair(i, f, g) AS (",
+      "  VALUES (0, json_array(1), json_array(0))",
+      "  UNION ALL SELECT i + 1,",
+      "    json_insert(f, '$[#]', i + 1 - CASE WHEN i = 0 THEN 1 - json_extract(f, '$[0]')",
+      "      ELSE json_extract(g, printf('$[%d]', json_extract(f, '$[#-1]'))) END),",
+      "    json_insert(g, '$[#]', i + 1 - json_extract(f, printf('$[%d]', json_extract(g, '$[#-1]'))))",
+      "  FROM ut_pair WHERE i + 1 < @end",
+      ")",
+      "SELECT printf('%d%s%d%s%d', i, @join, json_extract(f, '$[#-1]'), @split, json_extract(g, '$[#-1]'))",
+      "FROM ut_pair WHERE i >= @start AND i < @end ORDER BY i;"
+    ],
+    "program": {
+      "kind": "Program",
+      "comments": [],
+      "imports": [],
+      "functions": [
+        {
+          "kind": "Function",
+          "name": "$female",
+          "parameters": [
+            {
+              "name": "$index",
+              "type": "integer"
+            }
+          ],
+          "returnType": "integer",
+          "body": {
+            "kind": "Block",
+            "statements": [
+              {
+                "kind": "If",
+                "condition": {
+                  "kind": "Binary",
+                  "operator": "equal",
+                  "left": {
+                    "kind": "Name",
+                    "name": "$index",
+                    "type": "integer"
+                  },
+                  "right": {
+                    "kind": "Number",
+                    "value": 0,
+                    "type": "integer"
+                  },
+                  "type": "boolean"
+                },
+                "then": {
+                  "kind": "Block",
+                  "statements": [
+                    {
+                      "kind": "Return",
+                      "value": {
+                        "kind": "Number",
+                        "value": 1,
+                        "type": "integer"
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "kind": "Return",
+                "value": {
+                  "kind": "Binary",
+                  "operator": "subtract",
+                  "left": {
+                    "kind": "Name",
+                    "name": "$index",
+                    "type": "integer"
+                  },
+                  "right": {
+                    "kind": "Call",
+                    "callee": "$male",
+                    "arguments": [
+                      {
+                        "kind": "Call",
+                        "callee": "$female",
+                        "arguments": [
+                          {
+                            "kind": "Binary",
+                            "operator": "subtract",
+                            "left": {
+                              "kind": "Name",
+                              "name": "$index",
+                              "type": "integer"
+                            },
+                            "right": {
+                              "kind": "Number",
+                              "value": 1,
+                              "type": "integer"
+                            },
+                            "type": "integer"
+                          }
+                        ],
+                        "type": "integer"
+                      }
+                    ],
+                    "type": "integer"
+                  },
+                  "type": "integer"
+                }
+              }
+            ]
+          },
+          "comments": [],
+          "blankAfter": true
+        },
+        {
+          "kind": "Function",
+          "name": "$male",
+          "parameters": [
+            {
+              "name": "$index",
+              "type": "integer"
+            }
+          ],
+          "returnType": "integer",
+          "body": {
+            "kind": "Block",
+            "statements": [
+              {
+                "kind": "If",
+                "condition": {
+                  "kind": "Binary",
+                  "operator": "equal",
+                  "left": {
+                    "kind": "Name",
+                    "name": "$index",
+                    "type": "integer"
+                  },
+                  "right": {
+                    "kind": "Number",
+                    "value": 0,
+                    "type": "integer"
+                  },
+                  "type": "boolean"
+                },
+                "then": {
+                  "kind": "Block",
+                  "statements": [
+                    {
+                      "kind": "Return",
+                      "value": {
+                        "kind": "Number",
+                        "value": 0,
+                        "type": "integer"
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "kind": "Return",
+                "value": {
+                  "kind": "Binary",
+                  "operator": "subtract",
+                  "left": {
+                    "kind": "Name",
+                    "name": "$index",
+                    "type": "integer"
+                  },
+                  "right": {
+                    "kind": "Call",
+                    "callee": "$female",
+                    "arguments": [
+                      {
+                        "kind": "Call",
+                        "callee": "$male",
+                        "arguments": [
+                          {
+                            "kind": "Binary",
+                            "operator": "subtract",
+                            "left": {
+                              "kind": "Name",
+                              "name": "$index",
+                              "type": "integer"
+                            },
+                            "right": {
+                              "kind": "Number",
+                              "value": 1,
+                              "type": "integer"
+                            },
+                            "type": "integer"
+                          }
+                        ],
+                        "type": "integer"
+                      }
+                    ],
+                    "type": "integer"
+                  },
+                  "type": "integer"
+                }
+              }
+            ]
+          },
+          "comments": [],
+          "blankAfter": true
+        }
+      ],
+      "main": {
+        "kind": "Block",
+        "statements": [
+          {
+            "kind": "CountingLoop",
+            "variable": "$index",
+            "start": {
+              "kind": "Number",
+              "value": "@start",
+              "type": "integer"
+            },
+            "end": {
+              "kind": "Number",
+              "value": "@end",
+              "type": "integer"
+            },
+            "body": {
+              "kind": "Block",
+              "statements": [
+                {
+                  "kind": "Print",
+                  "value": {
+                    "kind": "Interpolation",
+                    "parts": [
+                      {
+                        "kind": "Name",
+                        "name": "$index",
+                        "type": "integer"
+                      },
+                      {
+                        "kind": "Text",
+                        "value": "@join",
+                        "type": "text"
+                      },
+                      {
+                        "kind": "Call",
+                        "callee": "$female",
+                        "arguments": [
+                          {
+                            "kind": "Name",
+                            "name": "$index",
+                            "type": "integer"
+                          }
+                        ],
+                        "type": "integer"
+                      },
+                      {
+                        "kind": "Text",
+                        "value": "@split",
+                        "type": "text"
+                      },
+                      {
+                        "kind": "Call",
+                        "callee": "$male",
+                        "arguments": [
+                          {
+                            "kind": "Name",
+                            "name": "$index",
+                            "type": "integer"
+                          }
+                        ],
+                        "type": "integer"
+                      }
+                    ],
+                    "type": "text"
+                  },
+                  "newline": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "ranges": {
+      "@a": [0, 4],
+      "@b": [0, 4],
+      "@c": [0, 6],
+      "@d": [0, 6],
+      "@prefix": "text",
+      "@join": "text",
+      "@suffix": "text"
+    },
+    "capabilities": ["non-query-program"],
+    "repeat": false,
+    "query": [
+      "WITH RECURSIVE ut_outer(x) AS (",
+      "  SELECT @a WHERE @a < @b UNION ALL SELECT x + 1 FROM ut_outer WHERE x + 1 < @b",
+      "), ut_inner(y) AS (",
+      "  SELECT @c WHERE @c < @d UNION ALL SELECT y + 1 FROM ut_inner WHERE y + 1 < @d",
+      "), calls(x, y, frames, value) AS (",
+      "  SELECT x, y, CAST(x AS TEXT), y FROM ut_outer CROSS JOIN ut_inner",
+      "  UNION ALL SELECT x, y, CASE",
+      "    WHEN substr(frames, 1, 1) = '0' THEN substr(frames, 2)",
+      "    WHEN value = 0 THEN (substr(frames, 1, 1) - 1) || substr(frames, 2)",
+      "    ELSE substr(frames, 1, 1) || (substr(frames, 1, 1) - 1) || substr(frames, 2) END,",
+      "    CASE WHEN substr(frames, 1, 1) = '0' THEN value + 1 WHEN value = 0 THEN 1 ELSE value - 1 END",
+      "  FROM calls WHERE length(frames) > 0",
+      ")",
+      "SELECT printf('%s%d%s%d%s%d', @prefix, x, @join, y, @suffix, value)",
+      "FROM calls WHERE frames = '' ORDER BY x, y;"
+    ],
+    "program": {
+      "kind": "Program",
+      "comments": [],
+      "imports": [],
+      "functions": [
+        {
+          "kind": "Function",
+          "name": "$ackermann",
+          "parameters": [
+            {
+              "name": "$first",
+              "type": "integer"
+            },
+            {
+              "name": "$second",
+              "type": "integer"
+            }
+          ],
+          "returnType": "integer",
+          "body": {
+            "kind": "Block",
+            "statements": [
+              {
+                "kind": "If",
+                "condition": {
+                  "kind": "Binary",
+                  "operator": "equal",
+                  "left": {
+                    "kind": "Name",
+                    "name": "$first",
+                    "type": "integer"
+                  },
+                  "right": {
+                    "kind": "Number",
+                    "value": 0,
+                    "type": "integer"
+                  },
+                  "type": "boolean"
+                },
+                "then": {
+                  "kind": "Block",
+                  "statements": [
+                    {
+                      "kind": "Return",
+                      "value": {
+                        "kind": "Binary",
+                        "operator": "add",
+                        "left": {
+                          "kind": "Name",
+                          "name": "$second",
+                          "type": "integer"
+                        },
+                        "right": {
+                          "kind": "Number",
+                          "value": 1,
+                          "type": "integer"
+                        },
+                        "type": "integer"
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "kind": "If",
+                "condition": {
+                  "kind": "Binary",
+                  "operator": "equal",
+                  "left": {
+                    "kind": "Name",
+                    "name": "$second",
+                    "type": "integer"
+                  },
+                  "right": {
+                    "kind": "Number",
+                    "value": 0,
+                    "type": "integer"
+                  },
+                  "type": "boolean"
+                },
+                "then": {
+                  "kind": "Block",
+                  "statements": [
+                    {
+                      "kind": "Return",
+                      "value": {
+                        "kind": "Call",
+                        "callee": "$ackermann",
+                        "arguments": [
+                          {
+                            "kind": "Binary",
+                            "operator": "subtract",
+                            "left": {
+                              "kind": "Name",
+                              "name": "$first",
+                              "type": "integer"
+                            },
+                            "right": {
+                              "kind": "Number",
+                              "value": 1,
+                              "type": "integer"
+                            },
+                            "type": "integer"
+                          },
+                          {
+                            "kind": "Number",
+                            "value": 1,
+                            "type": "integer"
+                          }
+                        ],
+                        "type": "integer"
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "kind": "Return",
+                "value": {
+                  "kind": "Call",
+                  "callee": "$ackermann",
+                  "arguments": [
+                    {
+                      "kind": "Binary",
+                      "operator": "subtract",
+                      "left": {
+                        "kind": "Name",
+                        "name": "$first",
+                        "type": "integer"
+                      },
+                      "right": {
+                        "kind": "Number",
+                        "value": 1,
+                        "type": "integer"
+                      },
+                      "type": "integer"
+                    },
+                    {
+                      "kind": "Call",
+                      "callee": "$ackermann",
+                      "arguments": [
+                        {
+                          "kind": "Name",
+                          "name": "$first",
+                          "type": "integer"
+                        },
+                        {
+                          "kind": "Binary",
+                          "operator": "subtract",
+                          "left": {
+                            "kind": "Name",
+                            "name": "$second",
+                            "type": "integer"
+                          },
+                          "right": {
+                            "kind": "Number",
+                            "value": 1,
+                            "type": "integer"
+                          },
+                          "type": "integer"
+                        }
+                      ],
+                      "type": "integer"
+                    }
+                  ],
+                  "type": "integer"
+                }
+              }
+            ]
+          },
+          "comments": [],
+          "blankAfter": true
+        }
+      ],
+      "main": {
+        "kind": "Block",
+        "statements": [
+          {
+            "kind": "CountingLoop",
+            "variable": "$first",
+            "start": {
+              "kind": "Number",
+              "value": "@a",
+              "type": "integer"
+            },
+            "end": {
+              "kind": "Number",
+              "value": "@b",
+              "type": "integer"
+            },
+            "body": {
+              "kind": "Block",
+              "statements": [
+                {
+                  "kind": "CountingLoop",
+                  "variable": "$second",
+                  "start": {
+                    "kind": "Number",
+                    "value": "@c",
+                    "type": "integer"
+                  },
+                  "end": {
+                    "kind": "Number",
+                    "value": "@d",
+                    "type": "integer"
+                  },
+                  "body": {
+                    "kind": "Block",
+                    "statements": [
+                      {
+                        "kind": "Print",
+                        "value": {
+                          "kind": "Interpolation",
+                          "parts": [
+                            {
+                              "kind": "Text",
+                              "value": "@prefix",
+                              "type": "text"
+                            },
+                            {
+                              "kind": "Name",
+                              "name": "$first",
+                              "type": "integer"
+                            },
+                            {
+                              "kind": "Text",
+                              "value": "@join",
+                              "type": "text"
+                            },
+                            {
+                              "kind": "Name",
+                              "name": "$second",
+                              "type": "integer"
+                            },
+                            {
+                              "kind": "Text",
+                              "value": "@suffix",
+                              "type": "text"
+                            },
+                            {
+                              "kind": "Call",
+                              "callee": "$ackermann",
+                              "arguments": [
+                                {
+                                  "kind": "Name",
+                                  "name": "$first",
+                                  "type": "integer"
+                                },
+                                {
+                                  "kind": "Name",
+                                  "name": "$second",
+                                  "type": "integer"
+                                }
+                              ],
+                              "type": "integer"
+                            }
+                          ],
+                          "type": "text"
+                        },
+                        "newline": true
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  }
+]

@@ -42,6 +42,13 @@ assert not list(db.execute("SELECT name FROM sqlite_temp_master"))
     { input, encoding: 'utf8' }
   );
 }
+function javascriptOutput(source) {
+  return execFileSync(
+    process.execPath,
+    ['--max-old-space-size=48', '--input-type=commonjs', '-'],
+    { input: source, encoding: 'utf8' }
+  );
+}
 const expected = {
   'real-array': '2\n3.75\n-40.5\n',
   'temperature-conversion': '99.5\n0.5\n37.5\n-17.5\n',
@@ -89,7 +96,10 @@ describe('SQLite actions', () => {
       });
       assert.ok(checked.equivalent, JSON.stringify(checked.differences));
       assert.equal(checked.translation, sql);
-      assert.equal(execute(sql), expected[id]);
+      assert.equal(
+        execute(sql),
+        expected[id] ?? javascriptOutput(sourceOf(id))
+      );
     });
   }
   it('preserves escaped Unicode keys, percent signs and signed values', () => {
@@ -226,6 +236,64 @@ it('checks exact divisibility and the output precision of SQLite fixed-point ari
   ]) {
     const changed = scripts['real-array'].replace(before, after);
     assert.notEqual(changed, scripts['real-array']);
+    assert.throws(() => translator.toMeta(changed, 'sql'));
+  }
+});
+
+it('runs renamed recurrences with changed ranges, labels, Unicode and output multiplicity', () => {
+  const variants = [
+    sourceOf('ackermann-function')
+      .replaceAll('ackermann', 'nested')
+      .replace('second = 0', 'second = 2')
+      .replace('second <= 4', 'second <= 3'),
+    sourceOf('towers-of-hanoi')
+      .replace('(4, 1, 3, 2)', '(3, 6, 9, 8)')
+      .replace('Move disk', '%s move'),
+    sourceOf('mutual-recursion')
+      .replace('index = 0', 'index = 3')
+      .replace('index < 20', 'index < 24'),
+    sourceOf('perfect-numbers')
+      .replaceAll('isPerfect', 'equalToSum')
+      .replace('number = 1', 'number = 6')
+      .replace('10000', '500'),
+    `${sourceOf('palindrome-detection').replace(
+      "'yes'",
+      '"it\'s %s"'
+    )}\nconsole.log(palindrome("a'😀'a"));`,
+    `${sourceOf(
+      'count-occurrences-of-a-substring'
+    )}\nconsole.log(occurrences("a'a'a'a'","a'"));`,
+  ];
+  for (const source of variants) {
+    const result = checkEquivalence(translator, {
+      from: 'javascript',
+      to: 'sql',
+      source,
+    });
+    assert.ok(result.equivalent, JSON.stringify(result.differences));
+    assert.equal(execute(result.translation), javascriptOutput(source));
+  }
+});
+it('refuses altered recursive work, out-of-range inputs and unmatched SQL suffixes', () => {
+  for (const source of [
+    sourceOf('ackermann-function').replace('first <= 3', 'first <= 4'),
+    sourceOf('towers-of-hanoi').replace('count - 1', 'count - 2'),
+    sourceOf('palindrome-detection').replace(
+      "return 'no';",
+      "console.log(3); return 'no';"
+    ),
+  ]) {
+    assert.throws(() => translator.translate(source, 'javascript', 'sql'));
+  }
+  for (const [id, before, after] of [
+    ['ackermann-function', 'x + 1 < 4', 'x + 1 < 5'],
+    ['mutual-recursion', 'i + 1 < 20', 'i + 1 < 21'],
+    ['count-occurrences-of-a-substring', 'n + 1', 'n + 2'],
+    ['palindrome-detection', "'yes'", "'different'"],
+    ['towers-of-hanoi', "path || '1';", "path || '1'; SELECT 1;"],
+  ]) {
+    const changed = scripts[id].replace(before, after);
+    assert.notEqual(changed, scripts[id]);
     assert.throws(() => translator.toMeta(changed, 'sql'));
   }
 });

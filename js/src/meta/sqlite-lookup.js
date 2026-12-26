@@ -28,7 +28,9 @@ function bind(key, actual, bindings) {
     key.startsWith('$') &&
     (typeof actual !== 'string' ||
       !actual ||
-      Object.values(bindings).includes(actual))
+      Object.entries(bindings).some(
+        ([id, v]) => id.startsWith('$') && v === actual
+      ))
   ) {
     return false;
   }
@@ -42,7 +44,7 @@ const layout = new Set([
   'blankAfter',
   'elementsAssigned',
 ]);
-function capture(pattern, actual, bindings) {
+export function capture(pattern, actual, bindings) {
   if (typeof pattern === 'string' && /^[@$]/u.test(pattern)) {
     return bind(pattern, actual, bindings);
   }
@@ -61,9 +63,9 @@ function capture(pattern, actual, bindings) {
   );
 }
 
-export function liftLookup(bindings) {
+export function liftPattern(pattern, bindings) {
   return JSON.parse(
-    JSON.stringify(rule.program, (_, value) => {
+    JSON.stringify(pattern, (_, value) => {
       if (typeof value !== 'string') {
         return value;
       }
@@ -75,6 +77,7 @@ export function liftLookup(bindings) {
   );
 }
 
+export const liftLookup = (bindings) => liftPattern(rule.program, bindings);
 export function planLookup(program) {
   const slots = {};
   // Check in both directions. Extra effects, even in a helper, invalidate
