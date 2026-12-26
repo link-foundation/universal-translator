@@ -75,6 +75,10 @@ const numericTextOperations = new Set([
 const commands = new Set([
   'Call',
   'ReadLine',
+  'ReadFile',
+  'ReadFileLines',
+  'WriteFile',
+  'ProcessArguments',
   'ReadFileBytes',
   'WriteFileBytes',
 ]);
@@ -1077,13 +1081,10 @@ const commandEmitter = (Base) =>
           arguments: expression.arguments.map((part) => this.lift(part)),
         };
       }
+      if (commands.has(expression?.kind)) {
+        return this.liftCall(expression);
+      }
       switch (expression?.kind) {
-        case 'ReadLine':
-        case 'ReadFileBytes':
-        case 'WriteFileBytes':
-        case 'Call': {
-          return this.liftCall(expression);
-        }
         case 'Binary':
           return {
             ...expression,
@@ -1105,11 +1106,19 @@ const commandEmitter = (Base) =>
     }
 
     liftCall(expression) {
+      if (expression.kind === 'ProcessArguments') {
+        this.uses.add('input-lines');
+        expression = {
+          ...expression,
+          arguments: [number(expression.includeProgram ? 1 : 0)],
+        };
+      }
       const values = expression.arguments.map((part) => this.lift(part));
       this.run({ ...expression, arguments: values });
       const bytes =
-        expression.kind === 'ReadFileBytes' ||
-        expression.operation === 'map-keys';
+        ['ReadFileBytes', 'ProcessArguments', 'ReadFileLines'].includes(
+          expression.kind
+        ) || expression.operation === 'map-keys';
       this.pending = node('Name', {
         name: bytes ? byteReply : reply,
         ...(bytes ? { type: 'array' } : {}),

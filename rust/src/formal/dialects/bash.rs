@@ -1005,13 +1005,26 @@ fn lift(e: &mut Emitter, expression: &Node) -> Result<Node> {
             return lift(e, &call);
         }
         "TextLength" | "TextUtf8Length" | "TextUtf16Length" | "TextCompare" | "Call"
-        | "ReadLine" | "ReadFileBytes" | "WriteFileBytes" => {
+        | "ReadLine" | "ReadFileBytes" | "WriteFileBytes" | "ProcessArguments" | "ReadFile"
+        | "ReadFileLines" | "WriteFile" => {
             let values = expression
                 .nodes("arguments")
                 .into_iter()
                 .map(|part| lift(e, part))
                 .collect::<Result<Vec<_>>>()?;
-            lifted.set("arguments", values);
+            if expression.is("ProcessArguments") {
+                e.uses.insert("input-lines");
+                lifted.set(
+                    "arguments",
+                    vec![number(if expression.flag("includeProgram") == Some(true) {
+                        1.0
+                    } else {
+                        0.0
+                    })],
+                );
+            } else {
+                lifted.set("arguments", values);
+            }
             if expression.kind.starts_with("Text") {
                 return Ok(lifted);
             }
@@ -1020,8 +1033,10 @@ fn lift(e: &mut Emitter, expression: &Node) -> Result<Node> {
             state.placeholders += 1;
             let placeholder = format!("{PLACEHOLDER}{}", state.placeholders);
             state.pending = Some(placeholder.clone());
-            state.pending_array =
-                expression.is("ReadFileBytes") || expression.str("operation") == Some("map-keys");
+            state.pending_array = expression.is("ReadFileBytes")
+                || expression.is("ReadFileLines")
+                || expression.is("ProcessArguments")
+                || expression.str("operation") == Some("map-keys");
             return Ok(if state.pending_array {
                 state
                     .moved
@@ -1220,7 +1235,14 @@ impl EmitterDialect for Bash {
             "Evaluate"
                 if matches!(
                     field(statement, "expression")?.kind.as_str(),
-                    "Call" | "ReadLine" | "ReadFileBytes" | "WriteFileBytes"
+                    "Call"
+                        | "ReadLine"
+                        | "ReadFileBytes"
+                        | "WriteFileBytes"
+                        | "ProcessArguments"
+                        | "ReadFile"
+                        | "ReadFileLines"
+                        | "WriteFile"
                 ) =>
             {
                 lift(e, field(statement, "expression")?)?;

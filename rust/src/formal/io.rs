@@ -145,7 +145,8 @@ pub(crate) fn supports_text_files(target: &str) -> bool {
         || supports_streams(id)
         || matches!(
             id,
-            "fortran"
+            "bash"
+                | "fortran"
                 | "matlab"
                 | "r"
                 | "ada"
@@ -248,7 +249,8 @@ pub(crate) fn supports_arguments(target: &str) -> bool {
         || super::runtime_operations::supports("ProcessArguments", target)
         || matches!(
             id,
-            "fortran"
+            "bash"
+                | "fortran"
                 | "matlab"
                 | "r"
                 | "ada"
@@ -277,7 +279,8 @@ pub(crate) fn library_arguments(id: &str, include_program: bool) -> bool {
     linked_arguments(id).is_some()
         || matches!(
             id,
-            "fortran"
+            "bash"
+                | "fortran"
                 | "matlab"
                 | "typescript"
                 | "ruby"
@@ -572,11 +575,10 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
                 MATLAB_LIBRARY
             };
             return (matches!(callee, "read_line" | "read_file_bytes" | "write_file_bytes")
-                || language == "matlab"
-                    && matches!(
-                        callee,
-                        "read_file" | "write_file" | "read_file_lines" | "process_arguments"
-                    ))
+                || matches!(
+                    callee,
+                    "read_file" | "write_file" | "read_file_lines" | "process_arguments"
+                ))
                 && imports.iter().any(|line| line == library);
         }
         "c" => {
@@ -860,7 +862,9 @@ pub(crate) fn recognize(
     if arguments_call && let [value] = arguments.as_slice() {
         let include = if value.is("Boolean") {
             value.flag("value")?
-        } else if language == "perl" && (value.is_number(0.0) || value.is_number(1.0)) {
+        } else if matches!(language, "bash" | "perl")
+            && (value.is_number(0.0) || value.is_number(1.0))
+        {
             value.is_number(1.0)
         } else if language == "perl" {
             crate::meta::truth::predicate_bit(value)?

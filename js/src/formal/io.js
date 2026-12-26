@@ -35,6 +35,7 @@ const linkedArguments = new Map([
   ],
 ]);
 const argumentTargets = new Set([
+  'bash',
   'matlab',
   'fortran',
   ...linkedArguments.keys(),
@@ -205,7 +206,7 @@ export function supportsTextFiles(target) {
   return (
     supportsIo(target) ||
     supportsRuntimeOperation('ReadFile', target) ||
-    ['fortran', 'matlab'].includes(id) ||
+    ['bash', 'fortran', 'matlab'].includes(id) ||
     target === 'javascript@es5' ||
     supportsStreams(id) ||
     [
@@ -310,6 +311,7 @@ export function supportsSystemLibrary(target) {
 export const libraryArguments = (id, includeProgram = false) =>
   linkedArguments.has(id) ||
   [
+    'bash',
     'matlab',
     'fortran',
     'r',
@@ -480,7 +482,7 @@ function importsOperation(program, language, callee) {
     return (
       program.imports.includes(
         language === 'bash' ? bashLibrary : matlabLibrary
-      ) && (language === 'matlab' ? textIoNames : byteIoNames).includes(callee)
+      ) && textIoNames.includes(callee)
     );
   }
   const binding = libraryBindings[language];
@@ -800,7 +802,7 @@ function processArgumentFlag(argument, id, sourceMember) {
     });
   }
   if (
-    id === 'perl' &&
+    ['perl', 'bash'].includes(id) &&
     value.kind === 'Number' &&
     [0, 1].includes(value.value)
   ) {

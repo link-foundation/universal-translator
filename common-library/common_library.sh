@@ -165,3 +165,34 @@ queue_dequeue() {
     local -n queue_values="ut_values_$1"
     queue_values=("${queue_values[@]:1}")
 }
+
+# Capture the script's arguments before entering any translated function.
+ut_script_arguments=("$0" "$@")
+process_arguments() {
+    REPLY_BYTES=("${ut_script_arguments[@]:1}")
+    if [[ $1 == 1 ]]; then
+        REPLY_BYTES=("${ut_script_arguments[@]}")
+    fi
+}
+
+# The final marker keeps command substitution from trimming trailing LF.
+read_file() {
+    REPLY=$(LC_ALL=C tr '\000' '\377' < "$1" && printf '.') || exit 1
+    REPLY=${REPLY%.}
+}
+
+write_file() {
+    write_text "$2" > "$1" || exit 1
+}
+
+read_file_lines() {
+    local line
+    read_file "$1"
+    REPLY_BYTES=()
+    while IFS= read -r line; do
+        REPLY_BYTES+=("${line%$'\r'}")
+    done < <(printf '%s' "$REPLY")
+    if [[ -n $line ]]; then
+        REPLY_BYTES+=("$line")
+    fi
+}
