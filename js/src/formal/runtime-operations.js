@@ -28,6 +28,9 @@ const helpers = {
   IntegerText: { native: 'ut_integer_text' },
   ProcessArguments: { native: 'ut_process_arguments' },
   ReadLine: { native: 'ut_read_line' },
+  ReadFile: { native: 'ut_read_file' },
+  ReadFileLines: { native: 'ut_read_file_lines' },
+  WriteFile: { native: 'ut_write_file' },
   ReadFileBytes: { native: 'ut_read_file_bytes' },
   WriteFileBytes: { native: 'ut_write_file_bytes' },
 };
@@ -99,6 +102,7 @@ function runtime(target) {
 function runtimeBody(target, kind) {
   return (
     runtime(target)?.[kind] ??
+    (target === 'rattle' ? runtimes.rust[kind] : undefined) ??
     (target === 'cpp' && kind === 'RandomBelow' ? runtimes.c[kind] : undefined)
   );
 }
@@ -661,6 +665,9 @@ export function writeRuntimeOperation(emitter, expression) {
   }
   const binding = runtimeBinding(emitter, expression);
   if (expression.kind === 'ProcessArguments') {
+    if (emitter.id !== 'ada') {
+      return `${binding}(${Boolean(expression.includeProgram)})`;
+    }
     return `${binding} (${expression.includeProgram ? 'True' : 'False'})`;
   }
   // The ontology requires a positive int literal. Random.nextInt cannot
@@ -686,7 +693,7 @@ export function writeRuntimeOperation(emitter, expression) {
       emitter.id === 'rust' &&
         expression.kind !== 'RandomBelow' &&
         expression.kind !== 'FormatIntegerRadix' &&
-        (index === 0 || expression.kind === 'TextCompare')
+        (index === 0 || ['TextCompare', 'WriteFile'].includes(expression.kind))
         ? emitter.borrowed(value)
         : value
     );

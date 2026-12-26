@@ -441,7 +441,12 @@
     "TextCompare": "def @NAME@(left, right)\n  (left <=> right).to_i64\nend",
     "TextUtf8Length": "def @NAME@(text)\n  text.bytesize.to_i64\nend",
     "TextUtf16Length": "def @NAME@(text)\n  text.each_char.sum(0_i64) { |char| char.ord > 65535 ? 2_i64 : 1_i64 }\nend",
-    "TextCharacters": "def @NAME@(text)\n  text.chars.map(&.to_s)\nend"
+    "TextCharacters": "def @NAME@(text)\n  text.chars.map(&.to_s)\nend",
+    "ProcessArguments": "def @NAME@(include_program)\n  include_program ? [PROGRAM_NAME] + ARGV : ARGV.dup\nend",
+    "ReadLine": "def @NAME@()\n  (STDIN.gets(chomp: false) || \"\").sub(/\\r?\\n\\z/, \"\")\nend",
+    "ReadFile": "def @NAME@(path)\n  File.read(path)\nend",
+    "ReadFileLines": "def @NAME@(path)\n  lines = File.read(path).split(/\\r?\\n/)\n  lines.pop if lines.last? == \"\"\n  lines\nend",
+    "WriteFile": "def @NAME@(path, contents)\n  File.write(path, contents)\nend"
   },
   "elixir": {
     "TextLength": "def @NAME@(text), do: length(String.codepoints(text))",
@@ -450,7 +455,12 @@
     "TextCompare": "def @NAME@(left, right) do\n  cond do\n    left < right -> -1\n    left > right -> 1\n    true -> 0\n  end\nend",
     "TextUtf8Length": "def @NAME@(text), do: byte_size(text)",
     "TextUtf16Length": "def @NAME@(text), do: div(byte_size(:unicode.characters_to_binary(text, :utf8, {:utf16, :big})), 2)",
-    "TextCharacters": "def @NAME@(text), do: String.codepoints(text)"
+    "TextCharacters": "def @NAME@(text), do: String.codepoints(text)",
+    "ProcessArguments": "def @NAME@(include_program) do\n  if include_program, do: [__ENV__.file | System.argv()], else: System.argv()\nend",
+    "ReadLine": "def @NAME@() do\n  case IO.read(:stdio, :line) do\n    :eof -> \"\"\n    {:error, reason} -> raise \"read failed: #{inspect(reason)}\"\n    line -> String.replace(line, ~r/\\r?\\n\\z/, \"\")\n  end\nend",
+    "ReadFile": "def @NAME@(path), do: File.read!(path)",
+    "ReadFileLines": "def @NAME@(path) do\n  lines = String.split(File.read!(path), ~r/\\r?\\n/)\n  if List.last(lines) == \"\", do: List.delete_at(lines, -1), else: lines\nend",
+    "WriteFile": "def @NAME@(path, contents), do: File.write!(path, contents)"
   },
   "blood": {
     "TextLength": "priv fn @NAME@(text: str) -> i64 {\n    let count: i64 = 0\n    for _ in text.chars() { count += 1 }\n    count\n}",
@@ -469,5 +479,12 @@
     "TextCharacters": "fn @NAME@(text: String) List<String> {\n    var result = List<String>.new()\n    for scalar in std::utf8::code_points(text) {\n        var item = \"\"\n        std::utf8::push(mut item, scalar)\n        result->push(item)\n    }\n    return result\n}",
     "TextUtf8Length": "fn @NAME@(text: String) i64 {\n    return i64(text.len())\n}",
     "TextUtf16Length": "fn @NAME@(text: String) i64 {\n    var count: i64 = 0\n    for scalar in std::utf8::code_points(text) {\n        count += 1\n        if scalar > 65535 { count += 1 }\n    }\n    return count\n}"
+  },
+  "rattle": {
+    "ProcessArguments": "fn @NAME@(include_program: bool) -> Vec<String> {\n    std::env::args().skip(if include_program { 0 } else { 1 }).collect()\n}",
+    "ReadLine": "fn @NAME@() -> String {\n    let mut line = String::new();\n    std::io::stdin().read_line(&mut line).unwrap();\n    if line.ends_with('\\n') {\n        line.pop();\n        if line.ends_with('\\r') { line.pop(); }\n    }\n    line\n}",
+    "ReadFile": "fn @NAME@(path: &str) -> String {\n    std::fs::read_to_string(path).unwrap()\n}",
+    "ReadFileLines": "fn @NAME@(path: &str) -> Vec<String> {\n    std::fs::read_to_string(path).unwrap().lines().map(String::from).collect()\n}",
+    "WriteFile": "fn @NAME@(path: &str, contents: &str) {\n    std::fs::write(path, contents).unwrap();\n}"
   }
 }

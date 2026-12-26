@@ -111,6 +111,7 @@ pub(crate) fn supports_character_input(target: &str) -> bool {
 
 pub(crate) fn supports_standard_input(target: &str) -> bool {
     supports(target)
+        || super::runtime_operations::supports("ReadLine", target)
         || target == "javascript@es5"
         || supports_linked_io(target)
         || matches!(
@@ -139,6 +140,7 @@ pub(crate) fn supports_standard_input(target: &str) -> bool {
 pub(crate) fn supports_text_files(target: &str) -> bool {
     let (id, _) = split_version(target);
     supports(target)
+        || super::runtime_operations::supports("ReadFile", target)
         || target == "javascript@es5"
         || supports_streams(id)
         || matches!(
@@ -240,6 +242,7 @@ fn linked_arguments(id: &str) -> Option<&'static str> {
 pub(crate) fn supports_arguments(target: &str) -> bool {
     let (id, _) = split_version(target);
     linked_arguments(id).is_some()
+        || super::runtime_operations::supports("ProcessArguments", target)
         || matches!(
             id,
             "r" | "ada"
@@ -853,6 +856,12 @@ pub(crate) fn recognize(
 }
 
 pub(crate) fn write(e: &mut Emitter, expression: &Node) -> Result<String> {
+    if e.runtime_operations
+        .iter()
+        .any(|(kind, _)| expression.is(kind))
+    {
+        return super::runtime_operations::write(e, expression);
+    }
     let spec = &OPERATIONS[&expression.kind];
     let arguments = expression.nodes("arguments");
     let Some(callee) = expression

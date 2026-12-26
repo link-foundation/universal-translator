@@ -60,3 +60,14 @@ it('round trips array construction, iteration and indexed updates', () => {
     verify(task, ['blood', 'crystal', 'elixir', 'kova', 'rattle']);
   }
 });
+
+it('round trips process inputs and UTF-8 file helpers', () => {
+  for (const task of [
+    'user-input-text',
+    'command-line-arguments',
+    'read-a-file-line-by-line',
+    'write-entire-file',
+  ]) {
+    verify(task, ['crystal', 'elixir', 'rattle']);
+  }
+});

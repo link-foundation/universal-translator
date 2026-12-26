@@ -16,11 +16,14 @@ const RADIX_MARKER: &str = "Universal Translator integer radix operation:";
 const RANDOM_MARKER: &str = "Universal Translator bounded random operation:";
 const ROUNDING_MARKER: &str = "Universal Translator rounding operation:";
 const IO_MARKER: &str = "Universal Translator I/O operation:";
-const IO_HELPERS: [(&str, &str); 6] = [
+const IO_HELPERS: [(&str, &str); 9] = [
     ("PrintInteger", "ut_print_integer"),
     ("IntegerText", "ut_integer_text"),
     ("ProcessArguments", "ut_process_arguments"),
     ("ReadLine", "ut_read_line"),
+    ("ReadFile", "ut_read_file"),
+    ("ReadFileLines", "ut_read_file_lines"),
+    ("WriteFile", "ut_write_file"),
     ("ReadFileBytes", "ut_read_file_bytes"),
     ("WriteFileBytes", "ut_write_file_bytes"),
 ];
@@ -44,7 +47,7 @@ fn marker_for(kind: &str) -> &'static str {
         "TextUtf8Length" | "TextUtf8Byte" => UTF8_MARKER,
         "DecodeFloat64LE" | "EncodeFloat64LE" => BINARY64_MARKER,
         "ProcessArguments" | "PrintInteger" | "IntegerText" | "ReadLine" | "ReadFileBytes"
-        | "WriteFileBytes" => IO_MARKER,
+        | "ReadFile" | "ReadFileLines" | "WriteFile" | "WriteFileBytes" => IO_MARKER,
         _ => MARKER,
     }
 }
@@ -75,7 +78,9 @@ fn runtime_body(target: &str, kind: &str) -> Option<&'static str> {
     runtime(target)
         .and_then(|operations| operations.get(kind))
         .or_else(|| {
-            if target == "cpp" && kind == "RandomBelow" {
+            if target == "rattle" {
+                RUNTIMES.get("rust")?.get(kind)
+            } else if target == "cpp" && kind == "RandomBelow" {
                 RUNTIMES.get("c")?.get(kind)
             } else {
                 None
@@ -629,6 +634,10 @@ pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, 
             ))
         })?;
     if expression.is("ProcessArguments") {
+        if emitter.id() != "ada" {
+            let include = expression.flag("includeProgram") == Some(true);
+            return Ok(format!("{binding}({include})"));
+        }
         let include = if expression.flag("includeProgram") == Some(true) {
             "True"
         } else {
@@ -670,7 +679,7 @@ pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, 
         let written = if emitter.id() == "rust"
             && !expression.is("RandomBelow")
             && !expression.is("FormatIntegerRadix")
-            && (index == 0 || expression.is("TextCompare"))
+            && (index == 0 || expression.is("TextCompare") || expression.is("WriteFile"))
         {
             let value = super::dialects::rust::borrowed(emitter, value);
             emitter.expression(&value)?

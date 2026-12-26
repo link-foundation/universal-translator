@@ -3,7 +3,10 @@ import { readTruthBinding } from '../meta/truth.js';
 import { functionSignature } from '../meta/callables.js';
 import { commonLibraryMember } from '../meta/ontology.js';
 import { node, rewrite, walk } from '../meta/tree.js';
-import { writeRuntimeOperation } from './runtime-operations.js';
+import {
+  supportsRuntimeOperation,
+  writeRuntimeOperation,
+} from './runtime-operations.js';
 import { machineTargetIds } from './machine-targets.js';
 import { spellName } from './names.js';
 import { splitVersion } from './versions.js';
@@ -169,6 +172,7 @@ export function supportsCharacterInput(target) {
 export function supportsStandardInput(target) {
   return (
     supportsIo(target) ||
+    supportsRuntimeOperation('ReadLine', target) ||
     target === 'javascript@es5' ||
     supportsLinkedIo(target) ||
     [
@@ -198,6 +202,7 @@ export function supportsTextFiles(target) {
   const { id } = splitVersion(target);
   return (
     supportsIo(target) ||
+    supportsRuntimeOperation('ReadFile', target) ||
     target === 'javascript@es5' ||
     supportsStreams(id) ||
     [
@@ -288,7 +293,10 @@ export function supportsFileBytes(target) {
 }
 
 export function supportsProcessArguments(target) {
-  return argumentTargets.has(splitVersion(target).id);
+  return (
+    argumentTargets.has(splitVersion(target).id) ||
+    supportsRuntimeOperation('ProcessArguments', target)
+  );
 }
 
 export function supportsSystemLibrary(target) {
@@ -791,6 +799,9 @@ function processArgumentFlag(argument, id, sourceMember) {
 }
 
 export function writeIo(emitter, expression) {
+  if (emitter.runtimeOperations?.has(expression.kind)) {
+    return writeRuntimeOperation(emitter, expression);
+  }
   const spec = ioOperations.get(expression.kind);
   if (
     !expression.callee ||
