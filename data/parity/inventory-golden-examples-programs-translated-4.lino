@@ -1,4 +1,172 @@
 modules:
+  'golden:examples/programs/translated/mutual-recursion/mutual-recursion.cpp'
+    kind golden
+    files
+      shared
+        examples/programs/translated/mutual-recursion/mutual-recursion.cpp
+          sha256 b85db93fcf4a26b51b4eae09e0d4a86b18c68c68595e00d308d22afe02ed111d
+  'golden:examples/programs/translated/mutual-recursion/mutual-recursion.cs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/mutual-recursion/mutual-recursion.cs
+          sha256 e7422bb41d90db5d941159a8c08337637f4b8fbe25f872c1201930def56abb85
+  'golden:examples/programs/translated/mutual-recursion/mutual-recursion.d'
+    kind golden
+    files
+      shared
+        examples/programs/translated/mutual-recursion/mutual-recursion.d
+          sha256 390265d80175a18b05630f24d47bd04827da75372377214467d509ec62d82874
+  'golden:examples/programs/translated/mutual-recursion/mutual-recursion.dart'
+    kind golden
+    files
+      shared
+        examples/programs/translated/mutual-recursion/mutual-recursion.dart
+          sha256 2f8065e10231606d0bace6a50b40a9d667d6b2fe3520da12e432291e5abdcc88
+  'golden:examples/programs/translated/mutual-recursion/mutual-recursion.f90'
+    kind golden
+    files
+      shared
+        examples/programs/translated/mutual-recursion/mutual-recursion.f90
+          sha256 54c62443e8d6113b26514905c977bb25e6d5ad960eb4fe72d56fc47b4a5b17f2
+  'golden:examples/programs/translated/mutual-recursion/mutual-recursion.gml'
+    kind golden
+    files
+      shared
+        examples/programs/translated/mutual-recursion/mutual-recursion.gml
+          sha256 e9525c7bcd811da8ddb8ffd8e4bc45b9b8d09b27b20cc9de47e670d2b88d66a1
+  'golden:examples/programs/translated/mutual-recursion/mutual-recursion.go'
+    kind golden
+    files
+      shared
+        examples/programs/translated/mutual-recursion/mutual-recursion.go
+          sha256 82c13df75784d1ff13ca323d4cc6784d69f650f68c30c8477ff3b68a1c7237a3
+  'golden:examples/programs/translated/mutual-recursion/mutual-recursion.groovy'
+    kind golden
+    files
+      shared
+        examples/programs/translated/mutual-recursion/mutual-recursion.groovy
+          sha256 2be07ae597e51c7e52ba79ad437fbee45d0ecd94367d964fe8b59e82aa117857
+  'golden:examples/programs/translated/mutual-recursion/mutual-recursion.il'
+    kind golden
+    files
+      shared
+        examples/programs/translated/mutual-recursion/mutual-recursion.il
+          sha256 b9e3fde75d1fab42f12396f524ba114c5a2c0792df832fcee155cd8a026010c2
+  'golden:examples/programs/translated/mutual-recursion/mutual-recursion.j'
+    kind golden
+    files
+      shared
+        examples/programs/translated/mutual-recursion/mutual-recursion.j
+          sha256 3a599fa7ca76b5b336adebef9dcf22e8b9e2c2f3339f7af7d10bcec6ac28d59c
+  'golden:examples/programs/translated/mutual-recursion/mutual-recursion.java'
+    kind golden
+    files
+      shared
+        examples/programs/translated/mutual-recursion/mutual-recursion.java
+          sha256 e9ae51236a5458d81b0e0450bedeb33deac7749995bec756d5ab2bef41fa6103
+  'golden:examples/programs/translated/mutual-recursion/mutual-recursion.jl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/mutual-recursion/mutual-recursion.jl
+          sha256 d153b82704dda9fe3b4825892d43a2b1ab281108e6bb0b3b1c574f1aee98d8f2
+  'golden:examples/programs/translated/mutual-recursion/mutual-recursion.js'
+    kind golden
+    files
+      shared
+        examples/programs/translated/mutual-recursion/mutual-recursion.js
+          sha256 60bbe3bf8d92074e45e3240de92e2ad1db27b079ba2506018ca35f657e9dbb4e
+  'golden:examples/programs/translated/mutual-recursion/mutual-recursion.kt'
+    kind golden
+    files
+      shared
+        examples/programs/translated/mutual-recursion/mutual-recursion.kt
+          sha256 120908fb3480df78b3982e241a289bf0c1332b300f6d7796bf1f22840e27bda2
+  'golden:examples/programs/translated/mutual-recursion/mutual-recursion.lean'
+    kind golden
+    files
+      shared
+        examples/programs/translated/mutual-recursion/mutual-recursion.lean
+          sha256 6774444f219707151dcf800cfab9ae69f40a3ffbaa6c97db09be61ff29922d04
+  'golden:examples/programs/translated/mutual-recursion/mutual-recursion.ll'
+    kind golden
+    files
+      shared
+        examples/programs/translated/mutual-recursion/mutual-recursion.ll
+          sha256 6432c4c5d949a6e912e901606307263160deafe0bc8b94bb30c83a5f3cd7b421
+  'golden:examples/programs/translated/mutual-recursion/mutual-recursion.lua'
+    kind golden
+    files
+      shared
+        examples/programs/translated/mutual-recursion/mutual-recursion.lua
+          sha256 e7c35386d973d8e9976c43794a9531c06749ce76ebbb6c9a0dcfe92627a60f11
+  'golden:examples/programs/translated/mutual-recursion/mutual-recursion.m'
+    kind golden
+    files
+      shared
+        examples/programs/translated/mutual-recursion/mutual-recursion.m
+          sha256 934c2465b8f937d7739cd55c53e59e9e10fca2d533c44b98f8aac6d75d0b7d4e
+  'golden:examples/programs/translated/mutual-recursion/mutual-recursion.matlab'
+    kind golden
+    files
+      shared
+        examples/programs/translated/mutual-recursion/mutual-recursion.matlab
+          sha256 c0a34c976fcfe99d3b972fac3b8dd19af1cc23a113e9339be270644deaa06cf0
+  'golden:examples/programs/translated/mutual-recursion/mutual-recursion.nim'
+    kind golden
+    files
+      shared
+        examples/programs/translated/mutual-recursion/mutual-recursion.nim
+          sha256 07a1c77d3b3f4b20269b6cbd22b4bdf702eea27e62117e69b0f325793fe6d027
+  'golden:examples/programs/translated/mutual-recursion/mutual-recursion.pas'
+    kind golden
+    files
+      shared
+        examples/programs/translated/mutual-recursion/mutual-recursion.pas
+          sha256 e5381a0d134bba812f3f9aa151922db880804654ef1813b6d5e9ae7728fe6ca8
+  'golden:examples/programs/translated/mutual-recursion/mutual-recursion.php'
+    kind golden
+    files
+      shared
+        examples/programs/translated/mutual-recursion/mutual-recursion.php
+          sha256 16d9422947820c12fb3297572bcb4d28e3243b9bc82f019c8524a9de5296614c
+  'golden:examples/programs/translated/mutual-recursion/mutual-recursion.pl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/mutual-recursion/mutual-recursion.pl
+          sha256 3dca341d6358fffc83c65bd984fe811c69502dca7bd6b40440a79f8229afbd5d
+  'golden:examples/programs/translated/mutual-recursion/mutual-recursion.py'
+    kind golden
+    files
+      shared
+        examples/programs/translated/mutual-recursion/mutual-recursion.py
+          sha256 8eb7d3935cf290e4d8da3d779ae09e67d4da3aebc48412d6f336cc0ed56566d0
+  'golden:examples/programs/translated/mutual-recursion/mutual-recursion.rb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/mutual-recursion/mutual-recursion.rb
+          sha256 025caf646ec757adf8279b2458b23588c1ac5d0b015e59a74ab1abae617660a9
+  'golden:examples/programs/translated/mutual-recursion/mutual-recursion.rs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/mutual-recursion/mutual-recursion.rs
+          sha256 c72bfbe49d1b176122981370100dd10e586bc06dc4b733b0cb2ff66f0d7b30df
+  'golden:examples/programs/translated/mutual-recursion/mutual-recursion.s'
+    kind golden
+    files
+      shared
+        examples/programs/translated/mutual-recursion/mutual-recursion.s
+          sha256 29b099b1c220b5681795fc47c224a090df7924c97569cf7289947caee5b49569
+  'golden:examples/programs/translated/mutual-recursion/mutual-recursion.scala'
+    kind golden
+    files
+      shared
+        examples/programs/translated/mutual-recursion/mutual-recursion.scala
+          sha256 847d4bf70b601a573e054387b9712e214507f06e2ea36d4953d82119376a0ca8
   'golden:examples/programs/translated/mutual-recursion/mutual-recursion.sh'
     kind golden
     files
@@ -1325,171 +1493,3 @@ modules:
       shared
         examples/programs/translated/real-array/real-array.c
           sha256 9a6bb197eb96c9a4ef7ab369462a3e198754f200edc345661c83a323d9f37ef5
-  'golden:examples/programs/translated/real-array/real-array.cpp'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.cpp
-          sha256 da9d6dfed9e6c8b16ff8615c1d8829b006b62aaf1426433d6ac8a32c9368c0d6
-  'golden:examples/programs/translated/real-array/real-array.cs'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.cs
-          sha256 2c82c5bd77a3291d918f9edd4926ced996c1cefc3738c7ce8bb1f7108c0221b2
-  'golden:examples/programs/translated/real-array/real-array.d'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.d
-          sha256 e54a8d9d8cb962c7bab4e1916dba66e67e4c615440508beb0880685e3e239825
-  'golden:examples/programs/translated/real-array/real-array.dart'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.dart
-          sha256 32d137d37b9e673abc417f3e3a717fd7d97ec3dd2ecf7214b62a9d41e630c7fe
-  'golden:examples/programs/translated/real-array/real-array.f90'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.f90
-          sha256 be71f402b8be7fca3b7d869076fd90b37ca24efeffdac0162dcf201fa5d00fe1
-  'golden:examples/programs/translated/real-array/real-array.gml'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.gml
-          sha256 f051fd348d78657b55170782709628b12b6ca11760dde62d9270ba428af1b505
-  'golden:examples/programs/translated/real-array/real-array.go'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.go
-          sha256 14564d03fbef9874d1d93a02388a4c24584fa3f22893799249cb4b053833ac78
-  'golden:examples/programs/translated/real-array/real-array.groovy'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.groovy
-          sha256 574e891cad4c67464bdc4d553519c67b7eb804e90c553e4bb61c678840136184
-  'golden:examples/programs/translated/real-array/real-array.il'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.il
-          sha256 193778bbb3af86ed11b3186aa2429b98fa15f3708df80c1b7138120df3b2b068
-  'golden:examples/programs/translated/real-array/real-array.j'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.j
-          sha256 030a42a34d516ed306cd429c2c795d9630316d58a88009118a660017c9fd621c
-  'golden:examples/programs/translated/real-array/real-array.java'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.java
-          sha256 f85416c7bcbff63204ee1a8da341b7e945d654a5857e5f6a87cf203fca7b9f54
-  'golden:examples/programs/translated/real-array/real-array.jl'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.jl
-          sha256 2d6e2f6d36f6da2555fee3aa6589c14cad57f14b5fa8717b204195c4b2805c7e
-  'golden:examples/programs/translated/real-array/real-array.js'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.js
-          sha256 291492a9ab6cb1d0e9062de4fed7a35f5a6eb616c886da69308f6cef9a4f8cc6
-  'golden:examples/programs/translated/real-array/real-array.kt'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.kt
-          sha256 71abfc874717928f131d3493d45b60b10e01600905d18439f43a612a02756f6b
-  'golden:examples/programs/translated/real-array/real-array.lean'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.lean
-          sha256 09fdd3756219898aa7f7f00d86be6ff561dbc175897afc8defc5022e14baa21a
-  'golden:examples/programs/translated/real-array/real-array.ll'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.ll
-          sha256 57994bdb1e49c47e65abdbaccb5adc8324e1f9e1f511624de80bbe03386f91b0
-  'golden:examples/programs/translated/real-array/real-array.lua'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.lua
-          sha256 a94f63558141366ea17bd5b3173455381abb5491fa20f39c925a51fc43a74447
-  'golden:examples/programs/translated/real-array/real-array.m'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.m
-          sha256 659054756f9b7ac50e6add491275d9cfd841a898a67d5fdea73bcb29d6527b97
-  'golden:examples/programs/translated/real-array/real-array.matlab'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.matlab
-          sha256 20d73a966602fb39a07fd1080e631fecbbf7575762678a772951a88fbf93bdb2
-  'golden:examples/programs/translated/real-array/real-array.nim'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.nim
-          sha256 ebfcf564dcb9872fd5da7e24cae803ac982bbba09215b8908169c0c5801a94f6
-  'golden:examples/programs/translated/real-array/real-array.pas'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.pas
-          sha256 a14c8cc0a6e40cd758a849e936c82f703f06dcc5b2368269e76e2d89d0aadf03
-  'golden:examples/programs/translated/real-array/real-array.php'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.php
-          sha256 a55cc355407bc8dd385e82ec389d4260b02ab76372483059c078b793a01a1b01
-  'golden:examples/programs/translated/real-array/real-array.pl'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.pl
-          sha256 96b6e10342ebd789cd34c2986a43310146a537c31903dcc39d4fd1db318bdc2a
-  'golden:examples/programs/translated/real-array/real-array.py'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.py
-          sha256 edcb8f87be3edca556f3ad1f1b99f77c158214c82136943b354dd603f0b9157e
-  'golden:examples/programs/translated/real-array/real-array.rb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.rb
-          sha256 c6792282d09802f3409467d454e30036a8636a8f23a71a65521a4c26e70bedba
-  'golden:examples/programs/translated/real-array/real-array.rs'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.rs
-          sha256 aa5ce828173ca79a8838372bfdf98cf880e697f8c8abd18cffd73aa7a864b4f3
-  'golden:examples/programs/translated/real-array/real-array.s'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.s
-          sha256 e6594c6d9c9bbbc25eca889af4e259b1d880a080daa44c436b2ecf43cf088623
-  'golden:examples/programs/translated/real-array/real-array.scala'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.scala
-          sha256 c26dcaf1dfc1c3f35af66a60fb0b1e2694170c07b6991b1a41067f8d4505f177

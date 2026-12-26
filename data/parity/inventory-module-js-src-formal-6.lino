@@ -1,4 +1,45 @@
 modules:
+  'module:js/src/formal/rectangular-arrays.js'
+    kind module
+    files
+      javascript
+        js/src/formal/rectangular-arrays.js
+          sha256 8fb879f7dd666d54197734d0f1a34dc55cbda58988fd266dce0355f2c3e3ec19
+          reexports
+      rust
+        rust/src/formal/rectangular_arrays.rs
+          sha256 a938eeefc5d9dd1417c00ec0529018903dceca9399a4b593c8bb308ebd87da08
+          reexports
+    api
+      flatten
+        implementations
+          rust
+            rust/src/formal/rectangular_arrays.rs function flatten 144
+      flattenrectangles
+        implementations
+          javascript
+            js/src/formal/rectangular-arrays.js function flattenRectangles 130
+  'module:js/src/formal/rocq-runtime.js'
+    kind module
+    files
+      javascript
+        js/src/formal/rocq-runtime.js
+          sha256 e6745ddc6a9a87a6af873663f71b96517aec62af692ed9e722cfb391bea9d96c
+          reexports
+            rocqReals
+      rust
+        rust/src/formal/rocq_runtime.rs
+          sha256 1f402526c5467b57bd8d34e1ad10d4d47885016a2394831b16ca77a970758075
+          reexports
+    api
+      rocqreals
+        implementations
+          rust
+            rust/src/formal/rocq_runtime.rs function rocq_reals 92
+      rocqruntime
+        implementations
+          javascript
+            js/src/formal/rocq-runtime.js VariableDeclarator rocqRuntime 5
   'module:js/src/formal/runtime-operations.js'
     kind module
     files

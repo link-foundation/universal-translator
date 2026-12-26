@@ -1,4 +1,172 @@
 modules:
+  'golden:examples/programs/translated/real-array/real-array.cpp'
+    kind golden
+    files
+      shared
+        examples/programs/translated/real-array/real-array.cpp
+          sha256 da9d6dfed9e6c8b16ff8615c1d8829b006b62aaf1426433d6ac8a32c9368c0d6
+  'golden:examples/programs/translated/real-array/real-array.cs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/real-array/real-array.cs
+          sha256 2c82c5bd77a3291d918f9edd4926ced996c1cefc3738c7ce8bb1f7108c0221b2
+  'golden:examples/programs/translated/real-array/real-array.d'
+    kind golden
+    files
+      shared
+        examples/programs/translated/real-array/real-array.d
+          sha256 e54a8d9d8cb962c7bab4e1916dba66e67e4c615440508beb0880685e3e239825
+  'golden:examples/programs/translated/real-array/real-array.dart'
+    kind golden
+    files
+      shared
+        examples/programs/translated/real-array/real-array.dart
+          sha256 32d137d37b9e673abc417f3e3a717fd7d97ec3dd2ecf7214b62a9d41e630c7fe
+  'golden:examples/programs/translated/real-array/real-array.f90'
+    kind golden
+    files
+      shared
+        examples/programs/translated/real-array/real-array.f90
+          sha256 be71f402b8be7fca3b7d869076fd90b37ca24efeffdac0162dcf201fa5d00fe1
+  'golden:examples/programs/translated/real-array/real-array.gml'
+    kind golden
+    files
+      shared
+        examples/programs/translated/real-array/real-array.gml
+          sha256 f051fd348d78657b55170782709628b12b6ca11760dde62d9270ba428af1b505
+  'golden:examples/programs/translated/real-array/real-array.go'
+    kind golden
+    files
+      shared
+        examples/programs/translated/real-array/real-array.go
+          sha256 14564d03fbef9874d1d93a02388a4c24584fa3f22893799249cb4b053833ac78
+  'golden:examples/programs/translated/real-array/real-array.groovy'
+    kind golden
+    files
+      shared
+        examples/programs/translated/real-array/real-array.groovy
+          sha256 574e891cad4c67464bdc4d553519c67b7eb804e90c553e4bb61c678840136184
+  'golden:examples/programs/translated/real-array/real-array.il'
+    kind golden
+    files
+      shared
+        examples/programs/translated/real-array/real-array.il
+          sha256 193778bbb3af86ed11b3186aa2429b98fa15f3708df80c1b7138120df3b2b068
+  'golden:examples/programs/translated/real-array/real-array.j'
+    kind golden
+    files
+      shared
+        examples/programs/translated/real-array/real-array.j
+          sha256 030a42a34d516ed306cd429c2c795d9630316d58a88009118a660017c9fd621c
+  'golden:examples/programs/translated/real-array/real-array.java'
+    kind golden
+    files
+      shared
+        examples/programs/translated/real-array/real-array.java
+          sha256 f85416c7bcbff63204ee1a8da341b7e945d654a5857e5f6a87cf203fca7b9f54
+  'golden:examples/programs/translated/real-array/real-array.jl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/real-array/real-array.jl
+          sha256 2d6e2f6d36f6da2555fee3aa6589c14cad57f14b5fa8717b204195c4b2805c7e
+  'golden:examples/programs/translated/real-array/real-array.js'
+    kind golden
+    files
+      shared
+        examples/programs/translated/real-array/real-array.js
+          sha256 291492a9ab6cb1d0e9062de4fed7a35f5a6eb616c886da69308f6cef9a4f8cc6
+  'golden:examples/programs/translated/real-array/real-array.kt'
+    kind golden
+    files
+      shared
+        examples/programs/translated/real-array/real-array.kt
+          sha256 71abfc874717928f131d3493d45b60b10e01600905d18439f43a612a02756f6b
+  'golden:examples/programs/translated/real-array/real-array.lean'
+    kind golden
+    files
+      shared
+        examples/programs/translated/real-array/real-array.lean
+          sha256 09fdd3756219898aa7f7f00d86be6ff561dbc175897afc8defc5022e14baa21a
+  'golden:examples/programs/translated/real-array/real-array.ll'
+    kind golden
+    files
+      shared
+        examples/programs/translated/real-array/real-array.ll
+          sha256 57994bdb1e49c47e65abdbaccb5adc8324e1f9e1f511624de80bbe03386f91b0
+  'golden:examples/programs/translated/real-array/real-array.lua'
+    kind golden
+    files
+      shared
+        examples/programs/translated/real-array/real-array.lua
+          sha256 a94f63558141366ea17bd5b3173455381abb5491fa20f39c925a51fc43a74447
+  'golden:examples/programs/translated/real-array/real-array.m'
+    kind golden
+    files
+      shared
+        examples/programs/translated/real-array/real-array.m
+          sha256 659054756f9b7ac50e6add491275d9cfd841a898a67d5fdea73bcb29d6527b97
+  'golden:examples/programs/translated/real-array/real-array.matlab'
+    kind golden
+    files
+      shared
+        examples/programs/translated/real-array/real-array.matlab
+          sha256 20d73a966602fb39a07fd1080e631fecbbf7575762678a772951a88fbf93bdb2
+  'golden:examples/programs/translated/real-array/real-array.nim'
+    kind golden
+    files
+      shared
+        examples/programs/translated/real-array/real-array.nim
+          sha256 ebfcf564dcb9872fd5da7e24cae803ac982bbba09215b8908169c0c5801a94f6
+  'golden:examples/programs/translated/real-array/real-array.pas'
+    kind golden
+    files
+      shared
+        examples/programs/translated/real-array/real-array.pas
+          sha256 a14c8cc0a6e40cd758a849e936c82f703f06dcc5b2368269e76e2d89d0aadf03
+  'golden:examples/programs/translated/real-array/real-array.php'
+    kind golden
+    files
+      shared
+        examples/programs/translated/real-array/real-array.php
+          sha256 a55cc355407bc8dd385e82ec389d4260b02ab76372483059c078b793a01a1b01
+  'golden:examples/programs/translated/real-array/real-array.pl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/real-array/real-array.pl
+          sha256 96b6e10342ebd789cd34c2986a43310146a537c31903dcc39d4fd1db318bdc2a
+  'golden:examples/programs/translated/real-array/real-array.py'
+    kind golden
+    files
+      shared
+        examples/programs/translated/real-array/real-array.py
+          sha256 edcb8f87be3edca556f3ad1f1b99f77c158214c82136943b354dd603f0b9157e
+  'golden:examples/programs/translated/real-array/real-array.rb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/real-array/real-array.rb
+          sha256 c6792282d09802f3409467d454e30036a8636a8f23a71a65521a4c26e70bedba
+  'golden:examples/programs/translated/real-array/real-array.rs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/real-array/real-array.rs
+          sha256 aa5ce828173ca79a8838372bfdf98cf880e697f8c8abd18cffd73aa7a864b4f3
+  'golden:examples/programs/translated/real-array/real-array.s'
+    kind golden
+    files
+      shared
+        examples/programs/translated/real-array/real-array.s
+          sha256 e6594c6d9c9bbbc25eca889af4e259b1d880a080daa44c436b2ecf43cf088623
+  'golden:examples/programs/translated/real-array/real-array.scala'
+    kind golden
+    files
+      shared
+        examples/programs/translated/real-array/real-array.scala
+          sha256 c26dcaf1dfc1c3f35af66a60fb0b1e2694170c07b6991b1a41067f8d4505f177
   'golden:examples/programs/translated/real-array/real-array.swift'
     kind golden
     files
@@ -1325,171 +1493,3 @@ modules:
       shared
         examples/programs/translated/substring/substring.d
           sha256 bbcf62c75dd856901c289c176ae5253b7db0b48312265af12ecae7fe6d2a4696
-  'golden:examples/programs/translated/substring/substring.dart'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.dart
-          sha256 ffb7f56eb091f52063ed3f9ff198748580591dc0f79ece79f829315385d1f75c
-  'golden:examples/programs/translated/substring/substring.f90'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.f90
-          sha256 e42316f4c4044d03f6e122bb1f8000caac8988e0537f462bdf78b613603811b4
-  'golden:examples/programs/translated/substring/substring.gml'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.gml
-          sha256 46365eac09620a9a6a8ed67b12f4b5d9e2f5e4a8989ee96bbed023bd0bffc695
-  'golden:examples/programs/translated/substring/substring.go'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.go
-          sha256 04beac42b5d3e8948d66d985db9699e112aff95770f54272813e72f181f8beb4
-  'golden:examples/programs/translated/substring/substring.groovy'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.groovy
-          sha256 18005f01845494c375851aec09c7fdc0edc53853751c76e7f186dfa7e5383b41
-  'golden:examples/programs/translated/substring/substring.il'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.il
-          sha256 968035c57ff08e61b343873d53cf6cda490ea06756f2adb3b5fe78645a7fb705
-  'golden:examples/programs/translated/substring/substring.j'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.j
-          sha256 161840aa09dbdb6ca3f7a73ebf1a44302175704a2ca4f3e6491e8e4c3c180dcd
-  'golden:examples/programs/translated/substring/substring.java'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.java
-          sha256 80b2958afe1dfb5024b5da6dff537b6be8a8aa7925f988daf022572ffbddc7ff
-  'golden:examples/programs/translated/substring/substring.jl'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.jl
-          sha256 ae729aeffbd3b4cea2ac75e6ba9d48bb5c33a96f391d949bb256d7c237972ca1
-  'golden:examples/programs/translated/substring/substring.js'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.js
-          sha256 9d491b0707a9bf4413e01e032767bc11b182299d6445b6847501131900edfa35
-  'golden:examples/programs/translated/substring/substring.kt'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.kt
-          sha256 f45a5a1332e89e670c36cdd82fe9c3a8b1a133da2b61e6685dc35d14700c4d54
-  'golden:examples/programs/translated/substring/substring.lean'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.lean
-          sha256 cee74d13ac99dfda60b3b9b42465060483b74a4c63a14963568f0b3ea4db198f
-  'golden:examples/programs/translated/substring/substring.ll'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.ll
-          sha256 554c233eb235e0e16499b6103df786c6bec04af2fd206ea0f536bf027a3a7555
-  'golden:examples/programs/translated/substring/substring.lua'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.lua
-          sha256 ab6902fed5912ca7d7123db7e3be54b33003ac4cde43bc43d5c825149360df32
-  'golden:examples/programs/translated/substring/substring.m'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.m
-          sha256 93608e20162f9a767b3e0727897ec7e5a7fa46eb05907129543efc8d9c724747
-  'golden:examples/programs/translated/substring/substring.matlab'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.matlab
-          sha256 637c567089b9bb06389c933807300a85f9908614f8ee01fff6e59c6462377c1a
-  'golden:examples/programs/translated/substring/substring.nim'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.nim
-          sha256 bfed313b5c348466c4da880e2b12378e7519844a82f6611ce1c7bbf15f325718
-  'golden:examples/programs/translated/substring/substring.pas'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.pas
-          sha256 dfd37193b57ce6e4612c9d77224aa8d0bad577c2bd6d322259b2d11519ea5aab
-  'golden:examples/programs/translated/substring/substring.php'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.php
-          sha256 88efdfc6ea3828d5e860bafc4f82fd6c05f13e0781c5fa54446a5a211cdf157e
-  'golden:examples/programs/translated/substring/substring.pl'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.pl
-          sha256 20125466c754ee5b581836f4e69d24d09d11ead82f111df0ee80f779cf37b123
-  'golden:examples/programs/translated/substring/substring.py'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.py
-          sha256 37bf9b0df615e750811c79d8d27e42f54af2e70876227e5082682cba8120a56c
-  'golden:examples/programs/translated/substring/substring.rb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.rb
-          sha256 45d1928f37d0ba417b99d4c5a0893b69d46961cf00dc8ace6139a8631828b2c7
-  'golden:examples/programs/translated/substring/substring.rs'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.rs
-          sha256 8efcb55c26e8c20d87b974230de2c54af7a2b8c72d71900ebc2c432c5512bea8
-  'golden:examples/programs/translated/substring/substring.s'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.s
-          sha256 6f3bc3aa751d243c62e9558c367bb36a70d91a657a52bfb6e682d2ff60d0ec08
-  'golden:examples/programs/translated/substring/substring.scala'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.scala
-          sha256 703070b03df03181654d42b6ec817dccbf6ebd05d9ce5400bdb622656c30665d
-  'golden:examples/programs/translated/substring/substring.sh'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.sh
-          sha256 0f507888b92ec3eed5e5afbba9f9d4dcfca0c30d2a64af33da15001729beef22
-  'golden:examples/programs/translated/substring/substring.swift'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.swift
-          sha256 62a1ed907f5baefee060da280237949441fba518e69c0c041b668a2e059e34b4
-  'golden:examples/programs/translated/substring/substring.ts'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.ts
-          sha256 1eea7fc977385c0e02e6ad71acf975b662b0f152678709a62e631c17420393ea

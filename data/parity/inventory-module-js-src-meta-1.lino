@@ -70,41 +70,45 @@ modules:
     files
       javascript
         js/src/meta/collection-phrases.js
-          sha256 df7011c6a5c63b8f3587ddead275c0bfa30029e741c569a5cee7254511c71a6b
+          sha256 2ce3d88b8bb21ecc31f2930c0a1d5da3a62596cbbe97e92daa45d36de4d2ff59
           reexports
       rust
         rust/src/natural/collection_templates.rs
-          sha256 c1ecae39a086c8ccc2c89af775a80ec4f2373ad59959d8bfed0e5e1f68fa31ec
+          sha256 7e8ee0950d1d0a8dbdba2c6cd52476876404d91e592fe041708aac154e9cdfbc
           reexports
     api
       collectionkeys
         implementations
           javascript
-            js/src/meta/collection-phrases.js VariableDeclarator collectionKeys 10
+            js/src/meta/collection-phrases.js VariableDeclarator collectionKeys 11
       collectionnode
         implementations
           javascript
-            js/src/meta/collection-phrases.js function collectionNode 83
+            js/src/meta/collection-phrases.js function collectionNode 94
       collectionphrase
         implementations
           javascript
-            js/src/meta/collection-phrases.js function collectionPhrase 141
+            js/src/meta/collection-phrases.js function collectionPhrase 183
       collectiontemplates
         implementations
           javascript
-            js/src/meta/collection-phrases.js function collectionTemplates 52
+            js/src/meta/collection-phrases.js function collectionTemplates 63
       derive
         implementations
           rust
-            rust/src/natural/collection_templates.rs function derive 31
+            rust/src/natural/collection_templates.rs function derive 40
       keys
         implementations
           rust
-            rust/src/natural/collection_templates.rs function keys 26
+            rust/src/natural/collection_templates.rs function keys 27
       phrase
         implementations
           rust
-            rust/src/natural/collection_templates.rs function phrase 74
+            rust/src/natural/collection_templates.rs function phrase 88
+      roles
+        implementations
+          rust
+            rust/src/natural/collection_templates.rs function roles 33
   'module:js/src/meta/collections.js'
     kind module
     files
@@ -258,17 +262,17 @@ modules:
           sha256 4f4b3be53cef7d2ded3684a88ba7a5fcf6c4f6d7405a6498cbf9345f4a504033
           reexports
         js/src/meta/ontology-sources.js
-          sha256 fa3a1857196861a98e9916451704a7b35cb6e637aa9b7612a1659c58fd255f09
+          sha256 969405a08bcd88ecd2481b399056ea84b43aa5a63eb764598054546638ef20bf
           reexports
         js/src/meta/ontology.js
-          sha256 c4fb6ade59e1498dc015840ab25fc5cf616f3b97ed9de42de8eb64249658bf4b
+          sha256 4347878f7cd63231f4636baa658badfed4e238d230f28a4eff513e148bc66e3b
           reexports
       rust
         rust/src/meta/definitions.rs
           sha256 52b9e76c9999997e25ba44361c803c941f5974d8a14f5dd0fc088c8d055aa289
           reexports
         rust/src/meta/ontology.rs
-          sha256 a565652f17afc50ec347faa103646b038888ad934f56f08a1cc9fada10da44c5
+          sha256 1b4b8cf7472925387434ad48232431ddf6d31ce9c9a900f1a893b8cd1602cb2f
           reexports
         rust/src/natural/schema.rs
           sha256 b614a219f5c6cb78407dd1676999b605a50c0ad721b2257e69aff035f80114eb
@@ -295,7 +299,7 @@ modules:
       definesupportgroup
         implementations
           javascript
-            js/src/meta/ontology.js function defineSupportGroup 892
+            js/src/meta/ontology.js function defineSupportGroup 910
       definitionalgebra
         implementations
           javascript
@@ -347,7 +351,7 @@ modules:
       issupportgroup
         implementations
           rust
-            rust/src/meta/ontology.rs function is_support_group 1064
+            rust/src/meta/ontology.rs function is_support_group 1082
       libraryspellings
         implementations
           javascript
@@ -383,9 +387,9 @@ modules:
       requireconceptsupport
         implementations
           javascript
-            js/src/meta/ontology.js function requireConceptSupport 1018
+            js/src/meta/ontology.js function requireConceptSupport 1036
           rust
-            rust/src/meta/ontology.rs function require_concept_support 1200
+            rust/src/meta/ontology.rs function require_concept_support 1218
       resolve
         implementations
           rust
@@ -397,13 +401,13 @@ modules:
       supportdeclarations
         implementations
           javascript
-            js/src/meta/ontology.js function supportDeclarations 875
+            js/src/meta/ontology.js function supportDeclarations 893
           rust
-            rust/src/meta/ontology.rs function support_declarations 1040
+            rust/src/meta/ontology.rs function support_declarations 1058
       supportways
         implementations
           javascript
-            js/src/meta/ontology.js VariableDeclarator supportWays 901
+            js/src/meta/ontology.js VariableDeclarator supportWays 919
       technical
         implementations
           rust
@@ -419,9 +423,9 @@ modules:
       termsof
         implementations
           javascript
-            js/src/meta/ontology.js function termsOf 722
+            js/src/meta/ontology.js function termsOf 740
           rust
-            rust/src/meta/ontology.rs function terms_of 962
+            rust/src/meta/ontology.rs function terms_of 980
       termsunder
         implementations
           javascript
@@ -431,15 +435,15 @@ modules:
       unsupportedconcepts
         implementations
           javascript
-            js/src/meta/ontology.js function unsupportedConcepts 986
+            js/src/meta/ontology.js function unsupportedConcepts 1004
           rust
-            rust/src/meta/ontology.rs function unsupported_concepts 1122
+            rust/src/meta/ontology.rs function unsupported_concepts 1140
       unsupportedreason
         implementations
           javascript
-            js/src/meta/ontology.js function unsupportedReason 913
+            js/src/meta/ontology.js function unsupportedReason 931
           rust
-            rust/src/meta/ontology.rs function unsupported_reason 1099
+            rust/src/meta/ontology.rs function unsupported_reason 1117
       validate
         implementations
           rust
@@ -457,9 +461,9 @@ modules:
       validatesupport
         implementations
           javascript
-            js/src/meta/ontology.js function validateSupport 1029
+            js/src/meta/ontology.js function validateSupport 1047
           rust
-            rust/src/meta/ontology.rs function validate_support 1214
+            rust/src/meta/ontology.rs function validate_support 1232
       values
         implementations
           rust

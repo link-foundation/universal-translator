@@ -543,49 +543,53 @@ modules:
     files
       javascript
         js/src/formal/c-closures.js
-          sha256 b2229a523e9e5afbf95922ca9caeda4797ba1a3f497fca7be9c38dcbeb263f01
+          sha256 2bd31df8b2b4a83133e9fd66a9b5e3e135f3cc5a2b9472606fc672c994d20ff9
           reexports
       rust
         rust/src/formal/c_closures.rs
-          sha256 1fad81e82b2db9f54afc5c2003be2d7d32e64dab861d455b150a68f1b6737a06
+          sha256 d59ce7eb1b3a66d3811ca91d7c17299c9ef17a27004578e48506855db5f6cff5
           reexports
     api
       closureprelude
         implementations
           javascript
-            js/src/formal/c-closures.js function closurePrelude 125
+            js/src/formal/c-closures.js function closurePrelude 129
       closuresource
         implementations
           javascript
-            js/src/formal/c-closures.js function closureSource 129
+            js/src/formal/c-closures.js function closureSource 133
       lower
         implementations
           rust
-            rust/src/formal/c_closures.rs function lower 125
+            rust/src/formal/c_closures.rs function lower 134
       lowercclosures
         implementations
           javascript
-            js/src/formal/c-closures.js function lowerCClosures 101
+            js/src/formal/c-closures.js function lowerCClosures 105
       prelude
         implementations
           rust
-            rust/src/formal/c_closures.rs function prelude 157
+            rust/src/formal/c_closures.rs function prelude 166
       prepare
         implementations
           rust
-            rust/src/formal/c_closures.rs function prepare 165
+            rust/src/formal/c_closures.rs function prepare 174
       read
         implementations
           rust
-            rust/src/formal/c_closures.rs function read 299
+            rust/src/formal/c_closures.rs function read 308
       readcclosures
         implementations
           javascript
-            js/src/formal/c-closures.js function readCClosures 226
+            js/src/formal/c-closures.js function readCClosures 230
       restore
         implementations
           rust
-            rust/src/formal/c_closures.rs function restore 306
+            rust/src/formal/c_closures.rs function restore 315
+      restorevalues
+        implementations
+          rust
+            rust/src/formal/c_closures.rs function restore_values 319
   'module:js/src/formal/c-exceptions.js'
     kind module
     files
@@ -703,11 +707,11 @@ modules:
     files
       javascript
         js/src/formal/callbacks.js
-          sha256 de88333b0bd7d86945dc0aa3bf461a06fd81526a402d0ebb55bd664b2e9d1257
+          sha256 c3bf7b6869b5b4901b731e62f178adb10c283ef0c6a25ef4a9467518d4cfc0d3
           reexports
       rust
         rust/src/formal/parser/callbacks.rs
-          sha256 7bde8346ef502c3be7f7e445700b0e61ee681ac38616c40713ecee81e1168e80
+          sha256 92bd91ae9f19d3ab5b41b91558e281a0e086ef04994e3e43e644316631362d84
           reexports
     api
       bodyparameters
@@ -723,15 +727,15 @@ modules:
       javaclassitems
         implementations
           javascript
-            js/src/formal/callbacks.js function javaClassItems 681
+            js/src/formal/callbacks.js function javaClassItems 714
           rust
-            rust/src/formal/parser/callbacks.rs function java_class_items 813
+            rust/src/formal/parser/callbacks.rs function java_class_items 857
       javainterface
         implementations
           javascript
-            js/src/formal/callbacks.js function javaInterface 492
+            js/src/formal/callbacks.js function javaInterface 525
           rust
-            rust/src/formal/parser/callbacks.rs function java_interface 562
+            rust/src/formal/parser/callbacks.rs function java_interface 606
       phplambda
         implementations
           javascript
@@ -749,7 +753,7 @@ modules:
           javascript
             js/src/formal/callbacks.js function readCallbacks 374
           rust
-            rust/src/formal/parser/callbacks.rs function read_callbacks 432
+            rust/src/formal/parser/callbacks.rs function read_callbacks 467
       sigiled
         implementations
           javascript
@@ -757,9 +761,9 @@ modules:
       validatedreferences
         implementations
           javascript
-            js/src/formal/callbacks.js function validateDReferences 532
+            js/src/formal/callbacks.js function validateDReferences 565
           rust
-            rust/src/formal/parser/callbacks.rs function validate_d_references 610
+            rust/src/formal/parser/callbacks.rs function validate_d_references 654
   'module:js/src/formal/closure-lists.js'
     kind module
     files

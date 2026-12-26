@@ -458,7 +458,7 @@ modules:
           reexports
       rust
         rust/src/natural/reader.rs
-          sha256 0ca46c5627ecbb45105ad1d8f1f31568efc646e76f20908544119b9edb0992d2
+          sha256 fb012c4da1283f36851dbcc018bc76007a3cd1281deba988a972b7a58bc93aa6
           reexports
     api
       arguments
@@ -512,11 +512,11 @@ modules:
           javascript
             js/src/natural/reader.js function readNatural 813
           rust
-            rust/src/natural/reader.rs function read_natural 1201
+            rust/src/natural/reader.rs function read_natural 1211
       readnaturalwith
         implementations
           rust
-            rust/src/natural/reader.rs function read_natural_with 1207
+            rust/src/natural/reader.rs function read_natural_with 1217
       sentence
         implementations
           javascript

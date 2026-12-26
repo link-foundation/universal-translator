@@ -1,4 +1,172 @@
 modules:
+  'golden:examples/programs/translated/substring/substring.dart'
+    kind golden
+    files
+      shared
+        examples/programs/translated/substring/substring.dart
+          sha256 ffb7f56eb091f52063ed3f9ff198748580591dc0f79ece79f829315385d1f75c
+  'golden:examples/programs/translated/substring/substring.f90'
+    kind golden
+    files
+      shared
+        examples/programs/translated/substring/substring.f90
+          sha256 e42316f4c4044d03f6e122bb1f8000caac8988e0537f462bdf78b613603811b4
+  'golden:examples/programs/translated/substring/substring.gml'
+    kind golden
+    files
+      shared
+        examples/programs/translated/substring/substring.gml
+          sha256 46365eac09620a9a6a8ed67b12f4b5d9e2f5e4a8989ee96bbed023bd0bffc695
+  'golden:examples/programs/translated/substring/substring.go'
+    kind golden
+    files
+      shared
+        examples/programs/translated/substring/substring.go
+          sha256 04beac42b5d3e8948d66d985db9699e112aff95770f54272813e72f181f8beb4
+  'golden:examples/programs/translated/substring/substring.groovy'
+    kind golden
+    files
+      shared
+        examples/programs/translated/substring/substring.groovy
+          sha256 18005f01845494c375851aec09c7fdc0edc53853751c76e7f186dfa7e5383b41
+  'golden:examples/programs/translated/substring/substring.il'
+    kind golden
+    files
+      shared
+        examples/programs/translated/substring/substring.il
+          sha256 968035c57ff08e61b343873d53cf6cda490ea06756f2adb3b5fe78645a7fb705
+  'golden:examples/programs/translated/substring/substring.j'
+    kind golden
+    files
+      shared
+        examples/programs/translated/substring/substring.j
+          sha256 161840aa09dbdb6ca3f7a73ebf1a44302175704a2ca4f3e6491e8e4c3c180dcd
+  'golden:examples/programs/translated/substring/substring.java'
+    kind golden
+    files
+      shared
+        examples/programs/translated/substring/substring.java
+          sha256 80b2958afe1dfb5024b5da6dff537b6be8a8aa7925f988daf022572ffbddc7ff
+  'golden:examples/programs/translated/substring/substring.jl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/substring/substring.jl
+          sha256 ae729aeffbd3b4cea2ac75e6ba9d48bb5c33a96f391d949bb256d7c237972ca1
+  'golden:examples/programs/translated/substring/substring.js'
+    kind golden
+    files
+      shared
+        examples/programs/translated/substring/substring.js
+          sha256 9d491b0707a9bf4413e01e032767bc11b182299d6445b6847501131900edfa35
+  'golden:examples/programs/translated/substring/substring.kt'
+    kind golden
+    files
+      shared
+        examples/programs/translated/substring/substring.kt
+          sha256 f45a5a1332e89e670c36cdd82fe9c3a8b1a133da2b61e6685dc35d14700c4d54
+  'golden:examples/programs/translated/substring/substring.lean'
+    kind golden
+    files
+      shared
+        examples/programs/translated/substring/substring.lean
+          sha256 cee74d13ac99dfda60b3b9b42465060483b74a4c63a14963568f0b3ea4db198f
+  'golden:examples/programs/translated/substring/substring.ll'
+    kind golden
+    files
+      shared
+        examples/programs/translated/substring/substring.ll
+          sha256 554c233eb235e0e16499b6103df786c6bec04af2fd206ea0f536bf027a3a7555
+  'golden:examples/programs/translated/substring/substring.lua'
+    kind golden
+    files
+      shared
+        examples/programs/translated/substring/substring.lua
+          sha256 ab6902fed5912ca7d7123db7e3be54b33003ac4cde43bc43d5c825149360df32
+  'golden:examples/programs/translated/substring/substring.m'
+    kind golden
+    files
+      shared
+        examples/programs/translated/substring/substring.m
+          sha256 93608e20162f9a767b3e0727897ec7e5a7fa46eb05907129543efc8d9c724747
+  'golden:examples/programs/translated/substring/substring.matlab'
+    kind golden
+    files
+      shared
+        examples/programs/translated/substring/substring.matlab
+          sha256 637c567089b9bb06389c933807300a85f9908614f8ee01fff6e59c6462377c1a
+  'golden:examples/programs/translated/substring/substring.nim'
+    kind golden
+    files
+      shared
+        examples/programs/translated/substring/substring.nim
+          sha256 bfed313b5c348466c4da880e2b12378e7519844a82f6611ce1c7bbf15f325718
+  'golden:examples/programs/translated/substring/substring.pas'
+    kind golden
+    files
+      shared
+        examples/programs/translated/substring/substring.pas
+          sha256 dfd37193b57ce6e4612c9d77224aa8d0bad577c2bd6d322259b2d11519ea5aab
+  'golden:examples/programs/translated/substring/substring.php'
+    kind golden
+    files
+      shared
+        examples/programs/translated/substring/substring.php
+          sha256 88efdfc6ea3828d5e860bafc4f82fd6c05f13e0781c5fa54446a5a211cdf157e
+  'golden:examples/programs/translated/substring/substring.pl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/substring/substring.pl
+          sha256 20125466c754ee5b581836f4e69d24d09d11ead82f111df0ee80f779cf37b123
+  'golden:examples/programs/translated/substring/substring.py'
+    kind golden
+    files
+      shared
+        examples/programs/translated/substring/substring.py
+          sha256 37bf9b0df615e750811c79d8d27e42f54af2e70876227e5082682cba8120a56c
+  'golden:examples/programs/translated/substring/substring.rb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/substring/substring.rb
+          sha256 45d1928f37d0ba417b99d4c5a0893b69d46961cf00dc8ace6139a8631828b2c7
+  'golden:examples/programs/translated/substring/substring.rs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/substring/substring.rs
+          sha256 8efcb55c26e8c20d87b974230de2c54af7a2b8c72d71900ebc2c432c5512bea8
+  'golden:examples/programs/translated/substring/substring.s'
+    kind golden
+    files
+      shared
+        examples/programs/translated/substring/substring.s
+          sha256 6f3bc3aa751d243c62e9558c367bb36a70d91a657a52bfb6e682d2ff60d0ec08
+  'golden:examples/programs/translated/substring/substring.scala'
+    kind golden
+    files
+      shared
+        examples/programs/translated/substring/substring.scala
+          sha256 703070b03df03181654d42b6ec817dccbf6ebd05d9ce5400bdb622656c30665d
+  'golden:examples/programs/translated/substring/substring.sh'
+    kind golden
+    files
+      shared
+        examples/programs/translated/substring/substring.sh
+          sha256 0f507888b92ec3eed5e5afbba9f9d4dcfca0c30d2a64af33da15001729beef22
+  'golden:examples/programs/translated/substring/substring.swift'
+    kind golden
+    files
+      shared
+        examples/programs/translated/substring/substring.swift
+          sha256 62a1ed907f5baefee060da280237949441fba518e69c0c041b668a2e059e34b4
+  'golden:examples/programs/translated/substring/substring.ts'
+    kind golden
+    files
+      shared
+        examples/programs/translated/substring/substring.ts
+          sha256 1eea7fc977385c0e02e6ad71acf975b662b0f152678709a62e631c17420393ea
   'golden:examples/programs/translated/substring/substring.v'
     kind golden
     files
@@ -1325,171 +1493,3 @@ modules:
       shared
         examples/programs/translated/towers-of-hanoi/towers-of-hanoi.js
           sha256 ef0d7eca6e06c79343ae55e0fcebd0b73fa47ac3b496688763e71c03efeb9ab2
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.kt'
-    kind golden
-    files
-      shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.kt
-          sha256 ea86c1db1f55bb0235b562bc53ed59e315be3acaae0db21b6ad766d1185906f1
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.lean'
-    kind golden
-    files
-      shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.lean
-          sha256 fdf3a233c1438c85a896b804a7cf1541a4afdc5797e0ab69d7abede0153c3d3d
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.ll'
-    kind golden
-    files
-      shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.ll
-          sha256 c1146534bbefff95e135caedda40fe306135bcdc6e85a4c6fa3521df257f6fdf
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.lua'
-    kind golden
-    files
-      shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.lua
-          sha256 f9c8c7ed379a2875a953e7e04f926023ebe184d36240a78428d680d9da38f791
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.m'
-    kind golden
-    files
-      shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.m
-          sha256 a194d291c09708a4de6ea2eae38108585f9a127022a728caa12e875998aa689e
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.matlab'
-    kind golden
-    files
-      shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.matlab
-          sha256 8f704503f68474bdd5ccc81e1ced625cb31d78705f670fbfbc435604494d0ff6
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.nim'
-    kind golden
-    files
-      shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.nim
-          sha256 20b9c7c552c590abde3752ed989fc5fb803581d796db27b71c3bad1b19ee15b3
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.pas'
-    kind golden
-    files
-      shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.pas
-          sha256 f78108c577b93bfa84c6e14b82b2202c8960e6015495b3742e5cc00c3dcc09aa
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.php'
-    kind golden
-    files
-      shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.php
-          sha256 0712a2b505f068c7526b046892ef02dc0bdfb9fe47ce8819b4bfd46c7792f6ed
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.pl'
-    kind golden
-    files
-      shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.pl
-          sha256 eb2d9b9d270b938261cc5e33448f0e9e2213913b311373495679abcfa63c8d2b
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.py'
-    kind golden
-    files
-      shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.py
-          sha256 73c770661a3b93f22cbf1081f394a4e02572c05123499bc53ec8e0570cd300c5
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.rb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.rb
-          sha256 ef349bcdc489e1d83099af02f66631794f128136b12101805a735853d7bcf4c8
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.rs'
-    kind golden
-    files
-      shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.rs
-          sha256 9054dcbef8dc67b7d6f5881ff608c728c648e0186bbef03b0644242a0b2e4847
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.s'
-    kind golden
-    files
-      shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.s
-          sha256 79aefd9097cb57dc63970705ef2d56a800b5d4b0dcf9ad8811ab8526274ae78d
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.scala'
-    kind golden
-    files
-      shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.scala
-          sha256 25b7d1d206b1037204a92ba396f8bb57dddef7662fffbc620b15f4d3fe3bc76e
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.sh'
-    kind golden
-    files
-      shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.sh
-          sha256 786ec9e2fe79a997234ad83e0fcb27ef495dc080c165ab3ddf9ff38d5354ec8c
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.swift'
-    kind golden
-    files
-      shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.swift
-          sha256 68cf3438f34897cea5b179984e3b630519cfb393ebb3a97c5a676ba359261c65
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.ts'
-    kind golden
-    files
-      shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.ts
-          sha256 5b970d5e469472f326fecb3df6eae6cd3a9a305685023323978d9a32f5a2287a
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.v'
-    kind golden
-    files
-      shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.v
-          sha256 b2f9ff172f3b2b5ad13b2c2b399c4b71a7b732e694e50a22cb4dc15e74479ce8
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.vb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.vb
-          sha256 1aee57c0e69b61327b8ea170bc618e865fa673b20adb8ba6b10aca6d95f2c0eb
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.wat'
-    kind golden
-    files
-      shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.wat
-          sha256 d75af9a9813057fcbdfe3f24b6e42d54ad80bcce2911eb4b99126adc3591df7c
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.zig'
-    kind golden
-    files
-      shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.zig
-          sha256 5fad8f611c22314027311a84996ccd5c848c010e9ac21f09199744b4cb1e4b47
-  'golden:examples/programs/translated/user-input-text/user-input-text.R'
-    kind golden
-    files
-      shared
-        examples/programs/translated/user-input-text/user-input-text.R
-          sha256 a3b45312903ee717f7c957aab936d3b7a0e1d3879a92888667cae05bfc5d36b5
-  'golden:examples/programs/translated/user-input-text/user-input-text.adb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/user-input-text/user-input-text.adb
-          sha256 d11f1dc2d634526e136974886ab1fde75952d28b381f6f3061894559cdd5dd44
-  'golden:examples/programs/translated/user-input-text/user-input-text.arm64'
-    kind golden
-    files
-      shared
-        examples/programs/translated/user-input-text/user-input-text.arm64
-          sha256 f3c5789f857fcf564dc7b9297bb9b0a6e4ff048a115bf6f6467fba72e4367e10
-  'golden:examples/programs/translated/user-input-text/user-input-text.asm'
-    kind golden
-    files
-      shared
-        examples/programs/translated/user-input-text/user-input-text.asm
-          sha256 b62ec2de18715f9e99d76bb2981732d557f314beba8d3faabd57a11142cb1388
-  'golden:examples/programs/translated/user-input-text/user-input-text.c'
-    kind golden
-    files
-      shared
-        examples/programs/translated/user-input-text/user-input-text.c
-          sha256 afe2b2e8963cdc75d86a8c068098054d05b972fefdfe67d050c2b9d26f0f61be
-  'golden:examples/programs/translated/user-input-text/user-input-text.cpp'
-    kind golden
-    files
-      shared
-        examples/programs/translated/user-input-text/user-input-text.cpp
-          sha256 bbc641b374ba8207e8c2ef4c9d615c43bd7e15fd2e9459cdc78647adfc0300c9

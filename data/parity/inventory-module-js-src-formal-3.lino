@@ -1,4 +1,47 @@
 modules:
+  'module:js/src/formal/exception-handlers.js'
+    kind module
+    files
+      javascript
+        js/src/formal/exception-handlers.js
+          sha256 4b54377abeb04b401cd043469f3324cd10b437e1e6ef5742cfad486405601798
+          reexports
+        js/src/formal/exceptions.js
+          sha256 fd386ba379b8ae1f0d6acf2724f357e3f9e797b802dd08f6fe5c38a607283a7a
+          reexports
+      rust
+        rust/src/formal/exceptions.rs
+          sha256 d49187263a748e8c4f7164d4bbbe644a1fe4adc3c5106ede4503d554f0617061
+          reexports
+    api
+      exceptionmain
+        implementations
+          rust
+            rust/src/formal/exceptions.rs function exception_main 270
+      exceptionmarker
+        implementations
+          javascript
+            js/src/formal/exception-handlers.js VariableDeclarator exceptionMarker 2
+      exceptionstatement
+        implementations
+          rust
+            rust/src/formal/exceptions.rs function exception_statement 58
+      freshexceptionname
+        implementations
+          rust
+            rust/src/formal/exceptions.rs function fresh_exception_name 44
+      prepareexceptions
+        implementations
+          rust
+            rust/src/formal/exceptions.rs function prepare_exceptions 35
+      withexceptionhandlers
+        implementations
+          javascript
+            js/src/formal/exception-handlers.js function withExceptionHandlers 4
+      withexceptions
+        implementations
+          javascript
+            js/src/formal/exceptions.js function withExceptions 27
   'module:js/src/formal/exception-parser.js'
     kind module
     files
@@ -911,11 +954,11 @@ modules:
           sha256 76f65137e9a3da8e0a26a1da773c8e28f6297ce396fd4a2b9c0a0695deab3097
           reexports
         js/src/formal/languages.js
-          sha256 cf4600d19aab3cdfc37a607fd94b9fa1ef69e703c29ee8cef2282d7a1fdb5126
+          sha256 4964d0e1b877cd5e098d095242cfd7192b8c41d734e295533b3247a9ac1474d6
           reexports
       rust
         rust/src/formal/languages.rs
-          sha256 d7d1a105c7d97bb6d52bcfbc769259093cc01e2e794981a19f3162c4167e8dad
+          sha256 cef444413834ebb6c95a1568af840ec451bd0794bef01d1e087a37869bd93849
           reexports
         rust/src/formal/more_languages.rs
           sha256 609433d71250b284f70f65ed4690164b25f91008fcc8c72662239414d9eacca8
@@ -924,7 +967,7 @@ modules:
           sha256 8917cc26a2fea6ca98cc3629df24414fb28fc4d507a44516da4d303022b3991a
           reexports
         rust/src/formal/scalar.rs
-          sha256 bb01f8491d6bf9a037ea15ec5769ab6c89182fffdab1680db7025e4fb9a50cf4
+          sha256 09d58cced0893ab278e003b9c25575423dc9e185ece322decbb0a7937b070fe4
           reexports
     api
       embeds
@@ -935,7 +978,7 @@ modules:
         implementations
           javascript
             js/src/formal/languages.d.ts VariableDeclarator grammarLanguageIds 2
-            js/src/formal/languages.js VariableDeclarator grammarLanguageIds 986
+            js/src/formal/languages.js VariableDeclarator grammarLanguageIds 988
       istyped
         implementations
           rust
@@ -952,7 +995,7 @@ modules:
       languagesyntax
         implementations
           javascript
-            js/src/formal/languages.js function languageSyntax 976
+            js/src/formal/languages.js function languageSyntax 978
           rust
             rust/src/formal/languages.rs function language_syntax 1426
       machinetargetids
@@ -962,7 +1005,7 @@ modules:
       namingconvention
         implementations
           javascript
-            js/src/formal/languages.js function namingConvention 969
+            js/src/formal/languages.js function namingConvention 971
           rust
             rust/src/formal/languages.rs function naming_convention 326
       operator
@@ -973,7 +1016,7 @@ modules:
         implementations
           javascript
             js/src/formal/languages.d.ts VariableDeclarator queryLanguageIds 4
-            js/src/formal/languages.js VariableDeclarator queryLanguageIds 989
+            js/src/formal/languages.js VariableDeclarator queryLanguageIds 991
           rust
             rust/src/formal/query_languages.rs function query_language_ids 31
       same

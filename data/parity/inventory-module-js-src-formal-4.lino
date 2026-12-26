@@ -1,4 +1,32 @@
 modules:
+  'module:js/src/formal/machine-closures.js'
+    kind module
+    files
+      javascript
+        js/src/formal/machine-closures.js
+          sha256 ce1cbec81e757a2a3cce2413ef74dcb59692e39f342317a272a0bed10473f1c5
+          reexports
+      rust
+        rust/src/formal/machine_closures.rs
+          sha256 e88493c34ad90e61818bfb7bc9165a8d69aa3af7e2f2e6435f4ebeb45846e649
+          reexports
+    api
+      lower
+        implementations
+          rust
+            rust/src/formal/machine_closures.rs function lower 144
+      lowermachineclosures
+        implementations
+          javascript
+            js/src/formal/machine-closures.js function lowerMachineClosures 92
+      read
+        implementations
+          rust
+            rust/src/formal/machine_closures.rs function read 261
+      readmachineclosures
+        implementations
+          javascript
+            js/src/formal/machine-closures.js function readMachineClosures 172
   'module:js/src/formal/machine-io.js'
     kind module
     files
@@ -1433,41 +1461,3 @@ modules:
             js/src/formal/machine-wasm.js function writeWat 401
           rust
             rust/src/formal/machine_wasm.rs function write_wat 577
-  'module:js/src/formal/machine-reader.js'
-    kind module
-    files
-      javascript
-        js/src/formal/machine-reader.js
-          sha256 e2f9d858f1ec02c6c4758e43978e987eb530f53863648fd51921ff7c5079ae07
-          reexports
-      rust
-        rust/src/formal/machine_reader.rs
-          sha256 332d470a01f62724a64ebe2761ab521eb6dbdbfae6eeccbcd5bc971549a1a3e0
-          reexports
-    api
-      machinereaders
-        implementations
-          javascript
-            js/src/formal/machine-reader.js VariableDeclarator machineReaders 971
-      readcil
-        implementations
-          javascript
-            js/src/formal/machine-reader.js function readCil 613
-          rust
-            rust/src/formal/machine_reader.rs function read_cil 757
-      readjvm
-        implementations
-          javascript
-            js/src/formal/machine-reader.js function readJvm 918
-          rust
-            rust/src/formal/machine_reader.rs function read_jvm 1130
-      readmachine
-        implementations
-          rust
-            rust/src/formal/machine_reader.rs function read_machine 1241
-      readnasm
-        implementations
-          javascript
-            js/src/formal/machine-reader.js function readNasm 423
-          rust
-            rust/src/formal/machine_reader.rs function read_nasm 481
