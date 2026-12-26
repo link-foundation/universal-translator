@@ -27,11 +27,16 @@ function signature(source) {
   );
 }
 
-export function checkParity(base, next, changed) {
+export function checkParity(base, next, changed, initial = false) {
   for (const id of base.reference.profiles) {
     assert.ok(next.reference.profiles.includes(id), `Removed profile ${id}`);
   }
+  const changedFiles = new Set(changed);
   for (const [file, { language }] of Object.entries(base.reference.programs)) {
+    assert.ok(
+      initial || !changedFiles.has(`examples/programs/${file}`),
+      `Changed reference source ${file}. Keep the regression and add a separate program.`
+    );
     assert.equal(
       next.reference.programs[file]?.language,
       language,
@@ -100,7 +105,10 @@ function run(sha) {
   checkParity(
     base,
     next,
-    git('diff', '--name-only', '-z', sha, 'HEAD', '--').split('\0')
+    git('diff', '--no-renames', '--name-only', '-z', sha, 'HEAD', '--').split(
+      '\0'
+    ),
+    initial
   );
   console.log(
     `Reviewed ${next.reference.profiles.length} profiles and ${Object.keys(next.reference.programs).length} reference programs.`

@@ -62,3 +62,12 @@ it('rejects removed or weakened checks even with new tests', () => {
     assert.throws(() => checkParity(base, next, paths), assert.AssertionError);
   }
 });
+
+it('rejects replacing a reference to erase its last refusal', () => {
+  const next = globalThis.structuredClone(base);
+  next.reference.programs.demo.refusals = {};
+  const changed = [...paths, 'examples/programs/demo'];
+  assert.throws(() => checkParity(base, next, changed), /reference source/u);
+  next.portable.other = 'console.log(2 * 3);';
+  assert.throws(() => checkParity(base, next, changed), /reference source/u);
+});
