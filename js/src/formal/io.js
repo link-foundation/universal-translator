@@ -513,7 +513,8 @@ function importsOperation(program, language, callee) {
     return (
       program.imports.includes(
         language === 'bash' ? bashLibrary : matlabLibrary
-      ) && textIoNames.includes(callee)
+      ) &&
+      (textIoNames.includes(callee) || systemSnake.includes(callee))
     );
   }
   const binding = libraryBindings[language];
@@ -846,7 +847,9 @@ export function recognizeIo(
 
 function ioArguments(id, kind, values) {
   const worker =
-    id === 'php' && kind === 'ThreadStart' && values[0]?.kind === 'Text';
+    ['php', 'bash'].includes(id) &&
+    kind === 'ThreadStart' &&
+    values[0]?.kind === 'Text';
   return worker
     ? [node('FunctionReference', { name: values[0].value })]
     : values;

@@ -1004,8 +1004,13 @@ function conditionalCapabilities(meta, target, present) {
   if (
     present.has('function-value') &&
     ((['c', 'objc'].includes(target) && onlyConditionalValues(meta)) ||
-      (['c', 'objc', 'ada', 'pascal', 'zig'].includes(target) &&
-        onlyFunctionArguments(meta, target === 'objc')))
+      (['c', 'objc', 'ada', 'pascal', 'zig', 'bash', 'gml', 'fortran'].includes(
+        target
+      ) &&
+        onlyFunctionArguments(
+          meta,
+          ['objc', 'fortran', 'bash', 'gml'].includes(target)
+        )))
   ) {
     return ['function-value'];
   }

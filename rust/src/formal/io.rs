@@ -592,7 +592,8 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
             } else {
                 MATLAB_LIBRARY
             };
-            return (matches!(callee, "read_line" | "read_file_bytes" | "write_file_bytes")
+            return (system_function(callee)
+                || matches!(callee, "read_line" | "read_file_bytes" | "write_file_bytes")
                 || matches!(
                     callee,
                     "read_file" | "write_file" | "read_file_lines" | "process_arguments"
@@ -901,7 +902,10 @@ pub(crate) fn recognize(
     }
     let arguments = current.node_list("arguments");
     if let Some((kind, _)) = spec.filter(|(_, spec)| spec.parameters.len() == arguments.len()) {
-        let arguments = if language == "php" && kind == "ThreadStart" && arguments[0].is("Text") {
+        let arguments = if matches!(language, "php" | "bash")
+            && kind == "ThreadStart"
+            && arguments[0].is("Text")
+        {
             vec![Node::new("FunctionReference").with("name", arguments[0].str("value")?)]
         } else {
             arguments

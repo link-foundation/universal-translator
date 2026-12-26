@@ -1173,8 +1173,13 @@ pub fn unsupported_concepts(
                 || (term == "function-value"
                     && ((matches!(target, "c" | "objc")
                         && super::callables::only_conditional_values(meta))
-                        || (matches!(target, "c" | "objc" | "ada" | "pascal" | "zig")
-                            && super::callables::only_function_arguments(meta, target == "objc"))))
+                        || (matches!(
+                            target,
+                            "c" | "objc" | "ada" | "pascal" | "zig" | "bash" | "gml" | "fortran"
+                        ) && super::callables::only_function_arguments(
+                            meta,
+                            matches!(target, "objc" | "fortran" | "bash" | "gml"),
+                        ))))
                 || (reduction
                     && matches!(
                         (target, term.as_str()),
