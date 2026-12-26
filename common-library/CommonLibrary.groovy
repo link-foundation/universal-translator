@@ -173,4 +173,41 @@ final class CommonLibrary {
     static int queueSize(Deque queue) { return queue.size() }
     static Object queuePeek(Deque queue) { return queue.getFirst() }
     static Object queueDequeue(Deque queue) { return queue.removeFirst() }
+
+    private static final class Worker extends Thread {
+        final java.util.concurrent.FutureTask<Long> task
+        Worker(Closure worker) {
+            task = new java.util.concurrent.FutureTask<Long>(worker as java.util.concurrent.Callable)
+        }
+        void run() { task.run() }
+    }
+
+    static Thread threadStart(Closure worker) {
+        def handle = new Worker(worker)
+        handle.start()
+        return handle
+    }
+
+    static long threadJoin(Thread handle) { return ((Worker) handle).task.get() }
+
+    static ServerSocket tcpListen(String host, long port) {
+        return new ServerSocket(Math.toIntExact(port), 50, InetAddress.getByName(host))
+    }
+
+    static long tcpLocalPort(ServerSocket listener) { return listener.localPort }
+    static Socket tcpConnect(String host, long port) { return new Socket(host, Math.toIntExact(port)) }
+    static Socket tcpAccept(ServerSocket listener) { return listener.accept() }
+
+    static void tcpSend(Socket stream, String text) {
+        stream.getOutputStream().write(text.getBytes('UTF-8'))
+    }
+
+    static String tcpReceive(Socket stream, long count) {
+        byte[] bytes = new byte[Math.toIntExact(count)]
+        new DataInputStream(stream.getInputStream()).readFully(bytes)
+        return java.nio.charset.Charset.forName('UTF-8').newDecoder().decode(java.nio.ByteBuffer.wrap(bytes)).toString()
+    }
+
+    static void tcpClose(Socket stream) { stream.close() }
+    static void tcpClose(ServerSocket listener) { listener.close() }
 }

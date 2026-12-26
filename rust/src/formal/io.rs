@@ -57,6 +57,7 @@ pub(super) fn linked_io_name(kind: &str, id: &str) -> Option<String> {
                 let class = match kind {
                     "ReadLine" | "ReadCharacter" => "StandardInput",
                     "ReadFileBytes" | "WriteFileBytes" => "FileBytes",
+                    _ if system => "Network",
                     _ if operation.filesystem => "FileSystem",
                     _ => "FileText",
                 };
@@ -960,7 +961,12 @@ pub(crate) fn write(e: &mut Emitter, expression: &Node) -> Result<String> {
                         |(parameters, result)| parameters.is_empty() && result == "integer",
                     )
                 {
-                    return if e.id() == "rust" {
+                    return if e.id() == "java" {
+                        let result = e.type_name("integer");
+                        let worker = if result == "long" { "UtWideWorker" } else { "UtWorker" };
+                        let name = value.str("name").unwrap_or_default();
+                        Ok(format!("new {worker}() {{ public {result} invoke() {{ return Main.{name}(); }} }}"))
+                    } else if e.id() == "rust" {
                         Ok(value.str("name").unwrap_or_default().to_owned())
                     } else {
                         e.expression(value)
@@ -994,6 +1000,7 @@ pub(crate) fn write(e: &mut Emitter, expression: &Node) -> Result<String> {
         e.id(),
         e.syntax.types.map(|t| t.integer),
     ) {
+        ("ThreadJoin", "java", Some("long")) => "CommonLibrary.threadJoinWide",
         ("ReadFileBytes", "java", Some("long")) => "CommonLibrary.readWideFileBytes",
         ("ReadFileBytes", "cpp", Some("std::int64_t")) => "read_wide_file_bytes",
         _ => callee,

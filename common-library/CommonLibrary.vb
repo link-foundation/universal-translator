@@ -322,4 +322,77 @@ Module CommonLibrary
     Function QueueDequeueText(items As Object) As String
         Return CStr(DirectCast(items, Queue(Of Object)).Dequeue())
     End Function
+
+    Function ThreadStart(worker As System.Func(Of Long)) As UtThreadHandle
+        Return New UtThreadHandle(System.Threading.Tasks.Task.Factory.StartNew(worker))
+    End Function
+
+    Function ThreadJoin(handle As UtThreadHandle) As Long
+        Return handle.Worker.Result
+    End Function
+
+    Function TcpListen(host As String, port As Long) As UtTcpListener
+        Dim listener As New UtTcpListener(System.Net.IPAddress.Parse(host), CInt(port))
+        listener.Start()
+        Return listener
+    End Function
+
+    Function TcpLocalPort(listener As UtTcpListener) As Long
+        Return DirectCast(listener.LocalEndpoint, System.Net.IPEndPoint).Port
+    End Function
+
+    Function TcpConnect(host As String, port As Long) As UtTcpStream
+        Return New UtTcpStream(New System.Net.Sockets.TcpClient(host, CInt(port)))
+    End Function
+
+    Function TcpAccept(listener As UtTcpListener) As UtTcpStream
+        Return New UtTcpStream(listener.AcceptTcpClient())
+    End Function
+
+    Sub TcpSend(stream As UtTcpStream, text As String)
+        Dim bytes = System.Text.Encoding.UTF8.GetBytes(text)
+        stream.Client.GetStream().Write(bytes, 0, bytes.Length)
+    End Sub
+
+    Function TcpReceive(stream As UtTcpStream, count As Long) As String
+        Dim bytes(CInt(count) - 1) As Byte
+        Dim inputStream = stream.Client.GetStream()
+        Dim offset As Integer = 0
+        While offset < bytes.Length
+            Dim size = inputStream.Read(bytes, offset, bytes.Length - offset)
+            If size = 0 Then Throw New EndOfStreamException()
+            offset += size
+        End While
+        Dim encoding As New System.Text.UTF8Encoding(False, True)
+        Return encoding.GetString(bytes)
+    End Function
+
+    Sub TcpClose(stream As UtTcpStream)
+        stream.Client.Close()
+    End Sub
+
+    Sub TcpClose(listener As UtTcpListener)
+        listener.Stop()
+    End Sub
 End Module
+
+NotInheritable Class UtThreadHandle
+    Friend ReadOnly Worker As System.Threading.Tasks.Task(Of Long)
+    Friend Sub New(value As System.Threading.Tasks.Task(Of Long))
+        Worker = value
+    End Sub
+End Class
+
+NotInheritable Class UtTcpListener
+    Inherits System.Net.Sockets.TcpListener
+    Friend Sub New(host As System.Net.IPAddress, port As Integer)
+        MyBase.New(host, port)
+    End Sub
+End Class
+
+NotInheritable Class UtTcpStream
+    Friend ReadOnly Client As System.Net.Sockets.TcpClient
+    Friend Sub New(value As System.Net.Sockets.TcpClient)
+        Client = value
+    End Sub
+End Class

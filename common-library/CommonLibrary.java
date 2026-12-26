@@ -461,4 +461,100 @@ final class CommonLibrary {
     static double queuePeekReal(Object items) {
         return ((Double) ((java.util.LinkedList) items).getFirst()).doubleValue();
     }
+
+    static UtThreadHandle threadStart(final UtWorker function) {
+        return new UtThreadHandle(new UtWideWorker() {
+            public long invoke() { return function.invoke(); }
+        });
+    }
+
+    static UtThreadHandle threadStart(UtWideWorker function) {
+        return new UtThreadHandle(function);
+    }
+
+    static long threadJoinWide(UtThreadHandle worker) {
+        try { worker.join(); }
+        catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new RuntimeException(e);
+        }
+        if (worker.failure != null) throw new RuntimeException(worker.failure);
+        return worker.result;
+    }
+
+    static int threadJoin(UtThreadHandle worker) {
+        long result = threadJoinWide(worker);
+        if ((int) result != result) throw new ArithmeticException("worker result exceeds int");
+        return (int) result;
+    }
+
+    static UtTcpListener tcpListen(String host, int port) {
+        try { return new UtTcpListener(new java.net.ServerSocket(port, 50, java.net.InetAddress.getByName(host))); }
+        catch (IOException e) { throw new RuntimeException(e); }
+    }
+
+    static int tcpLocalPort(UtTcpListener listener) { return listener.socket.getLocalPort(); }
+
+    static UtTcpStream tcpConnect(String host, int port) {
+        try { return new UtTcpStream(new java.net.Socket(host, port)); }
+        catch (IOException e) { throw new RuntimeException(e); }
+    }
+
+    static UtTcpStream tcpAccept(UtTcpListener listener) {
+        try { return new UtTcpStream(listener.socket.accept()); }
+        catch (IOException e) { throw new RuntimeException(e); }
+    }
+
+    static void tcpSend(UtTcpStream stream, String text) {
+        try { stream.socket.getOutputStream().write(text.getBytes("UTF-8")); }
+        catch (IOException e) { throw new RuntimeException(e); }
+    }
+
+    static String tcpReceive(UtTcpStream stream, int count) {
+        byte[] bytes = new byte[count];
+        try {
+            new java.io.DataInputStream(stream.socket.getInputStream()).readFully(bytes);
+            return java.nio.charset.Charset.forName("UTF-8").newDecoder()
+                .decode(java.nio.ByteBuffer.wrap(bytes)).toString();
+        } catch (IOException e) { throw new RuntimeException(e); }
+    }
+
+    static void tcpClose(UtTcpStream stream) {
+        try { stream.socket.close(); }
+        catch (IOException e) { throw new RuntimeException(e); }
+    }
+
+    static void tcpClose(UtTcpListener listener) {
+        try { listener.socket.close(); }
+        catch (IOException e) { throw new RuntimeException(e); }
+    }
+}
+
+interface UtWorker { int invoke(); }
+interface UtWideWorker { long invoke(); }
+
+final class UtThreadHandle extends Thread {
+    private final UtWideWorker worker;
+    long result;
+    Throwable failure;
+
+    UtThreadHandle(UtWideWorker function) {
+        worker = function;
+        start();
+    }
+
+    public void run() {
+        try { result = worker.invoke(); }
+        catch (Throwable error) { failure = error; }
+    }
+}
+
+final class UtTcpListener {
+    final java.net.ServerSocket socket;
+    UtTcpListener(java.net.ServerSocket value) { socket = value; }
+}
+
+final class UtTcpStream {
+    final java.net.Socket socket;
+    UtTcpStream(java.net.Socket value) { socket = value; }
 }

@@ -228,4 +228,42 @@ object CommonLibrary {
         items.removeFirst().asInstanceOf[Double]
     def queueDequeueBoolean(items: UtSequence): Boolean =
         items.removeFirst().asInstanceOf[Boolean]
+
+    def threadStart(worker: () => Long): UtThreadHandle = {
+        val task = new UtThreadHandle(worker)
+        new Thread(task).start()
+        task
+    }
+
+    def threadJoin(handle: UtThreadHandle): Long = handle.get()
+
+    private def byteCount(n: Long): Int = {
+        require(n >= 0 && n <= Int.MaxValue)
+        n.toInt
+    }
+
+    def tcpListen(host: String, port: Long): UtTcpListener =
+        new UtTcpListener(new java.net.ServerSocket(byteCount(port), 50, java.net.InetAddress.getByName(host)))
+    def tcpLocalPort(listener: UtTcpListener): Long = listener.socket.getLocalPort
+    def tcpConnect(host: String, port: Long): UtTcpStream =
+        new UtTcpStream(new java.net.Socket(host, byteCount(port)))
+    def tcpAccept(listener: UtTcpListener): UtTcpStream = new UtTcpStream(listener.socket.accept())
+    def tcpSend(stream: UtTcpStream, text: String): Unit =
+        stream.socket.getOutputStream.write(text.getBytes("UTF-8"))
+
+    def tcpReceive(stream: UtTcpStream, count: Long): String = {
+        val bytes = new Array[Byte](byteCount(count))
+        new java.io.DataInputStream(stream.socket.getInputStream).readFully(bytes)
+        java.nio.charset.Charset.forName("UTF-8").newDecoder().decode(java.nio.ByteBuffer.wrap(bytes)).toString()
+    }
+
+    def tcpClose(stream: UtTcpStream): Unit = stream.socket.close()
+    def tcpClose(listener: UtTcpListener): Unit = listener.socket.close()
 }
+
+final class UtThreadHandle(worker: () => Long)
+    extends java.util.concurrent.FutureTask[Long](new java.util.concurrent.Callable[Long] {
+        def call(): Long = worker()
+    })
+final class UtTcpListener(val socket: java.net.ServerSocket)
+final class UtTcpStream(val socket: java.net.Socket)

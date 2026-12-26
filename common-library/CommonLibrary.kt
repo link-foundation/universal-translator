@@ -200,3 +200,31 @@ fun utQueuePeek(items: java.util.Deque<Any>) = items.getFirst() as Int
 fun utQueuePeekText(items: java.util.Deque<Any>) = items.getFirst() as String
 fun utQueuePeekBoolean(items: java.util.Deque<Any>) = items.getFirst() as Boolean
 fun utQueuePeekReal(items: java.util.Deque<Any>) = items.getFirst() as Double
+
+typealias UtThreadHandle = java.util.concurrent.FutureTask<Int>
+typealias UtTcpListener = java.net.ServerSocket
+typealias UtTcpStream = java.net.Socket
+
+fun utThreadStart(worker: () -> Int): UtThreadHandle {
+    val task = UtThreadHandle(java.util.concurrent.Callable { worker() })
+    Thread(task).start()
+    return task
+}
+
+fun utThreadJoin(handle: UtThreadHandle): Int = handle.get()
+fun utTcpListen(host: String, port: Int) =
+    UtTcpListener(port, 50, java.net.InetAddress.getByName(host))
+fun utTcpLocalPort(listener: UtTcpListener): Int = listener.localPort
+fun utTcpConnect(host: String, port: Int) = UtTcpStream(host, port)
+fun utTcpAccept(listener: UtTcpListener): UtTcpStream = listener.accept()
+fun utTcpSend(stream: UtTcpStream, text: String) =
+    stream.getOutputStream().write(text.toByteArray(Charsets.UTF_8))
+
+fun utTcpReceive(stream: UtTcpStream, count: Int): String {
+    val bytes = ByteArray(count)
+    java.io.DataInputStream(stream.getInputStream()).readFully(bytes)
+    return Charsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(bytes)).toString()
+}
+
+fun utTcpClose(stream: UtTcpStream) = stream.close()
+fun utTcpClose(listener: UtTcpListener) = listener.close()

@@ -22,5 +22,42 @@
     "thread-handle": "UtThreadHandle",
     "tcp-listener": "UtTcpListener",
     "tcp-stream": "UtTcpStream"
-  }
+  },
+  "java": {
+    "thread-handle": "UtThreadHandle",
+    "tcp-listener": "UtTcpListener",
+    "tcp-stream": "UtTcpStream"
+  },
+  "scala": {
+    "thread-handle": "UtThreadHandle",
+    "tcp-listener": "UtTcpListener",
+    "tcp-stream": "UtTcpStream"
+  },
+  "groovy": {
+    "thread-handle": "Thread",
+    "tcp-listener": "ServerSocket",
+    "tcp-stream": "Socket"
+  },
+  "kotlin": {
+    "thread-handle": "UtThreadHandle",
+    "tcp-listener": "UtTcpListener",
+    "tcp-stream": "UtTcpStream"
+  },
+  "csharp": {
+    "thread-handle": "UtThreadHandle",
+    "tcp-listener": "UtTcpListener",
+    "tcp-stream": "UtTcpStream"
+  },
+  "vb": {
+    "thread-handle": "UtThreadHandle",
+    "tcp-listener": "UtTcpListener",
+    "tcp-stream": "UtTcpStream"
+  },
+  "nasm": {},
+  "gas": {},
+  "arm64": {},
+  "cil": {},
+  "jvm": {},
+  "llvm": {},
+  "wat": {}
 }

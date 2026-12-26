@@ -76,6 +76,9 @@ export const csharpInputPrefix = `${csharpIoPrefix}StandardInput.`;
 
 function linkedName(kind, id) {
   if (id === 'csharp') {
+    if (/^(Thread|Tcp)/u.test(kind)) {
+      return `${csharpIoPrefix}Network.${kind}`;
+    }
     if (kind === 'ReadLine' || kind === 'ReadCharacter') {
       return csharpInputPrefix + kind;
     }
@@ -848,6 +851,25 @@ function processArgumentFlag(argument, id, sourceMember) {
   return undefined;
 }
 
+function writeWorker(emitter, value) {
+  const signature = functionSignature(value.type);
+  if (
+    value.kind !== 'FunctionReference' ||
+    signature?.parameters.length !== 0 ||
+    signature.result !== 'integer'
+  ) {
+    throw new Error(
+      'thread-start requires a named zero-argument integer function'
+    );
+  }
+  if (emitter.id === 'java') {
+    const result = emitter.type('integer');
+    const worker = result === 'long' ? 'UtWideWorker' : 'UtWorker';
+    return `new ${worker}() { public ${result} invoke() { return Main.${value.name}(); } }`;
+  }
+  return emitter.id === 'rust' ? value.name : emitter.expression(value);
+}
+
 export function writeIo(emitter, expression) {
   if (emitter.runtimeOperations?.has(expression.kind)) {
     return writeRuntimeOperation(emitter, expression);
@@ -872,17 +894,7 @@ export function writeIo(emitter, expression) {
   }
   const values = expression.arguments.map((value, index) => {
     if (expression.kind === 'ThreadStart') {
-      const signature = functionSignature(value.type);
-      if (
-        value.kind !== 'FunctionReference' ||
-        signature?.parameters.length !== 0 ||
-        signature.result !== 'integer'
-      ) {
-        throw new Error(
-          'thread-start requires a named zero-argument integer function'
-        );
-      }
-      return emitter.id === 'rust' ? value.name : emitter.expression(value);
+      return writeWorker(emitter, value);
     }
     if (
       emitter.id === 'zig' &&
@@ -902,6 +914,13 @@ export function writeIo(emitter, expression) {
 }
 
 function ioCallee(syntax, expression) {
+  if (
+    expression.kind === 'ThreadJoin' &&
+    syntax.id === 'java' &&
+    syntax.types.integer === 'long'
+  ) {
+    return 'CommonLibrary.threadJoinWide';
+  }
   if (expression.kind === 'ReadFileBytes') {
     if (syntax.id === 'java' && syntax.types.integer === 'long') {
       return 'CommonLibrary.readWideFileBytes';

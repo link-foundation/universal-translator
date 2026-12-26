@@ -682,7 +682,11 @@ impl Parser {
     }
 
     fn java_reference(&mut self) -> Parsed<Option<Node>> {
-        if self.class_depth == 0 || !self.is("new") || !generated_name(self.value(1), "Callable$") {
+        if self.class_depth == 0
+            || !self.is("new")
+            || (!generated_name(self.value(1), "Callable$")
+                && !matches!(self.value(1), "UtWorker" | "UtWideWorker"))
+        {
             return Ok(None);
         }
         self.position += 1;
@@ -811,7 +815,18 @@ impl JavaClass<'_> {
             .filter_map(|p| Some((p.str("name")?.to_owned(), p.str("type")?.to_owned())))
             .collect();
         let body = rewrite(item.clone(), |mut part| {
-            if part.is("Call")
+            if part.is("Call") && part.str("callee") == Some("CommonLibrary.threadStart") {
+                let mut args = part.node_list("arguments");
+                if let [value] = args.as_mut_slice()
+                    && matches!(
+                        value.str("type"),
+                        Some("source:UtWorker" | "source:UtWideWorker")
+                    )
+                {
+                    *value = self.value(value, value.str("type"), &scope);
+                }
+                part.set("arguments", args);
+            } else if part.is("Call")
                 && let Some(method) = part
                     .str("callee")
                     .and_then(|id| self.methods.get(id))
@@ -874,8 +889,8 @@ pub(super) fn java_class_items(items: Vec<Node>, owner: &str) -> Parsed<Vec<Node
             return Err(GrammarError::new("Duplicate Java factory"));
         }
     }
-    if class.interfaces.is_empty() && class.factories.is_empty() {
-        return checked_items(items);
+    for worker in ["source:UtWorker", "source:UtWideWorker"] {
+        class.interfaces.insert(worker, "function<;integer>");
     }
     let result = items
         .iter()

@@ -583,7 +583,8 @@ function javaReference(parser) {
   if (
     !parser.classDepth ||
     !parser.is('new') ||
-    !javaInterfaceName.test(parser.peek(1).value)
+    (!javaInterfaceName.test(parser.peek(1).value) &&
+      !['UtWorker', 'UtWideWorker'].includes(parser.peek(1).value))
   ) {
     return undefined;
   }
@@ -698,7 +699,14 @@ function javaBody(item, context) {
   const env = { ...context, scope };
   walk(item, (part) => {
     if (part.kind === 'Call') {
-      const params = context.methods.get(part.callee)?.parameters;
+      const params =
+        part.callee === 'CommonLibrary.threadStart' &&
+        part.arguments.length === 1 &&
+        ['source:UtWorker', 'source:UtWideWorker'].includes(
+          part.arguments[0].type
+        )
+          ? [{ type: part.arguments[0].type }]
+          : context.methods.get(part.callee)?.parameters;
       part.arguments.forEach((value, i) =>
         javaValue(value, params?.[i]?.type, env)
       );
@@ -731,8 +739,8 @@ export function javaClassItems(items, owner, line) {
       }
     }
   }
-  if (!interfaces.size && !factories.size) {
-    return checkedItems(items, line);
+  for (const worker of ['source:UtWorker', 'source:UtWideWorker']) {
+    interfaces.set(worker, functionType([], 'integer'));
   }
   for (const item of result) {
     javaBody(item, { interfaces, methods, factories, owner, line });

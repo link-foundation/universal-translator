@@ -139,6 +139,60 @@ namespace UniversalTranslator.CommonLibrary
         }
     }
 
+    static class Network
+    {
+        public static UtThreadHandle ThreadStart(System.Func<int> worker)
+        {
+            return new UtThreadHandle(System.Threading.Tasks.Task.Factory.StartNew(worker));
+        }
+
+        public static int ThreadJoin(UtThreadHandle handle) { return handle.Worker.Result; }
+
+        public static UtTcpListener TcpListen(string host, int port)
+        {
+            var listener = new UtTcpListener(System.Net.IPAddress.Parse(host), port);
+            listener.Start();
+            return listener;
+        }
+
+        public static int TcpLocalPort(UtTcpListener listener)
+        {
+            return ((System.Net.IPEndPoint)listener.LocalEndpoint).Port;
+        }
+
+        public static UtTcpStream TcpConnect(string host, int port)
+        {
+            return new UtTcpStream(new System.Net.Sockets.TcpClient(host, port));
+        }
+
+        public static UtTcpStream TcpAccept(UtTcpListener listener)
+        {
+            return new UtTcpStream(listener.AcceptTcpClient());
+        }
+
+        public static void TcpSend(UtTcpStream stream, string text)
+        {
+            byte[] bytes = System.Text.Encoding.UTF8.GetBytes(text);
+            stream.Client.GetStream().Write(bytes, 0, bytes.Length);
+        }
+
+        public static string TcpReceive(UtTcpStream stream, int count)
+        {
+            byte[] bytes = new byte[count];
+            var input = stream.Client.GetStream();
+            for (int offset = 0; offset < count; )
+            {
+                int n = input.Read(bytes, offset, count - offset);
+                if (n == 0) throw new System.IO.EndOfStreamException();
+                offset += n;
+            }
+            return new System.Text.UTF8Encoding(false, true).GetString(bytes);
+        }
+
+        public static void TcpClose(UtTcpStream stream) { stream.Client.Close(); }
+        public static void TcpClose(UtTcpListener listener) { listener.Stop(); }
+    }
+
     static class FileText
     {
         // A leading U+FEFF is part of the text. Do not detect or add a BOM.
@@ -286,4 +340,21 @@ namespace UniversalTranslator.CommonLibrary
             catch (System.UnauthorizedAccessException) { return false; }
         }
     }
+}
+
+sealed class UtThreadHandle
+{
+    internal readonly System.Threading.Tasks.Task<int> Worker;
+    internal UtThreadHandle(System.Threading.Tasks.Task<int> worker) { Worker = worker; }
+}
+
+sealed class UtTcpListener : System.Net.Sockets.TcpListener
+{
+    internal UtTcpListener(System.Net.IPAddress host, int port) : base(host, port) {}
+}
+
+sealed class UtTcpStream
+{
+    internal readonly System.Net.Sockets.TcpClient Client;
+    internal UtTcpStream(System.Net.Sockets.TcpClient client) { Client = client; }
 }
