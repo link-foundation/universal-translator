@@ -1,6 +1,6 @@
 use strict;
 use warnings;
-require "./common_library.pl";
+require "common_library.pl";
 
 sub count {
     return 6 * 7;
