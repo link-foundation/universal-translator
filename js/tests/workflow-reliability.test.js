@@ -270,6 +270,7 @@ describe('workflow reliability policy', () => {
         'uses: actions/cache/restore@v6',
         'path: vendor/meta-language-grammar/src',
         key,
+        'restore-keys: meta-grammar-v1-',
       ]);
     }
     expectOrdered(getJobBlock(release, 'lint'), [

@@ -318,6 +318,7 @@ jobs:
         with:
           path: vendor/meta-language-grammar/src
           key: meta-grammar-v1-${{ hashFiles('vendor/meta-language-grammar/SOURCE.json') }}
+          restore-keys: meta-grammar-v1-
       - name: Install CLI comparison dependencies
         if: ${{ !startsWith(matrix.group, 'rosetta-') }}
         run: bash scripts/run-with-budget-warning.sh 90 "CLI comparison dependencies" npm ci --no-audit --no-fund

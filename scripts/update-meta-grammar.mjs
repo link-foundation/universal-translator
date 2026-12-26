@@ -73,8 +73,14 @@ async function fetchDependency(path, entry, options) {
   const primary = `https://raw.githubusercontent.com/link-foundation/meta-language/${revision}/${upstream}`;
   const bytes = await download(primary).catch((error) => {
     // A mirror can only supply bytes whose two digests we already know.
-    // Keep explicit updates, refusals and rate limits on the primary.
-    if (updating || !isTransient(error) || error.status === 429) {
+    // Raw GitHub sometimes gives a bare 403 for public files on cold CI
+    // installs. Never retry explicit updates or rate limits on the CDN.
+    const unavailable = error.status === 403 && !error.retryAfter;
+    if (
+      updating ||
+      error.status === 429 ||
+      !(unavailable || isTransient(error))
+    ) {
       throw error;
     }
     trace(`${error.message}, trying the pinned revision on jsDelivr`);

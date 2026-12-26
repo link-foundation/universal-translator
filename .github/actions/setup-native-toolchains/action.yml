@@ -16,6 +16,7 @@ runs:
       with:
         path: vendor/meta-language-grammar/src
         key: meta-grammar-v1-${{ hashFiles('vendor/meta-language-grammar/SOURCE.json') }}
+        restore-keys: meta-grammar-v1-
     # A cold install materializes the pinned grammar from GitHub.
     - name: Install native test dependencies
       shell: bash

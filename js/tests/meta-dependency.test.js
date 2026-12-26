@@ -247,6 +247,52 @@ describe('upstream grammar download recovery', () => {
 });
 
 describe('pinned grammar mirror', () => {
+  it('repairs only changed cache entries when raw GitHub returns a bare 403', async () => {
+    await fixture(async ({ root, bytes, manifest }) => {
+      const changed = 'src/grammar-emitters/lark.js';
+      manifest.files[changed] = manifest.files['src/example.js'];
+      await writeFile(join(root, 'SOURCE.json'), JSON.stringify(manifest));
+      await mkdir(join(root, 'src/grammar-emitters'), { recursive: true });
+      await writeFile(join(root, 'src/example.js'), bytes);
+      await writeFile(join(root, changed), 'old');
+      const urls = [];
+      await materializeMetaLanguage({
+        root,
+        fetchSource: async (url) => {
+          urls.push(url);
+          return url.startsWith('https://cdn.jsdelivr.net/')
+            ? new globalThis.Response(bytes)
+            : new globalThis.Response(null, { status: 403 });
+        },
+      });
+      assert.deepEqual(urls, [
+        `https://raw.githubusercontent.com/link-foundation/meta-language/${manifest.revision}/js/${changed}`,
+        `https://cdn.jsdelivr.net/gh/link-foundation/meta-language@${manifest.revision}/js/${changed}`,
+      ]);
+      await materializeMetaLanguage({ root, check: true });
+    });
+  });
+
+  it('honors a 403 with a server-requested pause', async () => {
+    await fixture(async ({ root }) => {
+      let attempts = 0;
+      await assert.rejects(
+        materializeMetaLanguage({
+          root,
+          fetchSource: async () => {
+            attempts++;
+            return new globalThis.Response(null, {
+              status: 403,
+              headers: { 'Retry-After': '60' },
+            });
+          },
+        }),
+        /HTTP 403/u
+      );
+      assert.equal(attempts, 1);
+    });
+  });
+
   it('recovers from persistent HTTP 503 on the same commit and verifies offline', async () => {
     await fixture(async ({ root, bytes, manifest }) => {
       const urls = [];
