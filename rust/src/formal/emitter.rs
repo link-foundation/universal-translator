@@ -1942,5 +1942,6 @@ pub fn emit_program(program: &Node, language: &str) -> Result<String> {
         emitter
             .program(program)
             .map(|written| prelude.to_owned() + storage + &closures + &written)
+            .and_then(|source| super::dart_async::write(source, &emitter.syntax))
     }
 }

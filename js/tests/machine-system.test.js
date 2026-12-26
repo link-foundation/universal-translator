@@ -19,7 +19,7 @@ for (const [task, output] of [
     ),
     'utf8'
   );
-  for (const to of [...machineTargetIds, 'swift', 'd', 'nim']) {
+  for (const to of [...machineTargetIds, 'swift', 'd', 'nim', 'dart']) {
     it(`${task} round trips via ${to}`, () => {
       expect(
         checkEquivalence(translator, { source, from: 'python', to }).equivalent
@@ -53,3 +53,16 @@ for (const [task, output] of [
     });
   }
 }
+
+it('checks Dart awaits throughout the helper chain', () => {
+  const code = readFileSync(
+    new URL(
+      '../../examples/programs/translated/sockets/sockets.dart',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  expect(() =>
+    translator.toMeta(code.replace('await tcpSend', 'tcpSend'), 'dart')
+  ).toThrow();
+});

@@ -1,3 +1,4 @@
+import { readDartAsync } from './dart-async.js';
 import { readAgda } from '../meta/agda-reader.js';
 import {
   bodyParameters,
@@ -115,7 +116,7 @@ export function parseProgram(source, syntax) {
     readReduction(source, syntax.id) ??
     readLookup(source, syntax.id) ??
     readAgda(source, syntax.id) ??
-    parseSource(source, syntax, parserFor(syntax))
+    parseSource(readDartAsync(source, syntax), syntax, parserFor(syntax))
   );
 }
 

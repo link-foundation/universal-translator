@@ -82,7 +82,8 @@ pub fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
     if let Some(tree) = super::real_reductions::read(source, syntax.id)? {
         return Ok(tree);
     }
-    concrete::parse_program(source, syntax)
+    let plain = super::dart_async::read(source, syntax)?;
+    concrete::parse_program(plain.as_deref().unwrap_or(source), syntax)
 }
 
 /// Binary operators by precedence level with their spellings.

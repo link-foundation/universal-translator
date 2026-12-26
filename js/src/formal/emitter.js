@@ -1,3 +1,4 @@
+import { writeDartAsync } from './dart-async.js';
 import { agdaPlan } from '../meta/agda-equations.js';
 import { scalarRange } from './dialects/scalar-writer.js';
 import { writePointerUnit } from './c-pointers.js';
@@ -53,7 +54,11 @@ import {
   requiresConcatenation,
 } from './text-building.js';
 import { withRealPrinting } from './real-printing.js';
-import { namedType, nativeHandleType, withTypeMetadata } from './type-metadata.js';
+import {
+  namedType,
+  nativeHandleType,
+  withTypeMetadata,
+} from './type-metadata.js';
 import { withExceptions } from './exceptions.js';
 import { loopControlWord } from './loop-control.js';
 import { requireProgramWriterSupport } from './writer-support.js';
@@ -1345,7 +1350,10 @@ export function emitProgram(program, languageId) {
   const scalar = wide.scalarSyntax(program, syntax);
   const stored = prepareStorage(program, scalar, syntax);
   const writer = mappedEmitter(new LanguageEmitter(scalar));
-  return stored.prelude + writer.program(stored.program);
+  return writeDartAsync(
+    stored.prelude + writer.program(stored.program),
+    syntax
+  );
 }
 
 // Module items have crate scope. Reuse the Rust expression writer for the
