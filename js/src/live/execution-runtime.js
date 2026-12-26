@@ -1,4 +1,5 @@
 /* global WebAssembly, TextDecoder, TextEncoder */
+import { wasmScalarOperations, drawBelow } from '../formal/wasm-host.js';
 import { createGrammarTranslator } from '../translator.js';
 import { runJavaScript } from './execution-javascript.js';
 
@@ -36,7 +37,7 @@ async function runWasm(code, write) {
     }
     return value;
   }
-  const decoder = new TextDecoder();
+  const decoder = new TextDecoder('utf-8', { ignoreBOM: true });
   const read = (offset, length) =>
     decoder.decode(
       new Uint8Array(instance.exports.memory.buffer, offset, length)
@@ -56,7 +57,8 @@ async function runWasm(code, write) {
       text_utf16_length: (handle) => BigInt(text(handle).length),
       text_utf8_length: (handle) =>
         BigInt(new TextEncoder().encode(text(handle)).length),
-      text_scalar_length: (handle) => BigInt([...text(handle)].length),
+      ...wasmScalarOperations(text, intern),
+      random_below: drawBelow,
     },
   });
   instance.exports.main();

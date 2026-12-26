@@ -1,0 +1,36 @@
+import { readFileSync } from 'node:fs';
+import { expect, it } from 'test-anywhere';
+import { createGrammarTranslator } from '../src/translator.js';
+import { execute } from '../src/live/execution-runtime.js';
+
+const translator = createGrammarTranslator();
+
+async function run(source) {
+  const language = 'javascript';
+  const program = translator.toMeta(source, language);
+  const result = await execute({ program, language, mode: 'wasm' });
+  expect(result.error).toBe(undefined);
+  return result.output;
+}
+
+for (const [name, expected] of [
+  ['palindrome-detection', 'yes\nno\nyes\n'],
+  ['count-occurrences-of-a-substring', '2\n2\n0\n'],
+  ['substring', '😀e\u0301\na😀\n\n'],
+  ['string-comparison', '1\n-1\n0\n1\n'],
+]) {
+  it(`runs the ${name} demo in WebAssembly without fallback`, async () => {
+    const file = new URL(`../../examples/programs/${name}.js`, import.meta.url);
+    expect(await run(readFileSync(file, 'utf8'))).toBe(expected);
+  });
+}
+
+it('preserves a leading BOM in both literal and stored text', async () => {
+  const source =
+    'const text = "\\uFEFFhello"; console.log(text); console.log("\\uFEFF");';
+  expect(await run(source)).toBe('\uFEFFhello\n\uFEFF\n');
+});
+
+it('links the bounded random import in the isolated WebAssembly host', async () => {
+  expect(await run('console.log(Math.floor(Math.random() * 1));')).toBe('0\n');
+});

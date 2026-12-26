@@ -1,0 +1,72 @@
+// Both execution hosts use opaque, interned i64 handles. Keep Unicode
+// scalar indexing and ordering independent of the host's UTF-16 encoding.
+export function wasmScalarOperations(text, intern) {
+  return {
+    text_scalar_length(value) {
+      const input = text(value);
+      let count = 0;
+      for (let offset = 0; offset < input.length;) {
+        offset += input.codePointAt(offset) > 0xffff ? 2 : 1;
+        count += 1;
+      }
+      return BigInt(count);
+    },
+    text_scalar_at(value, index) {
+      const input = text(value);
+      if (index >= 0n && index < BigInt(input.length)) {
+        let remaining = Number(index);
+        for (const scalar of input) {
+          if (remaining === 0) {
+            return intern(scalar);
+          }
+          remaining -= 1;
+        }
+      }
+      return intern('');
+    },
+    text_scalar_slice(value, start, end) {
+      const input = text(value);
+      const first = Math.max(0, Number(start));
+      const last = Math.min(input.length, Number(end));
+      if (last <= first) {
+        return intern('');
+      }
+      let offset = 0;
+      let begin = 0;
+      let position = 0;
+      for (const scalar of input) {
+        if (position >= last) {
+          break;
+        }
+        offset += scalar.length;
+        if (position < first) {
+          begin = offset;
+        }
+        position++;
+      }
+      return intern(input.slice(begin, offset));
+    },
+    text_scalar_compare(left, right) {
+      const a = text(left);
+      const b = text(right)[Symbol.iterator]();
+      for (const scalar of a) {
+        const next = b.next();
+        if (next.done) {
+          return 1n;
+        }
+        const order = scalar.codePointAt(0) - next.value.codePointAt(0);
+        if (order !== 0) {
+          return order < 0 ? -1n : 1n;
+        }
+      }
+      return b.next().done ? 0n : -1n;
+    },
+  };
+}
+
+export function drawBelow(bound) {
+  if (bound < 1n || bound > 2_147_483_647n) {
+    throw new RangeError('Invalid WebAssembly random draw bound');
+  }
+  return BigInt(Math.floor(Math.random() * Number(bound)));
+}
