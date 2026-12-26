@@ -97,7 +97,9 @@ describe('universal React example app', () => {
     );
     expect(viteConfig).toContain('failOnWarnings()');
     expect(viteConfig).toContain('customLogger: logger');
-    expect(viteConfig).toContain('codeSplitting: { groups: [{ name: chunkFor }] }');
+    expect(viteConfig).toContain('name: chunkFor');
+    expect(viteConfig).toContain('strictExecutionOrder: true');
+    expect(viteConfig).toContain('includeDependenciesRecursively: false');
     // Vite's chunk limit is raised above Monaco's editor core only;
     // limitChunkSizes keeps 500 kB for every other chunk.
     expect(viteConfig).toContain('limitChunkSizes()');

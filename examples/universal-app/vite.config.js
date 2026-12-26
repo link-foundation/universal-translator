@@ -170,7 +170,19 @@ export default defineConfig({
     chunkSizeWarningLimit: 2048,
     emptyOutDir: true,
     rolldownOptions: {
-      output: { codeSplitting: { groups: [{ name: chunkFor }] } },
+      output: {
+        // Independent groups can import each other during initialization.
+        strictExecutionOrder: true,
+        codeSplitting: {
+          groups: [
+            {
+              name: chunkFor,
+              debugName: 'translator modules',
+              includeDependenciesRecursively: false,
+            },
+          ],
+        },
+      },
     },
   },
   // The ui packages read their data (themes, catalogs) next to their
