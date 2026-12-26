@@ -1,0 +1,61 @@
+// Independent template for the Python integer fixture subset. Pass the entire
+// store through each control expression, including variables left unchanged.
+import { fixtureLocals } from '../../../experiments/issue-57-session/integer-locals.mjs';
+
+function value({ left, op, right }) {
+  if (!op) {
+    return left;
+  }
+  if (op === '//') {
+    return `div(${left}, ${right})`;
+  }
+  if (op === '%') {
+    return `rem(${left}, ${right})`;
+  }
+  return `${left} ${op} ${right}`;
+}
+export function elixirInteger(program) {
+  const { names, statements } = fixtureLocals(program, 'elixir');
+  const state = `{${names.join(', ')}}`;
+  const lines = names.map((name) => `${name} = 0`);
+  let depth = 0;
+  function write(line) {
+    lines.push('  '.repeat(depth) + line);
+  }
+  for (const item of statements) {
+    if (item.control === 'while' && item.end) {
+      write(`{:cont, ${state}}`);
+      depth--;
+      write('else');
+      depth++;
+      write(`{:halt, ${state}}`);
+      depth--;
+      write('end');
+      depth--;
+      write('end');
+    } else if (item.end) {
+      write(state);
+      depth--;
+      write('else');
+      depth++;
+      write(state);
+      depth--;
+      write('end');
+    } else if (item.control === 'while') {
+      write(
+        `${state} = Enum.reduce_while Stream.cycle([nil]), ${state}, fn _, ${state} ->`
+      );
+      depth++;
+      write(`if ${value(item)} do`);
+      depth++;
+    } else if (item.control === 'if') {
+      write(`${state} = if ${value(item)} do`);
+      depth++;
+    } else if (item.output) {
+      write(`IO.puts ${value(item)}`);
+    } else {
+      write(`${item.name} = ${value(item)}`);
+    }
+  }
+  return `${lines.join('\n')}\n`;
+}

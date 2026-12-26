@@ -75,10 +75,11 @@ to restore the strict inventory gate earlier.
 The inventory combines the original JSON with independent supplemental
 fixtures in `priority/supplemental.mjs`. The priority recipes supply Hebrew
 and Minimal Hebrew. The integer-search Python references and page 1172
-supply both Hebrew variants plus Blood, Crystal, Kova and Rattle. Twenty
-empty or literal-output programs also cover Agda and Elixir. The straight-line
-integer renderer handles Elixir rebinding on pages 6845 and 11948 and immutable
-Agda natural-number expressions on page 11948. The templates
+supply both Hebrew variants plus Blood, Crystal, Elixir, Kova and Rattle. Twenty
+empty or literal-output programs also cover Agda and Elixir. The integer
+renderer passes Elixir bindings through both arms of each conditional and
+through each reduction. It also handles immutable Agda natural-number
+expressions on page 11948. The templates
 use neither translator output nor expected stdout as source material.
 Each digest in `priority/supplemental.sha256` binds the page ID, revision,
 Python reference and additional inputs. Run
@@ -86,8 +87,9 @@ Python reference and additional inputs. Run
 and check translation to JavaScript with ontology equivalence. Use
 `--write` only after reviewing changes to references or templates.
 The focused tests execute JavaScript readbacks for all twenty literal or
-empty programs and selected integer and priority cases. Native behavior
-in the new scalar profiles remains unverified.
+empty programs and selected integer and priority cases. Native Elixir 1.14 matched
+stdout on pages 458, 781, 1172, 6845, 11948 and 12786. It also warned about
+unused bindings on page 781. Other native scalar runtimes remain unverified.
 
 The source table counts a current input even if other profiles are missing.
 The dated published-example table counts distinct tasks with at least one

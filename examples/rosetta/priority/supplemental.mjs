@@ -7,6 +7,7 @@ import {
   structured,
 } from '../../../experiments/issue-57-session/integer-fixtures.mjs';
 import { naturalLanguage } from '../../../js/src/natural/catalog.js';
+import { elixirInteger } from './elixir.mjs';
 import { renderer } from './controlled.mjs';
 
 export const additionalControlled = ['hebrew', 'minimal-hebrew'];
@@ -49,9 +50,8 @@ const templates = {
   },
 };
 
-// Elixir rebinding can model straight-line assignments. Agda permits
-// only fresh bindings over naturals. Reject control flow and operators
-// without a supported native spelling before constructing either input.
+// Agda permits only fresh bindings over naturals. Reject control flow and operators
+// without a supported native spelling before constructing the input.
 function straightLine({ statements }) {
   const bound = new Set();
   const agda = [
@@ -63,7 +63,6 @@ function straightLine({ statements }) {
     'main : Main',
     'main = run do',
   ];
-  const elixir = [];
   let immutable = true;
   for (const { control, output, left, op, right, name } of statements) {
     if (control || (op && !['+', '-', '*'].includes(op))) {
@@ -71,7 +70,6 @@ function straightLine({ statements }) {
     }
     if (output) {
       agda.push(`  putStrLn (show ${left})`);
-      elixir.push(`IO.puts ${left}`);
       continue;
     }
     if (bound.has(name) || op === '-') {
@@ -79,14 +77,12 @@ function straightLine({ statements }) {
     }
     bound.add(name);
     const expr = op ? `${left} ${op} ${right}` : left;
-    elixir.push(`${name} = ${expr}`);
     agda.push(`  let ${name} = ${expr}`);
   }
-  if (!elixir.length) {
+  if (!statements.length) {
     return {};
   }
   return {
-    elixir: `${elixir.join('\n')}\n`,
     ...(immutable ? { agda: `${agda.join('\n')}\n` } : {}),
   };
 }
@@ -94,6 +90,7 @@ function straightLine({ statements }) {
 export function integerInputs(python) {
   const program = instructions(python);
   return Object.fromEntries([
+    ['elixir', elixirInteger(program)],
     ...Object.entries(straightLine(program)),
     ...additionalControlled.map((id) => [
       id,
