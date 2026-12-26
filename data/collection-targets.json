@@ -1,4 +1,10 @@
 {
+  "c": { "typed": true, "typedStores": true, "declaration": "ut_collection" },
+  "objc": {
+    "typed": true,
+    "typedStores": true,
+    "declaration": "ut_collection"
+  },
   "matlab": {},
   "zig": { "typed": true },
   "swift": { "linked": "ut", "typed": true },

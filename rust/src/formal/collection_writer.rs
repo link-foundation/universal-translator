@@ -10,6 +10,8 @@ struct Target {
     declaration: Option<String>,
     #[serde(default)]
     typed: bool,
+    #[serde(default, rename = "typedStores")]
+    typed_stores: bool,
 }
 
 static TARGETS: LazyLock<BTreeMap<String, Target>> = LazyLock::new(|| {
@@ -24,11 +26,11 @@ pub(super) fn declaration(id: &str, kind: &str) -> Option<&'static str> {
     None
 }
 
-fn typed_element(operation: &str, kind: &str) -> bool {
+fn typed_element(operation: &str, kind: &str, stores: bool) -> bool {
     matches!(kind, "text" | "boolean" | "real")
-        && OPERATIONS
-            .get(operation)
-            .is_some_and(|contract| contract.result == "element")
+        && OPERATIONS.get(operation).is_some_and(|contract| {
+            contract.result == "element" || (stores && contract.stores.is_some())
+        })
 }
 
 pub(super) fn name(id: &str, node: &Node) -> Option<String> {
@@ -41,17 +43,26 @@ pub(super) fn name(id: &str, node: &Node) -> Option<String> {
     {
         return Some(format!("object-{operation}"));
     }
-    let kind = node.str("type").unwrap_or_default();
+    let kind = OPERATIONS
+        .get(operation)
+        .and_then(|contract| contract.stores)
+        .filter(|_| target.typed_stores)
+        .and_then(|index| node.nodes("arguments").get(index).copied())
+        .and_then(|arg| arg.str("type"))
+        .or_else(|| node.str("type"))
+        .unwrap_or_default();
     let prefix = if target.linked.as_deref() == Some("ut") {
         "ut-"
     } else {
         ""
     };
-    Some(if target.typed && typed_element(operation, kind) {
-        format!("{prefix}{operation}-{kind}")
-    } else {
-        format!("{prefix}{operation}")
-    })
+    Some(
+        if target.typed && typed_element(operation, kind, target.typed_stores) {
+            format!("{prefix}{operation}-{kind}")
+        } else {
+            format!("{prefix}{operation}")
+        },
+    )
 }
 
 pub(super) fn linked(id: &str) -> bool {
@@ -76,7 +87,7 @@ pub(super) fn read_name<'a>(
     };
     if target.is_some_and(|target| target.typed)
         && let Some((base, suffix)) = operation.rsplit_once('-')
-        && typed_element(base, suffix)
+        && typed_element(base, suffix, target.is_some_and(|t| t.typed_stores))
     {
         return Some(base);
     }

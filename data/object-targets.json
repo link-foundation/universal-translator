@@ -1,4 +1,6 @@
 {
+  "c": { "handle": "source:ut_collection" },
+  "objc": { "handle": "source:ut_collection" },
   "matlab": { "handle": "integer" },
   "zig": { "handle": "integer" },
   "swift": { "handle": "source:UtMap" },

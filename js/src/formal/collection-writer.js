@@ -5,6 +5,14 @@ import targets from '../../../data/collection-targets.json' with { type: 'json' 
 
 const scalarSuffixes = new Set(['text', 'real', 'boolean']);
 
+function typedElement(target, operation) {
+  const contract = collectionOperations.get(operation);
+  return (
+    contract?.result === 'element' ||
+    (target?.typedStores && contract?.stores !== undefined)
+  );
+}
+
 export function collectionName(id, expression) {
   const target = targets[id];
   const { operation, type } = expression;
@@ -12,11 +20,20 @@ export function collectionName(id, expression) {
     return `object-${operation}`;
   }
   const prefix = target?.linked === 'ut' ? 'ut-' : '';
-  const typed =
-    target?.typed &&
-    scalarSuffixes.has(type) &&
-    collectionOperations.get(operation)?.result === 'element';
-  return prefix + operation + (typed ? `-${type}` : '');
+  const contract = collectionOperations.get(operation);
+  const element =
+    target?.typedStores && contract?.stores !== undefined
+      ? expression.arguments[contract.stores]?.type
+      : type;
+  return (
+    prefix +
+    operation +
+    (target?.typed &&
+    typedElement(target, operation) &&
+    scalarSuffixes.has(element)
+      ? `-${element}`
+      : '')
+  );
 }
 
 export function readCollectionName(id, callee, operation, imported) {
@@ -42,7 +59,7 @@ export function readCollectionName(id, callee, operation, imported) {
     const base = operation.slice(0, index);
     if (
       scalarSuffixes.has(operation.slice(index + 1)) &&
-      collectionOperations.get(base)?.result === 'element'
+      typedElement(target, base)
     ) {
       return base;
     }

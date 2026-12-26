@@ -14,6 +14,18 @@ pub fn expand_for_each(program: Node, settings: &Settings) -> Node {
     if settings.to == "bash" && crate::meta::real_reductions::plan(&program).is_some() {
         return program;
     }
+    // Managed C string buffers use indexed loops, not ObjPak blocks.
+    let mut keys = std::collections::HashSet::new();
+    if settings.to == "objc" {
+        crate::meta::walk(&program, |item| {
+            if item.is("Declaration")
+                && item.node("value").and_then(|v| v.str("operation")) == Some("map-keys")
+                && let Some(name) = item.str("name")
+            {
+                keys.insert(name.to_owned());
+            }
+        });
+    }
     let native = settings.to == "sql"
         || language_syntax(&settings.target)
             .ok()
@@ -25,6 +37,10 @@ pub fn expand_for_each(program: Node, settings: &Settings) -> Node {
                     .node("array")
                     .is_some_and(|array| array.is("ReadFileLines") || array.is("ProcessArguments"))
             || settings.to == "objc"
+                && each.node("array").is_some_and(|a| {
+                    a.str("operation") != Some("map-keys")
+                        && !a.str("name").is_some_and(|id| keys.contains(id))
+                })
                 && matches!(
                     each.node("array").and_then(|a| a.str("type")),
                     Some("set<text>" | "array<text>")
