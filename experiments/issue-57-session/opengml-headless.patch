@@ -84,3 +84,14 @@
 +++ b/src/interpreter/library/fn_buffer.cpp
 @@ -382 +381,0 @@
 -    frame.m_buffers.get_buffer(buffer_index).seek(0);
+--- a/src/interpreter/library/fn_external.cpp
++++ b/src/interpreter/library/fn_external.cpp
+@@ -125 +125 @@
+-        if (argc != strlen(argt) + 1)
++        if (static_cast<size_t>(argc) + 1 != strlen(argt))
+@@ -157 +157 @@
+-                    std::string s {argv[i].string_view()};
++                    std::string s {argv[i-1].string_view()};
+@@ -165 +165 @@
+-                    *d = argv[i].castCoerce<real_t>();
++                    *d = argv[i-1].castCoerce<real_t>();

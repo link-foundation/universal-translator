@@ -768,7 +768,7 @@ function threadLaunch(id, binding, name) {
   if (id === 'blood') {
     return `${binding}(${name})?`;
   }
-  if (id === 'kova') {
+  if (id === 'kova' || id === 'gml') {
     return `${binding}(${name})`;
   }
   return `${binding}(${JSON.stringify(name)})`;
@@ -790,7 +790,7 @@ export function writeRuntimeOperation(emitter, expression) {
     ) {
       throw new Error('thread-start requires a named worker');
     }
-    return threadLaunch(emitter.id, binding, worker.name);
+    return threadLaunch(emitter.syntax.id, binding, worker.name);
   }
   if (expression.kind === 'ProcessArguments') {
     return processArgumentsCall(emitter, expression, binding);

@@ -201,6 +201,7 @@ it('round trips named worker launches and borrowed TCP streams', () => {
       'rocq',
       'kova',
       'matlab',
+      'gml',
       'bash',
     ]) {
       const code = translator.fromMeta(meta, id, { from: 'python' });

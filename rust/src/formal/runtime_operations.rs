@@ -738,9 +738,9 @@ pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, 
             })
             .and_then(|arg| arg.str("name"))
             .ok_or_else(|| GrammarError::new("thread-start requires a named worker"))?;
-        return Ok(match emitter.id() {
+        return Ok(match emitter.syntax.id {
             "blood" => format!("{binding}({name})?"),
-            "kova" => format!("{binding}({name})"),
+            "kova" | "gml" => format!("{binding}({name})"),
             _ => format!("{binding}({name:?})"),
         });
     }

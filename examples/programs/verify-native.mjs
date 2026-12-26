@@ -903,7 +903,26 @@ const pythonEdition = (version) =>
 function runOpenGml(file, _library, execution) {
   // The headless runner loads one script, while projects can add the
   // common library and the translated program as separate scripts.
-  const source = readFileSync(file, 'utf8');
+  let source = readFileSync(file, 'utf8');
+  if (source.includes('external_define("./ut_gml_system.so",')) {
+    const shared = join(dirname(file), 'ut_gml_system.so');
+    run('cc', [
+      '-std=c11',
+      '-shared',
+      '-fPIC',
+      fileURLToPath(
+        new URL('../../common-library/gml_system.c', import.meta.url)
+      ),
+      '-o',
+      shared,
+    ]);
+    file = join(dirname(file), 'system.gml');
+    source = source.replaceAll(
+      'external_define("./ut_gml_system.so",',
+      () => `external_define(${JSON.stringify(shared)},`
+    );
+    writeFileSync(file, source);
+  }
   if (/\but_(map|stack|queue)_create\s*\(/u.test(source)) {
     const library = readFileSync(
       new URL('../../common-library/common_library.gml', import.meta.url),
