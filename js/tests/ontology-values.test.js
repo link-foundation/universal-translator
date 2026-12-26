@@ -35,9 +35,11 @@ describe('library members', () => {
       )
     ).toBe(true);
     expect(
-      translator.unsupportedConcepts('print(abs(-4))', 'python', 'bash')[0]
-        .reason
-    ).toContain('"abs"');
+      translator.unsupportedConcepts('print(abs(-4))', 'python', 'bash')
+    ).toEqual([]);
+    expect(translator.translate('print(abs(-4))', 'python', 'bash')).toContain(
+      'ut_integer_abs'
+    );
   });
 
   it('records array construction, division wrappers, and introspection as library operations', () => {

@@ -1903,7 +1903,13 @@ fn resolves_array_length_text_length_and_absolute_value_by_meaning() {
     let declined = translator
         .unsupported_concepts("print(abs(-4))", "python", "bash", Options::default())
         .unwrap();
-    assert!(declined[0].1.ends_with("\"abs\""), "{declined:?}");
+    assert!(declined.is_empty(), "{declined:?}");
+    assert!(
+        translator
+            .translate("print(abs(-4))", "python", "bash", Mode::default())
+            .unwrap()
+            .contains("ut_integer_abs")
+    );
 }
 
 #[test]
