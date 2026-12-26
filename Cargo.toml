@@ -18,6 +18,7 @@ include = [
     "/examples/natural-definitions/recursive-english.lino",
     "/examples/printing/real-binary64-edges.js",
     "/examples/printing/real-machine-operators.js",
+    "/examples/printing/lean-braces.js",
     "/examples/rosetta/priority/controlled-profiles.lino",
     "/examples/scalar/functions.lino",
     "/examples/rosetta/100-doors/**",

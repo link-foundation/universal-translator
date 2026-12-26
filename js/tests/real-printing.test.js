@@ -47,6 +47,15 @@ describe('binary64 output in C and Objective-C', () => {
 });
 
 describe('a printed real in Fortran, Pascal, Ada and Lean', () => {
+  it('escapes literal opening braces after backslashes in Lean interpolation', () => {
+    const source = readFileSync('examples/printing/lean-braces.js', 'utf8');
+    const lean = write(source, 'lean');
+    expect(lean).toContain(
+      String.raw`s!"\{a} \\\{b} \\\\\{c} \"quoted\" {realText ratio}"`
+    );
+    expect(read(lean, 'lean')).toBe(source);
+  });
+
   it('writes the committed translations of the sample programs', () => {
     const translations = expectedRealTranslations();
     expect(translations.length).toBe(16);

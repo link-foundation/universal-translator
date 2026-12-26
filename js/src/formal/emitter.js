@@ -188,9 +188,11 @@ class BaseEmitter {
   }
 
   escape(value, { format } = {}) {
+    // In Lean interpolations a literal opening brace, quote and backslash
+    // each need one prefix. Escape them together before inserting controls.
+    const quoted = format === 'escaped-braces' ? /[\\{"]/g : /[\\"]/g;
     let result = value
-      .replace(/\\/g, '\\\\')
-      .replace(/"/g, '\\"')
+      .replace(quoted, '\\$&')
       .replace(/\n/g, '\\n')
       .replace(/\t/g, '\\t')
       .replace(/\r/g, '\\r');
@@ -207,9 +209,6 @@ class BaseEmitter {
     }
     if (format === 'braces') {
       result = result.replace(/\{/g, '{{').replace(/\}/g, '}}');
-    }
-    if (format === 'escaped-braces') {
-      result = result.replace(/\{/g, '\\{');
     }
     return result;
   }
