@@ -259,15 +259,7 @@
     "library-member-resolution.js": {
       "language": "javascript",
       "refusals": {
-        "absolute-value": [
-          "bash",
-          "lean",
-          "rocq",
-          "agda",
-          "blood",
-          "kova",
-          "rattle"
-        ]
+        "absolute-value": ["bash", "lean", "rocq", "agda"]
       }
     },
     "linear-search.js": {

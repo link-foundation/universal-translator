@@ -22,7 +22,7 @@ modules:
     files
       shared
         data/conformance/reference.json
-          sha256 138629d6c5bcc1815715e0e2c62b9aaa24cf7682a515af0a3bf3609d72979f64
+          sha256 12338d4a660c9be4221e284ce772df623ea4266c473d8f34f0c8485c6ff1c038
   'rule-set:data/definitions/operations.lino'
     kind rule-set
     files
