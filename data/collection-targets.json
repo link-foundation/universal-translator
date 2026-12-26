@@ -1,4 +1,5 @@
 {
+  "rocq": { "typed": true, "typedStores": true },
   "lean": { "typed": true, "typedStores": true },
   "bash": {},
   "gml": { "linked": "ut" },

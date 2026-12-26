@@ -102,6 +102,119 @@ Extract Constant output_error => "Rocq_host_io.write_error".
 Extract Constant argv => "Rocq_host_io.process_arguments".
 Extract Constant draw_below => "Rocq_host_io.random_below".
 
+
+(* Use one typed table in the extracted program. The calls occur inside the
+   action so a bind orders mutations before subsequent reads. *)
+Inductive element :=
+  | IntegerElement (v : Z)
+  | TextElement (v : string)
+  | BooleanElement (v : bool)
+  | RealElement (v : PrimFloat.float).
+Parameter table : Type -> Type.
+Parameter rows : table element.
+Parameter new_row : table element -> unit -> PrimInt63.int.
+Parameter row_size : table element -> PrimInt63.int -> PrimInt63.int.
+Parameter put : table element -> PrimInt63.int -> string -> element -> unit.
+Parameter lookup : table element -> PrimInt63.int -> string -> element.
+Parameter has_key : table element -> PrimInt63.int -> string -> bool.
+Parameter keys : table element -> PrimInt63.int -> list string.
+Parameter push enqueue : table element -> PrimInt63.int -> element -> unit.
+Parameter peek : table element -> PrimInt63.int -> bool -> element.
+Parameter bad_type : forall {T : Type}, unit -> T.
+Extract Constant table "'a" => "'a Rocq_host_io.table".
+Extract Constant rows => "(Hashtbl.create 16)".
+Extract Constant new_row => "Rocq_host_io.collection_create".
+Extract Constant row_size => "Rocq_host_io.collection_size".
+Extract Constant put => "Rocq_host_io.map_set".
+Extract Constant lookup => "Rocq_host_io.map_get".
+Extract Constant has_key => "Rocq_host_io.map_has".
+Extract Constant keys => "Rocq_host_io.map_keys".
+Extract Constant push => "Rocq_host_io.push".
+Extract Constant enqueue => "Rocq_host_io.enqueue".
+Extract Constant peek => "Rocq_host_io.peek".
+Extract Constant bad_type => "(fun () -> failwith ""collection type mismatch"")".
+
+Definition map_create {R} (_ : unit) : Action R Z :=
+  fun out => Going (Uint63.to_Z (new_row rows tt)) out.
+Definition map_size {R} (id : Z) : Action R Z :=
+  fun out => Going (Uint63.to_Z (row_size rows (Uint63.of_Z id))) out.
+Definition map_keys {R} (id : Z) : Action R (list string) :=
+  fun out => Going (keys rows (Uint63.of_Z id)) out.
+Definition map_has {R} (id : Z) (key : string) : Action R bool :=
+  fun out => Going (has_key rows (Uint63.of_Z id) key) out.
+Definition stack_create {R} := @map_create R.
+Definition queue_create {R} := @map_create R.
+Definition stack_size {R} := @map_size R.
+Definition queue_size {R} := @map_size R.
+
+Definition as_integer (item : element) : Z :=
+  match item with IntegerElement v => v | _ => bad_type tt end.
+Definition map_set {R} (id : Z) (key : string) (v : Z) : Action R unit :=
+  fun out => Going (put rows (Uint63.of_Z id) key (IntegerElement v)) out.
+Definition stack_push {R} (id : Z) (v : Z) : Action R unit :=
+  fun out => Going (push rows (Uint63.of_Z id) (IntegerElement v)) out.
+Definition queue_enqueue {R} (id : Z) (v : Z) : Action R unit :=
+  fun out => Going (enqueue rows (Uint63.of_Z id) (IntegerElement v)) out.
+Definition map_get {R} (id : Z) (key : string) : Action R Z :=
+  fun out => Going (as_integer (lookup rows (Uint63.of_Z id) key)) out.
+Definition stack_peek {R} (id : Z) : Action R Z :=
+  fun out => Going (as_integer (peek rows (Uint63.of_Z id) false)) out.
+Definition stack_pop {R} (id : Z) : Action R Z :=
+  fun out => Going (as_integer (peek rows (Uint63.of_Z id) true)) out.
+Definition queue_peek {R} := @stack_peek R.
+Definition queue_dequeue {R} := @stack_pop R.
+
+Definition as_text (item : element) : string :=
+  match item with TextElement v => v | _ => bad_type tt end.
+Definition map_set_text {R} (id : Z) (key : string) (v : string) : Action R unit :=
+  fun out => Going (put rows (Uint63.of_Z id) key (TextElement v)) out.
+Definition stack_push_text {R} (id : Z) (v : string) : Action R unit :=
+  fun out => Going (push rows (Uint63.of_Z id) (TextElement v)) out.
+Definition queue_enqueue_text {R} (id : Z) (v : string) : Action R unit :=
+  fun out => Going (enqueue rows (Uint63.of_Z id) (TextElement v)) out.
+Definition map_get_text {R} (id : Z) (key : string) : Action R string :=
+  fun out => Going (as_text (lookup rows (Uint63.of_Z id) key)) out.
+Definition stack_peek_text {R} (id : Z) : Action R string :=
+  fun out => Going (as_text (peek rows (Uint63.of_Z id) false)) out.
+Definition stack_pop_text {R} (id : Z) : Action R string :=
+  fun out => Going (as_text (peek rows (Uint63.of_Z id) true)) out.
+Definition queue_peek_text {R} := @stack_peek_text R.
+Definition queue_dequeue_text {R} := @stack_pop_text R.
+
+Definition as_boolean (item : element) : bool :=
+  match item with BooleanElement v => v | _ => bad_type tt end.
+Definition map_set_boolean {R} (id : Z) (key : string) (v : bool) : Action R unit :=
+  fun out => Going (put rows (Uint63.of_Z id) key (BooleanElement v)) out.
+Definition stack_push_boolean {R} (id : Z) (v : bool) : Action R unit :=
+  fun out => Going (push rows (Uint63.of_Z id) (BooleanElement v)) out.
+Definition queue_enqueue_boolean {R} (id : Z) (v : bool) : Action R unit :=
+  fun out => Going (enqueue rows (Uint63.of_Z id) (BooleanElement v)) out.
+Definition map_get_boolean {R} (id : Z) (key : string) : Action R bool :=
+  fun out => Going (as_boolean (lookup rows (Uint63.of_Z id) key)) out.
+Definition stack_peek_boolean {R} (id : Z) : Action R bool :=
+  fun out => Going (as_boolean (peek rows (Uint63.of_Z id) false)) out.
+Definition stack_pop_boolean {R} (id : Z) : Action R bool :=
+  fun out => Going (as_boolean (peek rows (Uint63.of_Z id) true)) out.
+Definition queue_peek_boolean {R} := @stack_peek_boolean R.
+Definition queue_dequeue_boolean {R} := @stack_pop_boolean R.
+
+Definition as_real (item : element) : PrimFloat.float :=
+  match item with RealElement v => v | _ => bad_type tt end.
+Definition map_set_real {R} (id : Z) (key : string) (v : PrimFloat.float) : Action R unit :=
+  fun out => Going (put rows (Uint63.of_Z id) key (RealElement v)) out.
+Definition stack_push_real {R} (id : Z) (v : PrimFloat.float) : Action R unit :=
+  fun out => Going (push rows (Uint63.of_Z id) (RealElement v)) out.
+Definition queue_enqueue_real {R} (id : Z) (v : PrimFloat.float) : Action R unit :=
+  fun out => Going (enqueue rows (Uint63.of_Z id) (RealElement v)) out.
+Definition map_get_real {R} (id : Z) (key : string) : Action R PrimFloat.float :=
+  fun out => Going (as_real (lookup rows (Uint63.of_Z id) key)) out.
+Definition stack_peek_real {R} (id : Z) : Action R PrimFloat.float :=
+  fun out => Going (as_real (peek rows (Uint63.of_Z id) false)) out.
+Definition stack_pop_real {R} (id : Z) : Action R PrimFloat.float :=
+  fun out => Going (as_real (peek rows (Uint63.of_Z id) true)) out.
+Definition queue_peek_real {R} := @stack_peek_real R.
+Definition queue_dequeue_real {R} := @stack_pop_real R.
+
 End HostIO.
 
 (* Emit stdout in action order, including prompts before a blocking read. *)

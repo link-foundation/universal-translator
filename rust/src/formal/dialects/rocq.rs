@@ -514,12 +514,17 @@ fn random_action(p: &mut Parser) -> Parsed {
 
 fn input_binding(p: &mut Parser, scope: &mut ActionScope) -> Parsed<bool> {
     let member = p.value(4);
-    let known = matches!(
-        member,
-        "result" | "and_values" | "or_values" | "process_arguments" | "random_below"
-    ) || crate::meta::io::OPERATIONS
-        .values()
-        .any(|operation| operation.name.replace('-', "_") == member);
+    let collection = ["map_", "stack_", "queue_"]
+        .iter()
+        .any(|prefix| member.starts_with(prefix));
+    let known = collection
+        || matches!(
+            member,
+            "result" | "and_values" | "or_values" | "process_arguments" | "random_below"
+        )
+        || crate::meta::io::OPERATIONS
+            .values()
+            .any(|operation| operation.name.replace('-', "_") == member);
     if !p.value(0).starts_with(INPUT_PREFIX)
         || !p.is_at("<-", 1)
         || !p.is_at("HostIO", 2)
@@ -535,7 +540,7 @@ fn input_binding(p: &mut Parser, scope: &mut ActionScope) -> Parsed<bool> {
         "or_values" => Some("or"),
         _ => None,
     };
-    let action = if let Some(operation) = operation {
+    let mut action = if let Some(operation) = operation {
         p.position += 3;
         p.expect("(")?;
         let left = input_value(p)?;
@@ -549,6 +554,19 @@ fn input_binding(p: &mut Parser, scope: &mut ActionScope) -> Parsed<bool> {
     } else {
         p.expression()?
     };
+    if collection && action.is("Call") {
+        if !p.state::<Reading>().host_library_loaded {
+            return Err(GrammarError::new(
+                "Rocq collections require Load common_library_io.",
+            ));
+        }
+        let callee =
+            action
+                .str("callee")
+                .unwrap_or_default()
+                .replacen("HostIO.", "CommonLibrary.", 1);
+        action.set("callee", callee);
+    }
     scope.pending.push((variable.clone(), action.clone()));
     let resolved = resolve_inputs(action, &scope.inputs);
     scope.inputs.insert(variable, resolved);
@@ -1033,8 +1051,10 @@ struct Writing {
 }
 
 fn host_primitive(node: &Node) -> bool {
-    matches!(node.kind.as_str(), "ProcessArguments" | "RandomBelow")
-        || crate::meta::io::OPERATIONS.contains_key(&node.kind)
+    matches!(
+        node.kind.as_str(),
+        "ProcessArguments" | "RandomBelow" | "CollectionCall"
+    ) || crate::meta::io::OPERATIONS.contains_key(&node.kind)
 }
 
 fn host_call(node: &Node, functions: &HashSet<String>) -> bool {
@@ -1070,6 +1090,14 @@ fn host_functions(functions: &[Node]) -> HashSet<String> {
 }
 
 fn io_action(e: &mut Emitter, expression: &Node) -> Result<String> {
+    if expression.is("CollectionCall") {
+        let callee =
+            expression
+                .str("callee")
+                .unwrap_or_default()
+                .replacen("CommonLibrary.", "HostIO.", 1);
+        return call(e, &callee, &expression.nodes("arguments"), 0.0);
+    }
     if expression.is("Call") {
         return Ok(format!(
             "HostIO.result {}",

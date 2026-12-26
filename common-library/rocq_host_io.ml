@@ -90,3 +90,32 @@ let random_below limit =
         remaining := rest;
         draw in
   Uint63.of_int64 draw
+
+(* Handle-indexed, typed rows. Keys are strings, ordered by UTF-8 bytes. *)
+type 'a table = (int64, (string * 'a) list) Hashtbl.t
+
+let collection_create rows () =
+  let id = Int64.of_int (Hashtbl.length rows) in
+  Hashtbl.add rows id [];
+  Uint63.of_int64 id
+
+let row rows id = Hashtbl.find rows (Uint63.to_int64 id)
+let store rows id values = Hashtbl.replace rows (Uint63.to_int64 id) values
+let collection_size rows id = Uint63.of_int64 (Int64.of_int (List.length (row rows id)))
+
+let map_set rows id key value =
+  store rows id ((key, value) :: List.remove_assoc key (row rows id))
+
+let map_get rows id key = List.assoc key (row rows id)
+let map_has rows id key = List.mem_assoc key (row rows id)
+let map_keys rows id = List.sort String.compare (List.map fst (row rows id))
+
+let push rows id value = store rows id (("", value) :: row rows id)
+let enqueue rows id value = store rows id (row rows id @ ["", value])
+
+let peek rows id remove =
+  match row rows id with
+  | [] -> failwith "empty collection"
+  | (_, value) :: tail ->
+      if remove then store rows id tail;
+      value
