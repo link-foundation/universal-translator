@@ -30,6 +30,8 @@ import {
   coverageOnly,
   inventoryProblems,
   inventoryReport,
+  probeProblems,
+  probeTargets,
   verificationReport,
   fixtureObserver,
   javascriptEngine,
@@ -865,6 +867,25 @@ it('uses matching example audits for diagnosis without giving coverage credit', 
   const [first] = await readCatalog();
   const observations = await exampleDiagnoses([{ ...first, revision: -1 }]);
   expect(observations.get(first.pageid)).toContain('no matching audit');
+});
+
+it('keeps the terminal audit pinned and counts new profiles in the inventory', () => {
+  for (const fixture of [art, unicode]) {
+    const task = { revision: fixture.revision };
+    const sources = { ...fixture.sources };
+    expect([...probeTargets].sort()).toEqual(
+      ['javascript', ...Object.keys(sources)].sort()
+    );
+    expect(probeProblems(fixture, task)).toEqual([]);
+    expect(caseProblems(fixture, task)).toEqual([
+      'missing independent source coverage (8/130 non-reference language identifiers)',
+    ]);
+    delete sources.french;
+    expect(probeProblems({ ...fixture, sources }, task)).toEqual([
+      'missing independent source coverage (1/122 non-reference language identifiers)',
+    ]);
+    expect(probeProblems({ ...fixture, binaries: {} }, task).length).toBe(2);
+  }
 });
 
 it('distinguishes missing coverage from broken Rosetta fixtures', () => {

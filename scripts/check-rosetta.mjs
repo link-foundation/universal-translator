@@ -65,12 +65,12 @@ export const rosettaTargets = [
 
 // The original complete fixtures and native probes require every edition
 // pinned in issue 57. The inventory above still counts every live target.
-const probeTargets = [
+export const probeTargets = Object.freeze([
   ...'javascript typescript python ruby lua php c cpp csharp java go rust kotlin swift perl dart scala julia r groovy objc nim d pascal fortran ada vb bash matlab zig lean rocq gml sql nasm gas arm64 cil jvm llvm wat javascript@es5 python@3.13 python@3.12 python@3.5 python@2 lua@5.1 php@5 csharp@5 java@1.4 swift@1 scala@2.9'.split(
     ' '
   ),
   ...controlledProfiles,
-];
+]);
 if (
   new Set(probeTargets).size !== 123 ||
   probeTargets.some((id) => !rosettaTargets.includes(id))
