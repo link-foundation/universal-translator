@@ -23,7 +23,7 @@ if [ "${CACHE_HIT:-}" != 'true' ]; then
     https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
     --output "$RUNNER_TEMP/elan-init.sh"
   sh "$RUNNER_TEMP/elan-init.sh" -y --no-modify-path \
-    --default-toolchain leanprover/lean4:v4.35.0
+    --default-toolchain leanprover/lean4:v4.37.1
 fi
 
 echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
@@ -35,7 +35,7 @@ fi
 if [ "${CACHE_HIT:-}" != 'true' ]; then
   opam init --bare --disable-sandboxing --no-setup
   opam switch create rocq ocaml-system
-  opam install --switch rocq --jobs "$(nproc)" rocq-core.9.3.0 rocq-stdlib.9.2.0
+  opam install --switch rocq --jobs "$(nproc)" rocq-core.9.3.1 rocq-stdlib.9.2.0
   opam clean --all-switches --download-cache --logs
 fi
 echo "$HOME/.opam/rocq/bin" >> "$GITHUB_PATH"
