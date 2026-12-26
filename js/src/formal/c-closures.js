@@ -2,6 +2,7 @@
 // environment. The environment and its children outlive the creating call.
 import lines from '../../../data/runtime/c-closures.json' with { type: 'json' };
 import { block, name, node, number, rewrite, walk } from '../meta/tree.js';
+import { neutralName } from '../meta/names.js';
 import { namesOf } from './real-printing.js';
 
 const signature = 'function<integer;integer>';
@@ -32,15 +33,18 @@ function supported(program, target) {
     } else if (item.kind === 'Invoke') {
       valid &&= item.target.type === signature && item.arguments.length === 1;
     } else if (item.kind === 'FunctionReference') {
+      found ||= target === 'machine';
       valid &&= item.type === signature;
     }
   });
   return (
     found &&
     valid &&
-    ![...namesOf(program, (id) => id.replaceAll('-', '_'))].some((id) =>
-      (target === 'c' ? id : id.toLowerCase()).startsWith('ut_fn')
-    )
+    ![
+      ...namesOf(program, (id) =>
+        (target === 'machine' ? neutralName(id) : id).replaceAll('-', '_')
+      ),
+    ].some((id) => (target === 'c' ? id : id.toLowerCase()).startsWith('ut_fn'))
   );
 }
 
@@ -223,7 +227,11 @@ function readLambda(args, evaluators, spelling) {
   return node('Lambda', { parameters: [arg.name], body });
 }
 
-export function readCClosures(tree, spelling = (id) => id) {
+export function readCClosures(
+  tree,
+  spelling = (id) => id,
+  allowNamedOnly = false
+) {
   const decoded = rewrite(tree, (item) => {
     if (item.kind === 'Call') {
       const args = item.arguments;
@@ -253,7 +261,7 @@ export function readCClosures(tree, spelling = (id) => id) {
     evaluators.set(item.name, item);
     return false;
   });
-  if (!evaluators.size) {
+  if (!allowNamedOnly && !evaluators.size) {
     return invalid();
   }
   const result = rewrite(decoded, (item) =>

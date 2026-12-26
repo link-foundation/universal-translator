@@ -15,6 +15,10 @@ import {
   withModuleFallback,
 } from './rust-python.js';
 import { lowerCClosures } from './formal/c-closures.js';
+import {
+  lowerMachineClosures,
+  readMachineClosures,
+} from './formal/machine-closures.js';
 import { checkFilledArrayLengths } from './formal/arrays.js';
 import {
   boundedGrowth,
@@ -661,6 +665,9 @@ function sequenceProgram(program, settings) {
 
 function adaptProgram(program, settings) {
   const original = adaptNativeCProgram(program, settings);
+  if (machineTargetIds.includes(settings.to)) {
+    return lowerMachineClosures(original);
+  }
   const native = ['c', 'ada', 'pascal', 'zig'].includes(settings.to)
     ? lowerCClosures(original, settings.to)
     : original;
@@ -681,9 +688,13 @@ const listNaturalLanguages = () =>
 function createMachineTyper({ lift, infer }, meaning, trace) {
   return (machine, from, source) => {
     // Lifted instructions have no declaration annotations before inference.
-    const raw = boundedGrowth(raiseForEach(lift(machine)), true, {
-      untyped: true,
-    });
+    const raw = boundedGrowth(
+      raiseForEach(readMachineClosures(lift(machine))),
+      true,
+      {
+        untyped: true,
+      }
+    );
     const lifted = inferMutability(raw);
     if (source !== undefined) {
       trace('parsed', concreteSourceTree(source, from, lifted));

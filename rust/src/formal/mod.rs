@@ -39,6 +39,7 @@ mod loop_control;
 pub mod lowering;
 pub mod machine;
 pub mod machine_assembly;
+pub(crate) mod machine_closures;
 mod machine_io;
 mod machine_languages;
 pub mod machine_llvm;

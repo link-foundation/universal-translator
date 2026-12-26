@@ -6,6 +6,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 
 import { createTranslator } from '../../js/src/index.js';
 import { createGrammarTranslator } from '../src/translator.js';
+import { machineTargetIds } from '../src/formal/machine-targets.js';
 import { meaningDifference, walk } from '../src/meta/tree.js';
 
 const translator = createTranslator();
@@ -132,6 +133,7 @@ describe('callable values', () => {
         'd',
         'nim',
         ...managedAndSwiftReaders,
+        ...machineTargetIds,
       ]) {
         const translated = grammar.fromMeta(meta, language);
         expect([
@@ -180,11 +182,9 @@ describe('callable values', () => {
         /Invalid C closure/u
       );
     }
-    for (const target of ['fortran', 'llvm']) {
-      expect(
-        grammar.unsupportedConcepts(source, 'javascript', target)[0].concept
-      ).toBe('function-value');
-    }
+    expect(
+      grammar.unsupportedConcepts(source, 'javascript', 'fortran')[0].concept
+    ).toBe('function-value');
   });
 
   it('keeps function values distinct from lazy C choices', () => {
@@ -970,5 +970,43 @@ it('rejects escaping, captured or incomplete typed records', () => {
     source.replace('Pair {y', 'Other {y'),
   ]) {
     expect(() => translator.toMeta(invalid, 'rust')).toThrow();
+  }
+});
+
+it('checks machine closure tags, captures and direct calls before readback', () => {
+  const grammar = createGrammarTranslator();
+  const source = readFileSync(
+    new URL(
+      '../../examples/programs/callables/function-composition.js',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  const meta = grammar.toMeta(source, 'javascript');
+  const wat = grammar.fromMeta(meta, 'wat');
+  for (const [needle, change] of [
+    ['i64.const 0\n    i64.ne', 'i64.const 1\n    i64.ne'],
+    ['local.get $ut_fn_slot1', 'local.get $ut_fn_slot0'],
+    ['call $square', 'call $add_one'],
+  ]) {
+    expect(wat).toContain(needle);
+    expect(() => grammar.toMeta(wat.replace(needle, change), 'wat')).toThrow(
+      /machine closure/u
+    );
+  }
+});
+
+it('reads machine callbacks even when only named functions are passed', () => {
+  const grammar = createGrammarTranslator();
+  const source =
+    'function inc(x){return x+1;} function run(f,n){return f(n);} console.log(run(inc,4));';
+  const meta = grammar.toMeta(source, 'javascript');
+  for (const target of machineTargetIds) {
+    expect(
+      meaningDifference(
+        meta,
+        grammar.toMeta(grammar.fromMeta(meta, target), target)
+      )
+    ).toBeUndefined();
   }
 });

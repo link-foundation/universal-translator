@@ -161,3 +161,15 @@ console.log(9.2 < 8.5);
     expect(translator.translate(assembly, target, 'javascript')).toBe(source);
   }
 });
+
+for (const name of readdirSync(new URL('callables/', programs)).filter((file) =>
+  file.endsWith('.js')
+)) {
+  it(`runs the ${name} callback example with native stdout`, async () => {
+    const file = new URL(`callables/${name}`, programs);
+    const expected = execFileSync('node', [fileURLToPath(file)], {
+      encoding: 'utf8',
+    });
+    expect(await run(readFileSync(file, 'utf8'))).toBe(expected);
+  });
+}

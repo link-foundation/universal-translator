@@ -101,6 +101,13 @@ fn reads_callable_examples_back_in_each_supported_callable_reader() {
             "scala@2.9",
             "groovy",
             "dart",
+            "wat",
+            "llvm",
+            "gas",
+            "nasm",
+            "arm64",
+            "jvm",
+            "cil",
         ] {
             let translated = translator
                 .from_meta(&meta, language, Some("javascript"), Mode::default())
@@ -190,11 +197,24 @@ fn records_nested_signatures_captures_and_support_reasons() {
             );
         }
     }
-    for target in ["fortran", "llvm"] {
-        let declines = translator
-            .unsupported_concepts(source, "javascript", target, Options::default())
-            .unwrap();
-        assert_eq!(declines[0].0, "function-value", "{target}");
+    let declines = translator
+        .unsupported_concepts(source, "javascript", "fortran", Options::default())
+        .unwrap();
+    assert_eq!(declines[0].0, "function-value");
+    let wat = translate(source, "javascript", "wat");
+    for (needle, change) in [
+        ("i64.const 0\n    i64.ne", "i64.const 1\n    i64.ne"),
+        ("local.get $ut_fn_slot1", "local.get $ut_fn_slot0"),
+        ("call $square", "call $add_one"),
+    ] {
+        assert!(wat.contains(needle));
+        assert!(
+            translator
+                .to_meta(&wat.replacen(needle, change, 1), "wat")
+                .unwrap_err()
+                .to_string()
+                .contains("machine closure")
+        );
     }
 }
 
@@ -1058,5 +1078,21 @@ fn rejects_escaping_captured_or_incomplete_typed_records() {
         source.replace("Pair {y", "Other {y"),
     ] {
         assert!(t.to_meta(&invalid, "rust").is_err(), "{invalid}");
+    }
+}
+
+#[test]
+fn reads_machine_callbacks_even_when_only_named_functions_are_passed() {
+    let source =
+        "function inc(x){return x+1;} function run(f,n){return f(n);} console.log(run(inc,4));";
+    let translator = Translator::new();
+    let meta = translator.to_meta(source, "javascript").unwrap();
+    for target in ["wat", "llvm", "gas", "nasm", "arm64", "jvm", "cil"] {
+        let code = translate(source, "javascript", target);
+        assert_eq!(
+            meaning_difference(&meta, &translator.to_meta(&code, target).unwrap()),
+            None,
+            "{target}"
+        );
     }
 }

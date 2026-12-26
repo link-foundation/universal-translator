@@ -481,7 +481,8 @@ impl Translator {
         source: Option<&str>,
         settings: &Settings,
     ) -> Result<Node, GrammarError> {
-        let raw = meta::for_each::raise_for_each((self.stages.lift)(machine)?);
+        let decoded = crate::formal::machine_closures::read((self.stages.lift)(machine)?)?;
+        let raw = meta::for_each::raise_for_each(decoded);
         let lifted = rules::infer_mutability(crate::formal::c_array_growth::raise_inferred(raw));
         if let Some(source) = source {
             self.report(
@@ -760,6 +761,8 @@ impl Translator {
         );
         let adapted = if matches!(settings.to.as_str(), "c" | "ada" | "pascal" | "zig") {
             crate::formal::c_closures::lower(adapted, &settings.to)
+        } else if machine_target_ids().contains(&settings.to.as_str()) {
+            crate::formal::machine_closures::lower(adapted)
         } else {
             adapted
         };

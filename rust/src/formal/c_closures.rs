@@ -47,18 +47,27 @@ fn supported(program: &Node, target: &str) -> bool {
                 n.node("target").and_then(|v| v.str("type")) == Some(SIGNATURE)
                     && n.nodes("arguments").len() == 1
             }
-            "FunctionReference" => n.str("type") == Some(SIGNATURE),
+            "FunctionReference" => {
+                found |= target == "machine";
+                n.str("type") == Some(SIGNATURE)
+            }
             _ => true,
         };
     });
     found
         && valid
-        && !names_of(program, |id| id.replace('-', "_"))
-            .iter()
-            .any(|id| {
-                id.starts_with("ut_fn")
-                    || (target != "c" && id.to_ascii_lowercase().starts_with("ut_fn"))
-            })
+        && !names_of(program, |id| {
+            if target == "machine" {
+                super::names::neutral_name(id).replace('-', "_")
+            } else {
+                id.replace('-', "_")
+            }
+        })
+        .iter()
+        .any(|id| {
+            id.starts_with("ut_fn")
+                || (target != "c" && id.to_ascii_lowercase().starts_with("ut_fn"))
+        })
 }
 
 fn lift(item: &Node, functions: &mut Vec<Node>) -> Node {
@@ -304,6 +313,14 @@ pub(super) fn read(tree: Node, bindings: &[String]) -> Result<(Node, &[String])>
 }
 
 pub(super) fn restore(tree: Node, spelling: fn(&str) -> String) -> Result<Node> {
+    restore_values(tree, spelling, false)
+}
+
+pub(super) fn restore_values(
+    tree: Node,
+    spelling: fn(&str) -> String,
+    allow_named_only: bool,
+) -> Result<Node> {
     let decoded = rewrite_checked(&tree, decode)?;
     let mut evaluators = HashMap::new();
     let mut items = Vec::new();
@@ -321,7 +338,7 @@ pub(super) fn restore(tree: Node, spelling: fn(&str) -> String) -> Result<Node> 
             items.push(item);
         }
     }
-    if evaluators.is_empty() {
+    if !allow_named_only && evaluators.is_empty() {
         return Err(invalid());
     }
     let result = rewrite_checked(&decoded.with("items", items), |item| {
