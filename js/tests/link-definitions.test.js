@@ -94,7 +94,7 @@ it('preserves the grammar codec without accepting escaped prose or duplicate gra
   assert.deepEqual(checkLinkDocument(file, source), []);
   assert.equal(renderGrammarLinks(parseGrammarLinks(source)), source);
   assert.throws(
-    () => parseGrammarLinks(source.replace('%20', "' '")),
+    () => parseGrammarLinks(source.replaceAll('literal %20', "literal ' '")),
     /unescaped character/u
   );
   assert.equal(
