@@ -7,11 +7,11 @@
 //!   companion described in [`crate::live`];
 //! - `GET /languages` lists the programming and natural languages;
 //! - `POST /translate` takes `{source, from (or "auto"), to, fragment?,
-//!   mode?, commonLibrary?, commentLanguage?, commentFrom?,
-//!   identifierLanguage?, identifierFrom?, layout?, allOrNothing?, rules?}`
+//!   mode?, commonLibrary?, questionApi?, commentLanguage?, commentFrom?,
+//!   identifierLanguage?, identifierFrom?, layout?, braces?, indent?, allOrNothing?, rules?}`
 //!   and answers `{output, complete, errors, coverage?, lineMap?, regionMap?, detected?}`
 //!   or `{error}` with status 400. `lineMap` pairs 0-based source and target
-//!   lines of a translation between programming languages.
+//!   lines. Partial responses include both maps even when empty.
 //!
 //! `rules` are Links Notation text (or an object); rules with regular
 //! expressions are refused unless the server allows them. A body that is not

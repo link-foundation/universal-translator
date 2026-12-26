@@ -26,12 +26,15 @@ docker run --rm -p 8080:8080 universal-translator          # the HTTP API
 docker run --rm -i universal-translator translate javascript go - < app.js
 ```
 
-`POST /translate` takes `{source, from, to, fragment?, mode?, commonLibrary?,
+`POST /translate` takes `{source, from, to, fragment?, mode?, commonLibrary?, questionApi?,
 commentLanguage?, commentFrom?, identifierLanguage?, identifierFrom?, layout?, braces?, indent?,
 allOrNothing?, rules?}` and answers `{output, complete, errors, coverage?,
 lineMap?, regionMap?, detected?}`, or `{error}` with status 400. Regular expression rules
 are refused unless the server is created with
 `createTranslationServer({ allowRegexRules: true })`.
+Use [`questionApi`](questions.md) to select how the generated function answers a question.
+Partial translations return both maps, with empty arrays when there are no
+matching locations. Setting `allOrNothing` to `true` omits both maps and coverage.
 
 The Rust command line has the same `serve [--port <port>] [--host <host>]`
 command (`std::net` and a minimal HTTP/1.1, one request per connection, no web

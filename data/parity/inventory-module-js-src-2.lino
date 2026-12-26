@@ -44,17 +44,17 @@ modules:
     files
       javascript
         js/src/server.js
-          sha256 80fbf04d55e3b44c4be03feb3cba57bf65ef7b1fa287ff30ae0e4c074b212f6d
+          sha256 3d4b6f9da56720eb16295a3c94f415bbd035f184faec77400ff27b3c06eebacf
           reexports
       rust
         rust/src/server/api.rs
-          sha256 3350c4a63fafa5f0bca5e71fb7628e929cd1d1e9727c996dd1ac496c9c8c2d1c
+          sha256 c8c3c5e0dd682aa49248eb837b011ea14c22cb79c95a20b656e67458a4ec84cd
           reexports
         rust/src/server/config.rs
           sha256 7689e1a3a49eea9ee5d40fef4fbfc93507a30fcb2320209cc7b2a632a7f6c739
           reexports
         rust/src/server/mod.rs
-          sha256 fbae6af55cc89a9fb9654cadbc559e2a9648976b8a49b4958e75086da4b15a13
+          sha256 c3d3c57452c3f5e28219b8b4db8d5393c28eec26186774bb75d61fe7d07675ed
           reexports
     api
       createtranslationserver
@@ -64,11 +64,11 @@ modules:
       errorjson
         implementations
           rust
-            rust/src/server/api.rs function error_json 82
+            rust/src/server/api.rs function error_json 81
       languagesjson
         implementations
           rust
-            rust/src/server/api.rs function languages_json 44
+            rust/src/server/api.rs function languages_json 43
       readlenv
         implementations
           rust
@@ -84,4 +84,4 @@ modules:
       translatejson
         implementations
           rust
-            rust/src/server/api.rs function translate_json 379
+            rust/src/server/api.rs function translate_json 367
