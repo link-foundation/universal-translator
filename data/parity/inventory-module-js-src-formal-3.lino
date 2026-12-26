@@ -967,7 +967,7 @@ modules:
           sha256 8917cc26a2fea6ca98cc3629df24414fb28fc4d507a44516da4d303022b3991a
           reexports
         rust/src/formal/scalar.rs
-          sha256 09d58cced0893ab278e003b9c25575423dc9e185ece322decbb0a7937b070fe4
+          sha256 4d634a4b30e5e0e5c923b688c76486838c1f684571b712d3d08d6dd719bbfd02
           reexports
     api
       embeds
@@ -1035,7 +1035,7 @@ modules:
       syntax
         implementations
           rust
-            rust/src/formal/scalar.rs function syntax 9
+            rust/src/formal/scalar.rs function syntax 10
   'module:js/src/formal/lexer.js'
     kind module
     files

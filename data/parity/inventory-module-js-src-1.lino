@@ -187,7 +187,7 @@ modules:
           sha256 6e234570c37587e8669247081c3a574e0956eb012e4ca576baa7e4383d755b75
           reexports
         rust/src/natural/mod.rs
-          sha256 1921342f822af582ace4b90986a2c06aa516a5f0a089dee7d8ad141f22112c50
+          sha256 a59dd911ea7d4f059baf43cc4fe4f5d57ed68e21442e9c8514744682a4f9e412
           reexports
     api
       add

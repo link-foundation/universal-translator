@@ -621,13 +621,25 @@ modules:
     files
       javascript
         js/src/formal/dialects/scalar-reader.js
-          sha256 37a07b0a4a43e933ba59d4ec1fdcc53098050e9bbc2b8b43ed27b5216673ada3
+          sha256 de80a42ede4fd6396421ce1dd98e4e3d4cd71b62861cda7f44fdf9ffc8bf505e
           reexports
       rust
         rust/src/formal/scalar/reader.rs
-          sha256 d778a6a761cc080d7f388d62e7f9496a7f70a9e999b80e8bd5c1628211e3d51f
+          sha256 85f926833e4573718e6583ccb4e9831fcf05b7327ccc7aec348dce6b4f1072d0
           reexports
     api
+      at
+        implementations
+          rust
+            rust/src/formal/scalar/reader.rs function at 10
+      close
+        implementations
+          rust
+            rust/src/formal/scalar/reader.rs function close 29
+      code
+        implementations
+          rust
+            rust/src/formal/scalar/reader.rs function code 7
       normalize
         implementations
           rust
@@ -635,56 +647,68 @@ modules:
       scalarreader
         implementations
           javascript
-            js/src/formal/dialects/scalar-reader.js function scalarReader 391
+            js/src/formal/dialects/scalar-reader.js function scalarReader 432
+      symbol
+        implementations
+          rust
+            rust/src/formal/scalar/reader.rs function symbol 23
+      word
+        implementations
+          rust
+            rust/src/formal/scalar/reader.rs function word 26
   'module:js/src/formal/dialects/scalar-writer.js'
     kind module
     files
       javascript
         js/src/formal/dialects/scalar-writer.js
-          sha256 1e9d4c4b989871be2c374c03a7c1e0417f056157e855ff273ad74df88a2ea4ad
+          sha256 2339629cf325101b2a4f023575e19e4cab25ebbc4d4d4c024811bcb840d23eb8
           reexports
       rust
         rust/src/formal/dialects/scalar.rs
-          sha256 580290e0e20b1626d355ef1dbc8de55e37ca6dae38baa9fbd677c7bd4705b42e
+          sha256 a67fabfa43fd73391f9d27842037be744f7219edfb05a91e8cb12dc162c1befe
           reexports
     api
+      binary
+        implementations
+          rust
+            rust/src/formal/dialects/scalar.rs trait-method binary 210
       countingloop
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method counting_loop 242
+            rust/src/formal/dialects/scalar.rs trait-method counting_loop 300
       functiondefinition
         implementations
           rust
             rust/src/formal/dialects/scalar.rs trait-method function_definition 9
-            rust/src/formal/dialects/scalar.rs trait-method function_definition 308
+            rust/src/formal/dialects/scalar.rs trait-method function_definition 386
       ifstatement
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method if_statement 214
+            rust/src/formal/dialects/scalar.rs trait-method if_statement 257
       print
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method print 179
+            rust/src/formal/dialects/scalar.rs trait-method print 222
       program
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method program 346
+            rust/src/formal/dialects/scalar.rs trait-method program 438
       scalarrange
         implementations
           javascript
-            js/src/formal/dialects/scalar-writer.js function scalarRange 3
+            js/src/formal/dialects/scalar-writer.js function scalarRange 9
       scalarwriter
         implementations
           javascript
-            js/src/formal/dialects/scalar-writer.js function scalarWriter 172
+            js/src/formal/dialects/scalar-writer.js function scalarWriter 235
       statement
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method statement 268
+            rust/src/formal/dialects/scalar.rs trait-method statement 326
       terminator
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method terminator 210
+            rust/src/formal/dialects/scalar.rs trait-method terminator 253
   'module:js/src/formal/dialects/shared.js'
     kind module
     files
@@ -825,11 +849,11 @@ modules:
     files
       javascript
         js/src/formal/dialects/vb.js
-          sha256 e8d5c93ee8744b21400bca8ec66a03fcb78fe4c399b812a1bbd731a454750f38
+          sha256 5d363b015f8f788f1dd2d046e789c531379694a32f9149a2fd6b6f5cf1626218
           reexports
       rust
         rust/src/formal/dialects/vb.rs
-          sha256 8ca68af88be926c4c519b04f748d7fba435195eefd3dd8d28558dc994222c430
+          sha256 bc4844fbb575e14e232dbf629e282e80a4b7ea732f26652b329904734a351c2a
           reexports
     api
       binary
@@ -839,7 +863,7 @@ modules:
       countingloop
         implementations
           rust
-            rust/src/formal/dialects/vb.rs trait-method counting_loop 616
+            rust/src/formal/dialects/vb.rs trait-method counting_loop 620
       declaration
         implementations
           rust
@@ -851,11 +875,11 @@ modules:
       functiondefinition
         implementations
           rust
-            rust/src/formal/dialects/vb.rs trait-method function_definition 643
+            rust/src/formal/dialects/vb.rs trait-method function_definition 647
       ifstatement
         implementations
           rust
-            rust/src/formal/dialects/vb.rs trait-method if_statement 589
+            rust/src/formal/dialects/vb.rs trait-method if_statement 593
       interpolation
         implementations
           rust
@@ -872,7 +896,7 @@ modules:
         implementations
           rust
             rust/src/formal/dialects/vb.rs trait-method program 160
-            rust/src/formal/dialects/vb.rs trait-method program 672
+            rust/src/formal/dialects/vb.rs trait-method program 676
       quote
         implementations
           rust
@@ -885,7 +909,7 @@ modules:
         implementations
           rust
             rust/src/formal/dialects/vb.rs trait-method statement 205
-            rust/src/formal/dialects/vb.rs trait-method statement 628
+            rust/src/formal/dialects/vb.rs trait-method statement 632
       terminator
         implementations
           rust
@@ -893,11 +917,11 @@ modules:
       vb
         implementations
           javascript
-            js/src/formal/dialects/vb.js VariableDeclarator vb 590
+            js/src/formal/dialects/vb.js VariableDeclarator vb 593
       whilestatement
         implementations
           rust
-            rust/src/formal/dialects/vb.rs trait-method while_statement 608
+            rust/src/formal/dialects/vb.rs trait-method while_statement 612
   'module:js/src/formal/dialects/zig.js'
     kind module
     files
@@ -1053,7 +1077,7 @@ modules:
             importsBeforeLibrary
             importsAfterLibrary
         js/src/formal/emitter.js
-          sha256 f8d0c369baf3009c163ff9765ba717e9b570674339a8dd1b2dbacbb55525f5a1
+          sha256 b803c1ef55c6a8f7fa7e052cc2af44bc10b9292b9ffb178ef355bbfb161d08e2
           reexports
             commentLines
         js/src/formal/statement-spellings.js
@@ -1061,7 +1085,7 @@ modules:
           reexports
       rust
         rust/src/formal/emitter.rs
-          sha256 c3c38a31fbdd5272297b5db90807a66405ca1ccc241d7ec983e90607334074ba
+          sha256 e5b523788405ddece98dfc5dc2fcc90d09fc0dc103ce3117cdbd79588c286bf2
           reexports
         rust/src/formal/prelude.rs
           sha256 af067276f4f04e2a9ca3ef0b683911de5ef702c3fac9a18d47b3d83e0bd92398
@@ -1254,13 +1278,13 @@ modules:
       emitprogram
         implementations
           javascript
-            js/src/formal/emitter.js function emitProgram 1326
+            js/src/formal/emitter.js function emitProgram 1328
           rust
             rust/src/formal/emitter.rs function emit_program 1862
       emitrusttextarrayconstant
         implementations
           javascript
-            js/src/formal/emitter.js function emitRustTextArrayConstant 1345
+            js/src/formal/emitter.js function emitRustTextArrayConstant 1347
       escape
         implementations
           rust

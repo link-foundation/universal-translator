@@ -789,11 +789,11 @@ modules:
     files
       javascript
         js/src/formal/collection-writer.js
-          sha256 26ba9ebf900672cf39bf535260b211027a65a67814f62592e069bad4ed388601
+          sha256 1ee96bda890d27e96ca754f15c5b08ac6e39b4494b174fac958bee5bf1515ba2
           reexports
       rust
         rust/src/formal/collection_writer.rs
-          sha256 f5ef6b5773f54a4231e818d44e38d73bd6f049dc6444d3ddfff70874c29acb59
+          sha256 3ef5bbd170f96245f2d47d85c550c8d92fbe47c805da456f1217af4feaf065b0
           reexports
     api
       collectionname
@@ -803,7 +803,7 @@ modules:
       compounddeclaration
         implementations
           javascript
-            js/src/formal/collection-writer.js function compoundDeclaration 60
+            js/src/formal/collection-writer.js function compoundDeclaration 66
       declaration
         implementations
           rust
@@ -811,11 +811,11 @@ modules:
       emptytype
         implementations
           rust
-            rust/src/formal/collection_writer.rs function empty_type 81
+            rust/src/formal/collection_writer.rs function empty_type 91
       linked
         implementations
           rust
-            rust/src/formal/collection_writer.rs function linked 50
+            rust/src/formal/collection_writer.rs function linked 57
       name
         implementations
           rust
@@ -823,37 +823,37 @@ modules:
       readcollectionname
         implementations
           javascript
-            js/src/formal/collection-writer.js function readCollectionName 19
+            js/src/formal/collection-writer.js function readCollectionName 22
       readname
         implementations
           rust
-            rust/src/formal/collection_writer.rs function read_name 54
+            rust/src/formal/collection_writer.rs function read_name 61
       supports
         implementations
           rust
-            rust/src/formal/collection_writer.rs function supports 76
+            rust/src/formal/collection_writer.rs function supports 86
       supportscollections
         implementations
           javascript
-            js/src/formal/collection-writer.js function supportsCollections 47
+            js/src/formal/collection-writer.js function supportsCollections 53
       write
         implementations
           rust
-            rust/src/formal/collection_writer.rs function write 90
+            rust/src/formal/collection_writer.rs function write 100
       writecollectioncall
         implementations
           javascript
-            js/src/formal/collection-writer.js function writeCollectionCall 81
+            js/src/formal/collection-writer.js function writeCollectionCall 87
   'module:js/src/formal/common-library.js'
     kind module
     files
       javascript
         js/src/formal/common-library.js
-          sha256 92a27ff8edf57b92326723b619d6bf8aa5164d21c3fa2f08af4bd8bb965b6c80
+          sha256 14ca3da9e78c0c55089d4bb6857724ca8680fead795d5c20459d263f3317f3ce
           reexports
       rust
         rust/src/formal/common_library.rs
-          sha256 7215fab3722a04c641f69d470b469a8199f04079a94d8a9642f12ba98e168af8
+          sha256 d953a2e3eef4e45bfca7ed24f800c271cef2a78d11e6963b76978b102ffefa28
           reexports
     api
       commonlibraryaccess
@@ -871,7 +871,7 @@ modules:
       libraryprefix
         implementations
           rust
-            rust/src/formal/common_library.rs function library_prefix 114
+            rust/src/formal/common_library.rs function library_prefix 118
       rcommonlibrarypath
         implementations
           javascript
@@ -881,19 +881,19 @@ modules:
           javascript
             js/src/formal/common-library.js function recognizeCommonLibrary 291
           rust
-            rust/src/formal/common_library.rs function recognize_common_library 349
+            rust/src/formal/common_library.rs function recognize_common_library 353
       spellcommonlibrary
         implementations
           javascript
             js/src/formal/common-library.js function spellCommonLibrary 444
           rust
-            rust/src/formal/common_library.rs function spell_common_library 527
+            rust/src/formal/common_library.rs function spell_common_library 531
       usecommonlibrary
         implementations
           javascript
             js/src/formal/common-library.js function useCommonLibrary 150
           rust
-            rust/src/formal/common_library.rs function use_common_library 166
+            rust/src/formal/common_library.rs function use_common_library 170
   'module:js/src/formal/constant-writes.js'
     kind module
     files
@@ -1296,6 +1296,36 @@ modules:
         implementations
           rust
             rust/src/formal/dialects/bash/words.rs function word 9
+  'module:js/src/formal/dialects/elixir-state.js'
+    kind module
+    files
+      javascript
+        js/src/formal/dialects/elixir-state.js
+          sha256 f8f2447c628fab16a3de4be1dc28f7cb4058811f25d6ef95d0bd76f10ec73ce5
+          reexports
+      rust
+        rust/src/formal/scalar/elixir.rs
+          sha256 9076a1f414062f57718174acda8568ef6fb70ee0220e46e9ea8c349709cb0657
+          reexports
+    api
+      earlyreturns
+        implementations
+          javascript
+            js/src/formal/dialects/elixir-state.js function earlyReturns 176
+          rust
+            rust/src/formal/scalar/elixir.rs function early_returns 163
+      lower
+        implementations
+          rust
+            rust/src/formal/scalar/elixir.rs function lower 21
+      lowerstate
+        implementations
+          javascript
+            js/src/formal/dialects/elixir-state.js function lowerState 33
+      statetuple
+        implementations
+          javascript
+            js/src/formal/dialects/elixir-state.js function stateTuple 5
   'module:js/src/formal/dialects/fortran.js'
     kind module
     files

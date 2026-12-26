@@ -1,4 +1,232 @@
 modules:
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.groovy'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.groovy
+          sha256 f3168ad83074e9336ae11f5822213032e27f66ebbf3c3bd1ac3201ec074573d9
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.il'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.il
+          sha256 95f7e97ef2479359a7a13a6819d6ba0a50704e93abe00798c0220c3c167660a9
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.j'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.j
+          sha256 a18156f34e610cacb5d25ce61e889cf2546d88242bb4af2961304ff1269a3423
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.java'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.java
+          sha256 a7b6f6d53791f4180ac873c2b04e5b1d62da02e8991c72609c30c3d40f43d987
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.jl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.jl
+          sha256 11951881c248c0b6b086ee5dd76a73e2cce4806c87c11200ddc16f9ab865ef27
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.js'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.js
+          sha256 3f719f3f8151b04b87e1b9a45cbd4916887d9beeeaf3198d90c25aea1e3d1402
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.kt'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.kt
+          sha256 ccbde5857a490bdc3c20b580dd8544fb7920addc652a69c833cd081d1d12c63c
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.lean'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.lean
+          sha256 966b34e602d6346248639aace28c347be287332f00c7efd65c44795ba06df413
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.ll'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.ll
+          sha256 4162adceaf363038bc38955b38d66529ebb492671362da2663d85458e4cfd19d
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.lua'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.lua
+          sha256 e19c5b05c4c8d14ed931e2bec49fa0e4ef5092bfdd4bd5a31d8b84887e20492e
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.m'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.m
+          sha256 ac5f4ab420a2f1c15cf6141384bdea1a877f23bbca08d04c801381234bbb9122
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.nim'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.nim
+          sha256 50c95e61e4c487ca8ded674ceae17e0212bc3adc761e0da79dc6a7925dec4cc1
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.pas'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.pas
+          sha256 ce03e36199b2903bde60af50d0f20e0f7f1d3c22f81ac6af0bb268f43b2d2c01
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.php'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.php
+          sha256 ba64213e61598d41b2445ec9a7e3faba739458b36fd1bc6502828a279e2126bf
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.pl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.pl
+          sha256 c0a9841e80334180bdb618ae19efbfb1b6f365330169271024895bbf5c847106
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.py'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.py
+          sha256 3f5d06389b2168c92fc7a91be16afbb844ba06a23e15ea3a70c2b3cfbffb48db
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.rb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.rb
+          sha256 17ae40617d70a78260d78957b8560c7eb67a4cf674aa96957ef7794dc219e452
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.rs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.rs
+          sha256 d981fd08fc17cced6894135a20ff1e02cef89037c80dc1165aaae4ed2248ba8b
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.s'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.s
+          sha256 61c2c0124461ecc16a8ea0474cf126fc8644dabbeb0963d29b59ccd2fe8c7ed7
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.scala'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.scala
+          sha256 7d734605a0d675f4e02bcfd8ed83f8d7113b13180dc5b589874372a5e31a6c6e
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.swift'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.swift
+          sha256 d363d612a1cb1c1d8eaccdc6cfc33109c7f2e0ed805e55eea802d5bd9ee857c4
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.ts'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.ts
+          sha256 79403a5a7ca3a3f9663dec54ed1729ffc597cbcf4575fbd5d2938d865e12b195
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.v'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.v
+          sha256 9570a154d6729b328b9255463857e0d0eacaadeb2c42d913280cbbc6f3c38915
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.vb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.vb
+          sha256 e09cb4386151c7040e20ce02d18406557b80af96f4cb03bfa31a46c3957e338e
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.wat'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.wat
+          sha256 5fe253948f7f0f234770e8cc312383a4f80c736883fc71dd8649eae9f23fdce7
+  'golden:examples/programs/translated/command-line-arguments/command-line-arguments.zig'
+    kind golden
+    files
+      shared
+        examples/programs/translated/command-line-arguments/command-line-arguments.zig
+          sha256 ff80c97b2076f8b98feffca3d232096b399af447822ec90d3e077160f34c2b45
+  'golden:examples/programs/translated/concurrent-computing/concurrent-computing.py'
+    kind golden
+    files
+      shared
+        examples/programs/translated/concurrent-computing/concurrent-computing.py
+          sha256 8e9e671e9c8dac99851d555aede06d9e8b1f733d82d4b95e969b856dbcc370f3
+  'golden:examples/programs/translated/concurrent-computing/concurrent-computing.rs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/concurrent-computing/concurrent-computing.rs
+          sha256 22cbecd95e076f6b7c49c6ca147522eb25d0ddcceb2b03fad615150f4bd06cc9
+  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.R'
+    kind golden
+    files
+      shared
+        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.R
+          sha256 78cec5e319d41c4e79da297b33748bf6df1d744dcf153246978cd6367ed123ca
+  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.adb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.adb
+          sha256 b19e0b953bc35d74ed5e64e76623d6460c1ad5d81eafc5341740ddf1bac9b36f
+  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.arm64'
+    kind golden
+    files
+      shared
+        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.arm64
+          sha256 dfb75ef099a3dae2e328f698bef9ce892ea9ae506de6c773d18e2b28f5de552e
+  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.asm'
+    kind golden
+    files
+      shared
+        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.asm
+          sha256 944f08b74fe7cce3f1be67f6cd78e1b08dfbce967946a18e4bb48961ceb74ec5
+  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.c'
+    kind golden
+    files
+      shared
+        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.c
+          sha256 b561f0e766c2fe76f779bc8aa3e8b5ca80dbd8fc61712ad83e51262148994aef
+  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.cpp'
+    kind golden
+    files
+      shared
+        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.cpp
+          sha256 f1f91915ed0387db6e34bd2ec7fc8fb0e18fed60fc9786a313d1794bdb6478f5
+  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.cs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.cs
+          sha256 8697952144ee3820ee22e42c655f0278bee7aa60960b90b38ada98ed2a3e8437
+  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.d'
+    kind golden
+    files
+      shared
+        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.d
+          sha256 0d30866ffbe78c7cf1fab6f488b6570c7d9ea2a3b0bafc750ed703a3ce593388
+  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.dart'
+    kind golden
+    files
+      shared
+        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.dart
+          sha256 d0cb40afbd4a2af7a6ec2db32d26fcc4fc5cc39ea77e47494d7a6ffb92a59823
+  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.f90'
+    kind golden
+    files
+      shared
+        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.f90
+          sha256 00d0ddb80393e2be93356957af6994606c2662a2ef0e1ea34852294b7dabd971
   'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.gml'
     kind golden
     files
@@ -1265,231 +1493,3 @@ modules:
       shared
         examples/programs/translated/greatest-common-divisor/greatest-common-divisor.nim
           sha256 ba26c2ff6bfbe6f942baf7b3f73f3b1438d6fffee72111e05449bec92c80a4fe
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.pas'
-    kind golden
-    files
-      shared
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.pas
-          sha256 9dab1a73f48e7462da1c07390091237b5f28a636dab656404a6da98c0b8230ef
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.php'
-    kind golden
-    files
-      shared
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.php
-          sha256 9bd4ffd25f01c19331be966fea96b9a32895c8208667305c00148947e791ef0c
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.pl'
-    kind golden
-    files
-      shared
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.pl
-          sha256 2ba40eff36fbf8492e4ef545fc9892caa319bd89c7db649b960afec44174f261
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.py'
-    kind golden
-    files
-      shared
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.py
-          sha256 d0a2b8c07dc738579847780e4b995fe92e499250ecafcd026416f87291e90375
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.rb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.rb
-          sha256 afb62018e0fdca96a335072de820877dd14559acc38b0c68357126b4bdb72cc1
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.rs'
-    kind golden
-    files
-      shared
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.rs
-          sha256 d8d603d9a52f959eed91b6b71552b3bb4a4f811d6fe943b9d64156569ebe706c
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.s'
-    kind golden
-    files
-      shared
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.s
-          sha256 c38f72a430a48e4b17809c81b73ee0c594c3f9da16d729fe7291f3fb5df9acd8
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.scala'
-    kind golden
-    files
-      shared
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.scala
-          sha256 6065b0d6dce6b8af49b1080ad37e0a446ee61319ef32690529726dc6fc6d2ca4
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.sh'
-    kind golden
-    files
-      shared
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.sh
-          sha256 7af43551878c5d594d8cd748e89ba36c656a3eff7462c9913edcc13c2a1885fd
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.swift'
-    kind golden
-    files
-      shared
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.swift
-          sha256 7eeff7692be80100a670e1174d0671346e49db8de9d3c58cf0a6663e484b68d0
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.ts'
-    kind golden
-    files
-      shared
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.ts
-          sha256 af97c028393d4a6b03ce96a94928964056a6e8f9d04625da5340ec012ef8a0f9
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.v'
-    kind golden
-    files
-      shared
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.v
-          sha256 933b49bbba355155c11af2d5bfc2d8cdab9a3c89a7428dafd61f67db15cf51a7
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.vb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.vb
-          sha256 54ea5f4da473e3302914f93875bf87b32ee541b2b6bb8da89cad0c170525c4c0
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.wat'
-    kind golden
-    files
-      shared
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.wat
-          sha256 ffd3a34f3faf74844c2ecd5b41661474ebec82ede6b13de783b1a77d7a5f778a
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.zig'
-    kind golden
-    files
-      shared
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.zig
-          sha256 cae571ff96488fa817d347c344a6a027a2402f3b9a5f75e441c6980b28d8bf7d
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.R'
-    kind golden
-    files
-      shared
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.R
-          sha256 57a0e236b6a8c2382709680fb39c990045aaa6379308952d6b1261977101d8f5
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.adb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.adb
-          sha256 8a8007c4315102023e381f8596cc7c9d3f15ef68e782799f62c29574ce2c42f1
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.arm64'
-    kind golden
-    files
-      shared
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.arm64
-          sha256 1f4e9cda3ceb24564073830839161cc2277d19c6afeef939cad9988bcd600dc5
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.asm'
-    kind golden
-    files
-      shared
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.asm
-          sha256 459e5c334585378364d09863e85f1f911723b76377b242f2d6cb654da717f66f
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.c'
-    kind golden
-    files
-      shared
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.c
-          sha256 d4cc0f88c2bd47742eb6bf70eb30c97d08d6bd63e71f863b0699757370bd4eb5
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.cpp'
-    kind golden
-    files
-      shared
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.cpp
-          sha256 90fa5c6dcd2c176c9604453997f8d7004290a5bccca24b530109ff3c4ef7ae04
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.cs'
-    kind golden
-    files
-      shared
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.cs
-          sha256 f06d003276a4ff4de88239d625d5e18d85dd7f3850690b3a56dcffd4207fc792
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.d'
-    kind golden
-    files
-      shared
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.d
-          sha256 c5d6eac129e444877a62ae73ae704d9b4a6a9cabb96a4094c23f0749666f9bfc
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.dart'
-    kind golden
-    files
-      shared
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.dart
-          sha256 bd268d5e9d227e95888a9c26a6868c0fd799bbd4662d26e47f035d62bfc2ac30
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.f90'
-    kind golden
-    files
-      shared
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.f90
-          sha256 8118cf3df1a53db1b1da99c732057147808c73a532d4df1fdc7f93837ab35c5b
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.gml'
-    kind golden
-    files
-      shared
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.gml
-          sha256 07b9f29e669ca9a43a89d9345cd4d0d3eadf922e5088e66d5c139ae9b7e67a25
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.go'
-    kind golden
-    files
-      shared
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.go
-          sha256 896dd0863b33f513b88673b4cd6f51635f7b69d4ad57cd5d24be0359de735222
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.groovy'
-    kind golden
-    files
-      shared
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.groovy
-          sha256 46c21e934aed10168d786ee5ce77806f00fe4d4ee74ec64ca09e708dfe88604e
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.il'
-    kind golden
-    files
-      shared
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.il
-          sha256 911778ec0ef013bee989a28f7cd79fff282b81fe3f2f0b9c8a54723f61764898
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.j'
-    kind golden
-    files
-      shared
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.j
-          sha256 7cae4ee2a3efeba86256853c8800152dce534ddbd9686a6be8bed2bd50b15162
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.java'
-    kind golden
-    files
-      shared
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.java
-          sha256 fb9b74f29e37110aa315160fe25561bc2766e50c1329c628a73380850fa38fcb
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.jl'
-    kind golden
-    files
-      shared
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.jl
-          sha256 e79a1479764f722b4ba927ea812ae560b03800207cd6b18e2c59bdd5e565c17d
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.js'
-    kind golden
-    files
-      shared
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.js
-          sha256 9210e358927a0eaffbf36f65687f0d09366c103e0a331119c6fb6ee4c2e8cc25
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.kt'
-    kind golden
-    files
-      shared
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.kt
-          sha256 6f1e2c4614775e6c879de7b8517ed35f21e05debdfe9a87fc189b90896203b09
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.lean'
-    kind golden
-    files
-      shared
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.lean
-          sha256 01dfad4aa661086e711258fc7337621237dea2d92abab22e7f22327a779db50e
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.ll'
-    kind golden
-    files
-      shared
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.ll
-          sha256 5b3f04a4f79ac7fa64b949ec50ddbc02ca2be25cc279ab9dce2bfd866c68cc84
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.lua'
-    kind golden
-    files
-      shared
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.lua
-          sha256 f1fe928862b3f1bafce1fd571df650d3158ecd6e0753784230e9401a1d5a6c69
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.m'
-    kind golden
-    files
-      shared
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.m
-          sha256 b8b33fe770edb64cde2af2488dfa9fb02528e1d2f93edc46c5cbf22938579385

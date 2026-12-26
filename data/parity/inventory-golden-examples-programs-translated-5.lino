@@ -1,4 +1,382 @@
 modules:
+  'golden:examples/programs/translated/polymorphism/polymorphism.py'
+    kind golden
+    files
+      shared
+        examples/programs/translated/polymorphism/polymorphism.py
+          sha256 007997344f5c1b16591205454aff2d19e461e9c5ede85c8886e4dc3e6800f7ff
+  'golden:examples/programs/translated/polymorphism/polymorphism.rb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/polymorphism/polymorphism.rb
+          sha256 a62ff41a223e25bc359cc6d581cf547b14ac40121c5ed0487db9cc9397700d22
+  'golden:examples/programs/translated/polymorphism/polymorphism.rs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/polymorphism/polymorphism.rs
+          sha256 832ef689862c96e53ca2717f7ce993d6571eaaaccbee4b74ce3ab2003a3611ee
+  'golden:examples/programs/translated/polymorphism/polymorphism.s'
+    kind golden
+    files
+      shared
+        examples/programs/translated/polymorphism/polymorphism.s
+          sha256 ec7616ff324902259446e1ee3a4d8f5c0749ae3123fe8bf936c62cf9a71d4953
+  'golden:examples/programs/translated/polymorphism/polymorphism.scala'
+    kind golden
+    files
+      shared
+        examples/programs/translated/polymorphism/polymorphism.scala
+          sha256 becf9f42f43ec287386eace685119df39bc682506a1a9bdf8188974821fa7747
+  'golden:examples/programs/translated/polymorphism/polymorphism.swift'
+    kind golden
+    files
+      shared
+        examples/programs/translated/polymorphism/polymorphism.swift
+          sha256 fd00e9595629dda85cce59be3cabea4eea4ef52ceede43608e83d9674d3556f0
+  'golden:examples/programs/translated/polymorphism/polymorphism.ts'
+    kind golden
+    files
+      shared
+        examples/programs/translated/polymorphism/polymorphism.ts
+          sha256 5cb687d5d5f48fdfdaee0eda4d6ca106f2eaafe19ed030fe5d3bd86295cc6031
+  'golden:examples/programs/translated/polymorphism/polymorphism.vb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/polymorphism/polymorphism.vb
+          sha256 679021cac234f6d0c65361633d4ae801f23824943bc4ab7bea90c75d3206c24f
+  'golden:examples/programs/translated/polymorphism/polymorphism.wat'
+    kind golden
+    files
+      shared
+        examples/programs/translated/polymorphism/polymorphism.wat
+          sha256 32dcfecc0855881493faae1ffabb555ad080c3a66d4fcb0103c8f562f0bf2e18
+  'golden:examples/programs/translated/primality-by-trial-division/primality-by-trial-division.R'
+    kind golden
+    files
+      shared
+        examples/programs/translated/primality-by-trial-division/primality-by-trial-division.R
+          sha256 a6ce8b111f6f13a41943fb3575bbab31cb071125dbd76a9eb1d39fb59e93e8d9
+  'golden:examples/programs/translated/primality-by-trial-division/primality-by-trial-division.adb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/primality-by-trial-division/primality-by-trial-division.adb
+          sha256 d74c875415d5a141d14ad38c42dbd31ed2f72c4ed67c31a93dd7f176506ee09b
+  'golden:examples/programs/translated/primality-by-trial-division/primality-by-trial-division.arm64'
+    kind golden
+    files
+      shared
+        examples/programs/translated/primality-by-trial-division/primality-by-trial-division.arm64
+          sha256 a2794cf9bc0bea4031b32b763c2aada3202fa22fb3dd89f68d95e6831cfb8abd
+  'golden:examples/programs/translated/primality-by-trial-division/primality-by-trial-division.asm'
+    kind golden
+    files
+      shared
+        examples/programs/translated/primality-by-trial-division/primality-by-trial-division.asm
+          sha256 f577614d575df2ede0c339d550142be92c650a16b0580d7d726033411021ed2e
+  'golden:examples/programs/translated/primality-by-trial-division/primality-by-trial-division.c'
+    kind golden
+    files
+      shared
+        examples/programs/translated/primality-by-trial-division/primality-by-trial-division.c
+          sha256 6a7ed9a594ad8c614889ee37739bfbb0b7b6c47932a16e88cd99af37d01b9a8c
+  'golden:examples/programs/translated/primality-by-trial-division/primality-by-trial-division.cpp'
+    kind golden
+    files
+      shared
+        examples/programs/translated/primality-by-trial-division/primality-by-trial-division.cpp
+          sha256 7917ac1d742b50d29f1f385d5602433bfb409de73b84c4f94a7b16d986103819
+  'golden:examples/programs/translated/primality-by-trial-division/primality-by-trial-division.cs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/primality-by-trial-division/primality-by-trial-division.cs
+          sha256 a8302fb9a5b88ca2e3db0582044d3872c5187f2ef4af1f65daca5658cacfdae5
+  'golden:examples/programs/translated/primality-by-trial-division/primality-by-trial-division.d'
+    kind golden
+    files
+      shared
+        examples/programs/translated/primality-by-trial-division/primality-by-trial-division.d
+          sha256 a39c43c1e1061ba14c50b22b03662f96715e2d123b3c1f49d652985cb88de569
+  'golden:examples/programs/translated/primality-by-trial-division/primality-by-trial-division.dart'
+    kind golden
+    files
+      shared
+        examples/programs/translated/primality-by-trial-division/primality-by-trial-division.dart
+          sha256 1630c5701050f78619bdcaa9f74ce0dd9e148c885fa0fdb8d1f2e2f72ef89e11
+  'golden:examples/programs/translated/primality-by-trial-division/primality-by-trial-division.f90'
+    kind golden
+    files
+      shared
+        examples/programs/translated/primality-by-trial-division/primality-by-trial-division.f90
+          sha256 25bc5b2a802245e09d54c5eda15719fe33f7fafa2e120e276be07709b18079ca
+  'golden:examples/programs/translated/primality-by-trial-division/primality-by-trial-division.gml'
+    kind golden
+    files
+      shared
+        examples/programs/translated/primality-by-trial-division/primality-by-trial-division.gml
+          sha256 0b584f130a2e3c6c536f6325910b97d011e3fe4923acaa6c63471d1ce7c17d30
+  'golden:examples/programs/translated/primality-by-trial-division/primality-by-trial-division.go'
+    kind golden
+    files
+      shared
+        examples/programs/translated/primality-by-trial-division/primality-by-trial-division.go
+          sha256 b9b3ab389e95a3617f85c9ff8f993fd2ffcbde88b78d6be68afe84e59aaa9f3f
+  'golden:examples/programs/translated/primality-by-trial-division/primality-by-trial-division.groovy'
+    kind golden
+    files
+      shared
+        examples/programs/translated/primality-by-trial-division/primality-by-trial-division.groovy
+          sha256 c9631259670bb6073a39308e66fe25ea61102fc3d877a49fee037e607b380f51
+  'golden:examples/programs/translated/primality-by-trial-division/primality-by-trial-division.il'
+    kind golden
+    files
+      shared
+        examples/programs/translated/primality-by-trial-division/primality-by-trial-division.il
+          sha256 c2e5435b2c6fa250d682464d0782e5c6ecf570cd0dc78ccad902a1a1b59f8c55
+  'golden:examples/programs/translated/primality-by-trial-division/primality-by-trial-division.j'
+    kind golden
+    files
+      shared
+        examples/programs/translated/primality-by-trial-division/primality-by-trial-division.j
+          sha256 7dc93785c0e12207196b524a28ceac5faeea5e9a11a3faf6d1cba79829dd6ff1
+  'golden:examples/programs/translated/primality-by-trial-division/primality-by-trial-division.java'
+    kind golden
+    files
+      shared
+        examples/programs/translated/primality-by-trial-division/primality-by-trial-division.java
+          sha256 28f5abff2cdad31db2e3fdba4013c2c7a0cf5cee8b500a33c6b8f021a9ed27be
+  'golden:examples/programs/translated/primality-by-trial-division/primality-by-trial-division.jl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/primality-by-trial-division/primality-by-trial-division.jl
+          sha256 5633d622b5d25936d52e279398291833584e9110311a67b8ccdde7d7e66f6a22
+  'golden:examples/programs/translated/primality-by-trial-division/primality-by-trial-division.js'
+    kind golden
+    files
+      shared
+        examples/programs/translated/primality-by-trial-division/primality-by-trial-division.js
+          sha256 8394b1ffb9fffe92b19003db7b93f5b8a27e699d29d3ad646aa7330323a9dd85
+  'golden:examples/programs/translated/primality-by-trial-division/primality-by-trial-division.kt'
+    kind golden
+    files
+      shared
+        examples/programs/translated/primality-by-trial-division/primality-by-trial-division.kt
+          sha256 a1d0bdd4603c829de5448eb606fead4f464e849e78ea1f75f5881211ab2bbc98
+  'golden:examples/programs/translated/primality-by-trial-division/primality-by-trial-division.lean'
+    kind golden
+    files
+      shared
+        examples/programs/translated/primality-by-trial-division/primality-by-trial-division.lean
+          sha256 1838b2081ed220728801bdc1729efac2b2c95ca5d55e3f9968837baf75a542ff
+  'golden:examples/programs/translated/primality-by-trial-division/primality-by-trial-division.ll'
+    kind golden
+    files
+      shared
+        examples/programs/translated/primality-by-trial-division/primality-by-trial-division.ll
+          sha256 6a59fa20cf6b5cbff1a1eb632ef505515d4ad5cd3ac7ef55cae8824aaa1bcd62
+  'golden:examples/programs/translated/primality-by-trial-division/primality-by-trial-division.lua'
+    kind golden
+    files
+      shared
+        examples/programs/translated/primality-by-trial-division/primality-by-trial-division.lua
+          sha256 7324c414e94991df23a832f5db4c4f835549ff4631cff94550453ef3269d70fa
+  'golden:examples/programs/translated/primality-by-trial-division/primality-by-trial-division.m'
+    kind golden
+    files
+      shared
+        examples/programs/translated/primality-by-trial-division/primality-by-trial-division.m
+          sha256 eccecb9df68a917af91829f862e43bb766628cd3c67c3a14b59265b549eb0329
+  'golden:examples/programs/translated/primality-by-trial-division/primality-by-trial-division.matlab'
+    kind golden
+    files
+      shared
+        examples/programs/translated/primality-by-trial-division/primality-by-trial-division.matlab
+          sha256 4138cc3334f7e53af90e33a8cc032a522f3cf27747d0baba9ee94492961b746b
+  'golden:examples/programs/translated/primality-by-trial-division/primality-by-trial-division.nim'
+    kind golden
+    files
+      shared
+        examples/programs/translated/primality-by-trial-division/primality-by-trial-division.nim
+          sha256 5f82bb2d52a02508ef1cc4c0e9f3af55846cdba2a69fc961e7009aea2182e575
+  'golden:examples/programs/translated/primality-by-trial-division/primality-by-trial-division.pas'
+    kind golden
+    files
+      shared
+        examples/programs/translated/primality-by-trial-division/primality-by-trial-division.pas
+          sha256 c32aed0c62f7fed79769ed67f65d3b1d683c61dbc18a7efe4dfecdf17df67b87
+  'golden:examples/programs/translated/primality-by-trial-division/primality-by-trial-division.php'
+    kind golden
+    files
+      shared
+        examples/programs/translated/primality-by-trial-division/primality-by-trial-division.php
+          sha256 c27735a5543fa95a3f796155351535ef5b6f600fe60c2d710feb56d4fb7e51a6
+  'golden:examples/programs/translated/primality-by-trial-division/primality-by-trial-division.pl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/primality-by-trial-division/primality-by-trial-division.pl
+          sha256 a4e731c99b4427e548e465dfa81e39b1f7ea6cf7175443c47071d9c6cb9e9ff7
+  'golden:examples/programs/translated/primality-by-trial-division/primality-by-trial-division.py'
+    kind golden
+    files
+      shared
+        examples/programs/translated/primality-by-trial-division/primality-by-trial-division.py
+          sha256 ed3b8d04295dcce61ae7c76c2ab6197d17c44d8d6d7c823883c70b51dcbbfc47
+  'golden:examples/programs/translated/primality-by-trial-division/primality-by-trial-division.rb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/primality-by-trial-division/primality-by-trial-division.rb
+          sha256 695d741e20cc563e1f770e1d89a66fb23174dcf66adbd7844777f04f41a5ab46
+  'golden:examples/programs/translated/primality-by-trial-division/primality-by-trial-division.rs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/primality-by-trial-division/primality-by-trial-division.rs
+          sha256 5b16636389dd00ea6ecd47f9867fb7faf0bf7863d90971ab0dab747a0cf6c343
+  'golden:examples/programs/translated/primality-by-trial-division/primality-by-trial-division.s'
+    kind golden
+    files
+      shared
+        examples/programs/translated/primality-by-trial-division/primality-by-trial-division.s
+          sha256 018372171afb662a80706c8347b7895947ac39e7f719947897732930e8ccf224
+  'golden:examples/programs/translated/primality-by-trial-division/primality-by-trial-division.scala'
+    kind golden
+    files
+      shared
+        examples/programs/translated/primality-by-trial-division/primality-by-trial-division.scala
+          sha256 fa6246833243bdae3ff0d875b94deb678a7c79196d14a098c812aaad46e69758
+  'golden:examples/programs/translated/primality-by-trial-division/primality-by-trial-division.sh'
+    kind golden
+    files
+      shared
+        examples/programs/translated/primality-by-trial-division/primality-by-trial-division.sh
+          sha256 a91f490733cf4981557c13e93c6280da73e54fb427bacc85ad9d97f984fc3f78
+  'golden:examples/programs/translated/primality-by-trial-division/primality-by-trial-division.swift'
+    kind golden
+    files
+      shared
+        examples/programs/translated/primality-by-trial-division/primality-by-trial-division.swift
+          sha256 353ffbb550ce5b1827d21317ddeb488a3ee69d6d14d2bfb90b8db527a4235f0f
+  'golden:examples/programs/translated/primality-by-trial-division/primality-by-trial-division.ts'
+    kind golden
+    files
+      shared
+        examples/programs/translated/primality-by-trial-division/primality-by-trial-division.ts
+          sha256 c483a9d164e7990b9890b934dcdf6004fa1a5ad34dbfc3c9408339f713445eee
+  'golden:examples/programs/translated/primality-by-trial-division/primality-by-trial-division.v'
+    kind golden
+    files
+      shared
+        examples/programs/translated/primality-by-trial-division/primality-by-trial-division.v
+          sha256 27e6b90b5777a816f6013105f3e99c034718eb4ce7455ae4a92a2af2609de219
+  'golden:examples/programs/translated/primality-by-trial-division/primality-by-trial-division.vb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/primality-by-trial-division/primality-by-trial-division.vb
+          sha256 ffce0856cd906720cb02e8e9358cec4a0be20539d65f9fe288cbb6783fb46a7c
+  'golden:examples/programs/translated/primality-by-trial-division/primality-by-trial-division.wat'
+    kind golden
+    files
+      shared
+        examples/programs/translated/primality-by-trial-division/primality-by-trial-division.wat
+          sha256 42310eee106e5679910574e8b146dd75dac07041db1c0d7971ebba5e231f385f
+  'golden:examples/programs/translated/primality-by-trial-division/primality-by-trial-division.zig'
+    kind golden
+    files
+      shared
+        examples/programs/translated/primality-by-trial-division/primality-by-trial-division.zig
+          sha256 5feb83a938d11e4a2676a2c3fb70407176d75f0c2adcc0355152b1acf3fecafa
+  'golden:examples/programs/translated/queue-definition/queue-definition.R'
+    kind golden
+    files
+      shared
+        examples/programs/translated/queue-definition/queue-definition.R
+          sha256 95d0a66a6c47312b66ffdea277d8151219606a868923bfbc3ea0da1cc0a8a62c
+  'golden:examples/programs/translated/queue-definition/queue-definition.arm64'
+    kind golden
+    files
+      shared
+        examples/programs/translated/queue-definition/queue-definition.arm64
+          sha256 23739b0bbb7ca337fd4c5232c37e2a93f765e67347ae63bbab02bd8d088def5c
+  'golden:examples/programs/translated/queue-definition/queue-definition.asm'
+    kind golden
+    files
+      shared
+        examples/programs/translated/queue-definition/queue-definition.asm
+          sha256 a5e6fdc36eabea7b701d34bc3d395ccf070f65d898a772d09a4f39d689195733
+  'golden:examples/programs/translated/queue-definition/queue-definition.cpp'
+    kind golden
+    files
+      shared
+        examples/programs/translated/queue-definition/queue-definition.cpp
+          sha256 ab8b893d673d788b8ec6cba3c38b0648ddbe01b3c6cac8f98433b44c971a3f03
+  'golden:examples/programs/translated/queue-definition/queue-definition.cs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/queue-definition/queue-definition.cs
+          sha256 e8457a9ca2f3b477525e7abf69bea89713b1f4c0fca52862eff52e2760dcfdc0
+  'golden:examples/programs/translated/queue-definition/queue-definition.d'
+    kind golden
+    files
+      shared
+        examples/programs/translated/queue-definition/queue-definition.d
+          sha256 148374bf894a6246043ffa8d81d9f41fdc1e937e54821d2b9f23b5e381521228
+  'golden:examples/programs/translated/queue-definition/queue-definition.dart'
+    kind golden
+    files
+      shared
+        examples/programs/translated/queue-definition/queue-definition.dart
+          sha256 2fb67f545788bedaf7ba7e7f537c36be40479f16da4f5c4182621a59a9558c2e
+  'golden:examples/programs/translated/queue-definition/queue-definition.go'
+    kind golden
+    files
+      shared
+        examples/programs/translated/queue-definition/queue-definition.go
+          sha256 a72599fb20d51fdc877b67f6611b6cdd29a1109bcb7eb5d75906d4739ad3816e
+  'golden:examples/programs/translated/queue-definition/queue-definition.groovy'
+    kind golden
+    files
+      shared
+        examples/programs/translated/queue-definition/queue-definition.groovy
+          sha256 01884ce1763cea13b6107fca304372e6221ebc9f48fa5e5cd56c43d8ccf7bed1
+  'golden:examples/programs/translated/queue-definition/queue-definition.il'
+    kind golden
+    files
+      shared
+        examples/programs/translated/queue-definition/queue-definition.il
+          sha256 e8c8b928a6c127e85dac649459f5adeebf0397e3eb0995cf514f1c723ae181d4
+  'golden:examples/programs/translated/queue-definition/queue-definition.j'
+    kind golden
+    files
+      shared
+        examples/programs/translated/queue-definition/queue-definition.j
+          sha256 6bba77a92179e68e744f494b8e4edefbd4bff9471d0ac543544967ef7e0266e5
+  'golden:examples/programs/translated/queue-definition/queue-definition.java'
+    kind golden
+    files
+      shared
+        examples/programs/translated/queue-definition/queue-definition.java
+          sha256 fb38a69aaaf5b8d66baa13e195c480131de305b6e26ec31e10a0cffb5c94c72a
+  'golden:examples/programs/translated/queue-definition/queue-definition.jl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/queue-definition/queue-definition.jl
+          sha256 9753b6701ebc865973261e4afb063578306590fca4c6eedf64836682f30e5117
+  'golden:examples/programs/translated/queue-definition/queue-definition.js'
+    kind golden
+    files
+      shared
+        examples/programs/translated/queue-definition/queue-definition.js
+          sha256 9c0d4f81d963576b53d6446d23a7e26b80ef3f2590323786608214c8eb4e7421
   'golden:examples/programs/translated/queue-definition/queue-definition.kt'
     kind golden
     files
@@ -17,12 +395,24 @@ modules:
       shared
         examples/programs/translated/queue-definition/queue-definition.lua
           sha256 4a1d889a73c723491619c781a2431f0337bd2c8c3fd70290dea817e2957036e0
+  'golden:examples/programs/translated/queue-definition/queue-definition.nim'
+    kind golden
+    files
+      shared
+        examples/programs/translated/queue-definition/queue-definition.nim
+          sha256 9e9241f0948da8b7be1e11ca7ef77b649fb1dba36d1053fd215ce9ecbebbcf6a
   'golden:examples/programs/translated/queue-definition/queue-definition.php'
     kind golden
     files
       shared
         examples/programs/translated/queue-definition/queue-definition.php
           sha256 ac4e83aee07b2e3675d90f5dad80db55fe7faddd777225413b4c5c5a659f2804
+  'golden:examples/programs/translated/queue-definition/queue-definition.pl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/queue-definition/queue-definition.pl
+          sha256 c42cc9bdc9cb1315a427cd983ed35c449180eacc2d6d1763f3040eee6b1bd0a3
   'golden:examples/programs/translated/queue-definition/queue-definition.py'
     kind golden
     files
@@ -47,12 +437,30 @@ modules:
       shared
         examples/programs/translated/queue-definition/queue-definition.s
           sha256 8be707a08db786d4c536842ff670d5e18e580edbb421079db7dfaeed01f7e9bd
+  'golden:examples/programs/translated/queue-definition/queue-definition.scala'
+    kind golden
+    files
+      shared
+        examples/programs/translated/queue-definition/queue-definition.scala
+          sha256 faae9007e4dfa37b1b48743cb180306c108100e2bf6d223a3cd2ffd08a61300e
+  'golden:examples/programs/translated/queue-definition/queue-definition.swift'
+    kind golden
+    files
+      shared
+        examples/programs/translated/queue-definition/queue-definition.swift
+          sha256 8d4fe2bc4bbb0ead2b42ba42a60a491bc45bbface2fa290e2f722cdced96a660
   'golden:examples/programs/translated/queue-definition/queue-definition.ts'
     kind golden
     files
       shared
         examples/programs/translated/queue-definition/queue-definition.ts
           sha256 8a9181b5b2a2b413b2f5840e88b0961ad2e3850bc4be1cb4f9d7e46dd2ccc1f6
+  'golden:examples/programs/translated/queue-definition/queue-definition.vb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/queue-definition/queue-definition.vb
+          sha256 806845958c1a57b08458219e04953249ac373939b8b2ea88cbab8fc5e1c52ae5
   'golden:examples/programs/translated/queue-definition/queue-definition.wat'
     kind golden
     files
@@ -1085,411 +1493,3 @@ modules:
       shared
         examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.matlab
           sha256 7d0351ea208b435eca95e67e8e5bc266ca63e94d592e90c94d3ae949f30ed2db
-  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.nim'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.nim
-          sha256 8f89c6e272c678275ca6b987f2c9d4c57e362ffb30896eb5851418b148f520fb
-  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.pas'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.pas
-          sha256 e03c2659d3668e7b1b3596fcc58aaf26b32dbed33959fd7d1d165849ada96513
-  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.php'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.php
-          sha256 9e1c6104fb5ca468840fcc613c0ac50d55a6cef3abba4d562a3633ad2e8fe5d8
-  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.pl'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.pl
-          sha256 001369718a19f0dbadae002262d8f51be70e3ade4cb806c1eba3028a854b234a
-  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.py'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.py
-          sha256 35b265a77466f9537e18f984c7c26e32b68e6d330350c8e11795ae0327b905e5
-  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.rb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.rb
-          sha256 d8b154467988914518b4cbd3e3066d7d555c79a53fe474f5b0d5f7c8b210d2ec
-  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.rs'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.rs
-          sha256 4191473a17b826fcbc01c63cfb689e3a71c1f591c36614269d8fe25c81be85c6
-  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.s'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.s
-          sha256 a744620db87c07b4139d25567129f46a965fdf3dafb3a88d33040360dcc300bf
-  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.scala'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.scala
-          sha256 2ddfe47979955ec5393590b6c9600427df36ad436da95eec20f032f0edd38a84
-  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.sh'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.sh
-          sha256 989f60a562d00ea34c02d27ebbe884158f02a229d627bd35a576fe9e6879292a
-  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.swift'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.swift
-          sha256 0145ffef91ce0a517623adc5e7fdbd389537bc4355aaa5bf97dd033a060b4d75
-  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.ts'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.ts
-          sha256 04f2e5ddb830af0594ee440a5962756a5ca6647b3ddefb3241b2b6ce06f3cabe
-  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.v'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.v
-          sha256 25f41435e7f80760492548d4514ae1a28b3a3671ddeceaef778e9db022cb8c8f
-  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.vb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.vb
-          sha256 143f4e1ea94386687cfe26335739b3015bfae5942be41bc977699d17ee15452a
-  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.wat'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.wat
-          sha256 38bbc94b2780985167f39d3c76f53fd219daed46f473fc6ead6c241baf70b731
-  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.zig'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.zig
-          sha256 b0217cafcd42c4fc3d368e4e267aef5626510b1b19f47c4c91f8d771b0a14607
-  'golden:examples/programs/translated/sockets/sockets.py'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sockets/sockets.py
-          sha256 befa495819d000dcee59d2c29fba2bba1a573938f2b0ca0f9ce15132526e8508
-  'golden:examples/programs/translated/sockets/sockets.rs'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sockets/sockets.rs
-          sha256 5081a8cc6232e1b3bea108eecbf363db904344522531e894837c995387094063
-  'golden:examples/programs/translated/stack/stack.arm64'
-    kind golden
-    files
-      shared
-        examples/programs/translated/stack/stack.arm64
-          sha256 25c4775261b2e460306f5a5f0d1871e564319f989086e2888fc04404d364828c
-  'golden:examples/programs/translated/stack/stack.asm'
-    kind golden
-    files
-      shared
-        examples/programs/translated/stack/stack.asm
-          sha256 3952d6a655f9caffac914684c9dcf6c0bf6a9e11b6352fbfa31a368c5306c92c
-  'golden:examples/programs/translated/stack/stack.cpp'
-    kind golden
-    files
-      shared
-        examples/programs/translated/stack/stack.cpp
-          sha256 a191ff3304e0956b33fb585807ab736dbc18c39018515547bb8ba51cea9ccc50
-  'golden:examples/programs/translated/stack/stack.cs'
-    kind golden
-    files
-      shared
-        examples/programs/translated/stack/stack.cs
-          sha256 ad893219a427de251f546f574f008b3d3bce81f80ee9476b99a9d5e5115205a0
-  'golden:examples/programs/translated/stack/stack.dart'
-    kind golden
-    files
-      shared
-        examples/programs/translated/stack/stack.dart
-          sha256 9f5ac7a51a1882c87505c174436c237796bfe8eb26fb58e17c5d81e631be50ba
-  'golden:examples/programs/translated/stack/stack.go'
-    kind golden
-    files
-      shared
-        examples/programs/translated/stack/stack.go
-          sha256 618ea9db17786790c19d70db39deaeda5421ef135abb3f991c803870b06bf92a
-  'golden:examples/programs/translated/stack/stack.il'
-    kind golden
-    files
-      shared
-        examples/programs/translated/stack/stack.il
-          sha256 424b2ab9cc92c1df94b2acc29aa8a6697c82b10722a05429ef3b9d73ec6d18bb
-  'golden:examples/programs/translated/stack/stack.j'
-    kind golden
-    files
-      shared
-        examples/programs/translated/stack/stack.j
-          sha256 f1926de1d3421858248cd5794eb5656192f996e5496228c8d665be53fdb0a9fc
-  'golden:examples/programs/translated/stack/stack.java'
-    kind golden
-    files
-      shared
-        examples/programs/translated/stack/stack.java
-          sha256 cee5434585a84c6938ffa911fab43f7d185cf5c40bedd4e7b63b8429c8b3ccc5
-  'golden:examples/programs/translated/stack/stack.jl'
-    kind golden
-    files
-      shared
-        examples/programs/translated/stack/stack.jl
-          sha256 a775885d6d7f621d413a203b09b16f0b4b91c4a9d09d1c419b8069d729d6770d
-  'golden:examples/programs/translated/stack/stack.js'
-    kind golden
-    files
-      shared
-        examples/programs/translated/stack/stack.js
-          sha256 cd6c45957ed4aacd76be8b54cc5f4747df1f172f70de6ef8e512a92335049b5b
-  'golden:examples/programs/translated/stack/stack.kt'
-    kind golden
-    files
-      shared
-        examples/programs/translated/stack/stack.kt
-          sha256 594d71cf2ce2d51c7e309c4f61370e6a33edab957d6ad8b5998762b6833187c4
-  'golden:examples/programs/translated/stack/stack.ll'
-    kind golden
-    files
-      shared
-        examples/programs/translated/stack/stack.ll
-          sha256 92e03e687746bcb3e4f168a99761da94f0a3ff81bbb0bbfac7ac867c457c82d8
-  'golden:examples/programs/translated/stack/stack.lua'
-    kind golden
-    files
-      shared
-        examples/programs/translated/stack/stack.lua
-          sha256 e78bda09ffac3675b894243c77adcc76972e18e1b38a349496112f20b72c47f6
-  'golden:examples/programs/translated/stack/stack.php'
-    kind golden
-    files
-      shared
-        examples/programs/translated/stack/stack.php
-          sha256 5caaab3b201ef88622fcf7e2e62d23e3ece02aae42ed447a58da5a8dbe192bc3
-  'golden:examples/programs/translated/stack/stack.py'
-    kind golden
-    files
-      shared
-        examples/programs/translated/stack/stack.py
-          sha256 43f0dec3f84a932ad1a0270a2efb8c9b8481be93d8646165f9bb22953e910e61
-  'golden:examples/programs/translated/stack/stack.rb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/stack/stack.rb
-          sha256 26c9f196d03e049cddf0e4f3c05810cfb9ffd3fd0ae60c78ff6d361e114f5552
-  'golden:examples/programs/translated/stack/stack.rs'
-    kind golden
-    files
-      shared
-        examples/programs/translated/stack/stack.rs
-          sha256 38383b83e08176d9e2571e9a757e6ef5984fdc30faf8decc1dab9b9bb3e577ce
-  'golden:examples/programs/translated/stack/stack.s'
-    kind golden
-    files
-      shared
-        examples/programs/translated/stack/stack.s
-          sha256 06256c2e4219ec5b36a3e72f43ffc8f4ec597d49428684cc5f6a00c526ab6fc4
-  'golden:examples/programs/translated/stack/stack.ts'
-    kind golden
-    files
-      shared
-        examples/programs/translated/stack/stack.ts
-          sha256 141f89f5ba1cda25e231e732492c0ad8e58938aa5366e1dd6fc0a40d3a928877
-  'golden:examples/programs/translated/stack/stack.wat'
-    kind golden
-    files
-      shared
-        examples/programs/translated/stack/stack.wat
-          sha256 929544317fddea515d9951cbcf22cbca5300b52c2cdbb57c22e0922c406ee1fd
-  'golden:examples/programs/translated/string-comparison/string-comparison.R'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.R
-          sha256 c79f73459f52ac54ce7fa7650892c230938e4e52168f52ced94ff11779297e69
-  'golden:examples/programs/translated/string-comparison/string-comparison.adb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.adb
-          sha256 88d1545c59847002cc9596eb26a63885fe42f6d59913dd367ccf7bfef2def2e2
-  'golden:examples/programs/translated/string-comparison/string-comparison.arm64'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.arm64
-          sha256 296c4b9737fc2d64acfe9f8646da644163d2b6a7ba707388d1b1cc91f291e22a
-  'golden:examples/programs/translated/string-comparison/string-comparison.asm'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.asm
-          sha256 9fb52acf7f6933dabe9cafb9f4582458a6d0c84095ed17abb1924dace0e9e9c2
-  'golden:examples/programs/translated/string-comparison/string-comparison.c'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.c
-          sha256 fe1cebcd542770c21b41767848e6cf6c0c61bdd5ba3842e2b1b162a3780cabcf
-  'golden:examples/programs/translated/string-comparison/string-comparison.cpp'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.cpp
-          sha256 853a898d1790e3bb92298202935c95a8b642d8d635eb19a237d4499dbf4444ad
-  'golden:examples/programs/translated/string-comparison/string-comparison.cs'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.cs
-          sha256 6bbfcda2d0170d86ea4ad7b41b71c591016642d6d7c567bc3a89941316d62bca
-  'golden:examples/programs/translated/string-comparison/string-comparison.d'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.d
-          sha256 5ebc44fb09239658d9c3b74e358170549cda9cf6563b2e4fd0aa4a71be967ab7
-  'golden:examples/programs/translated/string-comparison/string-comparison.dart'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.dart
-          sha256 08ecad3e23062b92785134a546f23206674c454a09f9415c1d46c04405dd1de9
-  'golden:examples/programs/translated/string-comparison/string-comparison.f90'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.f90
-          sha256 86cc4b03a2ed168cfa05730f156159ab6ae77e8bbf653f228a8fef06bfc30e27
-  'golden:examples/programs/translated/string-comparison/string-comparison.gml'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.gml
-          sha256 23176fb6046c104e7767042bad20c056ddc3d638ba121e0287c8b4ca65b296f0
-  'golden:examples/programs/translated/string-comparison/string-comparison.go'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.go
-          sha256 c9691575dc2f391b45b8757f4c652803c88203a53c8029acc5588c5f6f37ff01
-  'golden:examples/programs/translated/string-comparison/string-comparison.groovy'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.groovy
-          sha256 70f5f3b458862733d48a680abc5ee5b0e223671e415b0a39cbed5896f636b703
-  'golden:examples/programs/translated/string-comparison/string-comparison.il'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.il
-          sha256 8a04fa65c9c902fccf85232000b144f9789c07b6a0b3b80b406071f5c3254b4d
-  'golden:examples/programs/translated/string-comparison/string-comparison.j'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.j
-          sha256 ec7732b25d111074cd39f2396dcfd0cb5d2899f2257c58acd18326bc10f7fca5
-  'golden:examples/programs/translated/string-comparison/string-comparison.java'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.java
-          sha256 4cd4979fe0b5c76c9e657689c8eb2399c6380ba089e8e6802c82edef784077c4
-  'golden:examples/programs/translated/string-comparison/string-comparison.jl'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.jl
-          sha256 a690d962b23ce8267e8a88f2c390fca55976d2411bef7e6b74abbfb9f7afc69b
-  'golden:examples/programs/translated/string-comparison/string-comparison.js'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.js
-          sha256 a286ddf6f2eb60571cfc787beaa493145edd8d4c706dbd0cf270e1321e6b845f
-  'golden:examples/programs/translated/string-comparison/string-comparison.kt'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.kt
-          sha256 e50ac3a027cf38fe4a9eef4749b23a47bc749c56870dd41004d02144b1dad2db
-  'golden:examples/programs/translated/string-comparison/string-comparison.lean'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.lean
-          sha256 7d705c4018a2eac4570d3e26b557859c540a3e3e6edd9a381e470686998ad859
-  'golden:examples/programs/translated/string-comparison/string-comparison.ll'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.ll
-          sha256 90dfd489c8cb530ca1aeab643942350f93c3931d729518bc775c7375f80c1a7a
-  'golden:examples/programs/translated/string-comparison/string-comparison.lua'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.lua
-          sha256 d025b29621d70eecd45004afd4ccb5bfbfd709ee363af747f02819c9d3be5bba
-  'golden:examples/programs/translated/string-comparison/string-comparison.m'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.m
-          sha256 0f9a1650e081855273ee804b76c7f294fe5cbd6fd31c9192661c4fbd7798ce23
-  'golden:examples/programs/translated/string-comparison/string-comparison.matlab'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.matlab
-          sha256 e061d9b2b2602e6ac90227cb51d471f08cb02cef84bf6f9758caed7f81840223
-  'golden:examples/programs/translated/string-comparison/string-comparison.nim'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.nim
-          sha256 9b3bedf9c528209f19f33df4cd4f9899a53a1c67a7ea08dbe27ef630eb1167e2
-  'golden:examples/programs/translated/string-comparison/string-comparison.pas'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.pas
-          sha256 8194c051e00555fb271fbfecd82357ef876fe5beaa845cf0f3892b292657be4a
-  'golden:examples/programs/translated/string-comparison/string-comparison.php'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.php
-          sha256 d470492dbd926740895c1c2fd5ef714a7e65e272cc034d539eb9f29662930b33
-  'golden:examples/programs/translated/string-comparison/string-comparison.pl'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.pl
-          sha256 0feaa74e4a3fcf491250678f65c32db435d71be9aba80aef137c727839f11950
-  'golden:examples/programs/translated/string-comparison/string-comparison.py'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.py
-          sha256 9504000bc8091b2092900d759a9bbbc191c52d722295d0440bb21789fbe16dd7

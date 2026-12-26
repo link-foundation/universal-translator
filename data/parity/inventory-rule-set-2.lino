@@ -1,4 +1,16 @@
 modules:
+  'rule-set:data/runtime/c-array.json'
+    kind rule-set
+    files
+      shared
+        data/runtime/c-array.json
+          sha256 9c3632d1ad67929527b63c43b2636d388f8b506f0b7acf23bd4e1f15f1383586
+  'rule-set:data/runtime/c-closures.json'
+    kind rule-set
+    files
+      shared
+        data/runtime/c-closures.json
+          sha256 14ddfdfc8bc9b4a87ce4bb4cbaec6070d57bc41d851161ee2b75b0d3386b1df6
   'rule-set:data/runtime/cil-words.json'
     kind rule-set
     files
@@ -64,7 +76,7 @@ modules:
     files
       shared
         data/runtime/runtime-operations.json
-          sha256 f5ed831e8b8db4ccec697f0a43e7f01f3ef4be6ee4a06fa583aa11b6ba07419a
+          sha256 41a6bfe1ca3a54c04eb9ebb4f0689d767802044e6397bcead1f26fdcb7ea88ef
   'rule-set:data/runtime/sql-between.json'
     kind rule-set
     files

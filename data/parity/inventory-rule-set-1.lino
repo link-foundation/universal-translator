@@ -10,7 +10,7 @@ modules:
     files
       shared
         data/collection-targets.json
-          sha256 fa5d0f86f33536b1cc9be343cc91128013405ae00f7215f578da49b6819a8ebb
+          sha256 b6fb534e25f4b6efc22e3749b621aa5fff9a854cf4d772ecddc02c85331acc34
   'rule-set:data/conformance/portable.json'
     kind rule-set
     files
@@ -22,7 +22,7 @@ modules:
     files
       shared
         data/conformance/reference.json
-          sha256 c956c2861fa858dc1372f01a23a03bfa6f3ef1dd13825da76ab3b2feb4c2aba3
+          sha256 e08ccb977272103b048b2da079a5c4a1f17f6e4ca8180266efc333d9f1b1b2ec
   'rule-set:data/definitions/operations.lino'
     kind rule-set
     files
@@ -112,19 +112,19 @@ modules:
     files
       shared
         data/grammars/catalog-mappings.lino
-          sha256 bb0fcb3f804a11aaeb74e15a94af952ade43dc6ef392a546fae526419fd6c396
+          sha256 60f17a3173bf8522582b0da9b705fc78a0ceec9b342e840558e20989f03f246d
   'rule-set:data/grammars/catalog.json'
     kind rule-set
     files
       shared
         data/grammars/catalog.json
-          sha256 4b9a89828aeb9b860f8aa3a3c03f0e891de2ec43f0e8da0321859fb812163700
+          sha256 a38c789068d571a7022c3e588c1fae44f35ffa3b956ca16c8d187eddf3fe90f4
   'rule-set:data/grammars/catalog/mapping.lino'
     kind rule-set
     files
       shared
         data/grammars/catalog/mapping.lino
-          sha256 3de4a1b4b1e373a098c89c57c65bcd15b793ac397d9eedadd4cb324f8536b9e5
+          sha256 56b75b01a9d8c8c8e789bf652aebfda51a8545baff2ef01fac30889f6037aace
   'rule-set:data/grammars/cil/grammar.lino'
     kind rule-set
     files
@@ -887,6 +887,18 @@ modules:
       shared
         data/grammars/swift/substitutions.lino
           sha256 98b2ed670d21cea7b8bd712a099d41d3aa4b1cd45029e6e40e53364c2b84345e
+  'rule-set:data/grammars/syntax-roles.json'
+    kind rule-set
+    files
+      shared
+        data/grammars/syntax-roles.json
+          sha256 1b8df997a3686fcad4010ae66047bb55a4eb23cf66b77a5612456fb2131e23ae
+  'rule-set:data/grammars/syntax/mapping.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/syntax/mapping.lino
+          sha256 6817551a576b345c35db925b76a4868345082e1e0a1361095ed6c6823abd4e63
   'rule-set:data/grammars/vb/grammar.lino'
     kind rule-set
     files
@@ -1432,25 +1444,25 @@ modules:
     files
       shared
         data/object-targets.json
-          sha256 9c22890c3717951d81cef3dad2b9f7fb043c9af54b81bf0fbe173d0c96966b7b
+          sha256 c04a98c65b0326ecb7b77adb5df4de88914c9f119ed358d9f9f182c7e8904947
   'rule-set:data/ontology/concepts.lino'
     kind rule-set
     files
       shared
         data/ontology/concepts.lino
-          sha256 acc0f1b759ad8ae13b23497541e742115b42985bdf415867fa541663c8834dbe
+          sha256 38de80d34e6d58859715d8a04deea0115921d08ad76c41b3c60c82526b42e100
   'rule-set:data/ontology/definitions.lino'
     kind rule-set
     files
       shared
         data/ontology/definitions.lino
-          sha256 fd9673f4435ed63089f2778c6380a08b1abe1b627946b35b9549392b0ab4544d
+          sha256 467940354cd4dbb8c19ffc914e85ced790fe99a840c010ca9734c26f6d065408
   'rule-set:data/ontology/natural-syntax.lino'
     kind rule-set
     files
       shared
         data/ontology/natural-syntax.lino
-          sha256 f6f24e981fdccdb53f0dac89137863f0988584e8fd1e441140dd0f8a4d8fab7b
+          sha256 780fb42ca5cf38f3eca197e7ff40cd10163707073a1ecbbe6b0cd5379faa6131
   'rule-set:data/real-reductions.json'
     kind rule-set
     files
@@ -1481,15 +1493,3 @@ modules:
       shared
         data/runtime/c-array-results.json
           sha256 c62ff7368a5f1ebed2e3c5601219cc5a1f647af6fa39dd66832960a9ece8b90b
-  'rule-set:data/runtime/c-array.json'
-    kind rule-set
-    files
-      shared
-        data/runtime/c-array.json
-          sha256 9c3632d1ad67929527b63c43b2636d388f8b506f0b7acf23bd4e1f15f1383586
-  'rule-set:data/runtime/c-closures.json'
-    kind rule-set
-    files
-      shared
-        data/runtime/c-closures.json
-          sha256 14ddfdfc8bc9b4a87ce4bb4cbaec6070d57bc41d851161ee2b75b0d3386b1df6

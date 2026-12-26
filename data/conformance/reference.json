@@ -145,7 +145,6 @@
       "language": "javascript",
       "refusals": {
         "non-equational-program": ["agda"],
-        "escaping-branch": ["elixir"],
         "non-query-program": ["sql"]
       }
     },
@@ -155,14 +154,10 @@
         "common-collections": [
           "javascript@es5",
           "c",
-          "swift",
-          "swift@2",
-          "swift@1",
           "objc",
           "pascal",
           "fortran",
           "ada",
-          "vb",
           "bash",
           "matlab",
           "zig",
@@ -185,14 +180,10 @@
         "common-collections": [
           "javascript@es5",
           "c",
-          "swift",
-          "swift@2",
-          "swift@1",
           "objc",
           "pascal",
           "fortran",
           "ada",
-          "vb",
           "bash",
           "matlab",
           "zig",
@@ -230,8 +221,7 @@
       "language": "javascript",
       "refusals": {
         "non-equational-program": ["agda"],
-        "non-scalar-program": ["blood", "crystal", "kova", "rattle"],
-        "escaping-branch": ["elixir"],
+        "text-comparison": ["blood", "kova", "rattle"],
         "non-query-program": ["sql"]
       }
     },
@@ -239,7 +229,6 @@
       "language": "javascript",
       "refusals": {
         "non-equational-program": ["agda"],
-        "escaping-branch": ["elixir"],
         "non-query-program": ["sql"]
       }
     },
@@ -340,7 +329,6 @@
       "language": "javascript",
       "refusals": {
         "non-equational-program": ["agda"],
-        "escaping-branch": ["elixir"],
         "non-query-program": ["sql"]
       }
     },
@@ -354,8 +342,7 @@
       "language": "javascript",
       "refusals": {
         "non-equational-program": ["agda"],
-        "non-scalar-program": ["blood", "crystal", "kova", "rattle"],
-        "escaping-branch": ["elixir"],
+        "text-comparison": ["blood", "kova", "rattle"],
         "non-query-program": ["sql"]
       }
     },
@@ -370,7 +357,6 @@
       "language": "javascript",
       "refusals": {
         "non-equational-program": ["agda"],
-        "escaping-branch": ["elixir"],
         "non-query-program": ["sql"]
       }
     },
@@ -380,14 +366,10 @@
         "common-collections": [
           "javascript@es5",
           "c",
-          "swift",
-          "swift@2",
-          "swift@1",
           "objc",
           "pascal",
           "fortran",
           "ada",
-          "vb",
           "bash",
           "matlab",
           "zig",
@@ -472,14 +454,10 @@
         "common-collections": [
           "javascript@es5",
           "c",
-          "swift",
-          "swift@2",
-          "swift@1",
           "objc",
           "pascal",
           "fortran",
           "ada",
-          "vb",
           "bash",
           "matlab",
           "zig",
@@ -499,28 +477,14 @@
     "string-comparison.js": {
       "language": "javascript",
       "refusals": {
-        "non-scalar-program": [
-          "agda",
-          "blood",
-          "crystal",
-          "elixir",
-          "kova",
-          "rattle"
-        ],
+        "text-comparison": ["agda", "blood", "kova", "rattle"],
         "non-query-program": ["sql"]
       }
     },
     "string-length.js": {
       "language": "javascript",
       "refusals": {
-        "non-scalar-program": [
-          "agda",
-          "blood",
-          "crystal",
-          "elixir",
-          "kova",
-          "rattle"
-        ],
+        "text-length": ["agda", "blood", "kova", "rattle"],
         "non-query-program": ["sql"]
       }
     },
@@ -528,7 +492,7 @@
       "language": "javascript",
       "refusals": {
         "non-equational-program": ["agda"],
-        "non-scalar-program": ["blood", "crystal", "elixir", "kova", "rattle"],
+        "text-substring": ["blood", "kova", "rattle"],
         "non-query-program": ["sql"]
       }
     },
@@ -660,34 +624,11 @@
         "object-methods": [
           "javascript@es5",
           "python@2",
-          "ruby",
-          "lua",
-          "lua@5.3",
-          "lua@5.1",
           "c",
-          "cpp",
-          "java",
-          "java@5",
-          "java@1.4",
-          "go",
-          "rust",
-          "kotlin",
-          "swift",
-          "swift@2",
-          "swift@1",
-          "perl",
-          "scala",
-          "scala@2.10",
-          "scala@2.9",
-          "julia",
-          "r",
           "objc",
-          "nim",
-          "d",
           "pascal",
           "fortran",
           "ada",
-          "vb",
           "bash",
           "matlab",
           "zig",
@@ -783,34 +724,11 @@
         "object-methods": [
           "javascript@es5",
           "python@2",
-          "ruby",
-          "lua",
-          "lua@5.3",
-          "lua@5.1",
           "c",
-          "cpp",
-          "java",
-          "java@5",
-          "java@1.4",
-          "go",
-          "rust",
-          "kotlin",
-          "swift",
-          "swift@2",
-          "swift@1",
-          "perl",
-          "scala",
-          "scala@2.10",
-          "scala@2.9",
-          "julia",
-          "r",
           "objc",
-          "nim",
-          "d",
           "pascal",
           "fortran",
           "ada",
-          "vb",
           "bash",
           "matlab",
           "zig",

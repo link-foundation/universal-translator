@@ -4,7 +4,7 @@ modules:
     files
       javascript
         js/src/grammar/concrete.js
-          sha256 705ddbb335f9ad5cc677aa0560d12514f6e8e7b64adfa9a1efbeb0a45d646fab
+          sha256 bf99cd16aeb066f5c2c4ae548dd736d15262605fe6111c4537381cac2ac63436
           reexports
         js/src/grammar/engine.d.ts
           sha256 b27b0d8753dc65a7c203c60c5c1aec402059eaf6c13cb4744f910fb9f8822ece
@@ -63,6 +63,9 @@ modules:
           reexports
         rust/src/grammar_workspace/lexer_scopes.rs
           sha256 8322133f50cb300572af473d006c03139a45915fe14a4cf91e54c745fc1641e6
+          reexports
+        rust/src/grammar_workspace/production_mapping.rs
+          sha256 a32eb0e4e6199b1b6d5c42ba869e309fddcf94dba43ccadbb8ac694a0c13ac9e
           reexports
     api
       afterexport
@@ -205,7 +208,7 @@ modules:
       grammarconcrete
         implementations
           javascript
-            js/src/grammar/concrete.js function grammarConcrete 54
+            js/src/grammar/concrete.js function grammarConcrete 56
       grammarconcretesyntax
         implementations
           javascript
@@ -484,6 +487,7 @@ modules:
             js/src/grammar/workspace.d.ts TSMethodSignature GrammarWorkspace.read 114
           rust
             rust/src/grammar_workspace.rs function read 381
+            rust/src/grammar_workspace/production_mapping.rs function read 9
       readings
         implementations
           javascript
@@ -745,10 +749,10 @@ modules:
           sha256 9b7fb8814e45c8bf2872385b7e6ec8a9ed529037e154e3160cf6bf59097e5cff
           reexports
         js/src/grammar/tree-sitter-coverage.d.ts
-          sha256 922e90c28a5d0d9675a89bfd46138265cb32b0905a343e421304135a80084fdf
+          sha256 130236e1c4da842754faf6b64329a860888386b0365c732c928d41bff056a58a
           reexports
         js/src/grammar/tree-sitter-coverage.js
-          sha256 28ecf6403a816fd141878359604c288438e31ea1a1b3cd0ea9d190bc2fd9b6aa
+          sha256 b4b7f08d7647d957afc25201366a33ebbe24b751b9525e3486100114cedfb536
           reexports
         js/src/grammar/tree-sitter-data.d.ts
           sha256 5b2d2f8045dc8a9e2a3f3cfe9d8fadd9c9176d02411b79b08f29745eb3773e84
@@ -783,8 +787,8 @@ modules:
       formattreesittercoverage
         implementations
           javascript
-            js/src/grammar/tree-sitter-coverage.d.ts function formatTreeSitterCoverage 26
-            js/src/grammar/tree-sitter-coverage.js function formatTreeSitterCoverage 90
+            js/src/grammar/tree-sitter-coverage.d.ts function formatTreeSitterCoverage 27
+            js/src/grammar/tree-sitter-coverage.js function formatTreeSitterCoverage 103
       importtreesitterdata
         implementations
           javascript
@@ -807,7 +811,7 @@ modules:
       readproductionrelations
         implementations
           javascript
-            js/src/grammar/tree-sitter-coverage.js function readProductionRelations 56
+            js/src/grammar/tree-sitter-coverage.js function readProductionRelations 60
       readsyntax
         implementations
           rust
@@ -822,8 +826,8 @@ modules:
       readtreesittermapping
         implementations
           javascript
-            js/src/grammar/tree-sitter-coverage.d.ts function readTreeSitterMapping 16
-            js/src/grammar/tree-sitter-coverage.js function readTreeSitterMapping 33
+            js/src/grammar/tree-sitter-coverage.d.ts function readTreeSitterMapping 17
+            js/src/grammar/tree-sitter-coverage.js function readTreeSitterMapping 37
       rules
         implementations
           javascript
@@ -832,12 +836,16 @@ modules:
         implementations
           javascript
             js/src/grammar/tree-sitter-coverage.d.ts TSPropertySignature TreeSitterCoverage.surface 12
+      syntax
+        implementations
+          javascript
+            js/src/grammar/tree-sitter-coverage.d.ts TSPropertySignature TreeSitterCoverage.syntax 13
       treesittercoverage
         implementations
           javascript
             js/src/grammar/tree-sitter-coverage.d.ts TSInterfaceDeclaration TreeSitterCoverage 9
-            js/src/grammar/tree-sitter-coverage.d.ts function treeSitterCoverage 21
-            js/src/grammar/tree-sitter-coverage.js function treeSitterCoverage 72
+            js/src/grammar/tree-sitter-coverage.d.ts function treeSitterCoverage 22
+            js/src/grammar/tree-sitter-coverage.js function treeSitterCoverage 76
           rust
             rust/src/grammar_workspace/tree_sitter.rs function tree_sitter_coverage 36
       treesittergrammardata
@@ -863,7 +871,7 @@ modules:
       unmapped
         implementations
           javascript
-            js/src/grammar/tree-sitter-coverage.d.ts TSPropertySignature TreeSitterCoverage.unmapped 13
+            js/src/grammar/tree-sitter-coverage.d.ts TSPropertySignature TreeSitterCoverage.unmapped 14
       writesyntax
         implementations
           rust

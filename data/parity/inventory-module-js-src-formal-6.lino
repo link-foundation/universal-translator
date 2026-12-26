@@ -1,4 +1,73 @@
 modules:
+  'module:js/src/formal/record-model.js'
+    kind module
+    files
+      javascript
+        js/src/formal/record-model.js
+          sha256 1453ef1f5cc787a1cc75793b22922059d1b33d3470a16e26aa588c42573bbb8f
+          reexports
+        js/src/formal/record-writer.js
+          sha256 87f8c9794161828e908bbf9721238ace00a8fcab1b157770d7b1547e3089f298
+          reexports
+      rust
+        rust/src/formal/records.rs
+          sha256 01e83e3609619e6d2cb924955a43fe61622608970773a1302cb552844558de28
+          reexports
+    api
+      fieldline
+        implementations
+          rust
+            rust/src/formal/records.rs function field_line 100
+      portablename
+        implementations
+          rust
+            rust/src/formal/records.rs function portable_name 23
+      portablerecordname
+        implementations
+          javascript
+            js/src/formal/record-model.js function portableRecordName 8
+      recordsorts
+        implementations
+          javascript
+            js/src/formal/record-model.js VariableDeclarator recordSorts 27
+      supportsrecords
+        implementations
+          javascript
+            js/src/formal/record-model.js function supportsRecords 20
+          rust
+            rust/src/formal/records.rs function supports_records 6
+      validrecord
+        implementations
+          javascript
+            js/src/formal/record-model.js function validRecord 42
+          rust
+            rust/src/formal/records.rs function valid_record 60
+      validrecordwith
+        implementations
+          rust
+            rust/src/formal/records.rs function valid_record_with 64
+      writeexpression
+        implementations
+          rust
+            rust/src/formal/records.rs function write_expression 206
+      writefield
+        implementations
+          rust
+            rust/src/formal/records.rs function write_field 190
+      writerecord
+        implementations
+          javascript
+            js/src/formal/record-writer.js function writeRecord 8
+          rust
+            rust/src/formal/records.rs function write_record 105
+      writerecordexpression
+        implementations
+          javascript
+            js/src/formal/record-writer.js function writeRecordExpression 74
+      writerecordfield
+        implementations
+          javascript
+            js/src/formal/record-writer.js function writeRecordField 67
   'module:js/src/formal/record-parser.js'
     kind module
     files
