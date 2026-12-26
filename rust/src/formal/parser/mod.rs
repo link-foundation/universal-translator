@@ -1035,13 +1035,15 @@ impl Parser {
             self.end_statement()?;
             return Ok(Node::new("LoopControl").with("action", "break"));
         }
-        if let Some(action) = super::loop_control::action(self.syntax.id, &word) {
+        if let Some(action) =
+            super::loop_control::action(self.syntax.family.unwrap_or(self.syntax.id), &word)
+        {
             self.position += 1;
             self.end_statement()?;
             return Ok(Node::new("LoopControl").with("action", action));
         }
-        if (word == "loop" && self.syntax.id == "rust")
-            || (word == "for" && self.syntax.id == "go" && self.is_at("{", 1))
+        if (word == "loop" && self.syntax.family.unwrap_or(self.syntax.id) == "rust")
+            || (word == "for" && matches!(self.syntax.id, "go" | "kova") && self.is_at("{", 1))
         {
             self.position += 1;
             return Ok(Node::new("While")
@@ -1071,7 +1073,7 @@ impl Parser {
             "echo" => return self.echo_statement(),
             _ => {}
         }
-        if self.syntax.id == "ruby"
+        if self.syntax.family.unwrap_or(self.syntax.id) == "ruby"
             && let Some(method) = self.ruby_loop_method()
         {
             return self.ruby_loop(method);

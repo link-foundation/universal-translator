@@ -699,7 +699,7 @@ class BaseParser extends FunctionParser {
     if (word === 'foreach' && this.syntax.forEach?.startsWith('foreach')) {
       return this.foreachStatement();
     }
-    const rubyLoop = this.syntax.id === 'ruby' && rubyLoopMethod(this);
+    const rubyLoop = rubyLoopMethod(this);
     if (rubyLoop) {
       return this.rubyLoop(rubyLoop);
     }

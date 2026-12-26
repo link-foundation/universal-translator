@@ -930,9 +930,10 @@ Object.assign(languages, {
   blood: {
     ...typedScalar,
     label: 'Blood',
+    immutableParameters: 'renamed',
     escapeSigils: ['${'],
     types: { ...typedScalar.types, text: 'str' },
-    interpolation: [{ quote: '"', style: 'dollar-braces' }],
+    interpolation: [{ quote: '"', style: 'quoted-dollar-braces' }],
     printCalls: { line: [], text: ['std.sys.Stdio.write_out'] },
   },
   crystal: {
@@ -954,10 +955,11 @@ Object.assign(languages, {
   kova: {
     ...typedScalar,
     label: 'Kova',
+    immutableParameters: 'renamed',
     escapeSigils: ['${'],
     declarations: ['let', 'var'],
     types: { ...typedScalar.types, text: 'String' },
-    interpolation: [{ quote: '"', style: 'dollar-braces' }],
+    interpolation: [{ quote: '"', style: 'quoted-dollar-braces' }],
     printCalls: { line: [], text: ['stdout::print'] },
   },
   rattle: { ...languages.rust, label: 'Rattle', family: 'rust' },

@@ -70,7 +70,7 @@ definitions:
   scalar-statements:
     union
       include value-statements trivia
-      terms Print Evaluate
+      terms Print Evaluate If While LoopControl CountingLoop
   scalar-nodes:
     union
       include scalar-expressions scalar-statements
@@ -78,4 +78,4 @@ definitions:
   natural-equation-operators:
     terms add multiply
   non-equational-nodes:
-    terms Assignment Unary Interpolation
+    terms Assignment Unary Interpolation If While LoopControl CountingLoop

@@ -250,6 +250,9 @@ function rubySteppedRange(parser) {
 }
 
 export function rubyLoopMethod(parser) {
+  if ((parser.syntax.family ?? parser.syntax.id) !== 'ruby') {
+    return undefined;
+  }
   const receiver = parser.closingParenthesis(0);
   if (receiver === undefined || !parser.is('.', receiver + 1)) {
     return undefined;
@@ -437,8 +440,11 @@ export function countingLoop(initial, condition, update, body, scoped = true) {
 
 export function isInfiniteLoop(parser, word) {
   return (
-    (word === 'loop' && parser.syntax.id === 'rust') ||
-    (word === 'for' && parser.syntax.id === 'go' && parser.is('{', 1))
+    (word === 'loop' &&
+      (parser.syntax.family ?? parser.syntax.id) === 'rust') ||
+    (word === 'for' &&
+      ['go', 'kova'].includes(parser.syntax.id) &&
+      parser.is('{', 1))
   );
 }
 
@@ -568,6 +574,18 @@ export function doWhileStatement(parser) {
   return node('Statements', { statements: [initialize, loop] });
 }
 
+function parenthesizedHeader(parser) {
+  return (
+    parser.syntax.id !== 'go' &&
+    parser.is('(') &&
+    (parser.syntax.id === 'kotlin' || parser.syntax.blocks === 'braces')
+  );
+}
+
+function isKovaCondition(parser) {
+  return parser.syntax.id === 'kova' && !parser.is('in', 1);
+}
+
 // While loops and for loops; the ranges they count over are read below.
 const withLoopStatements = (Base) =>
   class extends Base {
@@ -581,10 +599,11 @@ const withLoopStatements = (Base) =>
 
     forStatement() {
       this.next();
-      const parenthesized =
-        this.syntax.id !== 'go' &&
-        this.is('(') &&
-        (this.syntax.id === 'kotlin' || this.syntax.blocks === 'braces');
+      if (isKovaCondition(this)) {
+        const condition = this.expression();
+        return node('While', { condition, body: this.block() });
+      }
+      const parenthesized = parenthesizedHeader(this);
       if (parenthesized) {
         this.expect('(');
       }
@@ -864,11 +883,13 @@ const withRanges = (Base) =>
         case '..<':
           return { start, end: last };
         case '...':
-          return this.syntax.id === 'ruby'
+          return (this.syntax.family ?? this.syntax.id) === 'ruby'
             ? { start, end: last }
             : { start, end: add(last, number(1)) };
         case '..':
-          return this.syntax.id === 'rust'
+          return ['rust', 'blood'].includes(
+            this.syntax.family ?? this.syntax.id
+          )
             ? { start, end: last }
             : { start, end: add(last, number(1)) };
         case '..=':

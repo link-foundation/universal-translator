@@ -77,6 +77,10 @@ support:
     rust 'The Rust writer has no general lowering for TypeScript mapped, indexed or projected types'
   non-equational-program
     agda 'Agda requires pure equations, immutable bindings and natural-number addition or multiplication'
+  escaping-branch
+    elixir 'A branch with early returns or mutation needs explicit state passing'
+  imperative-loop
+    elixir 'Iteration needs recursive state passing'
   non-scalar-program
     agda 'This dialect writes scalar functions, bindings, expressions and standard output'
     blood 'This dialect writes scalar functions, bindings, expressions and standard output'

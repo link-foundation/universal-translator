@@ -306,30 +306,48 @@ export const scalarReader = (Base) =>
     }
     functionDefinition() {
       const method = super.functionDefinition();
-      const { statements } = method.body;
-      const i = statements.findLastIndex(
-        (s) => !['Comment', 'Blank'].includes(s.kind)
-      );
-      const tail = statements[i];
       if (
         method.name !== 'main' &&
-        tail?.kind === 'Evaluate' &&
-        ['blood', 'elixir', 'rattle'].includes(this.syntax.id) &&
-        ![
-          'puts',
-          'print',
-          'IO.puts',
-          'IO.write',
-          'println!',
-          'print!',
-          'std.sys.Stdio.write_out',
-        ].includes(tail.expression.callee)
+        ['blood', 'elixir', 'rattle'].includes(this.syntax.id)
       ) {
-        statements[i] = inheritOrigin(
-          { kind: 'Return', value: tail.expression },
-          tail
-        );
+        implicitResult(method.body);
       }
       return method;
     }
   };
+
+// A final two-arm conditional yields the result of the selected branch.
+function implicitResult(body) {
+  if (body.kind === 'If') {
+    if (body.otherwise) {
+      implicitResult(body.then);
+      implicitResult(body.otherwise);
+    }
+    return;
+  }
+  const { statements } = body;
+  const i = statements.findLastIndex(
+    (s) => !['Comment', 'Blank'].includes(s.kind)
+  );
+  const tail = statements[i];
+  if (tail?.kind === 'If' && tail.otherwise) {
+    implicitResult(tail);
+  }
+  if (
+    tail?.kind === 'Evaluate' &&
+    ![
+      'puts',
+      'print',
+      'IO.puts',
+      'IO.write',
+      'println!',
+      'print!',
+      'std.sys.Stdio.write_out',
+    ].includes(tail.expression.callee)
+  ) {
+    statements[i] = inheritOrigin(
+      { kind: 'Return', value: tail.expression },
+      tail
+    );
+  }
+}

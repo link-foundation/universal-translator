@@ -47,8 +47,9 @@ pub(super) fn syntax(id: &str) -> Result<Syntax, GrammarError> {
             ..surface
         }),
         "blood" | "kova" => {
-            const EMBEDS: &[Interpolation] = &[embeds('"', InterpolationStyle::DollarBraces)];
+            const EMBEDS: &[Interpolation] = &[embeds('"', InterpolationStyle::QuotedDollarBraces)];
             surface.interpolation = EMBEDS;
+            surface.immutable_parameters = ImmutableParameters::Renamed;
             surface.escape_sigils = &["${"];
             if let Some(types) = surface.types.as_mut() {
                 types.text = if id == "blood" { "str" } else { "String" };

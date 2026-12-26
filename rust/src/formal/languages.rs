@@ -102,6 +102,7 @@ pub enum InterpolationStyle {
     Plain,
     Braces,
     DollarBraces,
+    QuotedDollarBraces,
     HashBraces,
     CSharp,
     VisualBasic,

@@ -1,3 +1,4 @@
+import { scalarRange } from './dialects/scalar-writer.js';
 import { writePointerUnit } from './c-pointers.js';
 import { writeLookup } from './sqlite-lookup.js';
 import { writeReduction } from './real-reductions.js';
@@ -803,11 +804,11 @@ class BaseEmitter {
   }
 
   whileStatement({ condition: test, body }) {
-    // Only the unconditional forms can satisfy a function's return check.
     const forever = test.kind === 'Boolean' && test.value === true;
     const condition = this.condition(test);
     const header = {
       go: forever ? 'for' : `for ${condition}`,
+      kova: forever ? 'for' : `for ${condition}`,
       rust: forever ? 'loop' : `while ${condition}`,
       lua: `while ${condition} do`,
     }[this.id];
@@ -871,7 +872,9 @@ class BaseEmitter {
       nim: `for ${identifier} in ${from} ..< ${to}`,
       d: `for (long ${identifier} = ${from}; ${identifier} < ${to}; ${identifier}++)`,
     };
-    this.openBlock(headers[this.id]);
+    this.openBlock(
+      scalarRange(this.syntax.id, identifier, from, to) ?? headers[this.id]
+    );
     this.body(body);
     this.closeBlock();
   }

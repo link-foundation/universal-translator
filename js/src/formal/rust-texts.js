@@ -361,7 +361,7 @@ function ownedText(current) {
 
 // Read the owned spellings of Rust as the texts they hold.
 export function recognizeOwnedTexts(program, { from } = {}) {
-  if (!from || splitVersion(from).id !== 'rust') {
+  if (!from || !['rust', 'rattle'].includes(splitVersion(from).id)) {
     return program;
   }
   const callbacks = new Map(
@@ -435,7 +435,7 @@ function callbackValue(value, functions) {
 // A Vec clone owns separate storage. Wait for the element type so even
 // an empty list gets a valid fill without reading its first element.
 export function lowerVectorClones(program, { from } = {}) {
-  if (!from || splitVersion(from).id !== 'rust') {
+  if (!from || !['rust', 'rattle'].includes(splitVersion(from).id)) {
     return program;
   }
   let variable;

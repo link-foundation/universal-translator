@@ -79,3 +79,60 @@ it('reads implicit results of script functions named main consistently', () => {
     expect(translator.translate(code, id, 'python')).toContain('return n + 1');
   }
 });
+
+it('reuses the compiler keyword tables when emitting names', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { reservedWords } = await import('../src/formal/names.js');
+  for (const id of scalarLanguageIds) {
+    const words = readFileSync(
+      new URL(`../../data/grammars/scalar/${id}.keywords`, import.meta.url),
+      'utf8'
+    )
+      .trim()
+      .toLowerCase()
+      .split(/\s+/u);
+    expect([...reservedWords[id]]).toEqual([...new Set(words)]);
+  }
+});
+
+it('preserves scalar branches, loop exits, reserved words and nested quotes', () => {
+  const branch =
+    'function sign(x) { if (x < 0) { return 0; } else { return 1; } } console.log(sign(2));';
+  const flow =
+    'let next = 0; for (let i = 1; i < 7; i++) { if (i === 3) { continue; } next = next + i; } while (next > 0) { if (next === 2) { break; } next = next - 1; } console.log(next);';
+  const call =
+    'function echo(text) { return text; } console.log(echo("שלום"));';
+  for (const id of ['blood', 'crystal', 'elixir', 'kova', 'rattle']) {
+    for (const source of id === 'elixir'
+      ? [branch, call]
+      : [branch, flow, call]) {
+      const meta = translator.toMeta(source, 'javascript');
+      const code = translator.fromMeta(meta, id, { from: 'javascript' });
+      expect(meaningDifference(meta, translator.toMeta(code, id))).toBe(
+        undefined
+      );
+      if (source === flow && id === 'crystal') {
+        expect(code).toContain('(1...7).each do |i|');
+        expect(code).toContain('next_ =');
+      }
+      if (source === flow && id === 'kova') {
+        expect(code).toContain('for i in 1..<7');
+        expect(code).toContain('for next > 0');
+      }
+      if (source === branch && id === 'elixir') {
+        expect(code).toContain('if x < 0 do');
+      }
+    }
+  }
+});
+
+it('reports nonlocal effects before writing an Elixir branch', () => {
+  for (const source of [
+    'let x = 1; if (x > 0) { x = 2; } console.log(x);',
+    'function f(x) { if (x > 0) { return 1; } return 0; } console.log(f(2));',
+  ]) {
+    expect(
+      translator.unsupportedConcepts(source, 'javascript', 'elixir')[0].concept
+    ).toBe('escaping-branch');
+  }
+});

@@ -1199,9 +1199,9 @@ impl Emitter {
         let forever = test.is("Boolean") && test.flag("value") == Some(true);
         let condition = self.condition(test)?;
         let header = match self.id() {
-            "go" if forever => "for".to_owned(),
+            "go" | "kova" if forever => "for".to_owned(),
             "rust" if forever => "loop".to_owned(),
-            "go" => format!("for {condition}"),
+            "go" | "kova" => format!("for {condition}"),
             "lua" => format!("while {condition} do"),
             _ => format!("while {condition}"),
         };
@@ -1263,6 +1263,11 @@ impl Emitter {
                 } else {
                     format!("for {identifier} in range({from}, {limit})")
                 }
+            }
+            "blood" => format!("for {identifier} in {from}..{to}"),
+            "kova" => format!("for {identifier} in {from}..<{to}"),
+            "ruby" if self.syntax.id == "crystal" => {
+                format!("({from}...{to}).each do |{identifier}|")
             }
             "ruby" => {
                 if let Some(step) = statement.node("step") {

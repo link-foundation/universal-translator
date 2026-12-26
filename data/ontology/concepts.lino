@@ -1041,7 +1041,10 @@ ontology:
     gloss 'a dotted word whose head names a declaration, a parameter or a loop variable of the program, such as stack.push where stack is a declared array'
   beyond-scalar-functions:
     is shape
-    gloss 'a program requiring more than scalar values, calls, bindings, returns and output'
+    gloss 'a program requiring more than scalar values, calls, bindings, control flow and output'
+  nonlocal-branch-effect:
+    is shape
+    gloss 'a branch which rebinds state or returns before the tail of its function'
   beyond-natural-equations:
     is shape
     gloss 'a program requiring mutation, multiple statements in a function or operations outside natural-number equations'
@@ -2470,6 +2473,13 @@ ontology:
     is capability
     means Query
     with eager deferred
+  escaping-branch:
+    is capability
+    means Program
+    with nonlocal-branch-effect
+  imperative-loop:
+    is capability
+    means While LoopControl CountingLoop
   non-scalar-program:
     is capability
     means Program

@@ -11,12 +11,33 @@ impl ParserDialect for Scalar {
         if method.str("name") != Some("main")
             && matches!(p.syntax.id, "blood" | "elixir" | "rattle")
             && let Some(Value::Node(body)) = method.fields.get_mut("body")
-            && let Some(Value::List(statements)) = body.fields.get_mut("statements")
-            && let Some(Value::Node(tail)) = statements.iter_mut().rfind(|item| {
-                item.as_node()
-                    .is_some_and(|s| !matches!(s.kind.as_str(), "Comment" | "Blank"))
-            })
-            && tail.is("Evaluate")
+        {
+            implicit_result(body);
+        }
+        Ok(method)
+    }
+}
+
+fn implicit_result(body: &mut Node) {
+    if body.is("If") {
+        if body.node("otherwise").is_some() {
+            for arm in ["then", "otherwise"] {
+                if let Some(Value::Node(branch)) = body.fields.get_mut(arm) {
+                    implicit_result(branch);
+                }
+            }
+        }
+        return;
+    }
+    if let Some(Value::List(statements)) = body.fields.get_mut("statements")
+        && let Some(Value::Node(tail)) = statements.iter_mut().rfind(|item| {
+            item.as_node()
+                .is_some_and(|s| !matches!(s.kind.as_str(), "Comment" | "Blank"))
+        })
+    {
+        if tail.is("If") {
+            implicit_result(tail);
+        } else if tail.is("Evaluate")
             && !matches!(
                 tail.node("expression").and_then(|x| x.str("callee")),
                 Some(
@@ -34,7 +55,6 @@ impl ParserDialect for Scalar {
             tail.kind = "Return".to_owned();
             tail.set("value", result);
         }
-        Ok(method)
     }
 }
 
@@ -178,11 +198,42 @@ impl EmitterDialect for Scalar {
         }
     }
 
+    fn terminator(&self, _: &Emitter) -> &'static str {
+        ""
+    }
+
+    fn if_statement(&self, e: &mut Emitter, s: &Node) -> Result<()> {
+        if e.id() != "elixir" {
+            return e.base_if_statement(s);
+        }
+        let test = e.condition(field(s, "condition")?)?;
+        e.open_block(&format!("if {test} do"));
+        e.body(field(s, "then")?)?;
+        if let Some(otherwise) = s.node("otherwise") {
+            e.depth -= 1;
+            e.line("else");
+            e.depth += 1;
+            if otherwise.is("If") {
+                e.statement(otherwise)?;
+            } else {
+                e.body(otherwise)?;
+            }
+        }
+        e.close_block();
+        Ok(())
+    }
+
     fn statement(&self, e: &mut Emitter, s: &Node) -> Result<()> {
         let line = match s.kind.as_str() {
-            "Comment" | "Blank" | "Print" => return e.base_statement(s),
+            "Comment" | "Blank" | "Print" | "If" | "While" | "LoopControl" | "CountingLoop" => {
+                return e.base_statement(s);
+            }
             "Return" => {
-                let prefix = if e.id() == "kova" { "return " } else { "" };
+                let prefix = if matches!(e.id(), "kova" | "blood") {
+                    "return "
+                } else {
+                    ""
+                };
                 format!("{prefix}{}", value(e, field(s, "value")?)?)
             }
             "Evaluate" => value(e, field(s, "expression")?)?,

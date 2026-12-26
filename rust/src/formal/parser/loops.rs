@@ -120,6 +120,12 @@ impl Parser {
 
     pub(crate) fn for_statement(&mut self) -> Parsed {
         self.position += 1;
+        if self.syntax.id == "kova" && !self.is_at("in", 1) {
+            let condition = self.expression()?;
+            return Ok(Node::new("While")
+                .with("condition", condition)
+                .with("body", self.block()?));
+        }
         let parenthesized = self.syntax.id != "go"
             && self.is("(")
             && (self.syntax.id == "kotlin" || self.syntax.blocks == Blocks::Braces);
@@ -873,8 +879,14 @@ impl Parser {
         let inclusive = |last: Node| add(last, number(1.0));
         let end = match operator.as_str() {
             "until" | "..<" => last,
-            "..." if self.syntax.id == "ruby" => last,
-            ".." if self.syntax.id == "rust" => last,
+            "..." if self.syntax.family.unwrap_or(self.syntax.id) == "ruby" => last,
+            ".." if matches!(
+                self.syntax.family.unwrap_or(self.syntax.id),
+                "rust" | "blood"
+            ) =>
+            {
+                last
+            }
             "..." | ".." | "..=" => inclusive(last),
             // Scala's `to`, and Julia's and R's `:`
             "to" | ":" => inclusive(last),

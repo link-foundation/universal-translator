@@ -670,10 +670,45 @@ fn contains_node(program: &Node, test: fn(&Node) -> bool) -> bool {
     found
 }
 
+fn escaping_branch(item: &Node, tail: bool, nested: bool) -> bool {
+    match item.kind.as_str() {
+        "Block" => {
+            let mut statements = item
+                .nodes("statements")
+                .into_iter()
+                .filter(|s| !ontology().member("trivia", &s.kind))
+                .peekable();
+            while let Some(s) = statements.next() {
+                if escaping_branch(s, tail && statements.peek().is_none(), nested) {
+                    return true;
+                }
+            }
+            false
+        }
+        "If" => {
+            let other = item.node("otherwise");
+            item.node("then")
+                .is_some_and(|s| escaping_branch(s, tail && other.is_some(), true))
+                || other.is_some_and(|s| escaping_branch(s, tail, true))
+        }
+        "Assignment" => nested,
+        "Return" => !tail,
+        _ => false,
+    }
+}
+
 fn has_node_shape(shape: &str, node: &Node) -> bool {
     match shape {
         "has-numeric-array-parameter-length" => has_numeric_array_parameter_length(node),
         "beyond-scalar-functions" => contains_node(node, beyond_scalar),
+        "nonlocal-branch-effect" => {
+            node.node("main")
+                .is_some_and(|body| escaping_branch(body, false, false))
+                || node.nodes("functions").iter().any(|f| {
+                    f.node("body")
+                        .is_some_and(|body| escaping_branch(body, true, false))
+                })
+        }
         "beyond-natural-equations" => contains_node(node, beyond_equations),
         "non-selection-program" => {
             !node.nodes("functions").is_empty()

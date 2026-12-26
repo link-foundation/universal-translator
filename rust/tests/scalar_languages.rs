@@ -117,3 +117,36 @@ fn scalar_dialects_preserve_script_main_and_literal_interpolation_markers() {
         assert!(result.contains("return n + 1"), "{id}: {result}");
     }
 }
+
+#[test]
+fn scalar_control_flow_preserves_bounds_transfers_and_quoted_operands() {
+    let t = Translator::new();
+    let branch =
+        "function sign(x) { if (x < 0) { return 0; } else { return 1; } } console.log(sign(2));";
+    let flow = "let next = 0; for (let i = 1; i < 7; i++) { if (i === 3) { continue; } next = next + i; } while (next > 0) { if (next === 2) { break; } next = next - 1; } console.log(next);";
+    let call = r#"function echo(text) { return text; } console.log(echo("שלום"));"#;
+    for id in ["blood", "crystal", "elixir", "kova", "rattle"] {
+        for source in [branch, flow, call] {
+            if id == "elixir" && source == flow {
+                continue;
+            }
+            let meta = t.to_meta(source, "javascript").unwrap();
+            let code = t
+                .from_meta(&meta, id, Some("javascript"), Mode::default())
+                .unwrap();
+            let back = t
+                .to_meta(&code, id)
+                .unwrap_or_else(|err| panic!("{id}: {code}\n{err}"));
+            assert!(same_meaning(&meta, &back), "{id}: {code}");
+            if id == "crystal" && source == flow {
+                assert!(code.contains("(1...7).each do |i|") && code.contains("next_ ="));
+            }
+            if id == "kova" && source == flow {
+                assert!(code.contains("for i in 1..<7") && code.contains("for next > 0"));
+            }
+            if id == "elixir" && source == branch {
+                assert!(code.contains("if x < 0 do"));
+            }
+        }
+    }
+}

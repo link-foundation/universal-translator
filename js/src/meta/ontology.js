@@ -533,9 +533,31 @@ function containsNode(program, test) {
   return found;
 }
 
+// A branch expression can yield its final value. Elixir does not carry
+// rebinding outside a branch or implicitly return from an earlier branch.
+function escapingBranch(item, tail, nested = false) {
+  if (item.kind === 'Block') {
+    const statements = item.statements.filter((s) => !member('trivia', s.kind));
+    return statements.some((s, i) =>
+      escapingBranch(s, tail && i === statements.length - 1, nested)
+    );
+  }
+  if (item.kind === 'If') {
+    return (
+      escapingBranch(item.then, tail && !!item.otherwise, true) ||
+      (item.otherwise && escapingBranch(item.otherwise, tail, true))
+    );
+  }
+  return (
+    (nested && item.kind === 'Assignment') || (!tail && item.kind === 'Return')
+  );
+}
 const shapes = {
   nonempty: (value) => Array.isArray(value) && value.length > 0,
   'beyond-scalar-functions': (program) => containsNode(program, beyondScalar),
+  'nonlocal-branch-effect': ({ main, functions = [] }) =>
+    (main && escapingBranch(main, false)) ||
+    functions.some((f) => f.body && escapingBranch(f.body, true)),
   'beyond-natural-equations': (program) =>
     containsNode(program, beyondEquations),
   'non-selection-program': ({ functions, main }) => {

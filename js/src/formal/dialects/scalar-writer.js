@@ -1,5 +1,18 @@
 import { renderLines } from '../../translation/emission-map.js';
 
+export function scalarRange(id, name, from, to) {
+  switch (id) {
+    case 'crystal':
+      return `(${from}...${to}).each do |${name}|`;
+    case 'blood':
+      return `for ${name} in ${from}..${to}`;
+    case 'kova':
+      return `for ${name} in ${from}..<${to}`;
+    default:
+      return undefined;
+  }
+}
+
 const agdaPrelude = [
   '{-# OPTIONS --guardedness #-}',
   'module Main where',
@@ -77,20 +90,8 @@ function writeMain(emitter, program, wrapped) {
     emitter.line('end');
   }
 }
-export const scalarWriter = (Base) =>
-  class ScalarEmitter extends Base {
-    scalarType(type) {
-      return this.syntax.types[type] ?? unsupported(this.id, type);
-    }
-    valueOfNode(value) {
-      if (this.id === 'agda') {
-        return agdaValue(this, value);
-      }
-      if (value.kind === 'Interpolation') {
-        return this.outputString(value, false);
-      }
-      return this.expression(value);
-    }
+const withOutputAndControlFlow = (Base) =>
+  class ScalarOutputAndControl extends Base {
     outputString(value, newline) {
       const sigil = this.id === 'elixir' ? '#' : '$';
       const parts = value.kind === 'Interpolation' ? value.parts : [value];
@@ -117,13 +118,62 @@ export const scalarWriter = (Base) =>
         ? `try stdout::print(${text}, io)`
         : `std.sys.Stdio.write_out(${text})?`;
     }
+
+    terminator() {
+      return '';
+    }
+    ifStatement(s) {
+      if (this.id !== 'elixir') {
+        return super.ifStatement(s);
+      }
+      this.openBlock(`if ${this.condition(s.condition)} do`);
+      this.body(s.then);
+      if (s.otherwise) {
+        this.depth -= 1;
+        this.line('else');
+        this.depth += 1;
+        if (s.otherwise.kind === 'If') {
+          this.statement(s.otherwise);
+        } else {
+          this.body(s.otherwise);
+        }
+      }
+      this.closeBlock();
+    }
+  };
+
+export const scalarWriter = (Base) =>
+  class ScalarEmitter extends withOutputAndControlFlow(Base) {
+    scalarType(type) {
+      return this.syntax.types[type] ?? unsupported(this.id, type);
+    }
+    valueOfNode(value) {
+      if (this.id === 'agda') {
+        return agdaValue(this, value);
+      }
+      if (value.kind === 'Interpolation') {
+        return this.outputString(value, false);
+      }
+      return this.expression(value);
+    }
     statement(s) {
-      if (['Comment', 'Blank', 'Print'].includes(s.kind)) {
+      if (
+        [
+          'Comment',
+          'Blank',
+          'Print',
+          'If',
+          'While',
+          'LoopControl',
+          'CountingLoop',
+        ].includes(s.kind)
+      ) {
         return super.statement(s);
       }
       if (s.kind === 'Return' && s.value) {
         return this.line(
-          (this.id === 'kova' ? 'return ' : '') + this.valueOfNode(s.value)
+          (['kova', 'blood'].includes(this.id) ? 'return ' : '') +
+            this.valueOfNode(s.value)
         );
       }
       if (s.kind === 'Evaluate') {

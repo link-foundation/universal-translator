@@ -268,7 +268,7 @@ fn callback_value(value: &Node, functions: &HashMap<String, Vec<bool>>) -> Optio
 
 /// Read the owned spellings of Rust as the texts they hold.
 pub(super) fn recognize_owned_texts(program: Node, settings: &Settings) -> Node {
-    if split_version(&settings.from).0 != "rust" {
+    if !matches!(split_version(&settings.from).0, "rust" | "rattle") {
         return program;
     }
     let callbacks: HashMap<_, Vec<_>> = program
@@ -371,7 +371,7 @@ fn vector_copy(statement: &mut Node, variable: &str) -> Option<Node> {
 }
 
 pub(super) fn lower_vector_clones(program: Node, settings: &Settings) -> Node {
-    if split_version(&settings.from).0 != "rust" {
+    if !matches!(split_version(&settings.from).0, "rust" | "rattle") {
         return program;
     }
     let mut marked = false;

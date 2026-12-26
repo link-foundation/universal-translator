@@ -40,11 +40,14 @@ for (const { task, source, language } of programs) {
         try {
           const code = t.fromMeta(meta, id, { from: language });
           const diff = meaningDifference(meta, t.toMeta(code, id));
-          if (diff && process.env.TRACE)
+          if (diff && process.env.TRACE) {
             console.error({ task, id, diff, code });
+          }
           return diff ? 'diff' : 'pass';
         } catch (error) {
-          if (process.env.TRACE) console.error(task, id, error.message);
+          if (process.env.TRACE) {
+            console.error(task, id, error.message);
+          }
           return /does not support (\S+):/u.exec(error.message)?.[1] ?? 'error';
         }
       }),
