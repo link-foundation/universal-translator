@@ -1218,3 +1218,34 @@ fn compose_preserves_aliases_and_independent_grammar_sources() {
         );
     }
 }
+
+#[test]
+fn shared_tree_sitter_companion_preserves_order_and_concrete_source() {
+    use std::path::Path;
+    use universal_translator::grammar_workspace::tree_sitter::{
+        import_tree_sitter_data, write_syntax,
+    };
+
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    if !root.join("node_modules/web-tree-sitter").exists() {
+        return;
+    }
+    let grammar =
+        r#"{"name":"python","rules":{"module":{"type":"BLANK"},"expression":{"type":"BLANK"}}}"#;
+    let nodes = r#"[{"type":"module","named":true}]"#;
+    let documents = import_tree_sitter_data(grammar, nodes).unwrap();
+    let data = documents.read_tree_sitter_data().unwrap();
+    assert_eq!(data.grammar, grammar);
+    assert_eq!(data.node_types, nodes);
+    let mapping = "production-mapping:\n  (language python)\n  (module (means SourceProgram))\n";
+    let coverage = documents.tree_sitter_coverage(mapping).unwrap();
+    assert_eq!(coverage["unmapped"][0], "expression");
+    let parser = root.join("vendor/meta-language-grammar/src/vendor/grammars/python.wasm.gz");
+    let source = "# π\r\ndef f(:\n    pass\n";
+    let syntax = documents
+        .read_syntax(&parser, Some(mapping), source)
+        .unwrap();
+    assert_eq!(syntax["end"], source.len());
+    assert_eq!(syntax["productions"][0]["concept"], "SourceProgram");
+    assert_eq!(write_syntax(&syntax).unwrap(), source);
+}

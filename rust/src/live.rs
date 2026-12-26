@@ -70,7 +70,11 @@ pub fn run_cli(arguments: &[String]) -> Result<ExitCode, String> {
     ))
 }
 
-fn request(operation: &'static str, body: &str, allow_regex_rules: bool) -> Result<String, String> {
+pub(crate) fn request(
+    operation: &'static str,
+    body: &str,
+    allow_regex_rules: bool,
+) -> Result<String, String> {
     let mut command = companion(BRIDGE)?;
     command.arg(operation);
     if allow_regex_rules {

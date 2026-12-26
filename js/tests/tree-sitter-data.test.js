@@ -1,3 +1,5 @@
+import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
 import { readNotices } from '../../experiments/issue-57-session/notice-bundle.mjs';
 import { scannerSource } from '../../scripts/grammar-cache.mjs';
 import assert from 'node:assert/strict';
@@ -236,3 +238,38 @@ describe('Tree-sitter concrete reader and writer', () => {
     }
   });
 });
+
+describe('Tree-sitter companion protocol', () => {
+  it('validates mappings and preserves document order and recovered text over JSON', () => {
+    const grammar =
+      '{"name":"python","rules":{"module":{"type":"BLANK"},"expression":{"type":"BLANK"}}}';
+    const nodeTypes = '[{"type":"module","named":true}]';
+    const documents = request('import', { grammar, nodeTypes });
+    assert.deepEqual(request('export', documents), { grammar, nodeTypes });
+    const mapping =
+      'production-mapping:\n  (language python)\n  (module (means SourceProgram))\n';
+    const coverage = request('coverage', { ...documents, mapping });
+    assert.deepEqual(coverage.unmapped, ['expression']);
+    assert.equal(coverage.links, formatTreeSitterCoverage(coverage));
+    const source = examples.python.source + examples.python.malformed;
+    const syntax = request('read', {
+      ...documents,
+      mapping,
+      parserPath: fileURLToPath(vendoredPython),
+      source,
+    });
+    assert.equal(syntax.end, Buffer.byteLength(source));
+    assert.ok(syntax.errors.length);
+    assert.equal(syntax.productions[0].concept, 'SourceProgram');
+    assert.equal(request('write', { syntax }), source);
+  });
+});
+
+function request(operation, fields) {
+  return JSON.parse(
+    execFileSync('node', ['js/src/live/bridge.js', 'tree-sitter'], {
+      input: JSON.stringify({ operation, ...fields }),
+      encoding: 'utf8',
+    })
+  );
+}

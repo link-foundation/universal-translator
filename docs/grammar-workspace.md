@@ -134,6 +134,16 @@ fails, writes each source's provenance and diagnostics, and writes `report.json`
 It removes any earlier executable output before attempting that source again.
 
 Tree-sitter generator data round-trips through the existing data Links adapter.
+In Rust, `grammar_workspace::tree_sitter::import_tree_sitter_data` accepts the
+two JSON documents and returns the pair of Links Notation texts. Its
+`read_tree_sitter_data` method exports the JSON again in production order.
+Use `tree_sitter_coverage` with a mapping document to inspect the resolved
+mapping and the coverage report. `read_syntax` accepts a trusted local
+`.wasm` or `.wasm.gz` parser path, optional mapping and source text.
+Pass the resulting tree to `tree_sitter::write_syntax` to recover the source.
+These operations use the Node.js companion, including its conversion from
+UTF-16 indices to byte offsets. Keep the parser path under local control.
+
 The pinned upstream `importTreeSitterNative` then lowers patterns, precedence,
 aliases, fields, keywords and conflicts to executable Meta Language Links.
 Its complete unsupported/approximation report is retained. Scanner C remains
