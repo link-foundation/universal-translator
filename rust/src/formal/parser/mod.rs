@@ -1705,10 +1705,11 @@ impl Parser {
             if self.syntax.blocks == Blocks::Braces && self.is_at(".", offset) {
                 self.position += offset;
             }
-            let member =
-                (self.is(".") && self.syntax.operators.concatenate != Some(".")) || self.is("::");
+            let member = (self.is(".") && self.syntax.operators.concatenate != Some("."))
+                || self.is("::")
+                || (self.syntax.id == "php" && self.is("->"));
             if member && self.kind(1) == TokenType::Name {
-                let separator = self.next_value()?;
+                let separator = self.next_value()?.replace("->", ".");
                 let member = self.next_value()?;
                 if !expression.is("Name") {
                     expression = Node::new("Method")

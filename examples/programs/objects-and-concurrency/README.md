@@ -8,7 +8,7 @@
 | Sockets              | [Python](sockets.py)              | A client and server exchange UTF-8 data over a TCP connection on an ephemeral loopback port. |
 
 The class fixtures use instance methods and constructor assignments that
-copy parameters into fields. JavaScript and Python 3 preserve that object
+copy parameters into fields. JavaScript, Python 3, TypeScript, PHP, C#, Dart and Groovy preserve that object
 model, including method calls through a function parameter. The sockets and
 thread fixtures use the [common library](../../../common-library/README.md)
 in Python 3 and Rust.

@@ -56,7 +56,12 @@ import { namedType, withTypeMetadata } from './type-metadata.js';
 import { withExceptions } from './exceptions.js';
 import { loopControlWord } from './loop-control.js';
 import { requireProgramWriterSupport } from './writer-support.js';
-import { writeClass, writeObjectExpression } from './objects.js';
+import {
+  writeClass,
+  writeObjectExpression,
+  objectSyntax,
+  supportsObjects,
+} from './objects.js';
 import {
   juliaRangeError,
   kotlinSteppedHeader,
@@ -166,6 +171,9 @@ class BaseEmitter {
   }
 
   type(meta) {
+    if (meta === 'class-instance') {
+      return objectSyntax(this.id).type;
+    }
     if (this.id === 'rust' && systemRustTypes.has(meta)) {
       return systemRustTypes.get(meta);
     }
@@ -644,14 +652,7 @@ class BaseEmitter {
         return this.line(`${this.expression(statement.expression)}${end}`);
       case 'PropertyAssignment':
       case 'ObjectFieldWrite':
-        if (!['python', 'javascript', 'typescript'].includes(this.id)) {
-          throw new Error(
-            `Cannot emit property assignment in ${this.syntax.id}`
-          );
-        }
-        return this.line(
-          `${this.expression(statement.object)}.${statement.property} = ${this.expression(statement.value)}${end}`
-        );
+        return this.objectAssignment(statement, end);
       case 'Return':
         return this.line(this.returnStatement(statement));
       case 'Declaration':
@@ -691,6 +692,19 @@ class BaseEmitter {
       default:
         throw new Error(`Cannot emit ${statement.kind} as a statement`);
     }
+  }
+
+  objectAssignment(statement, end) {
+    if (
+      !supportsObjects(this.id) ||
+      (statement.kind === 'PropertyAssignment' &&
+        !['python', 'javascript', 'typescript'].includes(this.id))
+    ) {
+      throw new Error(`Cannot emit property assignment in ${this.syntax.id}`);
+    }
+    return this.line(
+      `${this.expression(statement.object)}${objectSyntax(this.id).member ?? '.'}${statement.property} = ${this.expression(statement.value)}${end}`
+    );
   }
 
   declaration(statement) {

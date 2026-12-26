@@ -1094,6 +1094,15 @@ class BaseParser extends FunctionParser {
       : left;
   }
 
+  memberFollows() {
+    return (
+      ((this.is('.') && this.syntax.operators.concatenate !== '.') ||
+        this.is('::') ||
+        (this.syntax.id === 'php' && this.is('->'))) &&
+      this.peek(1).type === 'name'
+    );
+  }
+
   postfix() {
     let expression = this.primary();
     while (true) {
@@ -1104,12 +1113,8 @@ class BaseParser extends FunctionParser {
       if (this.syntax.blocks === 'braces' && this.is('.', offset)) {
         this.position += offset;
       }
-      if (
-        ((this.is('.') && this.syntax.operators.concatenate !== '.') ||
-          this.is('::')) &&
-        this.peek(1).type === 'name'
-      ) {
-        const separator = this.next().value;
+      if (this.memberFollows()) {
+        const separator = this.next().value.replace('->', '.');
         if (expression.kind !== 'Name') {
           expression = node('Method', {
             receiver: expression,

@@ -210,3 +210,27 @@ fn registry_collection_targets_preserve_operations() {
         }
     }
 }
+
+#[test]
+fn instance_state_and_dynamic_dispatch_round_trip() {
+    let targets: serde_json::Value =
+        serde_json::from_str(include_str!("../../data/object-targets.json")).unwrap();
+    let translator = Translator::new();
+    for task in ["classes", "polymorphism"] {
+        let source = read(&format!("objects-and-concurrency/{task}"));
+        for target in targets.as_object().unwrap().keys() {
+            let result = universal_translator::check_equivalence(
+                &translator,
+                (&source, "javascript"),
+                (None, target),
+                Options::default(),
+            )
+            .unwrap_or_else(|error| panic!("{task} through {target}: {error}"));
+            assert!(
+                result.equivalent,
+                "{task} through {target}: {:?}",
+                result.differences
+            );
+        }
+    }
+}

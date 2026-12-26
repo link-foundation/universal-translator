@@ -1,0 +1,37 @@
+{
+  "javascript": { "exclude": "es5" },
+  "python": { "exclude": "2" },
+  "typescript": {
+    "field": "",
+    "constructor": "constructor",
+    "method": "",
+    "suffix": ": any",
+    "type": "any"
+  },
+  "dart": {
+    "field": "dynamic ",
+    "constructor": "{name}",
+    "method": "",
+    "type": "dynamic"
+  },
+  "groovy": {
+    "field": "def ",
+    "constructor": "{name}",
+    "method": "def ",
+    "type": "Object"
+  },
+  "csharp": {
+    "field": "public dynamic ",
+    "constructor": "public {name}",
+    "method": "public dynamic ",
+    "procedure": "public void ",
+    "parameter": "dynamic ",
+    "type": "dynamic"
+  },
+  "php": {
+    "field": "public ",
+    "constructor": "public function __construct",
+    "method": "public function ",
+    "member": "->"
+  }
+}

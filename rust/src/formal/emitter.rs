@@ -318,6 +318,11 @@ impl Emitter {
     }
 
     pub(crate) fn type_name(&mut self, meta: &str) -> String {
+        if meta == "class-instance"
+            && let Some(ty) = &super::objects::syntax(self.id()).instance
+        {
+            return ty.clone();
+        }
         if self.id() == "rust"
             && let Some(written) = crate::meta::io::rust_type(meta)
         {
@@ -960,12 +965,15 @@ impl Emitter {
                 self.line(&line);
             }
             "PropertyAssignment" | "ObjectFieldWrite"
-                if matches!(self.id(), "python" | "javascript" | "typescript") =>
+                if matches!(self.id(), "python" | "javascript" | "typescript")
+                    || (statement.is("ObjectFieldWrite")
+                        && super::objects::supports(self.id())) =>
             {
                 let object = self.expression(field(statement, "object")?)?;
                 let value = self.expression(field(statement, "value")?)?;
                 self.line(&format!(
-                    "{object}.{} = {value}{end}",
+                    "{object}{}{} = {value}{end}",
+                    super::objects::member_separator(self.id()),
                     statement.str("property").unwrap_or_default()
                 ));
             }

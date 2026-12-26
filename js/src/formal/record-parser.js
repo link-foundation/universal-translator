@@ -6,7 +6,11 @@ import {
 } from '../translation/source-origins.js';
 import { SyntaxError } from './lexer.js';
 import { recordSorts, supportsRecords, validRecord } from './record-model.js';
-import { classDefinition, readInstanceMethods } from './objects.js';
+import {
+  classDefinition,
+  readInstanceMethods,
+  objectSyntax,
+} from './objects.js';
 
 function skipLines(parser) {
   while (parser.peek().type === 'newline') {
@@ -63,21 +67,9 @@ export function readClass(parser, modifiers) {
   }
   skipLines(parser);
   parser.expect('{');
-  if (
-    parser.syntax.id === 'javascript' &&
-    kind === 'class' &&
-    jsInstanceStarts(parser)
-  ) {
-    if (!supportsRecords(parser.syntax)) {
-      throw recordError(parser, 'Class declarations require ECMAScript 2015');
-    }
-    if (modified || parser.classDepth) {
-      throw recordError(
-        parser,
-        'A record class must be an unmodified top-level declaration'
-      );
-    }
-    return readJsInstance(parser, name);
+  const instance = readInstance(parser, name, kind, modified);
+  if (instance) {
+    return instance;
   }
   parser.classDepth = (parser.classDepth ?? 0) + 1;
   try {
@@ -94,6 +86,78 @@ export function readClass(parser, modifiers) {
   } finally {
     parser.classDepth -= 1;
   }
+}
+
+// Accept the instance-member subset only when a complete field or method
+// signature matches. Static classes continue through the ordinary reader.
+function readDynamicClass(parser, name) {
+  const syntax = objectSyntax(parser.syntax.id);
+  const start = parser.position;
+  const fields = [];
+  const items = [];
+  const words = (prefix) => prefix.trim().split(' ').filter(Boolean);
+  const matches = (prefix, after = []) =>
+    [...words(prefix), ...after].every((word, i) =>
+      word === null ? parser.peek(i).type === 'name' : parser.is(word, i)
+    );
+  const fieldSuffix = words(syntax.suffix ?? '');
+  const constructor = syntax.constructor.replace('{name}', name);
+  parser.skipSeparators();
+  while (!parser.is('}')) {
+    if (parser.peek().type === 'comment') {
+      items.push(parser.item());
+    } else if (matches(syntax.field, [null, ...fieldSuffix, ';'])) {
+      parser.position += words(syntax.field).length;
+      fields.push(parser.expectName());
+      parser.position += fieldSuffix.length + 1;
+    } else {
+      let method;
+      if (matches(constructor, ['('])) {
+        parser.position += words(constructor).length;
+        method = 'constructor';
+      } else {
+        const prefix = [syntax.method, syntax.procedure].find(
+          (word) => word !== undefined && matches(word, [null, '('])
+        );
+        if (prefix === undefined) {
+          parser.position = start;
+          return undefined;
+        }
+        parser.position += words(prefix).length;
+        method = parser.expectName();
+      }
+      const parameters = commaList(parser, '(', ')', () => {
+        for (const word of words(syntax.parameter ?? '')) {
+          parser.expect(word);
+        }
+        const parameter = parser.expectName();
+        for (const word of fieldSuffix) {
+          parser.expect(word);
+        }
+        return { name: parameter };
+      });
+      items.push(
+        node('Function', { name: method, parameters, body: parser.block() })
+      );
+    }
+    parser.skipSeparators();
+  }
+  if (!items.some((item) => item.kind === 'Function')) {
+    parser.position = start;
+    return undefined;
+  }
+  parser.expect('}');
+  const definition = classDefinition(parser, name, items, parser.syntax.id);
+  if (
+    fields.length !== definition.fields.length ||
+    !definition.fields.every((field) => fields.includes(field.name))
+  ) {
+    throw recordError(
+      parser,
+      'Expected a declared field for each constructor assignment'
+    );
+  }
+  return definition;
 }
 
 function jsInstanceStarts(parser) {
@@ -287,4 +351,34 @@ export function readRustRecord(parser) {
     fields,
     comments
   );
+}
+
+function readInstance(parser, name, kind, modified) {
+  if (
+    kind === 'class' &&
+    !modified &&
+    objectSyntax(parser.syntax.id).field !== undefined
+  ) {
+    const instance = readDynamicClass(parser, name);
+    if (instance) {
+      return instance;
+    }
+  }
+  if (
+    parser.syntax.id === 'javascript' &&
+    kind === 'class' &&
+    jsInstanceStarts(parser)
+  ) {
+    if (!supportsRecords(parser.syntax)) {
+      throw recordError(parser, 'Class declarations require ECMAScript 2015');
+    }
+    if (modified || parser.classDepth) {
+      throw recordError(
+        parser,
+        'A record class must be an unmodified top-level declaration'
+      );
+    }
+    return readJsInstance(parser, name);
+  }
+  return undefined;
 }
