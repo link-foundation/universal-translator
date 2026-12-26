@@ -99,6 +99,21 @@ jobs:
           node --test js/tests/grammar-compositions.test.js js/tests/grammar-production-coverage.test.js
       - name: Verify upstream artifacts and executable grammar round trips
         run: node scripts/import-grammar-catalog.mjs data/grammars/catalog.json grammar-report/formal
+      - name: Read base grammar declarations
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: grammar-base
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /data/grammars/catalog.json
+            /data/grammars/catalog-mappings.lino
+            /data/grammars/*/mapping.lino
+      - name: Reject new unmapped productions by name
+        if: github.event_name == 'pull_request'
+        run: node scripts/check-grammar-coverage.mjs grammar-base/data/grammars grammar-report/formal
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:

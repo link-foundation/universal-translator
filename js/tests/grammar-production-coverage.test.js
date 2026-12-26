@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { it } from 'test-anywhere';
+import { newlyUnmapped } from '../../scripts/check-grammar-coverage.mjs';
 import {
   catalogMappings,
   productionCoverage,
@@ -168,4 +169,25 @@ it('keeps reviewed ECMAScript and Rust concept associations aligned across sourc
       }
     }
   }
+});
+
+it('detects lost classifications and new externals even when the count falls', () => {
+  const old = {
+    rules: {
+      lost: null,
+      kept: null,
+      deleted: null,
+      removed: null,
+      obsolete: null,
+    },
+    externals: [{ type: 'SYMBOL', name: 'old_external' }],
+  };
+  const current = {
+    unmapped: ['kept', 'lost', 'new_external', 'old_external'],
+  };
+  assert.deepEqual(newlyUnmapped(current, old, [{ id: 'lost', values: [] }]), [
+    'lost',
+    'new_external',
+  ]);
+  assert.deepEqual(newlyUnmapped(current, undefined), current.unmapped);
 });
