@@ -129,9 +129,46 @@ pub(crate) fn printed_integer(statement: &Node) -> Option<&Node> {
     portable_integer_result(value).map(|_| value)
 }
 
+// Only closed, non-null predicates can cross SQLite's three-valued logic.
+// Require like operands to avoid implicit coercions.
+fn portable_boolean(value: &Node) -> bool {
+    if value.is("Boolean") {
+        return value.flag("value").is_some();
+    }
+    if value.is("Unary") && value.str("operator") == Some("not") {
+        return value.node("operand").is_some_and(portable_boolean);
+    }
+    let (Some(left), Some(right)) = (value.node("left"), value.node("right")) else {
+        return false;
+    };
+    if !value.is("Binary") {
+        return false;
+    }
+    let integers =
+        || portable_integer_result(left).is_some() && portable_integer_result(right).is_some();
+    match value.str("operator") {
+        Some("and" | "or") => portable_boolean(left) && portable_boolean(right),
+        Some("equal" | "notEqual") => {
+            (portable_boolean(left) && portable_boolean(right)) || integers()
+        }
+        Some("less" | "lessOrEqual" | "greater" | "greaterOrEqual") => integers(),
+        _ => false,
+    }
+}
+
+pub(crate) fn printed_boolean(statement: &Node) -> Option<&Node> {
+    if !statement.is("Print") || statement.flag("newline").is_none() {
+        return None;
+    }
+    statement
+        .node("value")
+        .filter(|value| portable_boolean(value))
+}
+
 pub(crate) fn is_output(statement: &Node) -> bool {
     printed_literal(statement).is_some()
         || printed_length(statement).is_some()
+        || printed_boolean(statement).is_some()
         || printed_integer(statement).is_some()
 }
 

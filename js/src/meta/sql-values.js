@@ -142,10 +142,62 @@ export function sqlPrintedInteger({ kind, value, newline }) {
     : undefined;
 }
 
+// Only closed, non-null predicates are safe to recover from SQLite's
+// three-valued logic. Require like operands to avoid implicit coercions.
+function portableBoolean(value) {
+  if (value?.kind === 'Boolean') {
+    return typeof value.value === 'boolean';
+  }
+  if (value?.kind === 'Unary' && value.operator === 'not') {
+    return portableBoolean(value.operand);
+  }
+  if (value?.kind !== 'Binary') {
+    return false;
+  }
+  return booleanBinary(value);
+}
+
+function booleanBinary({ operator, left, right }) {
+  switch (operator) {
+    case 'and':
+    case 'or':
+      return portableBoolean(left) && portableBoolean(right);
+    case 'equal':
+    case 'notEqual':
+      return (
+        (portableBoolean(left) && portableBoolean(right)) ||
+        integerPair(left, right)
+      );
+    case 'less':
+    case 'lessOrEqual':
+    case 'greater':
+    case 'greaterOrEqual':
+      return integerPair(left, right);
+    default:
+      return false;
+  }
+}
+
+function integerPair(left, right) {
+  return (
+    portableIntegerResult(left) !== undefined &&
+    portableIntegerResult(right) !== undefined
+  );
+}
+
+export function sqlPrintedBoolean({ kind, value, newline }) {
+  return kind === 'Print' &&
+    typeof newline === 'boolean' &&
+    portableBoolean(value)
+    ? value
+    : undefined;
+}
+
 export function isSqlOutput(statement) {
   return (
     sqlPrintedLiteral(statement) !== undefined ||
     sqlPrintedLength(statement) !== undefined ||
+    sqlPrintedBoolean(statement) !== undefined ||
     sqlPrintedInteger(statement) !== undefined
   );
 }

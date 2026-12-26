@@ -4,6 +4,7 @@ import {
   isSqlOutput,
   isSqlText,
   sqlPrintedInteger,
+  sqlPrintedBoolean,
   sqlPrintedLength,
   sqlPrintedLiteral,
   sqliteWritesUnescaped,
@@ -416,6 +417,29 @@ function scriptProjection(projection) {
   );
 }
 
+function scriptOutput(parser, projection, line) {
+  // A bare SQLite predicate prints 0 or 1. Recover a boolean only
+  // from the exact text-rendering wrapper around a closed predicate.
+  const [test, yes, no] = callArguments(projection, 'iif', 3);
+  const wrapped =
+    yes?.kind === 'Text' &&
+    yes.value === 'true' &&
+    no?.kind === 'Text' &&
+    no.value === 'false';
+  const output = node(parser.redirectToStderr ? 'PrintError' : 'Print', {
+    value: scriptProjection(wrapped ? test : projection),
+    newline: !parser.fragmentRows,
+  });
+  if (
+    wrapped !== Boolean(sqlPrintedBoolean(output)) ||
+    !isSqlOutput(output) ||
+    !sqliteWritesUnescaped(sqlPrintedLiteral(output) ?? '')
+  ) {
+    throw new SyntaxError('Unsupported standalone SQL projection', line);
+  }
+  return output;
+}
+
 function reserveStateBindings(parser, count) {
   const offset = parser.recurrenceBindings;
   parser.recurrenceBindings += count;
@@ -610,16 +634,7 @@ const parser = (Base) =>
       const { line } = this.expect('select');
       const projection = this.accept('*') ? undefined : this.projectionList();
       if (projection && !this.is('from')) {
-        const output = node(this.redirectToStderr ? 'PrintError' : 'Print', {
-          value: scriptProjection(projection),
-          newline: !this.fragmentRows,
-        });
-        if (
-          !isSqlOutput(output) ||
-          !sqliteWritesUnescaped(sqlPrintedLiteral(output) ?? '')
-        ) {
-          throw new SyntaxError('Unsupported standalone SQL projection', line);
-        }
+        const output = scriptOutput(this, projection, line);
         this.unterminatedScalar ||= !this.is(';');
         this.endStatement();
         return output;
@@ -687,6 +702,16 @@ const parser = (Base) =>
     }
   };
 
+function writeScriptScalar(emitter, scalar, predicate) {
+  const expression = rewrite(scalar, (part) =>
+    part.kind === 'Binary' || part.kind === 'Unary'
+      ? { ...part, kind: `Sql${part.kind}` }
+      : part
+  );
+  const sql = emitter.expression(expression);
+  return predicate ? `SELECT iif(${sql}, 'true', 'false');` : `SELECT ${sql};`;
+}
+
 const emitter = (Base) =>
   class SqlEmitter extends Base {
     print(statement) {
@@ -709,14 +734,10 @@ const emitter = (Base) =>
       if (length) {
         return `SELECT ${writeTextLength(this, length)};`;
       }
-      const integer = sqlPrintedInteger(statement);
-      if (integer) {
-        const expression = rewrite(integer, (part) =>
-          part.kind === 'Binary' || part.kind === 'Unary'
-            ? { ...part, kind: `Sql${part.kind}` }
-            : part
-        );
-        return `SELECT ${this.expression(expression)};`;
+      const predicate = sqlPrintedBoolean(statement);
+      const scalar = predicate ?? sqlPrintedInteger(statement);
+      if (scalar) {
+        return writeScriptScalar(this, scalar, predicate);
       }
       const literal = sqlPrintedLiteral(statement);
       if (literal === undefined) {
