@@ -69,6 +69,16 @@ it('round trips process inputs and UTF-8 file helpers', () => {
     'read-a-file-line-by-line',
     'write-entire-file',
   ]) {
-    verify(task, ['crystal', 'elixir', 'rattle']);
+    verify(task, ['crystal', 'elixir', 'rattle', 'fortran', 'matlab']);
   }
+});
+
+it('requires a stored Fortran text array for iteration', () => {
+  expect(() =>
+    translator.translate(
+      'for(const arg of process.argv.slice(2)){console.log(arg);}',
+      'javascript',
+      'fortran'
+    )
+  ).toThrow(/named text array/u);
 });

@@ -1070,6 +1070,15 @@ impl EmitterDialect for Fortran {
     }
 
     fn expression_in(&self, e: &mut Emitter, expression: &Node, parent: f64) -> Result<String> {
+        if (expression.is("Index") || expression.is("Length"))
+            && expression
+                .node("array")
+                .is_some_and(|a| a.is("ProcessArguments") || a.is("ReadFileLines"))
+        {
+            return Err(GrammarError::new(
+                "Fortran requires a named text array before indexing or iteration",
+            ));
+        }
         if !expression.is("Call") && !expression.is("CollectionCall") {
             return e.base_expression_in(expression, parent);
         }

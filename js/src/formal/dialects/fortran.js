@@ -1071,6 +1071,14 @@ const emitter = (Base) =>
     }
 
     expression(expression, parent = 0) {
+      if (
+        ['Index', 'Length'].includes(expression.kind) &&
+        ['ProcessArguments', 'ReadFileLines'].includes(expression.array?.kind)
+      ) {
+        throw new Error(
+          'Fortran requires a named text array before indexing or iteration'
+        );
+      }
       if (!['Call', 'CollectionCall'].includes(expression.kind)) {
         return super.expression(expression, parent);
       }

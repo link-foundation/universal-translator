@@ -35,6 +35,8 @@ const linkedArguments = new Map([
   ],
 ]);
 const argumentTargets = new Set([
+  'matlab',
+  'fortran',
   ...linkedArguments.keys(),
   'r',
   'lua',
@@ -203,6 +205,7 @@ export function supportsTextFiles(target) {
   return (
     supportsIo(target) ||
     supportsRuntimeOperation('ReadFile', target) ||
+    ['fortran', 'matlab'].includes(id) ||
     target === 'javascript@es5' ||
     supportsStreams(id) ||
     [
@@ -307,6 +310,8 @@ export function supportsSystemLibrary(target) {
 export const libraryArguments = (id, includeProgram = false) =>
   linkedArguments.has(id) ||
   [
+    'matlab',
+    'fortran',
     'r',
     'lua',
     'typescript',
@@ -350,6 +355,15 @@ function commonImport(id) {
   };
 }
 
+const byteIoNames = ['read_line', 'read_file_bytes', 'write_file_bytes'];
+const textIoNames = [
+  ...byteIoNames,
+  'read_file',
+  'read_file_lines',
+  'write_file',
+  'process_arguments',
+];
+
 const libraryBindings = {
   zig: {
     names: commonImport('zig')
@@ -389,7 +403,7 @@ const libraryBindings = {
     pattern: /^#\s*import\s+"CommonLibrary\.h"$/u,
   },
   fortran: {
-    names: ['read_line', 'read_file_bytes', 'write_file_bytes'],
+    names: textIoNames,
     pattern: /^use common_library$/iu,
   },
   pascal: {
@@ -466,7 +480,7 @@ function importsOperation(program, language, callee) {
     return (
       program.imports.includes(
         language === 'bash' ? bashLibrary : matlabLibrary
-      ) && ['read_line', 'read_file_bytes', 'write_file_bytes'].includes(callee)
+      ) && (language === 'matlab' ? textIoNames : byteIoNames).includes(callee)
     );
   }
   const binding = libraryBindings[language];

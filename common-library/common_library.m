@@ -69,6 +69,39 @@ function write_file_bytes(path, bytes)
     end
 end
 
+function args = process_arguments(include_program)
+    args = argv();
+    if include_program
+        args = [{program_invocation_name()}; args(:)];
+    end
+end
+
+function text = read_file(path)
+    text = char(read_file_bytes(path));
+end
+
+function write_file(path, text)
+    write_file_bytes(path, uint8(text));
+end
+
+function lines = read_file_lines(path)
+    text = read_file(path);
+    ends = find(text == 10);
+    lines = cell(1, numel(ends) + (~isempty(text) && text(end) ~= 10));
+    first = 1;
+    for i = 1:numel(ends)
+        last = ends(i) - 1;
+        if last >= first && text(last) == 13
+            last = last - 1;
+        end
+        lines{i} = text(first:last);
+        first = ends(i) + 1;
+    end
+    if first <= numel(text)
+        lines{end} = text(first:end);
+    end
+end
+
 % The key prefix also represents the empty string in a containers.Map.
 function items = map_create()
     items = containers.Map('KeyType', 'char', 'ValueType', 'any');

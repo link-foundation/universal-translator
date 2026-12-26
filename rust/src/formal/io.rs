@@ -145,7 +145,10 @@ pub(crate) fn supports_text_files(target: &str) -> bool {
         || supports_streams(id)
         || matches!(
             id,
-            "r" | "ada"
+            "fortran"
+                | "matlab"
+                | "r"
+                | "ada"
                 | "pascal"
                 | "c"
                 | "cpp"
@@ -245,7 +248,10 @@ pub(crate) fn supports_arguments(target: &str) -> bool {
         || super::runtime_operations::supports("ProcessArguments", target)
         || matches!(
             id,
-            "r" | "ada"
+            "fortran"
+                | "matlab"
+                | "r"
+                | "ada"
                 | "objc"
                 | "go"
                 | "c"
@@ -271,7 +277,9 @@ pub(crate) fn library_arguments(id: &str, include_program: bool) -> bool {
     linked_arguments(id).is_some()
         || matches!(
             id,
-            "typescript"
+            "fortran"
+                | "matlab"
+                | "typescript"
                 | "ruby"
                 | "lua"
                 | "r"
@@ -563,7 +571,12 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
             } else {
                 MATLAB_LIBRARY
             };
-            return matches!(callee, "read_line" | "read_file_bytes" | "write_file_bytes")
+            return (matches!(callee, "read_line" | "read_file_bytes" | "write_file_bytes")
+                || language == "matlab"
+                    && matches!(
+                        callee,
+                        "read_file" | "write_file" | "read_file_lines" | "process_arguments"
+                    ))
                 && imports.iter().any(|line| line == library);
         }
         "c" => {
@@ -643,10 +656,18 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
                     .any(|line| line.eq_ignore_ascii_case("with common_library"));
         }
         "fortran" => {
-            return matches!(callee, "read_file_bytes" | "write_file_bytes" | "read_line")
-                && imports
-                    .iter()
-                    .any(|line| line.eq_ignore_ascii_case("use common_library"));
+            return matches!(
+                callee,
+                "read_file_bytes"
+                    | "write_file_bytes"
+                    | "read_line"
+                    | "read_file"
+                    | "write_file"
+                    | "read_file_lines"
+                    | "process_arguments"
+            ) && imports
+                .iter()
+                .any(|line| line.eq_ignore_ascii_case("use common_library"));
         }
         "pascal" => {
             return (path_operation(language, callee).is_some()

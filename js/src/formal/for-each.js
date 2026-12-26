@@ -14,10 +14,15 @@ export function expandForEach(program, { to, target = to }) {
   if (to === 'bash' && planReduction(program)) {
     return program;
   }
+  const boxed = (item) =>
+    item.kind === 'Declaration' &&
+    (item.value?.operation === 'map-keys' ||
+      (to === 'fortran' &&
+        ['ReadFileLines', 'ProcessArguments'].includes(item.value?.kind)));
   const keys = new Set();
   if (to === 'objc' || to === 'fortran') {
     walk(program, (item) => {
-      if (item.kind === 'Declaration' && item.value?.operation === 'map-keys') {
+      if (boxed(item)) {
         keys.add(item.name);
       }
     });
@@ -38,9 +43,9 @@ export function expandForEach(program, { to, target = to }) {
   if (to !== 'fortran' || !keys.size) {
     return expanded;
   }
-  // A derived element type avoids padding every key to the same length.
+  // A derived element type avoids padding every string to the same length.
   return rewrite(expanded, (item) => {
-    if (item.kind === 'Declaration' && item.value?.operation === 'map-keys') {
+    if (boxed(item)) {
       return { ...item, type: 'array<ut-key>' };
     }
     return item.kind === 'Index' && keys.has(item.array.name)

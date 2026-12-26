@@ -15,11 +15,18 @@ pub fn expand_for_each(program: Node, settings: &Settings) -> Node {
         return program;
     }
     // Managed C string buffers use indexed loops, not ObjPak blocks.
+    let boxed = |item: &Node| {
+        item.is("Declaration")
+            && item.node("value").is_some_and(|v| {
+                v.str("operation") == Some("map-keys")
+                    || (settings.to == "fortran"
+                        && (v.is("ReadFileLines") || v.is("ProcessArguments")))
+            })
+    };
     let mut keys = std::collections::HashSet::new();
     if matches!(settings.to.as_str(), "objc" | "fortran") {
         crate::meta::walk(&program, |item| {
-            if item.is("Declaration")
-                && item.node("value").and_then(|v| v.str("operation")) == Some("map-keys")
+            if boxed(item)
                 && let Some(name) = item.str("name")
             {
                 keys.insert(name.to_owned());
@@ -51,9 +58,7 @@ pub fn expand_for_each(program: Node, settings: &Settings) -> Node {
         return expanded;
     }
     crate::meta::rewrite(expanded, |item| {
-        if item.is("Declaration")
-            && item.node("value").and_then(|v| v.str("operation")) == Some("map-keys")
-        {
+        if boxed(&item) {
             return item.with("type", "array<ut-key>");
         }
         if item.is("Index")

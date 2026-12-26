@@ -68,6 +68,9 @@ fn process_inputs_and_text_files() {
         include_str!("../../examples/programs/read-a-file-line-by-line.js"),
         include_str!("../../examples/programs/write-entire-file.js"),
     ] {
-        verify(source, &["crystal", "elixir", "rattle"]);
+        verify(
+            source,
+            &["crystal", "elixir", "rattle", "fortran", "matlab"],
+        );
     }
 }

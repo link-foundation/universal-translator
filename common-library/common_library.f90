@@ -1,4 +1,4 @@
-! Standard streams and byte files for Fortran.
+! Standard streams, process arguments and files for Fortran.
 module common_library
     implicit none
 
@@ -55,17 +55,71 @@ contains
         line = buffer(:used)
     end function read_line
 
-    function read_file_bytes(path) result(values)
+    ! Each element owns its own length, including trailing spaces and empty values.
+    function process_arguments(include_program) result(args)
+        logical, intent(in) :: include_program
+        type(ut_key), allocatable :: args(:)
+        integer :: first, last, i, n, status
+        first = merge(0, 1, include_program)
+        last = command_argument_count()
+        allocate(args(first:last))
+        do i = first, last
+            call get_command_argument(i, length=n, status=status)
+            if (status /= 0) error stop 'Cannot measure argument'
+            allocate(character(len=n) :: args(i)%text)
+            if (n > 0) then
+                call get_command_argument(i, value=args(i)%text, status=status)
+                if (status /= 0) error stop 'Cannot read argument'
+            end if
+        end do
+    end function process_arguments
+
+    function read_file(path) result(bytes)
         character(len=*), intent(in) :: path
-        integer(8), allocatable :: values(:)
         character(len=:), allocatable :: bytes
         integer :: unit
-        integer(8) :: count, index
+        integer(8) :: count
         open(newunit=unit, file=path, status='old', access='stream', form='unformatted', action='read')
         inquire(unit=unit, size=count)
         allocate(character(len=count) :: bytes)
         if (count > 0) read(unit) bytes
         close(unit)
+    end function read_file
+
+    function read_file_lines(path) result(lines)
+        character(len=*), intent(in) :: path
+        type(ut_key), allocatable :: lines(:)
+        character(len=:), allocatable :: bytes
+        integer(8) :: start, last, count, i, n, row
+        bytes = read_file(path)
+        n = len(bytes, kind=8)
+        count = 0
+        do i = 1, n
+            if (bytes(i:i) == achar(10) .or. i == n) count = count + 1
+        end do
+        allocate(lines(count))
+        start = 1
+        row = 1
+        do i = 1, n
+            if (bytes(i:i) /= achar(10)) cycle
+            last = i - 1
+            if (last >= start) then
+                if (bytes(last:last) == achar(13)) last = last - 1
+            end if
+            lines(row)%text = bytes(start:last)
+            row = row + 1
+            start = i + 1
+        end do
+        if (start <= n) lines(row)%text = bytes(start:n)
+    end function read_file_lines
+
+    function read_file_bytes(path) result(values)
+        character(len=*), intent(in) :: path
+        integer(8), allocatable :: values(:)
+        character(len=:), allocatable :: bytes
+        integer(8) :: count, index
+        bytes = read_file(path)
+        count = len(bytes, kind=8)
         allocate(values(count))
         do index = 1, count
             values(index) = iachar(bytes(index:index), kind=8)
@@ -76,17 +130,22 @@ contains
         character(len=*), intent(in) :: path
         integer(8), intent(in) :: values(:)
         character(len=:), allocatable :: bytes
-        integer :: unit
         integer(8) :: index
         allocate(character(len=size(values, kind=8)) :: bytes)
         do index = 1, size(values, kind=8)
             if (values(index) < 0 .or. values(index) > 255) error stop 'Invalid byte'
             bytes(index:index) = achar(int(values(index)))
         end do
+        call write_file(path, bytes)
+    end subroutine write_file_bytes
+
+    subroutine write_file(path, bytes)
+        character(len=*), intent(in) :: path, bytes
+        integer :: unit
         open(newunit=unit, file=path, status='replace', access='stream', form='unformatted', action='write')
         write(unit) bytes
         close(unit)
-    end subroutine write_file_bytes
+    end subroutine write_file
 
     subroutine print_line(text)
         character(len=*), intent(in) :: text
