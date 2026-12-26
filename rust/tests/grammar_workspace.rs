@@ -1270,7 +1270,16 @@ fn mapped_executable_grammar_validates_roles_and_preserves_source() {
     let roles = reading.syntax.nodes("productions");
     assert!(roles.iter().any(|node| node.str("concept") == Some("Name")));
     assert!(roles.iter().any(|node| node.str("surface") == Some("lua")));
+    let classified = parse(&mapping.replace("surface lua", "syntax routine")).unwrap();
+    assert!(
+        classified
+            .syntax
+            .nodes("productions")
+            .iter()
+            .any(|node| node.str("syntaxRole") == Some("routine"))
+    );
     for changed in [
+        mapping.replace("surface lua", "syntax unknown-role"),
         mapping.replace("language lua", "language r"),
         mapping.replace("means Name", "means unknown-role"),
         mapping.replace("  name", "  missing"),

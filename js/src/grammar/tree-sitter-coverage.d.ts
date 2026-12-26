@@ -3,13 +3,14 @@ import type { TreeSitterGrammarData } from './tree-sitter-data.js';
 
 export type TreeSitterMapping = Map<
   string,
-  { concept: string } | { surface: string }
+  { concept: string } | { surface: string } | { syntaxRole: string }
 >;
 
 export interface TreeSitterCoverage {
   language: string;
   concepts: Array<{ production: string; concept: string }>;
   surface: string[];
+  syntax?: Array<{ production: string; syntaxRole: string }>;
   unmapped: string[];
 }
 

@@ -1,127 +1,127 @@
-source	basis	concepts	surface	unmapped	absent
-sql	upstream	430	20	246	-
-javascript	upstream	36	111	0	-
-typescript	upstream	148	88	0	-
-python	upstream	44	112	0	-
-ruby	upstream	14	5	201	-
-lua	upstream	49	28	0	-
-php	upstream	30	9	181	-
-c	upstream	72	100	10	-
-cpp	upstream	67	54	207	-
-csharp	upstream	38	6	285	-
-java	upstream	87	66	15	-
-go	upstream	78	35	3	-
-rust	upstream	39	154	0	-
-kotlin	upstream	22	5	215	-
-swift	upstream	22	3	330	-
-perl	upstream	14	2	272	-
-dart	upstream	35	6	324	-
-scala	upstream	29	9	273	-
-julia	upstream	27	5	111	-
-r	upstream	44	38	0	-
-groovy	upstream	53	23	0	-
-objc	upstream	67	65	143	-
-nim	upstream	24	1	208	-
-d	upstream	35	4	307	-
-pascal	upstream	9	0	307	-
-fortran	upstream	20	6	320	-
-ada	upstream	10	0	293	-
-vb	upstream	35	7	174	-
-bash	upstream	12	3	108	-
-matlab	upstream	15	4	99	-
-zig	upstream	72	27	9	-
-lean	native-input	38	14	95	-
-rocq	native-input	15	7	243	-
-gml	checked-in	101	41	0	-
-nasm	upstream	13	24	49	-
-gas	upstream	15	8	0	-
-arm64	upstream	15	8	0	-
-cil	checked-in	21	338	130	-
-jvm	checked-in	15	114	66	-
-llvm	upstream	29	19	96	-
-wat	checked-in	44	133	0	-
-native-c	native-input	72	101	10	-
-native-go	native-input	79	35	3	-
-native-java	native-input	87	67	15	-
-native-javascript	native-input	45	98	0	-
-native-typescript	native-input	148	82	0	-
-native-rust	native-input	47	137	0	-
-agda	composed	20	1	0	-
-blood	composed	19	0	0	-
-crystal	composed	18	0	0	-
-elixir	composed	17	1	0	-
-kova	composed	19	0	0	-
-rattle	composed	19	0	0	-
-arabic	controlled	121	0	0	for-each
-bengali	controlled	121	0	0	for-each
-chinese	controlled	121	0	0	for-each
-dutch-gellish	controlled	119	0	0	increase,decrease,for-each
-dutch	controlled	121	0	0	for-each
-english-ace	controlled	120	0	0	increase,decrease
-english-asd-ste100	controlled	120	0	0	increase,decrease
-english-basic-english	controlled	120	0	0	increase,decrease
-english-british	controlled	122	0	0	-
-english-e-prime	controlled	120	0	0	increase,decrease
-english-gellish	controlled	120	0	0	increase,decrease
-english-globish	controlled	120	0	0	increase,decrease
-english-plain-language	controlled	120	0	0	increase,decrease
-english-sbvr	controlled	120	0	0	increase,decrease
-english-special-english	controlled	120	0	0	increase,decrease
-english	controlled	122	0	0	-
-french	controlled	121	0	0	for-each
-german	controlled	121	0	0	for-each
-gujarati	controlled	121	0	0	for-each
-hausa	controlled	121	0	0	for-each
-hebrew	controlled	121	0	0	for-each
-hindi	controlled	121	0	0	for-each
-indonesian	controlled	121	0	0	for-each
-italian	controlled	121	0	0	for-each
-japanese	controlled	121	0	0	for-each
-korean	controlled	121	0	0	for-each
-marathi	controlled	121	0	0	for-each
-minimal-arabic	controlled	119	0	0	increase,decrease,for-each
-minimal-bengali	controlled	119	0	0	increase,decrease,for-each
-minimal-chinese	controlled	119	0	0	increase,decrease,for-each
-minimal-dutch	controlled	119	0	0	increase,decrease,for-each
-minimal-english	controlled	120	0	0	increase,decrease
-minimal-french	controlled	119	0	0	increase,decrease,for-each
-minimal-german	controlled	119	0	0	increase,decrease,for-each
-minimal-gujarati	controlled	119	0	0	increase,decrease,for-each
-minimal-hausa	controlled	119	0	0	increase,decrease,for-each
-minimal-hebrew	controlled	119	0	0	increase,decrease,for-each
-minimal-hindi	controlled	119	0	0	increase,decrease,for-each
-minimal-indonesian	controlled	119	0	0	increase,decrease,for-each
-minimal-italian	controlled	119	0	0	increase,decrease,for-each
-minimal-japanese	controlled	119	0	0	increase,decrease,for-each
-minimal-korean	controlled	119	0	0	increase,decrease,for-each
-minimal-marathi	controlled	119	0	0	increase,decrease,for-each
-minimal-persian	controlled	119	0	0	increase,decrease,for-each
-minimal-polish	controlled	119	0	0	increase,decrease,for-each
-minimal-portuguese	controlled	119	0	0	increase,decrease,for-each
-minimal-punjabi	controlled	119	0	0	increase,decrease,for-each
-minimal-russian	controlled	119	0	0	increase,decrease,for-each
-minimal-spanish	controlled	119	0	0	increase,decrease,for-each
-minimal-swahili	controlled	119	0	0	increase,decrease,for-each
-minimal-tagalog	controlled	119	0	0	increase,decrease,for-each
-minimal-tamil	controlled	119	0	0	increase,decrease,for-each
-minimal-telugu	controlled	119	0	0	increase,decrease,for-each
-minimal-thai	controlled	119	0	0	increase,decrease,for-each
-minimal-turkish	controlled	119	0	0	increase,decrease,for-each
-minimal-ukrainian	controlled	119	0	0	increase,decrease,for-each
-minimal-urdu	controlled	119	0	0	increase,decrease,for-each
-minimal-vietnamese	controlled	119	0	0	increase,decrease,for-each
-persian	controlled	121	0	0	for-each
-polish	controlled	121	0	0	for-each
-portuguese	controlled	121	0	0	for-each
-punjabi	controlled	121	0	0	for-each
-russian	controlled	121	0	0	for-each
-spanish	controlled	121	0	0	for-each
-swahili	controlled	121	0	0	for-each
-tagalog	controlled	121	0	0	for-each
-tamil	controlled	121	0	0	for-each
-telugu	controlled	121	0	0	for-each
-thai	controlled	121	0	0	for-each
-turkish	controlled	121	0	0	for-each
-ukrainian	controlled	121	0	0	for-each
-urdu	controlled	121	0	0	for-each
-vietnamese	controlled	121	0	0	for-each
+source	basis	concepts	surface	syntax	unmapped	absent
+sql	upstream	456	20	220	0	-
+javascript	upstream	36	111	0	0	-
+typescript	upstream	148	88	0	0	-
+python	upstream	44	112	0	0	-
+ruby	upstream	38	5	177	0	-
+lua	upstream	49	28	0	0	-
+php	upstream	78	9	133	0	-
+c	upstream	72	100	10	0	-
+cpp	upstream	87	54	187	0	-
+csharp	upstream	99	6	224	0	-
+java	upstream	88	66	14	0	-
+go	upstream	78	35	3	0	-
+rust	upstream	39	154	0	0	-
+kotlin	upstream	72	5	165	0	-
+swift	upstream	81	3	271	0	-
+perl	upstream	82	2	204	0	-
+dart	upstream	90	6	269	0	-
+scala	upstream	75	9	227	0	-
+julia	upstream	54	5	84	0	-
+r	upstream	44	38	0	0	-
+groovy	upstream	53	23	0	0	-
+objc	upstream	76	65	134	0	-
+nim	upstream	65	1	167	0	-
+d	upstream	118	4	224	0	-
+pascal	upstream	38	0	278	0	-
+fortran	upstream	95	6	245	0	-
+ada	upstream	51	0	252	0	-
+vb	upstream	76	7	133	0	-
+bash	upstream	44	3	76	0	-
+matlab	upstream	27	4	87	0	-
+zig	upstream	72	27	9	0	-
+lean	native-input	38	14	95	0	-
+rocq	native-input	24	7	234	0	-
+gml	checked-in	101	41	0	0	-
+nasm	upstream	14	24	48	0	-
+gas	upstream	15	8	0	0	-
+arm64	upstream	15	8	0	0	-
+cil	checked-in	27	338	124	0	-
+jvm	checked-in	15	114	66	0	-
+llvm	upstream	29	19	96	0	-
+wat	checked-in	44	133	0	0	-
+native-c	native-input	72	101	10	0	-
+native-go	native-input	79	35	3	0	-
+native-java	native-input	88	67	14	0	-
+native-javascript	native-input	45	98	0	0	-
+native-typescript	native-input	148	82	0	0	-
+native-rust	native-input	47	137	0	0	-
+agda	composed	20	1	0	0	-
+blood	composed	19	0	0	0	-
+crystal	composed	18	0	0	0	-
+elixir	composed	19	1	1	0	-
+kova	composed	19	0	0	0	-
+rattle	composed	19	0	0	0	-
+arabic	controlled	134	0	0	0	for-each
+bengali	controlled	134	0	0	0	for-each
+chinese	controlled	134	0	0	0	for-each
+dutch-gellish	controlled	132	0	0	0	increase,decrease,for-each
+dutch	controlled	134	0	0	0	for-each
+english-ace	controlled	133	0	0	0	increase,decrease
+english-asd-ste100	controlled	133	0	0	0	increase,decrease
+english-basic-english	controlled	133	0	0	0	increase,decrease
+english-british	controlled	135	0	0	0	-
+english-e-prime	controlled	133	0	0	0	increase,decrease
+english-gellish	controlled	133	0	0	0	increase,decrease
+english-globish	controlled	133	0	0	0	increase,decrease
+english-plain-language	controlled	133	0	0	0	increase,decrease
+english-sbvr	controlled	133	0	0	0	increase,decrease
+english-special-english	controlled	133	0	0	0	increase,decrease
+english	controlled	135	0	0	0	-
+french	controlled	134	0	0	0	for-each
+german	controlled	134	0	0	0	for-each
+gujarati	controlled	134	0	0	0	for-each
+hausa	controlled	134	0	0	0	for-each
+hebrew	controlled	134	0	0	0	for-each
+hindi	controlled	134	0	0	0	for-each
+indonesian	controlled	134	0	0	0	for-each
+italian	controlled	134	0	0	0	for-each
+japanese	controlled	134	0	0	0	for-each
+korean	controlled	134	0	0	0	for-each
+marathi	controlled	134	0	0	0	for-each
+minimal-arabic	controlled	132	0	0	0	increase,decrease,for-each
+minimal-bengali	controlled	132	0	0	0	increase,decrease,for-each
+minimal-chinese	controlled	132	0	0	0	increase,decrease,for-each
+minimal-dutch	controlled	132	0	0	0	increase,decrease,for-each
+minimal-english	controlled	133	0	0	0	increase,decrease
+minimal-french	controlled	132	0	0	0	increase,decrease,for-each
+minimal-german	controlled	132	0	0	0	increase,decrease,for-each
+minimal-gujarati	controlled	132	0	0	0	increase,decrease,for-each
+minimal-hausa	controlled	132	0	0	0	increase,decrease,for-each
+minimal-hebrew	controlled	132	0	0	0	increase,decrease,for-each
+minimal-hindi	controlled	132	0	0	0	increase,decrease,for-each
+minimal-indonesian	controlled	132	0	0	0	increase,decrease,for-each
+minimal-italian	controlled	132	0	0	0	increase,decrease,for-each
+minimal-japanese	controlled	132	0	0	0	increase,decrease,for-each
+minimal-korean	controlled	132	0	0	0	increase,decrease,for-each
+minimal-marathi	controlled	132	0	0	0	increase,decrease,for-each
+minimal-persian	controlled	132	0	0	0	increase,decrease,for-each
+minimal-polish	controlled	132	0	0	0	increase,decrease,for-each
+minimal-portuguese	controlled	132	0	0	0	increase,decrease,for-each
+minimal-punjabi	controlled	132	0	0	0	increase,decrease,for-each
+minimal-russian	controlled	132	0	0	0	increase,decrease,for-each
+minimal-spanish	controlled	132	0	0	0	increase,decrease,for-each
+minimal-swahili	controlled	132	0	0	0	increase,decrease,for-each
+minimal-tagalog	controlled	132	0	0	0	increase,decrease,for-each
+minimal-tamil	controlled	132	0	0	0	increase,decrease,for-each
+minimal-telugu	controlled	132	0	0	0	increase,decrease,for-each
+minimal-thai	controlled	132	0	0	0	increase,decrease,for-each
+minimal-turkish	controlled	132	0	0	0	increase,decrease,for-each
+minimal-ukrainian	controlled	132	0	0	0	increase,decrease,for-each
+minimal-urdu	controlled	132	0	0	0	increase,decrease,for-each
+minimal-vietnamese	controlled	132	0	0	0	increase,decrease,for-each
+persian	controlled	134	0	0	0	for-each
+polish	controlled	134	0	0	0	for-each
+portuguese	controlled	134	0	0	0	for-each
+punjabi	controlled	134	0	0	0	for-each
+russian	controlled	134	0	0	0	for-each
+spanish	controlled	134	0	0	0	for-each
+swahili	controlled	134	0	0	0	for-each
+tagalog	controlled	134	0	0	0	for-each
+tamil	controlled	134	0	0	0	for-each
+telugu	controlled	134	0	0	0	for-each
+thai	controlled	134	0	0	0	for-each
+turkish	controlled	134	0	0	0	for-each
+ukrainian	controlled	134	0	0	0	for-each
+urdu	controlled	134	0	0	0	for-each
+vietnamese	controlled	134	0	0	0	for-each

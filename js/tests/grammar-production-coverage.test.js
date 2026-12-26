@@ -3,7 +3,10 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { it } from 'test-anywhere';
-import { newlyUnmapped } from '../../scripts/check-grammar-coverage.mjs';
+import {
+  newlyUnmapped,
+  lostConcepts,
+} from '../../scripts/check-grammar-coverage.mjs';
 import {
   catalogMappings,
   productionCoverage,
@@ -13,7 +16,7 @@ import { naturalCoverage } from '../../scripts/natural-grammar-coverage.mjs';
 import catalog from '../../data/grammars/catalog.json' with { type: 'json' };
 import { naturalLanguageIds } from '../src/natural/catalog.js';
 import { productionSchema } from '../src/meta/natural-syntax.js';
-import { grammarEngine } from '../src/grammar/index.js';
+import { grammarEngine, createGrammarWorkspace } from '../src/grammar/index.js';
 import { readTreeSitterData } from '../src/grammar/tree-sitter-data.js';
 import {
   readProductionRelations,
@@ -26,7 +29,11 @@ it('validates every additional production relation and rejects unknown rules or 
     'utf8'
   );
   const grouped = await read('data/grammars/catalog/mapping.lino');
-  const mappings = catalogMappings(text, grouped);
+  const mappings = catalogMappings(
+    text,
+    grouped,
+    await read('data/grammars/syntax/mapping.lino')
+  );
   assert.throws(
     () =>
       catalogMappings(text, grouped.replace('Block block', 'Block identifier')),
@@ -43,6 +50,21 @@ it('validates every additional production relation and rejects unknown rules or 
     const { language } = catalog.sources.find((entry) => entry.id === id);
     const mapping = readProductionRelations({ name: language, rules }, fields);
     assert.equal(mapping.size, fields.length);
+    // Fortran assignment(=) names the overloaded operator in an interface.
+    if (id === 'fortran') {
+      assert.deepEqual(mapping.get('assignment'), { syntaxRole: 'operator' });
+    }
+    if (id === 'ruby') {
+      assert.deepEqual(mapping.get('assignment'), { concept: 'Assignment' });
+    }
+    if (id === 'llvm') {
+      assert.deepEqual(mapping.get('instruction_phi'), {
+        syntaxRole: 'instruction',
+      });
+    }
+    if (id === 'lean') {
+      assert.deepEqual(mapping.get('tactic_rewrite'), { syntaxRole: 'proof' });
+    }
   }
   assert.throws(
     () => catalogMappings(text.replace('  sql\n', '  unknown\n')),
@@ -70,7 +92,8 @@ it('includes unique named externals and withholds published mappings from custom
   const sql = catalog.sources.find(({ id }) => id === 'sql');
   const fields = catalogMappings(
     await read('data/grammars/catalog-mappings.lino'),
-    await read('data/grammars/catalog/mapping.lino')
+    await read('data/grammars/catalog/mapping.lino'),
+    await read('data/grammars/syntax/mapping.lino')
   ).get('sql');
   const rules = Object.fromEntries(fields.map(({ id }) => [id, null]));
   const inputs = new Map([
@@ -88,7 +111,27 @@ it('includes unique named externals and withholds published mappings from custom
   const { report, basis } = await productionCoverage(sql, inputs);
   assert.equal(basis, 'source');
   assert.deepEqual(report.unmapped, ['extra']);
-  assert.equal(report.concepts.length + report.surface.length, fields.length);
+  assert.equal(
+    report.concepts.length + report.surface.length + report.syntax.length,
+    fields.length
+  );
+  assert.ok(
+    report.syntax.some(
+      ({ production, syntaxRole }) =>
+        production === 'insert' && syntaxRole === 'database-write'
+    )
+  );
+  assert.deepEqual(lostConcepts(report, fields), []);
+  assert.deepEqual(
+    lostConcepts(
+      {
+        surface: ['identifier'],
+        syntax: [{ production: 'between_expression', syntaxRole: 'operator' }],
+      },
+      fields
+    ),
+    ['identifier', 'between_expression']
+  );
   assert.ok(
     report.concepts.some(
       ({ production, concept }) =>
@@ -151,7 +194,8 @@ async function targetRules(target, fields) {
 it('keeps reviewed ECMAScript and Rust concept associations aligned across sources', async () => {
   const mappings = catalogMappings(
     await read('data/grammars/catalog-mappings.lino'),
-    await read('data/grammars/catalog/mapping.lino')
+    await read('data/grammars/catalog/mapping.lino'),
+    await read('data/grammars/syntax/mapping.lino')
   );
   for (const language of ['javascript', 'rust']) {
     const directory = `data/grammars/${language}`;
@@ -228,12 +272,13 @@ it('outputs reusable Links mappings with canonical languages for upstream parser
     ]) {
       const grammar = {
         name,
-        rules: { identifier: null, layout: null, unknown: null },
+        rules: { identifier: null, layout: null, pragma: null, unknown: null },
       };
       const report = {
         language,
         concepts: [{ production: 'identifier', concept: 'Name' }],
         surface: ['layout'],
+        syntax: [{ production: 'pragma', syntaxRole: 'directive' }],
         unmapped: ['unknown'],
       };
       await writeProductionCoverage(dir, { basis: 'source', report });
@@ -242,6 +287,15 @@ it('outputs reusable Links mappings with canonical languages for upstream parser
       assert.deepEqual(mapping.get('identifier'), { concept: 'Name' });
       assert.deepEqual(mapping.get('layout'), { surface: language });
       assert.equal(mapping.has('unknown'), false);
+      assert.deepEqual(mapping.get('pragma'), { syntaxRole: 'directive' });
+      assert.throws(
+        () =>
+          readTreeSitterMapping(
+            grammar,
+            text.replace('directive', 'unknown-role')
+          ),
+        /Invalid production mapping/u
+      );
       assert.throws(
         () => readTreeSitterMapping({ ...grammar, name: 'ruby' }, text),
         /Expected a production mapping/u
@@ -250,4 +304,26 @@ it('outputs reusable Links mappings with canonical languages for upstream parser
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
+});
+
+it('attaches syntax roles to concrete workspace spans independently of concepts', () => {
+  const workspace = createGrammarWorkspace();
+  workspace.import({
+    id: 'sample',
+    language: 'lua',
+    format: 'ebnf',
+    source: 'start = name ; name = "x" ;',
+  });
+  const mapping =
+    'production-mapping:\n  language lua\n  start\n    syntax routine\n  name\n    means Name\n';
+  const { syntax } = workspace.parse('x', { sourceId: 'sample', mapping });
+  assert.ok(
+    syntax.productions.some(
+      (node) =>
+        node.syntaxRole === 'routine' &&
+        node.start === 0 &&
+        node.end === 1 &&
+        !node.concept
+    )
+  );
 });

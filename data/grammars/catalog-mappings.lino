@@ -1265,6 +1265,12 @@ catalog-mappings:
     program
       means Program
   elixir
+    state
+      syntax collection
+    rebind
+      means If
+    reduction
+      means While
     counting
       means CountingLoop
     quoted

@@ -18,6 +18,9 @@ pub(super) fn read(grammar: &Grammar, language: &str, source: &str) -> Result<Ro
     if reference(children(header, "language")?)? != language {
         return Err(format!("Expected a production mapping for {language}"));
     }
+    let syntax_roles: Vec<&str> =
+        serde_json::from_str(include_str!("../../../data/grammars/syntax-roles.json"))
+            .map_err(|e| e.to_string())?;
     let mut roles = Roles::new();
     for (name, relations) in fields(rows)? {
         if grammar.rule(name).is_none() {
@@ -28,26 +31,15 @@ pub(super) fn read(grammar: &Grammar, language: &str, source: &str) -> Result<Ro
         };
         let (field, values) = named(relation)?;
         let value = reference(values)?;
-        let valid = match field {
-            "means" => ontology().has(&value) && !ontology().reaches(&value, "relation"),
-            "surface" => value == language && ontology().reaches(&value, "language"),
-            _ => false,
+        let key = match field {
+            "means" if ontology().has(&value) && !ontology().reaches(&value, "relation") => {
+                "concept"
+            }
+            "surface" if value == language && ontology().reaches(&value, "language") => "surface",
+            "syntax" if syntax_roles.contains(&value.as_str()) => "syntaxRole",
+            _ => return Err(format!("Invalid production mapping for {name}")),
         };
-        if !valid {
-            return Err(format!("Invalid production mapping for {name}"));
-        }
-        roles.insert(
-            name.to_owned(),
-            (
-                if field == "means" {
-                    "concept"
-                } else {
-                    "surface"
-                }
-                .to_owned(),
-                value,
-            ),
-        );
+        roles.insert(name.to_owned(), (key.to_owned(), value));
     }
     Ok(roles)
 }

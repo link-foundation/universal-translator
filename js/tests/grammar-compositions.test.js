@@ -167,6 +167,29 @@ function checkRangeSyntax(workspace, id) {
   }
 }
 
+function verifyElixirState(workspace, examples, mapping) {
+  const id = 'elixir';
+  const loop = examples.find((program) =>
+    program.includes('Enum.reduce_while')
+  );
+  assert.ok(loop);
+  const read = workspace.parse(loop, { sourceId: id, mapping });
+  assert.ok(
+    read.syntax.productions.some(
+      (node) => node.rule === 'state' && node.syntaxRole === 'collection'
+    )
+  );
+  assert.ok(
+    read.syntax.productions.some(
+      (node) => node.rule === 'reduction' && node.concept === 'While'
+    )
+  );
+  assert.equal(
+    workspace.parse(loop.replace('{:halt,', '{:cont,'), { sourceId: id }).ok,
+    false
+  );
+}
+
 it('converts every scalar grammar offline and replays handwritten and generated programs', async () => {
   assert.deepEqual(
     profiles.map(({ language }) => language),
@@ -187,7 +210,10 @@ it('converts every scalar grammar offline and replays handwritten and generated 
       assert.equal(coverage.basis, 'executable');
       assert.ok(coverage.concepts > 0);
       assert.equal(coverage.unmapped, 0, id);
-      assert.equal(coverage.concepts + coverage.surface, result.rules);
+      assert.equal(
+        coverage.concepts + coverage.surface + coverage.syntax,
+        result.rules
+      );
       const coverageText = await readFile(
         join(directory, id, 'production-coverage.lino'),
         'utf8'
@@ -230,11 +256,21 @@ it('converts every scalar grammar offline and replays handwritten and generated 
       });
       const branch = 'x = 2\nif x < 3:\n    print(x)\nelse:\n    print(0)\n';
       const counting = 'for i in range(1, 5):\n    print(i)\n';
-      const loops = ['agda', 'elixir'].includes(language)
-        ? []
-        : ['x = 2\nwhile x > 0:\n    print(x)\n    x = x - 1\n'];
+      const loops =
+        language === 'agda'
+          ? []
+          : ['x = 2\nwhile x > 0:\n    print(x)\n    x = x - 1\n'];
       const examples = [
         functions[language],
+        ...(language === 'elixir'
+          ? [
+              translator.translate(
+                'x = 2\nif x < 3:\n    x = 4\nprint(x)\n',
+                'python',
+                language
+              ),
+            ]
+          : []),
         ...[
           branch,
           counting,
@@ -245,6 +281,9 @@ it('converts every scalar grammar offline and replays handwritten and generated 
           'def square(n):\n    return n * n\n\nvalue = 3\nprint(square(square(value)))\n',
         ].map((input) => translator.translate(input, 'python', language)),
       ];
+      if (language === 'elixir') {
+        verifyElixirState(workspace, examples, mapping);
+      }
       for (const program of examples) {
         const parsed = workspace.parse(program, { sourceId: id, mapping });
         assert.ok(

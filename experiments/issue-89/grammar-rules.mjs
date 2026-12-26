@@ -49,6 +49,7 @@ async function inspect(entry, directory) {
     basis,
     report.concepts.length,
     report.surface.length,
+    report.syntax?.length ?? 0,
     report.unmapped.length,
     '-',
   ];
@@ -62,7 +63,7 @@ try {
   const result = await importGrammarCatalog({ sources }, directory);
   assert.equal(result.converted, sources.length);
   const rows = [
-    ['source', 'basis', 'concepts', 'surface', 'unmapped', 'absent'],
+    ['source', 'basis', 'concepts', 'surface', 'syntax', 'unmapped', 'absent'],
   ];
   for (const entry of catalog.sources) {
     rows.push(await inspect(entry, directory));
@@ -73,6 +74,7 @@ try {
       id,
       'controlled',
       report.concepts.length,
+      0,
       0,
       0,
       absent.join(',') || '-',

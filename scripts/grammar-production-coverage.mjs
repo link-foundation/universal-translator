@@ -42,7 +42,9 @@ export function expandGroups(fields, groups) {
       const meaning =
         term === 'surface'
           ? new Link('surface', [new Link(language)])
-          : new Link('means', [new Link(term)]);
+          : term.startsWith('syntax-')
+            ? new Link('syntax', [new Link(term.slice(7))])
+            : new Link('means', [new Link(term)]);
       for (const name of references(values)) {
         target.push(new Link(name, [meaning]));
       }
@@ -52,7 +54,7 @@ export function expandGroups(fields, groups) {
   return fields;
 }
 
-export function catalogMappings(text, grouped) {
+export function catalogMappings(text, ...documents) {
   const [root, ...extra] = readRelations(parseLinks(text));
   if (extra.length || root?.id !== 'catalog-mappings') {
     throw new Error('Expected a catalog-mappings document');
@@ -65,14 +67,14 @@ export function catalogMappings(text, grouped) {
   ) {
     throw new Error('Expected mappings for every remaining catalog source');
   }
-  if (!grouped) {
-    return fields;
+  for (const grouped of documents) {
+    const [groups, ...others] = readRelations(parseLinks(grouped));
+    if (!groups || others.length) {
+      throw new Error('Expected one production-groups document');
+    }
+    expandGroups(fields, groups);
   }
-  const [groups, ...others] = readRelations(parseLinks(grouped));
-  if (!groups || others.length) {
-    throw new Error('Expected one production-groups document');
-  }
-  return expandGroups(fields, groups);
+  return fields;
 }
 
 let mappings;
@@ -94,7 +96,8 @@ export async function productionCoverage(entry, inputs, executable) {
     } else {
       mappings ??= catalogMappings(
         await readFile(new URL('catalog-mappings.lino', data), 'utf8'),
-        await readFile(new URL('catalog/mapping.lino', data), 'utf8')
+        await readFile(new URL('catalog/mapping.lino', data), 'utf8'),
+        await readFile(new URL('syntax/mapping.lino', data), 'utf8')
       );
       mapping = readProductionRelations(grammar, mappings.get(entry.id));
     }
@@ -109,6 +112,11 @@ export async function writeProductionCoverage(directory, { basis, report }) {
   const fields = [relation('language', [new Link(report.language)])];
   for (const { production, concept } of report.concepts) {
     fields.push(relation(production, [relation('means', [new Link(concept)])]));
+  }
+  for (const { production, syntaxRole } of report.syntax ?? []) {
+    fields.push(
+      relation(production, [relation('syntax', [new Link(syntaxRole)])])
+    );
   }
   for (const production of report.surface) {
     fields.push(
@@ -127,6 +135,7 @@ export async function writeProductionCoverage(directory, { basis, report }) {
     basis,
     concepts: report.concepts.length,
     surface: report.surface.length,
+    syntax: report.syntax?.length ?? 0,
     unmapped: report.unmapped.length,
   };
 }

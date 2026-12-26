@@ -1,0 +1,1031 @@
+production-groups:
+  sql
+    Assignment assignment
+    Comment marginalia
+    syntax-argument function_argument function_arguments
+    syntax-binding _alias
+    syntax-block _select_body
+    syntax-collection _set_values array assignment_list list subscript
+    syntax-control case when_clause
+    syntax-database-write _delete_from _dml_write _insert_values _on_conflict _on_duplicate_key_update delete insert returning update
+    syntax-declaration array_size_definition frame_definition var_declaration var_declarations
+    syntax-directive set_configuration
+    syntax-enum enum_elements
+    expression _default_expression _inner_default_expression implicit_cast path_expression select_expression
+    syntax-field _key_value_pair _qualified_field all_fields composite_field field
+    syntax-identifier _rename_table_names object_id
+    syntax-literal _current_timestamp _decimal_number _unsigned_decimal literal
+    syntax-operator _operator_class bang distinct_from exists is_not not_distinct_from not_in not_like not_rlike not_similar_to
+    syntax-operator op_other op_unary_other similar_to
+    syntax-parameter _argmode _tsql_parameter parameter storage_parameters
+    syntax-query _cte _dml_read _lateral_relation _nulls_order _over _renamed_column cross_join cte direction exclude_columns
+    syntax-query filter_expression from group_by having join lateral_cross_join lateral_join limit null_treatment offset
+    syntax-query order_by order_target ordered_column ordered_columns ordered_set_aggregate partition_by pivot qualify relation rename_columns
+    syntax-query select set_operation subquery term unpivot values where window_clause window_frame window_function
+    syntax-query window_specification
+    syntax-routine _function_body_statement _function_return _tsql_function_body_statement _tsql_procedure_body_statement function_body function_cost function_language function_leakproof function_rows function_safety
+    syntax-routine function_security function_set function_strictness function_support function_volatility procedure_body
+    syntax-schema _alter_specifications _alter_statement _check_constraint _column _comment_target _compute_stats _constraint_literal _create_statement _create_trigger_event _ddl_statement
+    syntax-schema _drop_behavior _drop_statement _granted_by _index_field _key_constraint _optimize_table _partition_spec _primary_key_constraint _privilege_role _privilege_tables
+    syntax-schema _role_options _show_create _show_statement _show_tables _table_privileges _table_settings _user_access_role_config _vacuum_option _vacuum_table _with_settings
+    syntax-schema add_column add_constraint alter_column alter_database alter_index alter_materialized_view alter_policy alter_role alter_schema alter_sequence
+    syntax-schema alter_table alter_type alter_view change_column change_ownership column_definition column_definitions column_position constraint constraints
+    syntax-schema covering_columns create_database create_extension create_function create_index create_materialized_view create_policy create_procedure create_query create_role
+    syntax-schema create_schema create_sequence create_table create_trigger create_type create_view drop_column drop_constraint drop_database drop_extension
+    syntax-schema drop_function drop_index drop_materialized_view drop_procedure drop_role drop_schema drop_sequence drop_table drop_type drop_view
+    syntax-schema index_fields index_hint modify_column object_reference refresh_materialized_view rename_column rename_object row_format set_schema storage_location
+    syntax-schema stored_as table_option table_partition table_privilege table_sort tablespace tablet_split
+    statement _copy_statement _delete_statement _insert_statement _merge_statement _mysql_update_statement _optimize_statement _postgres_update_statement _refresh_statement _rename_statement _select_statement
+    statement _truncate_statement _unload_statement _update_statement comment_statement grant_statement reset_statement revoke_statement set_statement
+    syntax-string _backtick_quoted_string _bit_string _dollar_quoted_string _dollar_quoted_string_end_tag _dollar_quoted_string_start_tag _double_quote_string _string_casting dollar_quote
+    syntax-transaction _commit _rollback _transaction_mode transaction
+    type interval
+  ruby
+    Assignment assignment
+    Binary binary command_binary
+    Block block_body
+    If if
+    Lambda lambda
+    LoopControl break next
+    Method method singleton_method
+    Parameter _formal_parameter
+    Return return
+    Unary command_unary parenthesized_unary unary
+    While while
+    syntax-argument _arg _arg_rhs _argument _argument_list_with_trailing_comma block_argument command_argument_list forward_argument hash_splat_argument splat_argument
+    syntax-assignment _lhs _mlhs command_assignment command_operator_assignment destructured_left_assignment operator_assignment rest_assignment
+    syntax-binding _keyword_variable _nonlocal_variable _variable alias global_variable instance_variable
+    syntax-block _block_ampersand begin_block command_call_with_block do_block end_block
+    syntax-call _call _chained_command_call call command_call
+    syntax-class _singleton_class_left_angle_left_langle class class_variable singleton_class superclass
+    syntax-collection _element_reference_bracket array element_reference left_assignment_list range right_assignment_list
+    syntax-control _guard begin break_command case case_match conditional do else elsif for
+    syntax-control if_guard in in_clause next_command redo retry return_command then unless unless_guard
+    syntax-control until when yield yield_command
+    syntax-declaration undef
+    syntax-exception ensure exception_variable exceptions rescue
+    expression _body_expr _primary self subshell super
+    syntax-field setter
+    syntax-identifier _constant_suffix _function_identifier _function_identifier_call _identifier_suffix _method_name constant constant_suffix identifier_suffix
+    syntax-layout _no_line_break
+    syntax-literal _int_or_float _literal _literal_contents _numeric _simple_numeric character complex delimited_symbol encoding file
+    syntax-literal float hash hash_key_symbol line pair rational simple_symbol symbol_array unary_literal
+    syntax-modifier if_modifier rescue_modifier rescue_modifier_arg rescue_modifier_expression unless_modifier until_modifier while_modifier
+    syntax-module module
+    syntax-operator _binary_minus _binary_star _binary_star_star _call_operator _hash_splat_star_star _pow _splat_star _unary_minus _unary_minus_num _unary_minus_pow
+    syntax-operator hash_splat_nil operator scope_resolution
+    syntax-parameter _simple_formal_parameter bare_parameters block_parameter block_parameters forward_parameter hash_splat_parameter keyword_parameter optional_parameter splat_parameter
+    syntax-pattern _array_pattern_body _array_pattern_n _find_pattern_body _hash_pattern_any_rest _hash_pattern_body _pattern_constant _pattern_constant_resolution _pattern_expr _pattern_expr_alt _pattern_expr_basic
+    syntax-pattern _pattern_lambda _pattern_literal _pattern_primitive _pattern_range _pattern_top_expr_body _pattern_value alternative_pattern array_pattern as_pattern expression_reference_pattern
+    syntax-pattern find_pattern hash_pattern keyword_pattern match_pattern parenthesized_pattern pattern test_pattern variable_reference_pattern
+    syntax-routine _method_rest
+    statement _body_statement body_statement
+    statements parenthesized_statements
+    syntax-string _heredoc_body_start _regex_start _short_interpolation _string_array_start _string_end _string_start _subshell_start _symbol_array_start _symbol_start chained_string
+    syntax-string heredoc_beginning heredoc_body heredoc_content heredoc_end regex string string_array uninterpreted
+  php
+    Boolean boolean
+    Lambda anonymous_function
+    Name variable_name
+    syntax-annotation attribute attribute_group attribute_list
+    syntax-argument argument argument_placeholder variadic_placeholder variadic_unpacking
+    syntax-binding _callable_variable _const_element _new_variable _simple_variable _variable by_ref
+    syntax-block colon_block match_block switch_block
+    syntax-call print_intrinsic
+    syntax-class _class_const_declaration _class_const_element anonymous_class base_clause class_constant_access_expression class_interface_clause interface_declaration object_creation_expression relative_scope trait_declaration
+    syntax-class use_as_clause use_declaration use_instead_of_clause use_list
+    syntax-collection _array_destructing _array_destructing_element _list_destructing
+    syntax-constructor array_element_initializer
+    syntax-control _foreach_value else_clause_2 else_if_clause else_if_clause_2 foreach_pair match_condition_list
+    syntax-declaration const_declaration global_declaration static_variable_declaration
+    syntax-delimiter _new_line php_end_tag php_tag
+    syntax-directive declare_directive
+    syntax-enum _enum_member_declaration enum_case enum_declaration enum_declaration_list
+    expression _callable_expression _dereferencable_expression _dereferencable_scalar _dereferencable_subscript_expression _new_dereferencable_expression _new_non_dereferencable_expression _unary_expression _variable_subscript_expression array_creation_expression cast_expression
+    expression clone_expression conditional_expression error_suppression_expression match_conditional_expression match_default_expression match_expression reference_assignment_expression require_expression require_once_expression scoped_call_expression
+    expression sequence_expression shell_command_expression throw_expression yield_expression
+    syntax-field _member_declaration _property_hook_body _variable_member_access_expression _variable_nullsafe_member_access_expression _variable_scoped_property_access_expression member_access_expression member_call_expression nullsafe_member_access_expression nullsafe_member_call_expression property_declaration
+    syntax-field property_element property_hook property_hook_list scoped_property_access_expression
+    syntax-identifier _argument_name _class_name_reference _member_name _name dynamic_variable_name name namespace_name qualified_name relative_name
+    syntax-import _namespace_use_type include_expression include_once_expression
+    syntax-layout _eof
+    syntax-literal float list_literal literal
+    syntax-modifier _modifier _scope_resolution_qualifier abstract_modifier final_modifier readonly_modifier reference_modifier static_modifier var_modifier
+    syntax-module _namespace_use_group namespace_definition namespace_use_clause namespace_use_declaration namespace_use_group
+    syntax-operator _interpolated_execution_operator_body unary_op_expression
+    syntax-parameter property_promotion_parameter simple_parameter variadic_parameter
+    syntax-recovery sentinel_error
+    syntax-routine _anonymous_function_header _arrow_function_header anonymous_function_use_clause function_call_expression function_static_declaration
+    statement case_statement declare_statement default_statement do_statement echo_statement exit_statement for_statement foreach_statement goto_statement named_label_statement
+    statement switch_statement unset_statement
+    syntax-string _complex_string_part _interpolated_string_body _interpolated_string_body_heredoc _simple_string_array_access_argument _simple_string_member_access_expression _simple_string_part _simple_string_subscript_expression _simple_string_subscript_unary_expression _string encapsed_string
+    syntax-string encapsed_string_chars encapsed_string_chars_after_variable encapsed_string_chars_after_variable_heredoc encapsed_string_chars_heredoc execution_string_chars execution_string_chars_after_variable heredoc heredoc_body heredoc_end heredoc_start
+    syntax-string nowdoc nowdoc_body nowdoc_string string text text_interpolation
+    type _return_type _types bottom_type cast_type disjunctive_normal_form_type intersection_type named_type optional_type union_type
+    syntax-type-annotation type_list
+  c
+    syntax-enum enumerator
+    syntax-field field_declaration
+    syntax-linkage linkage_specification
+    syntax-preprocessing preproc_call preproc_def preproc_function_def preproc_if preproc_ifdef preproc_include
+    syntax-type-annotation type_definition
+  cpp
+    Name module_name
+    syntax-annotation _function_attributes_end _function_attributes_start attribute attribute_declaration attribute_specifier
+    syntax-argument subscript_argument_list template_argument_list
+    syntax-assignment _assignment_expression_lhs
+    syntax-block _for_range_loop_body
+    syntax-class _class_declaration _class_declaration_item base_class_clause
+    syntax-constructor constructor_or_destructor_declaration constructor_or_destructor_definition constructor_try_statement field_initializer field_initializer_list lambda_capture_initializer
+    syntax-control condition_clause for_range_loop
+    syntax-declaration _empty_declaration alias_declaration concept_definition condition_declaration consteval_block_declaration declaration friend_declaration static_assert_declaration template_declaration
+    syntax-declarator _abstract_declarator _declaration_declarator _declarator _field_declarator _function_declaration_declarator _function_declarator_seq _old_style_function_declarator _type_declarator abstract_array_declarator abstract_function_declarator
+    syntax-declarator abstract_parenthesized_declarator abstract_pointer_declarator abstract_reference_declarator array_declarator array_field_declarator array_type_declarator attributed_declarator attributed_field_declarator attributed_type_declarator function_declarator
+    syntax-declarator function_field_declarator function_type_declarator init_declarator lambda_declarator new_declarator parenthesized_declarator parenthesized_field_declarator parenthesized_type_declarator pointer_declarator pointer_field_declarator
+    syntax-declarator pointer_type_declarator reference_declarator reference_field_declarator reference_type_declarator structured_binding_declarator variadic_declarator variadic_reference_declarator
+    syntax-enum _enum_base_clause enumerator
+    expression co_await_expression delete_expression fold_expression new_expression reflect_expression requires_expression splice_expression this
+    syntax-field field_declaration
+    syntax-identifier _class_name _lambda_capture_identifier _namespace_identifier dependent_field_identifier dependent_identifier dependent_type_identifier destructor_name identifier_parameter_pack_expansion qualified_field_identifier qualified_identifier
+    syntax-identifier qualified_type_identifier
+    syntax-import export_declaration using_declaration
+    syntax-linkage linkage_specification
+    syntax-literal char_literal literal_suffix user_defined_literal
+    syntax-modifier _constructor_specifiers _declaration_modifiers _declaration_specifiers _namespace_specifier _splice_specialization_specifier access_specifier class_specifier explicit_function_specifier lambda_capture_specifier lambda_specifier
+    syntax-modifier ms_based_modifier ms_call_modifier ms_declspec_modifier ms_pointer_modifier ms_restrict_modifier ms_signed_ptr_modifier ms_unaligned_ptr_modifier ms_unsigned_ptr_modifier nested_namespace_specifier noexcept
+    syntax-modifier pure_virtual_clause ref_qualifier splice_specifier storage_class_specifier throw_specifier virtual_specifier
+    syntax-module global_module_fragment_declaration module_declaration module_partition namespace_alias_definition namespace_definition private_module_fragment_declaration
+    syntax-operator _binary_fold_operator _fold_operator _scope_resolution operator_cast operator_cast_declaration operator_cast_definition operator_name qualified_operator_cast_identifier
+    syntax-parameter explicit_object_parameter_declaration optional_parameter_declaration parameter_pack_expansion requires_parameter_list template_parameter_list template_template_parameter_declaration variadic_parameter variadic_parameter_declaration
+    syntax-preprocessing _preproc_expression preproc_arg preproc_argument_list preproc_binary_expression preproc_call preproc_call_expression preproc_def preproc_defined preproc_directive preproc_elif
+    syntax-preprocessing preproc_elifdef preproc_else preproc_function_def preproc_if preproc_ifdef preproc_include preproc_params preproc_parenthesized_expression preproc_unary_expression
+    syntax-routine _function_exception_specification _function_postfix _lambda_capture _old_style_function_definition default_method_clause delete_method_clause inline_method_definition lambda_default_capture template_function template_method
+    statement co_return_statement co_yield_statement expansion_statement init_statement
+    syntax-string concatenated_string raw_string_content raw_string_delimiter system_lib_string
+    syntax-template _binary_fold _requirement _requirement_clause_constraint _unary_left_fold _unary_right_fold compound_requirement constraint_conjunction constraint_disjunction requirement_seq requires_clause
+    syntax-template template_instantiation type_requirement
+    type _type_definition_type auto decltype decltype_auto dependent_type template_type trailing_return_type
+    syntax-type-annotation _type_definition_declarators optional_type_parameter_declaration placeholder_type_specifier splice_type_specifier type_definition type_parameter_declaration type_parameter_pack_expansion variadic_type_parameter_declaration
+  csharp
+    SourceProgram compilation_unit
+    syntax-annotation _attribute_list attribute attribute_argument attribute_argument_list attribute_list attribute_target_specifier global_attribute
+    syntax-argument argument bracketed_argument_list
+    syntax-binding _variable_designation parenthesized_variable_designation
+    syntax-block _query_body _switch_expression_body _with_body switch_body
+    syntax-class anonymous_object_creation_expression base_list extension_body extension_declaration implicit_object_creation_expression interface_declaration object_creation_expression record_base record_declaration struct_declaration
+    syntax-collection _collection_items collection_element expression_element spread_element tuple_element
+    syntax-constructor _class_declaration_initializer _constructor_declaration_initializer _delegate_declaration_initializer _foreach_statement_initializer _initializer_items _interface_declaration_initializer _record_declaration_initializer _struct_declaration_initializer constructor_constraint constructor_declaration
+    syntax-constructor constructor_initializer destructor_declaration initializer_expression with_initializer
+    syntax-control _for_statement_conditions switch_expression_arm switch_section when_clause
+    syntax-declaration _declaration_list_body _top_level_item_no_statement catch_declaration declaration declaration_expression delegate_declaration event_declaration indexer_declaration local_declaration_statement
+    syntax-declarator _anonymous_object_member_declarator using_variable_declarator
+    syntax-directive directive_name directive_separator directive_value extern_alias_directive ignored_directive shebang_directive using_directive
+    syntax-enum _enum_declaration_initializer enum_declaration enum_member_declaration enum_member_declaration_list
+    syntax-exception catch_filter_clause
+    expression _address_of_expression _complex_invocation_expression _expression_statement_expression _parenthesized_lvalue_expression _pointer_cast_expression _pointer_indirection_expression array_creation_expression as_expression await_expression cast_expression
+    expression checked_expression collection_expression conditional_access_expression conditional_expression default_expression element_access_expression implicit_array_creation_expression implicit_stackalloc_expression invocation_expression is_expression
+    expression lvalue_expression makeref_expression non_lvalue_expression postfix_unary_expression prefix_unary_expression query_expression range_expression ref_expression reftype_expression refvalue_expression
+    expression stackalloc_expression switch_expression throw_expression tuple_expression typeof_expression with_expression
+    syntax-field _extension_member_declaration accessor_declaration accessor_list event_field_declaration field_declaration member_access_expression member_binding_expression property_declaration
+    syntax-identifier _identifier_token _name _simple_name alias_qualified_name generic_name qualified_identifier qualified_name
+    syntax-import using_statement using_variable_declaration
+    syntax-layout _optional_semi
+    syntax-literal character_literal character_literal_content literal
+    syntax-modifier _implicit_parameter_list_with_modifiers _parameter_type_with_modifiers array_rank_specifier explicit_interface_specifier modifier
+    syntax-module _namespace_member_declaration file_scoped_namespace_declaration namespace_declaration
+    syntax-operator conversion_operator_declaration operator_declaration
+    syntax-parameter _lambda_parameters _parameter_array bracketed_parameter_list function_pointer_parameter receiver_parameter
+    syntax-pattern _list_pattern_body _name_invocation_pattern _parenthesized_pattern_with_designation and_pattern constant_pattern declaration_pattern discard is_pattern_expression list_pattern negated_pattern
+    syntax-pattern or_pattern parenthesized_pattern pattern positional_pattern_clause property_pattern_clause recursive_pattern relational_pattern slice_pattern subpattern tuple_pattern
+    syntax-pattern type_pattern var_pattern
+    syntax-preprocessing _conditional_ending_in_preproc _preproc_else_if_start _preproc_expression preproc_arg preproc_binary_expression preproc_define preproc_directive preproc_elif preproc_elif_in_attribute_list preproc_elif_in_collection
+    syntax-preprocessing preproc_elif_in_else preproc_elif_in_enum_member_declaration preproc_elif_in_expression preproc_elif_in_function_body preproc_elif_in_initializer preproc_elif_in_statement_tail preproc_elif_in_top_level preproc_else preproc_else_in_attribute_list preproc_else_in_collection
+    syntax-preprocessing preproc_else_in_else preproc_else_in_enum_member_declaration preproc_else_in_expression preproc_else_in_function_body preproc_else_in_initializer preproc_else_in_statement_tail preproc_else_in_top_level preproc_endregion preproc_error preproc_if
+    syntax-preprocessing preproc_if_in_attribute_list preproc_if_in_collection preproc_if_in_else preproc_if_in_enum_member_declaration preproc_if_in_expression preproc_if_in_function_body preproc_if_in_initializer preproc_if_in_statement_tail preproc_if_in_top_level preproc_line
+    syntax-preprocessing preproc_nullable preproc_parenthesized_expression preproc_pragma preproc_region preproc_unary_expression preproc_undef preproc_warning
+    syntax-query _join_body _join_header _ordering _query_clause _select_or_group_clause from_clause group_clause join_clause join_into_clause let_clause
+    syntax-query order_by_clause select_clause where_clause
+    syntax-routine _function_body _lambda_expression_init _lambda_paren_open _local_function_declaration _plain_function_body anonymous_method_expression arrow_expression_clause calling_convention local_function_statement
+    statement checked_statement do_statement fixed_statement for_statement foreach_statement global_statement goto_statement labeled_statement lock_statement switch_statement
+    statement unsafe_statement yield_statement
+    syntax-string _interpolated_raw_string_content _interpolated_string_content _interpolated_verbatim_string_content interpolated_string_expression interpolation_alignment_clause interpolation_close_brace interpolation_end_quote interpolation_format_clause interpolation_open_brace interpolation_raw_start
+    syntax-string interpolation_regular_start interpolation_start_quote interpolation_string_content interpolation_verbatim_start raw_string_content raw_string_end raw_string_start string_literal_content string_literal_encoding verbatim_string_literal
+    type _array_base_type _nullable_base_type _object_creation_type _pointer_base_type _ref_base_type _scoped_base_type function_pointer_type implicit_type predefined_type primary_constructor_base_type
+    type ref_type scoped_type
+    syntax-type-annotation type_argument_list type_declaration type_parameter type_parameter_constraint type_parameter_constraints_clause type_parameter_list
+  java
+    syntax-annotation annotation_type_declaration annotation_type_element_declaration
+    syntax-class interface_declaration
+    syntax-constructor compact_constructor_declaration constructor_declaration explicit_constructor_invocation static_initializer
+    syntax-declaration constant_declaration declaration
+    syntax-enum enum_constant enum_declaration
+    syntax-exception resource
+    expression switch_expression
+    syntax-field field_declaration
+    syntax-module module_declaration
+  go
+    syntax-field field_declaration
+    syntax-type-annotation type_alias type_declaration
+  kotlin
+    Assignment assignment
+    Block _block
+    Import import_header
+    Lambda anonymous_function lambda_literal
+    Name _quoted_identifier simple_identifier
+    Number bin_literal hex_literal
+    syntax-annotation _annotation_constructor_invocation _file_annotation_body _multi_annotation _single_annotation _statement_annotation _statement_annotations _unescaped_annotation file_annotation non_file_annotation_target use_site_target
+    syntax-argument value_argument value_arguments
+    syntax-binding _callable_reference_nullable _callable_reference_quest callable_reference
+    syntax-block catch_block finally_block
+    syntax-call _generic_call_suffix call_suffix
+    syntax-class _super_at _this_at companion_object context_receiver explicit_delegation object_declaration object_literal top_level_object
+    syntax-constructor _primary_constructor_keyword anonymous_initializer constructor_delegation_call constructor_invocation primary_constructor secondary_constructor
+    syntax-control _break_at _continue_at _return_at _when_subject_variable control_structure_body guard_condition label when_condition when_entry when_subject
+    syntax-declaration _declaration _multi_variable_declaration_expr multi_variable_declaration
+    syntax-enum _enum_entries enum_class_body enum_entry
+    expression _binary_expression _generic_call_expression _postfix_unary_expression _unary_expression additive_expression as_expression check_expression comparison_expression conjunction_expression directly_assignable_expression
+    expression disjunction_expression elvis_expression equality_expression if_expression indexing_expression infix_expression jump_expression multiplicative_expression navigation_expression postfix_expression
+    expression prefix_expression range_expression spread_expression super_expression this_expression try_expression when_expression
+    syntax-field _class_member_declaration _class_member_declarations _property_accessors backing_field getter property_declaration property_delegate setter
+    syntax-identifier _alpha_identifier _callable_reference_name _escaped_identifier _import_identifier _lexical_identifier _use_site_target_name
+    syntax-import _import_dot import_alias import_list wildcard_import
+    syntax-layout _semi multiline_comment shebang_line
+    syntax-literal _literal_constant _uni_character_literal character_literal collection_literal long_literal unsigned_literal
+    syntax-modifier _annotated_delegation_specifier _delegation_specifiers _modifier _type_projection_modifier class_modifier delegation_specifier function_modifier inheritance_modifier member_modifier package_modifiers
+    syntax-modifier parameter_modifier parameter_modifiers platform_modifier property_modifier reification_modifier type_modifiers type_projection_modifiers variance_modifier
+    syntax-module package_header
+    syntax-operator _additive_operator _as_operator _assignment_and_operator _comparison_operator _equality_operator _in_operator _is_operator _member_access_operator _multiplicative_operator _postfix_unary_operator
+    syntax-operator _postfix_unary_suffix _prefix_unary_operator indexing_suffix navigation_suffix quest range_test
+    syntax-parameter _class_parameters _function_value_parameter _lambda_parameter _optionally_typed_parameter class_parameter function_value_parameters lambda_parameters parameter_with_optional_type parameters_with_optional_type
+    syntax-pattern _name_based_destructuring_entry _name_based_destructuring_entry_expr _positional_destructuring_entry binding_pattern_kind destructuring_declaration
+    syntax-routine _call_suffix_no_trailing_lambda _elvis_expression_no_trailing_lambda _expression_no_trailing_lambda _function_literal _generic_call_expression_no_trailing_lambda _generic_call_suffix_no_trailing_lambda _primary_expression_no_trailing_lambda annotated_function_type_receiver annotated_lambda call_expression_no_trailing_lambda
+    syntax-routine function_body
+    syntax-scanner _backing_field_hint _by_delegation_hint _call_lambda_hint _comment_continuation_hint _delegate_end_hint _delegate_start_hint _expression_end_hint _primary_constructor_hint _try_clause_hint
+    statement _annotated_statement _loop_statement do_while_statement for_statement
+    statements statements
+    syntax-string _backtick_identifier _interpolation _interpolation_expression_start _interpolation_identifier_start _string_end _string_start character_escape_seq line_string_expression
+    type _declaration_receiver_type _dynamic_type _simple_user_type _type_reference not_nullable_type parenthesized_type parenthesized_user_type receiver_type user_type
+    syntax-type-annotation _type_modifier _type_parameter_modifier function_type_parameters type_alias type_arguments type_constraint type_constraints type_parameter type_parameter_modifiers type_parameters
+    syntax-type-annotation type_projection type_test
+  swift
+    Assignment assignment
+    Block _block function_body
+    Lambda lambda_literal
+    Name simple_identifier
+    Number bin_literal hex_literal oct_literal
+    syntax-annotation _attribute_argument _attribute_name attribute precedence_group_attribute precedence_group_attributes use_site_target
+    syntax-argument _availability_argument _call_suffix_with_arguments _constructor_value_arguments _fn_call_lambda_arguments value_argument value_argument_label value_arguments value_pack_expansion
+    syntax-binding _direct_or_indirect_binding
+    syntax-block catch_block
+    syntax-call _call_suffix_closures_only call_suffix
+    syntax-class _local_class_declaration _modifierless_class_declaration protocol_body protocol_declaration
+    syntax-collection capture_list capture_list_item
+    syntax-constructor _non_constructor_function_decl constructor_expression constructor_suffix
+    syntax-control _condition_value _else_options _for_statement_collection _if_condition_sequence_item _if_let_binding _plain_condition_sequence_item _plain_if_let_binding availability_condition else for_statement_await
+    syntax-control for_statement_unsafe statement_label switch_entry where_clause
+    syntax-declaration _global_declaration _local_declaration _local_typealias_declaration _modifierless_typealias_declaration _type_level_declaration associatedtype_declaration deinit_declaration init_declaration precedence_group_declaration subscript_declaration
+    syntax-declaration typealias_declaration
+    syntax-directive _directive_else _directive_elseif _directive_endif _directive_if diagnostic directive
+    syntax-enum _enum_entry_suffix enum_class_body enum_entry
+    syntax-exception _fake_try_bang throws throws_clause
+    expression _binary_expression _navigable_type_expression _unary_expression additive_expression await_expression check_expression comparison_expression conjunction_expression consume_expression directly_assignable_expression
+    expression disjunction_expression infix_expression multiplicative_expression navigation_expression nil_coalescing_expression open_end_range_expression open_start_range_expression postfix_expression prefix_expression range_expression
+    expression selector_expression self_expression super_expression try_expression tuple_expression unsafe_expression
+    syntax-field _class_member_declarations _class_member_separator _expression_with_willset_didset _expression_without_willset_didset _getter_effects _implicit_member_dot _key_path_component _key_path_postfixes _local_property_declaration _modifierless_property_declaration
+    syntax-field _protocol_member_declaration _protocol_member_declarations _single_modifierless_property_declaration computed_getter computed_modify computed_property computed_setter didset_clause key_path_expression key_path_string_expression
+    syntax-field property_declaration protocol_property_declaration protocol_property_requirements willset_clause willset_didset_block
+    syntax-identifier _bound_identifier _condition_await_on_name _condition_effect_on_name _condition_name _condition_try_on_name _contextual_simple_identifier _escaped_identifier _tuple_type_item_identifier
+    syntax-import _import_kind
+    syntax-keyword _async_keyword _async_keyword_custom _optionally_valueful_control_keyword _rethrows_keyword _throws_keyword catch_keyword default_keyword throw_keyword where_keyword
+    syntax-layout _explicit_semi _implicit_semi _semi multiline_comment shebang_line
+    syntax-literal _basic_literal _dictionary_literal_item _uni_character_literal dictionary_literal playground_literal special_literal str_escaped_char
+    syntax-modifier _annotated_inheritance_specifier _async_modifier _inheritance_specifiers _locally_permitted_modifier _locally_permitted_modifiers _modifier _non_local_scope_modifier _parameter_ownership_modifier function_modifier getter_specifier
+    syntax-modifier inheritance_modifier inheritance_specifier member_modifier modify_specifier mutation_modifier ownership_modifier parameter_modifier parameter_modifiers property_behavior_modifier property_modifier
+    syntax-modifier setter_specifier type_modifiers
+    syntax-operator _additive_operator _arrow_operator _arrow_operator_custom _as _as_bang _as_bang_custom _as_custom _as_quest _as_quest_custom _assignment_and_operator
+    syntax-operator _await_operator _bang_custom _comparison_operator _conjunction_operator _conjunction_operator_custom _consume_operator _custom_operator _discard_operator _disjunction_operator _disjunction_operator_custom
+    syntax-operator _dot _dot_custom _double_optional _double_optional_custom _eq_custom _eq_eq _eq_eq_custom _equal_sign _equality_operator _expr_hack_at_ternary_binary_suffix
+    syntax-operator _hash_symbol _hash_symbol_custom _immediate_quest _is_operator _minus_then_ws _multiplicative_operator _nil_coalescing_operator _nil_coalescing_operator_custom _open_ended_range_operator _operator_prefix_call
+    syntax-operator _operator_prefix_expression _plus_then_ws _postfix_unary_operator _prefix_unary_operator _quest _range_operator _referenceable_operator _three_dot_operator _try_operator_type _unsafe_operator
+    syntax-operator as_expression as_operator bang bitwise_operation custom_operator deprecated_operator_declaration_body equality_expression expr_hack_at_ternary_binary_call expr_hack_at_ternary_binary_call_suffix navigation_suffix
+    syntax-operator operator_declaration ternary_expression try_operator
+    syntax-parameter _function_value_parameter _function_value_parameters lambda_parameter value_parameter_pack
+    syntax-pattern _binding_kind_and_pattern _binding_pattern _binding_pattern_no_expr _binding_pattern_with_expr _case_pattern _no_expr_pattern_already_bound _non_binding_pattern_with_expr _possibly_async_binding_pattern_kind _tuple_pattern _tuple_pattern_item
+    syntax-pattern _type_casting_pattern _universally_allowed_pattern switch_pattern value_binding_pattern wildcard_pattern
+    syntax-preprocessing _compilation_condition _macro_head _macro_signature external_macro_definition macro_declaration macro_definition macro_invocation
+    syntax-routine _bodyless_function_declaration _local_function_declaration _modifierless_function_declaration _modifierless_function_declaration_no_body
+    syntax-scanner unused_for_backward_compatibility
+    statement _labeled_statement _local_statement _throw_statement _top_level_statement control_transfer_statement discard_statement do_statement for_statement guard_statement repeat_while_statement
+    statement switch_statement
+    statements statements
+    syntax-string _extended_regex_literal _interpolation _interpolation_contents _line_string_content _multi_line_string_content _multiline_regex_literal _oneline_regex_literal _string_literal line_str_text line_string_literal
+    syntax-string multi_line_str_text multi_line_string_literal raw_str_continuing_indicator raw_str_end_part raw_str_interpolation raw_str_interpolation_start raw_str_part regex_literal
+    type _constrained_type _parenthesized_type _possibly_implicitly_unwrapped_type _simple_user_type _unannotated_type bracket_qualified_type dictionary_type existential_type lambda_function_type opaque_type
+    type optional_type protocol_composition_type user_type
+    syntax-type-annotation _lambda_type_declaration _type_parameter_possibly_packed enum_type_parameters equality_constraint inheritance_constraint lambda_function_type_parameters metatype suppressed_constraint tuple_type_item type_annotation
+    syntax-type-annotation type_arguments type_constraint type_constraints type_pack_expansion type_parameter type_parameter_modifiers type_parameter_pack type_parameters
+  perl
+    Boolean boolean
+    Number number
+    syntax-annotation _attribute_value_begin attribute attribute_name attribute_value attrlist
+    syntax-argument _args_subscript _label_arg indirect_object
+    syntax-binding _amper_indirob _bare_undef _braced_scalar _declare_scalar _declared_vars _indirob _signature_scalar _signature_vars _tricky_indirob_hashref _var_indirob
+    syntax-binding _variables amper_sub container_variable glob keyval_container_variable refalias_variable scalar variable_group varname
+    syntax-block _body_block _loop_body
+    syntax-class class_phaser_statement class_statement
+    syntax-collection _anon_slice_subscript _braced_array _declare_array _declare_hash _glob_slot_subscript _hash_key _index_subscript _key_subscript _map_grep _slice_index_subscript
+    syntax-collection _slice_key_subscript _tricky_list array arraylen hash slice_container_variable
+    syntax-constructor _for_initializer
+    syntax-control _LOOPEX _conditionals _else _loops else elsif statement_label
+    syntax-declaration _decl_variable_list _decl_variable_list_body _decl_variable_list_element _sub_decl_tail
+    expression _code_deref _filetest _listexpr _postfix_expressions _term _term_rightward amper_deref_expression anonymous_array_expression anonymous_hash_expression anonymous_slice_expression
+    expression array_deref_expression array_element_expression arraylen_deref_expression async_block_expression await_expression coderef_call_expression conditional_expression do_expression equality_expression eval_expression
+    expression fileglob_expression func0op_call_expression func1op_call_expression glob_deref_expression glob_slot_expression goto_expression hash_deref_expression hash_element_expression keyval_expression localization_expression
+    expression logical_not_expression loopex_expression lowprec_logical_expression map_grep_expression postfix_conditional_expression postfix_deref postfix_for_expression postfix_loop_expression postinc_expression preinc_expression
+    expression readline_expression refgen_expression relational_expression require_expression require_version_expression return_expression scalar_deref_expression slice_expression slices sort_expression
+    expression stub_expression subscripted transliteration_expression undef_expression
+    syntax-identifier _PHASE_NAME _bareword_name _dollar_ident_zw _ident_special _special_var_name function method
+    syntax-io _builtin_filehandle
+    syntax-keyword _KW_ASYNC _KW_CLASS _KW_FOR _KW_METHOD _KW_ROLE _KW_TRY _KW_USE yadayada
+    syntax-layout _PERLY_BRACE_OPEN _PERLY_COMMA _PERLY_SEMICOLON _brace_end_zw _open_fileglob_bracket _open_readline_bracket escaped_delimiter
+    syntax-literal _bareword _literal _version autoquoted_bareword bareword primitive version
+    syntax-modifier transliteration_modifiers
+    syntax-module package package_statement
+    syntax-operator _GLOB_STAR _HASH_PERCENT _NONASSOC _SUB_AMPER _func0op _func1op _indirob_listop _listop _listop_keyword _x_op
+    syntax-parameter _sub_attrs_and_params mandatory_parameter named_parameter optional_parameter slurpy_parameter
+    syntax-recovery _ERROR _RECOVER_ARROW _RECOVER_BLOCK_CLOSE _RECOVER_BLOCK_MARK _RECOVER_BRACE_CLOSE _RECOVER_BRACKET_CLOSE _RECOVER_END _RECOVER_PAREN_CLOSE
+    syntax-routine _anon_sub_tail _signature_array _signature_hash _signature_start _signature_varname _sort_routine _unambiguous_function ambiguous_function_call_expression anonymous_method_expression anonymous_subroutine_expression
+    syntax-routine function_call_expression method_call_expression method_declaration_statement prototype signature subroutine_declaration_statement
+    syntax-scanner __DATA__ _ctrl_z_hack _gobbled_content pod
+    statement _barestmt _fullstmt conditional_statement cstyle_for_statement defer_statement for_statement format_statement loop_statement phaser_statement role_statement
+    statement use_statement use_version_statement
+    syntax-string _PERLY_HEREDOC _apostrophe _array_deref_interpolation _array_element_interpolation _backtick _backtick_quote _brace_autoquoted _brace_autoquoted_token _command_heredoc_delimiter _dollar_in_regexp
+    syntax-string _double_quote _fat_comma_autoquoted _fat_comma_autoquoted_ahead _hash_element_interpolation _heredoc_delimiter _heredoc_middle _heredoc_start _interp_arrow _interp_open_brace _interp_open_bracket
+    syntax-string _interpolated_regexp_content _interpolated_string_content _interpolated_transliteration_content _interpolation_fallbacks _interpolations _no_interp_backslash_zw _no_interp_extra_zw _no_search_slash_plz _noninterpolated_string_content _nonvar_interpolation_fallbacks
+    syntax-string _q_string_content _qq_string_content _quotation_mark _quotelike_begin _quotelike_begin_quote _quotelike_end _quotelike_end_quote _quotelike_end_zw _quotelike_middle _quotelike_middle_close
+    syntax-string _quotelike_middle_close_quote _quotelike_middle_skip _regexp_open_brace _regexp_open_bracket _scalar_deref_interpolation _search_slash _search_slash_quote _single_quote _slice_expression_interpolation _subscripted_interpolations
+    syntax-string _unterminated_quote _unterminated_quote_open _unterminated_replacement _var_indirob_autoquote command_heredoc_token command_string format_content heredoc_content heredoc_end heredoc_token
+    syntax-string interpolated_string_literal match_regexp match_regexp_modifiers quoted_regexp quoted_regexp_modifiers quoted_word_list substitution_regexp substitution_regexp_modifiers unterminated_quote
+  dart
+    Boolean _bool_literal
+    Number _numeric_literal decimal_floating_point_literal
+    syntax-annotation _bare_annotation _metadata script_tag
+    syntax-argument _any_argument argument argument_part assertion_arguments
+    syntax-assignment assignment_expression_without_cascade
+    syntax-block switch_block
+    syntax-class const_object_expression extension_body extension_declaration interface interfaces mixin mixin_application mixin_application_class mixin_declaration mixins
+    syntax-class superclass
+    syntax-collection _element _set dimensions pair spread_element
+    syntax-constructor constant_constructor_signature constructor_body constructor_invocation constructor_signature constructor_tearoff explicit_constructor_invocation factory_constructor_signature field_initializer initializer_list_entry initializers
+    syntax-constructor primary_constructor primary_constructor_body_signature redirecting_factory_constructor_signature redirection static_initializer
+    syntax-control _for_loop_parts assertion default_case for_element for_loop_parts if_element label switch_case switch_expression_case switch_label
+    syntax-control switch_statement_case switch_statement_default
+    syntax-declaration _declaration _top_level_definition declaration initialized_variable_definition local_variable_declaration representation_declaration static_final_declaration static_final_declaration_list
+    syntax-directive part_directive part_of_directive
+    syntax-enum enum_body enum_constant enum_declaration
+    syntax-exception _on_part _try_head throw_expression_without_cascade
+    expression _expression_without_cascade _if_null_expression _postfix_expression _primary _real_expression _unary_expression additive_expression assignable_expression await_expression bitwise_and_expression
+    expression bitwise_or_expression bitwise_xor_expression conditional_expression equality_expression if_null_expression logical_and_expression logical_or_expression multiplicative_expression new_expression postfix_expression
+    expression relational_expression rethrow_expression shift_expression super switch_expression this throw_expression type_cast type_cast_expression type_test
+    expression type_test_expression
+    syntax-field _assignable_selector _assignable_selector_part _cascade_assignment_section _cascade_subsection _class_member_definition _compound_access _record_return_class_member cascade_section cascade_selector conditional_assignable_selector
+    syntax-field dot_shorthand getter_signature index_selector nullable_selector record_field record_type_field record_type_named_field selector setter_signature unconditional_assignable_selector
+    syntax-identifier _ambiguous_name _class_name_maybe_primary _constructor_name _declared_identifier _dot_identifier _function_builtin_identifier _identifier_list _identifier_or_new _type_dot_identifier _type_name
+    syntax-identifier dotted_identifier_list identifier_dollar_escaped identifier_list initialized_identifier initialized_identifier_list library_name qualified scoped_identifier typed_identifier
+    syntax-import _export _import combinator configurable_uri configuration_uri configuration_uri_condition import_or_export import_specification library_export library_import
+    syntax-import part_of_builtin uri uri_test
+    syntax-keyword _covariant _deferred _dynamic _external _external_builtin _factory _get _implements _late_builtin _native
+    syntax-keyword _new_builtin _part _required _static _typedef abstract assert_builtin base break_builtin case_builtin
+    syntax-keyword const_builtin final_builtin rethrow_builtin sealed
+    syntax-layout _block_comment _documentation_block_comment
+    syntax-literal _literal _record_literal_no_const list_literal record_literal set_or_map_literal symbol_literal
+    syntax-modifier _class_modifiers _external_and_static _final_or_const _mixin_class_modifiers _static_or_covariant
+    syntax-module _library
+    syntax-operator _additive_operator _as _assignment_operator _bitwise_operator _exclamation_operator _multiplicative_operator _operator _shift_operator additive_operator as_operator
+    syntax-operator asterisk binary_operator bitwise_operator equality_operator increment_operator is_operator logical_and_operator logical_or_operator minus_operator multiplicative_operator
+    syntax-operator negation_operator operator_signature postfix_operator prefix_operator relational_operator shift_operator tilde_operator
+    syntax-parameter _default_formal_parameter _default_named_parameter _formal_parameter_part _function_formal_parameter _named_formal_parameters _normal_formal_parameter _normal_formal_parameters _optional_postional_formal_parameters _simple_formal_parameter _strict_formal_parameter_list
+    syntax-parameter catch_parameters constructor_param formal_parameter_list inferred_parameters optional_formal_parameters positional_parameters super_formal_parameter
+    syntax-pattern _guarded_pattern _list_pattern_element _logical_and_pattern _logical_or_pattern _map_pattern_entry _outer_pattern _parenthesized_pattern _pattern _pattern_field _primary_pattern
+    syntax-pattern _relational_pattern _unary_pattern cast_pattern constant_pattern list_pattern map_pattern null_assert_pattern null_check_pattern object_pattern pattern_assignment
+    syntax-pattern pattern_variable_declaration record_pattern rest_pattern variable_pattern
+    syntax-routine _function_type_tail _function_type_tails _record_return_function_signature _record_return_method_signature function_body function_expression function_expression_body function_signature local_function_declaration method_signature
+    statement assert_statement do_statement for_statement labeled_statement switch_statement yield_each_statement yield_statement
+    syntax-string _raw_string_literal_double_quotes _raw_string_literal_double_quotes_multiple _raw_string_literal_single_quotes _raw_string_literal_single_quotes_multiple _string_interp _string_literal_double_quotes _string_literal_double_quotes_multiple _string_literal_single_quotes _string_literal_single_quotes_multiple _sub_string_test
+    syntax-string _template_chars_double _template_chars_double_single _template_chars_raw_slash _template_chars_single _template_chars_single_single _triple_double_quote_end _triple_quote_end _unused_escape_sequence template_substitution
+    type _final_const_var_or_type _final_var_or_type _named_parameter_type _var_or_type boolean_type catch_type floating_point_type inferred_type named_parameter_types normal_parameter_type
+    type optional_parameter_types optional_positional_parameter_types record_type void_type
+    syntax-type-annotation _type_not_function _type_not_void _type_not_void_list _type_not_void_not_function _wildcard_bounds extension_type_declaration interface_type_list parameter_type_list type_alias type_arguments
+    syntax-type-annotation type_bound type_parameter type_parameters wildcard
+  scala
+    Block _block
+    SourceProgram compilation_unit
+    syntax-annotation _constructor_annotation _constructor_annotation_arguments
+    syntax-argument colon_argument vararg
+    syntax-binding _colon_bindings _start_var binding bindings capture_ref
+    syntax-block _block_statements _case_body_indent _if_body _indented_case_body _indented_template_body _structural_body case_block indented_block template_body with_template_body
+    syntax-class _class_definition _extension_template_body _object_definition derives_clause extends_clause extension_definition object_definition trait_definition uses_clause
+    syntax-collection capture_set
+    syntax-constructor _class_constructor _constructor_application _constructor_application_extra _constructor_applications _function_constructor _type_constructor
+    syntax-control _expr_case_clause _if_condition_paren _if_condition_then _if_rest case_clause guard type_case_clause
+    syntax-declaration _case_definition_keyword _def_semicolon _definition _definition_body _given_body _given_conditional _given_constructor _given_sig _given_tail _given_type_and_body
+    syntax-declaration _start_val _structural_instance _top_level_definition early_defs given_definition given_pattern val_declaration val_definition var_declaration var_definition
+    syntax-directive _using_directive_start using_directive using_directive_key using_directive_value
+    syntax-enum _enum_block _full_enum_def _plain_enumerators enum_body enum_case_definitions enum_definition enumerator enumerators full_enum_case simple_enum_case
+    expression _dot_match_expression _exprs_in_parens _indentable_expression _infix_operand _postfix_expression_choice _symbolic_postfix_expression ascription_expression do_while_expression for_expression if_expression
+    expression infix_expression instance_expression match_expression postfix_expression prefix_expression return_expression splice_expression throw_expression try_expression tuple_expression
+    expression unit while_expression
+    syntax-field field_expression
+    syntax-identifier _alpha_identifier _backquoted_id _derived_names _name_gate _soft_identifier _super_identifier _this_identifier arrow_renamed_identifier as_renamed_identifier identifiers
+    syntax-identifier name_and_type package_identifier stable_identifier stable_type_identifier
+    syntax-import _import_selectors export_declaration
+    syntax-layout _colon_eol _comma_outdent _comment_text _end_marker_kw _end_marker_kw_tail _end_marker_named _end_marker_named_tail _indent _outdent _semis
+    syntax-layout _shebang _suppress_block_comment
+    syntax-literal _floating_point_with_separators _non_null_literal character_literal literal
+    syntax-modifier _consume_modifier _erased_modifier _infix_modifier _inline_modifier _into_modifier _opaque_modifier _open_modifier _tracked_modifier _transparent_modifier _update_modifier
+    syntax-modifier access_qualifier
+    syntax-module _namespace_expression _namespace_path_segment namespace_selectors namespace_wildcard package_clause package_object
+    syntax-operator _asterisk _op_left_add _op_left_and _op_left_colon _op_left_eq _op_left_mul _op_left_or _op_left_other _op_left_rel _op_left_xor
+    syntax-operator _op_name _postfix_op _postfix_star _prefix_operator _word_operator_eol operator_identifier
+    syntax-parameter _parameters_tail _single_lambda_param _using_parameters_clause class_parameter class_parameters
+    syntax-pattern _case_pattern _definition_pattern _pattern alternative_pattern capture_pattern case_class_pattern indented_cases infix_pattern named_pattern named_tuple_pattern
+    syntax-pattern repeat_pattern tuple_pattern typed_pattern
+    syntax-preprocessing macro_body
+    syntax-recovery error_sentinel
+    syntax-routine _block_lambda_expression _braced_typed_lambda _function_declaration _indented_block_lambda generic_function method_value type_lambda
+    syntax-scanner _control_tail_gate _end_keyword
+    syntax-string _aliased_interpolation_identifier _dollar_escape _interpolated_multiline_string_middle _interpolated_string_middle _interpolation_identifier _multiline_string_end _raw_string _raw_string_middle _raw_string_multiline_middle _raw_string_start
+    syntax-string _simple_multiline_string_start _simple_string_middle _simple_string_start _single_line_string_end interpolated_string_expression quote_expression string
+    syntax-template _braced_template_body _braced_template_body1 _braced_template_body2
+    type _annotated_type _arrow_then_type _namespace_given_by_type _param_type _param_value_type _simple_type _structural_type annotated_type applied_constructor_type capturing_type
+    type compound_type existential_type infix_type lazy_parameter_type literal_type match_type named_tuple_type parameter_types projected_type repeated_parameter_type
+    type self_type singleton_type
+    syntax-type-annotation _context_bounds _infix_type_choice _refinement _self_type_ascription _type_parameter _variance_placeholder _variant_type_parameter _wildcard_bound_start _wildcard_bounded_type context_bound
+    syntax-type-annotation contravariant_type_parameter covariant_type_parameter lower_bound named_type_argument type_arguments type_definition type_parameters upper_bound view_bound wildcard
+    syntax-xml _xml_content _xml_embedded_pattern _xml_end_tag _xml_node _xml_open_tag _xml_pattern_content _xml_repeat_pattern _xml_tag_start xml_attribute xml_cdata
+    syntax-xml xml_comment xml_element xml_expression xml_pattern xml_processing_instruction xml_text
+  julia
+    Assignment assignment
+    syntax-assignment _closed_assignment
+    syntax-block _block_form
+    syntax-class struct_definition
+    syntax-collection _array matrix_row open_tuple
+    syntax-control do_clause elseif_clause for_binding for_clause if_clause
+    syntax-declaration _definition abstract_definition primitive_definition
+    expression _closed_macrocall_expression _operation adjoint_expression broadcast_call_expression compound_assignment_expression comprehension_expression curly_expression generator juxtaposition_expression macrocall_expression
+    expression matrix_expression parametrized_type_expression range_expression splat_expression ternary_expression tuple_expression typed_expression unary_typed_expression vector_expression where_expression
+    syntax-field field_expression
+    syntax-identifier _scoped_identifier _word_identifier
+    syntax-import _exportable _import_list _importable export_statement import_alias import_path selected_import using_statement
+    syntax-layout _block_comment_rest _bracket_form _immediate_brace _immediate_bracket _immediate_paren
+    syntax-literal character_literal command_literal prefixed_command_literal
+    syntax-module module_definition
+    syntax-operator _arrow_operator _assignment_operator _bitshift_operator _comparison_operator _ellipsis_operator _lazy_and_operator _lazy_or_operator _pair_operator _pipe_left_operator _pipe_right_operator
+    syntax-operator _plus_operator _power_operator _rational_operator _syntactic_operator _tilde_operator _times_operator _type_order_operator _unary_operator _unary_plus_operator operator
+    syntax-preprocessing _macro_head _qualified_macro_identifier macro_argument_list macro_definition macro_identifier
+    syntax-routine arrow_function_expression signature
+    statement const_statement for_statement global_statement let_statement local_statement public_statement
+    syntax-string _content_cmd_1 _content_cmd_1_raw _content_cmd_3 _content_cmd_3_raw _content_str_1 _content_str_1_raw _content_str_3 _content_str_3_raw _delimiter_cmd_1 _delimiter_cmd_3
+    syntax-string _delimiter_str_1 _delimiter_str_3 _end_cmd _end_str _immediate_command_start _immediate_string_start _string interpolation_expression prefixed_string_literal quote_expression
+    syntax-string quote_statement string_interpolation
+    syntax-type-annotation type_head
+  objc
+    syntax-annotation attribute attribute_declaration attribute_specifier availability availability_attribute_specifier objc_bridge platform property_attribute property_attributes_declaration version
+    syntax-argument parameterized_arguments va_arg_expression
+    syntax-binding instance_variable instance_variables
+    syntax-block block_literal ms_asm_block
+    syntax-class _class_implementation_header _class_implementation_inheritance _class_interface_header _class_interface_inheritance class_implementation class_interface interface_declaration protocol_declaration protocol_forward_declaration protocol_reference_list
+    syntax-class qualified_protocol_interface_declaration struct_declaration
+    syntax-collection dictionary_pair
+    syntax-declaration _empty_declaration atomic_declaration compatibility_alias_declaration declaration implementation_definition
+    syntax-declarator _abstract_declarator _declaration_declarator _declarator _field_declarator _function_declaration_declarator _old_style_function_declarator _type_declarator abstract_array_declarator abstract_block_pointer_declarator abstract_function_declarator
+    syntax-declarator abstract_parenthesized_declarator abstract_pointer_declarator array_declarator array_field_declarator array_type_declarator attributed_declarator attributed_field_declarator attributed_type_declarator block_pointer_declarator block_pointer_field_declarator
+    syntax-declarator block_pointer_type_declarator function_declarator function_field_declarator function_type_declarator init_declarator keyword_declarator parenthesized_declarator parenthesized_field_declarator parenthesized_type_declarator pointer_declarator
+    syntax-declarator pointer_field_declarator pointer_type_declarator struct_declarator
+    syntax-enum enumerator
+    expression at_expression available_expression encode_expression message_expression range_expression selector_expression
+    syntax-field atdef_field field_declaration property_declaration property_implementation
+    syntax-identifier keyword_identifier method_identifier type_name typedefed_identifier
+    syntax-import module_import
+    syntax-linkage linkage_specification
+    syntax-literal char_literal dictionary_literal version_number
+    syntax-modifier _declaration_modifiers _declaration_specifiers generic_specifier ms_based_modifier ms_call_modifier ms_declspec_modifier ms_pointer_modifier ms_restrict_modifier ms_signed_ptr_modifier ms_unaligned_ptr_modifier
+    syntax-modifier ms_unsigned_ptr_modifier protocol_qualifier specifier_qualifier storage_class_specifier typedefed_specifier typeof_specifier visibility_specification
+    syntax-parameter _type_params c_method_parameter method_parameter variadic_parameter
+    syntax-preprocessing _preproc_expression preproc_arg preproc_argument_list preproc_binary_expression preproc_block preproc_call preproc_call_expression preproc_def preproc_defined preproc_directive
+    syntax-preprocessing preproc_elif preproc_elifdef preproc_else preproc_function_def preproc_if preproc_ifdef preproc_include preproc_linemarker preproc_params preproc_parenthesized_expression
+    syntax-preprocessing preproc_unary_expression preproc_undef
+    syntax-routine _old_style_function_definition keyword_selector method_selector method_selector_no_list
+    statement synchronized_statement
+    syntax-string concatenated_string system_lib_string
+    type _type_definition_type method_type
+    syntax-type-annotation _type_definition_declarators array_type_specifier generic_arguments type_definition
+  nim
+    Assignment assignment
+    syntax-annotation pragma_expression pragma_list pragma_statement
+    syntax-argument _call_argument_list _call_block_argument_list _call_do_argument_list _command_block_argument_list _command_complex_expression_argument_list _command_expression_argument_list _command_statement_argument_list _dot_generic_argument_list
+    syntax-assignment _left_hand_side
+    syntax-binding let_section var_section
+    syntax-block _call_block _command_block _dot_generic_call_block _expression_with_post_block _for_body _if_body _post_expression_block _post_expression_block_tail _post_expression_do_block do_block
+    syntax-call _call_do _call_extended _dot_generic_call_do _expression_with_call_do dot_generic_call
+    syntax-class object_declaration
+    syntax-collection _colon_equal_expression_list _equal_expression_list array_construction refinement_list tuple_construction
+    syntax-control _case_of _if_alternatives _if_branch _try_branch case defer elif_branch else_branch except_branch finally_branch
+    syntax-control for if of_branch try when while
+    syntax-declaration _declaration _distinct_declaration _elif_declaration_branch _else_declaration_branch _of_declaration_branch _pointer_declaration _ref_declaration _tuple_declaration _variable_declaration_section _variant_declaration_body
+    syntax-declaration concept_declaration conditional_declaration const_section converter_declaration exported_symbol iterator_declaration symbol_declaration symbol_declaration_list tuple_deconstruct_declaration type_symbol_declaration
+    syntax-declaration variant_declaration variant_discriminator_declaration
+    syntax-enum enum_declaration enum_field_declaration
+    syntax-exception except_clause
+    expression _basic_expression _call_expression _command_complex_expression _command_expression _infix_expression _infix_typeof_expression _prefix_expression _typeof_expression bracket_expression cast
+    expression colon_expression curly_construction curly_expression dot_expression equal_expression iterator_expression parenthesized
+    syntax-field _field_declaration_list _object_field_declaration _object_field_declaration_branch_list _object_field_declaration_list _tuple_field_declaration_list
+    syntax-identifier _identifier_declaration _symbol blank_identifier
+    syntax-import _import_body _import_except _want_export_marker export_statement import_from_statement include_statement using_section
+    syntax-layout _block_comment_content _block_documentation_comment_content _bracket_close _curly_close _dot_curly_close _inhibit_layout_end _invalid_layout _layout_empty _layout_end _layout_start
+    syntax-layout _layout_terminator _paren_close block_documentation_comment comment_content
+    syntax-literal _literal char_literal custom_numeric_literal
+    syntax-operator _infix_extended _infix_operator_0 _infix_operator_1 _infix_operator_10l _infix_operator_10r _infix_operator_2 _infix_operator_3 _infix_operator_4 _infix_operator_5 _infix_operator_6
+    syntax-operator _infix_operator_7 _infix_operator_8 _infix_operator_9 _prefix_expression_word _prefix_extended _prefix_operator _sigil_operator
+    syntax-parameter _concept_parameter _concept_parameter_list _concept_pointer_parameter _concept_ref_parameter _concept_static_parameter _concept_var_parameter _parameter_declaration_list parameter_declaration_list
+    syntax-pattern term_rewriting_pattern
+    syntax-preprocessing macro_declaration
+    syntax-routine _routine_declaration func_declaration func_expression proc_declaration proc_expression
+    syntax-scanner _inhibit_keyword_termination _prefix_expression_command_start _simple_expression_command_start _synchronize
+    statement _command_statement _complex_statement _expression_statement _simple_statement_no_expression assembly_statement bind_statement discard_statement raise_statement static_statement yield_statement
+    statements _block_statement_list _line_statement_list _semi_statement_list
+    syntax-string _accent_quoted_identifier _char_escape_sequence _generalized_string_literal _interpreted_string_body _long_string_body _long_string_quote _raw_string_body _raw_string_escape _sigil_expression _string_literal
+    syntax-string accent_quoted generalized_string interpreted_string_literal long_string_literal
+    syntax-template mixin_statement template_declaration
+    type _func_type _iterator_type _proc_type distinct_type enum_type object_type out_type ref_type type_expression var_type
+    syntax-type-annotation _concept_type_parameter _dot_generic_head _type_definition generic_parameter_list type_declaration type_section typeof
+  d
+    syntax-annotation _attribute _enum_member_attribute _function_attribute _function_attribute_kwd _parameter_with_attributes _parameter_with_member_attributes _variadic_arguments_attributes align_attribute at_attribute attribute_declaration
+    syntax-annotation deprecated_attribute linkage_attribute member_function_attribute parameter_attribute pragma_declaration pragma_expression pragma_statement variadic_arguments_attribute
+    syntax-argument _named_argument_list _template_argument_list _template_single_arg assert_arguments named_arguments template_argument template_arguments
+    syntax-assignment _auto_assignment alias_assign
+    syntax-binding alias_reassign alias_this foreach_type
+    syntax-block aggregate_body body
+    syntax-class _base_class_list base_class interface_declaration struct_declaration union_declaration
+    syntax-collection index
+    syntax-constructor _initializer _non_void_initializer aggregate_initializer alias_initializer constructor destructor member_initializer
+    syntax-control _for1 _for2 _for3 _foreach alternative condition consequence debug_condition do else
+    syntax-control if_condition label static_assert static_if_condition version_condition
+    syntax-declaration _declaration _declaration2 _declaration_or_statement _declarations_and_statements alias_declaration auto_declaration conditional_declaration invariant_declaration static_foreach_declaration template_declaration
+    syntax-declaration unittest_declaration
+    syntax-declarator bitfield_declarator declarator manifest_declarator
+    syntax-directive debug_specification directive version_specification
+    syntax-enum _enum_body anonymous_enum_declaration anonymous_enum_member enum enum_declaration enum_member
+    expression _in_out_contract_expression _primary_expr _unary_expr add_expression and_expression assert_expression cast_expression delete_expression equal_expression identity_expression
+    expression in_contract_expression is_expression logical_and_expression logical_or_expression mul_expression new_expression or_expression out_contract_expression postfix_expression power_expression
+    expression rel_expression shift_expression ternary_expression throw_expression traits_expression typeid_expression typeof_expression xor_expression
+    syntax-field _array_member_init property_expression
+    syntax-identifier _declarator_identifier_list _identifier_or_template_instance _qualified_id
+    syntax-import _import_list export import_bind import_expression
+    syntax-instruction asm_inline
+    syntax-keyword abstract alias align asm assert auto break case cast catch
+    syntax-keyword class const continue debug default delegate delete deprecated dollar end_file
+    syntax-keyword extern final finally for foreach foreach_reverse function goto gshared if
+    syntax-keyword immutable import imported in inout interface invariant is keyword lazy
+    syntax-keyword mixin module new nothrow out override package parameters_ pragma private
+    syntax-keyword protected public pure ref return scope shared special_keyword static string
+    syntax-keyword struct super switch synchronized template this throw traits try typeid
+    syntax-keyword typeof union unittest vector version while with
+    syntax-layout _after_eof _bom
+    syntax-literal char_literal manifest_constant
+    syntax-modifier cast_qualifier storage_class
+    syntax-module module_declaration module_def module_fqn
+    syntax-operator not_in not_is
+    syntax-parameter _parameter _parameters _template_alias_parameter _template_parameter_list _template_sequence_parameter _template_value_parameter template_parameter template_parameters
+    syntax-recovery error_sentinel
+    syntax-routine _function_contract _in_out_contract_expressions _specified_function_body function_body function_literal postblit
+    syntax-scanner _token_no_braces ellipses htmlentity
+    statement _in_out_statement _statement_no_case_no_default asm_statement block_statement case_statement catch_statement conditional_statement do_statement final_switch_statement finally_statement
+    statement for_statement foreach_statement goto_statement in_statement labeled_statement out_statement scope_guard_statement scope_statement static_foreach_statement switch_statement
+    statement synchronized_statement with_statement
+    syntax-string _i_token_string_token _i_token_string_tokens _string _token_string_token _token_string_tokens hex_string interpolated_escape interpolated_quoted_string interpolated_raw_string interpolated_token_string
+    syntax-string interpolation_expression quoted_string raw_string token_string
+    syntax-template constraint mixin_declaration mixin_expression mixin_statement mixin_template_declaration template_instance template_mixin
+    type _builtin_type _type2 bool byte cdouble cent cfloat char creal cstring
+    type dchar double dstring float idouble ifloat int ireal long noreturn
+    type ptrdiff_t real short size_t ubyte ucent uint ulong ushort vector_type
+    type void wchar wstring
+    syntax-type-annotation _template_type_parameter _type_suffix type_ctor type_specialization
+  pascal
+    Assignment assignment
+    Catch exceptionHandler
+    ForEach foreach
+    If if ifElse nestedIf
+    Lambda lambda
+    Name moduleName
+    SourceProgram root
+    Try try
+    While while
+    syntax-annotation _procAttribute _procAttributeNoExt procAttribute rttiAttributes
+    syntax-argument declArg declArgs declPropArgs exprArgs
+    syntax-binding _ref
+    syntax-block asmBody blockTr
+    syntax-class _classDeclarations _declClass declClass declMetaClass interface
+    syntax-collection range
+    syntax-constructor _initializer arrInitializer initialization recInitializer recInitializerField
+    syntax-control case caseCase caseCaseTr caseLabel caseTr exceptionElse exceptionElseTr for forTr foreachTr
+    syntax-control goto gotoTr ifElseTr ifTr label nestedIfTr repeat repeatTr whileTr
+    syntax-declaration _declarations _definition _definitions declArray declConst declConsts declFile declHelper declIntf declLabel
+    syntax-declaration declLabels declProp declSection declSet declUses declVar declVariant declVariantClause declVars varAssignDef
+    syntax-declaration varDef
+    syntax-enum declEnum declEnumValue
+    syntax-exception _exceptionHandlers _exceptionHandlersTr exceptionHandlerTr raise raiseTr tryTr
+    expression exprAs exprBinary exprBrackets exprCall exprDeref exprDot exprParens exprSubscript exprTpl exprUnary
+    expression inherited
+    syntax-field _declFields declField declVariantField
+    syntax-import declExport declExports
+    syntax-instruction asm asmTr
+    syntax-keyword kAbsolute kAbstract kAdd kAlias kAnd kArray kAs kAsm kAssembler kAssign
+    syntax-keyword kAssignAdd kAssignDiv kAssignMul kAssignSub kAt kBegin kCase kCdecl kClass kConst
+    syntax-keyword kConstref kConstructor kCppdecl kCvar kDefault kDelayed kDeprecated kDestructor kDispId kDispInterface
+    syntax-keyword kDiv kDo kDot kDownto kDynamic kElse kEnd kEndDot kEndif kEq
+    syntax-keyword kExcept kExperimental kExport kExports kExternal kFalse kFar kFdiv kFile kFinalization
+    syntax-keyword kFinally kFor kForward kFunction kGeneric kGoto kGt kGte kHardfloat kHat
+    syntax-keyword kHelper kIf kIfdef kIfndef kImplementation kImplements kIn kIndex kInherited kInitialization
+    syntax-keyword kInline kInterface kInterrupt kIocheck kIs kLabel kLibrary kLocal kLt kLte
+    syntax-keyword kMessage kMod kMs_abi_cdecl kMs_abi_default kMul kMwpascal kName kNear kNeq kNil
+    syntax-keyword kNodefault kNoreturn kNostackframe kNot kObjccategory kObjcclass kObjcprotocol kObject kOf kOn
+    syntax-keyword kOperator kOptional kOr kOut kOverload kOverride kPacked kPascal kPlatform kPrivate
+    syntax-keyword kProcedure kProgram kProperty kProtected kPublic kPublished kRaise kRead kRecord kReference
+    syntax-keyword kRegister kReintroduce kRepeat kRequired kResourcestring kSafecall kSaveregisters kSealed kSet kShl
+    syntax-keyword kShr kSoftfloat kSpecialize kStatic kStdcall kStored kStrict kString kSub kSysv_abi_cdecl
+    syntax-keyword kSysv_abi_default kThen kThreadvar kTo kTrue kTry kType kUnimplemented kUnit kUntil
+    syntax-keyword kUses kVar kVarargs kVectorcall kVirtual kWhile kWinapi kWith kWrite kXor
+    syntax-layout _space
+    syntax-literal _literal _literalFloat _literalInt defaultValue guid literalChar literalNumber
+    syntax-modifier _visibility
+    syntax-module finalization implementation library unit
+    syntax-operator _declOperator _operatorName operatorDot operatorName
+    syntax-preprocessing pp
+    syntax-routine _declProc declProc declProcFwd declProcRef defProc procExternal
+    statement _statementTr statementTr with withTr
+    statements _statementsTr statements statementsTr
+    syntax-string _literalString declString legacyFormat literalString
+    syntax-type-annotation _genericName _typeref declType declTypes genericArg genericArgs genericDot genericTpl typeref typerefArgs
+    syntax-type-annotation typerefDot typerefPtr typerefTpl
+  fortran
+    Function function
+    Name module_name
+    Number _float_literal
+    syntax-annotation procedure_attribute procedure_attributes variable_attributes
+    syntax-argument _argument_item _io_arguments cuda_kernel_argument_list keyword_argument
+    syntax-binding binding language_binding use_alias variable_group variable_modification
+    syntax-block _block_label block_construct block_data
+    syntax-collection _ac_value_list association_list binding_list coarray_allocation coarray_index data_set equivalence_set implicit_range input_item_list multiple_subscript
+    syntax-collection multiple_subscript_triplet output_item_list sized_allocation triplet_spec
+    syntax-constructor _array_constructor_f2003 _array_constructor_legacy
+    syntax-control _do_label _do_label_continue _do_stmt_control _end_do_loop case_value_range_list concurrent_control concurrent_header concurrent_locality concurrent_statement do_label_virtual
+    syntax-control do_loop do_stmt_label do_stmt_nonlabel elseif_clause elsewhere_clause selector statement_label statement_label_reference
+    syntax-declaration _callable_interface_qualifers _declaration_assignment _declaration_pointer_association _declaration_targets _end_interface_spec _interface_items _specification_part _specification_parts association cray_pointer_declaration
+    syntax-declaration cray_pointer_pair interface interface_statement
+    syntax-declarator _variable_declarator coarray_declarator data_declarator sized_declarator
+    syntax-delimiter end_associate_statement end_block_construct_statement end_block_data_statement end_coarray_critical_statement end_coarray_team_statement end_do_label_loop_statement end_do_loop_statement end_enum_statement end_enumeration_type_statement end_forall_statement
+    syntax-delimiter end_function_statement end_if_statement end_interface_statement end_module_procedure_statement end_module_statement end_program_statement end_select_statement end_submodule_statement end_subroutine_statement end_type_statement
+    syntax-delimiter end_where_statement
+    syntax-directive custom_directive
+    syntax-enum enum enum_statement enumeration_type_statement enumerator_statement
+    expression _forall_control_expression block_label_start_expression coarray_expression concatenation_expression conditional_expression data_value implied_do_loop_expression logical_expression loop_control_expression math_expression
+    expression relational_expression
+    syntax-field derived_type_member_expression
+    syntax-identifier _identifier_or_common_block _import_names _method_name _name _type_name binding_name format_identifier unit_identifier
+    syntax-import import_statement include_statement
+    syntax-io _file_position_spec _io_expressions _transfer_item _transfer_items edit_descriptor
+    syntax-layout _end_of_statement _external_end_of_statement inline_preproc_comment multiline_preproc_comment
+    syntax-literal _boz_literal _integer_literal _signed_literal complex_literal hollerith_constant
+    syntax-modifier _coarray_extent_specifier _extent_specifier abstract_specifier access_specifier extent_specifier procedure_qualifier
+    syntax-module included_items module module_procedure module_procedure_statement module_statement program submodule
+    syntax-operator assignment binary_op operator user_defined_operator
+    syntax-parameter parameter_assignment parameter_statement
+    syntax-preprocessing _preproc_expression _preproc_unary_operator preproc_arg preproc_argument_list preproc_binary_expression preproc_call preproc_call_expression preproc_def preproc_defined preproc_directive
+    syntax-preprocessing preproc_elif preproc_elif_in_bound_procedures preproc_elif_in_derived_type preproc_elif_in_interface preproc_elif_in_internal_procedures preproc_elif_in_module preproc_elif_in_procedure_statements preproc_elif_in_select_case preproc_elif_in_select_rank preproc_elif_in_select_type
+    syntax-preprocessing preproc_elif_in_specification_part preproc_elif_in_statements preproc_elifdef preproc_elifdef_in_bound_procedures preproc_elifdef_in_derived_type preproc_elifdef_in_interface preproc_elifdef_in_internal_procedures preproc_elifdef_in_module preproc_elifdef_in_procedure_statements preproc_elifdef_in_select_case
+    syntax-preprocessing preproc_elifdef_in_select_rank preproc_elifdef_in_select_type preproc_elifdef_in_specification_part preproc_elifdef_in_statements preproc_else preproc_else_in_bound_procedures preproc_else_in_derived_type preproc_else_in_interface preproc_else_in_internal_procedures preproc_else_in_module
+    syntax-preprocessing preproc_else_in_procedure_statements preproc_else_in_select_case preproc_else_in_select_rank preproc_else_in_select_type preproc_else_in_specification_part preproc_else_in_statements preproc_function_def preproc_if preproc_if_in_bound_procedures preproc_if_in_derived_type
+    syntax-preprocessing preproc_if_in_interface preproc_if_in_internal_procedures preproc_if_in_module preproc_if_in_procedure_statements preproc_if_in_select_case preproc_if_in_select_rank preproc_if_in_select_type preproc_if_in_specification_part preproc_if_in_statements preproc_ifdef
+    syntax-preprocessing preproc_ifdef_in_bound_procedures preproc_ifdef_in_derived_type preproc_ifdef_in_interface preproc_ifdef_in_internal_procedures preproc_ifdef_in_module preproc_ifdef_in_procedure_statements preproc_ifdef_in_select_case preproc_ifdef_in_select_rank preproc_ifdef_in_select_type preproc_ifdef_in_specification_part
+    syntax-preprocessing preproc_ifdef_in_statements preproc_include preproc_params preproc_parenthesized_expression preproc_unary_expression
+    syntax-routine _generic_procedure _internal_procedures _procedure_binding defined_io_procedure derived_type_procedures function_result function_statement internal_procedures procedure_declaration procedure_kind
+    syntax-routine procedure_statement subroutine subroutine_call subroutine_statement
+    statement _block_forall_statement _block_if_statement _block_where_statement _do_stmt _inline_forall_statement _inline_if_statement _inline_where_statement _parameterized_read_statement _simple_read_statement allocate_statement
+    statement arithmetic_if_statement assign_statement associate_statement bind_statement block_data_statement case_statement close_statement coarray_critical_statement coarray_statement coarray_team_statement
+    statement common_statement contains_statement data_statement deallocate_statement derived_type_statement entry_statement equivalence_statement file_position_statement final_statement forall_statement
+    statement format_statement generic_statement implicit_statement inquire_statement keyword_statement namelist_statement nullify_statement open_statement pointer_association_statement print_statement
+    statement private_statement program_statement public_statement rank_statement read_statement save_statement select_case_statement select_rank_statement select_type_statement stop_statement
+    statement submodule_statement type_statement use_statement where_statement write_statement
+    syntax-string _string_literal_content _string_literal_kind string_literal_end string_literal_quote string_literal_start system_lib_string
+    type _derived_type _intrinsic_type declared_type derived_type enumeration_type intrinsic_type
+    syntax-type-annotation _decl_type_spec _derived_type_qualifier _kind _non_decl_type_spec _standalone_type_qualifier assumed_rank assumed_shape assumed_size base_type_specifier character_length
+    syntax-type-annotation derived_type_definition kind type_qualifier unlimited_polymorphic
+  ada
+    AbsoluteValue factor_abs
+    Catch exception_handler
+    Null primary_null
+    SourceProgram compilation
+    syntax-annotation _aspect_clause _aspect_definition _aspect_mark _attribute_reference _reduction_attribute_reference aspect_association aspect_mark_list aspect_specification at_clause attribute_definition_clause
+    syntax-annotation attribute_designator extended_global_aspect_element global_aspect_definition global_aspect_element global_mode mod_clause overriding_indicator pragma_argument_association pragma_g range_attribute_designator
+    syntax-annotation reduction_attribute_designator
+    syntax-assignment _assign_value
+    syntax-block _proper_body body_stub entry_body protected_body protected_body_stub task_body task_body_stub
+    syntax-call timed_entry_call
+    syntax-class _interface_list private_extension_declaration record_definition record_extension_part record_representation_clause
+    syntax-collection _aggregate _array_aggregate _delta_aggregate _discrete_range array_delta_aggregate chunk_specification entry_index_specification enumeration_aggregate extension_aggregate named_array_aggregate
+    syntax-collection null_array_aggregate positional_array_aggregate range_g record_aggregate record_delta_aggregate reduction_specification slice value_sequence
+    syntax-control _membership_choice accept_alternative asynchronous_select case_expression_alternative case_statement_alternative conditional_entry_call delay_alternative discrete_choice discrete_choice_list elsif_expression_item
+    syntax-control elsif_statement_item entry_barrier entry_call_alternative exception_choice exception_choice_list guard iteration_scheme iterator_filter iterator_specification label
+    syntax-control loop_label membership_choice_list procedural_iterator select_alternative selective_accept terminate_alternative triggering_alternative
+    syntax-declaration _basic_declaration _basic_declarative_item _basic_declarative_item_pragma _declarative_item _declarative_item_pragma _declare_item _fixed_point_definition _generic_declaration _protected_element_declaration _protected_operation_declaration
+    syntax-declaration _protected_operation_item _renaming_declaration _task_item access_definition decimal_fixed_point_definition entry_declaration exception_declaration exception_renaming_declaration extended_return_object_declaration floating_point_definition
+    syntax-declaration formal_decimal_fixed_point_definition formal_floating_point_definition formal_object_declaration formal_ordinary_fixed_point_definition generic_renaming_declaration gnatprep_declarative_if_statement non_empty_declarative_part number_declaration object_declaration object_renaming_declaration
+    syntax-declaration ordinary_fixed_point_definition protected_definition single_protected_declaration single_task_declaration subunit task_definition
+    syntax-enum _enumeration_literal_list _enumeration_literal_specification enumeration_representation_clause
+    syntax-exception finally_part
+    expression _conditional_expression _conditional_quantified_declare_expression _factor _parenthesized_expression _primary _relation allocator case_expression declare_expression factor_not
+    expression factor_power if_expression qualified_expression quantified_expression raise_expression relation_membership term
+    syntax-field _array_component_association_list _component_item _name_for_component_choice _named_record_component_association _record_component_association_list_or_expression array_component_association component_choice_list component_clause component_declaration component_definition
+    syntax-field component_list iterated_element_association record_component_association_list selected_component variant variant_list variant_part
+    syntax-identifier _defining_identifier_list _name _name_list _name_not_function_call target_name
+    syntax-import use_clause with_clause
+    syntax-literal character_literal
+    syntax-modifier general_access_modifier
+    syntax-module _package_specification compilation_unit formal_package_declaration generic_package_declaration package_body package_body_stub package_declaration package_renaming_declaration
+    syntax-operator binary_adding_operator multiplying_operator relational_operator tick unary_adding_operator
+    syntax-parameter _generic_formal_parameter_declaration _parameter_and_result_profile _parameter_specification_list actual_parameter_part choice_parameter_specification formal_group_designator formal_part generic_formal_part generic_instantiation iterator_parameter_specification
+    syntax-parameter loop_parameter_specification non_empty_mode parameter_association parameter_specification
+    syntax-preprocessing gnatprep_identifier gnatprep_if_statement
+    syntax-recovery git_conflict_mark
+    syntax-routine _subprogram_specification access_to_subprogram_definition expression_function_declaration formal_abstract_subprogram_declaration formal_concrete_subprogram_declaration formal_subprogram_declaration function_call function_specification generic_subprogram_declaration iterator_procedure_call
+    syntax-routine null_procedure_declaration procedure_call_statement procedure_specification subprogram_body subprogram_body_stub subprogram_declaration subprogram_default subprogram_renaming_declaration
+    statement _compound_statement _delay_statement _select_statement abort_statement accept_statement block_statement case_statement delay_relative_statement delay_until_statement exit_statement
+    statement extended_return_statement goto_statement loop_statement null_statement parallel_block_statement raise_statement requeue_statement simple_return_statement
+    statements handled_sequence_of_statements sequence_of_statements
+    syntax-type-annotation _access_type_definition _constraint _discrete_subtype_definition _discrete_subtype_definition_list _discriminant_part _formal_type_declaration _formal_type_definition _index_subtype_definition_list _integer_type_definition _loop_parameter_subtype_indication
+    syntax-type-annotation _real_type_definition _return_subtype_indication _scalar_constraint _subtype_indication _subtype_indication_paren_constraint _subtype_mark _type_declaration _type_definition access_to_object_definition array_type_definition
+    syntax-type-annotation delta_constraint derived_type_definition digits_constraint discriminant_association discriminant_constraint discriminant_specification discriminant_specification_list enumeration_type_definition formal_access_type_definition formal_array_type_definition
+    syntax-type-annotation formal_complete_type_declaration formal_derived_type_definition formal_discrete_type_definition formal_incomplete_type_declaration formal_interface_type_definition formal_modular_type_definition formal_private_type_definition formal_signed_integer_type_definition full_type_declaration incomplete_type_declaration
+    syntax-type-annotation index_constraint index_subtype_definition interface_type_definition known_discriminant_part modular_type_definition null_exclusion private_type_declaration protected_type_declaration quantifier range_constraint
+    syntax-type-annotation real_range_specification record_type_definition result_profile signed_integer_type_definition subpool_specification subtype_declaration task_type_declaration unknown_discriminant_part
+  vb
+    Class class_block
+    Import imports_statement
+    Null nothing
+    syntax-annotation attribute attribute_list attribute_statement global_attribute
+    syntax-argument _argument range_argument
+    syntax-binding event_reference
+    syntax-block _block_end _shared_next_block _single_line_block
+    syntax-class anonymous_object_creation_expression handles_clause implements_clause interface_block my_class object_creation_expression structure_block
+    syntax-collection _tuple_element tuple_element
+    syntax-constructor collection_initializer constructor_declaration field_initializer object_initializer
+    syntax-control _loop_condition _loop_end _loop_variable _named_next _named_next_for _named_next_for_each _next _shared_next_end _shared_next_for _shared_next_for_each
+    syntax-control inactive_preprocessor_branch join_condition
+    syntax-declaration custom_event_declaration declare_declaration delegate_declaration event_declaration local_declaration
+    syntax-directive option_statement
+    syntax-enum enum_block enum_member
+    expression await_expression cast_expression coalesce_expression conversion_expression dictionary_access_expression get_type_expression invocation_expression me my_base query_expression
+    expression ternary_expression tuple_expression type_of_expression
+    syntax-field _accessor_newline _class_member _interface_member _member_end accessor_declaration event_accessor_declaration field_declaration interface_property member_access_expression property_declaration
+    syntax-field property_signature
+    syntax-identifier _label_name _type_name generic_name name_of_expression qualified_name
+    syntax-import using_statement
+    syntax-keyword global
+    syntax-layout _line_continuation _open_paren_of
+    syntax-literal _literal character_literal date_literal floating_literal
+    syntax-modifier _declaration_modifier _lambda_modifiers _local_modifiers _parameter_modifier _parameter_modifiers _signature_modifiers array_rank_specifier modifier
+    syntax-module _file_item _namespace_member module_block namespace_block
+    syntax-operator conversion_operator operator_declaration
+    syntax-preprocessing preprocessor_directive
+    syntax-query _query_clause _query_clause_follows _single_line_else_clause aggregate_clause aggregation case_branch_clause case_clause case_else_clause distinct_clause elseif_clause
+    syntax-query from_clause group_by_clause group_join_clause imports_clause into_clause join_clause let_clause order_by_clause ordering partition_clause
+    syntax-query range_variable select_clause where_clause
+    syntax-recovery _error_sentinel
+    syntax-routine _lambda_statement interface_method method_signature
+    statement add_handler_statement call_statement do_statement end_statement erase_statement exit_statement for_each_statement for_statement goto_statement implements_statement
+    statement inherits_statement label_statement on_error_statement raise_event_statement redim_statement remove_handler_statement resume_statement select_statement single_line_if_statement stop_statement
+    statement sync_lock_statement with_statement yield_statement
+    syntax-string interpolated_string_expression interpolated_text interpolation_format
+    type _non_array_type _return_type
+    syntax-type-annotation _type_constraint _type_declaration special_constraint type_argument_list type_parameter type_parameter_list
+    syntax-xml _xml_attribute _xml_content _xml_misc_follows xml_attribute xml_attribute_value xml_axis_expression xml_cdata xml_comment xml_declaration xml_document
+    syntax-xml xml_element xml_embedded_expression xml_name xml_processing_instruction xml_text
+  bash
+    Name variable_name
+    Number number
+    syntax-assignment _c_expression_not_assignment _c_variable_assignment variable_assignment variable_assignments
+    syntax-block _for_body
+    syntax-collection array list subscript
+    syntax-control case_item do_group elif_clause last_case_item
+    syntax-expansion _bare_dollar _concat _concatenation_in_expansion _expansion_body _expansion_expression _expansion_max_length _expansion_max_length_binary_expression _expansion_max_length_expression _expansion_operator _expansion_regex
+    syntax-expansion _expansion_regex_removal _expansion_regex_replacement _expansion_word _external_expansion_sym_bang _external_expansion_sym_equal _external_expansion_sym_hash _extglob_blob arithmetic_expansion command_substitution concatenation
+    syntax-expansion expansion process_substitution simple_expansion string_expansion
+    expression _arithmetic_binary_expression _arithmetic_expression _arithmetic_parenthesized_expression _arithmetic_postfix_expression _arithmetic_ternary_expression _arithmetic_unary_expression _c_binary_expression _c_expression _c_parenthesized_expression _c_postfix_expression
+    expression _c_unary_expression _test_command_binary_expression brace_expression postfix_expression ternary_expression
+    syntax-identifier _multiline_variable_name _simple_variable_name _special_variable_name command_name
+    syntax-io _redirect file_descriptor file_redirect heredoc_redirect herestring_redirect
+    syntax-layout _brace_start _c_terminator _comment_word
+    syntax-literal _arithmetic_literal _c_word _empty_value _immediate_double_hash _literal _special_character word
+    syntax-operator test_operator
+    syntax-pattern extglob_pattern
+    syntax-recovery __error_recovery
+    statement _statement_not_pipeline _statement_not_subshell _terminated_statement c_style_for_statement case_statement command compound_statement declaration_command for_statement negated_command
+    statement pipeline redirected_statement subshell test_command unset_command
+    syntax-string _heredoc_body _heredoc_body_beginning _heredoc_command _heredoc_expression _heredoc_pipeline _regex_no_slash _regex_no_space _simple_heredoc_body ansi_c_string heredoc_body
+    syntax-string heredoc_content heredoc_end heredoc_start raw_string regex simple_heredoc_body string translated_string
+  matlab
+    Assignment assignment
+    Block _block
+    Function _function_definition_with_end
+    Lambda lambda
+    Name property_name
+    Number number
+    syntax-annotation _argument_attribute _argument_attributes _negated_attribute _valued_attribute attribute attributes
+    syntax-argument _args _index_argument _index_arguments _lambda_arguments arguments_statement command_argument function_arguments ignored_argument
+    syntax-binding _multioutput_variable_start multioutput_variable
+    syntax-block _functionless_block
+    syntax-call _function_call_with_keywords command validation_functions
+    syntax-class superclasses
+    syntax-collection _index_matrix _index_parenthesis _index_range _index_range_element _index_row _range_element cell dimensions matrix range
+    syntax-collection row
+    syntax-control case_clause elseif_clause iterator otherwise_clause parfor_options
+    syntax-enum enum enumeration
+    expression _binary_expression _index_binary_expression _index_expression
+    syntax-field class_property events field_expression indirect_access properties property
+    syntax-identifier _catch_identifier _external_identifier command_name
+    syntax-keyword _extended_keywords _keywords end_keyword
+    syntax-layout _end_of_line _entry_delimiter _eof line_continuation parenthesis
+    syntax-operator _ctranspose _index_binary_operator _index_boolean_operator _index_comparison_operator _index_not_operator _index_postfix_operator _index_unary_operator _transpose binary_operator boolean_operator
+    syntax-operator comparison_operator global_operator handle_operator metaclass_operator not_operator persistent_operator postfix_operator spread_operator unary_operator
+    syntax-parameter default_value
+    syntax-recovery error_sentinel
+    syntax-routine function_call function_output function_signature methods
+    statement for_statement spmd_statement switch_statement
+    syntax-string _double_quote_string_end _double_quote_string_start _single_quote_string_end _single_quote_string_start formatting_sequence string
+  zig
+    syntax-class struct_declaration union_declaration
+    syntax-declaration comptime_declaration error_set_declaration opaque_declaration test_declaration
+    syntax-enum enum_declaration
+    syntax-field container_field
+    syntax-import using_namespace_declaration
+  lean
+    syntax-annotation attribute attribute_entry attributes
+    syntax-binding let let_bind let_mutable variable
+    syntax-class class_inductive structure structure_body structure_instance
+    syntax-collection list range tuple
+    syntax-constructor anonymous_constructor constructor
+    syntax-control do_debug_trace do_element do_if_let do_match do_sequence do_unless for_binding if_let match
+    syntax-declaration axiom declaration declaration_body declaration_choice definition example inductive instance_declaration opaque universe
+    syntax-declaration where_declaration
+    syntax-directive command end hash_command initialize omit open prelude section set_option
+    syntax-field field_assignment structure_field
+    syntax-identifier constant
+    syntax-import export include
+    syntax-literal character
+    syntax-modifier modifier
+    syntax-module namespace
+    syntax-notation centered_dot ellipsis notation syntax syntax_atom syntax_group syntax_quotation
+    syntax-parameter binders explicit_binder implicit_binder instance_binder
+    syntax-pattern as_pattern constructor_pattern list_pattern pattern tuple_pattern
+    syntax-proof by calculation_step have sorry tactic tactic_apply tactic_calculation tactic_case tactic_configuration tactic_focus
+    syntax-proof tactic_have tactic_let tactic_rewrite tactic_sequence tactic_show
+    syntax-string double_quoted_name quoted_name
+    syntax-term arrow atom explicit hole projection quantifier quantifier_tail synthetic_hole
+    syntax-type-annotation subtype
+  rocq
+    syntax-annotation attribute attribute_value constructor_attribute legacy_attribute modern_attribute_block
+    syntax-argument argument argument_specification argument_specification_item
+    syntax-binding global_reference
+    syntax-block proof_block
+    syntax-call application
+    syntax-class coercion_class
+    syntax-constructor constructor constructor_block
+    syntax-control match_case match_hypothesis match_item match_ltac_case
+    syntax-declaration definition_body fix_declaration fix_definition inductive_definition local_definition
+    syntax-delimiter double_dot
+    syntax-directive abbreviation_command add_command arguments_command assumption_command bind_scope_command close_scope_command coercion_command combined_scheme_command context_command create_hint_database_command
+    syntax-directive create_rewrite_hint_database_command declare_command declare_custom_entry_command declare_scope_command definition_command delimit_scope_command discriminated_database end_command evaluation_command existing_command
+    syntax-directive export_command extract_command extraction_command fixpoint_command function_command generalizable_command hint_command hint_extern hint_priority imp_program
+    syntax-directive implicit_types_command include_command inductive_command infix_command instance_command language module_command negated_selection notation_command open_scope_command
+    syntax-directive record_command register_command remove_command reserved_notation_command scheme_command scheme_kind section_command selector sentence set_command
+    syntax-directive show_proof_command test_command theorem_command type_classes_command unset_command vernacular_command
+    expression atomic_expression fix_expression if_expression let_expression match_expression reduction_expression section_variable_expression
+    syntax-field field_definition record_field record_fields_literal
+    syntax-identifier annotated_qualified_identifier dotted_qualified_identifier identifier_declaration let_expression_name_list name setting_name
+    syntax-import filtered_import filtered_import_item
+    syntax-literal at_level_number list_literal
+    syntax-modifier arguments_modifier associativity_modifier custom_entry_modifier format_modifier level_modifier parsing_modifier plural_variable_modifier printing_modifier singular_variable_modifier syntax_modifier
+    syntax-modifier syntax_modifier_list
+    syntax-module module_type_expression
+    syntax-notation at_level custom_notation_block declaration_notations dsl_token explicit_notation_entry fixpoint_annotation imp_token level notation_declaration notation_scope
+    syntax-notation recursive_notation_term scope_key
+    syntax-parameter binder binder_interpretation generalized_binder implicit_binders module_binder open_binders
+    syntax-pattern bracketed_intro_pattern destructuring_let_apostrophe destructuring_let_name_list destructuring_pattern infix_pattern intro_pattern intro_pattern_item list_pattern match_pattern one_level_pattern
+    syntax-pattern one_pattern parenthesized_intro_pattern parenthesized_pattern pattern pattern_application pattern_option ten_level_pattern zero_level_pattern
+    syntax-proof abort_command admitted_command as_clause assert_tactic at_clause bullet by_clause defined_command equation_clause first_tactic
+    syntax-proof for_each_goal generic_tactic generic_tactic_body goal_branch goal_occurrence goal_pattern goal_pattern_body goal_selector goal_tactics hypothesis_occurrence
+    syntax-proof in_clause intros_tactic ltac_definition ltac_definition_body ltac_evaluation ltac_expression ltac_fun ltac_let ltac_quotation match_goal
+    syntax-proof match_goal_case obligation_command obligation_tactic_command oriented_rewriter parenthesized_tactic proof_command qed_command range_selector rewrite_tactic save_command
+    syntax-proof tactic_alternative tactic_argument tactic_bindings tactic_branch tactic_clause tactic_invocation tactic_sequence tactical term_as_clause term_return_clause
+    syntax-proof try_if_tactic using_clause with_clause
+    syntax-routine lambda_function
+    syntax-term additive_operation append_operation arrow_term assumption atomic_term_with_bindings comparison_operation cons_operation custom_operation expression_leaf expression_ops
+    syntax-term hundred_level_term imp_evaluation_operation infix_operation let_expression_term logical_conjunction logical_disjunction logical_equivalence match_ltac_term metavariable multiplicative_operation
+    syntax-term negation_operation ninety_nine_level_term of_type_instance one_level_term one_term oriented_term parenthesized_term projection_term quantifier_term rewrite_term
+    syntax-term scoped_term subset_term ten_level_term term term_cast term_in_pattern term_quotation wildcard zero_level_term
+    type of_type one_type
+  nasm
+    syntax-argument call_syntax_arguments
+    syntax-block body struc_instance_body
+    syntax-class struc_instance
+    syntax-declaration struc_declaration struc_declaration_body
+    syntax-directive _assembl_directive
+    expression call_syntax_expression
+    syntax-instruction _pseudo_instruction actual_instruction instruction_prefix pseudo_instruction_alignx_macro pseudo_instruction_dx pseudo_instruction_equ_command pseudo_instruction_incbin_command pseudo_instruction_resx pseudo_instruction_times_prefix
+    syntax-literal _constant packed_bcd_literal
+    syntax-operand operand operand_prefix operands size_hint
+    syntax-preprocessing _preproc_directive preproc_alias preproc_arg preproc_clear preproc_def preproc_depend preproc_expression preproc_function_def preproc_function_def_parameters preproc_if
+    syntax-preprocessing preproc_line preproc_local preproc_multiline_macro preproc_multiline_macro_arg_spec preproc_multiline_unmacro preproc_pathsearch preproc_pop preproc_pragma preproc_push preproc_rep_loop
+    syntax-preprocessing preproc_repl preproc_reporting preproc_rotate preproc_stacksize preproc_undef preproc_use
+  cil
+    syntax-annotation customAttrDecl customBlobArgs customBlobDescr customBlobNVPairs customDescr customDescrWithOwner customHead customHeadWithOwner
+    syntax-argument sigArg
+    syntax-block ddBody handlerBlock sehBlock
+    syntax-class _class classDecl
+    syntax-collection ddItemList secAttrSetBlob
+    syntax-control labels
+    syntax-declaration asmOrRefDecl assemblyDecl assemblyDecls assemblyRefDecl assemblyRefDecls dataDecl ddHead ddItem decl eventDecl
+    syntax-declaration exptypeDecl exptypeDecls fileDecl languageDecl manifestResDecl manifestResDecls propDecl secDecl typedefDecl vtableDecl
+    syntax-declaration vtfixupDecl
+    syntax-exception faultClause filterClause finallyClause sehClause
+    syntax-field fieldDecl fieldInit fieldOrProp fieldSerInit memberRef
+    syntax-identifier className methodName nameSpaceHead nameValPair nameValPairs slashedName
+    syntax-import exportHead
+    syntax-instruction instr instr_brtarget instr_field instr_i instr_i8 instr_method instr_none instr_r instr_r_head instr_sig
+    syntax-instruction instr_string instr_switch instr_tok instr_type instr_var
+    syntax-linkage assemblyRefHead tls
+    syntax-literal boolSeq bytearrayhead bytes classSeq f32seq f64seq hexbytes i32seq i64seq intOrWildcard
+    syntax-literal objSeq serInit sqstringSeq truefalse
+    syntax-metadata asmAttr assemblyHead caValue compControl esHead exptAttr exptypeHead extSourceSpec fileAttr fileEntry
+    syntax-metadata hashHead localeHead manifestResHead manresAttr marshalBlob marshalBlobHead marshalClause mdtoken psetHead publicKeyHead
+    syntax-metadata publicKeyTokenHead secAction secAttrBlob vtableHead vtfixupAttr
+    syntax-module moduleHead
+    syntax-parameter iidParamIndex
+    syntax-routine methodDecl methodRef methodSpec
+    syntax-string compQstring
+    type customType nativeType ownerType serializType simpleType variantType
+    syntax-type-annotation bound bounds1 sigArgs0 sigArgs1 tyArgs0 tyArgs1 tyArgs2 typeSpec
+  jvm
+    syntax-annotation generic_attributes
+    syntax-directive catch_expr defstack_same_expr deprecated_expr directive generic_expr limit_expr line_expr set_expr throws_expr var_expr
+    syntax-field field_ext_expr field_spec fields
+    syntax-instruction Insn complex_instruction lookup lookup_default lookup_entry lookup_list simple_instruction stmnt table table_args
+    syntax-instruction table_entry table_list
+    syntax-metadata access ann_ann_list ann_ann_value ann_arg_expr ann_arg_spec ann_clf_expr ann_cls_expr ann_cls_spec ann_def_expr ann_def_spec
+    syntax-metadata ann_met_expr ann_value bytecode_spec debug_extension debug_spec defstack_same deprecated_spec enclosing_spec generic_spec implements
+    syntax-metadata implements_spec inner_inner inner_name inner_outer inner_spec inners source_spec stack_item stack_item_expr stack_map_frame_desc
+    syntax-metadata stack_offset_def stackmap super_spec
+    syntax-operand Relative any_item item
+    syntax-routine defmethod methods signature_expr signature_spec
+  llvm
+    syntax-annotation attribute memory_attribute memory_attribute_val
+    syntax-argument argument
+    syntax-binding alias attr_ref comdat_ref
+    syntax-declaration target_definition
+    syntax-directive use_list_order use_list_order_bb
+    syntax-identifier source_file_name
+    syntax-instruction asm inline_asm instruction instruction_alloca instruction_atomicrmw instruction_br instruction_callbr instruction_cast instruction_catchpad instruction_catchret
+    syntax-instruction instruction_catchswitch instruction_cleanuppad instruction_cleanupret instruction_cmpxchg instruction_extractelement instruction_extractvalue instruction_fence instruction_freeze instruction_getelementptr instruction_indirectbr
+    syntax-instruction instruction_insertelement instruction_insertvalue instruction_invoke instruction_landingpad instruction_load instruction_phi instruction_resume instruction_select instruction_shufflevector instruction_store
+    syntax-instruction instruction_switch instruction_unreachable instruction_va_arg
+    syntax-linkage addrspace calling_conv comdat declare dll_storage_class dso_local global_global ifunc linkage_aux thread_local
+    syntax-linkage unnamed_addr uwtable
+    syntax-metadata global_metadata metadata metadata_name metadata_ref metadata_tuple specialized_md specialized_md_value summary_entry summary_ref summary_value
+    syntax-metadata unnamed_attr_grp
+    syntax-modifier visibility
+    syntax-module module_asm
+    syntax-operand _primitive_value alignment atomic_ordering blockaddress cast_inst constant_cast constant_extractelement constant_extractvalue constant_getelementptr constant_insertelement
+    syntax-operand constant_insertvalue constant_select constant_shufflevector fast_math fcmp_cond icmp_cond landingpad_clause operand_bundles packed_struct_value struct_value
+    syntax-operand syncscope type_and_value value vector_value
+    syntax-operator atomic_bin_op_keyword bin_op_keyword
+    syntax-routine function_header
+  native-c
+    syntax-enum enumerator
+    syntax-field field_declaration
+    syntax-linkage linkage_specification
+    syntax-preprocessing preprocessor_call preprocessor_definition preprocessor_function_definition preprocessor_if preprocessor_if_defined preprocessor_include
+    syntax-type-annotation type_definition
+  native-go
+    syntax-field field_declaration
+    syntax-type-annotation type_alias type_declaration
+  native-java
+    syntax-annotation annotation_type_declaration annotation_type_element_declaration
+    syntax-class interface_declaration
+    syntax-constructor compact_constructor_declaration constructor_declaration explicit_constructor_invocation static_initializer
+    syntax-declaration constant_declaration declaration
+    syntax-enum enumeration_constant enumeration_declaration
+    syntax-exception resource
+    expression switch_expression
+    syntax-field field_declaration
+    syntax-module module_declaration

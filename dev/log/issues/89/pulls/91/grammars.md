@@ -14,12 +14,13 @@ asks for explicit production coverage. The [measurement](grammar-rules.tsv)
 counts names within each source, so languages with multiple versions occur
 more than once. A named external repeated in the rule table counts once.
 
-| Inspected inputs | Entries | Concept associations | Language-specific syntax | Unmapped |
-| --- | ---: | ---: | ---: | ---: |
-| SHA-256 checked Tree-sitter JSON | 35 | 1,749 | 1,055 | 4,786 |
-| Pinned native Links inputs before corrections | 8 | 531 | 541 | 366 |
-| Checked-in GML, CIL, JVM and WAT grammars | 4 | 181 | 626 | 196 |
-| Newly composed scalar grammars | 6 | 112 | 2 | 0 |
+| Inspected inputs | Entries | Concept associations | Language-specific surface | Syntax roles | Unmapped |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| SHA-256 checked Tree-sitter JSON | 35 | 2,598 | 1,055 | 3,937 | 0 |
+| Pinned native Links inputs before corrections | 8 | 541 | 541 | 356 | 0 |
+| Checked-in GML, CIL, JVM and WAT grammars | 4 | 187 | 626 | 190 | 0 |
+| Newly composed scalar grammars | 6 | 114 | 2 | 1 | 0 |
+| Total | 53 | 3,440 | 2,224 | 4,484 | 0 |
 
 The existing JavaScript, Python and Rust mappings cover all 496 production
 names in their pinned Tree-sitter inputs. The GAS and ARM64 views of
@@ -32,13 +33,23 @@ so treating every product as binary would overstate the evidence.
 
 The second review adds [grouped associations](../../../../../../data/grammars/catalog/mapping.lino)
 to the [individual declarations](../../../../../../data/grammars/catalog-mappings.lino).
-It accounts for 3,636 more names than the first pass. The measurement now
-has 20 entries with no unclassified names. The other 33 still have 5,348
-unclassified names, down from 8,984. TypeScript, Lua, R, Groovy, GML,
-WAT and the native JavaScript, TypeScript and Rust samples gained complete
-role coverage. These totals include lexical roles such as 384 SQL keyword
-tokens, broad categories such as expression, and language-specific syntax
-such as CIL assembler directives. They measure classification only.
+It accounts for 3,636 more names than the first pass. The third review
+covers the remaining 5,348 names in 33 inputs. I grouped candidates by
+spelling and grammar family, checked the groups against the pinned inventories
+and inspected rule shapes for ambiguous cases. The [explicit lists](../../../../../../data/grammars/syntax/mapping.lino)
+add 865 ontology associations and 4,483 grammatical classifications.
+Three additional rules for Elixir state handling account for the remaining
+two concept associations and one syntax role in the new scalar tally.
+
+For example, Ruby `assignment` contains a left side and a value. Fortran
+`assignment` spells `assignment(=)` in a generic interface. The former
+maps to `Assignment` and the latter gets the syntax role `operator`.
+LLVM `instruction_phi` has role `instruction` and Lean `tactic_rewrite`
+has role `proof`. The 48 roles distinguish syntactic functions while
+keeping these productions out of the ontology totals. Neither these roles
+nor surface labels establish a semantic translation. Even a concept
+association can be broad, such as `expression`. This review checks named
+productions as groups and leaves exhaustive semantic verification open.
 Catalog import checks actual executable rules for non-Tree-sitter sources,
 so its counts can differ from the pre-correction and checked-in samples.
 Classifying an LLVM return instruction does not demonstrate execution
@@ -68,8 +79,8 @@ The check also tests a new external and a simultaneous decline in the
 total number of unclassified rules. The baseline comes from a sparse
 checkout of the PR base and requires no execution of its code.
 
-For controlled natural languages, 73 profiles each have 106 schema slots.
-The compiled profiles expose 7,595 active forms, including shared derivations
+For controlled natural languages, 73 profiles each have 135 schema slots.
+The compiled profiles expose 9,712 active forms, including shared derivations
 and note syntax. All required forms were present. Of 143 missing optional
 forms, 61 are `for-each`, 41 are `increase` and 41 are `decrease`. The
 writer can lower these to counting loops or assignments. These counts
@@ -119,15 +130,15 @@ composed six scalar grammars. It read the other four checked-in grammars.
 A separate check reproduced the compiler lists and notice bundle. The
 embedded natural sources matched all 76 data files.
 
-The nine focused tests passed on Node, Bun and Deno (manual modules,
-runtime checks only). The Node suite including workspace, notices and
-Tree-sitter data passed 40 tests. The scalar replay exercised 46 accepted
+The Node suite including composition, coverage, workspace, round trips
+and Tree-sitter data passed 47 tests. The scalar replay exercised 48 accepted
 programs, including handwritten functions, Unicode, booleans, nested calls,
-comparisons, six branches, six counting loops and four while loops. It
+comparisons, six branches, six counting loops and five while loops. It
 compared meta trees with and without the grammar decorator and reconstructed
 each input. Two further handwritten grammar probes pin Agda and Elixir
-spelling. The 34 rejected texts include malformed operators, trailing input,
-range endpoints, an invalid step and a malformed lambda binder. The
+spelling. The 35 rejected texts include malformed operators, trailing input,
+range endpoints, an invalid step, a malformed lambda binder and a changed
+Elixir termination tag. The
 semantic comparisons use the existing reader and do not establish
 independent compiler acceptance.
 

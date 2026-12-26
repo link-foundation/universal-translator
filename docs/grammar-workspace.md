@@ -244,8 +244,10 @@ Links, reconstructs accepted and rejected inputs byte for byte, and compares
 the translator's meta output with and without the grammar parser decorator.
 The fixtures include [independent function examples](../examples/scalar/functions.lino),
 Unicode output, booleans, bindings, nested calls, comparisons, conditional
-branches and bounded traversal in all six profiles. Blood, Crystal, Kova
-and Rattle also cover while loops. Each profile spells the exclusive end
+branches and bounded traversal in all six profiles. Blood, Crystal, Elixir,
+Kova and Rattle also cover while loops. The Elixir grammar recognizes the
+state tuple passed through both branches of an `if` and through
+`Enum.reduce_while`. The semantic reader checks that the names match. Each profile spells the exclusive end
 differently. Blood and Rattle use `..`, Crystal uses `...` and Kova uses
 `..<`. Elixir subtracts one from the stop and sets a positive step with
 `//1`. Agda drops the first entries of `upTo` and visits the remaining
@@ -288,8 +290,10 @@ Each conversion emits `production-mapping.lino`, `production-coverage.lino` and 
 `conversion.json`. The `source` basis counts Tree-sitter productions and
 named externals once, before scanner transformations. The `executable`
 basis counts rules after conversion and composition for other formats.
-A `means` entry associates a production with an ontology concept. A
-`surface` entry identifies language-specific syntax. Unreviewed rules
+A `means` entry associates a production with an ontology concept.
+A `syntax` entry names a [grammatical role](../data/grammars/syntax-roles.json)
+such as a proof tactic or a preprocessing directive. A `surface` entry
+identifies language-specific syntax. Unreviewed rules
 remain in `unmapped`, including every rule from a custom catalog entry
 whose descriptor differs from the published one.
 
@@ -299,8 +303,11 @@ IDs in [catalog-mappings.lino](../data/grammars/catalog-mappings.lino).
 The [grouped supplement](../data/grammars/catalog/mapping.lino) lets
 one role cover a list of explicitly named productions in the same source.
 For instance, `LoopControl break_statement continue_statement` expands
-into two individual associations. The importer checks both documents
-together and rejects duplicate names even across groups.
+into two individual associations. In the [additional groups](../data/grammars/syntax/mapping.lino),
+`syntax-database-write insert update` expands into two `syntax database-write`
+relations. The importer checks all documents together and rejects duplicate
+names even across groups. Keep the `syntax-` prefix for grammatical roles.
+An unprefixed term must be an ontology concept or the reserved `surface` marker.
 
 Use a source-basis mapping with `readTreeSitterMapping` in JavaScript or
 `Documents::read_syntax` in Rust. The upstream generator names `c_sharp`,
@@ -309,7 +316,8 @@ For executable-basis mappings, import the accompanying `executable.lino`
 into a grammar workspace. Pass the text of `production-mapping.lino` as
 `mapping` in `workspace.parse(source, { sourceId, mapping })` or call
 `workspace.parse_mapped(source, source_id, mapping, options)` in Rust.
-Inspect `syntax.productions` for concepts, surface roles and byte ranges.
+Inspect `syntax.productions` for `concept`, `syntaxRole`, `surface` and byte ranges.
+Only one of the three classification fields can occur on a given span.
 An embedded grammar has a separate namespace. Parent roles stop at the
 embedding boundary.
 
@@ -326,7 +334,8 @@ ECMAScript and Rust tests compare alternate inputs with their standalone
 concept associations, using recorded native aliases when names differ.
 For Tree-sitter updates, PR checks compare individual unclassified names
 with the base catalog, including named externals. A newly unmapped name
-fails even if the total decreases. To reproduce, supply the base checkout's
+fails even if the total decreases. Replacing a concept with a syntax or
+surface role also fails. To reproduce, supply the base checkout's
 grammar directory and the current conversion cache.
 
 ```sh

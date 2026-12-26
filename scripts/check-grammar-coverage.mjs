@@ -44,9 +44,13 @@ async function baseMappings(directory) {
       mappings.set(id, document.values.slice(1));
     }
   }
-  return expandGroups(
+  expandGroups(
     mappings,
     await optionalDocument(join(directory, 'catalog', 'mapping.lino'))
+  );
+  return expandGroups(
+    mappings,
+    await optionalDocument(join(directory, 'syntax', 'mapping.lino'))
   );
 }
 
@@ -60,6 +64,15 @@ export function newlyUnmapped(current, previous, fields) {
     known.delete(name);
   }
   return current.unmapped.filter((name) => !known.has(name));
+}
+
+// A named syntax role cannot stand in for an existing ontology association.
+export function lostConcepts(current, fields) {
+  const previous = linkFields(fields ?? []);
+  return [
+    ...current.surface,
+    ...(current.syntax ?? []).map(({ production }) => production),
+  ].filter((name) => previous.get(name)?.[0]?.id === 'means');
 }
 
 const sourceFile = (entry) =>
@@ -102,13 +115,19 @@ export async function checkCoverage(base, cache) {
       new Map([[entry.source, current]])
     );
     const added = newlyUnmapped(report, previous, mappings.get(entry.id));
+    if (before) {
+      const lost = lostConcepts(report, mappings.get(entry.id));
+      if (lost.length) {
+        failures.push(`${entry.id} lost concepts: ${lost.join(', ')}`);
+      }
+    }
     if (added.length) {
       failures.push(`${entry.id}: ${added.join(', ')}`);
     }
   }
   if (failures.length) {
     throw new Error(
-      `Review new unmapped grammar productions\n${failures.join('\n')}`
+      `Review new unmapped grammar productions or lost concepts\n${failures.join('\n')}`
     );
   }
 }

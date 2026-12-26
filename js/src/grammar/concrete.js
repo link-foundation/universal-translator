@@ -40,7 +40,8 @@ function checkRange(tree, bytes, parentStart, parentEnd) {
 }
 
 function production(tree, mapping) {
-  const { concept, surface } = mapping?.get(tree.kind) ?? tree.mapping ?? {};
+  const { concept, surface, syntaxRole } =
+    mapping?.get(tree.kind) ?? tree.mapping ?? {};
   return {
     kind: 'Production',
     rule: tree.kind ?? tree.language,
@@ -48,6 +49,7 @@ function production(tree, mapping) {
     end: tree.end,
     ...(concept === undefined ? {} : { concept }),
     ...(surface === undefined ? {} : { surface }),
+    ...(syntaxRole === undefined ? {} : { syntaxRole }),
   };
 }
 
