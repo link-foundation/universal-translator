@@ -1,5 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 export function runAdaSource(file, execution, dependencies) {
   const { run, executeNativeReplay, compileNativeRandomDriver } = dependencies;
@@ -57,6 +58,27 @@ export function runFortranSource(file, library, execution, dependencies) {
   const usePreprocessor =
     replay.length > 0 ||
     /^#ifdef UT_REPLAY_RANDOM\s*$/mu.test(readFileSync(file, 'utf8'));
+  const system = [];
+  if (
+    library.length &&
+    /\b(?:thread_start|tcp_(?:listen|connect))\(/iu.test(
+      readFileSync(file, 'utf8')
+    )
+  ) {
+    const folder = fileURLToPath(
+      new URL('../../common-library/', import.meta.url)
+    );
+    const object = file + '.o';
+    run('cc', [
+      '-std=c11',
+      '-pthread',
+      '-c',
+      join(folder, 'fortran_system.c'),
+      '-o',
+      object,
+    ]);
+    system.push(join(folder, 'fortran_system.f90'), object, '-pthread');
+  }
   run(
     'gfortran',
     [
@@ -67,6 +89,7 @@ export function runFortranSource(file, library, execution, dependencies) {
       '-o',
       binary,
       ...library,
+      ...system,
       file,
       ...replay,
     ],

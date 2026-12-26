@@ -17,6 +17,43 @@ module common_library
     type(ut_row), allocatable, private :: ut_rows(:)
     private :: ut_find, ut_slot, ut_take
 
+    ! System calls are implemented in an optional submodule so ordinary
+    ! programs can continue linking this file alone.
+    interface
+        module integer(8) function thread_start(work)
+            integer(8), external :: work
+        end function
+        module integer(8) function thread_join(handle)
+            integer(8), value :: handle
+        end function
+        module integer(8) function tcp_listen(host, port)
+            character(*), intent(in) :: host
+            class(*), intent(in) :: port
+        end function
+        module integer(8) function tcp_connect(host, port)
+            character(*), intent(in) :: host
+            class(*), intent(in) :: port
+        end function
+        module integer(8) function tcp_local_port(listener)
+            integer(8), value :: listener
+        end function
+        module integer(8) function tcp_accept(listener)
+            integer(8), value :: listener
+        end function
+        module subroutine tcp_send(stream, text)
+            integer(8), value :: stream
+            character(*), intent(in) :: text
+        end subroutine
+        module function tcp_receive(stream, count) result(text)
+            integer(8), value :: stream
+            class(*), intent(in) :: count
+            character(:), allocatable :: text
+        end function
+        module subroutine tcp_close(socket)
+            integer(8), value :: socket
+        end subroutine
+    end interface
+
 contains
 
     ! Formatted Fortran input discards bare CR and trailing blanks. Use the
