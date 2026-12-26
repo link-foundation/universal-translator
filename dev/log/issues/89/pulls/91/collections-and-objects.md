@@ -1,6 +1,6 @@
 # Collections and object dispatch
 
-The registries in [collection-targets.json](../../../../../data/collection-targets.json) and [object-targets.json](../../../../../data/object-targets.json) select the adapters used by both engines. Registry tests translate six collection programs and two object programs and compare their meanings after reading back the target. The object tests also exercise all seven instruction writers, execute the WebAssembly examples, and reject a changed class tag.
+The registries in [collection-targets.json](../../../../../../data/collection-targets.json) and [object-targets.json](../../../../../../data/object-targets.json) select the adapters used by both engines. Registry tests translate six collection programs and two object programs and compare their meanings after reading back the target. The object tests also exercise all seven instruction writers, execute the WebAssembly examples, and reject a changed class tag.
 
 ## Verification
 
