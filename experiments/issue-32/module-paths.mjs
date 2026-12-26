@@ -14,12 +14,18 @@ const portPaths = new Map([
   // Rust delegates sandbox execution, including both host modules, to Node.
   ['formal/wasm-collections.js', ['live.rs']],
   ['formal/wasm-host.js', ['live.rs']],
+  ['formal/wasm-loopback.js', ['live.rs']],
   ['questions/lookup.js', ['questions.rs']],
   ['questions/source.js', ['questions.rs']],
   ['questions/discovery.js', ['live.rs']],
   ['questions/search.js', ['live.rs']],
   ['formal/argument-passing.js', ['formal/rules/argument_passing.rs']],
   ['formal/dialects/elixir-state.js', ['formal/scalar/elixir.rs']],
+  ['formal/dialects/scalar-borrows.js', ['formal/dialects/scalar/borrows.rs']],
+  [
+    'formal/dialects/scalar-io.js',
+    ['formal/dialects/scalar/io.rs', 'formal/scalar/capabilities.rs'],
+  ],
   ['formal/dialects/scalar-reader.js', ['formal/scalar/reader.rs']],
   ['formal/dialects/scalar-writer.js', ['formal/dialects/scalar.rs']],
   ['formal/python-recovery.js', ['formal/parser/concrete/python_recovery.rs']],
