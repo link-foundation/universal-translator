@@ -98,13 +98,21 @@ it('round trips OpenGML arguments and UTF-8 file buffers', () => {
   verify('write-entire-file', ['gml', 'objc']);
 });
 
-it('retains binary64 arrays and function signatures outside Agda', () => {
+it('retains binary64 arrays and function signatures in the scalar dialects', () => {
   for (const task of ['temperature-conversion', 'real-array']) {
-    verify(task, ['bash', 'blood', 'crystal', 'elixir', 'kova', 'rattle']);
+    verify(task, [
+      'agda',
+      'bash',
+      'blood',
+      'crystal',
+      'elixir',
+      'kova',
+      'rattle',
+    ]);
   }
-  expect(() =>
+  expect(
     translator.translate('console.log(1.5);', 'javascript', 'agda')
-  ).toThrow();
+  ).toContain('(decimal 1.5)');
 });
 
 it('recovers mixed operations after numeric promotion', () => {

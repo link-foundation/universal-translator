@@ -227,8 +227,12 @@ console.log(total(), scalar());
       )
     ).toEqual([]);
     expect(
+      translator.unsupportedConcepts(source, 'javascript', 'agda')
+    ).toEqual([]);
+    const unsupported = `${source}\nconsole.log(2 ** 3);`;
+    expect(
       translator
-        .unsupportedConcepts(source, 'javascript', 'agda')
+        .unsupportedConcepts(unsupported, 'javascript', 'agda')
         .filter(({ concept }) => concept === 'common-collections')
     ).toEqual([
       {

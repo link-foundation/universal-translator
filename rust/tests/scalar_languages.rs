@@ -224,3 +224,31 @@ fn agda_nested_actions_require_provably_positive_divisors() {
         );
     }
 }
+
+#[test]
+fn agda_io_applications_preserve_programs_and_runtime_operands() {
+    let t = Translator::new();
+    let samples: std::collections::BTreeMap<String, String> =
+        serde_json::from_str(include_str!("fixtures/agda-actions.json")).unwrap();
+    for (file, body) in samples {
+        let source = std::fs::read_to_string(format!(
+            "{}/examples/programs/{file}",
+            env!("CARGO_MANIFEST_DIR")
+        ))
+        .unwrap();
+        let language = if file.ends_with(".py") {
+            "python"
+        } else {
+            "javascript"
+        };
+        let checked = universal_translator::check_equivalence(
+            &t,
+            (&source, language),
+            (None, "agda"),
+            universal_translator::Options::default(),
+        )
+        .unwrap();
+        assert!(checked.equivalent, "{file}: {:?}", checked.differences);
+        assert!(checked.translation.ends_with(&body), "{file}");
+    }
+}

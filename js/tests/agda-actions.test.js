@@ -1,0 +1,41 @@
+import { readFileSync } from 'node:fs';
+import { expect, it } from 'test-anywhere';
+import { createTranslator, checkEquivalence } from '../src/index.js';
+import samples from '../../rust/tests/fixtures/agda-actions.json' with { type: 'json' };
+const translator = createTranslator();
+for (const [file, body] of Object.entries(samples)) {
+  it(`reads and writes typed Agda expressions for ${file}`, () => {
+    const source = readFileSync(
+      new URL(`../../examples/programs/${file}`, import.meta.url),
+      'utf8'
+    );
+    const checked = checkEquivalence(translator, {
+      source,
+      from: file.endsWith('.py') ? 'python' : 'javascript',
+      to: 'agda',
+    });
+    expect(checked.equivalent).toBe(true);
+    expect(checked.translation.endsWith(body)).toBe(true);
+  });
+}
+it('combines mutable arrays with functions and re-reads changed Agda operands', () => {
+  const source =
+    'function twice(n) { return n + n; } const items = [3, 7]; items[1] = twice(items[0]); for (const item of items) { console.log(item); }';
+  const checked = checkEquivalence(translator, {
+    source,
+    from: 'javascript',
+    to: 'agda',
+  });
+  expect(checked.equivalent).toBe(true);
+  const changed = checked.translation.replace('(pos 7)', '(pos 47)');
+  expect(
+    translator.toMeta(changed, 'agda').main.statements[0].value.elements[1]
+      .value
+  ).toBe(47);
+  expect(() =>
+    translator.toMeta(
+      changed.replace('(replace v-items', '(skip v-items'),
+      'agda'
+    )
+  ).toThrow();
+});
