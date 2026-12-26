@@ -1,5 +1,9 @@
 #!/usr/bin/env node
 import {
+  attachWasm,
+  wasmFile,
+} from '../examples/rosetta/priority/wasm-inputs.mjs';
+import {
   attachTyped,
   typedFile,
 } from '../examples/rosetta/priority/typed-inputs.mjs';
@@ -278,6 +282,11 @@ async function loadContracts(tasks) {
     tests,
     recipes.trimEnd().split('\n'),
     await readFile(typedFile, 'utf8')
+  );
+  attachWasm(
+    tests,
+    recipes.trimEnd().split('\n'),
+    await readFile(wasmFile, 'utf8')
   );
   return tests;
 }

@@ -1,0 +1,75 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { it } from 'test-anywhere';
+import wabt from 'wabt';
+import { runWasm } from '../../examples/programs/run-wasm.mjs';
+import { controlledFile } from '../../examples/rosetta/priority/controlled.mjs';
+import {
+  attachWasm,
+  wasmFile,
+} from '../../examples/rosetta/priority/wasm-inputs.mjs';
+import {
+  checkedTranslation,
+  javascriptEngine,
+} from '../../scripts/check-rosetta.mjs';
+
+const manifest = readFileSync(wasmFile, 'utf8');
+const ids = manifest
+  .trimEnd()
+  .split('\n')
+  .map((line) => JSON.parse(line).pageid);
+const recipes = readFileSync(controlledFile, 'utf8')
+  .trimEnd()
+  .split('\n')
+  .filter((line) => ids.includes(JSON.parse(line).pageid));
+function contract(id) {
+  return JSON.parse(
+    readFileSync(new URL(`../${id}.json`, controlledFile), 'utf8')
+  );
+}
+it('assembles independent WAT, executes every binary and checks both WebAssembly reader paths', async () => {
+  const tests = new Map(ids.map((id) => [id, contract(id)]));
+  attachWasm(tests, recipes, manifest);
+  const assembler = await wabt();
+  const engine = javascriptEngine();
+  assert.equal(tests.size, 13);
+  for (const [id, test] of tests) {
+    const wat = test.sources.wat;
+    const mod = assembler.parseWat(`${id}.wat`, wat);
+    mod.validate();
+    const bytes = Buffer.from(mod.toBinary({}).buffer);
+    mod.destroy();
+    const output = await runWasm(bytes);
+    assert.deepEqual(
+      test.binaries.wasm,
+      test.runs.map(() => bytes.toString('base64'))
+    );
+    for (const run of test.runs) {
+      assert.equal(output, run.stdout);
+    }
+    assert.ok(checkedTranslation(engine, wat, 'wat', 'javascript'));
+    assert.ok(checkedTranslation(engine, bytes, 'wasm', 'javascript'));
+  }
+});
+it('rejects changed binary inputs, duplicate sources and stale WebAssembly recipes', () => {
+  const line = manifest.split('\n')[0];
+  const entry = JSON.parse(line);
+  const test = contract(entry.pageid);
+  const tests = new Map([[entry.pageid, test]]);
+  assert.throws(
+    () =>
+      attachWasm(
+        tests,
+        recipes,
+        JSON.stringify({ ...entry, wasm: 'AGFzbQ==' })
+      ),
+    /Changed WebAssembly/u
+  );
+  attachWasm(tests, recipes, line);
+  assert.throws(
+    () => attachWasm(tests, recipes, line),
+    /Duplicate WebAssembly/u
+  );
+  test.sources.python += '\n';
+  assert.throws(() => attachWasm(tests, recipes, line), /Stale WebAssembly/u);
+});
