@@ -57,6 +57,11 @@ const spellings = {
     createParent: 7,
     length: (array) => `len(${array})`,
   },
+  crystal: {
+    literal: (elements) => `[${elements}]`,
+    create: (length, fill) => `Array.new(${length}, ${fill})`,
+    length: (array) => `${array}.size`,
+  },
   ruby: {
     literal: (elements) => `[${elements}]`,
     create: (length, fill) => `Array.new(${length}, ${fill})`,

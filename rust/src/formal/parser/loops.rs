@@ -414,14 +414,9 @@ impl Parser {
     pub(crate) fn ruby_loop(&mut self, method: &str) -> Parsed {
         self.expect("(")?;
         let range = if method == "step" {
-            self.ruby_stepped_range()?
+            Over::Range(self.ruby_stepped_range()?)
         } else {
-            let Over::Range(range) = self.range_expression(false)? else {
-                return Err(GrammarError::syntax(
-                    "Expected a range",
-                    self.current().line,
-                ));
-            };
+            let range = self.range_expression(false)?;
             for word in [")", ".", "each"] {
                 self.expect(word)?;
             }
@@ -433,7 +428,10 @@ impl Parser {
         self.expect("|")?;
         let body = self.block()?;
         self.close_keyword_block()?;
-        Ok(counting_node(variable, range, body))
+        Ok(match range {
+            Over::Array(array) => for_each_node(variable, array, body),
+            Over::Range(range) => counting_node(variable, range, body),
+        })
     }
 
     fn ruby_stepped_range(&mut self) -> Parsed<Range> {

@@ -46,3 +46,16 @@ it('keeps Elixir early returns local to each recursive call', () => {
     translator.toMeta(source.replace('catch', 'rescue'), 'elixir')
   ).toThrow();
 });
+
+it('round trips array construction, iteration and indexed updates', () => {
+  for (const task of [
+    'loops-foreach',
+    'greatest-element-of-a-list',
+    'linear-search',
+    'sum-and-product-of-an-array',
+    'bubble-sort',
+    'sieve-of-eratosthenes',
+  ]) {
+    verify(task, ['crystal']);
+  }
+});

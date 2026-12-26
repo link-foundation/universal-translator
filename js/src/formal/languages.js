@@ -941,7 +941,7 @@ Object.assign(languages, {
     label: 'Crystal',
     family: 'ruby',
     returnArrow: ':',
-    forEach: undefined,
+    forEach: '({array}).each do |{variable}|',
   },
   elixir: {
     ...languages.ruby,

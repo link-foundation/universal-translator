@@ -74,7 +74,7 @@ definitions:
   scalar-nodes:
     union
       include scalar-expressions scalar-statements
-      terms Program Block Function Parameter AbsoluteValue
+      terms Program Block Function Parameter AbsoluteValue ArrayLiteral NewArray Length Index ForEach IndexAssignment
   natural-equation-operators:
     terms add multiply less equal
   non-equational-nodes:

@@ -21,8 +21,10 @@ fn literal(id: &str, version: Option<&str>, elements: &str, real: bool) -> Optio
         return Some(format!("array({elements})"));
     }
     Some(match id {
-        "javascript" | "typescript" | "python" | "ruby" | "php" | "swift" | "dart" | "julia"
-        | "groovy" | "d" | "pascal" | "fortran" | "matlab" | "gml" => format!("[{elements}]"),
+        "javascript" | "typescript" | "python" | "ruby" | "crystal" | "php" | "swift" | "dart"
+        | "julia" | "groovy" | "d" | "pascal" | "fortran" | "matlab" | "gml" => {
+            format!("[{elements}]")
+        }
         "lua" | "c" | "cpp" | "csharp" | "java" | "vb" => format!("{{{elements}}}"),
         "go" if real => format!("[]float64{{{elements}}}"),
         "go" => format!("[]int{{{elements}}}"),
@@ -64,7 +66,7 @@ fn create(id: &str, version: Option<&str>, length: &str, fill: &str, real: bool)
     Some(match id {
         "javascript" | "typescript" => format!("new Array({length}).fill({fill})"),
         "python" | "groovy" => format!("[{fill}] * {length}"),
-        "ruby" => format!("Array.new({length}, {fill})"),
+        "ruby" | "crystal" => format!("Array.new({length}, {fill})"),
         "php" => format!("array_fill(0, {length}, {fill})"),
         "csharp" | "java" => format!("new int[{length}]"),
         "go" => format!("make([]int, {length})"),
@@ -116,7 +118,7 @@ fn length(id: &str, array: &str) -> String {
         "cpp" => format!("(int) {array}.size()"),
         "csharp" | "vb" => format!("{array}.Length"),
         "rust" => format!("{array}.len() as i64"),
-        "kotlin" => format!("{array}.size"),
+        "kotlin" | "crystal" => format!("{array}.size"),
         "swift" => format!("{array}.count"),
         "perl" => format!("scalar(@{{{array}}})"),
         "julia" | "r" => format!("length({array})"),
@@ -207,7 +209,7 @@ pub(crate) fn is_array_declaration(statement: &Node) -> bool {
 
 /// Languages written with another language's tables that spell arrays
 /// their own way.
-const OWN_ARRAYS: [&str; 1] = ["gml"];
+const OWN_ARRAYS: [&str; 2] = ["gml", "crystal"];
 
 impl Emitter {
     /// The language whose array spellings this one uses: its own, or those

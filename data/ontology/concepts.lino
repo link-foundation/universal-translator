@@ -161,7 +161,7 @@ ontology:
     binding
       form bind-property
       literal size
-      languages ruby kotlin
+      languages ruby kotlin crystal
     binding
       form bind-property
       literal count
@@ -2508,6 +2508,9 @@ ontology:
   imperative-loop:
     is capability
     means LoopControl
+  array-operations:
+    is capability
+    means ArrayLiteral NewArray Index Length IndexAssignment ForEach
   non-scalar-program:
     is capability
     means Program

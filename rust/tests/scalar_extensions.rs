@@ -39,3 +39,17 @@ fn early_returns_exit_one_function() {
         verify(source, &["elixir"]);
     }
 }
+
+#[test]
+fn array_construction_iteration_and_indexed_updates() {
+    for source in [
+        include_str!("../../examples/programs/loops-foreach.js"),
+        include_str!("../../examples/programs/greatest-element-of-a-list.js"),
+        include_str!("../../examples/programs/linear-search.js"),
+        include_str!("../../examples/programs/sum-and-product-of-an-array.js"),
+        include_str!("../../examples/programs/bubble-sort.js"),
+        include_str!("../../examples/programs/sieve-of-eratosthenes.js"),
+    ] {
+        verify(source, &["crystal"]);
+    }
+}

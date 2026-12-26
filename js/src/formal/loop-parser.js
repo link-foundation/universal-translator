@@ -764,7 +764,8 @@ const withRanges = (Base) =>
       this.expect('|');
       const body = this.block();
       this.closeKeywordBlock();
-      return node('CountingLoop', { variable, ...range, body });
+      const kind = range.array ? 'ForEach' : 'CountingLoop';
+      return node(kind, { variable, ...range, body });
     }
 
     hasForSeparators(parenthesized) {
