@@ -481,6 +481,7 @@ function Translate({
         from: example.from,
         to: example.to,
         input: example.source,
+        fragment: example.fragment,
         reverse: false,
       });
     }

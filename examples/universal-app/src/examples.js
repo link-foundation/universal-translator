@@ -3,6 +3,8 @@
 // button names (a program, a function, a statement or an expression) and written in a
 // random language; the target is another random language that can say it.
 
+import { machineTargetIds } from '../../../js/src/formal/machine-targets.js';
+
 export const exampleKinds = ['Program', 'Function', 'Statement', 'Expression'];
 
 const pick = (items, random) => items[Math.floor(random() * items.length)];
@@ -101,7 +103,44 @@ function cut(translator, source, kind, random) {
   return part && writeExamplePart(translator, meta, kind, part);
 }
 
-// { task, kind, from, to, source } or undefined after `attempts` tries.
+// All four controls remain available when the random tasks require features
+// outside the locked target's profile. SQLite specializes pure functions at
+// their call site and exposes expression values through a result row.
+function additionExample(translator, languages, to, kind, random) {
+  const from = to === 'javascript' ? 'python' : 'javascript';
+  if (!languages.includes(from)) {
+    return undefined;
+  }
+  const operand = () => Math.floor(random() * 9) + 1;
+  const a = operand();
+  const b = operand();
+  const fn = 'function add(a, b) { return a + b; }';
+  const call = `console.log(add(${a}, ${b}));`;
+  const expression = `${a} + ${b}`;
+  const javascript = {
+    Program: `${fn}\n${call}`,
+    Function: to === 'sql' ? `${fn}\n${call}` : fn,
+    Statement: `console.log(${expression});`,
+    Expression: to === 'sql' ? `console.log(${expression})` : expression,
+  }[kind];
+  const source =
+    from === 'javascript'
+      ? javascript
+      : translator.translateFragment(javascript, 'javascript', from);
+  const fragment = checkExample(translator, source, from, to);
+  return { task: 'addition', kind, from, to, source, fragment };
+}
+
+function checkExample(translator, source, from, to) {
+  const fragment = !machineTargetIds.includes(to);
+  const translate = fragment
+    ? translator.translateFragment
+    : translator.translate;
+  translate(source, from, to);
+  return fragment;
+}
+
+// { task, kind, from, to, source, fragment } or undefined without a compatible pair.
 // `programs` maps task names to JavaScript sources; `languages` lists the
 // ids to choose from.
 export function randomExample(
@@ -133,11 +172,13 @@ export function randomExample(
       );
       const source =
         kind === 'Expression' ? written.trimEnd().replace(/;$/u, '') : written;
-      translator.translateFragment(source, from, to);
-      return { task, kind, from, to, source };
+      const fragment = checkExample(translator, source, from, to);
+      return { task, kind, from, to, source, fragment };
     } catch {
       // This pair cannot say this fragment: try another one.
     }
   }
-  return undefined;
+  return target && tasks.length && attempts > 0
+    ? additionExample(translator, languages, target, kind, random)
+    : undefined;
 }
