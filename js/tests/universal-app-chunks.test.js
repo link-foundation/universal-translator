@@ -30,12 +30,25 @@ function chunkDependencies() {
 }
 
 it('separates the dialect readers and writers from the shared lexer', () => {
-  for (const entry of ['parser.js', 'emitter.js', 'dialects/lean.js']) {
+  for (const entry of [
+    'parser.js',
+    'emitter.js',
+    'dialects/lean.js',
+    'function-forms.js',
+    'function-parser.js',
+    'array-parser.js',
+    'record-writer.js',
+  ]) {
     const file = resolve('js/src/formal', entry);
     assert.equal(chunkFor(file), 'translator-dialects');
     assert.equal(chunkFor(file.replaceAll('/', '\\')), 'translator-dialects');
   }
-  for (const entry of ['lexer.js', 'dialects/objc.js']) {
+  for (const entry of [
+    'lexer.js',
+    'dialects/objc.js',
+    'loop-parser.js',
+    'query-parser.js',
+  ]) {
     assert.equal(
       chunkFor(resolve('js/src/formal', entry)),
       'translator-formal'
