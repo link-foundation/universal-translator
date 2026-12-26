@@ -81,3 +81,20 @@ fn does_not_trust_a_modified_go_helper() {
         !terms_of(&translator.to_meta(&changed, "go").unwrap()).contains("library-absolute-value")
     );
 }
+
+#[test]
+fn wide_c_and_objective_c_absolute_values() {
+    let translator = Translator::new();
+    let source = "console.log(Math.abs(-4294967296));";
+    for to in ["c", "objc"] {
+        let result = check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (None, to),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(result.translation.contains("llabs(-4294967296LL)"));
+        assert!(result.equivalent);
+    }
+}

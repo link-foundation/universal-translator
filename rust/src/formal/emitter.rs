@@ -567,6 +567,11 @@ impl Emitter {
                 .ok_or_else(|| {
                     GrammarError::new("No numeric absolute value binding for Math.abs")
                 })?;
+                let callee = if super::wide_accumulators::wide_argument(&self.syntax, expression) {
+                    "llabs"
+                } else {
+                    callee
+                };
                 match self.syntax.id {
                     "c" | "objc" => {
                         self.uses.insert(if callee == "fabs" {

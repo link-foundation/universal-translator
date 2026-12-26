@@ -70,3 +70,16 @@ describe('native absolute value bindings', () => {
     ).toBe(false);
   });
 });
+
+it('preserves wide C and Objective-C absolute values', () => {
+  const source = 'console.log(Math.abs(-4294967296));';
+  for (const to of ['c', 'objc']) {
+    const result = checkEquivalence(translator, {
+      source,
+      from: 'javascript',
+      to,
+    });
+    expect(result.translation).toContain('llabs(-4294967296LL)');
+    expect(result.differences).toEqual([]);
+  }
+});

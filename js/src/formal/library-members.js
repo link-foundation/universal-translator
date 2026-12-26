@@ -1,5 +1,6 @@
 import { absoluteValueSpelling } from '../meta/library-members.js';
 import { writeRuntimeOperation } from './runtime-operations.js';
+import { wideArgument } from './wide-accumulators.js';
 import { declaredNames } from './names.js';
 
 export function prepareLibraryWriter(emitter, program) {
@@ -11,7 +12,9 @@ export function prepareLibraryWriter(emitter, program) {
 export function writeAbsoluteValue(emitter, value) {
   const shadowed = emitter.pythonNames?.has('abs');
   const language = emitter.syntax.id;
-  const callee = absoluteValueSpelling(language, value.type, shadowed);
+  const callee = wideArgument(emitter.syntax, value)
+    ? 'llabs'
+    : absoluteValueSpelling(language, value.type, shadowed);
   if (emitter.id === 'c') {
     emitter.uses.add(callee === 'fabs' ? 'math.h' : 'stdlib.h');
   }

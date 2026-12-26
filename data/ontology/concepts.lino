@@ -1021,6 +1021,10 @@ ontology:
       languages c objc
     binding
       form bind-call
+      literal llabs
+      languages c objc
+    binding
+      form bind-call
       literal 'std::abs'
       languages cpp
     binding
