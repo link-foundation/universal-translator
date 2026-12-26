@@ -68,7 +68,7 @@ function tagList(nodes) {
 
 function referenceType(node, interfaces, depth) {
   const name = node.typeName.name;
-  const args = node.typeParameters?.params ?? [];
+  const args = node.typeArguments?.params ?? [];
   if (name === 'Array' && args.length === 1) {
     return term('List', tsType(args[0], interfaces, depth));
   }
@@ -177,8 +177,8 @@ function methods(nodes, interfaces) {
         return term(
           'Method',
           binding(m.key.name),
-          tsType(m.typeAnnotation?.typeAnnotation, interfaces, 1),
-          ...parameters(m.parameters, interfaces)
+          tsType(m.returnType?.typeAnnotation, interfaces, 1),
+          ...parameters(m.params, interfaces)
         );
       })
     )
@@ -194,9 +194,9 @@ function mapAlias(node, interfaces) {
   check(
     type.type === 'TSTypeReference' &&
       type.typeName.name === 'Map' &&
-      type.typeParameters?.params.length === 2
+      type.typeArguments?.params.length === 2
   );
-  const [key, value] = type.typeParameters.params;
+  const [key, value] = type.typeArguments.params;
   check(
     key.type === 'TSStringKeyword' &&
       value.type === 'TSUnionType' &&
