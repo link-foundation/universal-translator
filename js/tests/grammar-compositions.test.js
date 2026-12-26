@@ -151,7 +151,8 @@ it('converts every scalar grammar offline and replays handwritten and generated 
       const coverage = result.productionCoverage;
       assert.equal(coverage.basis, 'executable');
       assert.ok(coverage.concepts > 0);
-      assert.equal(coverage.concepts + coverage.unmapped, result.rules);
+      assert.equal(coverage.unmapped, 0, id);
+      assert.equal(coverage.concepts + coverage.surface, result.rules);
       const coverageText = await readFile(
         join(directory, id, 'production-coverage.lino'),
         'utf8'

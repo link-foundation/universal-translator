@@ -494,6 +494,30 @@ catalog-mappings:
     boolean_literal
       means Boolean
   agda
+    quoted
+      means Token
+    name
+      means Name
+    string
+      means Text
+    atom
+      means primary-expression
+    product
+      means expression
+    expression
+      means expression
+    binding
+      means Declaration
+    imported
+      means Import
+    symbol
+      surface agda
+    type
+      means type
+    main
+      means Block
+    argument
+      means Number
     identifier
       means Name
     number
@@ -505,6 +529,24 @@ catalog-mappings:
     program
       means Program
   blood
+    quoted
+      means Token
+    name
+      means Name
+    string
+      means expression
+    atom
+      means primary-expression
+    product
+      means expression
+    expression
+      means expression
+    binding
+      means statement
+    sum
+      means expression
+    statement
+      means statement
     conditional
       means If
     loop
@@ -526,6 +568,24 @@ catalog-mappings:
     program
       means Program
   crystal
+    quoted
+      means Token
+    name
+      means Name
+    string
+      means expression
+    atom
+      means primary-expression
+    product
+      means expression
+    expression
+      means expression
+    binding
+      means statement
+    sum
+      means expression
+    statement
+      means statement
     conditional
       means If
     loop
@@ -545,6 +605,28 @@ catalog-mappings:
     program
       means Program
   elixir
+    quoted
+      means Token
+    name
+      means Name
+    string
+      means expression
+    atom
+      means primary-expression
+    product
+      means expression
+    expression
+      means expression
+    binding
+      means statement
+    sum
+      means expression
+    statement
+      means statement
+    module
+      surface elixir
+    invocation
+      means Call
     conditional
       means If
     identifier
@@ -558,6 +640,24 @@ catalog-mappings:
     program
       means Program
   kova
+    quoted
+      means Token
+    name
+      means Name
+    string
+      means expression
+    atom
+      means primary-expression
+    product
+      means expression
+    expression
+      means expression
+    binding
+      means statement
+    sum
+      means expression
+    statement
+      means statement
     conditional
       means If
     loop
@@ -579,6 +679,24 @@ catalog-mappings:
     program
       means Program
   rattle
+    quoted
+      means Token
+    name
+      means Name
+    string
+      means expression
+    atom
+      means primary-expression
+    product
+      means expression
+    expression
+      means expression
+    binding
+      means statement
+    sum
+      means expression
+    statement
+      means statement
     conditional
       means If
     loop
