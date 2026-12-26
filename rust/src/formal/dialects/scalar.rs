@@ -556,7 +556,19 @@ impl EmitterDialect for Scalar {
                     e.depth += 1;
                 }
                 "blood" => {
-                    e.line("pub fn main() fails { std.sys.IoError } {");
+                    let malformed = if e.runtime_operations.iter().any(|(k, _)| {
+                        matches!(
+                            *k,
+                            "ReadLine" | "ReadFile" | "ReadFileLines" | "ProcessArguments"
+                        )
+                    }) {
+                        ", std.Malformed"
+                    } else {
+                        ""
+                    };
+                    e.line(&format!(
+                        "pub fn main() fails {{ std.sys.IoError{malformed} }} {{"
+                    ));
                     e.depth += 1;
                     e.line("provide { std.sys.Host } {");
                     e.depth += 1;

@@ -686,7 +686,7 @@ function runtimeBinding(emitter, expression) {
 function processArgumentsCall(emitter, expression, binding) {
   if (emitter.id !== 'ada') {
     const args = emitter.id === 'kova' ? 'ut_args, ' : '';
-    return `${binding}(${args}${Boolean(expression.includeProgram)})`;
+    return `${binding}(${args}${Boolean(expression.includeProgram)})${emitter.id === 'blood' ? '?' : ''}`;
   }
   return `${binding} (${expression.includeProgram ? 'True' : 'False'})`;
 }
@@ -738,10 +738,16 @@ export function writeRuntimeOperation(emitter, expression) {
       ? emitter.asString(written)
       : written;
   });
+  return writeNativeCall(emitter, expression, binding, arguments_);
+}
+function writeNativeCall(emitter, expression, binding, arguments_) {
   if (emitter.id === 'kova' && ioOperations.has(expression.kind)) {
     return `try ${binding}(${['io', ...arguments_].join(', ')})`;
   }
   const call = `${binding}(${arguments_.join(', ')})`;
+  if (emitter.id === 'blood' && ioOperations.has(expression.kind)) {
+    return `${call}?`;
+  }
   return emitter.id === 'ada' &&
     emitter.builtText &&
     ['TextItem', 'TextSlice', 'FormatIntegerRadix'].includes(expression.kind)

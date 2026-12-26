@@ -71,7 +71,7 @@ fn process_inputs_and_text_files() {
         verify(
             source,
             &[
-                "crystal", "elixir", "rattle", "fortran", "matlab", "bash", "kova",
+                "crystal", "elixir", "rattle", "fortran", "matlab", "bash", "kova", "blood",
             ],
         );
     }

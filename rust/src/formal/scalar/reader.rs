@@ -363,6 +363,22 @@ pub(in crate::formal) fn normalize(mut tokens: Vec<Token>, id: &str) -> Parsed<V
             }
             continue;
         }
+        if id == "blood"
+            && matches!(
+                t.value.trim_end_matches(|c: char| c.is_ascii_digit()),
+                "ut_read_file"
+                    | "ut_read_line"
+                    | "ut_read_file_lines"
+                    | "ut_write_file"
+                    | "ut_process_arguments"
+            )
+            && at(ts, i + 1, &["("])
+        {
+            let after = close(ts, i + 1, "(", ")")? + 1;
+            if at(ts, after, &["?"]) {
+                skip.insert(after);
+            }
+        }
         if id == "blood" && (at(ts, i, &["fails", "{"]) || at(ts, i, &["provide", "{"])) {
             let end = close(ts, i + 1, "{", "}")?;
             if t.value == "provide" && at(ts, end + 1, &["{"]) {

@@ -77,6 +77,7 @@ it('round trips process inputs and UTF-8 file helpers', () => {
       'matlab',
       'bash',
       'kova',
+      'blood',
     ]);
   }
 });

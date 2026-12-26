@@ -673,7 +673,8 @@ pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, 
             } else {
                 ""
             };
-            return Ok(format!("{binding}({args}{include})"));
+            let suffix = if emitter.id() == "blood" { "?" } else { "" };
+            return Ok(format!("{binding}({args}{include}){suffix}"));
         }
         let include = if expression.flag("includeProgram") == Some(true) {
             "True"
@@ -742,6 +743,9 @@ pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, 
         return Ok(format!("try {binding}({})", args.join(", ")));
     }
     let call = format!("{binding}({})", args.join(", "));
+    if emitter.id() == "blood" && crate::meta::io::OPERATIONS.contains_key(&expression.kind) {
+        return Ok(format!("{call}?"));
+    }
     if emitter.id() == "ada"
         && emitter.built_text
         && matches!(

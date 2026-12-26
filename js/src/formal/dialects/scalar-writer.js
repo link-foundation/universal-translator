@@ -135,7 +135,15 @@ function writeMain(emitter, program, wrapped) {
     emitter.depth += 1;
   }
   if (emitter.id === 'blood') {
-    emitter.line('pub fn main() fails { std.sys.IoError } {');
+    const malformed = [
+      'ReadLine',
+      'ReadFile',
+      'ReadFileLines',
+      'ProcessArguments',
+    ].some((k) => emitter.runtimeOperations.has(k))
+      ? ', std.Malformed'
+      : '';
+    emitter.line(`pub fn main() fails { std.sys.IoError${malformed} } {`);
     emitter.depth += 1;
     emitter.line('provide { std.sys.Host } {');
     emitter.depth += 1;

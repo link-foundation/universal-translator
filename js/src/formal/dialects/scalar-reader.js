@@ -373,15 +373,7 @@ function nativeTokens(tokens, id) {
       }
       continue;
     }
-    const previous = tokens[i - 1]?.value;
-    if (at('mut') && ['(', ',', ':'].includes(previous)) {
-      continue;
-    }
-    if (at('UtCollection') && [':', 'mut', '->', ')'].includes(previous)) {
-      out.push(word(tokens[i], 'i64'));
-      continue;
-    }
-    if (at('pub', 'fn')) {
+    if (borrowToken(tokens, i, out)) {
       continue;
     }
     i =
@@ -389,10 +381,35 @@ function nativeTokens(tokens, id) {
   }
   return out;
 }
-
+function borrowToken(tokens, i, out) {
+  const at = (...v) => matches(tokens, i, ...v);
+  const previous = tokens[i - 1]?.value;
+  if (at('mut') && ['(', ',', ':'].includes(previous)) {
+    return true;
+  }
+  if (at('UtCollection') && [':', 'mut', '->', ')'].includes(previous)) {
+    out.push(word(tokens[i], 'i64'));
+    return true;
+  }
+  if (at('pub', 'fn')) {
+    return true;
+  }
+  return false;
+}
 function blood(tokens, i, out, skip) {
   const t = tokens[i];
   const at = (...v) => matches(tokens, i, ...v);
+  if (
+    /^ut_(?:process_arguments|read_line|read_file(?:_lines)?|write_file)[0-9]*$/u.test(
+      t.value
+    ) &&
+    matches(tokens, i + 1, '(')
+  ) {
+    const after = closing(tokens, i + 1) + 1;
+    if (matches(tokens, after, '?')) {
+      skip.add(after);
+    }
+  }
   if (at('fails', '{') || at('provide', '{')) {
     const end = closing(tokens, i + 1, '{', '}');
     if (at('provide') && matches(tokens, end + 1, '{')) {
