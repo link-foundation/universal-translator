@@ -362,6 +362,7 @@ function commonImport(id) {
   return {
     names: [
       'processArguments',
+      ...(supportsSystemLibrary(id) ? systemCamel : []),
       ...[...operationsByName.values()]
         .filter((spec) => spec.stream || spec.filesystem)
         .map(

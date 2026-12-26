@@ -747,7 +747,7 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
                 _ => ("import common_library", callee),
             };
             return imports.iter().any(|line| line == binding)
-                && ((language != "zig" && callee == "processArguments")
+                && ((language != "zig" && (callee == "processArguments" || system_camel(callee)))
                     || OPERATIONS.iter().any(|(kind, spec)| {
                         (spec.stream || spec.filesystem)
                             && linked_io_name(kind, language)
