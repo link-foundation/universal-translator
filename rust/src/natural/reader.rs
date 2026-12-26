@@ -17,6 +17,7 @@ use super::agreement::{normalize, slot_case};
 use super::catalog::{Language, natural_language};
 use super::levels::{Associativity, LEVELS, level_index, operator_of_template};
 use super::lines::{note_pattern, sentence_lines};
+use super::objects;
 use super::tokens::{Kind, LITERAL_NAME_PREFIX, Token};
 use crate::meta::counting_loops::{capture_range_bounds, raise_counting_loops};
 use crate::meta::for_each::raise_for_each;
@@ -25,7 +26,8 @@ use crate::meta::{MAX_SAFE_INTEGER, Node, Value, add, binary, block, name, numbe
 
 const ARRAY_KEYS: [&str; 4] = ["array", "new-array", "element", "length"];
 
-const STATEMENT_KEYS: [&str; 23] = [
+const STATEMENT_KEYS: [&str; 24] = [
+    "object-set",
     "question-query",
     "question-deferred-query",
     "question-type",
@@ -59,7 +61,13 @@ const BLOCK_KEYS: [&str; 7] = [
     "for",
     "for-each",
 ];
-const FUNCTION_KEYS: [&str; 2] = ["function", "function-without-parameters"];
+const FUNCTION_KEYS: [&str; 5] = [
+    "object-class",
+    "object-class-with-constructor",
+    "object-class-with-empty-constructor",
+    "function",
+    "function-without-parameters",
+];
 
 static NAME_START: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^[\p{L}_]").expect("name start pattern"));
@@ -632,6 +640,9 @@ fn expression_slot(slots: &mut Captured, name: &str) -> Option<Node> {
 }
 
 fn collection_node(key: &str, mut slots: Captured) -> Option<Node> {
+    if key.starts_with("object-") {
+        return objects::expression(key, slots);
+    }
     if let Some(op) = crate::meta::collections::OPERATIONS.get(key) {
         let arguments = super::collection_templates::roles(op)
             .map(|slot| expression_slot(&mut slots, slot))
@@ -792,6 +803,14 @@ fn query_node(key: &str, mut slots: Captured) -> Option<Node> {
 }
 
 fn statement_from_sentence(key: &str, mut slots: Captured) -> Option<Node> {
+    if key == "object-set" {
+        return Some(
+            Node::new("ObjectFieldWrite")
+                .with("property", objects::member(&slots)?)
+                .with("object", expression_slot(&mut slots, "object")?)
+                .with("value", expression_slot(&mut slots, "value")?),
+        );
+    }
     if crate::meta::queries::KEYS.contains(&key) {
         return Some(Node::new("Evaluate").with("expression", query_node(key, slots)?));
     }
@@ -1102,6 +1121,7 @@ impl ProgramReader<'_> {
     fn read(mut self) -> Result<Node, String> {
         let mut comments = Vec::new();
         let mut functions = Vec::new();
+        let mut definitions = Vec::new();
         let mut main = Vec::new();
         let mut first = true;
         while self.position < self.lines.len() {
@@ -1113,7 +1133,11 @@ impl ProgramReader<'_> {
             if first && paragraph.notes_only {
                 comments = paragraph.notes;
             } else if let Some(function) = paragraph.function {
-                functions.push(function);
+                if function.is("ClassDefinition") {
+                    definitions.push(function)
+                } else {
+                    functions.push(function)
+                }
             } else {
                 main.extend(paragraph.statements);
             }
@@ -1122,11 +1146,65 @@ impl ProgramReader<'_> {
         Ok(crate::source_origins::attach_comments(
             Node::new("Program")
                 .with("imports", Value::List(Vec::new()))
+                .with_opt(
+                    "definitions",
+                    (!definitions.is_empty()).then_some(definitions),
+                )
                 .with("functions", functions)
                 .with("main", block(main)),
             "comments",
             &comments,
         ))
+    }
+
+    fn class_body(&mut self) -> Result<Vec<Node>, String> {
+        let mut items = Vec::new();
+        while let Some(line) = self.lines.get(self.position) {
+            if line.blank {
+                self.position += 1;
+                continue;
+            }
+            if line.depth == 0.0 {
+                break;
+            }
+            if line.depth != 1.0 {
+                return self.fail(line, "Unexpected class indentation");
+            }
+            self.position += 1;
+            let index = line.index;
+            if let Some(note) = &line.note {
+                items.push(self.source.at_line(comment(note), index));
+                continue;
+            }
+            let keys = if line.opens_block {
+                ["object-method", "object-method-without-parameters"]
+            } else {
+                ["object-field", "nothing"]
+            };
+            let Some((key, mut slots)) = self.sentences.sentence(&line.text, &keys)? else {
+                return self.fail(line, "Expected a field or method");
+            };
+            if key == "nothing" {
+                continue;
+            }
+            let name = objects::member(&slots).ok_or("Expected a portable member name")?;
+            let item = if line.opens_block {
+                let args: Vec<Node> = objects::parameters(slots)
+                    .into_iter()
+                    .map(|arg| Node::new("Parameter").with("name", arg))
+                    .collect();
+                Node::new("InstanceMethod")
+                    .with("name", name)
+                    .with("parameters", args)
+                    .with("body", self.block(2.0)?)
+            } else {
+                Node::new("RecordField")
+                    .with("name", name)
+                    .with("parameter", name_slot(&mut slots, "name"))
+            };
+            items.push(self.source.at_line(item, index));
+        }
+        Ok(items)
     }
 
     fn paragraph(&mut self) -> Result<Paragraph, String> {
@@ -1156,9 +1234,23 @@ impl ProgramReader<'_> {
         } else {
             None
         };
-        if let Some((_, mut slots)) = heading.filter(|_| line.depth == 0.0) {
+        if let Some((key, mut slots)) = heading.filter(|_| line.depth == 0.0) {
             let heading_line = line.index;
             self.position += 1;
+            if key.starts_with("object-class") {
+                let class = objects::class(key, slots, self.class_body()?)?;
+                let definition = crate::source_origins::attach_comments(
+                    self.source.at_line(class, heading_line),
+                    "comments",
+                    &notes,
+                );
+                return Ok(Paragraph {
+                    notes_only: false,
+                    notes: Vec::new(),
+                    function: Some(definition),
+                    statements: Vec::new(),
+                });
+            }
             let mut body = self.block(1.0)?;
             let mut statements = body.node_list("statements");
             let documentation = if statements

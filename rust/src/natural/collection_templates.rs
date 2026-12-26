@@ -4,7 +4,13 @@ use crate::meta::collections::{OPERATIONS as COLLECTIONS, Operation};
 use crate::meta::io::OPERATIONS;
 use crate::meta::{Node, number};
 
-const KEYS: [&str; 17] = [
+const KEYS: [&str; 23] = [
+    "object-self",
+    "object-get",
+    "object-new",
+    "object-new-without-arguments",
+    "object-call",
+    "object-call-without-arguments",
     "function-reference",
     "invoke",
     "invoke-without-arguments",
@@ -58,6 +64,7 @@ pub(super) fn derive(language: &mut Language) {
         ("sql-truth", vec!["operand"]),
     ]
     .into_iter()
+    .chain(super::schema::object_templates())
     .chain(
         COLLECTIONS
             .iter()

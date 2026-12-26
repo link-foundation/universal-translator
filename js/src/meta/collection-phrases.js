@@ -4,11 +4,17 @@ import { node, number } from './tree.js';
 import { ioOperations } from './io.js';
 import { collectionOperations } from './collections.js';
 import { sqlBinaryOperators, sqlUnaryOperators } from './sql-values.js';
-import { technicalSyntax } from './natural-syntax.js';
+import { productionSchema, technicalSyntax } from './natural-syntax.js';
 const ioByName = new Map(
   [...ioOperations].map(([kind, spec]) => [spec.name, { ...spec, kind }])
 );
 export const collectionKeys = [
+  'object-self',
+  'object-get',
+  'object-new',
+  'object-new-without-arguments',
+  'object-call',
+  'object-call-without-arguments',
   ...ioByName.keys(),
   ...collectionOperations.keys(),
   'process-arguments',
@@ -62,9 +68,22 @@ const slots = {
 };
 export function collectionTemplates(language) {
   return Object.fromEntries(
-    collectionKeys.map((key) => [
+    [
+      ...new Set([
+        ...collectionKeys,
+        ...[...productionSchema.keys()].filter((key) =>
+          key.startsWith('object-')
+        ),
+      ]),
+    ].map((key) => [
       key,
-      [technicalSyntax(language, key, slots[key])],
+      [
+        technicalSyntax(
+          language,
+          key,
+          slots[key] ?? [...productionSchema.get(key).captures.keys()]
+        ),
+      ],
     ])
   );
 }

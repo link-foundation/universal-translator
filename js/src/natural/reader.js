@@ -15,6 +15,7 @@ import {
   raiseCountingLoops,
 } from '../meta/counting-loops.js';
 import { raiseForEach } from '../meta/for-each.js';
+import { readClass, memberName, objectExpression } from './objects.js';
 import { naturalLanguage } from './catalog.js';
 import { literalNamePrefix, tokenize } from './tokens.js';
 import { levelIndex, levels, operatorOfTemplate } from './levels.js';
@@ -428,6 +429,9 @@ export class SentenceReader {
 
 // A new array of no elements is the empty array literal.
 function structuredNode(key, slots) {
+  if (key.startsWith('object-')) {
+    return objectExpression(key, slots);
+  }
   if (collectionKeys.includes(key)) {
     return collectionNode(key, slots);
   }
@@ -452,6 +456,7 @@ function arrayNode(key, slots) {
 }
 
 const statementKeys = [
+  'object-set',
   ...queryKeys.filter((key) => key.startsWith('question-')),
   ...questionAspects.map(questionKey),
   'documentation',
@@ -481,7 +486,12 @@ const blockKeys = [
   'for',
   'for-each',
 ];
-const functionKeys = ['function', 'function-without-parameters'];
+const classKeys = [
+  'object-class',
+  'object-class-with-constructor',
+  'object-class-with-empty-constructor',
+];
+const functionKeys = [...classKeys, 'function', 'function-without-parameters'];
 const outputKinds = new Map([
   ['print', 'Print'],
   ['print-line', 'Print'],
@@ -516,6 +526,11 @@ function contextualStatement(key, slots) {
 
 function statementFromSentence({ key, slots }) {
   switch (key) {
+    case 'object-set':
+      return node('ObjectFieldWrite', {
+        ...slots,
+        property: memberName(slots),
+      });
     case 'documentation':
       if (slots.value.kind !== 'Text') {
         throw new Error('Documentation must be a text value');
@@ -739,6 +754,8 @@ class ProgramReader {
       const paragraph = this.paragraph();
       if (first && paragraph.notesOnly) {
         attachComments(program, 'comments', paragraph.notes);
+      } else if (paragraph.definition) {
+        (program.definitions ??= []).push(paragraph.definition);
       } else if (paragraph.function) {
         program.functions.push(paragraph.function);
       } else {
@@ -752,6 +769,54 @@ class ProgramReader {
       }
     });
     return program;
+  }
+
+  classBody() {
+    const items = [];
+    while (this.position < this.lines.length) {
+      const line = this.lines[this.position];
+      if (line.blank) {
+        this.position++;
+        continue;
+      }
+      if (!line.depth) {
+        break;
+      }
+      if (line.depth !== 1) {
+        this.fail(line, 'Unexpected class indentation');
+      }
+      this.position++;
+      if (line.note !== undefined) {
+        items.push(node('Comment', { text: line.note }));
+        continue;
+      }
+      const match = this.sentences.sentence(
+        line.text,
+        line.opensBlock
+          ? ['object-method', 'object-method-without-parameters']
+          : ['object-field', 'nothing']
+      );
+      if (!match) {
+        this.fail(line, 'Expected a field or method');
+      }
+      if (match.key === 'nothing') {
+        continue;
+      }
+      const name = memberName(match.slots);
+      const item = line.opensBlock
+        ? node('InstanceMethod', {
+            name,
+            parameters: (match.slots.parameters ?? []).map((id) => ({
+              name: id,
+            })),
+            body: this.block(2),
+          })
+        : node('RecordField', { name, parameter: match.slots.name });
+      items.push(
+        withOrigin(item, { source: this.source, lines: [line.index] })
+      );
+    }
+    return block(items);
   }
 
   paragraph() {
@@ -778,6 +843,13 @@ class ProgramReader {
       line.opensBlock && this.sentences.sentence(line.text, functionKeys);
     if (heading && line.depth === 0) {
       this.position += 1;
+      if (classKeys.includes(heading.key)) {
+        const definition = withOrigin(readClass(heading, this.classBody()), {
+          source: this.source,
+          lines: [line.index],
+        });
+        return { definition: attachComments(definition, 'comments', notes) };
+      }
       const body = this.block(1);
       const documented = body.statements[0]?.kind === 'Documentation';
       const documentation = documented

@@ -197,6 +197,80 @@ natural-syntax:
       means SetLiteral
       required no
       (captures)
+    object-class:
+      means ClassDefinition
+      required no
+      captures
+        property expression
+    object-class-with-constructor:
+      means ClassDefinition
+      required no
+      captures
+        property expression
+        parameters parameters
+    object-class-with-empty-constructor:
+      means ClassDefinition
+      required no
+      captures
+        property expression
+    object-field:
+      means RecordField
+      required no
+      captures
+        property expression
+        name word
+    object-method:
+      means InstanceMethod
+      required no
+      captures
+        property expression
+        parameters parameters
+    object-method-without-parameters:
+      means InstanceMethod
+      required no
+      captures
+        property expression
+    object-set:
+      means ObjectFieldWrite
+      required no
+      captures
+        object expression
+        property expression
+        value expression
+    object-self:
+      means ObjectSelf
+      required no
+      (captures)
+    object-get:
+      means ObjectFieldRead
+      required no
+      captures
+        object expression
+        property expression
+    object-new:
+      means ObjectConstruction
+      required no
+      captures
+        property expression
+        arguments expressions
+    object-new-without-arguments:
+      means ObjectConstruction
+      required no
+      captures
+        property expression
+    object-call:
+      means MethodCall
+      required no
+      captures
+        object expression
+        property expression
+        arguments expressions
+    object-call-without-arguments:
+      means MethodCall
+      required no
+      captures
+        object expression
+        property expression
     function-reference:
       means FunctionReference
       required no

@@ -444,3 +444,43 @@ fn reads_independent_hebrew_greetings() {
         assert_eq!(meaning_difference(&expected, &actual), None, "{id}");
     }
 }
+
+#[test]
+fn class_parameters_are_distinct_from_member_names_in_every_language() {
+    let translator = Translator::new();
+    let source = "class Jar {
+  constructor(size) { this.count = size; }
+  grow(step) { this.count = this.count + step; }
+  value() { return this.count; }
+}
+const box = new Jar(8);
+box.grow(2);
+console.log(box.value());";
+    let expected = translator.to_meta(source, "javascript").unwrap();
+    for language in natural_language_ids() {
+        let words = translator
+            .translate(source, "javascript", language, Mode::default())
+            .unwrap();
+        let read = translator.to_meta(&words, language).unwrap();
+        assert_eq!(
+            meaning_difference(&expected, &read),
+            None,
+            "{language}: {words}"
+        );
+    }
+    let words = translator
+        .translate(source, "javascript", "english", Mode::default())
+        .unwrap();
+    assert!(words.contains("“Jar”"));
+    assert!(
+        translator
+            .to_meta(&words.replacen("“Jar”", "“not a name”", 1), "english")
+            .is_err()
+    );
+    let missing = words
+        .lines()
+        .filter(|line| !line.contains("object-field"))
+        .collect::<Vec<_>>()
+        .join("\n");
+    assert!(translator.to_meta(&missing, "english").is_err());
+}

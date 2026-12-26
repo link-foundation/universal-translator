@@ -44,6 +44,10 @@ pub fn write_name(neutral: &str, language: &Language) -> String {
     }
 }
 
+fn label(value: Option<&str>) -> Vec<Token> {
+    vec![Token::new(Kind::Text, value.unwrap_or_default())]
+}
+
 fn word(value: impl Into<String>) -> Token {
     Token::word(value)
 }
@@ -319,6 +323,32 @@ fn primary(expression: &Node, language: &Language) -> Result<Vec<Token>, String>
                 ))],
             )]),
         ),
+        "ObjectSelf" => fill(language, "object-self", &Slots::new()),
+        "ObjectFieldRead" | "MethodCall" | "ObjectConstruction" => {
+            let mut slots = Slots::from([(
+                "property",
+                label(
+                    expression
+                        .str("className")
+                        .or_else(|| expression.str("property")),
+                ),
+            )]);
+            if let Some(object) = expression.node("object") {
+                slots.insert("object", write_expression(object, language, 0)?);
+            }
+            let args = expression.nodes("arguments");
+            let key = match (expression.kind.as_str(), args.is_empty()) {
+                ("ObjectFieldRead", _) => "object-get",
+                ("ObjectConstruction", true) => "object-new-without-arguments",
+                ("ObjectConstruction", false) => "object-new",
+                (_, true) => "object-call-without-arguments",
+                (_, false) => "object-call",
+            };
+            if !args.is_empty() {
+                slots.insert("arguments", separated(args, language)?);
+            }
+            fill(language, key, &slots)
+        }
         "Invoke" => {
             let target = write_expression(child(expression, "target")?, language, 0)?;
             let arguments = expression.nodes("arguments");
@@ -577,6 +607,14 @@ impl Writer<'_> {
     fn statement(&mut self, statement: &Node, depth: usize) -> Result<(), String> {
         let _origin = crate::emission_map::active(statement);
         match statement.kind.as_str() {
+            "ObjectFieldWrite" => {
+                let slots = Slots::from([
+                    ("object", self.expression(statement.node("object"))?),
+                    ("property", label(statement.str("property"))),
+                    ("value", self.expression(statement.node("value"))?),
+                ]);
+                self.sentence(depth, "object-set", &slots, false)
+            }
             "Comment" => {
                 self.note(depth, statement.str("text").unwrap_or_default());
                 Ok(())
@@ -742,6 +780,78 @@ impl Writer<'_> {
         }
     }
 
+    fn class(&mut self, item: &Node) -> Result<(), String> {
+        let _origin = crate::emission_map::active(item);
+        self.notes(item, "comments");
+        let names = item.texts("parameters");
+        let heading = if !names.is_empty() {
+            "object-class-with-constructor"
+        } else if item.flag("hasConstructor") == Some(true) {
+            "object-class-with-empty-constructor"
+        } else {
+            "object-class"
+        };
+        let args = list(
+            self.language,
+            names.iter().map(|name| self.name(Some(name))).collect(),
+        );
+        self.sentence(
+            0,
+            heading,
+            &Slots::from([("property", label(item.str("name"))), ("parameters", args)]),
+            true,
+        )?;
+        let fields = item.nodes("fields");
+        let methods = item.nodes("methods");
+        let empty = fields.is_empty() && methods.is_empty();
+        if !fields.is_empty() {
+            crate::emission_map::for_each_comment(item, "constructorComments", |text| {
+                self.note(1, text)
+            });
+        }
+        for field in fields {
+            let slots = Slots::from([
+                ("property", label(field.str("name"))),
+                ("name", self.name(field.str("parameter"))),
+            ]);
+            self.sentence(1, "object-field", &slots, false)?;
+        }
+        for method in methods {
+            crate::emission_map::for_each_comment(method, "comments", |text| self.note(1, text));
+            let args = method.nodes("parameters");
+            let key = if args.is_empty() {
+                "object-method-without-parameters"
+            } else {
+                "object-method"
+            };
+            let parameters = list(
+                self.language,
+                args.into_iter()
+                    .map(|arg| self.name(arg.str("name")))
+                    .collect(),
+            );
+            self.sentence(
+                1,
+                key,
+                &Slots::from([
+                    ("property", label(method.str("name"))),
+                    ("parameters", parameters),
+                ]),
+                true,
+            )?;
+            self.block(method.node("body"), 2)?;
+        }
+        if item.nodes("fields").is_empty() {
+            crate::emission_map::for_each_comment(item, "constructorComments", |text| {
+                self.note(1, text)
+            });
+        }
+        if empty {
+            self.sentence(1, "nothing", &Slots::new(), false)?;
+        }
+        Ok(())
+    }
+
     fn function(&mut self, item: &Node) -> Result<(), String> {
         let _origin = crate::emission_map::active(item);
         self.notes(item, "comments");
@@ -780,6 +890,16 @@ impl Writer<'_> {
 
     fn program(mut self, program: &Node) -> Result<String, String> {
         self.notes(program, "comments");
+        for item in program
+            .nodes("definitions")
+            .into_iter()
+            .filter(|item| item.is("ClassDefinition"))
+        {
+            if !self.lines.is_empty() {
+                self.lines.push(String::new());
+            }
+            self.class(item)?;
+        }
         for item in program.nodes("functions") {
             if !self.lines.is_empty() {
                 self.lines.push(String::new());

@@ -49,6 +49,7 @@ export function writeName(neutral, language) {
     : spelled;
 }
 
+const label = (value) => [{ type: 'text', value }];
 const word = (value) => ({ type: 'word', value });
 
 // Fill the first template of `key` with token lists.
@@ -264,7 +265,43 @@ function primary(expression, language) {
   }
 }
 
+function objectExpression(expression, language) {
+  switch (expression.kind) {
+    case 'ObjectSelf':
+      return fill(language, 'object-self', {});
+    case 'ObjectFieldRead':
+      return fill(language, 'object-get', {
+        object: writeExpression(expression.object, language),
+        property: label(expression.property),
+      });
+    case 'MethodCall':
+    case 'ObjectConstruction': {
+      const operation =
+        expression.kind === 'MethodCall' ? 'object-call' : 'object-new';
+      return fill(
+        language,
+        expression.arguments.length
+          ? operation
+          : `${operation}-without-arguments`,
+        {
+          ...(expression.object
+            ? { object: writeExpression(expression.object, language) }
+            : {}),
+          property: label(expression.className ?? expression.property),
+          arguments: separated(expression.arguments, language),
+        }
+      );
+    }
+    default:
+      return undefined;
+  }
+}
+
 function structuredExpression(expression, language) {
+  const object = objectExpression(expression, language);
+  if (object) {
+    return object;
+  }
   switch (expression.kind) {
     case 'FunctionReference':
       return fill(language, 'function-reference', {
@@ -447,6 +484,12 @@ class Writer {
 
   statement(statement, depth) {
     switch (statement.kind) {
+      case 'ObjectFieldWrite':
+        return this.sentence(depth, 'object-set', {
+          object: this.expression(statement.object),
+          property: label(statement.property),
+          value: this.expression(statement.value),
+        });
       case 'Comment':
         return this.note(depth, statement.text);
       case 'Blank':
@@ -595,6 +638,60 @@ class Writer {
     return this.block(statement.body, depth + 1);
   }
 
+  definition(item) {
+    const parameters = (names) =>
+      list(
+        this.language,
+        names.map((name) => [word(writeName(name, this.language))])
+      );
+    this.notes(item);
+    const heading = item.parameters.length
+      ? 'object-class-with-constructor'
+      : item.hasConstructor
+        ? 'object-class-with-empty-constructor'
+        : 'object-class';
+    this.sentence(
+      0,
+      heading,
+      { property: label(item.name), parameters: parameters(item.parameters) },
+      true
+    );
+    const constructorComments = () =>
+      mappedComments(this, item.constructorComments ?? [], (text) =>
+        this.note(1, text)
+      );
+    if (item.fields.length) {
+      constructorComments();
+    }
+    for (const field of item.fields) {
+      this.sentence(1, 'object-field', {
+        property: label(field.name),
+        name: [word(writeName(field.parameter, this.language))],
+      });
+    }
+    for (const method of item.methods) {
+      mappedComments(this, method.comments ?? [], (text) => this.note(1, text));
+      this.sentence(
+        1,
+        method.parameters.length
+          ? 'object-method'
+          : 'object-method-without-parameters',
+        {
+          property: label(method.name),
+          parameters: parameters(method.parameters.map(({ name }) => name)),
+        },
+        true
+      );
+      this.block(method.body, 2);
+    }
+    if (!item.fields.length) {
+      constructorComments();
+    }
+    if (!item.fields.length && !item.methods.length) {
+      this.sentence(1, 'nothing', {});
+    }
+  }
+
   function(item) {
     const { language } = this;
     this.notes(item);
@@ -624,6 +721,14 @@ class Writer {
 
   program(program) {
     this.notes(program);
+    for (const item of program.definitions ?? []) {
+      if (item.kind === 'ClassDefinition') {
+        if (this.lines.length) {
+          this.lines.push('');
+        }
+        this.definition(item);
+      }
+    }
     for (const item of program.functions) {
       if (this.lines.length) {
         this.lines.push('');

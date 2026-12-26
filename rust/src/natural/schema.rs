@@ -32,6 +32,19 @@ pub(super) fn evaluations() -> impl Iterator<Item = (&'static str, &'static str,
     })
 }
 
+pub(super) fn object_templates() -> impl Iterator<Item = (&'static str, Vec<&'static str>)> {
+    productions().iter().filter_map(|entry| {
+        let key = label_of(entry);
+        if !key.starts_with("object-") {
+            return None;
+        }
+        let roles = values_of(entry)
+            .iter()
+            .find(|field| label_of(field) == "captures")?;
+        Some((key, values_of(roles).iter().map(label_of).collect()))
+    })
+}
+
 static SORTS: LazyLock<HashMap<&'static str, &'static str>> = LazyLock::new(|| {
     let mut result = HashMap::new();
     for entry in productions() {
