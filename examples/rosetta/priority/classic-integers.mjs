@@ -222,4 +222,18 @@ while door <= 100:
         print(door)
     door = door + 1`,
   ],
+
+  // Guard the remaining statements in dialects without loop continuation.
+  [
+    1185,
+    () => `current = 1
+while current <= 10:
+    rest = current % 5
+    if rest == 0:
+        print(current)
+    if rest != 0:
+        print(current, end="")
+        print(", ", end="")
+    current = current + 1`,
+  ],
 ]);

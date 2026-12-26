@@ -56,7 +56,7 @@ export function elixirInteger(program) {
         `IO.${item.newline ? 'puts' : 'write'} ${JSON.stringify(item.literal)}`
       );
     } else if (item.output) {
-      write(`IO.puts ${value(item)}`);
+      write(`IO.${item.newline === false ? 'write' : 'puts'} ${value(item)}`);
     } else {
       write(`${item.name} = ${value(item)}`);
     }

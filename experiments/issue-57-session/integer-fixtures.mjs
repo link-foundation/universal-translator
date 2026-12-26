@@ -112,7 +112,9 @@ export function sentences({ statements, names }, profile) {
     if (control) {
       rows.push(block(depth, control, { condition: value }));
     } else if (output) {
-      rows.push(line(depth, 'print-line', { value }));
+      rows.push(
+        line(depth, newline === false ? 'print' : 'print-line', { value })
+      );
     } else {
       rows.push(line(depth, 'assign', { name: name(key), value }));
     }
@@ -501,7 +503,14 @@ export function structured(program, id, syntax) {
   for (const item of statements) {
     const value =
       item.literal === undefined
-        ? formalStatement(item, id, syntax, atom)
+        ? formalStatement(
+            item,
+            id,
+            item.newline === false
+              ? { ...syntax, print: syntax.inline }
+              : syntax,
+            atom
+          )
         : syntax.printLiteral(item.literal, item.newline);
     add(item.depth, value);
   }

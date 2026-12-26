@@ -110,7 +110,9 @@ export function agdaInteger({ names, statements }) {
       );
       counts.push(1);
     } else if (item.output) {
-      code.push(`(next (line (asInt ${value})) `);
+      code.push(
+        `(next (${item.newline === false ? 'write' : 'line'} (asInt ${value})) `
+      );
     } else {
       code.push(`(next (assign v-${item.name} ${value}) `);
     }

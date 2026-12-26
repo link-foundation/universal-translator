@@ -1,3 +1,4 @@
+import { arrays } from './classic-arrays.mjs';
 import { effects } from './classic-controlled.mjs';
 // Independent templates for profiles introduced after the original snapshots.
 // Read only the Python references and priority recipes, never engine outputs.
@@ -96,7 +97,17 @@ function straightLine({ statements }) {
 
 export function integerInputs(python) {
   const program = instructions(python, (line, index, depth) => {
-    const literal = /^print\("([a-zA-Z *]*)"(, end="")?\)$/u.exec(line.trim());
+    const inline = /^print\(([a-z]+), end=""\)$/u.exec(line.trim());
+    if (inline) {
+      return {
+        output: inline[1],
+        left: inline[1],
+        newline: false,
+        index,
+        depth,
+      };
+    }
+    const literal = /^print\("([a-zA-Z *,]*)"(, end="")?\)$/u.exec(line.trim());
     if (literal) {
       return { literal: literal[1], newline: !literal[2], index, depth };
     }
@@ -113,6 +124,10 @@ export function integerInputs(python) {
       id,
       structured(program, id, {
         ...syntax,
+        inline: syntax.print
+          .replace('println!', 'print!')
+          .replace('puts ', 'print ')
+          .replace('\\n', ''),
         printLiteral: (text, nl) => literalLine(id, text, nl),
       }),
     ]),
@@ -202,8 +217,16 @@ export function literalInputs(python) {
   return inputs;
 }
 
-export const classicPages = [...classicIntegers.keys(), ...effects.keys()];
+export const classicPages = [
+  ...classicIntegers.keys(),
+  ...effects.keys(),
+  1173,
+  780,
+];
 export function classicInputs(pageid, python) {
+  if ([1173, 780].includes(pageid)) {
+    return arrays(pageid, python, priorityInputs, templates);
+  }
   if (effects.has(pageid)) {
     return priorityInputs(effects.get(pageid));
   }
