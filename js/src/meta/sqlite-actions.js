@@ -19,24 +19,12 @@ const executable = (items) =>
   items.filter(({ kind }) => !['Comment', 'Blank'].includes(kind));
 const ref = (n) => (n?.kind === 'Name' ? n.name : undefined);
 
-function iteration(item, loop, c) {
-  if (
-    item.kind !== 'Declaration' ||
-    item.type !== 'array<text>' ||
-    loop?.kind !== 'ForEach' ||
-    ref(loop.array) !== item.name ||
-    !safeName(loop.variable)
-  ) {
+function iteration(item, loop, c, scope) {
+  if (item.kind !== 'Declaration' || item.type !== 'array<text>') {
     return;
   }
-  const body = executable(loop.body.statements);
-  const output = body[0];
-  if (
-    body.length !== 1 ||
-    output.kind !== 'Print' ||
-    !output.newline ||
-    output.value.kind !== 'Interpolation'
-  ) {
+  const output = singleBody(loop, item.name, scope);
+  if (!line(output) || output.value.kind !== 'Interpolation') {
     return;
   }
   const [key, k, get] = output.value.parts;
@@ -54,6 +42,7 @@ function iteration(item, loop, c) {
   }
 }
 
+const line = (item) => item?.kind === 'Print' && item.newline;
 function singleBody(loop, key, scope) {
   if (
     loop?.kind !== 'ForEach' ||
@@ -78,11 +67,7 @@ function filePair(item, next, scope) {
   }
   if (op === 'ReadFileLines' && type === 'array<text>') {
     const print = singleBody(next, c, scope);
-    if (
-      print?.kind === 'Print' &&
-      print.newline &&
-      ref(print.value) === next.variable
-    ) {
+    if (line(print) && ref(print.value) === next.variable) {
       return { op, c, k, y: next.variable };
     }
   } else if (
@@ -97,6 +82,10 @@ function filePair(item, next, scope) {
     }
   }
 }
+const interpolated = (update) =>
+  update?.kind === 'Assignment' &&
+  update.operator === '=' &&
+  update.value.kind === 'Interpolation';
 function prepend(item, loop, print, scope) {
   const { value, name: x } = item;
   const [v] = value.arguments;
@@ -107,11 +96,8 @@ function prepend(item, loop, print, scope) {
     value.arguments.length !== 1 ||
     input?.type !== 'text' ||
     input.size > 4096 ||
-    update?.kind !== 'Assignment' ||
-    update.operator !== '=' ||
-    update.value.kind !== 'Interpolation' ||
-    print?.kind !== 'Print' ||
-    !print.newline
+    !interpolated(update) ||
+    !line(print)
   ) {
     return;
   }
@@ -132,14 +118,13 @@ function prepend(item, loop, print, scope) {
 function collection(item, value, scope, next) {
   const { kind, type, name: c } = item;
   const op = value.operation;
-  const [container, action] = op.split('-');
+  const [container] = op.split('-');
   if (!['stack', 'queue', 'map'].includes(container)) {
     return;
   }
   const args = value.arguments;
 
   if (
-    action === 'create' &&
     op === `${container}-create` &&
     kind === 'Declaration' &&
     type === container &&
@@ -154,14 +139,22 @@ function collection(item, value, scope, next) {
     return;
   }
   if (op === 'map-keys' && args.length === 1) {
-    const pair = iteration(item, next, key);
-    if (!pair || scope.has(pair.y) || pair.y === c) {
+    const pair = iteration(item, next, key, scope);
+    if (!pair) {
       return;
     }
     scope.set(c, { type: 'keys' });
     return pair;
-  } else if (
-    kind === 'Evaluate' &&
+  }
+  if (kind === 'Evaluate') {
+    return writeCollection(op, args, state, key);
+  }
+  if (kind === 'Print') {
+    return readCollection(op, args, state, key, container);
+  }
+}
+function writeCollection(op, args, state, key) {
+  if (
     op === 'map-set' &&
     args.length === 3 &&
     literal(args[1]) &&
@@ -170,22 +163,23 @@ function collection(item, value, scope, next) {
     state.keys.add(args[1].value);
     return { op, c: key, k: args[1], n: args[2] };
   } else if (
-    kind === 'Evaluate' &&
     ['stack-push', 'queue-enqueue'].includes(op) &&
     args.length === 2 &&
     integer(args[1])
   ) {
     state.size++;
     return { op, c: key, n: args[1] };
-  } else if (
-    kind === 'Print' &&
+  }
+}
+function readCollection(op, args, state, key, container) {
+  if (
     op === 'map-get' &&
     args.length === 2 &&
     literal(args[1]) &&
     state.keys.has(args[1].value)
   ) {
     return { op, c: key, k: args[1] };
-  } else if (kind === 'Print' && args.length === 1) {
+  } else if (args.length === 1) {
     if (
       ['stack-peek', 'queue-peek', 'stack-pop', 'queue-dequeue'].includes(op)
     ) {
@@ -204,6 +198,14 @@ function collection(item, value, scope, next) {
   }
 }
 
+const sliceIndex = (v) => integer(v) && Math.abs(v.value) < 2147483647;
+function unary(op, v, typed) {
+  return (
+    (op === 'Length' && typed(v, 'array')) ||
+    (op === 'AbsoluteValue' && typed(v, 'integer')) ||
+    (['TextLength', 'TextUtf16Length'].includes(op) && typed(v, 'text'))
+  );
+}
 function projection(value, scope) {
   const typed = (v, t) =>
     (t === 'text' && literal(v)) || scope.get(ref(v))?.type === t;
@@ -221,107 +223,93 @@ function projection(value, scope) {
     op === 'TextSlice' &&
     args.length === 3 &&
     typed(v, 'text') &&
-    integer(n) &&
-    integer(m) &&
-    Math.abs(n.value) < 2147483647 &&
-    Math.abs(m.value) < 2147483647
+    sliceIndex(n) &&
+    sliceIndex(m)
   ) {
     return { op, v, n, m };
-  } else if (
-    args.length === 1 &&
-    ((op === 'Length' && typed(v, 'array')) ||
-      (op === 'AbsoluteValue' && typed(v, 'integer')) ||
-      (['TextLength', 'TextUtf16Length'].includes(op) && typed(v, 'text')))
-  ) {
+  } else if (args.length === 1 && unary(op, v, typed)) {
     return { op, v };
   } else {
     return;
   }
 }
 
+function declaration(item, scope, next, print) {
+  const { type, name: c, value } = item;
+  if (['ReadFile', 'ReadFileLines'].includes(value.kind)) {
+    scope.set(c, { type: 'file' });
+    return filePair(item, next, scope);
+  }
+  if (value.kind === 'TextCharacters') {
+    const action = prepend(item, next, print, scope);
+    if (action) {
+      scope.set(c, { type: 'characters' });
+      scope.set(action.c, { type: 'result' });
+    }
+    return action;
+  }
+  scope.set(c, { type, size: type === 'text' ? value.value?.length : 0 });
+  if (type === 'text' && literal(value)) {
+    return { op: type, c, k: value };
+  }
+  if (type === 'integer' && integer(value)) {
+    return { op: type, c, n: value };
+  }
+  if (
+    type === 'array' &&
+    value.kind === 'ArrayLiteral' &&
+    value.elements.length > 0 &&
+    value.elements.length <= 64 &&
+    value.elements.every(integer)
+  ) {
+    return { op: type, c, a: value.elements };
+  }
+}
+function actionOf(items, i, scope) {
+  const item = items[i];
+  const { kind, name: c } = item;
+  const value = kind === 'Evaluate' ? item.expression : item.value;
+  if (!value || (kind === 'Print' && !item.newline)) {
+    return;
+  }
+  if (kind === 'Declaration' && (!safeName(c) || scope.has(c))) {
+    return;
+  }
+  if (value.kind === 'CollectionCall') {
+    return collection(item, value, scope, items[i + 1]);
+  }
+  if (kind === 'Declaration') {
+    return declaration(item, scope, items[i + 1], items[i + 2]);
+  }
+  if (kind === 'Print') {
+    return projection(value, scope);
+  }
+}
+const consumed = new Map([
+  ['ReadFile', 1],
+  ['ReadFileLines', 1],
+  ['TextCharacters', 2],
+  ['map-keys', 1],
+]);
 export function actions(items) {
   if (!items.length || items.length > 256) {
     return;
   }
   const scope = new Map();
   const result = [];
-  let useful = false;
   for (let i = 0; i < items.length; i++) {
-    const item = items[i];
-    const { kind, type, name: c } = item;
-    const value = kind === 'Evaluate' ? item.expression : item.value;
-    if (!value || (kind === 'Print' && !item.newline)) {
-      return;
-    }
-    if (kind === 'Declaration' && (!safeName(c) || scope.has(c))) {
-      return;
-    }
-    if (
-      kind === 'Declaration' &&
-      ['ReadFile', 'ReadFileLines'].includes(value.kind)
-    ) {
-      const action = filePair(item, items[++i], scope);
-      if (!action) {
-        return;
-      }
-      useful = true;
-      scope.set(c, { type: 'file' });
-      result.push(action);
-      continue;
-    }
-    if (kind === 'Declaration' && value.kind === 'TextCharacters') {
-      const action = prepend(item, items[i + 1], items[i + 2], scope);
-      if (!action) {
-        return;
-      }
-      i += 2;
-      useful = true;
-      scope.set(c, { type: 'characters' });
-      scope.set(action.c, { type: 'result' });
-      result.push(action);
-      continue;
-    }
-    if (value.kind === 'CollectionCall') {
-      const action = collection(item, value, scope, items[i + 1]);
-      if (!action) {
-        return;
-      }
-      if (action.op === 'map-keys') {
-        i++;
-      }
-      useful = true;
-      result.push(action);
-      continue;
-    }
-    if (kind === 'Declaration') {
-      if (type === 'text' && literal(value)) {
-        result.push({ op: type, c, k: value });
-      } else if (type === 'integer' && integer(value)) {
-        result.push({ op: type, c, n: value });
-      } else if (
-        type === 'array' &&
-        value.kind === 'ArrayLiteral' &&
-        value.elements.length > 0 &&
-        value.elements.length <= 64 &&
-        value.elements.every(integer)
-      ) {
-        result.push({ op: type, c, a: value.elements });
-      } else {
-        return;
-      }
-      scope.set(c, { type, size: type === 'text' ? value.value.length : 0 });
-      continue;
-    }
-    if (kind !== 'Print') {
-      return;
-    }
-    const action = projection(value, scope);
+    const action = actionOf(items, i, scope);
     if (!action) {
       return;
     }
     result.push(action);
-    useful ||= action.op !== 'TextLength' || action.v.kind === 'Name';
+    i += consumed.get(action.op) ?? 0;
   }
+  const useful = result.some(
+    ({ op, v }) =>
+      !['text', 'integer', 'array'].includes(op) &&
+      (op !== 'TextLength' || v.kind === 'Name')
+  );
   return useful ? result : undefined;
 }
 

@@ -3,14 +3,14 @@
 use super::{Node, binary, block, name, number, rewrite, walk};
 use std::collections::{BTreeMap, BTreeSet};
 
-fn declare(key: &str, value: Node) -> Node {
+pub(super) fn declare(key: &str, value: Node) -> Node {
     Node::new("Declaration")
         .with("name", key)
         .with("type", "integer")
         .with("mutable", true)
         .with("value", value)
 }
-fn set(key: &str, value: Node) -> Node {
+pub(super) fn set(key: &str, value: Node) -> Node {
     Node::new("Assignment")
         .with("name", key)
         .with("operator", "=")
@@ -213,6 +213,14 @@ fn expand(item: &Node, function: &Node, used: &mut bool) -> Option<Vec<Node>> {
     }
     let [call] = calls.as_slice() else {
         return None;
+    };
+    let value = if function.str("returnType") == Some("boolean") {
+        if !item.is("If") || !item.node(field)?.is("Call") {
+            return None;
+        }
+        enabled("utresult")
+    } else {
+        value
     };
     // A standalone initializer emits rows exactly at its call site.
     // Never move a print ahead of other operands of an expression.
@@ -418,9 +426,10 @@ fn compose(functions: &[&Node], main: &Node) -> Option<Node> {
     (valid && by_name.is_empty()).then(|| root.clone().with("body", body))
 }
 
-fn integer_function(function: &Node) -> Option<()> {
+fn integer_function(function: &Node, single: bool) -> Option<()> {
     if !function.is("Function")
-        || function.str("returnType")? != "integer"
+        || (function.str("returnType")? != "integer"
+            && !(single && function.str("returnType")? == "boolean"))
         || function.fields.keys().any(|key| {
             !matches!(
                 key.as_str(),
@@ -455,7 +464,7 @@ pub(super) fn inline(program: &Node) -> Option<Vec<Node>> {
         return None;
     }
     for function in &functions {
-        integer_function(function)?;
+        integer_function(function, functions.len() == 1)?;
     }
     // Prefer a compact recurrence for closed calls when available.
     if super::sqlite_recurrence::plans(program).is_some() {
@@ -463,7 +472,8 @@ pub(super) fn inline(program: &Node) -> Option<Vec<Node>> {
     }
     let composed;
     let function = if let [single] = functions.as_slice() {
-        *single
+        composed = super::sqlite_range_helper::specialize(single, main)?;
+        &composed
     } else {
         let Some(root) = compose(&functions, main) else {
             return direct_helpers(&functions, main);

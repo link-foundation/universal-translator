@@ -717,6 +717,20 @@ function writeScriptScalar(emitter, scalar, predicate) {
   return predicate ? `SELECT iif(${sql}, 'true', 'false');` : `SELECT ${sql};`;
 }
 
+function tableScript(program) {
+  const stream = planStream(program);
+  if (stream) {
+    return writeStream(stream);
+  }
+  const actions = planActions(program);
+  if (actions) {
+    return writeActions(actions);
+  }
+  const files = planFileOperations(program);
+  if (files) {
+    return writeSqliteFiles(files, fragmentSeparator, lineSeparator);
+  }
+}
 const emitter = (Base) =>
   class SqlEmitter extends Base {
     print(statement) {
@@ -791,21 +805,9 @@ const emitter = (Base) =>
 
     program(program) {
       this.comments(program);
-      const stream = planStream(program);
-      if (stream) {
-        this.lines.push(writeStream(stream));
-        return `${this.lines.join('\n')}\n`;
-      }
-      const actions = planActions(program);
-      if (actions) {
-        this.lines.push(writeActions(actions));
-        return `${this.lines.join('\n')}\n`;
-      }
-      const files = planFileOperations(program);
-      if (files) {
-        this.lines.push(
-          writeSqliteFiles(files, fragmentSeparator, lineSeparator)
-        );
+      const script = tableScript(program);
+      if (script) {
+        this.lines.push(script);
         return `${this.lines.join('\n')}\n`;
       }
       const drawLoop = planDrawLoop(program);

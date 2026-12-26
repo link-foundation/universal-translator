@@ -115,6 +115,16 @@ function bounded(steps) {
   );
   let lines = 20_000;
   let remaining = 8_000_000;
+  function checkOutput(row) {
+    requireFlow(!mixed || --lines >= 0);
+    remaining--;
+    for (const part of row.value.parts ?? [row.value]) {
+      const value = part.kind === 'Text' ? part.value : evaluate(part);
+      requireFlow(!Object.is(value, -0));
+      remaining -= String(value).length;
+    }
+    requireFlow(!mixed || remaining >= 0);
+  }
   while (pc < steps.length) {
     const row = steps[pc];
     if (--rows < 0) {
@@ -135,14 +145,7 @@ function bounded(steps) {
       } else if (row.key) {
         values.set(row.key, evaluate(row.value));
       } else if (row.value) {
-        requireFlow(!mixed || --lines >= 0);
-        remaining--;
-        for (const part of row.value.parts ?? [row.value]) {
-          const value = part.kind === 'Text' ? part.value : evaluate(part);
-          requireFlow(!Object.is(value, -0));
-          remaining -= String(value).length;
-        }
-        requireFlow(!mixed || remaining >= 0);
+        checkOutput(row);
       }
       pc = row.next;
     }
@@ -160,30 +163,46 @@ function requireStableEnd(steps, start) {
   });
 }
 
+function requireIndependentCursor(test, steps, start) {
+  // Keep cursor advances independent of array contents, as required
+  // by the indexed recurrence validator.
+  const tested = new Set();
+  walk(test, (part) => {
+    if (part.kind === 'Name') {
+      tested.add(part.name);
+    }
+  });
+  for (const row of steps.slice(start + 1)) {
+    if (tested.has(row.key)) {
+      walk(row.value, (part) => requireFlow(part.kind !== 'Index'));
+    }
+  }
+}
+function bindColumn(names, scope, key) {
+  // A previous sibling can leave a value in this column. The initializer
+  // dominates all reads in the new scope. Reject overlapping lifetimes.
+  requireFlow(!scope.has(key));
+  if (names.has(key)) {
+    scope.set(key, key);
+    return;
+  }
+  requireFlow(
+    (/^[a-z][a-z0-9]*(?:[_-][a-z0-9]+)*$/u.test(key) ||
+      (!/\p{ASCII}/u.test(key) && /^\p{Letter}$/u.test(key))) &&
+      ![...names].some(
+        (id) => id.replaceAll('-', '_') === key.replaceAll('-', '_')
+      ) &&
+      names.size < flowBindingLimit
+  );
+  names.add(key);
+  scope.set(key, key);
+}
 function compile(statements) {
   const names = new Set();
   const steps = [];
   const counters = new Set();
   const loops = [];
-  function declare(scope, key) {
-    // A previous sibling can leave a value in this column. The initializer
-    // dominates all reads in the new scope. Reject overlapping lifetimes.
-    requireFlow(!scope.has(key));
-    if (names.has(key)) {
-      scope.set(key, key);
-      return;
-    }
-    requireFlow(
-      (/^[a-z][a-z0-9]*(?:[_-][a-z0-9]+)*$/u.test(key) ||
-        (!/\p{ASCII}/u.test(key) && /^\p{Letter}$/u.test(key))) &&
-        ![...names].some(
-          (id) => id.replaceAll('-', '_') === key.replaceAll('-', '_')
-        ) &&
-        names.size < flowBindingLimit
-    );
-    names.add(key);
-    scope.set(key, key);
-  }
+  const declare = (scope, key) => bindColumn(names, scope, key);
   function add(row) {
     requireFlow(steps.length < flowLimit);
     steps.push({ next: steps.length + 1, ...row });
@@ -256,19 +275,7 @@ function compile(statements) {
       requireStableEnd(steps, start);
     }
     if (item.kind === 'While') {
-      // Keep cursor advances independent of array contents, as required
-      // by the indexed recurrence validator.
-      const tested = new Set();
-      walk(test, (part) => {
-        if (part.kind === 'Name') {
-          tested.add(part.name);
-        }
-      });
-      for (const row of steps.slice(start + 1)) {
-        if (tested.has(row.key)) {
-          walk(row.value, (part) => requireFlow(part.kind !== 'Index'));
-        }
-      }
+      requireIndependentCursor(test, steps, start);
     }
     if (loop(item)) {
       const frame = loops.pop();
@@ -278,6 +285,20 @@ function compile(statements) {
       }
     }
     steps[start].next = steps.length;
+  }
+  function scalar(item, scope) {
+    const key = item.name;
+    const value = vectorTerm(item.value, scope, fail, false);
+    requireFlow(value.kind !== 'Name' || value.name !== key);
+    if (item.kind === 'Declaration') {
+      requireFlow(item.type === 'integer');
+      declare(scope, key);
+    } else {
+      requireFlow(
+        item.operator === '=' && scope.has(key) && !counters.has(key)
+      );
+    }
+    add({ key, value });
   }
   function visit(items, scope, depth) {
     requireFlow(depth <= 16);
@@ -307,18 +328,7 @@ function compile(statements) {
           value: vectorUpdate(item, item.name, scope, fail, false),
         });
       } else if (['Declaration', 'Assignment'].includes(item.kind)) {
-        const key = item.name;
-        const value = vectorTerm(item.value, scope, fail, false);
-        requireFlow(value.kind !== 'Name' || value.name !== key);
-        if (item.kind === 'Declaration') {
-          requireFlow(item.type === 'integer');
-          declare(scope, key);
-        } else {
-          requireFlow(
-            item.operator === '=' && scope.has(key) && !counters.has(key)
-          );
-        }
-        add({ key, value });
+        scalar(item, scope);
       } else if (!['Comment', 'Blank'].includes(item.kind)) {
         fail();
       }
@@ -392,6 +402,10 @@ function readLoopJump(targets, { next, value }) {
 // dominance, the complete control graph and the precise counter increment.
 export function readFlowBlock(plan, types = new Map(), returns = false) {
   const { steps } = plan;
+  const typeOf = (value, key) =>
+    ['ArrayLiteral', 'NewArray'].includes(value.kind)
+      ? 'array'
+      : (types.get(key) ?? 'integer');
   function read(start, end, depth = 0, declared = new Set(), targets) {
     requireFlow(depth <= 16);
     const items = [];
@@ -430,9 +444,7 @@ export function readFlowBlock(plan, types = new Map(), returns = false) {
         items.push(
           node('Declaration', {
             name: key,
-            type: ['ArrayLiteral', 'NewArray'].includes(value.kind)
-              ? 'array'
-              : (types.get(key) ?? 'integer'),
+            type: typeOf(value, key),
             mutable: true,
             value,
           })

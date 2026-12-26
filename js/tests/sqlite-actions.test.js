@@ -43,6 +43,16 @@ assert not list(db.execute("SELECT name FROM sqlite_temp_master"))
   );
 }
 const expected = {
+  'leap-year': Array.from(
+    { length: 17 },
+    (_, i) =>
+      `${1896 + i} is ${i % 4 === 0 && i !== 4 ? '' : 'not '}a leap year\n`
+  ).join(''),
+  'primality-by-trial-division':
+    '2 3 5 7 11 13 17 19 23 29 31 37 41 43 47 '.replaceAll(' ', '\n'),
+  factorial: [1, 1, 2, 6, 24, 120, 720, 5040, 40320, 362880, 3628800]
+    .map((v, i) => `${i}! = ${v}\n`)
+    .join(''),
   'reverse-a-string': '́e😀a\n',
   'read-a-file-line-by-line': 'hello😀\n\nlast\n',
   'write-entire-file': 'hello😀\r\n\nlast',

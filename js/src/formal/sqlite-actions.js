@@ -67,6 +67,17 @@ function match(p, op, pattern) {
       return number(sign * Number(token.value));
     }
   };
+  function arraySlot() {
+    const values = [];
+    do {
+      const v = signed();
+      if (!v || values.length >= 64) {
+        return;
+      }
+      values.push(v);
+    } while (take(','));
+    return values;
+  }
   function slot(prefix, key) {
     if (prefix) {
       return binding(prefix);
@@ -75,15 +86,7 @@ function match(p, op, pattern) {
       return signed();
     }
     if (key === 'a') {
-      const values = [];
-      do {
-        const v = signed();
-        if (!v || values.length >= 64) {
-          return;
-        }
-        values.push(v);
-      } while (take(','));
-      return values;
+      return arraySlot();
     }
     if (key !== 'k' && key !== 'j' && take('(')) {
       if (!take('select') || !take('value') || !take('from')) {
