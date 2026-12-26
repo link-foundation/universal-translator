@@ -39,9 +39,9 @@ node scripts/check-link-definitions.mjs
 
 The second command checks every tracked `.lino` document independently
 and runs during `npm run lint`. Add a new file to Git or pass its path.
-The checker walks the raw parser output and reports the file and both
-paths, including zero-based child indices. An anonymous link has its own
-identity. A leaf is a reference. Forward references, repeated references,
+The upstream lossless checker reports the file, one-based line and column,
+the decoded ID and the first definition location. Each anonymous link has
+its own identity. A leaf is a reference. Forward references, repeated references,
 self-edges and cycles are allowed. The checker enforces uniqueness of
 definitions. Specific readers check which terms must be defined and
 which external references are permitted. See [ontology validation](ontology.md)
@@ -57,6 +57,21 @@ new and legacy records. Ordinary tuples, including grammar captures,
 need their original ordering and grouping. Never serialize the projected
 view as a forest of definitions.
 
-The local checker follows the [Links Notation reference graph rules](https://github.com/link-foundation/links-notation/blob/main/docs/reference-graphs.md).
-It works with this project's pinned parser. Newer Links Notation versions
-also provide `resolveReferences` for obtaining the graph itself.
+## Document policy
+
+The [upstream checker](https://github.com/link-foundation/links-notation/blob/main/docs/checking-documents.md)
+runs once per entire document. The [project policy](../scripts/link-policy.mjs)
+treats duplicate definitions and all six readability diagnostics as errors.
+The following exceptions preserve encoded data.
+
+- Grammar documents use percent-encoded UTF-8. The space in
+  [the greeting fixture](../data/grammar-links.lino) must be written as
+  `%20`. The grammar codec rejects an unescaped space, even in quotes.
+- The NASM grammar and node types contain the literal string `%00`.
+- Archived case studies keep grouped exports and Base64 identifiers.
+
+The duplicate rule applies in all three cases. To inspect the graph in
+JavaScript, call `resolveReferences(parseLinks(source))` using
+`resolveReferences` from `links-notation`. A shared ID always resolves to the
+same handle. See [the inventory regression](../js/tests/link-definitions.test.js)
+and the [reference graph rules](https://github.com/link-foundation/links-notation/blob/main/docs/reference-graphs.md).

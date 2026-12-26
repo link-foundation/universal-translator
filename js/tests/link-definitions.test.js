@@ -1,3 +1,7 @@
+import { readFileSync } from 'node:fs';
+import { resolveReferences } from 'links-notation';
+import { parseGrammarLinks, renderGrammarLinks } from '../src/grammar/links.js';
+import { checkLinkDocument } from '../../scripts/link-policy.mjs';
 import assert from 'node:assert/strict';
 import { it } from 'test-anywhere';
 import {
@@ -49,4 +53,54 @@ it('writes multiple independent records with the same relation and fields', () =
     readRelations(links).map((row) => row.values[0].values[0].id),
     ['one', 'two']
   );
+});
+
+it('resolves both inventory links and rejects a second definition with both locations', () => {
+  const correct =
+    'inventory:\n  first:\n    implementations js\n  second:\n    implementations rust\n';
+  const broken = correct.replaceAll('implementations ', 'implementations: ');
+  assert.deepEqual(checkLinkDocument('inventory.lino', correct), []);
+  const { roots, nodes, byId } = resolveReferences(parseLinks(correct));
+  const [first, second] = nodes[roots[0]].values;
+  const relation = byId.get('implementations');
+  for (const [record, language] of [
+    [first, 'js'],
+    [second, 'rust'],
+  ]) {
+    const [edge] = nodes[record].values;
+    assert.deepEqual(nodes[edge].values, [relation, byId.get(language)]);
+  }
+  for (const path of ['inventory.lino', 'docs/case-studies/inventory.lino']) {
+    const [issue] = checkLinkDocument(path, broken);
+    assert.equal(issue.severity, 'error');
+    assert.equal(issue.rule, 'duplicate-definition');
+    assert.equal(issue.id, 'implementations');
+    assert.deepEqual(
+      [
+        issue.start.line,
+        issue.start.column,
+        issue.first.line,
+        issue.first.column,
+      ],
+      [5, 5, 3, 5]
+    );
+  }
+  assert.throws(() => resolveReferences(parseLinks(broken)));
+});
+
+it('preserves the grammar codec without accepting escaped prose or duplicate grammar IDs', () => {
+  const file = 'data/grammar-links.lino';
+  const source = readFileSync(file, 'utf8');
+  assert.deepEqual(checkLinkDocument(file, source), []);
+  assert.equal(renderGrammarLinks(parseGrammarLinks(source)), source);
+  assert.throws(
+    () => parseGrammarLinks(source.replace('%20', "' '")),
+    /unescaped character/u
+  );
+  assert.equal(
+    checkLinkDocument('other.lino', 'literal %20')[0].rule,
+    'percent-encoding'
+  );
+  const [issue] = checkLinkDocument(file, `${source}  word: x\n  word: y\n`);
+  assert.equal(issue.rule, 'duplicate-definition');
 });

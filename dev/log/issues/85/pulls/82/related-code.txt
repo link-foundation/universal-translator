@@ -1,0 +1,8 @@
+link-foundation/links-notation:js/src/CheckDocument.js: export function checkDocument(source, { rules = {} } = {}) {
+link-foundation/links-notation:swift/Sources/LinksNotation/CheckDocument.swift: public func checkDocument(_ source: String, rules: [String: String] = [:]) throws -> [DocumentDiagnostic] {
+link-foundation/links-notation:go/check.go: // CheckDocument checks one document with optional per-rule levels (nil for warnings).
+link-foundation/links-notation:go/check.go: func CheckDocument(source string, rules map[string]string) ([]DocumentDiagnostic, error) {
+link-foundation/links-notation:kotlin/src/commonMain/kotlin/io/github/linkfoundation/linksnotation/CheckDocument.kt: fun checkDocument(
+link-foundation/links-notation:js/src/index.js: export { checkDocument } from './CheckDocument.js';
+link-foundation/links-notation:js/bin/lino-check.js: import { checkDocument } from '../dist/index.js';
+link-foundation/links-notation:js/bin/lino-check.js: checkDocument('', config);
