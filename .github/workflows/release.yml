@@ -312,6 +312,7 @@ jobs:
         env:
           # Temporary until the pinned inventory is complete.
           ROSETTA_WARN_INCOMPLETE: 'true'
+          ROSETTA_DIRECTION_SHARD: ${{ matrix.shard }}
         run: bash scripts/run-with-budget-warning.sh 20 "Rosetta Code contract inventory" bun scripts/check-rosetta.mjs inventory
       - name: Check direct Python, JavaScript, Rust and Go translations
         if: ${{ !cancelled() }}
@@ -345,7 +346,6 @@ jobs:
       - check-file-line-limits
     if: |
       !cancelled() &&
-      (github.event_name != 'pull_request' || github.event.action == 'ready_for_review') &&
       (
         needs.detect-changes.outputs.rust-changed == 'true' ||
         needs.detect-changes.outputs.should-release == 'true' ||
@@ -436,7 +436,10 @@ jobs:
 
   cross-language:
     needs: [translation]
-    if: ${{ !cancelled() && needs.translation.result == 'success' }}
+    # Check both engines on each code change. Keep the CLI matrix on the ready tier.
+    if: >-
+      !cancelled() && needs.translation.result == 'success' &&
+      (github.event_name != 'pull_request' || github.event.action == 'ready_for_review')
     uses: ./.github/workflows/cross-language.yml
     with:
       artifact-name: ${{ needs.translation.outputs.artifact-name }}
