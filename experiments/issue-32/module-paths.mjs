@@ -10,11 +10,22 @@ export const derivedModules = new Map([
 
 // Explicit pairings for ports that reorganized or combined source modules.
 const portPaths = new Map([
+  ['formal/scalar-keywords.js', ['formal/names.rs']],
+  // Rust delegates sandbox execution, including both host modules, to Node.
+  ['formal/wasm-collections.js', ['live.rs']],
+  ['formal/wasm-host.js', ['live.rs']],
+  ['formal/wasm-loopback.js', ['live.rs']],
   ['questions/lookup.js', ['questions.rs']],
   ['questions/source.js', ['questions.rs']],
   ['questions/discovery.js', ['live.rs']],
   ['questions/search.js', ['live.rs']],
   ['formal/argument-passing.js', ['formal/rules/argument_passing.rs']],
+  ['formal/dialects/elixir-state.js', ['formal/scalar/elixir.rs']],
+  ['formal/dialects/scalar-borrows.js', ['formal/dialects/scalar/borrows.rs']],
+  [
+    'formal/dialects/scalar-io.js',
+    ['formal/dialects/scalar/io.rs', 'formal/scalar/capabilities.rs'],
+  ],
   ['formal/dialects/scalar-reader.js', ['formal/scalar/reader.rs']],
   ['formal/dialects/scalar-writer.js', ['formal/dialects/scalar.rs']],
   ['formal/python-recovery.js', ['formal/parser/concrete/python_recovery.rs']],
@@ -134,10 +145,15 @@ const portPaths = new Map([
   ['grammar/index.js', ['grammar_workspace.rs']],
   ['grammar/links.js', ['grammar_workspace/links.rs']],
   ['grammar/substitutions.js', ['grammar_workspace/substitutions.rs']],
+  ['grammar/rewrite.js', ['grammar_workspace/rewrite.rs']],
   ['grammar/roundtrip.js', ['grammar_workspace/roundtrip.rs']],
   [
     'grammar/workspace.js',
-    ['grammar_workspace.rs', 'grammar_workspace/lexer_scopes.rs'],
+    [
+      'grammar_workspace.rs',
+      'grammar_workspace/lexer_scopes.rs',
+      'grammar_workspace/production_mapping.rs',
+    ],
   ],
   ['index.js', ['lib.rs', 'natural/mod.rs']],
   ['meta/collection-phrases.js', ['natural/collection_templates.rs']],

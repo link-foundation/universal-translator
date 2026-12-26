@@ -189,11 +189,7 @@ fn meta_type(spelled: &str) -> String {
 
 /// The words of a type up to the symbol that ends it.
 fn type_until(p: &mut Parser, stop: &str) -> Parsed<String> {
-    let mut words = Vec::new();
-    while !p.is(stop) && p.kind(0) != TokenType::End {
-        words.push(p.next_value()?);
-    }
-    Ok(meta_type(&words.join(" ")))
+    super::proof_callbacks::proof_type(p, stop, "->", meta_type)
 }
 
 /// The words of a command up to the full stop that ends it.
@@ -518,12 +514,17 @@ fn random_action(p: &mut Parser) -> Parsed {
 
 fn input_binding(p: &mut Parser, scope: &mut ActionScope) -> Parsed<bool> {
     let member = p.value(4);
-    let known = matches!(
-        member,
-        "result" | "and_values" | "or_values" | "process_arguments" | "random_below"
-    ) || crate::meta::io::OPERATIONS
-        .values()
-        .any(|operation| operation.name.replace('-', "_") == member);
+    let collection = ["map_", "stack_", "queue_"]
+        .iter()
+        .any(|prefix| member.starts_with(prefix));
+    let known = collection
+        || matches!(
+            member,
+            "result" | "and_values" | "or_values" | "process_arguments" | "random_below"
+        )
+        || crate::meta::io::OPERATIONS
+            .values()
+            .any(|operation| operation.name.replace('-', "_") == member);
     if !p.value(0).starts_with(INPUT_PREFIX)
         || !p.is_at("<-", 1)
         || !p.is_at("HostIO", 2)
@@ -539,7 +540,7 @@ fn input_binding(p: &mut Parser, scope: &mut ActionScope) -> Parsed<bool> {
         "or_values" => Some("or"),
         _ => None,
     };
-    let action = if let Some(operation) = operation {
+    let mut action = if let Some(operation) = operation {
         p.position += 3;
         p.expect("(")?;
         let left = input_value(p)?;
@@ -553,6 +554,19 @@ fn input_binding(p: &mut Parser, scope: &mut ActionScope) -> Parsed<bool> {
     } else {
         p.expression()?
     };
+    if collection && action.is("Call") {
+        if !p.state::<Reading>().host_library_loaded {
+            return Err(GrammarError::new(
+                "Rocq collections require Load common_library_io.",
+            ));
+        }
+        let callee =
+            action
+                .str("callee")
+                .unwrap_or_default()
+                .replacen("HostIO.", "CommonLibrary.", 1);
+        action.set("callee", callee);
+    }
     scope.pending.push((variable.clone(), action.clone()));
     let resolved = resolve_inputs(action, &scope.inputs);
     scope.inputs.insert(variable, resolved);
@@ -794,7 +808,15 @@ fn application(callee: String, mut values: Vec<Node>) -> Node {
     {
         return binary(operator, first, second());
     }
-    match callee.as_str() {
+    let operation = callee
+        .strip_prefix("ut_scalar_characters")
+        .and_then(|rest| {
+            rest.trim_start_matches(|c: char| c.is_ascii_digit())
+                .strip_prefix('_')
+        })
+        .filter(|op| matches!(*op, "item" | "size"))
+        .unwrap_or(&callee);
+    match operation {
         "real_of_integer" => first,
         "PrimFloat.opp" if first.is("Number") => first
             .clone()
@@ -830,18 +852,15 @@ fn application(callee: String, mut values: Vec<Node>) -> Node {
 
 /// A literal, a parenthesized expression, a list [a; b] or a dotted name.
 fn atom(p: &mut Parser) -> Parsed {
+    if p.accept("fun") {
+        return super::proof_callbacks::proof_lambda(p, type_until);
+    }
     if p.accept("(") {
         let inner = p.expression()?;
         p.expect(")")?;
         return Ok(inner);
     }
-    if p.accept("fun") {
-        let parameter = p.expect_name()?;
-        p.expect("=>")?;
-        return Ok(Node::new("Lambda")
-            .with("parameters", vec![parameter])
-            .with("body", p.expression()?));
-    }
+
     if p.accept("[") {
         let mut elements = Vec::new();
         while !p.accept("]") {
@@ -996,7 +1015,7 @@ impl ParserDialect for Rocq {
     /// f a b: a name applied to the atoms after it.
     fn primary(&self, p: &mut Parser) -> Parsed {
         let head = atom(p)?;
-        if !head.is("Name") || !starts_atom(p) {
+        if !matches!(head.kind.as_str(), "Name" | "Call" | "Invoke" | "Lambda") || !starts_atom(p) {
             return Ok(head);
         }
         let mut values = Vec::new();
@@ -1005,6 +1024,11 @@ impl ParserDialect for Rocq {
             if !value.is(UNIT_ARGUMENT) {
                 values.push(value);
             }
+        }
+        if !head.is("Name") {
+            return Ok(Node::new("Invoke")
+                .with("target", head)
+                .with("arguments", values));
         }
         let callee = head.str("name").unwrap_or_default().to_owned();
         if values.is_empty() {
@@ -1035,8 +1059,10 @@ struct Writing {
 }
 
 fn host_primitive(node: &Node) -> bool {
-    matches!(node.kind.as_str(), "ProcessArguments" | "RandomBelow")
-        || crate::meta::io::OPERATIONS.contains_key(&node.kind)
+    matches!(
+        node.kind.as_str(),
+        "ProcessArguments" | "RandomBelow" | "CollectionCall"
+    ) || crate::meta::io::OPERATIONS.contains_key(&node.kind)
 }
 
 fn host_call(node: &Node, functions: &HashSet<String>) -> bool {
@@ -1072,6 +1098,14 @@ fn host_functions(functions: &[Node]) -> HashSet<String> {
 }
 
 fn io_action(e: &mut Emitter, expression: &Node) -> Result<String> {
+    if expression.is("CollectionCall") {
+        let callee =
+            expression
+                .str("callee")
+                .unwrap_or_default()
+                .replacen("CommonLibrary.", "HostIO.", 1);
+        return call(e, &callee, &expression.nodes("arguments"), 0.0);
+    }
     if expression.is("Call") {
         return Ok(format!(
             "HostIO.result {}",
@@ -1658,6 +1692,13 @@ impl EmitterDialect for Rocq {
                 let callee =
                     if e.state::<Writing>().host_io && array.str("type") == Some("array<text>") {
                         "HostIO.text_item"
+                    } else if array.str("type") == Some("array<text>")
+                        && let Some((_, binding)) = e
+                            .runtime_operations
+                            .iter()
+                            .find(|(k, _)| *k == "TextCharacters")
+                    {
+                        return call(e, &format!("{binding}_item"), &[array, index], parent);
                     } else if real_array(array) {
                         "real_item"
                     } else {
@@ -1670,6 +1711,13 @@ impl EmitterDialect for Rocq {
                 let callee =
                     if e.state::<Writing>().host_io && array.str("type") == Some("array<text>") {
                         "HostIO.text_size"
+                    } else if array.str("type") == Some("array<text>")
+                        && let Some((_, binding)) = e
+                            .runtime_operations
+                            .iter()
+                            .find(|(k, _)| *k == "TextCharacters")
+                    {
+                        return call(e, &format!("{binding}_size"), &[array], parent);
                     } else if real_array(array) {
                         "real_size"
                     } else {

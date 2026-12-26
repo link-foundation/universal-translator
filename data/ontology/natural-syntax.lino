@@ -197,6 +197,80 @@ natural-syntax:
       means SetLiteral
       required no
       (captures)
+    object-class:
+      means ClassDefinition
+      required no
+      captures
+        property expression
+    object-class-with-constructor:
+      means ClassDefinition
+      required no
+      captures
+        property expression
+        parameters parameters
+    object-class-with-empty-constructor:
+      means ClassDefinition
+      required no
+      captures
+        property expression
+    object-field:
+      means RecordField
+      required no
+      captures
+        property expression
+        name word
+    object-method:
+      means InstanceMethod
+      required no
+      captures
+        property expression
+        parameters parameters
+    object-method-without-parameters:
+      means InstanceMethod
+      required no
+      captures
+        property expression
+    object-set:
+      means ObjectFieldWrite
+      required no
+      captures
+        object expression
+        property expression
+        value expression
+    object-self:
+      means ObjectSelf
+      required no
+      (captures)
+    object-get:
+      means ObjectFieldRead
+      required no
+      captures
+        object expression
+        property expression
+    object-new:
+      means ObjectConstruction
+      required no
+      captures
+        property expression
+        arguments expressions
+    object-new-without-arguments:
+      means ObjectConstruction
+      required no
+      captures
+        property expression
+    object-call:
+      means MethodCall
+      required no
+      captures
+        object expression
+        property expression
+        arguments expressions
+    object-call-without-arguments:
+      means MethodCall
+      required no
+      captures
+        object expression
+        property expression
     function-reference:
       means FunctionReference
       required no
@@ -236,6 +310,89 @@ natural-syntax:
       captures
         array primary-expression
         value expression
+    map-create:
+      means CollectionCall
+      required no
+      (captures)
+    map-set:
+      means CollectionCall
+      required no
+      captures
+        collection expression
+        key expression
+        value expression
+    map-get:
+      means CollectionCall
+      required no
+      captures
+        collection expression
+        key expression
+    map-has:
+      means CollectionCall
+      required no
+      captures
+        collection expression
+        key expression
+    map-keys:
+      means CollectionCall
+      required no
+      captures
+        collection expression
+    map-size:
+      means CollectionCall
+      required no
+      captures
+        collection expression
+    stack-create:
+      means CollectionCall
+      required no
+      (captures)
+    stack-push:
+      means CollectionCall
+      required no
+      captures
+        collection expression
+        value expression
+    stack-pop:
+      means CollectionCall
+      required no
+      captures
+        collection expression
+    stack-peek:
+      means CollectionCall
+      required no
+      captures
+        collection expression
+    stack-size:
+      means CollectionCall
+      required no
+      captures
+        collection expression
+    queue-create:
+      means CollectionCall
+      required no
+      (captures)
+    queue-enqueue:
+      means CollectionCall
+      required no
+      captures
+        collection expression
+        value expression
+    queue-dequeue:
+      means CollectionCall
+      required no
+      captures
+        collection expression
+    queue-peek:
+      means CollectionCall
+      required no
+      captures
+        collection expression
+    queue-size:
+      means CollectionCall
+      required no
+      captures
+        collection expression
     set-insert:
       means SetInsert
       required no
@@ -391,12 +548,14 @@ natural-syntax:
         value expression
     increase:
       means Assignment
+      evaluate __increase__
       required no
       captures
         name word
         value expression
     decrease:
       means Assignment
+      evaluate __decrease__
       required no
       captures
         name word
@@ -487,6 +646,7 @@ natural-syntax:
         step expression
     for-each:
       means ForEach
+      evaluate __for_each__
       required no
       captures
         variable word

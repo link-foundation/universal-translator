@@ -161,3 +161,69 @@ func utTryTruncateFile(_ path: String, _ size: Int) -> Bool {
         && size < info.st_size && ftruncate(fd, off_t(size)) == 0
     return close(fd) == 0 && shortened
 }
+
+// Index by encoded UTF-8 bytes so canonically equivalent keys stay distinct.
+final class UtMap {
+    var entries: [String: (String, Any)] = [:]
+}
+
+private func utKey(_ key: String) -> String {
+    var token = ""
+    for byte in key.utf8 {
+        let value = Int(byte)
+        token += "\(value / 100)\(value / 10 % 10)\(value % 10)"
+    }
+    return token
+}
+
+func utMapCreate() -> UtMap { return UtMap() }
+func utMapSet(_ items: UtMap, _ key: String, _ value: Any) {
+    items.entries[utKey(key)] = (key, value)
+}
+func utMapHas(_ items: UtMap, _ key: String) -> Bool {
+    return items.entries[utKey(key)] != nil
+}
+func utMapSize(_ items: UtMap) -> Int { return items.entries.count }
+func utMapKeys(_ items: UtMap) -> [String] {
+    var keys: [String] = []
+    for token in items.entries.keys.sorted() {
+        keys.append(items.entries[token]!.0)
+    }
+    return keys
+}
+
+final class UtSequence {
+    var values: [Any] = []
+}
+
+func utStackCreate() -> UtSequence { return UtSequence() }
+func utStackPush(_ items: UtSequence, _ value: Any) { items.values.append(value) }
+func utStackSize(_ items: UtSequence) -> Int { return items.values.count }
+func utQueueCreate() -> UtSequence { return UtSequence() }
+func utQueueEnqueue(_ items: UtSequence, _ value: Any) { items.values.append(value) }
+func utQueueSize(_ items: UtSequence) -> Int { return items.values.count }
+
+func utMapGet(_ items: UtMap, _ key: String) -> Int { return items.entries[utKey(key)]!.1 as! Int }
+func utMapGetReal(_ items: UtMap, _ key: String) -> Double { return items.entries[utKey(key)]!.1 as! Double }
+func utMapGetText(_ items: UtMap, _ key: String) -> String { return items.entries[utKey(key)]!.1 as! String }
+func utMapGetBoolean(_ items: UtMap, _ key: String) -> Bool { return items.entries[utKey(key)]!.1 as! Bool }
+
+func utStackPeek(_ items: UtSequence) -> Int { return items.values.last! as! Int }
+func utStackPeekReal(_ items: UtSequence) -> Double { return items.values.last! as! Double }
+func utStackPeekText(_ items: UtSequence) -> String { return items.values.last! as! String }
+func utStackPeekBoolean(_ items: UtSequence) -> Bool { return items.values.last! as! Bool }
+
+func utStackPop(_ items: UtSequence) -> Int { return items.values.removeLast() as! Int }
+func utStackPopReal(_ items: UtSequence) -> Double { return items.values.removeLast() as! Double }
+func utStackPopText(_ items: UtSequence) -> String { return items.values.removeLast() as! String }
+func utStackPopBoolean(_ items: UtSequence) -> Bool { return items.values.removeLast() as! Bool }
+
+func utQueuePeek(_ items: UtSequence) -> Int { return items.values[0] as! Int }
+func utQueuePeekReal(_ items: UtSequence) -> Double { return items.values[0] as! Double }
+func utQueuePeekText(_ items: UtSequence) -> String { return items.values[0] as! String }
+func utQueuePeekBoolean(_ items: UtSequence) -> Bool { return items.values[0] as! Bool }
+
+func utQueueDequeue(_ items: UtSequence) -> Int { return items.values.remove(at: 0) as! Int }
+func utQueueDequeueReal(_ items: UtSequence) -> Double { return items.values.remove(at: 0) as! Double }
+func utQueueDequeueText(_ items: UtSequence) -> String { return items.values.remove(at: 0) as! String }
+func utQueueDequeueBoolean(_ items: UtSequence) -> Bool { return items.values.remove(at: 0) as! Bool }

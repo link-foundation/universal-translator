@@ -214,6 +214,7 @@ struct FunctionLowering<'a> {
     slots: HashMap<String, usize>,
     parameter_count: usize,
     types: HashMap<String, String>,
+    collection_types: HashMap<String, String>,
     code: Vec<Instruction>,
     origins: Vec<(usize, crate::emission_map::Origins)>,
     loop_targets: Option<(String, Option<String>)>,
@@ -250,6 +251,7 @@ impl<'a> FunctionLowering<'a> {
             used_bindings: None,
             parameter_count: parameters.len(),
             slots,
+            collection_types: HashMap::new(),
             types: parameters
                 .iter()
                 .map(|p| {
@@ -648,8 +650,11 @@ impl<'a> FunctionLowering<'a> {
                 } else {
                     Instruction::PrintInteger
                 });
-            } else if self.host_io && part.str("type") == Some("text") {
+            } else if self.host_io && matches!(part.str("type"), Some("text" | "boolean")) {
                 self.value(part)?;
+                if part.str("type") == Some("boolean") {
+                    self.emit(Instruction::HostIo(HostIo::ShowBoolean));
+                }
                 self.emit(Instruction::PrintTextValue);
             } else {
                 let kind = part.str("type").unwrap_or("untyped");
@@ -706,6 +711,9 @@ impl<'a> FunctionLowering<'a> {
             }
             kind => {
                 let operation = HostIo::for_target(kind, self.target)
+                    .or_else(|| {
+                        HostIo::machine_value(node, self.target, &mut self.collection_types)
+                    })
                     .ok_or_else(|| unsupported(&format!("a {kind} value")))?;
                 let arguments = node.nodes("arguments");
                 if operation == HostIo::WriteFileBytes
@@ -1037,7 +1045,11 @@ pub(super) fn lower_for_target(program: &Node, target: &str) -> Result<LoweredPr
             if let Some(kind) = parameter.str("type")
                 && !kind.is_empty()
                 && !matches!(kind, "integer" | "real")
-                && !(host_io && kind == "text")
+                && !(host_io
+                    && matches!(
+                        kind,
+                        "text" | "tcp-stream" | "tcp-listener" | "thread-handle"
+                    ))
                 && !(supports_machine_array_parameters(target) && is_machine_array_type(kind))
             {
                 return Err(unsupported(&format!(

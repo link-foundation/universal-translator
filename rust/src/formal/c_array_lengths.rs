@@ -542,6 +542,7 @@ fn empty_literal(value: &Node) -> bool {
 fn file_buffer(value: &Node, managed: &HashSet<String>) -> bool {
     value.is("ReadFileBytes")
         || value.is("ReadFileLines")
+        || value.str("operation") == Some("map-keys")
         || value.is("TextCharacters")
         || value.is("ListDirectory")
         || (value.is("ProcessArguments") && value.str("callee") == Some("process_arguments"))
@@ -653,7 +654,8 @@ pub(super) fn prepare_file_bytes(program: &Node, syntax: &Syntax) -> Result<Opti
                 | "TextCharacters"
                 | "ListDirectory"
                 | "WriteFileBytes"
-        ) || (item.is("ProcessArguments") && syntax.id == "c");
+        ) || item.str("operation") == Some("map-keys")
+            || (item.is("ProcessArguments") && syntax.id == "c");
     });
     if !needed {
         return Ok(None);

@@ -372,6 +372,39 @@ function raiseInvocations(body, suffix, ids, factories) {
 }
 
 export function readCallbacks(program, id) {
+  if (id === 'matlab' && !program.functions.some((fn) => fn.name === 'feval')) {
+    return rewrite(program, (item) => {
+      if (
+        item.kind === 'Call' &&
+        item.callee === 'feval' &&
+        item.arguments.length &&
+        item.arguments[0].kind !== 'Text'
+      ) {
+        const [target, ...args] = item.arguments;
+        return node('Invoke', { target, arguments: args });
+      }
+      return item;
+    });
+  }
+  // R uses the same assigned function syntax for named functions and local
+  // lambdas. Match a single returned expression to its inline callback form.
+  if (id === 'r') {
+    return rewrite(program, (item) => {
+      if (item.kind === 'Block') {
+        for (const fn of item.statements) {
+          if (
+            fn.kind === 'Function' &&
+            fn.body.statements.length === 1 &&
+            fn.body.statements[0].kind === 'Return' &&
+            fn.body.statements[0].value
+          ) {
+            fn.arrow = 'expression';
+          }
+        }
+      }
+      return item;
+    });
+  }
   if (id === 'php') {
     return phpCallbacks(program);
   }
@@ -550,7 +583,8 @@ function javaReference(parser) {
   if (
     !parser.classDepth ||
     !parser.is('new') ||
-    !javaInterfaceName.test(parser.peek(1).value)
+    (!javaInterfaceName.test(parser.peek(1).value) &&
+      !['UtWorker', 'UtWideWorker'].includes(parser.peek(1).value))
   ) {
     return undefined;
   }
@@ -665,7 +699,14 @@ function javaBody(item, context) {
   const env = { ...context, scope };
   walk(item, (part) => {
     if (part.kind === 'Call') {
-      const params = context.methods.get(part.callee)?.parameters;
+      const params =
+        part.callee === 'CommonLibrary.threadStart' &&
+        part.arguments.length === 1 &&
+        ['source:UtWorker', 'source:UtWideWorker'].includes(
+          part.arguments[0].type
+        )
+          ? [{ type: part.arguments[0].type }]
+          : context.methods.get(part.callee)?.parameters;
       part.arguments.forEach((value, i) =>
         javaValue(value, params?.[i]?.type, env)
       );
@@ -698,8 +739,8 @@ export function javaClassItems(items, owner, line) {
       }
     }
   }
-  if (!interfaces.size && !factories.size) {
-    return checkedItems(items, line);
+  for (const worker of ['source:UtWorker', 'source:UtWideWorker']) {
+    interfaces.set(worker, functionType([], 'integer'));
   }
   for (const item of result) {
     javaBody(item, { interfaces, methods, factories, owner, line });

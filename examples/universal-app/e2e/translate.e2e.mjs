@@ -18,6 +18,7 @@
 // Usage: node examples/universal-app/e2e/translate.e2e.mjs <url> [screenshot.png]
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { interfaceLocales } from '../src/i18n.js';
 import { previewEditorsReady } from '../preview-readiness.mjs';
 import { responsiveTranslation } from './responsive.e2e.mjs';
 
@@ -507,12 +508,21 @@ async function writesTheStyleAskedFor() {
 }
 
 async function showsRandomExamples() {
-  for (const kind of ['Program', 'Function', 'Statement']) {
+  await page.selectOption('#backend', 'wasm');
+  for (const kind of ['Program', 'Function', 'Statement', 'Expression']) {
     await page.click(`button[data-kind="${kind}"]`);
+    await page.waitForSelector('#example-note[aria-busy=false]');
     const note = await page.locator('#example-note').textContent();
-    assert.match(note, new RegExp(kind === 'Statement' ? 'Statement' : kind));
+    assert.match(note, new RegExp(kind));
     assert.notEqual(await page.inputValue('#source-text'), '');
     await output().waitFor();
+    await ran();
+    assert.equal(
+      await page.locator('.run-warning, #untranslated').count(),
+      0,
+      note
+    );
+    assert.notEqual(await output().inputValue(), '');
     assert.equal(
       await page.locator('#target-text-error').count(),
       0,
@@ -520,6 +530,21 @@ async function showsRandomExamples() {
     );
   }
   assert.equal(await page.locator('button[data-kind="Sentence"]').count(), 0);
+  for (const locale of [
+    ...interfaceLocales.filter((code) => code !== 'en'),
+    'en',
+  ]) {
+    const direction = ['he', 'ar', 'fa', 'ur'].includes(locale) ? 'rtl' : 'ltr';
+    await page.selectOption('#quick-locale', locale);
+    await page.waitForSelector(`html[lang="${locale}"][dir="${direction}"]`);
+    assert.equal(await page.locator('#mode option').count(), 3);
+    assert.equal(await page.locator('button[data-kind]').count(), 4);
+    const label = await page
+      .locator('button[data-kind="Expression"]')
+      .textContent();
+    const note = await page.locator('#example-note').textContent();
+    assert.ok(label && note.includes(label), locale);
+  }
 }
 
 async function savesAStandard() {

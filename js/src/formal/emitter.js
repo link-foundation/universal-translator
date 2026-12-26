@@ -1,3 +1,4 @@
+import { scalarRange } from './dialects/scalar-writer.js';
 import { writePointerUnit } from './c-pointers.js';
 import { writeLookup } from './sqlite-lookup.js';
 import { writeReduction } from './real-reductions.js';
@@ -55,7 +56,12 @@ import { namedType, withTypeMetadata } from './type-metadata.js';
 import { withExceptions } from './exceptions.js';
 import { loopControlWord } from './loop-control.js';
 import { requireProgramWriterSupport } from './writer-support.js';
-import { writeClass, writeObjectExpression } from './objects.js';
+import {
+  writeClass,
+  writeObjectExpression,
+  objectSyntax,
+  supportsObjects,
+} from './objects.js';
 import {
   juliaRangeError,
   kotlinSteppedHeader,
@@ -78,10 +84,10 @@ import {
 import * as wide from './wide-accumulators.js';
 import { writeArrayAppend } from './array-growth.js';
 import {
-  rustCompoundDeclaration,
+  compoundDeclaration,
   writeCollectionCall,
 } from './collection-writer.js';
-import { ioOperations, systemRustTypes } from '../meta/io.js';
+import { ioOperations, nativeHandleType } from '../meta/io.js';
 import { writeIo } from './io.js';
 import {
   writeRecord,
@@ -165,8 +171,12 @@ class BaseEmitter {
   }
 
   type(meta) {
-    if (this.id === 'rust' && systemRustTypes.has(meta)) {
-      return systemRustTypes.get(meta);
+    if (meta === 'class-instance') {
+      return objectSyntax(this.id).type;
+    }
+    const systemType = nativeHandleType(this.syntax.id, meta);
+    if (typeof systemType === 'string') {
+      return systemType;
     }
     const callable = callableType(this, meta);
     if (callable) {
@@ -263,7 +273,9 @@ class BaseEmitter {
 
   nameExpression(expression) {
     const name = this.variable(expression.name);
-    return this.id === 'rust' && functionSignature(expression.type)
+    return this.id === 'rust' &&
+      (expression.type === 'source:UtObject' ||
+        functionSignature(expression.type))
       ? `${name}.clone()`
       : name;
   }
@@ -643,14 +655,7 @@ class BaseEmitter {
         return this.line(`${this.expression(statement.expression)}${end}`);
       case 'PropertyAssignment':
       case 'ObjectFieldWrite':
-        if (!['python', 'javascript', 'typescript'].includes(this.id)) {
-          throw new Error(
-            `Cannot emit property assignment in ${this.syntax.id}`
-          );
-        }
-        return this.line(
-          `${this.expression(statement.object)}.${statement.property} = ${this.expression(statement.value)}${end}`
-        );
+        return this.objectAssignment(statement, end);
       case 'Return':
         return this.line(this.returnStatement(statement));
       case 'Declaration':
@@ -692,8 +697,21 @@ class BaseEmitter {
     }
   }
 
+  objectAssignment(statement, end) {
+    if (
+      !supportsObjects(this.id) ||
+      (statement.kind === 'PropertyAssignment' &&
+        !['python', 'javascript', 'typescript'].includes(this.id))
+    ) {
+      throw new Error(`Cannot emit property assignment in ${this.syntax.id}`);
+    }
+    return this.line(
+      `${this.expression(statement.object)}${objectSyntax(this.id).member ?? '.'}${statement.property} = ${this.expression(statement.value)}${end}`
+    );
+  }
+
   declaration(statement) {
-    const compound = rustCompoundDeclaration(this, statement);
+    const compound = compoundDeclaration(this, statement);
     if (compound !== undefined) {
       return compound;
     }
@@ -803,11 +821,11 @@ class BaseEmitter {
   }
 
   whileStatement({ condition: test, body }) {
-    // Only the unconditional forms can satisfy a function's return check.
     const forever = test.kind === 'Boolean' && test.value === true;
     const condition = this.condition(test);
     const header = {
       go: forever ? 'for' : `for ${condition}`,
+      kova: forever ? 'for' : `for ${condition}`,
       rust: forever ? 'loop' : `while ${condition}`,
       lua: `while ${condition} do`,
     }[this.id];
@@ -871,7 +889,9 @@ class BaseEmitter {
       nim: `for ${identifier} in ${from} ..< ${to}`,
       d: `for (long ${identifier} = ${from}; ${identifier} < ${to}; ${identifier}++)`,
     };
-    this.openBlock(headers[this.id]);
+    this.openBlock(
+      scalarRange(this.syntax.id, identifier, from, to) ?? headers[this.id]
+    );
     this.body(body);
     this.closeBlock();
   }
@@ -946,6 +966,9 @@ class BaseEmitter {
         ? 'for {variable} in &{array}'
         : this.syntax.forEach;
     this.openBlock(template.replace(/\{([a-z-]+)\}/g, (_, key) => fill[key]));
+    if (this.id === 'matlab' && array.type === 'array<text>') {
+      this.line(`${fill.variable} = ${fill.variable}{1};`);
+    }
     this.body(body);
     this.closeBlock();
   }

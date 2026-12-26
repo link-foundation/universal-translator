@@ -33,6 +33,12 @@ pub(crate) fn absolute_value_spelling(
     shadowed: bool,
 ) -> Option<String> {
     let calls = library_spellings(ABS, "call", Some(language));
+    if matches!(language, "c" | "objc") && kind == Some("real") {
+        return calls
+            .into_iter()
+            .find(|word| *word == "fabs")
+            .map(str::to_owned);
+    }
     if language == "rust" {
         let path = if kind == Some("real") {
             "f64::"
@@ -977,18 +983,29 @@ pub(super) fn resolve_expression(
     {
         return Some((*operand).clone());
     }
-    // Drop Go's explicit numeric promotion only in a mixed expression.
-    if current.is("Binary") && language == "go" {
+    // Drop numeric promotion only on the integer side of a mixed operation.
+    if current.is("Binary") && matches!(language, "go" | "blood" | "kova") {
         for (side, other) in [("left", "right"), ("right", "left")] {
             let cast = current.node(side)?;
-            if cast.is("Call")
-                && cast.str("callee") == Some("float64")
-                && let [operand] = cast.nodes("arguments").as_slice()
-                && type_of(operand).as_deref() == Some("integer")
-                && type_of(current.node(other)?).as_deref() == Some("real")
-                && !shadowed("float64")
+            let conversion = if language == "go" { "float64" } else { "f64" };
+            let operand = if language == "blood" {
+                method_call(cast, "to_f64")
+                    .filter(|(_, args)| args.is_empty())
+                    .map(|(receiver, _)| receiver)
+            } else if cast.is("Call")
+                && cast.str("callee") == Some(conversion)
+                && !shadowed(conversion)
+                && let [arg] = cast.nodes("arguments").as_slice()
             {
-                return Some(current.clone().with(side, (*operand).clone()));
+                Some((*arg).clone())
+            } else {
+                None
+            };
+            if let Some(operand) = operand
+                && type_of(&operand).as_deref() == Some("integer")
+                && type_of(current.node(other)?).as_deref() == Some("real")
+            {
+                return Some(current.clone().with(side, operand));
             }
         }
         return None;

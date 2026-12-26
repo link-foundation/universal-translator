@@ -12,6 +12,7 @@
 // result of a function that returns one, and a procedure is the action
 // itself. The last command evaluates `run main`, which Rocq prints.
 
+import { proofType, proofLambda } from './proof-callbacks.js';
 import { isReal, realText, realValue, withRealOperands } from '../numbers.js';
 import { rocqReals } from '../rocq-runtime.js';
 import { mappedLine } from '../../translation/emission-map.js';
@@ -353,7 +354,10 @@ const expressionParser = (Base) =>
     // f a b: a name applied to the atoms after it.
     postfix() {
       const head = this.atom();
-      if (head.kind !== 'Name' || !this.startsAtom()) {
+      if (
+        !['Name', 'Call', 'Invoke', 'Lambda'].includes(head.kind) ||
+        !this.startsAtom()
+      ) {
         return head;
       }
       const values = [];
@@ -363,15 +367,19 @@ const expressionParser = (Base) =>
       if (['ut_struct', 'ut_struct_zero'].includes(values[0]?.name)) {
         values.shift();
       }
-      return this.application(
-        head.name,
-        values.filter((value) => value !== unitArgument)
-      );
+      const args = values.filter((value) => value !== unitArgument);
+      return head.kind === 'Name'
+        ? this.application(head.name, args)
+        : node('Invoke', { target: head, arguments: args });
     }
 
     // The runtime functions the emitter writes for meta operations.
     application(callee, values) {
       const [first, second] = values;
+      callee = callee.replace(
+        /^ut_scalar_characters[0-9]*_(item|size)$/u,
+        '$1'
+      );
       const operator = rocqBinaryOperators[callee];
       if (operator) {
         return node('Binary', { operator, left: first, right: second });
@@ -408,19 +416,15 @@ const expressionParser = (Base) =>
     // A literal, a parenthesized expression, a list [a; b] or a dotted
     // name.
     atom() {
+      if (this.accept('fun')) {
+        return proofLambda(this);
+      }
       if (this.accept('(')) {
         const inner = this.expression();
         this.expect(')');
         return inner;
       }
-      if (this.accept('fun')) {
-        const parameter = this.expectName();
-        this.expect('=>');
-        return node('Lambda', {
-          parameters: [parameter],
-          body: this.expression(),
-        });
-      }
+
       if (this.accept('[')) {
         const elements = [];
         while (!this.accept(']')) {
@@ -595,13 +599,10 @@ const parser = (Base) =>
 
     // The words of a type up to the symbol that ends it.
     typeUntil(stop) {
-      const words = [];
-      while (!this.is(stop) && this.peek().type !== 'end') {
-        words.push(this.next().value);
-      }
-      const spelled = words.join(' ');
-      const result = /^Action \( (.+?) \) \(/u.exec(spelled)?.[1];
-      return metaTypes[result ?? spelled] ?? spelled;
+      return proofType(this, stop, '->', (spelled) => {
+        const result = /^Action \( (.+?) \) \(/u.exec(spelled)?.[1];
+        return metaTypes[result ?? spelled] ?? spelled;
+      });
     }
 
     definition() {
@@ -933,6 +934,18 @@ const statementEmitter = (Base) =>
   };
 
 // Expressions: applications, operators and lists.
+function arrayHelper(emitter, array, op) {
+  if (array.type === 'array<text>') {
+    if (emitter.hostIo) {
+      return `HostIO.text_${op}`;
+    }
+    const binding = emitter.runtimeOperations.get('TextCharacters');
+    if (binding) {
+      return `${binding}_${op}`;
+    }
+  }
+  return realArray(array) ? `real_${op}` : op;
+}
 const applicationEmitter = (Base) =>
   class RocqApplicationEmitter extends statementEmitter(Base) {
     functionCall({ callee, arguments: arguments_ }, parent) {
@@ -967,21 +980,13 @@ const applicationEmitter = (Base) =>
           );
         case 'Index':
           return this.application(
-            this.hostIo && expression.array.type === 'array<text>'
-              ? 'HostIO.text_item'
-              : realArray(expression.array)
-                ? 'real_item'
-                : 'item',
+            arrayHelper(this, expression.array, 'item'),
             [expression.array, expression.index],
             parent
           );
         case 'Length':
           return this.application(
-            this.hostIo && expression.array.type === 'array<text>'
-              ? 'HostIO.text_size'
-              : realArray(expression.array)
-                ? 'real_size'
-                : 'size',
+            arrayHelper(this, expression.array, 'size'),
             [expression.array],
             parent
           );

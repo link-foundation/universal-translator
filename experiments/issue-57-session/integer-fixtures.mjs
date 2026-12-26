@@ -54,7 +54,7 @@ function statement(line, names, index, depth) {
   return { control, output, name, left, op, right, index, depth };
 }
 
-function instructions(python) {
+export function instructions(python) {
   const names = new Set();
   const statements = [];
   const stack = [];
@@ -78,7 +78,7 @@ function instructions(python) {
   return { statements, names: [...names] };
 }
 
-function sentences({ statements, names }, profile) {
+export function sentences({ statements, names }, profile) {
   const { name, phrase, block, line } = render(profile);
   const atom = (v) => (number(v) ? v : name(v));
   const rows = names.map((key) =>
@@ -406,6 +406,7 @@ export const aliases = {
 // The fixture domain is nonnegative, with a strictly positive divisor.
 // This keeps floor and truncation identical in the older language editions.
 const quotient = {
+  crystal: 'A // B',
   dart: 'A ~/ B',
   gml: 'A div B',
   groovy: 'A.intdiv(B)',
@@ -470,7 +471,7 @@ function formalStatement(
   return `${atom(name)} ${syntax.assign ?? '='} ${value}${syntax.term ?? ';'}`;
 }
 
-function structured(program, id, syntax) {
+export function structured(program, id, syntax) {
   const { statements, names } = fixtureLocals(program, id);
   const rows = syntax.head ? [syntax.head] : [];
   const level = syntax.level ?? rows.length;

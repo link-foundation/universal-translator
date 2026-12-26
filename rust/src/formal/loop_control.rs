@@ -6,7 +6,10 @@ pub(super) fn word(id: &str, action: &str) -> Option<&'static str> {
     let uses_next = matches!(id, "r" | "ruby");
     let conventional = matches!(
         id,
-        "c" | "cpp"
+        "blood"
+            | "kova"
+            | "c"
+            | "cpp"
             | "csharp"
             | "d"
             | "dart"

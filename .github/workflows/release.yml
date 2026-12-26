@@ -24,7 +24,7 @@ on:
       - '.changeset/**'
       - '!.changeset/README.md'
   pull_request:
-    types: [synchronize, ready_for_review]
+    types: [opened, reopened, synchronize, ready_for_review]
     paths: *release-paths
   workflow_dispatch:
     inputs:
@@ -226,6 +226,10 @@ jobs:
         with: *grammar-cache
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
+      - name: Check cross-language regressions
+        if: github.event_name == 'pull_request'
+        env: { BASE_SHA: '${{ github.event.pull_request.base.sha }}' }
+        run: node scripts/check-language-parity.mjs
       - name: Dry-run release versioning (PR only)
         if: github.event_name == 'pull_request'
         env:
@@ -312,6 +316,7 @@ jobs:
         env:
           # Temporary until the pinned inventory is complete.
           ROSETTA_WARN_INCOMPLETE: 'true'
+          ROSETTA_DIRECTION_SHARD: ${{ matrix.shard }}
         run: bash scripts/run-with-budget-warning.sh 20 "Rosetta Code contract inventory" bun scripts/check-rosetta.mjs inventory
       - name: Check direct Python, JavaScript, Rust and Go translations
         if: ${{ !cancelled() }}
@@ -321,7 +326,7 @@ jobs:
       - name: Check both upstream task categories for inventory drift
         if: ${{ !cancelled() && matrix.shard == '1/2' }}
         env:
-          ROSETTA_ALLOW_CLOUDFLARE_CHALLENGE: ${{ steps.contracts.outputs.incomplete == 'true' || github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.release_mode == 'checks' && github.ref_type == 'branch' && github.ref_name != github.event.repository.default_branch) }}
+          ROSETTA_ALLOW_CLOUDFLARE_CHALLENGE: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.release_mode == 'checks' && github.ref_type == 'branch' && github.ref_name != github.event.repository.default_branch) }}
         run: bash scripts/run-with-budget-warning.sh 90 "Rosetta Code live task inventory" bun scripts/rosetta-catalog.mjs check
       - name: Plan verification shards
         id: plan
@@ -345,7 +350,6 @@ jobs:
       - check-file-line-limits
     if: |
       !cancelled() &&
-      (github.event_name != 'pull_request' || github.event.action == 'ready_for_review') &&
       (
         needs.detect-changes.outputs.rust-changed == 'true' ||
         needs.detect-changes.outputs.should-release == 'true' ||
@@ -420,7 +424,7 @@ jobs:
       - name: Build Rust test executables and the CLI
         run: bash scripts/run-with-budget-warning.sh 480 "Rust compilation" bash -c 'cargo test --locked --no-run && cargo build --locked --bin universal-translator'
       - name: Test Rust
-        run: bash scripts/run-with-budget-warning.sh 720 "Rust test suite" cargo test --locked
+        run: bash scripts/run-with-budget-warning.sh 720 "Rust test suite" cargo test --locked --no-fail-fast
       - name: Identify the translator for the CLI checks
         id: cross-binary
         run: |
@@ -436,7 +440,10 @@ jobs:
 
   cross-language:
     needs: [translation]
-    if: ${{ !cancelled() && needs.translation.result == 'success' }}
+    # Check both engines on each code change. Keep the CLI matrix on the ready tier.
+    if: >-
+      !cancelled() && needs.translation.result == 'success' &&
+      (github.event_name != 'pull_request' || github.event.action == 'ready_for_review')
     uses: ./.github/workflows/cross-language.yml
     with:
       artifact-name: ${{ needs.translation.outputs.artifact-name }}

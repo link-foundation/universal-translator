@@ -215,3 +215,56 @@ try_truncate_file <- function(path, size) {
     TRUE
   }, error = function(e) FALSE, warning = function(w) FALSE)
 }
+
+# Environments retain identity across calls. Keep keys as vector elements so
+# that empty strings and keys longer than the R symbol limit are valid.
+map_create <- function() {
+  map <- new.env(parent = emptyenv())
+  map$keys <- character()
+  map$values <- list()
+  map
+}
+map_set <- function(map, key, value) {
+  index <- match(key, map$keys)
+  if (is.na(index)) {
+    index <- length(map$keys) + 1L
+    map$keys[index] <- enc2utf8(key)
+  }
+  map$values[[index]] <- value
+  invisible(NULL)
+}
+map_get <- function(map, key) {
+  index <- match(key, map$keys)
+  if (is.na(index)) stop("Missing map key")
+  map$values[[index]]
+}
+map_has <- function(map, key) key %in% map$keys
+map_keys <- function(map) sort(map$keys, method = "radix")
+map_size <- function(map) length(map$keys)
+
+stack_create <- function() {
+  stack <- new.env(parent = emptyenv())
+  stack$values <- list()
+  stack
+}
+stack_size <- function(stack) length(stack$values)
+stack_push <- function(stack, value) {
+  stack$values[[stack_size(stack) + 1L]] <- value
+  invisible(NULL)
+}
+stack_peek <- function(stack) stack$values[[stack_size(stack)]]
+stack_pop <- function(stack) {
+  value <- stack_peek(stack)
+  stack$values[[stack_size(stack)]] <- NULL
+  value
+}
+
+queue_create <- stack_create
+queue_size <- stack_size
+queue_enqueue <- stack_push
+queue_peek <- function(queue) queue$values[[1L]]
+queue_dequeue <- function(queue) {
+  value <- queue_peek(queue)
+  queue$values[[1L]] <- NULL
+  value
+}

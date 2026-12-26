@@ -1,0 +1,69 @@
+{
+  "kova": { "closures": true, "handle": "map" },
+  "blood": { "closures": true, "handle": "map" },
+  "rattle": { "closures": true, "handle": "integer" },
+  "crystal": { "closures": true, "handle": "map" },
+  "elixir": { "closures": true, "handle": "integer" },
+  "rocq": { "handle": "integer" },
+  "lean": { "handle": "integer" },
+  "bash": { "closures": true, "handle": "integer" },
+  "gml": { "closures": true, "handle": "integer" },
+  "ada": { "handle": "integer" },
+  "fortran": { "closures": true, "handle": "integer" },
+  "pascal": { "handle": "integer" },
+  "c": { "handle": "source:ut_collection" },
+  "objc": { "handle": "source:ut_collection" },
+  "matlab": { "handle": "integer" },
+  "zig": { "handle": "integer" },
+  "swift": { "handle": "source:UtMap" },
+  "vb": { "handle": "source:Object" },
+  "rust": { "handle": "source:UtObject" },
+  "java": { "handle": "source:Object" },
+  "cpp": { "handle": "source:UtMap" },
+  "d": { "handle": "source:UtMap" },
+  "go": { "handle": "source:utMap" },
+  "kotlin": { "handle": "source:UtMap" },
+  "scala": { "handle": "source:CommonLibrary.UtMap" },
+  "nim": { "handle": "source:UtMap" },
+  "ruby": { "handle": "integer" },
+  "perl": { "handle": "integer" },
+  "r": { "handle": "integer" },
+  "lua": { "handle": "integer" },
+  "julia": { "handle": "integer" },
+  "javascript": {},
+  "javascript@es5": { "handle": "integer" },
+  "python": {},
+  "typescript": {
+    "field": "",
+    "constructor": "constructor",
+    "method": "",
+    "suffix": ": any",
+    "type": "any"
+  },
+  "dart": {
+    "field": "dynamic ",
+    "constructor": "{name}",
+    "method": "",
+    "type": "dynamic"
+  },
+  "groovy": {
+    "field": "def ",
+    "constructor": "{name}",
+    "method": "def ",
+    "type": "Object"
+  },
+  "csharp": {
+    "field": "public dynamic ",
+    "constructor": "public {name}",
+    "method": "public dynamic ",
+    "procedure": "public void ",
+    "parameter": "dynamic ",
+    "type": "dynamic"
+  },
+  "php": {
+    "field": "public ",
+    "constructor": "public function __construct",
+    "method": "public function ",
+    "member": "->"
+  }
+}

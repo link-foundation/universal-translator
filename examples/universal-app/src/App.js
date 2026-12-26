@@ -20,10 +20,14 @@ import {
   formatRules,
   readRules,
 } from '../../../js/src/translation/rules-notation.js';
-import catalogText from './locales/app.lino?raw';
+import { catalogText } from './catalog-text.js';
 import { createInterfaceText, interfaceLocale } from './i18n.js';
-import { defaultChoices, languageEntries } from './languages.js';
-import { exampleKinds, randomExample } from './examples.js';
+import {
+  defaultChoices,
+  languageEntries,
+  localizedEntries,
+} from './languages.js';
+import { exampleKinds, runnableExample } from './examples.js';
 import { ImageInput } from './ImageInput.js';
 import { LanguagePicker } from './LanguagePicker.js';
 import { RulesEditor, ruleCount, toRules, toRows } from './RulesEditor.js';
@@ -35,7 +39,14 @@ import { StandardsView } from './StandardsView.js';
 import { defaultStorage } from './saved-standards.js';
 import { applySettings, saveSettings, settingsSchema } from './settings.js';
 import { CodeEditor } from './CodeEditor.js';
-import { Options, SideOptions, modes, swappedLanguages } from './Options.js';
+import {
+  Options,
+  SideOptions,
+  modes,
+  languageOptions,
+  styleOptions,
+  swappedLanguages,
+} from './Options.js';
 import { useEditorSync } from './editor-sync.js';
 import { debug } from './debug.js';
 import { metaWords, sourceLexicon } from './highlight.js';
@@ -177,20 +188,33 @@ function Untranslated({ errors, coverage, t }) {
   );
 }
 
-function Examples({ onExample, onText, t }) {
+function Examples({ onExample, onText, state, t }) {
   const random = useRef();
-  const [note, setNote] = useState('');
-  const show = (kind) => {
+  const active = useRef();
+  const [selection, setSelection] = useState();
+  const busy = selection?.pending && selection.state === state;
+  const note = busy
+    ? t('text.running')
+    : selection?.task
+      ? t('examples.note', {
+          kind: t(`examples.${selection.kind}`),
+          task: selection.task,
+        })
+      : selection === null
+        ? t('examples.none')
+        : '';
+  // Never let a late example overwrite an edit, another click, or a tab change.
+  useEffect(() => () => active.current?.abort(), [state]);
+  const show = async (kind) => {
+    active.current?.abort();
+    const controller = new globalThis.AbortController();
+    active.current = controller;
     random.current ??= seededRandom();
-    const example = onExample(kind, random.current);
-    setNote(
-      example
-        ? t('examples.note', {
-            kind: t(`examples.${kind}`),
-            task: example.task,
-          })
-        : t('examples.none')
-    );
+    setSelection({ pending: true, state });
+    const example = await onExample(kind, random.current, controller.signal);
+    if (!controller.signal.aborted) {
+      setSelection(example ? { kind, task: example.task } : null);
+    }
   };
   return h(
     'div',
@@ -217,7 +241,13 @@ function Examples({ onExample, onText, t }) {
     // pickers down.
     h(
       'span',
-      { id: 'example-note', className: 'muted example-note', title: note },
+      {
+        id: 'example-note',
+        'aria-live': 'polite',
+        'aria-busy': Boolean(busy),
+        className: 'muted example-note',
+        title: note,
+      },
       note
     )
   );
@@ -276,9 +306,9 @@ function useRules(entries) {
   const count = ruleCount(ruleRows);
   const ruleLanguages = useMemo(
     () =>
-      entries.map(({ id, label, group }) => ({
+      entries.map(({ id, label, option, group }) => ({
         value: id,
-        label,
+        label: option ?? label,
         ...(group === 'natural' ? { natural: true } : {}),
       })),
     [entries]
@@ -468,19 +498,43 @@ function Translate({
       input: output,
       reverse: false,
     });
-  const onExample = (kind, random) => {
-    const example = randomExample(translator, {
-      programs,
-      target: target?.id,
-      languages: defaultChoices(entries, browserLanguages()),
-      kind,
-      random,
-    });
-    if (example) {
+  const [preview, setPreview] = useState();
+  const onExample = async (kind, random, signal) => {
+    if (rules.rulesError) {
+      return undefined;
+    }
+    const current = rules.count
+      ? translator.withRules(rules.rules)
+      : translator;
+    const example = await runnableExample(
+      current,
+      {
+        options: {
+          mode: state.mode,
+          ...languageOptions(state),
+          ...styleOptions(state),
+        },
+        backend: state.backend,
+        timeoutMs: state.timeoutMs,
+        programs,
+        target: target?.id,
+        languages: defaultChoices(entries, browserLanguages()),
+        kind,
+        random,
+      },
+      signal
+    );
+    if (example && !signal.aborted) {
+      setPreview({
+        ...example,
+        backend: state.backend,
+        timeoutMs: state.timeoutMs,
+      });
       update({
         from: example.from,
         to: example.to,
         input: example.source,
+        exampleTask: example.task,
         fragment: example.fragment,
         reverse: false,
       });
@@ -493,7 +547,7 @@ function Translate({
   return h(
     'div',
     { className: 'translator-panel', 'aria-busy': result.pending },
-    h(Examples, { onExample, onText: (input) => edit(input, false), t }),
+    h(Examples, { state, onExample, onText: (input) => edit(input, false), t }),
     h(Pickers, {
       locked: Boolean(target),
       entries,
@@ -532,7 +586,7 @@ function Translate({
     result.errors?.length
       ? h(Untranslated, { errors: result.errors, coverage: result.coverage, t })
       : null,
-    h(OutputPanel, { result, editor, state, update, t }),
+    h(OutputPanel, { result, editor, state, update, preview, t }),
     h(Options, { state, update, wrap: editor.wrap, onWrap, t })
   );
 }
@@ -572,6 +626,7 @@ function useTargetState(target) {
     (changes) =>
       setState((current) => ({
         ...current,
+        ...('input' in changes ? { exampleTask: undefined } : {}),
         ...changes,
         ...(target ? { to: target.id } : {}),
       })),
@@ -593,7 +648,11 @@ export function App({ initialSettings }) {
   const { t } = text;
   const schema = useMemo(() => settingsSchema(t), [t]);
   // Saved standards are new versions: the pickers list them after saving.
-  const entries = useMemo(() => languageEntries(translator), [revision]);
+  const languages = useMemo(() => languageEntries(translator), [revision]);
+  const entries = useMemo(
+    () => localizedEntries(languages, locale),
+    [languages, locale]
+  );
   const target = useMemo(
     () => targetPage(entries, globalThis.location.pathname),
     [entries]

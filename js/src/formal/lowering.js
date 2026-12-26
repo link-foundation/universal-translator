@@ -25,7 +25,11 @@ import {
 } from '../translation/source-origins.js';
 import { number, walk } from '../meta/tree.js';
 import { currentLoopContinue } from '../meta/loop-control.js';
-import { machineIoName, machineIoParameters } from './machine-io.js';
+import {
+  machineIoName,
+  machineIoParameters,
+  machineValueName,
+} from './machine-io.js';
 import { safeRange, slotMentions } from './machine-stepped-range.js';
 import {
   machineTargetIds,
@@ -106,6 +110,7 @@ class FunctionLowering {
     this.functions = functions;
     this.hostIo = machineTargetIds.includes(target);
     this.target = target;
+    this.collectionTypes = new Map();
     this.body = body;
     this.slots = new Map(
       parameters.map(({ name: item }, index) => [item, index])
@@ -392,8 +397,11 @@ class FunctionLowering {
       } else if (['integer', 'real'].includes(part.type)) {
         this.value(part);
         this.emit(part.type === 'real' ? 'print-real' : 'print-integer');
-      } else if (this.hostIo && part.type === 'text') {
+      } else if (this.hostIo && ['text', 'boolean'].includes(part.type)) {
         this.value(part);
+        if (part.type === 'boolean') {
+          this.emit('host-io', 'show_boolean');
+        }
         this.emit('print-text-value');
       } else {
         throw unsupported(`printing a ${part.type ?? 'untyped'} value`);
@@ -468,7 +476,9 @@ class FunctionLowering {
       this.emit('push', node.includeProgram ? 1 : 0);
       this.emit('host-io', 'process_arguments');
     } else {
-      const operation = machineIoName(node.kind, this.target);
+      const operation =
+        machineIoName(node.kind, this.target) ??
+        machineValueName(node, this.target, this.collectionTypes);
       if (!operation) {
         throw unsupported(`a ${node.kind} value`);
       }
@@ -730,7 +740,14 @@ export function lowerProgram(program, { target } = {}) {
     }
     for (const parameter of item.parameters) {
       const supported = hostIo
-        ? ['integer', 'real', 'text']
+        ? [
+            'integer',
+            'real',
+            'text',
+            'tcp-stream',
+            'tcp-listener',
+            'thread-handle',
+          ]
         : ['integer', 'real'];
       if (
         parameter.type &&

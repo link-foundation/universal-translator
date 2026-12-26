@@ -348,7 +348,7 @@ impl Parser {
         if matches!(self.syntax.id, "javascript" | "typescript") && self.accept("...") {
             return self.spread_indices();
         }
-        if self.syntax.id == "rust" {
+        if self.syntax.family.unwrap_or(self.syntax.id) == "rust" {
             return self.rust_array(false);
         }
         if self.syntax.id == "perl" {
@@ -736,7 +736,7 @@ impl Parser {
         if self.syntax.id == "rocq" {
             return Ok(rocq_not_equal(value));
         }
-        if self.syntax.id == "rust" && self.accept("as") {
+        if self.syntax.family.unwrap_or(self.syntax.id) == "rust" && self.accept("as") {
             let target = self.expect_name()?;
             if value.flag("rustCharacter") == Some(true) {
                 let point = u32::from(

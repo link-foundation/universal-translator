@@ -113,6 +113,7 @@ async function audit(name) {
 export function publishedCoverage(tasks, paired, unpaired) {
   const diagnoses = new Map();
   const languages = new Map();
+  const review = new Set();
   let matched = 0;
   for (const task of tasks) {
     const examples = matchingExamples(
@@ -125,6 +126,14 @@ export function publishedCoverage(tasks, paired, unpaired) {
       continue;
     }
     matched++;
+    // These observations offer leads for a human reviewer, never an oracle.
+    if (
+      examples.some(({ stage }) =>
+        ['exact', 'trailing-newline', 'candidate'].includes(stage)
+      )
+    ) {
+      review.add(task.pageid);
+    }
     const seen = new Map();
     for (const { id, stage } of examples) {
       if (!seen.has(id)) {
@@ -171,7 +180,7 @@ export function publishedCoverage(tasks, paired, unpaired) {
       languages.set(id, row);
     }
   }
-  return { diagnoses, languages, matched };
+  return { diagnoses, languages, matched, review };
 }
 
 export async function publishedAudit(tasks) {

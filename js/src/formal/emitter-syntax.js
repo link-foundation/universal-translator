@@ -110,6 +110,7 @@ const importsBeforeLibrary = [
   ['typing', 'from typing import Annotated'],
   ['strformat', 'import std/strformat'],
   ['std.conv', 'import std.conv;'],
+  ['std.math', 'import std.math;'],
   ['dart:io', "import 'dart:io';"],
   ['utf8-strings', '{$codepage utf8}'],
 ];
@@ -129,6 +130,7 @@ const importsAfterLibrary = [
   ['string', '#include <string>'],
   ['functional', '#include <functional>'],
   ['fmt', 'import "fmt"'],
+  ['math', 'import "math"'],
   ['strconv', 'import "strconv"'],
   ['math/rand', 'import "math/rand"'],
   ['os', 'import "os"'],

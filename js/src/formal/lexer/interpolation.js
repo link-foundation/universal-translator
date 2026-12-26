@@ -4,6 +4,7 @@ const openers = new Map([
   ['hash-braces', '#{'],
   ['dollar-parentheses', '$('],
   ['dollar-braces', '${'],
+  ['quoted-dollar-braces', '${'],
   ['kotlin', '${'],
   ['dart', '${'],
   ['groovy', '${'],

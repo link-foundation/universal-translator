@@ -1,0 +1,3 @@
+statement = conditional | counting | each | store | loop | binding | output ;
+block = "{" statement+ "}" ;
+conditional = "if" expression block [ "else" (conditional | block) ] ;

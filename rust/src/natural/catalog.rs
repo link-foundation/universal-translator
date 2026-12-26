@@ -488,6 +488,8 @@ pub struct Language {
     pub false_word: String,
     pub note: String,
     pub quotes: (String, String),
+    /// Preserve counting-loop output when only a technical reading is available.
+    pub(crate) explicit_for_each: bool,
     pub templates: Ordered<Vec<String>>,
     pub compiled: HashMap<String, Vec<Vec<Token>>>,
     pub(crate) recursive_definitions: Vec<(String, super::definitions::Grammar)>,
@@ -808,6 +810,10 @@ fn compile(description: Description) -> Result<Language, String> {
             quotes.first().cloned().unwrap_or_default(),
             quotes.get(1).cloned().unwrap_or_default(),
         ),
+        explicit_for_each: description
+            .templates
+            .get("for-each")
+            .is_some_and(|v| !v.is_empty()),
         templates: description.templates.clone(),
         compiled: HashMap::new(),
         recursive_definitions: Vec::new(),

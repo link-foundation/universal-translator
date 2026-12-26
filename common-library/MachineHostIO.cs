@@ -1,3 +1,4 @@
+using Network = global::UniversalTranslator.CommonLibrary.Network;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -56,6 +57,14 @@ public static class MachineHostIO
         long count = 0;
         foreach (Rune _ in Text(handle).EnumerateRunes()) count++;
         return count;
+    }
+
+    public static long[] text_scalar_characters(long handle)
+    {
+        var items = new List<long>();
+        foreach (Rune scalar in Text(handle).EnumerateRunes())
+            items.Add(text_value(scalar.ToString()));
+        return items.ToArray();
     }
 
     public static long text_scalar_at(long handle, long index)
@@ -177,5 +186,111 @@ public static class MachineHostIO
             values[index + first] = text_value(Arguments[index]);
         }
         return values;
+    }
+
+    public static long show_boolean(long x) => text_value(x == 0 ? "false" : "true");
+    public static long absolute_integer(long x) => x == long.MinValue ? x : Math.Abs(x);
+    public static double absolute_real_f64(double x) => Math.Abs(x);
+
+    private static readonly List<SortedDictionary<long, long>> Maps = new();
+    private static readonly List<Stack<long>> Stacks = new();
+    private static readonly List<Queue<long>> Queues = new();
+
+    private static SortedDictionary<long, long> Map(long h) => Maps[checked((int)h)];
+    private static Stack<long> GetStack(long h) => Stacks[checked((int)h)];
+    private static Queue<long> GetQueue(long h) => Queues[checked((int)h)];
+
+    public static long map_create()
+    {
+        Maps.Add(new(Comparer<long>.Create((a, b) => (int)text_scalar_compare(a, b))));
+        return Maps.Count - 1;
+    }
+
+    public static long map_set(long h, long key, long item)
+    {
+        Map(h)[key] = item;
+        return 0;
+    }
+
+    public static long map_get(long h, long key) => Map(h)[key];
+    public static long map_has(long h, long key) => Map(h).ContainsKey(key) ? 1 : 0;
+    public static long map_size(long h) => Map(h).Count;
+    public static long[] map_keys(long h)
+    {
+        var keys = new long[Map(h).Count];
+        Map(h).Keys.CopyTo(keys, 0);
+        return keys;
+    }
+
+    public static long stack_create()
+    {
+        Stacks.Add(new());
+        return Stacks.Count - 1;
+    }
+    public static long stack_peek(long h) => GetStack(h).Peek();
+    public static long stack_pop(long h) => GetStack(h).Pop();
+    public static long stack_size(long h) => GetStack(h).Count;
+    public static long stack_push(long h, long item)
+    {
+        GetStack(h).Push(item);
+        return 0;
+    }
+
+    public static long queue_create()
+    {
+        Queues.Add(new());
+        return Queues.Count - 1;
+    }
+    public static long queue_peek(long h) => GetQueue(h).Peek();
+    public static long queue_dequeue(long h) => GetQueue(h).Dequeue();
+    public static long queue_size(long h) => GetQueue(h).Count;
+    public static long queue_enqueue(long h, long item)
+    {
+        GetQueue(h).Enqueue(item);
+        return 0;
+    }
+
+    public static long map_set_f64(long h, long key, double x) => map_set(h, key, BitConverter.DoubleToInt64Bits(x));
+    public static double map_get_f64(long h, long key) => BitConverter.Int64BitsToDouble(map_get(h, key));
+    public static long stack_push_f64(long h, double x) => stack_push(h, BitConverter.DoubleToInt64Bits(x));
+    public static double stack_pop_f64(long h) => BitConverter.Int64BitsToDouble(stack_pop(h));
+    public static double stack_peek_f64(long h) => BitConverter.Int64BitsToDouble(stack_peek(h));
+    public static long queue_enqueue_f64(long h, double x) => queue_enqueue(h, BitConverter.DoubleToInt64Bits(x));
+    public static double queue_dequeue_f64(long h) => BitConverter.Int64BitsToDouble(queue_dequeue(h));
+    public static double queue_peek_f64(long h) => BitConverter.Int64BitsToDouble(queue_peek(h));
+
+    private static readonly Dictionary<long, object> Sockets = new();
+    private static long NextSocket;
+
+    private static long RegisterSocket(object socket)
+    {
+        Sockets.Add(++NextSocket, socket);
+        return NextSocket;
+    }
+
+    public static long tcp_listen(long host, long port) =>
+        RegisterSocket(Network.TcpListen(Text(host), checked((int)port)));
+    public static long tcp_local_port(long listener) =>
+        Network.TcpLocalPort((UtTcpListener)Sockets[listener]);
+    public static long tcp_connect(long host, long port) =>
+        RegisterSocket(Network.TcpConnect(Text(host), checked((int)port)));
+    public static long tcp_accept(long listener) =>
+        RegisterSocket(Network.TcpAccept((UtTcpListener)Sockets[listener]));
+    public static long tcp_receive(long stream, long count) =>
+        text_value(Network.TcpReceive((UtTcpStream)Sockets[stream], checked((int)count)));
+
+    public static long tcp_send(long stream, long message)
+    {
+        Network.TcpSend((UtTcpStream)Sockets[stream], Text(message));
+        return 0;
+    }
+
+    public static long tcp_close(long handle)
+    {
+        object socket = Sockets[handle];
+        Sockets.Remove(handle);
+        if (socket is UtTcpListener listener) Network.TcpClose(listener);
+        else Network.TcpClose((UtTcpStream)socket);
+        return 0;
     }
 }

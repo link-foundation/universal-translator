@@ -1,3 +1,4 @@
+import targets from '../../../data/object-targets.json' with { type: 'json' };
 import { SyntaxError } from './lexer.js';
 import { avoidReserved, declaredNames } from './names.js';
 import { portableRecordName, validRecord } from './record-model.js';
@@ -11,16 +12,18 @@ import {
 export function supportsObjects(target) {
   const { id, version } = splitVersion(target);
   return (
-    (id === 'javascript' && version !== 'es5') ||
-    (id === 'python' && version !== '2')
+    Object.hasOwn(targets, id) && (!version || targets[id].exclude !== version)
   );
 }
+
+export const objectSyntax = (id) =>
+  targets[id] ?? targets[splitVersion(id).id] ?? {};
 
 function error(parser, message) {
   return new SyntaxError(message, parser.peek().line);
 }
 
-function portableMember(name) {
+export function portableMember(name) {
   return (
     (name === 'self' || portableRecordName(name)) &&
     avoidReserved(name, 'python') === name &&
@@ -221,10 +224,10 @@ export function recognizeObjects(program, { from }) {
     return program;
   }
   const declared = declaredNames(program);
-  const javascript = splitVersion(from).id === 'javascript';
+  const usesNew = splitVersion(from).id !== 'python';
   return rewrite(program, (current) => {
     if (current.kind === 'Call') {
-      const className = javascript
+      const className = usesNew
         ? current.callee.startsWith('new ') && current.callee.slice(4)
         : current.callee;
       if (classes.has(className)) {
@@ -262,21 +265,46 @@ function pythonReceiver(occupied) {
   return receiver;
 }
 
-export function writeClass(emitter, definition) {
+function methodPrefix(syntax, body) {
+  let prefix = syntax.procedure ?? syntax.method ?? '';
+  if (syntax.procedure) {
+    walk(body, (item) => {
+      if (item.kind === 'Return' && item.value) {
+        prefix = syntax.method;
+      }
+    });
+  }
+  return prefix;
+}
+
+function writeInitializer(emitter, definition, parameter) {
+  const { name, parameters, fields } = definition;
   const python = emitter.id === 'python';
-  const { name, parameters, fields, methods } = definition;
-  emitter.comments(definition);
-  emitter.openBlock(`class ${name}`);
+  const syntax = objectSyntax(emitter.id);
+  const member = syntax.member ?? '.';
+  if (syntax.field !== undefined) {
+    for (const field of fields) {
+      emitter.line(
+        `${syntax.field}${emitter.variable(field.name)}${syntax.suffix ?? ''};`
+      );
+    }
+  }
   if (definition.hasConstructor === true) {
     emitter.comments(definition, 'constructorComments');
     const receiver = python ? pythonReceiver(new Set(parameters)) : 'this';
-    const names = python ? [receiver, ...parameters] : parameters;
-    const init = python ? 'def __init__' : 'constructor';
+    const names = python
+      ? [receiver, ...parameters]
+      : parameters.map(parameter);
+    const init = python
+      ? 'def __init__'
+      : syntax.field !== undefined
+        ? syntax.constructor.replace('{name}', name)
+        : 'constructor';
     emitter.openBlock(`${init}(${names.join(', ')})`);
     for (const field of fields) {
       emitter.recordField(
         field,
-        `${receiver}.${field.name} = ${field.parameter}${emitter.terminator()}`
+        `${emitter.variable(receiver)}${member}${field.name} = ${emitter.variable(field.parameter)}${emitter.terminator()}`
       );
     }
     if (python && fields.length === 0) {
@@ -284,8 +312,19 @@ export function writeClass(emitter, definition) {
     }
     emitter.closeBlock();
   }
+}
+
+export function writeClass(emitter, definition) {
+  const python = emitter.id === 'python';
+  const { name, methods } = definition;
+  const syntax = objectSyntax(emitter.id);
+  const parameter = (name) =>
+    `${syntax.parameter ?? ''}${emitter.variable(name)}${syntax.suffix ?? ''}`;
+  emitter.comments(definition);
+  emitter.openBlock(`class ${name}`);
+  writeInitializer(emitter, definition, parameter);
   for (const method of methods) {
-    const names = method.parameters.map(({ name }) => emitter.variable(name));
+    const names = method.parameters.map(({ name }) => parameter(name));
     const occupied = new Set(names);
     walk(method.body, (current) => {
       if (current.name && current.kind !== 'Method') {
@@ -297,7 +336,7 @@ export function writeClass(emitter, definition) {
     emitter.openBlock(
       python
         ? `def ${method.name}(${[receiver, ...names].join(', ')})`
-        : `${method.name}(${names.join(', ')})`
+        : `${methodPrefix(syntax, method.body)}${method.name}(${names.join(', ')})`
     );
     emitter.body(
       rewrite(method.body, (current) =>
@@ -321,9 +360,9 @@ export function writeObjectExpression(emitter, expression) {
       return `${prefix}${expression.className}(${expression.arguments.map((arg) => emitter.expression(arg)).join(', ')})`;
     }
     case 'ObjectFieldRead':
-      return `${emitter.expression(expression.object, 100)}.${expression.property}`;
+      return `${emitter.expression(expression.object, 100)}${objectSyntax(emitter.id).member ?? '.'}${expression.property}`;
     case 'MethodCall':
-      return `${emitter.expression(expression.object, 100)}.${expression.property}(${expression.arguments.map((arg) => emitter.expression(arg)).join(', ')})`;
+      return `${emitter.expression(expression.object, 100)}${objectSyntax(emitter.id).member ?? '.'}${expression.property}(${expression.arguments.map((arg) => emitter.expression(arg)).join(', ')})`;
     default:
       throw new Error(`Unknown object expression ${expression.kind}`);
   }

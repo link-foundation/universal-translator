@@ -16,6 +16,7 @@ pub(super) mod lean;
 mod matlab;
 mod objc;
 mod pascal;
+mod proof_callbacks;
 pub(super) mod rocq;
 mod ruby;
 pub(crate) mod rust;

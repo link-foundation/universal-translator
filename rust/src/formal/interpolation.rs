@@ -23,6 +23,7 @@ fn interpolation_openers(
         | InterpolationStyle::CSharp
         | InterpolationStyle::VisualBasic => &[("{", '}', "")],
         InterpolationStyle::DollarBraces
+        | InterpolationStyle::QuotedDollarBraces
         | InterpolationStyle::Kotlin
         | InterpolationStyle::Groovy
         | InterpolationStyle::Dart => &[("${", '}', "")],
@@ -233,6 +234,7 @@ pub(super) fn has_nested_quotes(style: InterpolationStyle) -> bool {
         style,
         InterpolationStyle::HashBraces
             | InterpolationStyle::DollarBraces
+            | InterpolationStyle::QuotedDollarBraces
             | InterpolationStyle::CSharp
             | InterpolationStyle::VisualBasic
             | InterpolationStyle::BackslashParentheses

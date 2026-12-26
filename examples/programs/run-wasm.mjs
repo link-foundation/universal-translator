@@ -5,6 +5,11 @@
 //
 //   node examples/programs/run-wasm.mjs program.wat|program.wasm
 
+import {
+  wasmArray,
+  wasmValueOperations,
+  drawBelow,
+} from '../../js/src/formal/wasm-host.js';
 import { spawnSync } from 'node:child_process';
 import { Buffer } from 'node:buffer';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -68,20 +73,8 @@ function hostOperations(exports, write, args, decoder) {
     }
     return handles.get(value);
   };
-  const array = (items, encode = intern) => {
-    const { memory, array_heap, allocate_array } = exports.current;
-    const required = (array_heap.value >>> 0) + 8 * (items.length + 1);
-    const extra = required - memory.buffer.byteLength;
-    if (extra > 0) {
-      memory.grow(Math.ceil(extra / 65536));
-    }
-    const offset = allocate_array(BigInt(items.length), 0n);
-    const view = new DataView(memory.buffer, Number(offset), items.length * 8);
-    items.forEach((value, index) => {
-      view.setBigInt64(index * 8, encode(value), true);
-    });
-    return offset;
-  };
+  const array = (items, encode = intern) =>
+    wasmArray(exports.current, items, encode);
   const fileByteArray = (offset) => {
     const { buffer } = exports.current.memory;
     const start = Number(offset);
@@ -110,65 +103,7 @@ function hostOperations(exports, write, args, decoder) {
     show_integer: (value) => intern(String(value)),
     text_utf8_length: (value) => BigInt(Buffer.byteLength(text(value))),
     text_utf16_length: (value) => BigInt(text(value).length),
-    text_scalar_length(value) {
-      const input = text(value);
-      let count = 0;
-      for (let offset = 0; offset < input.length;) {
-        offset += input.codePointAt(offset) > 0xffff ? 2 : 1;
-        count += 1;
-      }
-      return BigInt(count);
-    },
-    text_scalar_at(value, index) {
-      const input = text(value);
-      if (index >= 0n && index < BigInt(input.length)) {
-        let remaining = Number(index);
-        for (const scalar of input) {
-          if (remaining === 0) {
-            return intern(scalar);
-          }
-          remaining -= 1;
-        }
-      }
-      return intern('');
-    },
-    text_scalar_slice(value, start, end) {
-      const input = text(value);
-      const first = Math.max(0, Number(start));
-      const last = Math.min(input.length, Number(end));
-      if (last <= first) {
-        return intern('');
-      }
-      let offset = 0;
-      let begin = 0;
-      let position = 0;
-      for (const scalar of input) {
-        if (position >= last) {
-          break;
-        }
-        offset += scalar.length;
-        if (position < first) {
-          begin = offset;
-        }
-        position++;
-      }
-      return intern(input.slice(begin, offset));
-    },
-    text_scalar_compare(left, right) {
-      const a = text(left);
-      const b = text(right)[Symbol.iterator]();
-      for (const scalar of a) {
-        const next = b.next();
-        if (next.done) {
-          return 1n;
-        }
-        const order = scalar.codePointAt(0) - next.value.codePointAt(0);
-        if (order !== 0) {
-          return order < 0 ? -1n : 1n;
-        }
-      }
-      return b.next().done ? 0n : -1n;
-    },
+    ...wasmValueOperations(text, intern, array),
     ...(args && {
       read_character: () => intern(readCharacter()),
       read_line: () => intern(readLine()),
@@ -202,11 +137,8 @@ function randomHost(fixture) {
   let used = 0;
   return {
     draw(bound) {
-      if (bound < 1n || bound > 2_147_483_647n) {
-        throw new RangeError('Invalid WebAssembly random draw bound');
-      }
       if (!fixture) {
-        return BigInt(Math.floor(Math.random() * Number(bound)));
+        return drawBelow(bound);
       }
       if (bound !== BigInt(fixture.bound)) {
         throw new Error('random draw bound differs from fixture');

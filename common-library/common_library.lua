@@ -133,4 +133,57 @@ for _, name in ipairs({
   end
 end
 
+function common_library.map_create() return {} end
+function common_library.map_set(map, key, value) map[key] = value end
+function common_library.map_has(map, key) return map[key] ~= nil end
+function common_library.map_get(map, key)
+  assert(map[key] ~= nil, "Missing map key")
+  return map[key]
+end
+function common_library.map_size(map)
+  local n = 0
+  for _ in pairs(map) do n = n + 1 end
+  return n
+end
+
+-- Compare UTF-8 bytes without consulting the Lua locale.
+local function compare_keys(a, b)
+  for i = 1, math.min(#a, #b) do
+    local x, y = a:byte(i), b:byte(i)
+    if x ~= y then return x < y end
+  end
+  return #a < #b
+end
+
+function common_library.map_keys(map)
+  local keys = {}
+  for key in pairs(map) do keys[#keys + 1] = key end
+  table.sort(keys, compare_keys)
+  return keys
+end
+
+function common_library.stack_create() return {} end
+function common_library.stack_push(stack, value) stack[#stack + 1] = value end
+function common_library.stack_size(stack) return #stack end
+function common_library.stack_peek(stack)
+  assert(#stack > 0, "Empty stack")
+  return stack[#stack]
+end
+function common_library.stack_pop(stack)
+  assert(#stack > 0, "Empty stack")
+  return table.remove(stack)
+end
+
+function common_library.queue_create() return {} end
+function common_library.queue_enqueue(queue, value) queue[#queue + 1] = value end
+function common_library.queue_size(queue) return #queue end
+function common_library.queue_peek(queue)
+  assert(#queue > 0, "Empty queue")
+  return queue[1]
+end
+function common_library.queue_dequeue(queue)
+  assert(#queue > 0, "Empty queue")
+  return table.remove(queue, 1)
+end
+
 return common_library

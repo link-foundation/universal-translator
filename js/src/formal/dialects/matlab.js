@@ -237,6 +237,12 @@ const statements = (Base) =>
             this.peek().line
           );
         }
+        // MATLAB loops bind a one-cell array for each text column.
+        this.skipLines();
+        const unpack = [variable, '=', variable, '{', '1', '}', ';'];
+        if (unpack.every((token, index) => this.peek(index).value === token)) {
+          this.position += unpack.length;
+        }
         return node('ForEach', { variable, array, body: this.untilEnd() });
       }
       const control = this.expression();
@@ -286,6 +292,13 @@ const statements = (Base) =>
 
     // rem(a, b) is the remainder and sprintf(format, ...) is text.
     primary() {
+      if (this.accept('@')) {
+        if (!this.is('(')) {
+          return node('FunctionReference', { name: this.expectName() });
+        }
+        const parameters = this.parameterList().map((p) => p.name);
+        return node('Lambda', { parameters, body: this.expression() });
+      }
       if (this.is('rem') && this.is('(', 1)) {
         this.position += 2;
         const left = this.expression();

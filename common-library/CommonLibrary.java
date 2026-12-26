@@ -299,4 +299,262 @@ final class CommonLibrary {
             return false;
         }
     }
+
+    // Java 1.4 has neither generics nor autoboxing. Keep the untyped handles
+    // here and expose a scalar return type at each read site.
+    static Object mapCreate() { return new java.util.HashMap(); }
+    static void mapSet(Object map, String key, Object value) {
+        ((java.util.Map) map).put(key, value);
+    }
+    static boolean mapHas(Object map, String key) {
+        return ((java.util.Map) map).containsKey(key);
+    }
+    private static Object mapItem(Object map, String key) {
+        if (!mapHas(map, key)) throw new java.util.NoSuchElementException(key);
+        return ((java.util.Map) map).get(key);
+    }
+    static int mapSize(Object map) { return ((java.util.Map) map).size(); }
+
+    // Move the surrogate block above BMP characters for scalar ordering.
+    private static int rank(char c) {
+        if (c < 0xd800) return c;
+        return c < 0xe000 ? c + 0x2000 : c - 0x800;
+    }
+    static String[] mapKeys(Object map) {
+        String[] keys = (String[]) ((java.util.Map) map).keySet().toArray(new String[mapSize(map)]);
+        java.util.Arrays.sort(keys, new java.util.Comparator() {
+            public int compare(Object left, Object right) {
+                String a = (String) left;
+                String b = (String) right;
+                for (int i = 0; i < Math.min(a.length(), b.length()); i++) {
+                    int difference = rank(a.charAt(i)) - rank(b.charAt(i));
+                    if (difference != 0) return difference;
+                }
+                return a.length() - b.length();
+            }
+        });
+        return keys;
+    }
+
+    static Object stackCreate() { return new java.util.LinkedList(); }
+    static void stackPush(Object stack, Object value) { ((java.util.LinkedList) stack).addLast(value); }
+    static int stackSize(Object stack) { return ((java.util.LinkedList) stack).size(); }
+    static Object queueCreate() { return new java.util.LinkedList(); }
+    static void queueEnqueue(Object queue, Object value) { ((java.util.LinkedList) queue).addLast(value); }
+    static int queueSize(Object queue) { return ((java.util.LinkedList) queue).size(); }
+
+    static void mapSet(Object items, String key, int value) {
+        mapSet(items, key, Integer.valueOf(String.valueOf(value)));
+    }
+    static void mapSet(Object items, String key, long value) {
+        mapSet(items, key, Long.valueOf(String.valueOf(value)));
+    }
+    static void mapSet(Object items, String key, double value) {
+        mapSet(items, key, Double.valueOf(String.valueOf(value)));
+    }
+    static void mapSet(Object items, String key, boolean value) {
+        mapSet(items, key, Boolean.valueOf(value));
+    }
+
+    static void stackPush(Object items, int value) {
+        stackPush(items, Integer.valueOf(String.valueOf(value)));
+    }
+    static void stackPush(Object items, long value) {
+        stackPush(items, Long.valueOf(String.valueOf(value)));
+    }
+    static void stackPush(Object items, double value) {
+        stackPush(items, Double.valueOf(String.valueOf(value)));
+    }
+    static void stackPush(Object items, boolean value) {
+        stackPush(items, Boolean.valueOf(value));
+    }
+
+    static void queueEnqueue(Object items, int value) {
+        queueEnqueue(items, Integer.valueOf(String.valueOf(value)));
+    }
+    static void queueEnqueue(Object items, long value) {
+        queueEnqueue(items, Long.valueOf(String.valueOf(value)));
+    }
+    static void queueEnqueue(Object items, double value) {
+        queueEnqueue(items, Double.valueOf(String.valueOf(value)));
+    }
+    static void queueEnqueue(Object items, boolean value) {
+        queueEnqueue(items, Boolean.valueOf(value));
+    }
+
+    static int mapGet(Object items, String key) {
+        return ((Integer) mapItem(items, key)).intValue();
+    }
+    static long mapGetWide(Object items, String key) {
+        return ((Number) mapItem(items, key)).longValue();
+    }
+    static String mapGetText(Object items, String key) {
+        return ((String) mapItem(items, key));
+    }
+    static boolean mapGetBoolean(Object items, String key) {
+        return ((Boolean) mapItem(items, key)).booleanValue();
+    }
+    static double mapGetReal(Object items, String key) {
+        return ((Double) mapItem(items, key)).doubleValue();
+    }
+
+    static int stackPop(Object items) {
+        return ((Integer) ((java.util.LinkedList) items).removeLast()).intValue();
+    }
+    static long stackPopWide(Object items) {
+        return ((Number) ((java.util.LinkedList) items).removeLast()).longValue();
+    }
+    static String stackPopText(Object items) {
+        return ((String) ((java.util.LinkedList) items).removeLast());
+    }
+    static boolean stackPopBoolean(Object items) {
+        return ((Boolean) ((java.util.LinkedList) items).removeLast()).booleanValue();
+    }
+    static double stackPopReal(Object items) {
+        return ((Double) ((java.util.LinkedList) items).removeLast()).doubleValue();
+    }
+
+    static int stackPeek(Object items) {
+        return ((Integer) ((java.util.LinkedList) items).getLast()).intValue();
+    }
+    static long stackPeekWide(Object items) {
+        return ((Number) ((java.util.LinkedList) items).getLast()).longValue();
+    }
+    static String stackPeekText(Object items) {
+        return ((String) ((java.util.LinkedList) items).getLast());
+    }
+    static boolean stackPeekBoolean(Object items) {
+        return ((Boolean) ((java.util.LinkedList) items).getLast()).booleanValue();
+    }
+    static double stackPeekReal(Object items) {
+        return ((Double) ((java.util.LinkedList) items).getLast()).doubleValue();
+    }
+
+    static int queueDequeue(Object items) {
+        return ((Integer) ((java.util.LinkedList) items).removeFirst()).intValue();
+    }
+    static long queueDequeueWide(Object items) {
+        return ((Number) ((java.util.LinkedList) items).removeFirst()).longValue();
+    }
+    static String queueDequeueText(Object items) {
+        return ((String) ((java.util.LinkedList) items).removeFirst());
+    }
+    static boolean queueDequeueBoolean(Object items) {
+        return ((Boolean) ((java.util.LinkedList) items).removeFirst()).booleanValue();
+    }
+    static double queueDequeueReal(Object items) {
+        return ((Double) ((java.util.LinkedList) items).removeFirst()).doubleValue();
+    }
+
+    static int queuePeek(Object items) {
+        return ((Integer) ((java.util.LinkedList) items).getFirst()).intValue();
+    }
+    static long queuePeekWide(Object items) {
+        return ((Number) ((java.util.LinkedList) items).getFirst()).longValue();
+    }
+    static String queuePeekText(Object items) {
+        return ((String) ((java.util.LinkedList) items).getFirst());
+    }
+    static boolean queuePeekBoolean(Object items) {
+        return ((Boolean) ((java.util.LinkedList) items).getFirst()).booleanValue();
+    }
+    static double queuePeekReal(Object items) {
+        return ((Double) ((java.util.LinkedList) items).getFirst()).doubleValue();
+    }
+
+    static UtThreadHandle threadStart(final UtWorker function) {
+        return new UtThreadHandle(new UtWideWorker() {
+            public long invoke() { return function.invoke(); }
+        });
+    }
+
+    static UtThreadHandle threadStart(UtWideWorker function) {
+        return new UtThreadHandle(function);
+    }
+
+    static long threadJoinWide(UtThreadHandle worker) {
+        try { worker.join(); }
+        catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new RuntimeException(e);
+        }
+        if (worker.failure != null) throw new RuntimeException(worker.failure);
+        return worker.result;
+    }
+
+    static int threadJoin(UtThreadHandle worker) {
+        long result = threadJoinWide(worker);
+        if ((int) result != result) throw new ArithmeticException("worker result exceeds int");
+        return (int) result;
+    }
+
+    static UtTcpListener tcpListen(String host, int port) {
+        try { return new UtTcpListener(new java.net.ServerSocket(port, 50, java.net.InetAddress.getByName(host))); }
+        catch (IOException e) { throw new RuntimeException(e); }
+    }
+
+    static int tcpLocalPort(UtTcpListener listener) { return listener.socket.getLocalPort(); }
+
+    static UtTcpStream tcpConnect(String host, int port) {
+        try { return new UtTcpStream(new java.net.Socket(host, port)); }
+        catch (IOException e) { throw new RuntimeException(e); }
+    }
+
+    static UtTcpStream tcpAccept(UtTcpListener listener) {
+        try { return new UtTcpStream(listener.socket.accept()); }
+        catch (IOException e) { throw new RuntimeException(e); }
+    }
+
+    static void tcpSend(UtTcpStream stream, String text) {
+        try { stream.socket.getOutputStream().write(text.getBytes("UTF-8")); }
+        catch (IOException e) { throw new RuntimeException(e); }
+    }
+
+    static String tcpReceive(UtTcpStream stream, int count) {
+        byte[] bytes = new byte[count];
+        try {
+            new java.io.DataInputStream(stream.socket.getInputStream()).readFully(bytes);
+            return java.nio.charset.Charset.forName("UTF-8").newDecoder()
+                .decode(java.nio.ByteBuffer.wrap(bytes)).toString();
+        } catch (IOException e) { throw new RuntimeException(e); }
+    }
+
+    static void tcpClose(UtTcpStream stream) {
+        try { stream.socket.close(); }
+        catch (IOException e) { throw new RuntimeException(e); }
+    }
+
+    static void tcpClose(UtTcpListener listener) {
+        try { listener.socket.close(); }
+        catch (IOException e) { throw new RuntimeException(e); }
+    }
+}
+
+interface UtWorker { int invoke(); }
+interface UtWideWorker { long invoke(); }
+
+final class UtThreadHandle extends Thread {
+    private final UtWideWorker worker;
+    long result;
+    Throwable failure;
+
+    UtThreadHandle(UtWideWorker function) {
+        worker = function;
+        start();
+    }
+
+    public void run() {
+        try { result = worker.invoke(); }
+        catch (Throwable error) { failure = error; }
+    }
+}
+
+final class UtTcpListener {
+    final java.net.ServerSocket socket;
+    UtTcpListener(java.net.ServerSocket value) { socket = value; }
+}
+
+final class UtTcpStream {
+    final java.net.Socket socket;
+    UtTcpStream(java.net.Socket value) { socket = value; }
 }

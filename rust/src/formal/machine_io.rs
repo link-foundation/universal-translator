@@ -1,4 +1,19 @@
-use crate::meta::{GrammarError, Node};
+use crate::meta::{GrammarError, Node, collections::OPERATIONS};
+use std::collections::HashMap;
+use std::sync::LazyLock;
+
+// Both engines derive host calls from the collection contracts.
+static COLLECTIONS: LazyLock<Vec<(&str, String)>> = LazyLock::new(|| {
+    OPERATIONS
+        .iter()
+        .flat_map(|(operation, spec)| {
+            let name = operation.replace('-', "_");
+            let typed = (spec.stores.is_some() || spec.result == "element")
+                .then(|| (operation.as_str(), format!("{name}_f64")));
+            std::iter::once((operation.as_str(), name)).chain(typed)
+        })
+        .collect()
+});
 
 pub(crate) fn supports(target: &str) -> bool {
     matches!(
@@ -11,6 +26,20 @@ pub(crate) fn supports(target: &str) -> bool {
 /// value, including the unit result of a write.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum HostIo {
+    Collection {
+        operation: &'static str,
+        name: &'static str,
+    },
+    AbsoluteInteger,
+    AbsoluteReal,
+    AbsoluteRealF64,
+    TcpListen,
+    TcpLocalPort,
+    TcpConnect,
+    TcpAccept,
+    TcpSend,
+    TcpReceive,
+    TcpClose,
     ReadCharacter,
     ReadLine,
     ReadFile,
@@ -19,6 +48,7 @@ pub enum HostIo {
     ProcessArguments,
     JoinText,
     ShowInteger,
+    ShowBoolean,
     RandomBelow,
     DecodeUtf8Slice,
     DecodeFloat64LE,
@@ -26,6 +56,7 @@ pub enum HostIo {
     TextUtf16Length,
     TextUtf8Length,
     TextScalarLength,
+    TextScalarCharacters,
     TextScalarAt,
     TextScalarSlice,
     TextScalarCompare,
@@ -34,7 +65,14 @@ pub enum HostIo {
 }
 
 impl HostIo {
-    const OPERATIONS: [(&'static str, &'static str, Self); 14] = [
+    const OPERATIONS: [(&'static str, &'static str, Self); 22] = [
+        ("tcp_listen", "TcpListen", Self::TcpListen),
+        ("tcp_local_port", "TcpLocalPort", Self::TcpLocalPort),
+        ("tcp_connect", "TcpConnect", Self::TcpConnect),
+        ("tcp_accept", "TcpAccept", Self::TcpAccept),
+        ("tcp_send", "TcpSend", Self::TcpSend),
+        ("tcp_receive", "TcpReceive", Self::TcpReceive),
+        ("tcp_close", "TcpClose", Self::TcpClose),
         ("read_character", "ReadCharacter", Self::ReadCharacter),
         ("read_line", "ReadLine", Self::ReadLine),
         ("read_file", "ReadFile", Self::ReadFile),
@@ -54,6 +92,11 @@ impl HostIo {
         ),
         ("text_utf8_length", "TextUtf8Length", Self::TextUtf8Length),
         ("text_scalar_length", "TextLength", Self::TextScalarLength),
+        (
+            "text_scalar_characters",
+            "TextCharacters",
+            Self::TextScalarCharacters,
+        ),
         ("text_scalar_at", "TextItem", Self::TextScalarAt),
         ("text_scalar_slice", "TextSlice", Self::TextScalarSlice),
         (
@@ -84,17 +127,77 @@ impl HostIo {
         }
     }
 
+    pub(super) fn machine_value(
+        node: &Node,
+        target: &str,
+        types: &mut HashMap<String, String>,
+    ) -> Option<Self> {
+        let typed = matches!(target, "jvm" | "cil" | "llvm");
+        if node.is("AbsoluteValue") {
+            return Some(match (node.str("type"), typed) {
+                (Some("real"), true) => Self::AbsoluteRealF64,
+                (Some("real"), false) => Self::AbsoluteReal,
+                _ => Self::AbsoluteInteger,
+            });
+        }
+        if !node.is("CollectionCall") {
+            return None;
+        }
+        let selected = node.str("operation")?;
+        let spec = OPERATIONS.get(selected)?;
+        let args = node.nodes("arguments");
+        if args.len() != spec.arity {
+            return None;
+        }
+        if spec.key && args[1].str("type") != Some("text") {
+            return None;
+        }
+        if spec.access.is_some() && args[0].str("type") != selected.split('-').next() {
+            return None;
+        }
+        // A number must never be reinterpreted as a native text pointer.
+        if let Some(index) = spec.stores {
+            let kind = args[index].str("type")?;
+            if !matches!(kind, "integer" | "text" | "real" | "boolean") {
+                return None;
+            }
+            let name = args[0].str("name")?;
+            if types
+                .entry(name.to_owned())
+                .or_insert_with(|| kind.to_owned())
+                != kind
+            {
+                return None;
+            }
+        }
+        let real = spec
+            .stores
+            .and_then(|index| args.get(index))
+            .and_then(|value| value.str("type"))
+            == Some("real")
+            || (spec.result == "element" && node.str("type") == Some("real"));
+        let &(operation, ref name) = COLLECTIONS.iter().find(|(operation, name)| {
+            *operation == selected && name.ends_with("_f64") == (typed && real)
+        })?;
+        Some(Self::Collection { operation, name })
+    }
+
     pub(super) fn from_wat_name(name: &str) -> Option<Self> {
+        Self::all_native(false).find(|operation| operation.name() == name)
+    }
+
+    pub(super) fn from_native_name(name: &str) -> Option<Self> {
+        Self::all_native(true).find(|operation| operation.name() == name)
+    }
+
+    pub(super) fn from_binary_name(name: &str) -> Option<Self> {
         match name {
             "read_file_bytes" => Some(Self::ReadFileBytes),
             "write_file_bytes" => Some(Self::WriteFileBytes),
             "random_below" => Some(Self::RandomBelow),
+            "show_boolean" => Some(Self::ShowBoolean),
             _ => Self::from_name(name),
         }
-    }
-
-    pub(super) fn from_native_name(name: &str) -> Option<Self> {
-        Self::from_wat_name(name)
     }
 
     pub(super) fn wat_import(self) -> &'static str {
@@ -117,6 +220,11 @@ impl HostIo {
 
     pub fn name(self) -> &'static str {
         match self {
+            Self::Collection { name, .. } => name,
+            Self::ShowBoolean => "show_boolean",
+            Self::AbsoluteInteger => "absolute_integer",
+            Self::AbsoluteReal => "absolute_real",
+            Self::AbsoluteRealF64 => "absolute_real_f64",
             Self::DecodeUtf8Slice => "decode_utf8_slice",
             Self::DecodeFloat64LE => "decode_binary64_le",
             Self::EncodeFloat64LE => "encode_binary64_le",
@@ -141,14 +249,76 @@ impl HostIo {
         Self::OPERATIONS.iter().map(|(_, _, op)| *op)
     }
 
-    pub(super) fn all_native() -> impl Iterator<Item = Self> {
-        Self::all().chain([Self::ReadFileBytes, Self::WriteFileBytes, Self::RandomBelow])
+    pub(super) fn all_native(typed: bool) -> impl Iterator<Item = Self> {
+        Self::all()
+            .chain([
+                Self::ReadFileBytes,
+                Self::WriteFileBytes,
+                Self::RandomBelow,
+                Self::AbsoluteInteger,
+                Self::ShowBoolean,
+                if typed {
+                    Self::AbsoluteRealF64
+                } else {
+                    Self::AbsoluteReal
+                },
+            ])
+            .chain(
+                COLLECTIONS
+                    .iter()
+                    .filter(move |(_, name)| typed || !name.ends_with("_f64"))
+                    .map(|(operation, name)| Self::Collection { operation, name }),
+            )
+    }
+
+    pub(super) fn host_types(
+        self,
+        integer: &'static str,
+        real: &'static str,
+        array: &'static str,
+    ) -> (&'static str, Vec<&'static str>) {
+        let mut args = vec![integer; self.parameters()];
+        let mut result = if self.returns_array() { array } else { integer };
+        match self {
+            Self::AbsoluteRealF64 => {
+                args[0] = real;
+                result = real;
+            }
+            Self::Collection { operation, name } if name.ends_with("_f64") => {
+                if let Some(index) = OPERATIONS[operation].stores {
+                    args[index] = real;
+                } else {
+                    result = real;
+                }
+            }
+            _ => {}
+        }
+        (result, args)
+    }
+
+    pub(super) fn returns_array(self) -> bool {
+        matches!(
+            self,
+            Self::ProcessArguments
+                | Self::ReadFileLines
+                | Self::ReadFileBytes
+                | Self::TextScalarCharacters
+                | Self::Collection {
+                    operation: "map-keys",
+                    ..
+                }
+        )
     }
 
     pub fn parameters(self) -> usize {
         match self {
+            Self::Collection { operation, .. } => OPERATIONS[operation].arity,
             Self::ReadCharacter | Self::ReadLine => 0,
-            Self::WriteFile
+            Self::TcpListen
+            | Self::TcpConnect
+            | Self::TcpSend
+            | Self::TcpReceive
+            | Self::WriteFile
             | Self::WriteFileBytes
             | Self::JoinText
             | Self::DecodeFloat64LE
@@ -160,6 +330,24 @@ impl HostIo {
     }
 
     pub fn lift(self, mut args: Vec<Node>) -> Result<Node, GrammarError> {
+        if let Self::Collection { operation, .. } = self {
+            return Ok(Node::new("CollectionCall")
+                .with("operation", operation)
+                .with("arguments", args));
+        }
+        if matches!(
+            self,
+            Self::AbsoluteInteger | Self::AbsoluteReal | Self::AbsoluteRealF64
+        ) {
+            let kind = if self != Self::AbsoluteInteger {
+                "real"
+            } else {
+                "integer"
+            };
+            return Ok(Node::new("AbsoluteValue")
+                .with("type", kind)
+                .with("arguments", args));
+        }
         if self == Self::RandomBelow {
             return crate::meta::runtime_operations::operation("RandomBelow")
                 .and_then(|operation| operation.expression(args))
@@ -171,6 +359,7 @@ impl HostIo {
             Self::TextUtf16Length => Some("TextUtf16Length"),
             Self::TextUtf8Length => Some("TextUtf8Length"),
             Self::TextScalarLength => Some("TextLength"),
+            Self::TextScalarCharacters => Some("TextCharacters"),
             Self::TextScalarAt => Some("TextItem"),
             Self::TextScalarSlice => Some("TextSlice"),
             Self::TextScalarCompare => Some("TextCompare"),

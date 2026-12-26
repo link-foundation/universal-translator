@@ -442,7 +442,10 @@ const statementEmitter = (Base) =>
           this.syntax
         )
       );
-      return `Dim ${name} As ${this.type(type ?? 'integer')} = ${initial}`;
+      const written = ['map', 'stack', 'queue'].includes(type)
+        ? 'Object'
+        : this.type(type ?? 'integer');
+      return `Dim ${name} As ${written} = ${initial}`;
     }
 
     indented(body, loopKind = this.loopKind) {

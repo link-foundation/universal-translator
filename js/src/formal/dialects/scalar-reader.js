@@ -1,3 +1,6 @@
+import { walk } from '../../meta/tree.js';
+import { capabilityTokens } from './scalar-io.js';
+import { earlyReturns, lowerState } from './elixir-state.js';
 // Adapt surface tokens, keeping the original stream and byte spans for the
 // CST. Generated punctuation belongs to the source construct it delimits.
 import { inheritOrigin } from '../../translation/source-origins.js';
@@ -27,10 +30,19 @@ function closing(tokens, start, left = '(', right = ')') {
   throw new SyntaxError(`Expected "${right}"`, tokens[start]?.line);
 }
 
-function agdaExpression(tokens, arities, depth = 0) {
+function agdaOperator(t) {
+  const operators = { '<ᵇ': '<', '≤ᵇ': '<=', '≡ᵇ': '==', '∧': '&&', '∨': '||' };
+  return Object.hasOwn(operators, t.value) ? token(t, operators[t.value]) : t;
+}
+
+function checkNesting(depth, tokens, construct) {
   if (depth > 64) {
-    throw new SyntaxError('Too many nested applications', tokens[0]?.line ?? 1);
+    throw new SyntaxError(`Too many nested ${construct}`, tokens[0]?.line ?? 1);
   }
+}
+
+function agdaExpression(tokens, arities, depth = 0) {
+  checkNesting(depth, tokens, 'applications');
   const out = [];
   for (let i = 0; i < tokens.length; i += 1) {
     const t = tokens[i];
@@ -40,7 +52,7 @@ function agdaExpression(tokens, arities, depth = 0) {
     }
     const arity = arities.get(t.value);
     if (arity === undefined) {
-      out.push(t);
+      out.push(agdaOperator(t));
       continue;
     }
     if (!['show', 'showBool'].includes(t.value)) {
@@ -73,7 +85,77 @@ function agdaExpression(tokens, arities, depth = 0) {
   return out;
 }
 
+// Preserve grouping around an application while exposing the control
+// boundaries to the existing block parser.
+function agdaAction(line, arities, depth = 0) {
+  checkNesting(depth, line, 'actions');
+  if (matches(line, 0, 'flip', 'visit')) {
+    line = line.slice(1);
+  }
+  const action = (start, end) =>
+    agdaAction(line.slice(start, end), arities, depth + 1);
+  const head = line[0];
+  const expression = (start, end) =>
+    agdaExpression(line.slice(start, end), arities);
+  if (matches(line, 0, 'if', '(')) {
+    const test = closing(line, 1);
+    if (matches(line, test + 1, 'then', '(')) {
+      const yes = closing(line, test + 2);
+      if (
+        matches(line, yes + 1, 'else', '(') &&
+        closing(line, yes + 2) === line.length - 1
+      ) {
+        return [
+          head,
+          ...expression(1, test + 1),
+          token(line[test + 1], '{'),
+          ...action(test + 3, yes),
+          token(line[yes], '}'),
+          line[yes + 1],
+          ...(matches(line, yes + 3, 'if', '(')
+            ? action(yes + 3, -1)
+            : [
+                token(line[yes + 2], '{'),
+                ...action(yes + 3, -1),
+                token(line.at(-1), '}'),
+              ]),
+        ];
+      }
+    }
+  }
+  if (matches(line, 0, 'visit', '(', 'drop', '(')) {
+    const start = closing(line, 3);
+    if (matches(line, start + 1, '(', 'upTo', '(')) {
+      const end = closing(line, start + 3);
+      if (
+        matches(line, end + 1, ')', ')', '(', 'λ') &&
+        matches(line, end + 6, '→') &&
+        closing(line, end + 3) === line.length - 1
+      ) {
+        return [
+          word(head, 'for'),
+          line[end + 5],
+          word(line[2], 'in'),
+          ...expression(3, start + 1),
+          token(line[start + 2], '..<'),
+          ...expression(start + 3, end + 1),
+          token(line[end + 6], '{'),
+          ...action(end + 7, -1),
+          token(line.at(-1), '}'),
+        ];
+      }
+    }
+  }
+  return agdaExpression(line, arities);
+}
+
+function agdaMainStart(line) {
+  const start = matches(line, 2, 'run') ? 3 : 2;
+  return matches(line, start, 'do') ? start + 1 : start;
+}
+
 function agda(tokens) {
+  const bindings = new Set();
   const out = [];
   const arities = new Map([
     ['show', 1],
@@ -101,22 +183,15 @@ function agda(tokens) {
       !matches(line, 1, ':')
     ) {
       if (head.value === 'main' && eq === 1) {
-        let start = 2;
-        if (matches(line, start, 'run')) {
-          start += 1;
-        }
-        if (matches(line, start, 'do')) {
-          start += 1;
-        }
-        out.push(...agdaExpression(line.slice(start), arities));
+        out.push(...agdaAction(line.slice(agdaMainStart(line)), arities));
       } else if (eq > 0) {
         if (head.value === 'let' && eq === 2) {
-          out.push(
-            head,
-            line[1],
-            line[2],
-            ...agdaExpression(line.slice(3), arities)
-          );
+          // A second let shadows the previous value in Agda's main do block.
+          if (!bindings.has(line[1].value)) {
+            bindings.add(line[1].value);
+            out.push(head);
+          }
+          out.push(line[1], line[2], ...agdaExpression(line.slice(3), arities));
           line = [];
           out.push(t);
           continue;
@@ -139,7 +214,7 @@ function agda(tokens) {
           token(line.at(-1), '}')
         );
       } else {
-        out.push(...agdaExpression(line, arities));
+        out.push(...agdaAction(line, arities));
       }
     }
     line = [];
@@ -153,7 +228,7 @@ function surfaceTokens(tokens, id) {
     return agda(tokens);
   }
   if (id === 'elixir') {
-    return elixir(tokens);
+    return elixir(elixirArithmetic(lowerState(earlyReturns(tokens, closing))));
   }
   if (id === 'crystal') {
     return tokens.map((t, i) =>
@@ -165,15 +240,83 @@ function surfaceTokens(tokens, id) {
   }
   return ['blood', 'kova'].includes(id) ? nativeTokens(tokens, id) : tokens;
 }
-function elixir(tokens) {
+function elixirRange(tokens, i, out) {
+  if (!matches(tokens, i, '..', '(')) {
+    return undefined;
+  }
+  const end = closing(tokens, i + 1);
+  const one = (j) => tokens[j]?.type === 'number' && tokens[j].value === '1';
+  if (
+    matches(tokens, end - 2, '-') &&
+    one(end - 1) &&
+    matches(tokens, end + 1, '//') &&
+    one(end + 2) &&
+    matches(tokens, end + 3, 'do')
+  ) {
+    out.push(
+      token(tokens[i], '..<'),
+      ...tokens.slice(i + 1, end - 2),
+      tokens[end]
+    );
+    return end + 2;
+  }
+  return undefined;
+}
+
+function elixirArithmetic(tokens) {
+  const commas = new Map();
+  const stops = new Set();
   const out = [];
 
-  const after = [];
-  let moduleName;
-  let moduleEnd;
   for (let i = 0; i < tokens.length; i += 1) {
     const t = tokens[i];
     const at = (...v) => matches(tokens, i, ...v);
+    if (
+      (at('div', '(') || at('rem', '(')) &&
+      !matches(tokens, i - 1, 'def') &&
+      !matches(tokens, i - 1, '.')
+    ) {
+      const end = closing(tokens, i + 1);
+      let comma = i + 2;
+      while (comma < end && !matches(tokens, comma, ',')) {
+        if (matches(tokens, comma, '(')) {
+          comma = closing(tokens, comma);
+        }
+        comma++;
+      }
+      if (comma < end) {
+        out.push(token(t, '('));
+        commas.set(comma, t.value === 'div' ? '//' : '%');
+        stops.add(end);
+        continue;
+      }
+    }
+    if (commas.has(i)) {
+      out.push(token(t, ')'), token(t, commas.get(i)), token(t, '('));
+      continue;
+    }
+    if (stops.has(i)) {
+      out.push(t, token(t, ')'));
+      continue;
+    }
+    out.push(t);
+  }
+  return out;
+}
+
+function elixir(tokens) {
+  const out = [];
+  const after = [];
+  let moduleName;
+  let moduleEnd;
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i];
+    const at = (...v) => matches(tokens, i, ...v);
+    const last = elixirRange(tokens, i, out);
+    if (last !== undefined) {
+      i = last;
+      continue;
+    }
 
     if (at('defmodule') && matches(tokens, i + 2, 'do')) {
       moduleName = tokens[i + 1].value;
@@ -204,7 +347,7 @@ function elixir(tokens) {
       i += 2;
       continue;
     }
-    if (['newline', 'end', 'comment'].includes(t.type) && after.length) {
+    if (['newline', 'end', 'comment'].includes(t.type)) {
       for (const value of after.reverse()) {
         out.push(token(out.at(-1), value, value === 'end' ? 'name' : 'symbol'));
       }
@@ -215,6 +358,7 @@ function elixir(tokens) {
   return out;
 }
 function nativeTokens(tokens, id) {
+  tokens = capabilityTokens(tokens, id, matches, closing);
   const out = [];
   const skip = new Set();
   for (let i = 0; i < tokens.length; i += 1) {
@@ -232,7 +376,7 @@ function nativeTokens(tokens, id) {
       }
       continue;
     }
-    if (at('pub', 'fn')) {
+    if (borrowToken(tokens, i, out)) {
       continue;
     }
     i =
@@ -240,11 +384,36 @@ function nativeTokens(tokens, id) {
   }
   return out;
 }
-
+function borrowToken(tokens, i, out) {
+  const at = (...v) => matches(tokens, i, ...v);
+  const previous = tokens[i - 1]?.value;
+  if (at('mut') && ['(', ',', ':'].includes(previous)) {
+    return true;
+  }
+  if (at('UtCollection') && [':', 'mut', '->', ')'].includes(previous)) {
+    out.push(word(tokens[i], 'i64'));
+    return true;
+  }
+  if (at('pub', 'fn')) {
+    return true;
+  }
+  return false;
+}
 function blood(tokens, i, out, skip) {
   const t = tokens[i];
   const at = (...v) => matches(tokens, i, ...v);
-  if (at('fails', '{') || at('provide', '{')) {
+  if (
+    /^ut_(?:process_arguments|read_line|read_file(?:_lines)?|write_file)[0-9]*$/u.test(
+      t.value
+    ) &&
+    matches(tokens, i + 1, '(')
+  ) {
+    const after = closing(tokens, i + 1) + 1;
+    if (matches(tokens, after, '?')) {
+      skip.add(after);
+    }
+  }
+  if (at('fails', '{') || at('provide', '{') || at('needs', '{')) {
     const end = closing(tokens, i + 1, '{', '}');
     if (at('provide') && matches(tokens, end + 1, '{')) {
       skip.add(closing(tokens, end + 1, '{', '}'));
@@ -267,10 +436,61 @@ function blood(tokens, i, out, skip) {
   out.push(t);
   return i;
 }
-function kova(tokens, i, out, skip) {
+function listOperation(tokens, i, out, skip) {
   const t = tokens[i];
   const at = (...v) => matches(tokens, i, ...v);
 
+  const element = tokens[i + 2]?.value === 'f64' ? 'f64' : 'i64';
+  if (at('List', '<', element, '>', '.', 'from', '(', '[')) {
+    const end = closing(tokens, i + 7, '[', ']');
+    if (matches(tokens, end + 1, ')')) {
+      skip.add(end + 1);
+      return i + 6;
+    }
+  }
+  if (at('List', '<', element, '>', '.', 'filled', '(', 'usize', '(')) {
+    out.push(t, ...tokens.slice(i + 4, i + 7));
+    return i + 7;
+  }
+  if (
+    at('[', 'usize', '(') &&
+    matches(tokens, closing(tokens, i + 2) + 1, ']')
+  ) {
+    out.push(t);
+    return i + 1;
+  }
+  return undefined;
+}
+function kovaIo(tokens, i, out) {
+  const t = tokens[i];
+  const at = (...v) => matches(tokens, i, ...v);
+
+  if (
+    /^ut_process_arguments[0-9]*$/u.test(t.value) &&
+    matches(tokens, i + 1, '(', 'ut_args', ',')
+  ) {
+    out.push(t, tokens[i + 1]);
+    return i + 3;
+  }
+  if (
+    at('try') &&
+    /^ut_(?:read_line|read_file(?:_lines)?|write_file)[0-9]*$/u.test(
+      tokens[i + 1]?.value
+    ) &&
+    matches(tokens, i + 2, '(', 'io')
+  ) {
+    out.push(tokens[i + 1], tokens[i + 2]);
+    return matches(tokens, i + 4, ',') ? i + 4 : i + 3;
+  }
+  return undefined;
+}
+function kova(tokens, i, out, skip) {
+  const t = tokens[i];
+  const at = (...v) => matches(tokens, i, ...v);
+  const list = kovaIo(tokens, i, out) ?? listOperation(tokens, i, out, skip);
+  if (list !== undefined) {
+    return list;
+  }
   if (at('fn', 'main', '(')) {
     const end = closing(tokens, i + 2);
     out.push(t, tokens[i + 1], tokens[i + 2], tokens[end]);
@@ -306,30 +526,55 @@ export const scalarReader = (Base) =>
     }
     functionDefinition() {
       const method = super.functionDefinition();
-      const { statements } = method.body;
-      const i = statements.findLastIndex(
-        (s) => !['Comment', 'Blank'].includes(s.kind)
-      );
-      const tail = statements[i];
       if (
         method.name !== 'main' &&
-        tail?.kind === 'Evaluate' &&
-        ['blood', 'elixir', 'rattle'].includes(this.syntax.id) &&
-        ![
-          'puts',
-          'print',
-          'IO.puts',
-          'IO.write',
-          'println!',
-          'print!',
-          'std.sys.Stdio.write_out',
-        ].includes(tail.expression.callee)
+        (this.syntax.id !== 'blood' || method.returnType) &&
+        ['blood', 'elixir', 'rattle'].includes(this.syntax.id)
       ) {
-        statements[i] = inheritOrigin(
-          { kind: 'Return', value: tail.expression },
-          tail
-        );
+        let procedure = false;
+        walk(method.body, (item) => {
+          procedure ||= item.kind === 'Return' && !item.value;
+        });
+        if (!procedure) {
+          implicitResult(method.body);
+        }
       }
       return method;
     }
   };
+
+// A final two-arm conditional yields the result of the selected branch.
+function implicitResult(body) {
+  if (body.kind === 'If') {
+    if (body.otherwise) {
+      implicitResult(body.then);
+      implicitResult(body.otherwise);
+    }
+    return;
+  }
+  const { statements } = body;
+  const i = statements.findLastIndex(
+    (s) => !['Comment', 'Blank'].includes(s.kind)
+  );
+  const tail = statements[i];
+  if (tail?.kind === 'If' && tail.otherwise) {
+    implicitResult(tail);
+  }
+  if (
+    tail?.kind === 'Evaluate' &&
+    ![
+      'puts',
+      'print',
+      'IO.puts',
+      'IO.write',
+      'println!',
+      'print!',
+      'std.sys.Stdio.write_out',
+    ].includes(tail.expression.callee)
+  ) {
+    statements[i] = inheritOrigin(
+      { kind: 'Return', value: tail.expression },
+      tail
+    );
+  }
+}

@@ -18,6 +18,7 @@
 // omitting the group still checks every target. NATIVE_DEBUG=1 prints each
 // successful pair's elapsed translation, compile and execution time.
 
+import objectTargets from '../../data/object-targets.json' with { type: 'json' };
 import { run, runShards } from './native-process.mjs';
 import { spawnSync } from 'node:child_process';
 import {
@@ -144,12 +145,15 @@ export function compileJvmHostFixture(file, directory) {
     '-d',
     directory,
     join(libraryFolder, 'MachineHostIO.java'),
+    join(libraryFolder, 'CommonLibrary.java'),
     file,
   ]);
 }
 
 function compileMachineHost(directory, { replay = false } = {}) {
-  const sources = [join(libraryFolder, 'MachineHostIO.java')];
+  const sources = ['MachineHostIO.java', 'CommonLibrary.java'].map((file) =>
+    join(libraryFolder, file)
+  );
   if (replay) {
     sources.push(join(folder, 'drivers', 'ReplayJvmRandom.java'));
   }
@@ -696,8 +700,15 @@ export const runners = {
     },
   },
   rocq: createRocqRunner({ run, execute, executeNativeReplay }),
-  // The repository has no pinned GML engine and project runner installed.
-  gml: { unavailable: 'No configured native runtime for GML' },
+  gml: {
+    tool: ogm,
+    run: runOpenGml,
+    get unavailable() {
+      return available(ogm)
+        ? undefined
+        : 'No configured native runtime for GML';
+    },
+  },
   nasm: {
     tool: 'nasm',
     run: (file, _libraries, io) => (
@@ -757,6 +768,10 @@ export const runners = {
         copyFileSync(
           join(libraryFolder, 'MachineHostIO.cs'),
           join(project, 'MachineHostIO.cs')
+        );
+        copyFileSync(
+          join(libraryFolder, 'CommonLibrary.cs'),
+          join(project, 'CommonLibrary.cs')
         );
         if (replay) {
           copyFileSync(
@@ -875,6 +890,17 @@ const pythonEdition = (version) =>
   );
 
 function runOpenGml(file, _library, execution) {
+  // The headless runner loads one script, while projects can add the
+  // common library and the translated program as separate scripts.
+  const source = readFileSync(file, 'utf8');
+  if (/\but_(map|stack|queue)_create\s*\(/u.test(source)) {
+    const library = readFileSync(
+      new URL('../../common-library/common_library.gml', import.meta.url),
+      'utf8'
+    );
+    file = join(dirname(file), 'linked.gml');
+    writeFileSync(file, `${library}\n${source}`);
+  }
   const replay = {
     env: {
       // Each decimal draw occupies ten characters, including leading zeroes.
@@ -900,8 +926,7 @@ function runOpenGml(file, _library, execution) {
 
 const observationRunners = {
   'swift@1': swiftOneRunner({ run, execute, executeWithRandomFixture }),
-  // OpenGML's headless script profile writes directly to stdout.
-  gml: { tool: ogm, run: runOpenGml },
+  gml: runners.gml,
   'javascript@es5': editionRunner(
     'node-es5',
     '.js',
@@ -1279,6 +1304,8 @@ if (
           // C and Zig share managed storage for scalar sequences.
           target === 'c' ||
           target === 'zig' ||
+          (objectTargets[target]?.handle &&
+            ['classes', 'polymorphism'].includes(task)) ||
           collectionTasks.has(task) ||
           runtimeTasks.has(task) ||
           fixture

@@ -4,6 +4,8 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayDeque;
+import java.util.TreeMap;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
@@ -70,6 +72,12 @@ public final class MachineHostIO {
     public static long text_scalar_length(long handle) {
         String input = text(handle);
         return input.codePointCount(0, input.length());
+    }
+
+    public static long[] text_scalar_characters(long handle) {
+        return text(handle).codePoints()
+            .mapToLong(scalar -> text_value(new String(Character.toChars(scalar))))
+            .toArray();
     }
 
     public static long text_scalar_at(long handle, long index) {
@@ -193,5 +201,111 @@ public final class MachineHostIO {
             values[index + first] = text_value(arguments[index]);
         }
         return values;
+    }
+
+    public static long show_boolean(long x) { return text_value(x == 0 ? "false" : "true"); }
+    public static long absolute_integer(long x) { return Math.abs(x); }
+    public static double absolute_real_f64(double x) { return Math.abs(x); }
+
+    private static final ArrayList<TreeMap<Long, Long>> maps = new ArrayList<>();
+    private static final ArrayList<ArrayDeque<Long>> sequences = new ArrayList<>();
+
+    private static TreeMap<Long, Long> map(long h) { return maps.get(Math.toIntExact(h)); }
+    private static ArrayDeque<Long> sequence(long h) { return sequences.get(Math.toIntExact(h)); }
+
+    public static long map_create() {
+        maps.add(new TreeMap<>((a, b) -> (int)text_scalar_compare(a, b)));
+        return maps.size() - 1;
+    }
+
+    public static long map_set(long h, long key, long item) {
+        map(h).put(key, item);
+        return 0;
+    }
+
+    public static long map_get(long h, long key) {
+        Long item = map(h).get(key);
+        if (item == null) throw new IllegalArgumentException("Map key is absent");
+        return item;
+    }
+
+    public static long map_has(long h, long key) { return map(h).containsKey(key) ? 1 : 0; }
+    public static long map_size(long h) { return map(h).size(); }
+    public static long[] map_keys(long h) {
+        return map(h).keySet().stream().mapToLong(Long::longValue).toArray();
+    }
+
+    private static long newSequence() {
+        sequences.add(new ArrayDeque<>());
+        return sequences.size() - 1;
+    }
+
+    public static long stack_create() { return newSequence(); }
+    public static long stack_peek(long h) { return sequence(h).getFirst(); }
+    public static long stack_pop(long h) { return sequence(h).removeFirst(); }
+    public static long stack_size(long h) { return sequence(h).size(); }
+    public static long stack_push(long h, long item) {
+        sequence(h).addFirst(item);
+        return 0;
+    }
+
+    public static long queue_create() { return newSequence(); }
+    public static long queue_peek(long h) { return sequence(h).getFirst(); }
+    public static long queue_dequeue(long h) { return sequence(h).removeFirst(); }
+    public static long queue_size(long h) { return sequence(h).size(); }
+    public static long queue_enqueue(long h, long item) {
+        sequence(h).addLast(item);
+        return 0;
+    }
+
+    public static long map_set_f64(long h, long key, double x) {
+        return map_set(h, key, Double.doubleToRawLongBits(x));
+    }
+    public static double map_get_f64(long h, long key) { return Double.longBitsToDouble(map_get(h, key)); }
+    public static long stack_push_f64(long h, double x) { return stack_push(h, Double.doubleToRawLongBits(x)); }
+    public static double stack_pop_f64(long h) { return Double.longBitsToDouble(stack_pop(h)); }
+    public static double stack_peek_f64(long h) { return Double.longBitsToDouble(stack_peek(h)); }
+    public static long queue_enqueue_f64(long h, double x) { return queue_enqueue(h, Double.doubleToRawLongBits(x)); }
+    public static double queue_dequeue_f64(long h) { return Double.longBitsToDouble(queue_dequeue(h)); }
+    public static double queue_peek_f64(long h) { return Double.longBitsToDouble(queue_peek(h)); }
+
+    private static final Map<Long, Object> sockets = new HashMap<>();
+    private static long nextSocket;
+
+    private static long registerSocket(Object socket) {
+        sockets.put(++nextSocket, socket);
+        return nextSocket;
+    }
+
+    public static long tcp_listen(long host, long port) {
+        return registerSocket(CommonLibrary.tcpListen(text(host), Math.toIntExact(port)));
+    }
+
+    public static long tcp_local_port(long listener) {
+        return CommonLibrary.tcpLocalPort((UtTcpListener) sockets.get(listener));
+    }
+
+    public static long tcp_connect(long host, long port) {
+        return registerSocket(CommonLibrary.tcpConnect(text(host), Math.toIntExact(port)));
+    }
+
+    public static long tcp_accept(long listener) {
+        return registerSocket(CommonLibrary.tcpAccept((UtTcpListener) sockets.get(listener)));
+    }
+
+    public static long tcp_send(long stream, long message) {
+        CommonLibrary.tcpSend((UtTcpStream) sockets.get(stream), text(message));
+        return 0;
+    }
+
+    public static long tcp_receive(long stream, long count) {
+        return text_value(CommonLibrary.tcpReceive((UtTcpStream) sockets.get(stream), Math.toIntExact(count)));
+    }
+
+    public static long tcp_close(long handle) {
+        Object socket = sockets.remove(handle);
+        if (socket instanceof UtTcpListener) CommonLibrary.tcpClose((UtTcpListener) socket);
+        else CommonLibrary.tcpClose((UtTcpStream) socket);
+        return 0;
     }
 }

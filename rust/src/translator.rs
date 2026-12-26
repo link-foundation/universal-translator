@@ -481,7 +481,8 @@ impl Translator {
         source: Option<&str>,
         settings: &Settings,
     ) -> Result<Node, GrammarError> {
-        let raw = meta::for_each::raise_for_each((self.stages.lift)(machine)?);
+        let decoded = crate::formal::machine_closures::read((self.stages.lift)(machine)?)?;
+        let raw = meta::for_each::raise_for_each(crate::formal::machine_objects::read(decoded)?);
         let lifted = rules::infer_mutability(crate::formal::c_array_growth::raise_inferred(raw));
         if let Some(source) = source {
             self.report(
@@ -560,6 +561,18 @@ impl Translator {
         let typed = apply_rules(inferred, &self.meaning, &settings);
         let typed = if matches!(syntax.id, "c" | "objc") {
             crate::meta::evaluation_order::raise_arrays(typed)
+        } else {
+            typed
+        };
+        let typed = if crate::formal::objects::syntax(from).closures
+            && crate::formal::machine_closures::encoded(&typed)
+        {
+            self.infer_formal(crate::formal::machine_closures::read(typed)?, from)
+        } else {
+            typed
+        };
+        let typed = if crate::formal::objects::syntax(from).handle.is_some() {
+            crate::formal::machine_objects::read(typed)?
         } else {
             typed
         };
@@ -747,6 +760,18 @@ impl Translator {
         if natural {
             return self.in_comment_language(transformed, options);
         }
+        let object_syntax = crate::formal::objects::syntax(&settings.target);
+        let transformed = if let Some(handle) = object_syntax.handle.as_deref() {
+            let objects =
+                crate::formal::machine_objects::lower_for(transformed, handle, &settings.to)?;
+            if object_syntax.closures {
+                crate::formal::machine_closures::lower_formal(objects, handle)
+            } else {
+                objects
+            }
+        } else {
+            transformed
+        };
         let sequenced = crate::meta::evaluation_order::lower(transformed, &settings);
         // Encode the synthetic cursor with the other machine names.
         let sequenced = if languages::supports_machine_array_parameters(&settings.to) {
@@ -758,8 +783,20 @@ impl Translator {
             apply_rules(sequenced, &self.context, &settings),
             &settings,
         );
-        let adapted = if matches!(settings.to.as_str(), "c" | "ada" | "pascal" | "zig") {
-            crate::formal::c_closures::lower(adapted, &settings.to)
+        let adapted = if matches!(
+            settings.to.as_str(),
+            "c" | "objc" | "ada" | "pascal" | "zig"
+        ) {
+            crate::formal::c_closures::lower(
+                adapted,
+                if settings.to == "objc" {
+                    "c"
+                } else {
+                    &settings.to
+                },
+            )
+        } else if machine_target_ids().contains(&settings.to.as_str()) {
+            crate::formal::machine_closures::lower(crate::formal::machine_objects::lower(adapted)?)
         } else {
             adapted
         };
@@ -1220,8 +1257,11 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
                     .is_ok_and(|syntax| crate::formal::records::supports_records(&syntax))
         });
         without_records.push("javascript@es5");
-        let mut without_collections = missing(crate::formal::collection_writer::supports);
-        without_collections.push("javascript@es5");
+        let without_collections = missing(|id| {
+            natural::is_natural_language(id)
+                || machine_target_ids().contains(&id)
+                || crate::formal::collection_writer::supports(id)
+        });
         let mut without_stepped_range = missing(|id| {
             matches!(
                 id,
@@ -1328,17 +1368,18 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
             ),
             (
                 "writer-objects",
-                missing(crate::formal::objects::supports)
-                    .into_iter()
-                    .chain(["javascript@es5", "python@2"])
-                    .collect(),
+                missing(|id| {
+                    natural::is_natural_language(id)
+                        || machine_target_ids().contains(&id)
+                        || crate::formal::objects::supports(id)
+                }),
             ),
             (
                 "writer-system-library",
-                missing(crate::formal::io::supports_system_library)
-                    .into_iter()
-                    .chain(["python@2"])
-                    .collect(),
+                missing(|id| {
+                    natural::is_natural_language(id)
+                        || crate::formal::io::supports_system_library(id)
+                }),
             ),
             (
                 "writer-character-input",
@@ -1383,7 +1424,9 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
             "writer-absolute-value",
             missing(|id| {
                 natural::is_natural_language(id)
+                    || machine_target_ids().contains(&id)
                     || meta::library_members::absolute_value_spelling(id, None, false).is_some()
+                    || crate::formal::runtime_operations::supports("IntegerAbs", id)
             }),
         ));
         for operation in &meta::runtime_operations::OPERATIONS {

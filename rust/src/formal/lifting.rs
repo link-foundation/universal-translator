@@ -776,6 +776,10 @@ impl<'a> FunctionLifting<'a> {
             Instruction::TextValue(text) => {
                 stack.push(Node::new("Text").with("value", text.as_str()))
             }
+            Instruction::HostIo(super::machine_io::HostIo::ShowBoolean) => {
+                let value = pop(stack)?;
+                stack.push(slot_value(value, "boolean")?);
+            }
             Instruction::HostIo(operation) => {
                 let count = operation.parameters();
                 if stack.len() < count {
@@ -1226,6 +1230,7 @@ fn is_truth_value(expression: &Node, boolean_functions: &HashSet<String>) -> boo
     let operator = expression.str("operator").unwrap_or_default();
     match expression.kind.as_str() {
         "Boolean" => true,
+        "CollectionCall" => expression.str("operation") == Some("map-has"),
         "Unary" => operator == "not",
         "Call" => boolean_functions.contains(expression.str("callee").unwrap_or_default()),
         "Binary" => opposite(operator).is_some() || operator == "and" || operator == "or",

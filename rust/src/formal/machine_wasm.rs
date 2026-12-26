@@ -581,9 +581,9 @@ pub fn write_wat(program: &LoweredProgram) -> Result<String> {
         .map(|item| WatFunction::new(item, &calls, &mut texts).write())
         .collect();
     let imports = host_imports(program);
-    let host_arrays = ["read_file_lines", "process_arguments", "read_file_bytes"]
-        .iter()
-        .any(|name| imports.contains_key(name));
+    let host_arrays = imports
+        .keys()
+        .any(|name| HostIo::from_wat_name(name).is_some_and(HostIo::returns_array));
     let arrays = creates_arrays(program) || host_arrays;
     let heap = texts.size.div_ceil(8) * 8;
     let mut lines: SourceLines = comments(";;", &program.comments, "");

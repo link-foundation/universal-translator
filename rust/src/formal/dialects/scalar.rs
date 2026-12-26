@@ -3,20 +3,50 @@ use super::{Emitter, EmitterDialect, Parsed, Parser, ParserDialect, Result};
 use crate::formal::emitter::{Format, field};
 use crate::meta::{GrammarError, Node, Value};
 
+mod borrows;
+mod io;
 pub(super) struct Scalar;
 
 impl ParserDialect for Scalar {
     fn function_definition(&self, p: &mut Parser) -> Parsed {
         let mut method = p.base_function_definition()?;
         if method.str("name") != Some("main")
+            && (p.syntax.id != "blood" || method.str("returnType").is_some())
             && matches!(p.syntax.id, "blood" | "elixir" | "rattle")
             && let Some(Value::Node(body)) = method.fields.get_mut("body")
-            && let Some(Value::List(statements)) = body.fields.get_mut("statements")
-            && let Some(Value::Node(tail)) = statements.iter_mut().rfind(|item| {
-                item.as_node()
-                    .is_some_and(|s| !matches!(s.kind.as_str(), "Comment" | "Blank"))
-            })
-            && tail.is("Evaluate")
+        {
+            let mut procedure = false;
+            crate::meta::walk(body, |item| {
+                procedure |= item.is("Return") && item.node("value").is_none()
+            });
+            if !procedure {
+                implicit_result(body);
+            }
+        }
+        Ok(method)
+    }
+}
+
+fn implicit_result(body: &mut Node) {
+    if body.is("If") {
+        if body.node("otherwise").is_some() {
+            for arm in ["then", "otherwise"] {
+                if let Some(Value::Node(branch)) = body.fields.get_mut(arm) {
+                    implicit_result(branch);
+                }
+            }
+        }
+        return;
+    }
+    if let Some(Value::List(statements)) = body.fields.get_mut("statements")
+        && let Some(Value::Node(tail)) = statements.iter_mut().rfind(|item| {
+            item.as_node()
+                .is_some_and(|s| !matches!(s.kind.as_str(), "Comment" | "Blank"))
+        })
+    {
+        if tail.is("If") {
+            implicit_result(tail);
+        } else if tail.is("Evaluate")
             && !matches!(
                 tail.node("expression").and_then(|x| x.str("callee")),
                 Some(
@@ -34,7 +64,6 @@ impl ParserDialect for Scalar {
             tail.kind = "Return".to_owned();
             tail.set("value", result);
         }
-        Ok(method)
     }
 }
 
@@ -46,6 +75,8 @@ fn scalar_type(e: &Emitter, ty: &str) -> Result<&'static str> {
     let types = e.syntax.types.ok_or_else(|| unsupported(e, ty))?;
     match ty {
         "integer" => Ok(types.integer),
+        "map" => Ok("UtCollection"),
+        "real" if matches!(e.id(), "kova" | "blood") => Ok("f64"),
         "boolean" => Ok(types.boolean),
         "text" => Ok(types.text),
         "nothing" => Ok(types.nothing),
@@ -62,11 +93,18 @@ fn agda_value(e: &mut Emitter, v: &Node) -> Result<String> {
             }
             Ok(pieces.join(" "))
         }
-        "Binary" if matches!(v.str("operator"), Some("add" | "multiply")) => {
-            let op = if v.str("operator") == Some("add") {
-                "+"
-            } else {
-                "*"
+        "Binary" => {
+            let op = match v.str("operator") {
+                Some("add") => "+",
+                Some("divide") => "/",
+                Some("remainder") => "%",
+                Some("multiply") => "*",
+                Some("less") => "<ᵇ",
+                Some("lessOrEqual") => "≤ᵇ",
+                Some("and") => "∧",
+                Some("or") => "∨",
+                Some("equal") => "≡ᵇ",
+                _ => return Err(unsupported(e, &v.kind)),
             };
             Ok(format!(
                 "({}) {op} ({})",
@@ -146,7 +184,97 @@ fn agda_function(e: &mut Emitter, f: &Node) -> Result<()> {
     Ok(())
 }
 
+fn agda_action(e: &mut Emitter, s: &Node) -> Result<String> {
+    match s.kind.as_str() {
+        "Block" => match s.nodes("statements").as_slice() {
+            [one] => agda_action(e, one),
+            _ => Err(unsupported(e, "action sequence")),
+        },
+        "Print" => Scalar.print(e, s),
+        "If" => {
+            let test = agda_value(e, field(s, "condition")?)?;
+            let yes = agda_action(e, field(s, "then")?)?;
+            let no = agda_action(e, field(s, "otherwise")?)?;
+            Ok(format!("if ({test}) then ({yes}) else ({no})"))
+        }
+        "CountingLoop" => {
+            let var = s.str("variable").unwrap_or_default();
+            let start = agda_value(e, field(s, "start")?)?;
+            let end = agda_value(e, field(s, "end")?)?;
+            let action = agda_action(e, field(s, "body")?)?;
+            Ok(format!(
+                "flip visit (drop ({start}) (upTo ({end}))) (λ {var} → {action})"
+            ))
+        }
+        _ => Err(unsupported(e, &s.kind)),
+    }
+}
+
+fn state_tuple(node: &Node) -> String {
+    fn visit(node: &Node, locals: &mut Vec<String>, names: &mut Vec<String>) {
+        match node.kind.as_str() {
+            "Block" => {
+                let mut scope = locals.clone();
+                for item in node.nodes("statements") {
+                    visit(item, &mut scope, names);
+                }
+            }
+            "Declaration" => locals.push(node.str("name").unwrap_or_default().into()),
+            "Assignment" | "IndexAssignment" => {
+                let name = node.str("name").unwrap_or_default().to_owned();
+                if !locals.contains(&name) && !names.contains(&name) {
+                    names.push(name);
+                }
+            }
+            "If" | "While" | "CountingLoop" | "ForEach" => {
+                for field in ["then", "otherwise", "body"] {
+                    if let Some(child) = node.node(field) {
+                        visit(child, locals, names);
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    let mut names = vec![];
+    visit(node, &mut vec![], &mut names);
+    format!("{{{}}}", names.join(", "))
+}
+
+fn comprehension(e: &mut Emitter, s: &Node, items: &str) -> Result<()> {
+    let tuple = state_tuple(s);
+    let var = s.str("variable").unwrap_or_default();
+    let header = format!("for {var} <- {items}");
+    if tuple == "{}" {
+        e.open_block(&format!("{header} do"));
+        e.body(field(s, "body")?)?;
+    } else {
+        e.open_block(&format!("{tuple} = {header}, reduce: {tuple} do"));
+        e.open_block(&format!("{tuple} ->"));
+        e.body(field(s, "body")?)?;
+        e.line(&tuple);
+        e.depth -= 1;
+    }
+    e.close_block();
+    Ok(())
+}
+
 impl EmitterDialect for Scalar {
+    fn expression_in(&self, e: &mut Emitter, item: &Node, parent: f64) -> Result<String> {
+        io::call(e, item, parent)
+    }
+    fn binary(&self, e: &mut Emitter, expr: &Node, parent: f64) -> Result<String> {
+        if e.id() == "elixir"
+            && let Some(op @ ("divide" | "remainder")) = expr.str("operator")
+        {
+            let fun = if op == "divide" { "div" } else { "rem" };
+            let lhs = e.expression(field(expr, "left")?)?;
+            let rhs = e.expression(field(expr, "right")?)?;
+            return Ok(format!("{fun}({lhs}, {rhs})"));
+        }
+        e.base_binary(expr, parent)
+    }
+
     fn print(&self, e: &mut Emitter, s: &Node) -> Result<String> {
         let v = field(s, "value")?;
         let newline = s.flag("newline").unwrap_or(false);
@@ -178,27 +306,128 @@ impl EmitterDialect for Scalar {
         }
     }
 
+    fn terminator(&self, _: &Emitter) -> &'static str {
+        ""
+    }
+
+    fn if_statement(&self, e: &mut Emitter, s: &Node) -> Result<()> {
+        if e.id() == "agda" {
+            let action = agda_action(e, s)?;
+            e.line(&action);
+            return Ok(());
+        }
+        if e.id() != "elixir" {
+            return e.base_if_statement(s);
+        }
+        let test = e.condition(field(s, "condition")?)?;
+        let tuple = state_tuple(s);
+        let state = tuple != "{}";
+        let prefix = if state {
+            format!("{tuple} = ")
+        } else {
+            String::new()
+        };
+        e.open_block(&format!("{prefix}if {test} do"));
+        e.body(field(s, "then")?)?;
+        if state {
+            e.line(&tuple);
+        }
+        if state || s.node("otherwise").is_some() {
+            e.depth -= 1;
+            e.line("else");
+            e.depth += 1;
+            if let Some(otherwise) = s.node("otherwise") {
+                if otherwise.is("If") {
+                    e.statement(otherwise)?;
+                } else {
+                    e.body(otherwise)?;
+                }
+            }
+            if state {
+                e.line(&tuple);
+            }
+        }
+        e.close_block();
+        Ok(())
+    }
+
+    fn counting_loop(&self, e: &mut Emitter, s: &Node) -> Result<()> {
+        let var = s.str("variable").unwrap_or_default();
+        let start = field(s, "start")?;
+        let end = field(s, "end")?;
+        let body = field(s, "body")?;
+        match e.id() {
+            "agda" => {
+                let action = agda_action(e, s)?;
+                e.line(&action);
+            }
+            "elixir" => {
+                let from = e.expression(start)?;
+                let to = e.expression_in(end, 5.0)?;
+                return comprehension(e, s, &format!("{from}..({to} - 1)//1"));
+            }
+            _ => return e.base_counting_loop(s),
+        }
+        Ok(())
+    }
+
     fn statement(&self, e: &mut Emitter, s: &Node) -> Result<()> {
+        if e.id() == "elixir" && s.is("ForEach") {
+            let items = e.expression(field(s, "array")?)?;
+            return comprehension(e, s, &items);
+        }
+        if e.id() == "elixir" && s.is("While") {
+            let tuple = state_tuple(s);
+            let test = e.condition(field(s, "condition")?)?;
+            e.open_block(&format!(
+                "{tuple} = Enum.reduce_while Stream.cycle([nil]), {tuple}, fn _, {tuple} ->"
+            ));
+            e.open_block(&format!("if {test} do"));
+            e.body(field(s, "body")?)?;
+            e.line(&format!("{{:cont, {tuple}}}"));
+            e.depth -= 1;
+            e.line("else");
+            e.depth += 1;
+            e.line(&format!("{{:halt, {tuple}}}"));
+            e.close_block();
+            e.close_block();
+            return Ok(());
+        }
         let line = match s.kind.as_str() {
-            "Comment" | "Blank" | "Print" => return e.base_statement(s),
+            "Comment" | "Blank" | "Print" | "If" | "While" | "LoopControl" | "CountingLoop"
+            | "IndexAssignment" | "ForEach" => {
+                return e.base_statement(s);
+            }
+            "Return" if s.node("value").is_none() => {
+                if e.id() == "elixir" {
+                    "throw({:ut_return, nil})".to_owned()
+                } else {
+                    "return".to_owned()
+                }
+            }
+            "Return" if e.id() == "elixir" && e.depth > 2 => {
+                format!("throw({{:ut_return, {}}})", value(e, field(s, "value")?)?)
+            }
             "Return" => {
-                let prefix = if e.id() == "kova" { "return " } else { "" };
+                let prefix = if matches!(e.id(), "kova" | "blood") {
+                    "return "
+                } else {
+                    ""
+                };
                 format!("{prefix}{}", value(e, field(s, "value")?)?)
             }
             "Evaluate" => value(e, field(s, "expression")?)?,
             "Declaration" | "Assignment" => {
                 let mutable = s.flag("mutable") == Some(true);
-                if e.id() == "agda" && (mutable || s.is("Assignment")) {
-                    return Err(unsupported(e, "mutation"));
-                }
-                let prefix = if s.is("Assignment") || e.id() == "elixir" {
-                    ""
-                } else if !mutable {
+                let prefix = if e.id() == "agda" {
                     "let "
-                } else if e.id() == "kova" {
+                } else if s.is("Assignment") || e.id() == "elixir" {
+                    ""
+                } else if e.id() == "kova" && (mutable || s.flag("elementsAssigned") == Some(true))
+                {
                     "var "
                 } else {
-                    "let mut "
+                    "let "
                 };
                 format!(
                     "{prefix}{} = {}",
@@ -224,6 +453,12 @@ impl EmitterDialect for Scalar {
             let arg = p.str("name").unwrap_or_default();
             args.push(if elixir {
                 arg.to_owned()
+            } else if p.flag("writable") == Some(true) {
+                if e.id() == "blood" {
+                    format!("mut {arg}: UtCollection")
+                } else {
+                    format!("{arg}: mut UtCollection")
+                }
             } else {
                 format!(
                     "{arg}: {}",
@@ -231,8 +466,8 @@ impl EmitterDialect for Scalar {
                 )
             });
         }
-        let params = args.join(", ");
         if elixir {
+            let params = args.join(", ");
             e.line(&format!("def {name}({params}) do"));
         } else {
             let ty = f.str("returnType").unwrap_or("nothing");
@@ -241,46 +476,90 @@ impl EmitterDialect for Scalar {
                 result.push_str(if e.id() == "kova" { " " } else { " -> " });
                 result.push_str(scalar_type(e, ty)?);
             }
-            e.line(&format!("fn {name}({params}){result} {{"));
+            e.line(&io::signature(e.id(), f, args, result));
         }
         e.depth += 1;
         e.body(field(f, "body")?)?;
         e.depth -= 1;
+        if elixir {
+            let mut nested = false;
+            for statement in field(f, "body")?.nodes("statements") {
+                if !statement.is("Return") || statement.node("value").is_none() {
+                    crate::meta::walk(statement, |node| nested |= node.is("Return"));
+                }
+            }
+            if nested {
+                e.line("catch");
+                e.depth += 1;
+                e.line("{:ut_return, value} -> value");
+                e.depth -= 1;
+            }
+        }
         e.line(if elixir { "end" } else { "}" });
         Ok(())
     }
 
     fn program(&self, e: &mut Emitter, p: &Node) -> Result<String> {
+        let prepared = matches!(e.id(), "blood" | "kova").then(|| io::prepare(borrows::prepare(p)));
+        let p = prepared.as_ref().unwrap_or(p);
         e.comments(p, "comments");
         let body = field(p, "main")?;
         let main = !body.nodes("statements").is_empty();
         let functions = p.nodes("functions");
-        let wrapped = e.id() == "elixir" && !functions.is_empty();
+        let helpers = crate::formal::runtime_operations::definitions(e);
+        let wrapped = e.id() == "elixir" && (!functions.is_empty() || !helpers.is_empty());
         match e.id() {
             "agda" => {
                 for line in [
                     "{-# OPTIONS --guardedness #-}",
                     "module Main where",
-                    "open import Data.Nat using (ℕ; _+_; _*_)",
-                    "open import Data.Nat.Show using (show)",
-                    "open import Data.String using (String)",
-                    "open import Data.Bool using (Bool; true; false)",
+                    "open import Data.Nat.Base using (ℕ; _+_; _*_; _<ᵇ_; _≤ᵇ_; _≡ᵇ_)",
+                    "open import Data.List.Base using (drop; upTo)",
+                    "open import Agda.Builtin.String renaming (primShowNat to show)",
+                    "open import Agda.Builtin.String using (String)",
+                    "open import Data.Bool.Base using (Bool; _∧_; _∨_; true; false; if_then_else_)",
                     "open import Data.Bool.Show renaming (show to showBool)",
                     "open import IO using (Main; run; putStr; putStrLn; _>>_)",
+                    "open import Function.Base using (flip)",
+                    "open IO.List renaming (mapM′ to visit)",
                 ] {
                     e.line(line);
                 }
+                let mut division = false;
+                crate::meta::walk(p, |node| {
+                    division |= matches!(node.str("operator"), Some("divide" | "remainder"))
+                });
+                if division {
+                    e.line("open import Data.Nat.DivMod using (_/_; _%_)");
+                }
             }
             "blood" => e.line("namespace main"),
-            "kova" if main => {
+            "kova"
+                if main
+                    || p.nodes("functions")
+                        .iter()
+                        .any(|f| f.flag("stdio") == Some(true) || f.flag("fs") == Some(true)) =>
+            {
                 e.line("import std");
-                e.line("import std::stdout");
+                let mut prints = false;
+                crate::meta::walk(p, |item| prints |= item.is("Print"));
+                if prints {
+                    e.line("import std::stdout");
+                }
+                if e.runtime_operations.iter().any(|(k, _)| {
+                    matches!(*k, "ReadLine" | "ReadFile" | "ReadFileLines" | "WriteFile")
+                }) {
+                    e.line("import std::fs");
+                }
             }
             "elixir" if wrapped => {
                 e.line("defmodule Main do");
                 e.depth += 1;
             }
             _ => {}
+        }
+        for line in helpers {
+            e.line(&line);
         }
         for f in functions {
             if !e.lines.is_empty() {
@@ -300,13 +579,34 @@ impl EmitterDialect for Scalar {
                     e.depth += 1;
                 }
                 "blood" => {
-                    e.line("pub fn main() fails { std.sys.IoError } {");
+                    let malformed = if e.runtime_operations.iter().any(|(k, _)| {
+                        matches!(
+                            *k,
+                            "ReadLine" | "ReadFile" | "ReadFileLines" | "ProcessArguments"
+                        )
+                    }) {
+                        ", std.Malformed"
+                    } else {
+                        ""
+                    };
+                    e.line(&format!(
+                        "pub fn main() fails {{ std.sys.IoError{malformed} }} {{"
+                    ));
                     e.depth += 1;
                     e.line("provide { std.sys.Host } {");
                     e.depth += 1;
                 }
                 "kova" => {
-                    e.line("fn main(io: std::Io) !std::IoError {");
+                    let args = if e
+                        .runtime_operations
+                        .iter()
+                        .any(|(k, _)| *k == "ProcessArguments")
+                    {
+                        "ut_args: []String, "
+                    } else {
+                        ""
+                    };
+                    e.line(&format!("fn main({args}io: std::Io) !std::IoError {{"));
                     e.depth += 1;
                 }
                 "elixir" if wrapped => {

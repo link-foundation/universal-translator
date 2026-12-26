@@ -4,10 +4,10 @@ use crate::formal::parser::Parsed;
 use crate::meta::GrammarError;
 use std::collections::{HashMap, HashSet};
 
-fn code(t: &Token) -> bool {
+pub(super) fn code(t: &Token) -> bool {
     matches!(t.kind, TokenType::Symbol | TokenType::Name)
 }
-fn at(ts: &[Token], i: usize, words: &[&str]) -> bool {
+pub(super) fn at(ts: &[Token], i: usize, words: &[&str]) -> bool {
     words
         .iter()
         .enumerate()
@@ -20,13 +20,13 @@ fn changed(t: &Token, value: &str, kind: TokenType) -> Token {
         ..t.clone()
     }
 }
-fn symbol(t: &Token, value: &str) -> Token {
+pub(super) fn symbol(t: &Token, value: &str) -> Token {
     changed(t, value, TokenType::Symbol)
 }
-fn word(t: &Token, value: &str) -> Token {
+pub(super) fn word(t: &Token, value: &str) -> Token {
     changed(t, value, TokenType::Name)
 }
-fn close(ts: &[Token], start: usize, left: &str, right: &str) -> Parsed<usize> {
+pub(super) fn close(ts: &[Token], start: usize, left: &str, right: &str) -> Parsed<usize> {
     let mut depth = 0;
     for (i, t) in ts.iter().enumerate().skip(start) {
         if code(t) && t.value == left {
@@ -46,6 +46,66 @@ fn close(ts: &[Token], start: usize, left: &str, right: &str) -> Parsed<usize> {
 }
 
 fn application(ts: &[Token], arities: &HashMap<String, usize>, out: &mut Vec<Token>) -> Parsed<()> {
+    agda_action(ts, arities, out, 0)
+}
+fn agda_action(
+    ts: &[Token],
+    arities: &HashMap<String, usize>,
+    out: &mut Vec<Token>,
+    depth: usize,
+) -> Parsed<()> {
+    if depth > 64 {
+        return Err(GrammarError::syntax(
+            "Too many nested actions",
+            ts.first().map_or(1, |t| t.line),
+        ));
+    }
+    let ts = if at(ts, 0, &["flip", "visit"]) {
+        &ts[1..]
+    } else {
+        ts
+    };
+    if at(ts, 0, &["if", "("]) {
+        let test = close(ts, 1, "(", ")")?;
+        if at(ts, test + 1, &["then", "("]) {
+            let yes = close(ts, test + 2, "(", ")")?;
+            if at(ts, yes + 1, &["else", "("]) && close(ts, yes + 2, "(", ")")? == ts.len() - 1 {
+                out.push(ts[0].clone());
+                nested_application(&ts[1..=test], arities, out, 0)?;
+                out.push(symbol(&ts[test + 1], "{"));
+                agda_action(&ts[test + 3..yes], arities, out, depth + 1)?;
+                out.extend([symbol(&ts[yes], "}"), ts[yes + 1].clone()]);
+                let nested = at(ts, yes + 3, &["if", "("]);
+                if !nested {
+                    out.push(symbol(&ts[yes + 2], "{"));
+                }
+                agda_action(&ts[yes + 3..ts.len() - 1], arities, out, depth + 1)?;
+                if !nested {
+                    out.push(symbol(&ts[ts.len() - 1], "}"));
+                }
+                return Ok(());
+            }
+        }
+    }
+    if at(ts, 0, &["visit", "(", "drop", "("]) {
+        let start = close(ts, 3, "(", ")")?;
+        if at(ts, start + 1, &["(", "upTo", "("]) {
+            let end = close(ts, start + 3, "(", ")")?;
+            if at(ts, end + 1, &[")", ")", "(", "λ"])
+                && at(ts, end + 6, &["→"])
+                && close(ts, end + 3, "(", ")")? == ts.len() - 1
+            {
+                out.extend([word(&ts[0], "for"), ts[end + 5].clone(), word(&ts[2], "in")]);
+                nested_application(&ts[3..=start], arities, out, 0)?;
+                out.push(symbol(&ts[start + 2], "..<"));
+                nested_application(&ts[start + 3..=end], arities, out, 0)?;
+                out.push(symbol(&ts[end + 6], "{"));
+                agda_action(&ts[end + 7..ts.len() - 1], arities, out, depth + 1)?;
+                out.push(symbol(&ts[ts.len() - 1], "}"));
+                return Ok(());
+            }
+        }
+    }
     nested_application(ts, arities, out, 0)
 }
 fn nested_application(
@@ -63,7 +123,17 @@ fn nested_application(
     let mut i = 0;
     while i < ts.len() {
         let t = &ts[i];
-        if let Some(&arity) = arities.get(&t.value).filter(|_| code(t)) {
+        let operator = match t.value.as_str() {
+            "<ᵇ" => Some("<"),
+            "≤ᵇ" => Some("<="),
+            "≡ᵇ" => Some("=="),
+            "∧" => Some("&&"),
+            "∨" => Some("||"),
+            _ => None,
+        };
+        if let Some(op) = operator.filter(|_| code(t)) {
+            out.push(symbol(t, op));
+        } else if let Some(&arity) = arities.get(&t.value).filter(|_| code(t)) {
             if t.value != "show" && t.value != "showBool" {
                 out.push(t.clone());
             }
@@ -97,6 +167,7 @@ fn nested_application(
 }
 
 fn agda(ts: &[Token]) -> Parsed<Vec<Token>> {
+    let mut bindings = HashSet::new();
     let mut arities = HashMap::from([
         ("show".to_owned(), 1),
         ("showBool".to_owned(), 1),
@@ -131,7 +202,8 @@ fn agda(ts: &[Token]) -> Parsed<Vec<Token>> {
                 }
                 application(&line[begin..], &arities, &mut out)?;
             } else if at(line, 0, &["let"]) && at(line, 2, &["="]) {
-                out.extend_from_slice(&line[..3]);
+                let first = bindings.insert(line[1].value.as_str());
+                out.extend_from_slice(&line[usize::from(!first)..3]);
                 application(&line[3..], &arities, &mut out)?;
             } else if let Some(eq) = line
                 .iter()
@@ -159,7 +231,7 @@ fn agda(ts: &[Token]) -> Parsed<Vec<Token>> {
     Ok(out)
 }
 
-fn elixir(ts: &[Token]) -> Vec<Token> {
+fn elixir(ts: &[Token]) -> Parsed<Vec<Token>> {
     let mut out = Vec::new();
     let mut after = Vec::new();
     let mut module = None;
@@ -167,6 +239,25 @@ fn elixir(ts: &[Token]) -> Vec<Token> {
     let mut i = 0;
     while i < ts.len() {
         let t = &ts[i];
+        if at(ts, i, &["..", "("]) {
+            let stop = close(ts, i + 1, "(", ")")?;
+            let one = |j| {
+                ts.get(j)
+                    .is_some_and(|v: &Token| v.kind == TokenType::Number && v.value == "1")
+            };
+            if at(ts, stop - 2, &["-"])
+                && one(stop - 1)
+                && at(ts, stop + 1, &["//"])
+                && one(stop + 2)
+                && at(ts, stop + 3, &["do"])
+            {
+                out.push(symbol(t, "..<"));
+                out.extend_from_slice(&ts[i + 1..stop - 2]);
+                out.push(ts[stop].clone());
+                i = stop + 3;
+                continue;
+            }
+        }
         if at(ts, i, &["defmodule"]) && at(ts, i + 2, &["do"]) {
             module = Some(ts[i + 1].value.as_str());
             end = ts.iter().rposition(|x| code(x) && x.value == "end");
@@ -218,13 +309,17 @@ fn elixir(ts: &[Token]) -> Vec<Token> {
         out.push(t.clone());
         i += 1;
     }
-    out
+    Ok(out)
 }
 
 pub(in crate::formal) fn normalize(mut tokens: Vec<Token>, id: &str) -> Parsed<Vec<Token>> {
     match id {
         "agda" => return agda(&tokens),
-        "elixir" => return Ok(elixir(&tokens)),
+        "elixir" => {
+            return elixir(&super::elixir::lower(&super::elixir::early_returns(
+                &tokens,
+            )?)?);
+        }
         "crystal" => {
             for i in 1..tokens.len() {
                 if at(&tokens, i - 1, &[":"])
@@ -241,13 +336,23 @@ pub(in crate::formal) fn normalize(mut tokens: Vec<Token>, id: &str) -> Parsed<V
         "kova" | "blood" => {}
         _ => return Ok(tokens),
     }
+    let tokens = super::capabilities::lower(tokens, id)?;
     let ts = &tokens;
     let mut skip = HashSet::new();
     let mut out = Vec::new();
     let mut i = 0;
     while i < ts.len() {
         let t = &ts[i];
-        if skip.contains(&i) || at(ts, i, &["pub", "fn"]) {
+        let previous = i.checked_sub(1).map(|n| ts[n].value.as_str());
+        if at(ts, i, &["UtCollection"]) && matches!(previous, Some(":" | "mut" | "->" | ")")) {
+            out.push(word(t, "i64"));
+            i += 1;
+            continue;
+        }
+        if skip.contains(&i)
+            || at(ts, i, &["pub", "fn"])
+            || (at(ts, i, &["mut"]) && matches!(previous, Some("(" | "," | ":")))
+        {
             i += 1;
             continue;
         }
@@ -259,7 +364,27 @@ pub(in crate::formal) fn normalize(mut tokens: Vec<Token>, id: &str) -> Parsed<V
             }
             continue;
         }
-        if id == "blood" && (at(ts, i, &["fails", "{"]) || at(ts, i, &["provide", "{"])) {
+        if id == "blood"
+            && matches!(
+                t.value.trim_end_matches(|c: char| c.is_ascii_digit()),
+                "ut_read_file"
+                    | "ut_read_line"
+                    | "ut_read_file_lines"
+                    | "ut_write_file"
+                    | "ut_process_arguments"
+            )
+            && at(ts, i + 1, &["("])
+        {
+            let after = close(ts, i + 1, "(", ")")? + 1;
+            if at(ts, after, &["?"]) {
+                skip.insert(after);
+            }
+        }
+        if id == "blood"
+            && (at(ts, i, &["fails", "{"])
+                || at(ts, i, &["provide", "{"])
+                || at(ts, i, &["needs", "{"]))
+        {
             let end = close(ts, i + 1, "{", "}")?;
             if t.value == "provide" && at(ts, end + 1, &["{"]) {
                 skip.insert(close(ts, end + 1, "{", "}")?);
@@ -285,6 +410,57 @@ pub(in crate::formal) fn normalize(mut tokens: Vec<Token>, id: &str) -> Parsed<V
             continue;
         }
         if id == "kova" {
+            let base = |v: &Token| {
+                v.value
+                    .trim_end_matches(|c: char| c.is_ascii_digit())
+                    .to_owned()
+            };
+            if base(t) == "ut_process_arguments" && at(ts, i + 1, &["(", "ut_args", ","]) {
+                out.extend_from_slice(&ts[i..i + 2]);
+                i += 4;
+                continue;
+            }
+            if at(ts, i, &["try"])
+                && ts.get(i + 1).is_some_and(|token| {
+                    matches!(
+                        base(token).as_str(),
+                        "ut_read_line" | "ut_read_file" | "ut_read_file_lines" | "ut_write_file"
+                    )
+                })
+                && at(ts, i + 2, &["(", "io"])
+            {
+                out.extend_from_slice(&ts[i + 1..i + 3]);
+                i += if at(ts, i + 4, &[","]) { 5 } else { 4 };
+                continue;
+            }
+            let element = if at(ts, i + 2, &["f64"]) {
+                "f64"
+            } else {
+                "i64"
+            };
+            if at(ts, i, &["List", "<", element, ">", ".", "from", "(", "["]) {
+                let end = close(ts, i + 7, "[", "]")?;
+                if at(ts, end + 1, &[")"]) {
+                    skip.insert(end + 1);
+                    i += 7;
+                    continue;
+                }
+            }
+            if at(
+                ts,
+                i,
+                &["List", "<", element, ">", ".", "filled", "(", "usize", "("],
+            ) {
+                out.push(t.clone());
+                out.extend_from_slice(&ts[i + 4..i + 7]);
+                i += 8;
+                continue;
+            }
+            if at(ts, i, &["[", "usize", "("]) && at(ts, close(ts, i + 2, "(", ")")? + 1, &["]"]) {
+                out.push(t.clone());
+                i += 2;
+                continue;
+            }
             if at(ts, i, &["fn", "main", "("]) {
                 let end = close(ts, i + 2, "(", ")")?;
                 out.extend_from_slice(&ts[i..i + 3]);

@@ -176,3 +176,48 @@ def try_truncate_file(path, size)
 rescue SystemCallError
   false
 end
+
+def thread_start(worker)
+  Thread.new { worker.call }
+end
+
+def thread_join(worker)
+  worker.value
+end
+
+def tcp_listen(host, port)
+  require 'socket'
+  TCPServer.new(host, port)
+end
+
+def tcp_local_port(listener)
+  listener.local_address.ip_port
+end
+
+def tcp_connect(host, port)
+  require 'socket'
+  TCPSocket.new(host, port)
+end
+
+def tcp_accept(listener)
+  listener.accept
+end
+
+def tcp_send(stream, text)
+  stream.write(text.encode(Encoding::UTF_8))
+end
+
+def tcp_receive(stream, byte_count)
+  raise ArgumentError, 'Negative TCP receive size' if byte_count.negative?
+
+  data = stream.read(byte_count)
+  raise EOFError, 'Short TCP read' unless data && data.bytesize == byte_count
+  data.force_encoding(Encoding::UTF_8)
+  raise EncodingError, 'Invalid UTF-8' unless data.valid_encoding?
+
+  data
+end
+
+def tcp_close(stream)
+  stream.close
+end

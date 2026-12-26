@@ -3,14 +3,18 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <deque>
 #include <fcntl.h>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <map>
+#include <memory>
 #include <stdexcept>
 #include <string>
 #include <sys/stat.h>
 #include <unistd.h>
+#include <variant>
 #include <vector>
 
 inline void print_line(const std::string &text) { std::cout << text << "\n"; }
@@ -201,4 +205,111 @@ inline void write_file_bytes(const std::string &path, const std::vector<std::int
 
 inline void write_file_bytes(const std::string &path, std::initializer_list<int> bytes) {
     ut_write_file_bytes(path, std::vector<int>(bytes));
+}
+
+using UtScalar = std::variant<int, double, bool, std::string>;
+using UtMap = std::shared_ptr<std::map<std::string, UtScalar>>;
+using UtSequence = std::shared_ptr<std::deque<UtScalar>>;
+
+// Convert string literals before variant overload resolution can choose bool.
+inline UtScalar ut_scalar(const char *text) { return std::string(text); }
+inline UtScalar ut_scalar(UtScalar item) { return item; }
+
+inline UtMap map_create() { return std::make_shared<UtMap::element_type>(); }
+template <typename T>
+inline void map_set(const UtMap &map, const std::string &key, T value) {
+    (*map)[key] = ut_scalar(value);
+}
+inline bool map_has(const UtMap &map, const std::string &key) { return map->count(key) != 0; }
+inline int map_size(const UtMap &map) { return static_cast<int>(map->size()); }
+inline std::vector<std::string> map_keys(const UtMap &map) {
+    std::vector<std::string> keys;
+    for (const auto &entry : *map) keys.push_back(entry.first);
+    return keys;
+}
+
+inline UtSequence stack_create() { return std::make_shared<UtSequence::element_type>(); }
+template <typename T>
+inline void stack_push(const UtSequence &stack, T value) { stack->push_back(ut_scalar(value)); }
+inline int stack_size(const UtSequence &stack) { return static_cast<int>(stack->size()); }
+
+inline UtSequence queue_create() { return std::make_shared<UtSequence::element_type>(); }
+template <typename T>
+inline void queue_enqueue(const UtSequence &queue, T value) { queue->push_back(ut_scalar(value)); }
+inline int queue_size(const UtSequence &queue) { return static_cast<int>(queue->size()); }
+
+inline UtScalar ut_stack_pop(const UtSequence &stack) {
+    auto item = stack->at(stack->size() - 1);
+    stack->pop_back();
+    return item;
+}
+inline UtScalar ut_queue_dequeue(const UtSequence &queue) {
+    auto item = queue->at(0);
+    queue->pop_front();
+    return item;
+}
+
+inline int map_get(const UtMap &items, const std::string &key) {
+    return std::get<int>(items->at(key));
+}
+inline std::string map_get_text(const UtMap &items, const std::string &key) {
+    return std::get<std::string>(items->at(key));
+}
+inline bool map_get_boolean(const UtMap &items, const std::string &key) {
+    return std::get<bool>(items->at(key));
+}
+inline double map_get_real(const UtMap &items, const std::string &key) {
+    return std::get<double>(items->at(key));
+}
+
+inline int stack_pop(const UtSequence &items) {
+    return std::get<int>(ut_stack_pop(items));
+}
+inline std::string stack_pop_text(const UtSequence &items) {
+    return std::get<std::string>(ut_stack_pop(items));
+}
+inline bool stack_pop_boolean(const UtSequence &items) {
+    return std::get<bool>(ut_stack_pop(items));
+}
+inline double stack_pop_real(const UtSequence &items) {
+    return std::get<double>(ut_stack_pop(items));
+}
+
+inline int stack_peek(const UtSequence &items) {
+    return std::get<int>(items->at(items->size() - 1));
+}
+inline std::string stack_peek_text(const UtSequence &items) {
+    return std::get<std::string>(items->at(items->size() - 1));
+}
+inline bool stack_peek_boolean(const UtSequence &items) {
+    return std::get<bool>(items->at(items->size() - 1));
+}
+inline double stack_peek_real(const UtSequence &items) {
+    return std::get<double>(items->at(items->size() - 1));
+}
+
+inline int queue_dequeue(const UtSequence &items) {
+    return std::get<int>(ut_queue_dequeue(items));
+}
+inline std::string queue_dequeue_text(const UtSequence &items) {
+    return std::get<std::string>(ut_queue_dequeue(items));
+}
+inline bool queue_dequeue_boolean(const UtSequence &items) {
+    return std::get<bool>(ut_queue_dequeue(items));
+}
+inline double queue_dequeue_real(const UtSequence &items) {
+    return std::get<double>(ut_queue_dequeue(items));
+}
+
+inline int queue_peek(const UtSequence &items) {
+    return std::get<int>(items->at(0));
+}
+inline std::string queue_peek_text(const UtSequence &items) {
+    return std::get<std::string>(items->at(0));
+}
+inline bool queue_peek_boolean(const UtSequence &items) {
+    return std::get<bool>(items->at(0));
+}
+inline double queue_peek_real(const UtSequence &items) {
+    return std::get<double>(items->at(0));
 }

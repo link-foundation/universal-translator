@@ -16,12 +16,16 @@ const RADIX_MARKER: &str = "Universal Translator integer radix operation:";
 const RANDOM_MARKER: &str = "Universal Translator bounded random operation:";
 const ROUNDING_MARKER: &str = "Universal Translator rounding operation:";
 const IO_MARKER: &str = "Universal Translator I/O operation:";
-const IO_HELPERS: [(&str, &str); 6] = [
+const IO_HELPERS: [(&str, &str); 10] = [
     ("PrintInteger", "ut_print_integer"),
     ("IntegerText", "ut_integer_text"),
     ("ProcessArguments", "ut_process_arguments"),
     ("ReadLine", "ut_read_line"),
+    ("ReadFile", "ut_read_file"),
+    ("ReadFileLines", "ut_read_file_lines"),
+    ("WriteFile", "ut_write_file"),
     ("ReadFileBytes", "ut_read_file_bytes"),
+    ("CollectionCall", "ut_collection"),
     ("WriteFileBytes", "ut_write_file_bytes"),
 ];
 const MARKERS: [&str; 8] = [
@@ -35,16 +39,25 @@ const MARKERS: [&str; 8] = [
     RANDOM_MARKER,
 ];
 
+pub(super) fn abs_helper(node: &Node) -> &'static str {
+    if node.str("type") == Some("real") {
+        "RealAbs"
+    } else {
+        "IntegerAbs"
+    }
+}
 fn marker_for(kind: &str) -> &'static str {
     match kind {
-        "Truncate" => ROUNDING_MARKER,
+        "IntegerAbs" | "RealAbs" | "Truncate" => ROUNDING_MARKER,
         "ParseIntegerRadix" | "FormatIntegerRadix" => RADIX_MARKER,
         "RandomBelow" => RANDOM_MARKER,
         "TextUtf16Length" => UTF16_MARKER,
         "TextUtf8Length" | "TextUtf8Byte" => UTF8_MARKER,
         "DecodeFloat64LE" | "EncodeFloat64LE" => BINARY64_MARKER,
-        "ProcessArguments" | "PrintInteger" | "IntegerText" | "ReadLine" | "ReadFileBytes"
-        | "WriteFileBytes" => IO_MARKER,
+        "CollectionCall" | "ProcessArguments" | "PrintInteger" | "IntegerText" | "ReadLine"
+        | "ReadFileBytes" | "ReadFile" | "ReadFileLines" | "WriteFile" | "WriteFileBytes" => {
+            IO_MARKER
+        }
         _ => MARKER,
     }
 }
@@ -62,16 +75,22 @@ static RUNTIMES: LazyLock<HashMap<String, HashMap<String, String>>> = LazyLock::
 
 fn runtime(target: &str) -> Option<&'static HashMap<String, String>> {
     let (id, _) = split_version(target);
-    RUNTIMES
-        .get(target)
-        .or_else(|| RUNTIMES.get(if id == "objc" { "c" } else { id }))
+    RUNTIMES.get(target).or_else(|| {
+        RUNTIMES.get(match id {
+            "objc" => "c",
+            "rattle" => "rust",
+            _ => id,
+        })
+    })
 }
 
 fn runtime_body(target: &str, kind: &str) -> Option<&'static str> {
     runtime(target)
         .and_then(|operations| operations.get(kind))
         .or_else(|| {
-            if target == "cpp" && kind == "RandomBelow" {
+            if target == "rattle" {
+                RUNTIMES.get("rust")?.get(kind)
+            } else if target == "cpp" && kind == "RandomBelow" {
                 RUNTIMES.get("c")?.get(kind)
             } else {
                 None
@@ -142,7 +161,11 @@ fn helpers() -> impl Iterator<Item = (&'static str, &'static str)> {
     OPERATIONS
         .iter()
         .map(|op| (op.kind, op.native))
-        .chain([("Truncate", "ut_trunc")])
+        .chain([
+            ("Truncate", "ut_trunc"),
+            ("IntegerAbs", "ut_integer_abs"),
+            ("RealAbs", "ut_real_abs"),
+        ])
         .chain(IO_HELPERS)
 }
 
@@ -361,7 +384,29 @@ pub(super) fn recognize(mut program: Node) -> Node {
         .iter()
         .filter_map(|binding| Some((binding.as_str(), binding_operation(binding)?)))
         .collect();
+    let language = program.str("language").unwrap_or_default().to_owned();
+    let prefix = bindings
+        .iter()
+        .find_map(|(binding, kind)| (*kind == "CollectionCall").then(|| format!("{binding}_")));
     rewrite(program, |node| {
+        if node.is("Call")
+            && let Some(prefix) = prefix.as_deref()
+            && let Some(callee) = node.str("callee")
+            && let Some(spelling) = callee.strip_prefix(prefix)
+        {
+            let spelling = spelling.replace('_', "-");
+            if let Some(operation) =
+                super::collection_writer::read_name(&language, callee, &spelling, true)
+                && crate::meta::collections::OPERATIONS
+                    .get(operation)
+                    .is_some_and(|contract| contract.arity == node.nodes("arguments").len())
+            {
+                return Node::new("CollectionCall")
+                    .with("operation", operation.to_owned())
+                    .with("arguments", node.node_list("arguments"))
+                    .with("sourceMember", callee.to_owned());
+            }
+        }
         if node.is("Evaluate")
             && let Some(call) = node.node("expression").filter(|call| call.is("Call"))
             && call.str("callee").and_then(|name| bindings.get(name)) == Some(&"PrintInteger")
@@ -388,6 +433,9 @@ pub(super) fn recognize(mut program: Node) -> Node {
                 return Node::new(kind)
                     .with("includeProgram", include)
                     .with("sourceMember", binding);
+            }
+            if matches!(kind, "IntegerAbs" | "RealAbs") && args.len() == 1 {
+                return Node::new("AbsoluteValue").with("arguments", args);
             }
             if kind == "Truncate" && args.len() == 1 {
                 return node.with("callee", "Math.trunc");
@@ -443,6 +491,11 @@ pub(super) fn prepare(emitter: &mut Emitter, program: &Node) -> Result<(), Gramm
         {
             emitter.uses.insert("perl-utf8");
         }
+        if node.is("AbsoluteValue")
+            && runtime_body(runtime_target(&emitter.syntax), abs_helper(node)).is_some()
+        {
+            used.insert(abs_helper(node));
+        }
         if let Some(IntegerDivision::RuntimeWrapper(kind)) = emitter.syntax.integer_division
             && node.is("Binary")
             && matches!(node.str("operator"), Some("divide" | "floorDivide"))
@@ -496,6 +549,10 @@ pub(super) fn prepare(emitter: &mut Emitter, program: &Node) -> Result<(), Gramm
             while symbols
                 .iter()
                 .any(|symbol| taken.contains(&format!("{binding}{symbol}")))
+                || (kind == "CollectionCall"
+                    && taken
+                        .iter()
+                        .any(|name| name.starts_with(&format!("{binding}_"))))
             {
                 binding = format!("{native}{suffix}");
                 suffix += 1;
@@ -601,11 +658,16 @@ pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, 
         });
     }
     let target = runtime_target(&emitter.syntax);
+    let operation = if expression.is("AbsoluteValue") {
+        abs_helper(expression)
+    } else {
+        expression.kind.as_str()
+    };
     let binding = emitter
         .runtime_operations
         .iter()
         .find_map(|(kind, name)| {
-            (expression.is(kind) && supports(kind, target)).then(|| name.clone())
+            (operation == *kind && supports(kind, target)).then(|| name.clone())
         })
         .ok_or_else(|| {
             GrammarError::new(format!(
@@ -614,6 +676,16 @@ pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, 
             ))
         })?;
     if expression.is("ProcessArguments") {
+        if emitter.id() != "ada" {
+            let include = expression.flag("includeProgram") == Some(true);
+            let args = if emitter.id() == "kova" {
+                "ut_args, "
+            } else {
+                ""
+            };
+            let suffix = if emitter.id() == "blood" { "?" } else { "" };
+            return Ok(format!("{binding}({args}{include}){suffix}"));
+        }
         let include = if expression.flag("includeProgram") == Some(true) {
             "True"
         } else {
@@ -653,9 +725,10 @@ pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, 
     let mut args = Vec::new();
     for (index, value) in expression.nodes("arguments").into_iter().enumerate() {
         let written = if emitter.id() == "rust"
+            && !expression.is("AbsoluteValue")
             && !expression.is("RandomBelow")
             && !expression.is("FormatIntegerRadix")
-            && (index == 0 || expression.is("TextCompare"))
+            && (index == 0 || expression.is("TextCompare") || expression.is("WriteFile"))
         {
             let value = super::dialects::rust::borrowed(emitter, value);
             emitter.expression(&value)?
@@ -675,7 +748,14 @@ pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, 
             },
         );
     }
+    if emitter.id() == "kova" && crate::meta::io::OPERATIONS.contains_key(&expression.kind) {
+        args.insert(0, "io".to_owned());
+        return Ok(format!("try {binding}({})", args.join(", ")));
+    }
     let call = format!("{binding}({})", args.join(", "));
+    if emitter.id() == "blood" && crate::meta::io::OPERATIONS.contains_key(&expression.kind) {
+        return Ok(format!("{call}?"));
+    }
     if emitter.id() == "ada"
         && emitter.built_text
         && matches!(

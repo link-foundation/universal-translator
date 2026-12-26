@@ -3,6 +3,7 @@ set -euo pipefail
 
 case "${1:-}" in
   sources)
+    bun experiments/issue-89/native-regressions.mjs
     bun examples/programs/collections/verify-native.mjs --extended-arrays
     bun examples/queries/verify-native.mjs
     bun examples/objpak/verify-native.mjs

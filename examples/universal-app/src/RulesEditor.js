@@ -10,7 +10,7 @@ import { linoLexicon } from './highlight.js';
 // A visual editor for translation rules given as data, on a tab of its
 // own: one table per stage of the pipeline, and the same rules as indented
 // Links Notation, the text the command line (--rules) and the server read. Every label is in the interface language (rules.* in
-// locales/app.lino); each stage has a title and a hint there.
+// locales/*.lino); each stage has a title and a hint there.
 export const stages = ['source', 'templates', 'names', 'output'];
 
 // The editor keeps templates as rows; the translator wants

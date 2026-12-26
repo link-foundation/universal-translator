@@ -59,7 +59,11 @@ function Select({ id, label, value, first, natural, onChange }) {
       { id, value, onChange: (event) => onChange(event.target.value) },
       h('option', { value: '' }, first),
       natural.map((entry) =>
-        h('option', { key: entry.id, value: entry.id }, entry.label)
+        h(
+          'option',
+          { key: entry.id, value: entry.id },
+          entry.option ?? entry.label
+        )
       )
     )
   );
@@ -158,7 +162,7 @@ export function Options({ state, update, wrap, onWrap, t }) {
       id: 'mode',
       label: t('options.mode'),
       value: mode,
-      choices: modes.map((name) => [name, name]),
+      choices: modes.map((name) => [name, t(`options.${name}`)]),
       onChange: (value) => update({ mode: value }),
     }),
     ...StyleOptions({ state, update, t }),

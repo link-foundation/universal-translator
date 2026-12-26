@@ -154,3 +154,113 @@ void writeFileBytes(string path, const long[] contents) {
     }
     std.file.write(path, bytes);
 }
+
+// Reference handles preserve aliasing across function calls.
+import std.variant : Variant;
+
+private Variant scalar(T)(T item) {
+    static if (is(T == int)) return Variant(cast(long) item);
+    else return Variant(item);
+}
+
+final class UtMap {
+    Variant[string] values;
+}
+UtMap mapCreate() { return new UtMap(); }
+void mapSet(T)(UtMap items, string key, T item) { items.values[key] = scalar(item); }
+bool mapHas(UtMap items, string key) { return (key in items.values) !is null; }
+long mapSize(UtMap items) { return cast(long) items.values.length; }
+string[] mapKeys(UtMap items) {
+    import std.algorithm.sorting : sort;
+    auto keys = items.values.keys;
+    sort(keys);
+    return keys;
+}
+
+final class UtSequence {
+    Variant[] values;
+    Variant peek(bool first) {
+        if (!values.length) throw new Exception("Empty sequence");
+        return values[first ? 0 : values.length - 1];
+    }
+    Variant take(bool first) {
+        auto value = peek(first);
+        values = first ? values[1 .. $] : values[0 .. $ - 1];
+        return value;
+    }
+}
+UtSequence stackCreate() { return new UtSequence(); }
+void stackPush(T)(UtSequence items, T value) { items.values ~= scalar(value); }
+long stackSize(UtSequence items) { return cast(long) items.values.length; }
+UtSequence queueCreate() { return new UtSequence(); }
+void queueEnqueue(T)(UtSequence items, T value) { items.values ~= scalar(value); }
+long queueSize(UtSequence items) { return cast(long) items.values.length; }
+
+long mapGet(UtMap items, string key) {
+    if (!mapHas(items, key)) throw new Exception("Missing map key");
+    return items.values[key].get!long;
+}
+string mapGetText(UtMap items, string key) {
+    if (!mapHas(items, key)) throw new Exception("Missing map key");
+    return items.values[key].get!string;
+}
+double mapGetReal(UtMap items, string key) {
+    if (!mapHas(items, key)) throw new Exception("Missing map key");
+    return items.values[key].get!double;
+}
+bool mapGetBoolean(UtMap items, string key) {
+    if (!mapHas(items, key)) throw new Exception("Missing map key");
+    return items.values[key].get!bool;
+}
+
+long stackPeek(UtSequence items) {
+    return items.peek(false).get!long;
+}
+string stackPeekText(UtSequence items) {
+    return items.peek(false).get!string;
+}
+double stackPeekReal(UtSequence items) {
+    return items.peek(false).get!double;
+}
+bool stackPeekBoolean(UtSequence items) {
+    return items.peek(false).get!bool;
+}
+
+long stackPop(UtSequence items) {
+    return items.take(false).get!long;
+}
+string stackPopText(UtSequence items) {
+    return items.take(false).get!string;
+}
+double stackPopReal(UtSequence items) {
+    return items.take(false).get!double;
+}
+bool stackPopBoolean(UtSequence items) {
+    return items.take(false).get!bool;
+}
+
+long queuePeek(UtSequence items) {
+    return items.peek(true).get!long;
+}
+string queuePeekText(UtSequence items) {
+    return items.peek(true).get!string;
+}
+double queuePeekReal(UtSequence items) {
+    return items.peek(true).get!double;
+}
+bool queuePeekBoolean(UtSequence items) {
+    return items.peek(true).get!bool;
+}
+
+long queueDequeue(UtSequence items) {
+    return items.take(true).get!long;
+}
+string queueDequeueText(UtSequence items) {
+    return items.take(true).get!string;
+}
+double queueDequeueReal(UtSequence items) {
+    return items.take(true).get!double;
+}
+bool queueDequeueBoolean(UtSequence items) {
+    return items.take(true).get!bool;
+}

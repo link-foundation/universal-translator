@@ -38,44 +38,26 @@ impl ManagedAbi {
             }
             _ => {}
         }
-        let print = name == "print_text_value";
-        let array = matches!(
-            name,
-            "process_arguments" | "read_file_lines" | "read_file_bytes"
-        );
-        let arity = if print {
-            1
+        let (integer, real, array, void) = match self {
+            Self::Cil => ("int64", "float64", "int64[]", "void"),
+            Self::Jvm => ("J", "D", "[J", "V"),
+        };
+        let (result, args) = if name == "print_text_value" {
+            (void, vec![integer])
         } else {
-            HostIo::all_native()
-                .find(|operation| operation.name() == name)
+            HostIo::from_native_name(name)
                 .expect("known host operation")
-                .parameters()
+                .host_types(integer, real, array)
         };
         match self {
-            Self::Cil => {
-                let result = if print {
-                    "void"
-                } else if array {
-                    "int64[]"
-                } else {
-                    "int64"
-                };
-                let args = vec!["int64"; arity].join(", ");
-                format!("call {result} [MachineHostIO]MachineHostIO::{name}({args})")
-            }
-            Self::Jvm => {
-                let result = if print {
-                    "V"
-                } else if array {
-                    "[J"
-                } else {
-                    "J"
-                };
-                format!(
-                    "invokestatic MachineHostIO/{name}({}){result}",
-                    "J".repeat(arity)
-                )
-            }
+            Self::Cil => format!(
+                "call {result} [MachineHostIO]MachineHostIO::{name}({})",
+                args.join(", ")
+            ),
+            Self::Jvm => format!(
+                "invokestatic MachineHostIO/{name}({}){result}",
+                args.concat()
+            ),
         }
     }
 
@@ -106,7 +88,7 @@ impl ManagedAbi {
                 vec![Instruction::PrintTextValue],
             ),
         ];
-        rules.extend(HostIo::all_native().map(|operation| {
+        rules.extend(HostIo::all_native(true).map(|operation| {
             fixed(
                 &[exact(&self.call(operation.name()))],
                 vec![Instruction::HostIo(operation)],

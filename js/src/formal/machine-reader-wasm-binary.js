@@ -133,7 +133,15 @@ const hostImports = new Map([
   ...[
     ['text_scalar_at', [textValue, integerValue], textValue],
     ['text_scalar_slice', [textValue, integerValue, integerValue], textValue],
+    ['tcp_listen', [textValue, integerValue], integerValue],
+    ['tcp_connect', [textValue, integerValue], integerValue],
+    ['tcp_local_port', integerValue, integerValue],
+    ['tcp_accept', integerValue, integerValue],
+    ['tcp_send', [integerValue, textValue], integerValue],
+    ['tcp_receive', [integerValue, integerValue], textValue],
+    ['tcp_close', integerValue, integerValue],
     ['show_integer', integerValue, textValue],
+    ['show_boolean', integerValue, textValue],
     ['random_below', integerValue, integerValue],
     ...[...machineTextLengths.keys()].map((name) => [
       name,

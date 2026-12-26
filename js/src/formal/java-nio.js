@@ -1,3 +1,4 @@
+import { ioOperations } from '../meta/io.js';
 import { node, rewrite, walk } from '../meta/tree.js';
 import { inheritOrigin } from '../translation/source-origins.js';
 import { splitVersion } from './versions.js';
@@ -147,9 +148,17 @@ function hasShadowingBinding(program, names) {
   return shadowed;
 }
 
+const runtimeCalls = new Map(pathOperations);
+for (const [kind, spec] of ioOperations) {
+  if (/^(Tcp|Thread)/u.test(kind)) {
+    runtimeCalls.set(kind[0].toLowerCase() + kind.slice(1), { kind, ...spec });
+  }
+}
+runtimeCalls.set('threadJoinWide', runtimeCalls.get('threadJoin'));
+
 function pathCall(call) {
   if (call.callee?.startsWith('CommonLibrary.')) {
-    const operation = pathOperations.get(
+    const operation = runtimeCalls.get(
       call.callee.slice('CommonLibrary.'.length)
     );
     if (operation && call.arguments.length === operation.parameters.length) {

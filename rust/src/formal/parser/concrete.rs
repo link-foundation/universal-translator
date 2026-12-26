@@ -82,9 +82,7 @@ pub(super) fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
     let closures = crate::formal::subprogram_closures::prepare(source, syntax)?;
     if matches!(syntax.id, "c" | "objc") {
         crate::formal::c_array_storage::prepare(source, &mut array_lengths)?;
-        if syntax.id == "c" {
-            crate::formal::c_closures::prepare(source, &mut array_lengths)?;
-        }
+        crate::formal::c_closures::prepare(source, &mut array_lengths)?;
     }
     let definitions = library
         .definitions

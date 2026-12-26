@@ -621,6 +621,21 @@ const translationGroups = [
 ];
 
 describe('translation checks', () => {
+  it('checks Rust parity when translator changes are pushed to an open PR', () => {
+    const workflow = readWorkflow('.github/workflows/release.yml');
+    const condition = getMultilineIfExpression(
+      getJobBlock(workflow, 'translation')
+    );
+    for (const changed of ['true', 'false']) {
+      const context = createTestJobContext({
+        eventAction: 'synchronize',
+        result: 'success',
+        outputs: { 'rust-changed': changed },
+      });
+      expect(evaluateWorkflowIf(condition, context)).toBe(changed === 'true');
+    }
+  });
+
   it('checks the golden files and both command lines', () => {
     const workflow = readWorkflow('.github/workflows/release.yml');
     const groups = readWorkflow('.github/workflows/cross-language.yml');
@@ -635,7 +650,8 @@ describe('translation checks', () => {
     ]);
     expectOrdered(getJobBlock(workflow, 'cross-language'), [
       'needs: [translation]',
-      "if: ${{ !cancelled() && needs.translation.result == 'success' }}",
+      "!cancelled() && needs.translation.result == 'success' &&",
+      "(github.event_name != 'pull_request' || github.event.action == 'ready_for_review')",
       'uses: ./.github/workflows/cross-language.yml',
       'artifact-name: ${{ needs.translation.outputs.artifact-name }}',
       'source-tree: ${{ needs.translation.outputs.source-tree }}',
@@ -643,6 +659,8 @@ describe('translation checks', () => {
     expectOrdered(getJobBlock(groups, 'check'), [
       'fail-fast: false',
       ...translationGroups,
+      'fetch-depth: 2',
+      'bash scripts/simulate-fresh-merge.sh',
       "git rev-parse 'HEAD^{tree}'",
       'uses: actions/download-artifact@v8',
       'bash scripts/run-with-budget-warning.sh "$CHECK_BUDGET"',
@@ -752,7 +770,7 @@ describe('Rosetta Code workflow checks', () => {
     expectOrdered(getJobBlock(workflow, 'rosetta-inventory'), [
       'bun scripts/check-rosetta.mjs inventory',
       'Check direct Python, JavaScript, Rust and Go translations\n        if: ${{ !cancelled() }}',
-      'ROSETTA_DIRECTION_SHARD: ${{ matrix.shard }}',
+      'env:\n          ROSETTA_DIRECTION_SHARD: ${{ matrix.shard }}',
       'bun scripts/check-rosetta.mjs directions --parallel',
       "Check both upstream task categories for inventory drift\n        if: ${{ !cancelled() && matrix.shard == '1/2' }}",
       'ROSETTA_ALLOW_CLOUDFLARE_CHALLENGE:',
@@ -760,7 +778,7 @@ describe('Rosetta Code workflow checks', () => {
     ]);
   });
 
-  it('allows a live catalog challenge for incomplete coverage, PRs and manual branch checks', () => {
+  it('allows a live catalog challenge only on PRs and manual branch checks', () => {
     const workflow = readWorkflow('.github/workflows/release.yml');
     const job = getJobBlock(workflow, 'rosetta-inventory');
     const expression = job.match(
@@ -787,7 +805,7 @@ describe('Rosetta Code workflow checks', () => {
       };
       expect(evaluateWorkflowIf(expression, context)).toBe(allowed);
       context.incomplete = 'true';
-      expect(evaluateWorkflowIf(expression, context)).toBe(true);
+      expect(evaluateWorkflowIf(expression, context)).toBe(allowed);
     }
   });
 
@@ -814,9 +832,10 @@ describe('Rosetta Code workflow checks', () => {
       'incomplete: ${{ steps.contracts.outputs.incomplete }}',
       'id: contracts',
       "ROSETTA_WARN_INCOMPLETE: 'true'",
+      'ROSETTA_DIRECTION_SHARD: ${{ matrix.shard }}',
       'bun scripts/check-rosetta.mjs inventory',
       'if: ${{ !cancelled() }}',
-      'ROSETTA_DIRECTION_SHARD: ${{ matrix.shard }}',
+      'env:\n          ROSETTA_DIRECTION_SHARD: ${{ matrix.shard }}',
       'bun scripts/check-rosetta.mjs directions --parallel',
       'bun scripts/rosetta-catalog.mjs check',
       '- name: Plan verification shards',

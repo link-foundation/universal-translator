@@ -68,6 +68,14 @@ describe('member calls on computed receivers', () => {
     expect(emitted).toContain('values.push(1);');
     expect(emitted).toContain('values.pop();');
     expect(emitted).toContain('std::puts("kept");');
+    expect(() => translator.fromMeta(program, 'python')).toThrow(
+      'unknown-member'
+    );
+    const wrong = translator.toMeta(
+      'int main() { std::abs("bad"); return 0; }',
+      'cpp'
+    );
+    expect(() => translator.fromMeta(wrong, 'cpp')).toThrow('unknown-member');
   });
 
   it('keeps the type and default construction of a C++ template object', () => {

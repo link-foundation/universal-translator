@@ -78,6 +78,7 @@ const interpolationOpeners = {
   dart: [['${', '}']],
   braces: [['{', '}']],
   'dollar-braces': [['${', '}']],
+  'quoted-dollar-braces': [['${', '}']],
   'hash-braces': [['#{', '}']],
   dollar: [
     ['${', '}'],

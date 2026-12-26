@@ -1,0 +1,12 @@
+program = { routine } "fn" "main" "(" ")" block ;
+routine = "fn" name "(" [ parameter { "," parameter } ] ")" "->" name "{" { binding } [ "return" ] expression [ ";" ] "}" ;
+parameter = name ":" name ;
+binding = [ "let" [ "mut" ] ] name [ ":" ( "Vec<i64>" | name ) ] ("=" | "+=" | "-=") expression ";" ;
+output = ("println!" | "print!") "(" string [ "," expression ] ")" ";" ;
+counting = "for" name "in" expression ".." expression block ;
+loop = "while" expression block ;
+each = "for" "&" name "in" "&" name block ;
+array = "vec!" "[" expression { "," expression } "]" ;
+filled = "vec!" "[" expression ";" expression "as" "usize" "]" ;
+item = name "[" expression [ "as" "usize" ] "]" ;
+store = item "=" expression ";" ;

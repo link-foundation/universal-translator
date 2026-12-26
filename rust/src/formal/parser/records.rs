@@ -1,7 +1,7 @@
 use std::collections::{HashMap, HashSet};
 
 use super::{Parsed, Parser, TokenType};
-use crate::formal::objects::{class_definition, normalize_method};
+use crate::formal::objects::{class_definition, normalize_method, syntax};
 use crate::formal::records::{RECORD_SORTS, supports_records, valid_record};
 use crate::meta::{GrammarError, Node};
 use crate::source_origins;
@@ -28,6 +28,13 @@ impl Parser {
         }
         self.skip_newlines();
         self.expect("{")?;
+        if form == "class"
+            && !modified
+            && let Some(prefix) = syntax(self.syntax.id).field.as_deref()
+            && let Some(instance) = self.dynamic_class(&title, prefix)?
+        {
+            return Ok(instance);
+        }
         if self.syntax.id == "javascript" && form == "class" && self.js_instance_starts() {
             if !supports_records(&self.syntax) {
                 return Err(self.record_error("Class declarations require ECMAScript 2015"));
@@ -57,6 +64,94 @@ impl Parser {
 
     fn record_error(&self, message: &str) -> GrammarError {
         GrammarError::syntax(message, self.current().line)
+    }
+
+    fn class_prefix(&self, prefix: &str, named: bool, suffix: &str, end: &str) -> bool {
+        let mut offset = 0;
+        for word in prefix.split_whitespace() {
+            if !self.is_at(word, offset) {
+                return false;
+            }
+            offset += 1;
+        }
+        if named {
+            if self.kind(offset) != TokenType::Name {
+                return false;
+            }
+            offset += 1;
+        }
+        for word in suffix.split_whitespace() {
+            if !self.is_at(word, offset) {
+                return false;
+            }
+            offset += 1;
+        }
+        self.is_at(end, offset)
+    }
+
+    // Only consume classes with a complete instance-member signature.
+    fn dynamic_class(&mut self, title: &str, field: &str) -> Parsed<Option<Node>> {
+        let syntax = syntax(self.syntax.id);
+        let start = self.position;
+        let mut fields = Vec::new();
+        let mut items = Vec::new();
+        let constructor = syntax.constructor.replace("{name}", title);
+        self.skip_separators();
+        while !self.is("}") {
+            if self.kind(0) == TokenType::Comment {
+                items.push(self.item()?);
+            } else if self.class_prefix(field, true, &syntax.suffix, ";") {
+                self.position += field.split_whitespace().count();
+                fields.push(self.expect_name()?);
+                self.position += syntax.suffix.split_whitespace().count() + 1;
+            } else {
+                let method = if self.class_prefix(&constructor, false, "", "(") {
+                    self.position += constructor.split_whitespace().count();
+                    "constructor".to_owned()
+                } else {
+                    let prefix = std::iter::once(syntax.method.as_str())
+                        .chain(syntax.procedure.as_deref())
+                        .find(|prefix| self.class_prefix(prefix, true, "", "("));
+                    let Some(prefix) = prefix else {
+                        self.position = start;
+                        return Ok(None);
+                    };
+                    self.position += prefix.split_whitespace().count();
+                    self.expect_name()?
+                };
+                let parameters = self.record_list("(", ")", |parser| {
+                    for word in syntax.parameter.split_whitespace() {
+                        parser.expect(word)?;
+                    }
+                    let name = parser.expect_name()?;
+                    for word in syntax.suffix.split_whitespace() {
+                        parser.expect(word)?;
+                    }
+                    Ok(Node::new("Parameter").with("name", name))
+                })?;
+                items.push(normalize_method(method, parameters, self.block()?));
+            }
+            self.skip_separators();
+        }
+        if !items.iter().any(|item| item.is("Function")) {
+            self.position = start;
+            return Ok(None);
+        }
+        self.expect("}")?;
+        let definition = class_definition(title.to_owned(), items, false)?;
+        let assignments = definition.nodes("fields");
+        if fields.len() != assignments.len()
+            || assignments.iter().any(|item| {
+                !fields
+                    .iter()
+                    .any(|name| item.str("name") == Some(name.as_str()))
+            })
+        {
+            return Err(
+                self.record_error("Expected a declared field for each constructor assignment")
+            );
+        }
+        Ok(Some(definition))
     }
 
     fn js_instance_starts(&self) -> bool {

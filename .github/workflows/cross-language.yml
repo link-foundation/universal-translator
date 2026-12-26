@@ -270,7 +270,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0
+          # Include the merge preview's parents so an advancing base has
+          # a merge base. No shard needs the history of every branch/tag.
+          fetch-depth: 2
           persist-credentials: false
 
       - name: Simulate fresh merge with base branch (PR only)

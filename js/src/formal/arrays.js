@@ -118,6 +118,14 @@ const isNumber = (expression, value) =>
 
 // How each language creates an array with a call: the meta node, or
 // undefined when the expression is something else.
+function filledList(expression, callee) {
+  return call(expression, callee, 2)
+    ? node('NewArray', {
+        length: expression.arguments[0],
+        fill: expression.arguments[1],
+      })
+    : undefined;
+}
 const constructors = {
   javascript(expression) {
     const [made, fill] = expression.arguments ?? [];
@@ -135,6 +143,15 @@ const constructors = {
       ? node('NewArray', { length: right, fill: left.elements[0] })
       : undefined;
   },
+  blood: (expression) => filledList(expression, 'Vec.filled'),
+  kova: (expression) => filledList(expression, 'List.filled'),
+  elixir: (expression) =>
+    call(expression, 'List.duplicate', 2)
+      ? node('NewArray', {
+          length: expression.arguments[1],
+          fill: expression.arguments[0],
+        })
+      : undefined,
   ruby: (expression) =>
     call(expression, 'Array.new', 2)
       ? node('NewArray', {

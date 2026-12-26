@@ -10,6 +10,7 @@ import { languageSyntax, namingConvention } from './languages.js';
 import { nameWords, spellName } from './names.js';
 import { node, rewrite, walk } from '../meta/tree.js';
 import { partsToValue } from './rules.js';
+import { collectionName, readCollectionName } from './collection-writer.js';
 import { collectionOperations } from '../meta/collections.js';
 import { ioOperations } from '../meta/io.js';
 import { commonLibraryMember } from '../meta/ontology.js';
@@ -74,7 +75,7 @@ export const commonLibraryAccess = {
   rust: {
     imports: (names) => [
       'mod common_library;',
-      `use common_library::{${names.join(', ')}};`,
+      `use common_library::{${names.includes('object_map_create') ? 'UtObject, ' : ''}${names.join(', ')}};`,
     ],
   },
   kotlin: {},
@@ -306,9 +307,7 @@ export function recognizeCommonLibrary(program, { from } = {}) {
     call?.kind === 'Call' && !ownFunctions.has(call.callee);
   const nativeMap = id === 'rust' ? rustMaps(program) : undefined;
   const readCollection = (current) =>
-    nativeMap?.(current) ||
-    ((imported || current.value?.native) &&
-      recognizeCollection(current, mayRead));
+    nativeMap?.(current) || recognizeCollection(current, mayRead, id, imported);
   const recognized = rewrite(program, (current) => {
     if (
       id === 'ada' &&
@@ -369,7 +368,15 @@ export function recognizeCommonLibrary(program, { from } = {}) {
 const operationOf = ({ callee }) =>
   nameWords(callee.split(/\.|::/u).at(-1)).join('-');
 
-function recognizeCollection(current, mayRead) {
+function recognizeCollection(current, mayRead, id, imported) {
+  if (
+    id === 'ada' &&
+    imported &&
+    current.kind === 'Name' &&
+    /^(map|stack|queue)_create$/iu.test(current.name)
+  ) {
+    current = node('Call', { callee: current.name, arguments: [] });
+  }
   if (
     current.kind === 'Declaration' &&
     current.value?.kind === 'CollectionCall' &&
@@ -383,7 +390,12 @@ function recognizeCollection(current, mayRead) {
   if (!mayRead(current)) {
     return undefined;
   }
-  const operation = operationOf(current);
+  const operation = readCollectionName(
+    id,
+    current.callee,
+    operationOf(current),
+    imported
+  );
   if (
     collectionOperations.get(operation)?.arity === current.arguments.length &&
     commonLibraryMember(operation)
@@ -483,7 +495,12 @@ export function spellCommonLibrary(program, { to, target, from }) {
     if (!operation) {
       return current;
     }
-    const spelling = spellName(operation, convention);
+    const spelling = spellName(
+      current.kind === 'CollectionCall'
+        ? collectionName(to, current)
+        : operation,
+      convention
+    );
     used.add(spelling);
     return {
       ...current,
@@ -495,7 +512,17 @@ export function spellCommonLibrary(program, { to, target, from }) {
   }
   const library =
     used.size || useCommon ? (access.imports?.([...used]) ?? []) : [];
+  if (systemHeader(to, used)) {
+    library.push('#include "common_library_system.h"');
+  }
   return { ...spelled, libraryImports: [...modules, ...library] };
+}
+
+function systemHeader(to, used) {
+  return (
+    ['c', 'objc', 'cpp'].includes(to) &&
+    [...used].some((name) => /^(?:tcp|thread)(?:_|[A-Z])/u.test(name))
+  );
 }
 
 function libraryCallee(kind, target, access, spelling) {

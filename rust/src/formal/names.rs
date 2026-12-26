@@ -168,6 +168,30 @@ pub(super) fn rename_declared_with_member_spelling(
 /// a trailing underscore, which `name_words` drops again when reading it back.
 const RESERVED_WORDS: &[(&str, &str)] = &[
     (
+        "agda",
+        include_str!("../../../data/grammars/scalar/agda.keywords"),
+    ),
+    (
+        "blood",
+        include_str!("../../../data/grammars/scalar/blood.keywords"),
+    ),
+    (
+        "crystal",
+        include_str!("../../../data/grammars/scalar/crystal.keywords"),
+    ),
+    (
+        "elixir",
+        include_str!("../../../data/grammars/scalar/elixir.keywords"),
+    ),
+    (
+        "kova",
+        include_str!("../../../data/grammars/scalar/kova.keywords"),
+    ),
+    (
+        "rattle",
+        include_str!("../../../data/grammars/scalar/rattle.keywords"),
+    ),
+    (
         "javascript",
         "arguments break case catch class const continue debugger default delete do else eval export extends false finally for function if import in instanceof let new null return super switch this throw true try typeof var void while with yield await",
     ),
@@ -355,9 +379,12 @@ fn is_declarable(spelled: &str, language: &str) -> bool {
 
 pub(super) fn is_reserved(spelled: &str, language: &str) -> bool {
     let lower = spelled.to_lowercase();
-    RESERVED_WORDS
-        .iter()
-        .any(|(id, words)| *id == language && words.split(' ').any(|word| word == lower))
+    RESERVED_WORDS.iter().any(|(id, words)| {
+        *id == language
+            && words
+                .split_whitespace()
+                .any(|word| word.eq_ignore_ascii_case(&lower))
+    })
 }
 
 /// Ada and Nim names cannot end with an underscore.

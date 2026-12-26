@@ -91,12 +91,14 @@ function verifyInputOrder(tree, { inputs, pending }, references) {
     invalid();
   }
 }
+const hostPrimitive = (kind) =>
+  kind === 'CollectionCall' || ioBindings.has(kind);
 export const hasHostIo = (program, effects) => {
   let usesIo = false;
   walk(program, ({ kind, callee }) => {
     usesIo ||=
       kind === 'PrintError' ||
-      ioBindings.has(kind) ||
+      hostPrimitive(kind) ||
       (kind === 'Call' && effects?.has(callee));
   });
   return usesIo;
@@ -180,7 +182,8 @@ export const ioParser = (Base) =>
         !this.is('<-', 1) ||
         !this.is('HostIO', 2) ||
         !this.is('.', 3) ||
-        !inputActions.has(this.peek(4).value)
+        (!inputActions.has(this.peek(4).value) &&
+          !/^(?:map|stack|queue)_/.test(this.peek(4).value))
       ) {
         return false;
       }
@@ -204,6 +207,15 @@ export const ioParser = (Base) =>
           ? this.randomAction()
           : this.expression();
       }
+      if (
+        action.kind === 'Call' &&
+        /^HostIO\.(?:map|stack|queue)_/.test(action.callee)
+      ) {
+        if (!this.hostLibraryLoaded) {
+          throw new Error('Rocq collections require Load common_library_io.');
+        }
+        action.callee = action.callee.replace('HostIO.', 'CommonLibrary.');
+      }
       pending.push([variable, action]);
       inputs.set(variable, this.resolveInputs(action, inputs));
       this.expect(';;');
@@ -224,6 +236,13 @@ export const ioParser = (Base) =>
 export const ioEmitter = (Base) =>
   class RocqIOEmitter extends Base {
     ioAction(expression) {
+      if (expression.kind === 'CollectionCall') {
+        return this.application(
+          expression.callee.replace('CommonLibrary.', 'HostIO.'),
+          expression.arguments,
+          0
+        );
+      }
       if (expression.kind === 'Call') {
         return `HostIO.result ${this.expression(expression, 8)}`;
       }
@@ -275,7 +294,7 @@ export const ioEmitter = (Base) =>
           ])
         );
         if (
-          (ioBindings.has(expression.kind) &&
+          (hostPrimitive(expression.kind) &&
             (!directWrite ||
               !['WriteFile', 'WriteFileBytes'].includes(expression.kind))) ||
           (expression.kind === 'Call' &&

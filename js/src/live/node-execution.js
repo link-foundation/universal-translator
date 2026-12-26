@@ -63,7 +63,15 @@ export async function runWorker(
 }
 
 export async function runProgram(
-  { program, source, language, mode = 'meta', timeoutMs = 10000, signal },
+  {
+    program,
+    source,
+    language,
+    demoInput,
+    mode = 'meta',
+    timeoutMs = 10000,
+    signal,
+  },
   createWorker
 ) {
   const started = performance.now();
@@ -77,7 +85,7 @@ export async function runProgram(
       throw new Error('Unknown execution mode');
     }
     current = await runWorker(
-      { program, source, language, mode },
+      { program, source, language, demoInput, mode },
       {
         timeoutMs,
         signal,

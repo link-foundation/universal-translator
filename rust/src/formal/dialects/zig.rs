@@ -395,6 +395,14 @@ impl ParserDialect for Zig {
             p.expect(")")?;
             return Ok(value);
         }
+        if p.is("@") && p.is_at("abs", 1) && p.is_at("(", 2) {
+            p.position += 3;
+            let value = p.expression()?;
+            p.expect(")")?;
+            return Ok(Node::new("Call")
+                .with("callee", "@abs")
+                .with("arguments", vec![value]));
+        }
         if p.is("@") && p.is_at("as", 1) && p.is_at("(", 2) {
             p.position += 3;
             p.expect_name()?;

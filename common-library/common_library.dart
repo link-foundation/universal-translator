@@ -164,3 +164,42 @@ void writeFileBytes(String path, List<int> contents) {
   }
   File(path).writeAsBytesSync(contents);
 }
+
+Map<String, dynamic> mapCreate() => <String, dynamic>{};
+void mapSet(Map<String, dynamic> map, String key, dynamic value) {
+  map[key] = value;
+}
+
+bool mapHas(Map<String, dynamic> map, String key) => map.containsKey(key);
+dynamic mapGet(Map<String, dynamic> map, String key) {
+  if (!mapHas(map, key)) throw StateError('Missing map key');
+  return map[key];
+}
+
+int mapSize(Map<String, dynamic> map) => map.length;
+
+// String.compareTo uses UTF-16 code units, so compare scalar values explicitly.
+int _compareKeys(String a, String b) {
+  final left = a.runes.iterator;
+  final right = b.runes.iterator;
+  while (left.moveNext()) {
+    if (!right.moveNext()) return 1;
+    if (left.current != right.current) return left.current - right.current;
+  }
+  return right.moveNext() ? -1 : 0;
+}
+
+List<String> mapKeys(Map<String, dynamic> map) =>
+    map.keys.toList()..sort(_compareKeys);
+
+List<dynamic> stackCreate() => <dynamic>[];
+void stackPush(List<dynamic> stack, dynamic value) => stack.add(value);
+dynamic stackPop(List<dynamic> stack) => stack.removeLast();
+dynamic stackPeek(List<dynamic> stack) => stack.last;
+int stackSize(List<dynamic> stack) => stack.length;
+
+List<dynamic> queueCreate() => <dynamic>[];
+void queueEnqueue(List<dynamic> queue, dynamic value) => queue.add(value);
+dynamic queueDequeue(List<dynamic> queue) => queue.removeAt(0);
+dynamic queuePeek(List<dynamic> queue) => queue.first;
+int queueSize(List<dynamic> queue) => queue.length;

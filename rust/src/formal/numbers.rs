@@ -138,7 +138,9 @@ fn cast(id: &str) -> Option<&'static str> {
         "fortran" => "real({}, 8)",
         "python" | "nim" => "float({})",
         "go" => "float64({})",
-        "rust" => "{} as f64",
+        "rust" | "rattle" => "{} as f64",
+        "kova" => "f64({})",
+        "blood" => "{}.to_f64()",
         "swift" => "Double({})",
         "zig" => "@as(f64, @floatFromInt({}))",
         "ada" => "Long_Float ({})",
@@ -152,7 +154,16 @@ fn cast(id: &str) -> Option<&'static str> {
 fn strict(id: &str) -> bool {
     matches!(
         id,
-        "go" | "rust" | "swift" | "zig" | "ada" | "lean" | "nim" | "rocq"
+        "go" | "rust"
+            | "rattle"
+            | "blood"
+            | "kova"
+            | "swift"
+            | "zig"
+            | "ada"
+            | "lean"
+            | "nim"
+            | "rocq"
     )
 }
 
@@ -171,7 +182,7 @@ pub fn real_type(id: &str) -> Option<&'static str> {
         "php" => "float",
         "c" | "cpp" | "csharp" | "java" | "dart" | "groovy" | "objc" | "d" | "matlab" => "double",
         "go" => "float64",
-        "rust" | "zig" => "f64",
+        "rust" | "rattle" | "blood" | "kova" | "zig" => "f64",
         "kotlin" | "swift" | "scala" | "pascal" | "vb" => "Double",
         "julia" => "Float64",
         "r" => "numeric",

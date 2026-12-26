@@ -15,6 +15,14 @@ import {
   withModuleFallback,
 } from './rust-python.js';
 import { lowerCClosures } from './formal/c-closures.js';
+import {
+  lowerMachineClosures,
+  readMachineClosures,
+} from './formal/machine-closures.js';
+import {
+  lowerMachineObjects,
+  readMachineObjects,
+} from './formal/machine-objects.js';
 import { checkFilledArrayLengths } from './formal/arrays.js';
 import {
   boundedGrowth,
@@ -79,7 +87,7 @@ import {
 } from './meta/evaluation-order.js';
 import { emitProgram } from './formal/emitter.js';
 import { checkCasts } from './formal/wide-accumulators.js';
-import { supportsObjects } from './formal/objects.js';
+import { objectSyntax, supportsObjects } from './formal/objects.js';
 import { supportsArrayGrowth } from './formal/array-growth.js';
 import { supportsCollections } from './formal/collection-writer.js';
 import {
@@ -339,19 +347,30 @@ defineSupportGroup(
 );
 defineSupportGroup(
   'writer-collections',
-  (target) => !supportsCollections(target)
+  (target) =>
+    !isNaturalLanguage(target) &&
+    !machineTargetIds.includes(target) &&
+    !supportsCollections(target)
 );
 defineSupportGroup(
   'writer-system-library',
-  (target) => !supportsSystemLibrary(target)
+  (target) => !isNaturalLanguage(target) && !supportsSystemLibrary(target)
 );
-defineSupportGroup('writer-objects', (target) => !supportsObjects(target));
+defineSupportGroup(
+  'writer-objects',
+  (target) =>
+    !isNaturalLanguage(target) &&
+    !machineTargetIds.includes(target) &&
+    !supportsObjects(target)
+);
 
 defineSupportGroup(
   'writer-absolute-value',
   (target) =>
     !isNaturalLanguage(target) &&
-    !absoluteValueSpelling(splitVersion(target).id)
+    !machineTargetIds.includes(target) &&
+    !absoluteValueSpelling(splitVersion(target).id) &&
+    !supportsRuntimeOperation('IntegerAbs', target)
 );
 defineSupportGroup(
   'writer-documentation',
@@ -660,8 +679,11 @@ function sequenceProgram(program, settings) {
 
 function adaptProgram(program, settings) {
   const original = adaptNativeCProgram(program, settings);
-  const native = ['c', 'ada', 'pascal', 'zig'].includes(settings.to)
-    ? lowerCClosures(original, settings.to)
+  if (machineTargetIds.includes(settings.to)) {
+    return lowerMachineClosures(lowerMachineObjects(original));
+  }
+  const native = ['c', 'objc', 'ada', 'pascal', 'zig'].includes(settings.to)
+    ? lowerCClosures(original, settings.to === 'objc' ? 'c' : settings.to)
     : original;
   if (['ada', 'pascal', 'zig'].includes(settings.to)) {
     return localGrowth(native, settings.to);
@@ -680,9 +702,13 @@ const listNaturalLanguages = () =>
 function createMachineTyper({ lift, infer }, meaning, trace) {
   return (machine, from, source) => {
     // Lifted instructions have no declaration annotations before inference.
-    const raw = boundedGrowth(raiseForEach(lift(machine)), true, {
-      untyped: true,
-    });
+    const raw = boundedGrowth(
+      raiseForEach(readMachineObjects(readMachineClosures(lift(machine)))),
+      true,
+      {
+        untyped: true,
+      }
+    );
     const lifted = inferMutability(raw);
     if (source !== undefined) {
       trace('parsed', concreteSourceTree(source, from, lifted));
@@ -916,7 +942,14 @@ function sourceReader({
     trace('parsed', sourceTree);
     const meta = applyRules(sourceTree, understanding, { from });
     trace('understood', meta);
-    const typed = typeFormal(infer, meaning, meta, from, true);
+    const formal = typeFormal(infer, meaning, meta, from, true);
+    const decoded = objectSyntax(from).closures
+      ? readMachineClosures(formal)
+      : formal;
+    const inferred = decoded === formal ? formal : infer(decoded);
+    const typed = objectSyntax(from).handle
+      ? readMachineObjects(inferred)
+      : inferred;
     trace('typed', typed);
     return { typed, syntax: source === text ? sourceTree.syntax : undefined };
   };
@@ -1009,7 +1042,14 @@ function buildTranslator(settings, wrapReader = (read) => read) {
     if (natural) {
       return inCommentLanguage(rounded, options);
     }
-    const sequenced = sequenceProgram(rounded, settings);
+    const { handle, closures } = objectSyntax(settings.target);
+    const objects = handle
+      ? lowerMachineObjects(rounded, handle, settings.to)
+      : rounded;
+    const sequenced = sequenceProgram(
+      closures ? lowerMachineClosures(objects, handle) : objects,
+      settings
+    );
     const adapted = lowerConditionalRestarts(
       adaptProgram(applyRules(sequenced, context, settings), settings),
       usesConditionalRestart(settings.to)

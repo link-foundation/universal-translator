@@ -19,6 +19,17 @@ export async function artifact(file, directory, fetchResponse) {
     throw new Error('Artifact needs a safe name and SHA-256');
   }
   const destination = join(directory, file.name);
+  if (file.bundled === true) {
+    const path = file.name === 'LICENSE' ? 'LICENSE' : `scalar/${file.name}`;
+    const bytes = await readFile(
+      new URL(`../data/grammars/${path}`, import.meta.url)
+    );
+    if (bytes.length > maxBytes || digest(bytes) !== file.sha256) {
+      throw new Error(`${file.name}: bundled SHA-256 or size mismatch`);
+    }
+    await writeFile(destination, bytes);
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  }
   let bytes;
   try {
     bytes = await readFile(destination);

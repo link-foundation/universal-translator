@@ -57,6 +57,27 @@ const spellings = {
     createParent: 7,
     length: (array) => `len(${array})`,
   },
+  blood: {
+    literal: (elements) => `[${elements}]`,
+    create: (length, fill) => `Vec.filled(${length}, ${fill})`,
+    length: (array) => `${array}.len()`,
+  },
+  kova: {
+    literal: (elements) => `List<i64>.from([${elements}])`,
+    create: (length, fill) => `List<i64>.filled(usize(${length}), ${fill})`,
+    length: (array) => `${array}.len()`,
+    index: (index) => `usize(${index})`,
+  },
+  elixir: {
+    literal: (elements) => `[${elements}]`,
+    create: (length, fill) => `List.duplicate(${fill}, ${length})`,
+    length: (array) => `length(${array})`,
+  },
+  crystal: {
+    literal: (elements) => `[${elements}]`,
+    create: (length, fill) => `Array.new(${length}, ${fill})`,
+    length: (array) => `${array}.size`,
+  },
   ruby: {
     literal: (elements) => `[${elements}]`,
     create: (length, fill) => `Array.new(${length}, ${fill})`,
@@ -309,11 +330,13 @@ const textLiterals = {
 };
 
 const realLiterals = {
+  kova: (elements) => `List<f64>.from([${elements}])`,
   go: (elements) => `[]float64{${elements}}`,
   kotlin: (elements) => `doubleArrayOf(${elements})`,
 };
 
 const realConstructors = {
+  kova: (length, fill) => `List<f64>.filled(usize(${length}), ${fill})`,
   csharp: (length) => `new double[${length}]`,
   java: (length) => `new double[${length}]`,
   kotlin: (length, fill) => `DoubleArray(${length}) { ${fill} }`,
@@ -585,6 +608,9 @@ export const withArrays = (Base) =>
     }
 
     element(array, index) {
+      if (this.id === 'elixir') {
+        return `Enum.fetch!(${array}, ${this.writtenIndex(index)})`;
+      }
       const { open = '[', close = ']' } = this.spelling();
       return `${this.variable(array)}${open}${this.writtenIndex(index)}${close}`;
     }
@@ -626,6 +652,9 @@ export const withArrays = (Base) =>
     }
 
     indexAssignment({ name, index, value, type }) {
+      if (this.id === 'elixir') {
+        return `${name} = List.replace_at(${name}, ${this.writtenIndex(index)}, ${this.expression(value)})`;
+      }
       const operator = this.syntax.assignment ?? '=';
       return `${this.element(name, index)} ${operator} ${arrayValue(this, value, type === 'real' ? realArray : type === 'text' ? 'array<text>' : undefined)}${this.terminator()}`;
     }

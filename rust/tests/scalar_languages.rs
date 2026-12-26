@@ -117,3 +117,110 @@ fn scalar_dialects_preserve_script_main_and_literal_interpolation_markers() {
         assert!(result.contains("return n + 1"), "{id}: {result}");
     }
 }
+
+#[test]
+fn scalar_control_flow_preserves_bounds_transfers_and_quoted_operands() {
+    let t = Translator::new();
+    let branch =
+        "function sign(x) { if (x < 0) { return 0; } else { return 1; } } console.log(sign(2));";
+    let flow = "let next = 0; for (let i = 1; i < 7; i++) { if (i === 3) { continue; } next = next + i; } while (next > 0) { if (next === 2) { break; } next = next - 1; } console.log(next);";
+    let call = r#"function echo(text) { return text; } console.log(echo("שלום"));"#;
+    for id in ["blood", "crystal", "elixir", "kova", "rattle"] {
+        for source in [branch, flow, call] {
+            if id == "elixir" && source == flow {
+                continue;
+            }
+            let meta = t.to_meta(source, "javascript").unwrap();
+            let code = t
+                .from_meta(&meta, id, Some("javascript"), Mode::default())
+                .unwrap();
+            let back = t
+                .to_meta(&code, id)
+                .unwrap_or_else(|err| panic!("{id}: {code}\n{err}"));
+            assert!(same_meaning(&meta, &back), "{id}: {code}");
+            if id == "crystal" && source == flow {
+                assert!(code.contains("(1...7).each do |i|") && code.contains("next_ ="));
+            }
+            if id == "kova" && source == flow {
+                assert!(code.contains("for i in 1..<7") && code.contains("for next > 0"));
+            }
+            if id == "elixir" && source == branch {
+                assert!(code.contains("if x < 0 do"));
+            }
+        }
+    }
+}
+
+#[test]
+fn all_registered_readers_writers_and_editions_preserve_the_portable_contract() {
+    use universal_translator::translator::natural_languages;
+    use universal_translator::{Options, check_equivalence};
+    let t = Translator::new();
+    let mut profiles = std::collections::BTreeSet::new();
+    for language in languages() {
+        assert!(profiles.insert(language.id.to_owned()));
+        for v in language.versions {
+            assert!(profiles.insert(format!("{}@{}", language.id, v.version)));
+        }
+    }
+    for language in natural_languages() {
+        assert!(profiles.insert(language.id.to_owned()));
+    }
+    let programs: std::collections::BTreeMap<String, String> =
+        serde_json::from_str(include_str!("../../data/conformance/portable.json")).unwrap();
+    assert!(!programs.is_empty() && !profiles.is_empty());
+    for (feature, source) in programs {
+        for to in &profiles {
+            let result =
+                check_equivalence(&t, (&source, "javascript"), (None, to), Options::default())
+                    .unwrap_or_else(|err| panic!("{feature} → {to}: {err}"));
+            assert!(!result.translation.trim().is_empty(), "{to}");
+            assert!(
+                result.equivalent,
+                "{feature} → {to}: {:?}",
+                result.differences
+            );
+        }
+    }
+}
+
+#[test]
+fn elixir_passes_rebound_state_through_nested_reductions() {
+    let translator = Translator::new();
+    for source in [
+        "let x = 7; while (x > 0) { if (x % 2 === 1) { x = x - 1; } x = Math.trunc(x / 2); } console.log(x);",
+        "let a=3; let b=1; while(a>0){ while(b<3){ b = b + 1; } if(a>1){ b = b + a; } else { b = b - a; } a = a - 1; } console.log(b);",
+    ] {
+        let meta = translator.to_meta(source, "javascript").unwrap();
+        let code = translator
+            .from_meta(&meta, "elixir", Some("javascript"), Mode::default())
+            .unwrap();
+        let back = translator.to_meta(&code, "elixir").unwrap();
+        assert!(same_meaning(&meta, &back), "{code}");
+        assert!(
+            translator
+                .to_meta(&code.replace("{:halt,", "{:cont,"), "elixir")
+                .is_err()
+        );
+    }
+}
+
+#[test]
+fn agda_nested_actions_require_provably_positive_divisors() {
+    let t = Translator::new();
+    let source = "for (let n=1; n<9; n++) { if (n % 2 === 0) { console.log(n); } else if (n < 5) { console.log(1); } else { console.log(2); } }";
+    let meta = t.to_meta(source, "javascript").unwrap();
+    let code = t
+        .from_meta(&meta, "agda", Some("javascript"), Mode::default())
+        .unwrap();
+    assert!(code.contains("Data.Nat.DivMod"));
+    assert!(same_meaning(&meta, &t.to_meta(&code, "agda").unwrap()));
+    for divisor in ["n", "0"] {
+        let source = format!("let n = 2; console.log(13 % {divisor});");
+        let meta = t.to_meta(&source, "javascript").unwrap();
+        assert!(
+            t.from_meta(&meta, "agda", Some("javascript"), Mode::default())
+                .is_err()
+        );
+    }
+}

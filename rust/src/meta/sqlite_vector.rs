@@ -1,0 +1,381 @@
+//! Bounded integer arrays in recursive SQLite rows. Delegate every index
+//! and scalar calculation to the same checked integer grammar.
+use super::sqlite_flow::Step;
+use super::sqlite_recurrence::{Diagnostic, evaluate_integer, integer_expression};
+use super::{GrammarError, Node, block, name, number, rewrite, walk};
+use std::collections::{BTreeMap, BTreeSet};
+
+type Scope<'a> = BTreeMap<&'a str, &'a str>;
+type Checked = Result<Node, GrammarError>;
+
+fn call(n: &Node, op: &str) -> bool {
+    n.is("Call") && n.str("callee").is_some_and(|s| s.eq_ignore_ascii_case(op))
+}
+fn args<'a, const N: usize>(n: &'a Node, op: &str) -> Option<[&'a Node; N]> {
+    if !call(n, op) {
+        return None;
+    }
+    n.nodes("arguments").try_into().ok()
+}
+fn string(n: &Node, value: &str) -> bool {
+    n.is("Text") && n.str("value") == Some(value)
+}
+fn path(expr: &Node) -> Option<&Node> {
+    let [format, index] = args(expr, "printf")?;
+    string(format, "$[%d]").then_some(index)
+}
+fn operand(item: &Node, sql: bool) -> bool {
+    if sql {
+        call(item, "json_extract") || call(item, "json_array_length")
+    } else {
+        matches!(item.kind.as_str(), "Index" | "Length")
+    }
+}
+fn read_operand(item: &Node, scope: &Scope, fail: Diagnostic, sql: bool) -> Option<Node> {
+    let (array, index) = if sql {
+        if call(item, "json_extract") {
+            let [array, p] = args(item, "json_extract")?;
+            (array, Some(path(p)?))
+        } else {
+            let [array] = args(item, "json_array_length")?;
+            (array, None)
+        }
+    } else {
+        let index = if item.is("Index") {
+            Some(item.node("index")?)
+        } else {
+            None
+        };
+        (item.node("array")?, index)
+    };
+    let array = integer_expression(array, scope, fail, sql).ok()?;
+    if !array.is("Name") {
+        return None;
+    }
+    Some(if let Some(index) = index {
+        Node::new("Index")
+            .with("array", array)
+            .with("index", integer_expression(index, scope, fail, sql).ok()?)
+    } else {
+        Node::new("Length").with("array", array)
+    })
+}
+
+// An impossible source identifier holds each read's place while the normal
+// expression reader verifies the surrounding arithmetic and comparisons.
+pub(crate) fn term(
+    expr: &Node,
+    scope: &Scope,
+    fail: Diagnostic,
+    sql: bool,
+    parse: impl Fn(&Node, &Scope, Diagnostic, bool) -> Checked,
+) -> Checked {
+    let mut has = false;
+    let mut reserved = false;
+    walk(expr, |n| {
+        has |= operand(n, sql);
+        reserved |= n.is("Name") && n.str("name").is_some_and(|s| s.starts_with('@'));
+    });
+    if reserved {
+        return Err(fail("invalid vector identifier"));
+    }
+    if !has {
+        return parse(expr, scope, fail, sql);
+    }
+    let mut reads = Vec::new();
+    let simplified = rewrite(expr.clone(), |n| {
+        if !operand(&n, sql) {
+            return n;
+        }
+        reads.push(read_operand(&n, scope, fail, sql));
+        name(format!("@{}", reads.len() - 1))
+    });
+    let slots = (0..reads.len())
+        .map(|i| format!("@{i}"))
+        .collect::<Vec<_>>();
+    let mut scope = scope.clone();
+    for slot in &slots {
+        scope.insert(slot.as_str(), slot.as_str());
+    }
+    let checked = parse(&simplified, &scope, fail, sql)?;
+    let reads = reads
+        .into_iter()
+        .collect::<Option<Vec<_>>>()
+        .ok_or_else(|| fail("invalid vector access"))?;
+    Ok(rewrite(checked, |n| {
+        if n.is("Name")
+            && let Some(i) = n
+                .str("name")
+                .and_then(|s| s.strip_prefix('@'))
+                .and_then(|s| s.parse::<usize>().ok())
+        {
+            return reads[i].clone();
+        }
+        n
+    }))
+}
+
+fn fill_arguments(expr: &Node) -> Option<(&Node, &Node, &Node)> {
+    let [format, body, fill] = args(expr, "printf")?;
+    let [digits, zero, replacement] = args(body, "replace")?;
+    let [repeated] = args(digits, "hex")?;
+    let [count] = args(repeated, "zeroblob")?;
+    let [element, initial] = args(replacement, "printf")?;
+    if !string(format, "[%s%d]")
+        || !string(zero, "00")
+        || !string(element, "%d,")
+        || !count.is("SqlBinary")
+        || count.str("operator") != Some("subtract")
+        || !count.node("right")?.is_number(1.0)
+        || count.node("right")?.str("type") == Some("real")
+    {
+        return None;
+    }
+    Some((count.node("left")?, fill, initial))
+}
+
+pub(crate) fn init(expr: &Node, scope: &Scope, fail: Diagnostic, sql: bool) -> Option<Node> {
+    let checked = |n| integer_expression(n, scope, fail, sql).ok();
+    if (sql && call(expr, "printf")) || (!sql && expr.is("NewArray")) {
+        let (size, final_, initial) = if sql {
+            fill_arguments(expr)?
+        } else {
+            (expr.node("length")?, expr.node("fill")?, expr.node("fill")?)
+        };
+        let fill = checked(final_)?;
+        if !fill.is("Number") || fill != checked(initial)? {
+            return None;
+        }
+        return Some(
+            Node::new("NewArray")
+                .with("length", checked(size)?)
+                .with("fill", fill),
+        );
+    }
+    let elements = if sql && call(expr, "json_array") {
+        expr.nodes("arguments")
+    } else if !sql && expr.is("ArrayLiteral") {
+        expr.nodes("elements")
+    } else {
+        return None;
+    };
+    if !(1..=64).contains(&elements.len()) {
+        return None;
+    }
+    let elements = elements
+        .into_iter()
+        .map(checked)
+        .collect::<Option<Vec<_>>>()?;
+    elements
+        .iter()
+        .all(|n| n.is("Number"))
+        .then(|| Node::new("ArrayLiteral").with("elements", elements))
+}
+pub(crate) fn update(
+    expr: &Node,
+    key: &str,
+    scope: &Scope,
+    fail: Diagnostic,
+    sql: bool,
+) -> Option<Node> {
+    let (index, value) = if sql {
+        if call(expr, "json_array") || call(expr, "printf") {
+            return init(expr, scope, fail, true);
+        }
+        if !call(expr, "json_set") {
+            return term(expr, scope, fail, true, integer_expression).ok();
+        }
+        let [array, p, value] = args(expr, "json_set")?;
+        if !integer_expression(array, scope, fail, true)
+            .ok()?
+            .is_name(key)
+        {
+            return None;
+        }
+        (path(p)?, value)
+    } else {
+        (expr.node("index")?, expr.node("value")?)
+    };
+    Some(
+        Node::new("IndexAssignment")
+            .with("name", key)
+            .with("index", integer_expression(index, scope, fail, sql).ok()?)
+            .with(
+                "value",
+                term(value, scope, fail, sql, integer_expression).ok()?,
+            ),
+    )
+}
+
+pub(crate) fn creates(expr: &Node) -> bool {
+    matches!(expr.kind.as_str(), "ArrayLiteral" | "NewArray")
+}
+
+type Values<'a> = BTreeMap<&'a str, f64>;
+pub(crate) struct Memory<'a>(BTreeMap<&'a str, Vec<f64>>);
+impl<'a> Memory<'a> {
+    pub(crate) fn new(steps: &'a [Step]) -> Option<Self> {
+        let keys = steps
+            .iter()
+            .filter(|s| s.value.as_ref().is_some_and(creates))
+            .filter_map(|s| s.key.as_deref())
+            .collect::<BTreeSet<_>>();
+        for row in steps {
+            let writes = row
+                .value
+                .as_ref()
+                .is_some_and(|v| creates(v) || v.is("IndexAssignment"));
+            if row.key.as_deref().is_some_and(|k| keys.contains(k)) != writes {
+                return None;
+            }
+            let Some(expr) = row.guard.as_ref().or(row.value.as_ref()) else {
+                continue;
+            };
+            let mut refs = 0;
+            let mut valid = true;
+            walk(expr, |n| {
+                if n.is("Name") && n.str("name").is_some_and(|k| keys.contains(k)) {
+                    refs += 1;
+                }
+                if matches!(n.kind.as_str(), "Index" | "Length") {
+                    valid &= n
+                        .node("array")
+                        .and_then(|a| a.str("name"))
+                        .is_some_and(|k| keys.contains(k));
+                    refs -= 1;
+                }
+            });
+            if !valid || refs != 0 {
+                return None;
+            }
+        }
+        Some(Self(BTreeMap::new()))
+    }
+    fn index(expr: &Node, values: &Values) -> Option<usize> {
+        let n = evaluate_integer(expr.node("index")?, values)?;
+        (n >= 0.0).then_some(n as usize)
+    }
+    pub(crate) fn resolve<'b>(
+        &self,
+        expr: &'b Node,
+        values: &Values,
+    ) -> Option<std::borrow::Cow<'b, Node>> {
+        if self.0.is_empty() {
+            return Some(std::borrow::Cow::Borrowed(expr));
+        }
+        let read = |n: &Node| {
+            let data = self.0.get(n.node("array")?.str("name")?)?;
+            if n.is("Index") {
+                Some(number(*data.get(Self::index(n, values)?)?))
+            } else {
+                Some(number(data.len() as f64))
+            }
+        };
+        let mut valid = true;
+        let result = rewrite(expr.clone(), |n| {
+            if !matches!(n.kind.as_str(), "Index" | "Length") {
+                return n;
+            }
+            read(&n).unwrap_or_else(|| {
+                valid = false;
+                n
+            })
+        });
+        valid.then_some(std::borrow::Cow::Owned(result))
+    }
+    pub(crate) fn write(&mut self, key: &'a str, value: &Node, values: &Values) -> Option<()> {
+        let data = match value.kind.as_str() {
+            "ArrayLiteral" => value
+                .nodes("elements")
+                .into_iter()
+                .map(|e| e.number("value"))
+                .collect::<Option<Vec<_>>>()?,
+            "NewArray" => {
+                let size = evaluate_integer(value.node("length")?, values)?;
+                if !(1.0..=1024.0).contains(&size) {
+                    return None;
+                }
+                vec![value.node("fill")?.number("value")?; size as usize]
+            }
+            "IndexAssignment" => {
+                let result =
+                    evaluate_integer(self.resolve(value.node("value")?, values)?.as_ref(), values)?;
+                *self.0.get_mut(key)?.get_mut(Self::index(value, values)?)? = result;
+                return Some(());
+            }
+            _ => return None,
+        };
+        self.0.insert(key, data);
+        Some(())
+    }
+}
+pub(crate) fn lower_each(main: &Node) -> Option<std::borrow::Cow<'_, Node>> {
+    if !main.nodes("statements").iter().any(|n| n.is("ForEach")) {
+        return Some(std::borrow::Cow::Borrowed(main));
+    }
+    let mut result = Vec::new();
+    for item in main.nodes("statements") {
+        if !item.is("ForEach") {
+            result.push(item.clone());
+            continue;
+        }
+        let key = item.str("variable")?;
+        let id = format!("uteach-{key}");
+        let array = item.node("array")?;
+        let value = Node::new("Index")
+            .with("array", array.clone())
+            .with("index", name(id.as_str()));
+        let mut body = vec![
+            Node::new("Declaration")
+                .with("name", key)
+                .with("type", "integer")
+                .with("mutable", false)
+                .with("value", value),
+        ];
+        body.extend(item.node("body")?.node_list("statements"));
+        result.push(
+            Node::new("CountingLoop")
+                .with("variable", id)
+                .with("start", number(0.0))
+                .with("end", Node::new("Length").with("array", array.clone()))
+                .with("body", block(body)),
+        );
+    }
+    Some(std::borrow::Cow::Owned(block(result)))
+}
+fn lift_loop(item: &Node) -> Option<Node> {
+    if !item.is("CountingLoop")
+        || !item.node("start")?.is_number(0.0)
+        || !item.node("end")?.is("Length")
+    {
+        return None;
+    }
+    let array = item.node("end")?.node("array")?;
+    let body = item.node("body")?.nodes("statements");
+    let (first, rest) = body.split_first()?;
+    let key = first.str("name")?;
+    let id = item.str("variable")?;
+    let value = first.node("value")?;
+    if !first.is("Declaration")
+        || id != format!("uteach-{key}")
+        || !value.is("Index")
+        || !value.node("index")?.is_name(id)
+        || value.node("array")? != array
+    {
+        return None;
+    }
+    Some(
+        Node::new("ForEach")
+            .with("variable", key)
+            .with("array", array.clone())
+            .with("body", block(rest.iter().copied().cloned().collect())),
+    )
+}
+pub(crate) fn lift_each(main: &Node) -> Node {
+    block(
+        main.nodes("statements")
+            .into_iter()
+            .map(|n| lift_loop(n).unwrap_or_else(|| n.clone()))
+            .collect(),
+    )
+}

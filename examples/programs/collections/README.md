@@ -19,7 +19,8 @@ Run the examples with the JavaScript engine, then add the Rust binary as an
 argument to check both engines. Node.js 24, Python 3, Ruby, `rustc` and `g++`
 run the emitted programs. Swift, Nim, GNU Fortran, ILAsm, Jasmin and LLVM are
 checked when installed. Each translation is also translated back to JavaScript and run
-against the same expected output.
+against the same expected output. Add `--all-collections` to include each
+collection target with an available toolchain.
 
 ```sh
 node examples/programs/collections/verify-native.mjs

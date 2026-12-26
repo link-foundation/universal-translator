@@ -318,10 +318,21 @@ impl Emitter {
     }
 
     pub(crate) fn type_name(&mut self, meta: &str) -> String {
+        if meta == "class-instance"
+            && let Some(ty) = &super::objects::syntax(self.id()).instance
+        {
+            return ty.clone();
+        }
         if self.id() == "rust"
             && let Some(written) = crate::meta::io::rust_type(meta)
         {
             return written.into();
+        }
+        if let Some(native) = crate::meta::io::SYSTEM_TARGETS
+            .get(self.syntax.id)
+            .and_then(|types| types.get(meta))
+        {
+            return native.clone();
         }
         if let Some(written) = super::callable_writer::type_name(self, meta) {
             return written;
@@ -477,7 +488,7 @@ impl Emitter {
                 Ok(
                     if self.id() == "rust"
                         && expression.str("type").is_some_and(|kind| {
-                            kind == "set<text>"
+                            matches!(kind, "set<text>" | "source:UtObject")
                                 || crate::meta::callables::function_signature(kind).is_some()
                         })
                     {
@@ -545,15 +556,59 @@ impl Emitter {
                 Ok(format!("\"{}\"", expression.str("raw").unwrap_or_default()))
             }
             "AbsoluteValue" => {
+                if self
+                    .runtime_operations
+                    .iter()
+                    .any(|(kind, _)| *kind == super::runtime_operations::abs_helper(expression))
+                {
+                    return super::runtime_operations::write(self, expression);
+                }
                 let shadowed = self.python_names.contains("abs");
                 let callee = crate::meta::library_members::absolute_value_spelling(
-                    self.id(),
+                    self.syntax.id,
                     expression.str("type"),
                     shadowed,
                 )
                 .ok_or_else(|| {
                     GrammarError::new("No numeric absolute value binding for Math.abs")
                 })?;
+                let callee = if super::wide_accumulators::wide_argument(&self.syntax, expression) {
+                    "llabs"
+                } else {
+                    callee
+                };
+                match self.syntax.id {
+                    "c" | "objc" => {
+                        self.uses.insert(if callee == "fabs" {
+                            "math.h"
+                        } else {
+                            "stdlib.h"
+                        });
+                    }
+                    "go" => {
+                        self.uses.insert("math");
+                    }
+                    "cpp" => {
+                        self.uses.insert("cmath");
+                    }
+                    "d" => {
+                        self.uses.insert("std.math");
+                    }
+                    _ => {}
+                }
+                if let [value] = expression.nodes("arguments").as_slice() {
+                    if self.syntax.id == "zig" {
+                        let call = format!("{callee}({})", self.expression(value)?);
+                        return Ok(if expression.str("type") == Some("real") {
+                            call
+                        } else {
+                            format!("@as(i64, @intCast({call}))")
+                        });
+                    }
+                    if self.syntax.id == "crystal" {
+                        return Ok(format!("(({}){callee}())", self.expression(value)?));
+                    }
+                }
                 if shadowed && let [value] = expression.nodes("arguments").as_slice() {
                     return Ok(format!("({}){callee}()", self.expression(value)?));
                 }
@@ -921,12 +976,15 @@ impl Emitter {
                 self.line(&line);
             }
             "PropertyAssignment" | "ObjectFieldWrite"
-                if matches!(self.id(), "python" | "javascript" | "typescript") =>
+                if matches!(self.id(), "python" | "javascript" | "typescript")
+                    || (statement.is("ObjectFieldWrite")
+                        && super::objects::supports(self.id())) =>
             {
                 let object = self.expression(field(statement, "object")?)?;
                 let value = self.expression(field(statement, "value")?)?;
                 self.line(&format!(
-                    "{object}.{} = {value}{end}",
+                    "{object}{}{} = {value}{end}",
+                    super::objects::member_separator(self.id()),
                     statement.str("property").unwrap_or_default()
                 ));
             }
@@ -1017,6 +1075,9 @@ impl Emitter {
             Some(value) => self.initial_value(value, kind)?,
             None => self.initial_value(&number(0.0), kind)?,
         };
+        if let Some(ty) = super::collection_writer::declaration(self.id(), kind) {
+            return Ok(format!("{ty} {name} = {initial};"));
+        }
         if let Some(declaration) =
             super::wide_accumulators::declaration(self.id(), statement, &initial)
         {
@@ -1199,9 +1260,9 @@ impl Emitter {
         let forever = test.is("Boolean") && test.flag("value") == Some(true);
         let condition = self.condition(test)?;
         let header = match self.id() {
-            "go" if forever => "for".to_owned(),
+            "go" | "kova" if forever => "for".to_owned(),
             "rust" if forever => "loop".to_owned(),
-            "go" => format!("for {condition}"),
+            "go" | "kova" => format!("for {condition}"),
             "lua" => format!("while {condition} do"),
             _ => format!("while {condition}"),
         };
@@ -1263,6 +1324,11 @@ impl Emitter {
                 } else {
                     format!("for {identifier} in range({from}, {limit})")
                 }
+            }
+            "blood" => format!("for {identifier} in {from}..{to}"),
+            "kova" => format!("for {identifier} in {from}..<{to}"),
+            "ruby" if self.syntax.id == "crystal" => {
+                format!("({from}...{to}).each do |{identifier}|")
             }
             "ruby" => {
                 if let Some(step) = statement.node("step") {
@@ -1401,6 +1467,9 @@ impl Emitter {
                 .replace("{array}", &written)
         };
         self.open_block(&header);
+        if self.id() == "matlab" && array.str("type") == Some("array<text>") {
+            self.line(&format!("{variable} = {variable}{{1}};"));
+        }
         self.body(field(statement, "body")?)?;
         self.close_block();
         Ok(())

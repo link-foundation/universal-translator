@@ -74,7 +74,7 @@ modules:
     files
       javascript
         js/src/translation/concrete-syntax.d.ts
-          sha256 d90396bf32cafaf89b2a279903c1aa898fed19ad44a85a59887f9e9ed033a9e5
+          sha256 3cdf86abf13e805844598ba59a7c74945a3329fd3f81948309d793ce0013ba30
           reexports
         js/src/translation/concrete-syntax.js
           sha256 90ef404cef26ecc8b16931bb132705504310604656da1355bb8a59eeb657b613
@@ -112,7 +112,7 @@ modules:
       errors
         implementations
           javascript
-            js/src/translation/concrete-syntax.d.ts TSPropertySignature ConcreteSyntax.errors 24
+            js/src/translation/concrete-syntax.d.ts TSPropertySignature ConcreteSyntax.errors 25
       kind
         implementations
           javascript
@@ -129,7 +129,7 @@ modules:
       reconstructconcrete
         implementations
           javascript
-            js/src/translation/concrete-syntax.d.ts function reconstructConcrete 32
+            js/src/translation/concrete-syntax.d.ts function reconstructConcrete 33
             js/src/translation/concrete-syntax.js function reconstructConcrete 117
           rust
             rust/src/concrete_syntax.rs function reconstruct_concrete 64

@@ -4,6 +4,8 @@ use super::languages::{
     language_syntax,
 };
 use crate::meta::GrammarError;
+mod capabilities;
+mod elixir;
 pub(super) mod reader;
 
 pub(super) fn syntax(id: &str) -> Result<Syntax, GrammarError> {
@@ -29,7 +31,7 @@ pub(super) fn syntax(id: &str) -> Result<Syntax, GrammarError> {
             label: "Agda",
             line_comment: "--",
             block_comment: Some(("{-", "-}")),
-            symbols: &["→", "ℕ", "⊤", "∞"],
+            symbols: &["→", "ℕ", "⊤", "∞", "<ᵇ", "≡ᵇ", "≤ᵇ", "∧", "∨", "′", "λ"],
             function_keyword: Some("fn"),
             declarations: &["let"],
             types: Some(Types {
@@ -47,8 +49,10 @@ pub(super) fn syntax(id: &str) -> Result<Syntax, GrammarError> {
             ..surface
         }),
         "blood" | "kova" => {
-            const EMBEDS: &[Interpolation] = &[embeds('"', InterpolationStyle::DollarBraces)];
+            const EMBEDS: &[Interpolation] = &[embeds('"', InterpolationStyle::QuotedDollarBraces)];
             surface.interpolation = EMBEDS;
+            surface.for_each = Some("for {variable} in {array}");
+            surface.immutable_parameters = ImmutableParameters::Renamed;
             surface.escape_sigils = &["${"];
             if let Some(types) = surface.types.as_mut() {
                 types.text = if id == "blood" { "str" } else { "String" };
@@ -75,6 +79,7 @@ pub(super) fn syntax(id: &str) -> Result<Syntax, GrammarError> {
         "crystal" => Ok(Syntax {
             id: "crystal",
             label: "Crystal",
+            for_each: Some("({array}).each do |{variable}|"),
             family: Some("ruby"),
             return_arrow: Some(":"),
             ..surface
@@ -82,6 +87,9 @@ pub(super) fn syntax(id: &str) -> Result<Syntax, GrammarError> {
         "elixir" => Ok(Syntax {
             id: "elixir",
             label: "Elixir",
+            for_each: Some("for {variable} <- {array} do"),
+            symbols: &["<-"],
+            for_in: Some("<-"),
             entry_point: super::languages::EntryPoint::MainFunction,
             body_after: Some("do"),
             print_line: "IO.puts",

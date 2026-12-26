@@ -30,7 +30,11 @@ import {
   readTruthBinding,
   spellTruthBindings as spellNumericTruthBindings,
 } from '../meta/truth.js';
-import { languageSyntax, namingConvention } from './languages.js';
+import {
+  languageSyntax,
+  namingConvention,
+  scalarLanguageIds,
+} from './languages.js';
 import { splitVersion } from './versions.js';
 import { arithmeticOperator, slashOperator } from './numbers.js';
 import { recognizeQuestions } from './questions.js';
@@ -775,6 +779,14 @@ export function neutralNames(program, { from } = {}) {
   };
   if (
     ![
+      ...scalarLanguageIds,
+      'objc',
+      'bash',
+      'matlab',
+      'lean',
+      'rocq',
+      'gml',
+      'sql',
       'javascript',
       'typescript',
       'python',
@@ -825,14 +837,26 @@ export function neutralNames(program, { from } = {}) {
     (identifier, role) => {
       const key = names.get(identifier);
       if (
-        (['dart', 'lua', 'r', 'zig'].includes(language) ||
+        ([
+          'objc',
+          'bash',
+          'matlab',
+          'gml',
+          'dart',
+          'lua',
+          'r',
+          'zig',
+          'elixir',
+          'kova',
+          'blood',
+        ].includes(language) ||
           from === 'python@2') &&
         identifier.startsWith('utid_')
       ) {
         return readMachineSymbol(identifier);
       }
       if (
-        language === 'ruby' &&
+        ['ruby', 'crystal'].includes(language) &&
         /^_+\p{Lu}/u.test(identifier) &&
         !names.has(identifier.slice(1))
       ) {
@@ -1221,12 +1245,16 @@ export function spellNames(program, { from, to, target }) {
     // Preserve mathematical letters and escape the marker itself on ASCII targets.
     const name =
       syntax.machine ||
-      ((['dart', 'lua', 'r', 'zig'].includes(to) || target === 'python@2') &&
+      ['elixir', 'kova', 'blood'].includes(to) ||
+      ((['objc', 'bash', 'matlab', 'gml', 'dart', 'lua', 'r', 'zig'].includes(
+        to
+      ) ||
+        target === 'python@2') &&
         (/[^\p{ASCII}]/u.test(spelled) || spelled.startsWith('utid_')))
         ? machineSymbol(identifier, spelled)
         : asciiName(spelled, to, syntax);
-    // Ruby treats an initial capital as a constant, even inside a method.
-    if (to === 'ruby' && /^_*\p{Lu}/u.test(name)) {
+    // Ruby and Crystal treat an initial capital as a constant, even in a method.
+    if (['ruby', 'crystal'].includes(to) && /^_*\p{Lu}/u.test(name)) {
       return `_${name}`;
     }
     if (escapedBinding(name, to, role)) {

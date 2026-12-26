@@ -45,6 +45,18 @@ const arrayTypes = new Map([
   ['array<text>', ['text_array', 'Text_Array']],
 ]);
 
+function printedOperand(value) {
+  if (
+    value.kind === 'Call' &&
+    value.callee.toLowerCase() === 'ada.characters.handling.to_lower' &&
+    value.arguments.length === 1 &&
+    value.arguments[0].kind === 'AdaTextImage'
+  ) {
+    return value.arguments[0].value;
+  }
+  return value;
+}
+
 function readGnatOutput(parser) {
   const word = parser.peek(4).value.toLowerCase();
   const stream = parser.peek(10).value.toLowerCase();
@@ -207,7 +219,8 @@ const statements = (Base) =>
           return node('Print', { value: this.joined(parts), newline: true });
         }
         this.expect('(');
-        parts.push(this.expression());
+        const value = this.expression();
+        parts.push(printedOperand(value));
         // The width of an integer, or the layout of a real.
         while (this.accept(',')) {
           this.expression();
@@ -684,11 +697,12 @@ const outputEmitter = (Base) =>
       if (isReal(part)) {
         return `${last ? 'Put_Line' : 'Put'} (${this.printed(part)});`;
       }
+      if (part.type === 'boolean') {
+        this.uses.add('text-handling');
+        return `${last ? 'Put_Line' : 'Put'} (Ada.Characters.Handling.To_Lower (Boolean'Image (${value})));`;
+      }
       this.uses.add('integer_io');
-      const written =
-        part.type === 'boolean'
-          ? `Put (Boolean'Image (${value}));`
-          : `Put (${value}, 0);`;
+      const written = `Put (${value}, 0);`;
       return last ? `${written} New_Line;` : written;
     }
 
@@ -913,20 +927,26 @@ const textEmitter = (Base) =>
       if (this.builtText && expression.kind === 'Text') {
         return this.asText(this.quote(expression.value));
       }
-      if (expression.kind !== 'Call') {
+      if (!['Call', 'CollectionCall'].includes(expression.kind)) {
         return super.expression(expression, parent);
       }
       const values = expression.arguments.map((part) => {
         const value = this.expression(part);
         return this.builtText &&
-          expression.library === 'common' &&
+          (expression.library === 'common' ||
+            expression.kind === 'CollectionCall') &&
           part.type === 'text'
           ? this.asString(value)
           : value;
       });
-      return values.length
+      const written = values.length
         ? `${expression.callee} (${values.join(', ')})`
         : expression.callee;
+      return this.builtText &&
+        expression.kind === 'CollectionCall' &&
+        expression.type === 'text'
+        ? this.asText(written)
+        : written;
     }
   };
 
@@ -1136,6 +1156,7 @@ const emitter = (Base) =>
       this.poolPrefix = poolPrefix(program);
       walk(program, ({ kind, type, library }) => {
         if (
+          kind === 'CollectionCall' ||
           kind === 'ReadFileBytes' ||
           kind === 'WriteFileBytes' ||
           library === 'common'

@@ -429,8 +429,52 @@ fn raise_invocations(
     })
 }
 
+// R uses the same assigned function syntax for named functions and local lambdas.
+// Keep a single returned expression consistent with an inline callback.
+fn r_callback(mut item: Node) -> Node {
+    if item.is("Block") && item.nodes("statements").iter().any(|n| n.is("Function")) {
+        let mut statements = item.node_list("statements");
+        for function in statements.iter_mut().filter(|f| f.is("Function")) {
+            if let Some(body) = function.node("body")
+                && let [only] = body.nodes("statements").as_slice()
+                && only.is("Return")
+                && only.node("value").is_some()
+            {
+                function.set("arrow", "expression");
+            }
+        }
+        item.set("statements", statements);
+    }
+    item
+}
+
+fn matlab_callback(item: Node) -> Node {
+    if item.is("Call")
+        && item.str("callee") == Some("feval")
+        && item
+            .nodes("arguments")
+            .first()
+            .is_some_and(|target| !target.is("Text"))
+    {
+        let mut args = item.node_list("arguments");
+        return Node::new("Invoke")
+            .with("target", args.remove(0))
+            .with("arguments", args);
+    }
+    item
+}
+
 pub(crate) fn read_callbacks(program: Node, language: Option<&str>) -> Node {
     let suffix = match language {
+        Some("r") => return rewrite(program, r_callback),
+        Some("matlab")
+            if !program
+                .nodes("functions")
+                .iter()
+                .any(|f| f.str("name") == Some("feval")) =>
+        {
+            return rewrite(program, matlab_callback);
+        }
         Some("php") => return php_callbacks(program),
         Some("ruby" | "groovy") => ".call",
         Some("java") => ".invoke",
@@ -638,7 +682,11 @@ impl Parser {
     }
 
     fn java_reference(&mut self) -> Parsed<Option<Node>> {
-        if self.class_depth == 0 || !self.is("new") || !generated_name(self.value(1), "Callable$") {
+        if self.class_depth == 0
+            || !self.is("new")
+            || (!generated_name(self.value(1), "Callable$")
+                && !matches!(self.value(1), "UtWorker" | "UtWideWorker"))
+        {
             return Ok(None);
         }
         self.position += 1;
@@ -767,7 +815,18 @@ impl JavaClass<'_> {
             .filter_map(|p| Some((p.str("name")?.to_owned(), p.str("type")?.to_owned())))
             .collect();
         let body = rewrite(item.clone(), |mut part| {
-            if part.is("Call")
+            if part.is("Call") && part.str("callee") == Some("CommonLibrary.threadStart") {
+                let mut args = part.node_list("arguments");
+                if let [value] = args.as_mut_slice()
+                    && matches!(
+                        value.str("type"),
+                        Some("source:UtWorker" | "source:UtWideWorker")
+                    )
+                {
+                    *value = self.value(value, value.str("type"), &scope);
+                }
+                part.set("arguments", args);
+            } else if part.is("Call")
                 && let Some(method) = part
                     .str("callee")
                     .and_then(|id| self.methods.get(id))
@@ -830,8 +889,8 @@ pub(super) fn java_class_items(items: Vec<Node>, owner: &str) -> Parsed<Vec<Node
             return Err(GrammarError::new("Duplicate Java factory"));
         }
     }
-    if class.interfaces.is_empty() && class.factories.is_empty() {
-        return checked_items(items);
+    for worker in ["source:UtWorker", "source:UtWideWorker"] {
+        class.interfaces.insert(worker, "function<;integer>");
     }
     let result = items
         .iter()

@@ -1,3 +1,4 @@
+import syntaxRoles from '../../../data/grammars/syntax-roles.json' with { type: 'json' };
 import { formatNested, Link } from 'links-notation';
 import {
   linkFields,
@@ -23,26 +24,43 @@ function productionRelation(name, language, { id, values }) {
   if (id === 'means' && ontology().has(term) && !reaches(term, 'relation')) {
     return { concept: term };
   }
+  if (id === 'syntax' && syntaxRoles.includes(term)) {
+    return { syntaxRole: term };
+  }
   if (id === 'surface' && term === language && reaches(term, 'language')) {
     return { surface: term };
   }
   throw new Error(`Invalid production mapping for ${name}: ${id} ${term}`);
 }
 
-/** Read the declared `means` and `surface` relations for a grammar. */
+/** Read the declared concept, syntax and surface relations for a grammar. */
 export function readTreeSitterMapping(grammar, source) {
   const [document, ...rest] = readRelations(parseLinks(source));
+  // The same upstream ASM generator serves two catalog profiles.
+  const aliases = { c_sharp: ['csharp'], vbnet: ['vb'], asm: ['gas', 'arm64'] };
+  const language =
+    document?.values[0]?.id === 'language'
+      ? reference(document.values[0].values)
+      : undefined;
   if (
     rest.length ||
     document?.id !== 'production-mapping' ||
-    document.values[0]?.id !== 'language' ||
-    reference(document.values[0].values) !== grammar.name
+    !language ||
+    (language !== grammar.name && !aliases[grammar.name]?.includes(language))
   ) {
     throw new Error(`Expected a production mapping for ${grammar.name}`);
   }
+  return readProductionRelations(
+    { ...grammar, name: language },
+    document.values.slice(1)
+  );
+}
+
+/** Validate production fields in both standalone and composite mappings. */
+export function readProductionRelations(grammar, fields) {
   const known = new Set(productions(grammar));
   const mapping = new Map();
-  for (const [name, relations] of linkFields(document.values.slice(1))) {
+  for (const [name, relations] of linkFields(fields)) {
     if (!known.has(name)) {
       throw new Error(`Unknown production ${name}`);
     }
@@ -58,18 +76,27 @@ export function readTreeSitterMapping(grammar, source) {
 export function treeSitterCoverage(grammar, mapping) {
   const concepts = [];
   const surface = [];
+  const syntax = [];
   const unmapped = [];
   for (const name of productions(grammar)) {
     const relation = mapping.get(name);
     if (relation?.concept) {
       concepts.push({ production: name, concept: relation.concept });
+    } else if (relation?.syntaxRole) {
+      syntax.push({ production: name, syntaxRole: relation.syntaxRole });
     } else if (relation?.surface) {
       surface.push(name);
     } else {
       unmapped.push(name);
     }
   }
-  return { language: grammar.name, concepts, surface, unmapped };
+  return {
+    language: grammar.name,
+    concepts,
+    surface,
+    ...(syntax.length ? { syntax } : {}),
+    unmapped,
+  };
 }
 
 /** Format the coverage report in Links Notation. */
@@ -77,12 +104,14 @@ export function formatTreeSitterCoverage({
   language,
   concepts,
   surface,
+  syntax,
   unmapped,
 }) {
   const fields = [relation('language', [new Link(language)])];
   for (const [category, entries] of Object.entries({
     concepts,
     surface,
+    ...(syntax ? { syntax } : {}),
     unmapped,
   })) {
     const values = [relation('count', [new Link(String(entries.length))])];
@@ -92,7 +121,9 @@ export function formatTreeSitterCoverage({
           ? relation('production', [new Link(entry)])
           : relation('production', [
               new Link(entry.production),
-              relation('means', [new Link(entry.concept)]),
+              relation(entry.syntaxRole ? 'syntax' : 'means', [
+                new Link(entry.syntaxRole ?? entry.concept),
+              ]),
             ]);
       values.push(link);
     }

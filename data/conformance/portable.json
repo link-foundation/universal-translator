@@ -1,0 +1,16 @@
+{
+  "output": "console.log(\"Hello\");",
+  "remainder": "console.log(17 % 5);",
+  "arithmetic": "console.log(2 + 3 * 4);",
+  "unicode": "console.log(\"אמר 😃\");",
+  "unicodeIdentifier": "let Δ = 1; let δ = 7; console.log(Δ); console.log(δ);",
+  "integer": "console.log(123456789);",
+  "rebinding": "let Δ = 1; Δ++; console.log(Δ);",
+  "binding": "let n = 42; console.log(n);",
+  "function": "function square(n) { return n * n; } console.log(square(4));",
+  "booleanCombination": "console.log((3 <= 7 && 1 < 4) || 9 === 3);",
+  "comparison": "console.log(7 < 9);",
+  "equality": "console.log(1 === 2);",
+  "branch": "if (1 < 2) { console.log(\"yes\"); } else { console.log(\"no\"); }",
+  "iteration": "for (let i = 0; i < 4; i++) { console.log(i); }"
+}

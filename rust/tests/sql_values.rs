@@ -1,3 +1,6 @@
+#[path = "sql_values/sqlite_actions.rs"]
+mod sqlite_actions;
+
 use universal_translator::formal::{
     emitter::emit_program, languages::language_syntax, parser::parse_program,
 };
@@ -2016,4 +2019,72 @@ fn sqlite_roundtrips_128_integer_steps_but_rejects_a_129th_step() {
             .translate(&longer, "javascript", "sql", Mode::default())
             .is_err()
     );
+}
+
+#[test]
+fn closed_decisions_do_not_need_a_dummy_sqlite_binding() {
+    let t = Translator::new();
+    for op in ["<", ">"] {
+        let source =
+            format!(r#"if (1 {op} 2) {{ console.log("yes"); }} else {{ console.log("no"); }}"#);
+        let result = check_equivalence(
+            &t,
+            (&source, "javascript"),
+            (None, "sql"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(result.equivalent, "{:?}", result.differences);
+        assert!(
+            result
+                .translation
+                .contains("ut_run(ut_tick, ut_pc, ut_row) AS")
+        );
+    }
+}
+
+#[test]
+fn closed_sqlite_predicates_render_boolean_text_and_preserve_the_expression() {
+    let source = r#"
+console.log(7 < 9);
+console.log(true);
+console.log(false);
+console.log((4 + 3) >= 8 || !true);
+console.log((2 !== 3) && (6 % 4 === 2));
+console.log((7 <= 9) === (8 > 9));
+"#;
+    let result = check_equivalence(
+        &Translator::new(),
+        (source, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    assert!(
+        result
+            .translation
+            .contains("SELECT iif((7 < 9), 'true', 'false');")
+    );
+}
+
+#[test]
+fn sqlite_boolean_output_requires_exact_text_branches_and_safe_operands() {
+    let translator = Translator::new();
+    for projection in [
+        "7 < 9",
+        "TRUE",
+        "iif(7 < 9, 'false', 'true')",
+        "iif(NULL = 1, 'true', 'false')",
+        "iif(3 % 0 = 0, 'true', 'false')",
+        "iif(9007199254740991 + 1 > 0, 'true', 'false')",
+        "iif(3, 'true', 'false')",
+    ] {
+        assert!(
+            translator
+                .to_meta(&format!("SELECT {projection};"), "sql")
+                .is_err(),
+            "{projection}"
+        );
+    }
 }

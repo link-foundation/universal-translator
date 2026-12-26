@@ -8,7 +8,8 @@ use crate::formal::sqlite_recurrence::SqliteQueries;
 use crate::meta::queries::query;
 use crate::meta::runtime_operations::operation;
 use crate::meta::sql_values::{
-    is_output, printed_integer, printed_length, printed_literal, text_value, writes_unescaped,
+    is_output, printed_boolean, printed_integer, printed_length, printed_literal, text_value,
+    writes_unescaped,
 };
 use crate::meta::{GrammarError, Node, name, rewrite, text, walk};
 
@@ -534,6 +535,9 @@ impl ParserDialect for Sql {
             }
             return Ok(Node::new("Statements").with("statements", Vec::<Node>::new()));
         }
+        if p.is("savepoint") {
+            return crate::formal::sqlite_actions::read(p);
+        }
         if p.is("create") {
             return crate::formal::sqlite_files::read(p, FRAGMENT_SEPARATOR, LINE_SEPARATOR);
         }
@@ -559,10 +563,21 @@ impl ParserDialect for Sql {
             } else {
                 "Print"
             };
+            // Bare SQLite predicates produce 0 or 1. Require the exact
+            // text-rendering wrapper when lifting boolean output.
+            let wrapped = call_arguments(&projection, "iif").and_then(|[test, yes, no]| {
+                (text_value(yes) == Some("true") && text_value(no) == Some("false")).then_some(test)
+            });
+            let wrapped_boolean = wrapped.is_some();
             let output = Node::new(kind)
-                .with("value", script_projection(projection))
+                .with(
+                    "value",
+                    script_projection(wrapped.cloned().unwrap_or(projection)),
+                )
                 .with("newline", !state.fragment_rows);
-            if !is_output(&output) || printed_literal(&output).is_some_and(|s| !writes_unescaped(s))
+            if wrapped_boolean != printed_boolean(&output).is_some()
+                || !is_output(&output)
+                || printed_literal(&output).is_some_and(|s| !writes_unescaped(s))
             {
                 return Err(GrammarError::syntax(
                     "Unsupported standalone SQL projection",
@@ -655,17 +670,23 @@ fn with_row_separator(statement: &Node, query: String) -> String {
 
 impl EmitterDialect for Sql {
     fn print(&self, e: &mut Emitter, statement: &Node) -> Result<String> {
+        let predicate = printed_boolean(statement);
         let query = if let Some((kind, value)) = printed_length(statement) {
             let expression = write_text_length(value, kind, |value| self.quote(e, value));
             format!("SELECT {expression};")
-        } else if let Some(integer) = printed_integer(statement) {
-            let expression = rewrite(integer.clone(), |mut part| {
+        } else if let Some(scalar) = predicate.or_else(|| printed_integer(statement)) {
+            let expression = rewrite(scalar.clone(), |mut part| {
                 if matches!(part.kind.as_str(), "Binary" | "Unary") {
                     part.kind.insert_str(0, "Sql");
                 }
                 part
             });
-            format!("SELECT {};", e.expression(&expression)?)
+            let sql = e.expression(&expression)?;
+            if predicate.is_some() {
+                format!("SELECT iif({sql}, 'true', 'false');")
+            } else {
+                format!("SELECT {sql};")
+            }
         } else {
             let literal = printed_literal(statement)
                 .ok_or_else(|| GrammarError::new("Unsupported SQLite script output"))?;
@@ -833,6 +854,8 @@ impl EmitterDialect for Sql {
         e.comments(program, "comments");
         if let Some(stream) = crate::meta::sqlite_stream::plan(program) {
             e.lines.push(crate::formal::sqlite_stream::write(&stream));
+        } else if let Some(plan) = crate::meta::sqlite_actions::plan(program) {
+            e.lines.push(crate::formal::sqlite_actions::write(&plan));
         } else if let Some(items) = crate::meta::sqlite_files::plan(program) {
             e.lines.push(crate::formal::sqlite_files::write(
                 &items,

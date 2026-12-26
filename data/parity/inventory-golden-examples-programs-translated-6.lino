@@ -1,1495 +1,1495 @@
 modules:
-  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.wat'
+  'golden:examples/programs/translated/real-array/real-array.s'
     kind golden
     files
       shared
-        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.wat
-          sha256 2ddc32bfb8c613248eb48c68795cdac86c0d17df20cd1352a8202c666d0b69cc
-  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.zig'
+        examples/programs/translated/real-array/real-array.s
+          sha256 e6594c6d9c9bbbc25eca889af4e259b1d880a080daa44c436b2ecf43cf088623
+  'golden:examples/programs/translated/real-array/real-array.scala'
     kind golden
     files
       shared
-        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.zig
-          sha256 997ffff27f06526bd729d4e4cce3d7805950931f399be084ebb24dad7212f08d
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.R'
+        examples/programs/translated/real-array/real-array.scala
+          sha256 c26dcaf1dfc1c3f35af66a60fb0b1e2694170c07b6991b1a41067f8d4505f177
+  'golden:examples/programs/translated/real-array/real-array.swift'
     kind golden
     files
       shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.R
-          sha256 6821fb2ba190631364dfe1f7a9eb0592d5c04f22cf4b590b1c4aae7a92c39d7a
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.adb'
+        examples/programs/translated/real-array/real-array.swift
+          sha256 26243c94eb9b0844a155cc817d6ca98438418421425328b73cebe9bf275955e5
+  'golden:examples/programs/translated/real-array/real-array.ts'
     kind golden
     files
       shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.adb
-          sha256 7b52fa763908e901d4e9a0bde6574d8a70e67bc9e27272f293a268145630299d
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.arm64'
+        examples/programs/translated/real-array/real-array.ts
+          sha256 291492a9ab6cb1d0e9062de4fed7a35f5a6eb616c886da69308f6cef9a4f8cc6
+  'golden:examples/programs/translated/real-array/real-array.v'
     kind golden
     files
       shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.arm64
-          sha256 5615a83865b33dce79d1c103fea095a62a7e20976892ffe5578959281f17e163
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.asm'
+        examples/programs/translated/real-array/real-array.v
+          sha256 452c6853e3f9f3919ecab834921aa25f55aa4d3415821c466768f267494b8b8d
+  'golden:examples/programs/translated/real-array/real-array.vb'
     kind golden
     files
       shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.asm
-          sha256 3bd6bbb3761498b9e8faa4b7f3ba8564ffbe803fb79c2b17ae92bd2aa94b515f
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.c'
+        examples/programs/translated/real-array/real-array.vb
+          sha256 f53e2cc5e35c15f7a047fdc568187b6dd008d23d29cde653f795e5ff05986969
+  'golden:examples/programs/translated/real-array/real-array.wat'
     kind golden
     files
       shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.c
-          sha256 907630028d0936609bbc840a5c23205085e25acc56d49a39dc823e02e73e88fc
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.cpp'
+        examples/programs/translated/real-array/real-array.wat
+          sha256 62c1f88a29d6c01953b57d556c261868db385238cfc07ddcdf24574669b216ca
+  'golden:examples/programs/translated/real-array/real-array.zig'
     kind golden
     files
       shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.cpp
-          sha256 51e2428b346709a16476236c8bba3539ca7c1aac8ffc8fe0079be2e0e1022c46
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.cs'
+        examples/programs/translated/real-array/real-array.zig
+          sha256 995fa29c1fb7132500f144fe2491ffaf4c366277bf6c33b8e6e2ae1b2dfb293d
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.R'
     kind golden
     files
       shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.cs
-          sha256 32cb9c0ccf816c61bbee0e0d8c77fa54d7f6a66f2a53e392941a2b699ea80a00
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.d'
+        examples/programs/translated/repeat-a-string/repeat-a-string.R
+          sha256 85d87aae57930a7a8ebb3e0a90bac8d75119d442785f7d1c44f1c40204cb5a74
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.adb'
     kind golden
     files
       shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.d
-          sha256 5273c97418a80b318ec328410a6b60d8b9c716078dd8dffbd5a425dc2b2d7c37
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.dart'
+        examples/programs/translated/repeat-a-string/repeat-a-string.adb
+          sha256 0b0f622863f87b6ef47addee68c5a0430deb3dcf34b234b50b5b25020265c0ef
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.arm64'
     kind golden
     files
       shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.dart
-          sha256 4aa5e8a7bd70e521b4e800249113e1af93233659ae1c95374bda602a8dbdd549
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.f90'
+        examples/programs/translated/repeat-a-string/repeat-a-string.arm64
+          sha256 eeac35cbbe2eaee34244641c77748bfda77a8a8593ac05789b7598022934c470
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.asm'
     kind golden
     files
       shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.f90
-          sha256 d6bb03d923c017733c0d81046888a99edd50c40b71cd9fbf1283180a5f93a320
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.gml'
+        examples/programs/translated/repeat-a-string/repeat-a-string.asm
+          sha256 9f92e477bdae09dc2169c6f39f6d02a800a8e2c0850226474883e976731b25c6
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.c'
     kind golden
     files
       shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.gml
-          sha256 516d938dabf090358c7bb551dae5adbe4400e15dca74c9f715a62a89f180291d
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.go'
+        examples/programs/translated/repeat-a-string/repeat-a-string.c
+          sha256 11160f9161d774a8f1dd817773fafc65bbfa2c08ecc9bd7e48f538576d448f7b
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.cpp'
     kind golden
     files
       shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.go
-          sha256 bf6084466980f9b19e905b07c8f0cf09970ab5111d9851609279786566b7dba0
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.groovy'
+        examples/programs/translated/repeat-a-string/repeat-a-string.cpp
+          sha256 7fdfde6664708f5e8cfac96a764901c67f2f41cc87f02a039f8f0665cf7a7359
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.cs'
     kind golden
     files
       shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.groovy
-          sha256 1f31c14d2800748851a4cb69d5e45324fd5d607f41a636406499a4ee643e28d9
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.il'
+        examples/programs/translated/repeat-a-string/repeat-a-string.cs
+          sha256 1ee18f34ff8239de370de3bb61ae2ad6372809e6b11b2b59ba18638e3e63d63f
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.d'
     kind golden
     files
       shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.il
-          sha256 5eede2d9a60bfb944327460ef510a7aac1f11193739376a6d1218ea03cf25c94
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.j'
+        examples/programs/translated/repeat-a-string/repeat-a-string.d
+          sha256 fefbb58e56d96c46fcd215c543ce89ad265f08c63d2dd85a33038e64b7d30858
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.dart'
     kind golden
     files
       shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.j
-          sha256 c5e29e4e453536c406d255045c80625e86c25234444da5aef7f1addd21b4d53c
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.java'
+        examples/programs/translated/repeat-a-string/repeat-a-string.dart
+          sha256 19ca9a179ab9ac7b241b5c6bafa5c14449ae0b73686fe3966ff0a28b41a6416b
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.f90'
     kind golden
     files
       shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.java
-          sha256 948fa13d9385bec130ab388cbd7c33b8c955005a0547adeba75e47911d61a841
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.jl'
+        examples/programs/translated/repeat-a-string/repeat-a-string.f90
+          sha256 0cd37525ec0b21bac844a230f23638833000f1b57437b00decdf383a32c62772
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.gml'
     kind golden
     files
       shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.jl
-          sha256 fa66a22cbc13e011d48078f00958ff3ed7188cada4743ae025c1bbf245ab3f4b
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.js'
+        examples/programs/translated/repeat-a-string/repeat-a-string.gml
+          sha256 f62e104a65be9051d05b6a65fd4b0d0184f2f5b5378b92164b5b0c1c7097fe86
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.go'
     kind golden
     files
       shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.js
-          sha256 198071ec86d17787b47313896c00dd9b5c63aecd53e725b9b8446b7d0468a834
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.kt'
+        examples/programs/translated/repeat-a-string/repeat-a-string.go
+          sha256 b744b90fc930f74eb171e36906795a33a9b1b617e31e4333b11b651b71279516
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.groovy'
     kind golden
     files
       shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.kt
-          sha256 404767b0c19ac73ba231a1c4b39eaa6d9dffa4db44b7cb17c4787107a03e74d7
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.lean'
+        examples/programs/translated/repeat-a-string/repeat-a-string.groovy
+          sha256 c5a112e516147002fdbf5740be122c18a4366dc540969b27ed0df1467bcee0c7
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.il'
     kind golden
     files
       shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.lean
-          sha256 ac11be655419029732b1b2e163eafb947b287aeb27bfe19e5ebe206262325df7
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.ll'
+        examples/programs/translated/repeat-a-string/repeat-a-string.il
+          sha256 8f68102af2103293585241d3ab6b1bae679569060e02ead473afa5bba8a64e67
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.j'
     kind golden
     files
       shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.ll
-          sha256 8f2265d969d221929fa5bd4425e35d760ff434baa6261b8b7b01c617257fc8d1
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.lua'
+        examples/programs/translated/repeat-a-string/repeat-a-string.j
+          sha256 3bb1d077aa91db9facedff0ad5e8324aeab0cc1a2f0082f175d19874e303169b
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.java'
     kind golden
     files
       shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.lua
-          sha256 e1731641312b8b5e87f8383b22a6a7237b61e3155e40af68e8b0a9dd195d9b36
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.m'
+        examples/programs/translated/repeat-a-string/repeat-a-string.java
+          sha256 91c826ba3f1ce919ae600dcc67d20abe6bbd29d7c131ff59025be7dee07c60df
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.jl'
     kind golden
     files
       shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.m
-          sha256 852f57fbb1d9ed3caa39c2e253e56a81502d2b7a336e4384b8a65d688fd84f6c
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.matlab'
+        examples/programs/translated/repeat-a-string/repeat-a-string.jl
+          sha256 26d3bfd2a5f7ea126954a7b15519c18aefb688fc070f9d5f763615cd1dc65c03
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.js'
     kind golden
     files
       shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.matlab
-          sha256 88b3e70fde461fb158b1082cebf1fc1bd62a3fc1f20e28616be3bd2196c8af58
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.nim'
+        examples/programs/translated/repeat-a-string/repeat-a-string.js
+          sha256 8785cbfe0495f52b7b8954502af7449971ec9878480371bbe8ebed402c89a247
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.kt'
     kind golden
     files
       shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.nim
-          sha256 a699bb2e3e5a2ee4c488700ecab83653d55ddf5f5b930a81b1d009f6804b25bc
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.pas'
+        examples/programs/translated/repeat-a-string/repeat-a-string.kt
+          sha256 7e5e1bbf4859d08f515212c35037cbef47fda227da00c5f18b91cb3bcde5302d
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.lean'
     kind golden
     files
       shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.pas
-          sha256 68cc839ef3d046af2558aba961136b581b6392b96d5c2b6bdee1d1bb3978ec26
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.php'
+        examples/programs/translated/repeat-a-string/repeat-a-string.lean
+          sha256 42c9299388e24f64780e3b88118604d2b81a8055cfc70a49f5f20069e0db0a4d
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.ll'
     kind golden
     files
       shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.php
-          sha256 4c984faeb826603b86c602c3a7af06b643dcc73291957d0884efd8cd962aaaae
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.pl'
+        examples/programs/translated/repeat-a-string/repeat-a-string.ll
+          sha256 1e82c14ff6516f5213c40d1c377310f2c051a72e5614bf3269419cf439205333
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.lua'
     kind golden
     files
       shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.pl
-          sha256 4a8452ae014b137ffb44a208f3baeb3802ee7882114d6d3072f14b302fe095c3
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.py'
+        examples/programs/translated/repeat-a-string/repeat-a-string.lua
+          sha256 16e69e80735a8e20577cae02aef9e93b41e31fc666792927be816d69b3fa1ca8
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.m'
     kind golden
     files
       shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.py
-          sha256 83df8e3e30990ad4d0349396aaa992126d0419abbebfe3e196c0b7c21fbc2528
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.rb'
+        examples/programs/translated/repeat-a-string/repeat-a-string.m
+          sha256 1e4d9b9abd20b881ef0a43bd7067268c4f0e0198e3aedc3fdf6c0c81f60dc854
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.matlab'
     kind golden
     files
       shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.rb
-          sha256 0582c34addaff129948242c288a7893afa26cf08cf92122ea8e9e596cd2678e9
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.rs'
+        examples/programs/translated/repeat-a-string/repeat-a-string.matlab
+          sha256 2263063204effaae260098c43dacafbfe6dc5299d12d469c8af4965df62b633d
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.nim'
     kind golden
     files
       shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.rs
-          sha256 16c9a3069f88ad278c1052c69bf87311f8f53500d1bb0afb801c03c7df66f550
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.s'
+        examples/programs/translated/repeat-a-string/repeat-a-string.nim
+          sha256 8fa0848621f16babf778bebeea41f003fc40f44a1853d3ce91f91ad67d686b8f
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.pas'
     kind golden
     files
       shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.s
-          sha256 09fcb96e74bdded274c2e2a0f050eae429b846e332b728de721cc56feeda9fe6
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.scala'
+        examples/programs/translated/repeat-a-string/repeat-a-string.pas
+          sha256 667f0933887ca1f7f680a3fa09d86a7d9989ad5cc490932b22f59eef9a084549
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.php'
     kind golden
     files
       shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.scala
-          sha256 b15b8759c4cf15dee7be046bc066ef0ffcad98824d1db242015ce493870678ef
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.sh'
+        examples/programs/translated/repeat-a-string/repeat-a-string.php
+          sha256 6235a7ae0f395a63fcfcfea3da2e1bdf45deac57e713592004471e4f6490d447
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.pl'
     kind golden
     files
       shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.sh
-          sha256 ebe7bde8f0b84bf4419ab6fe975946b1059384d0e5e7545627d13067c3aca312
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.swift'
+        examples/programs/translated/repeat-a-string/repeat-a-string.pl
+          sha256 f3d88d376bfc51330637c8505461d3f3c0907a942d00a3923f0858c497196422
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.py'
     kind golden
     files
       shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.swift
-          sha256 117a4dceb9adb0d4fb47d812e74577ac9b6d342350bd277db1038c5242cbbf88
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.ts'
+        examples/programs/translated/repeat-a-string/repeat-a-string.py
+          sha256 c46ea39d41913466e9d81eba1254ac51c5888e88ac9227df779650baa7319f06
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.rb'
     kind golden
     files
       shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.ts
-          sha256 00d489d4a5d685ff81782d41d5ac16badc3bf78042667a7996cd4a1c427351ad
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.v'
+        examples/programs/translated/repeat-a-string/repeat-a-string.rb
+          sha256 e63b2ff50d4e78b252d3e42bc2c24f8ecaed45b3c1355b17f993deb41c00ce14
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.rs'
     kind golden
     files
       shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.v
-          sha256 6a3789d0c96945a66bf89edda5a926fee6f0b20c2a3e3c6a849e164a0ed0abbe
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.vb'
+        examples/programs/translated/repeat-a-string/repeat-a-string.rs
+          sha256 ff68370ccbeb6c28b5dbb9754dbedbecd255af8378afb91210619c3bfab5f5b4
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.s'
     kind golden
     files
       shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.vb
-          sha256 27f9dae82f0b7563de440e74cca40617e1d8d7a64d6fa2c8a017525a5f710a91
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.wat'
+        examples/programs/translated/repeat-a-string/repeat-a-string.s
+          sha256 aa51625d2d0044649f7cd0c6dd14345d75cc0f795d79cd96f9b73e9a830baaad
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.scala'
     kind golden
     files
       shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.wat
-          sha256 69fe6cb3da78d0e9f718205d7c865baf3898afa48bc09aa8e44ab2096f377571
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.zig'
+        examples/programs/translated/repeat-a-string/repeat-a-string.scala
+          sha256 89bb4b78b2b0c67b74f11e8e0a3aae458c59302f752a8f35913c041458d014cc
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.sh'
     kind golden
     files
       shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.zig
-          sha256 13685f06deab1f567a867add46ea315c136b464fe06f3e5b843273d6c54c7e84
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.R'
+        examples/programs/translated/repeat-a-string/repeat-a-string.sh
+          sha256 72bbfbbd30797f2191df0f4d0ff2f4f806328cc51d58f34b82815477d30fcd69
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.swift'
     kind golden
     files
       shared
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.R
-          sha256 60d898fbe34dfa461bbe0aa30b9c189d9b682e0ec7dcb85d4e7266340f65ea9f
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.adb'
+        examples/programs/translated/repeat-a-string/repeat-a-string.swift
+          sha256 e844b701c65445d76927703e888e83c98e106afa7d0e02d8097fae94da55382c
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.ts'
     kind golden
     files
       shared
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.adb
-          sha256 c93aa9abf1c6e30499610f809a309c349e7d0beb0f584a69ab015404dd047195
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.arm64'
+        examples/programs/translated/repeat-a-string/repeat-a-string.ts
+          sha256 adc3e9ea12f95fadfbf67cf3a9999d98aabd096177030e6e2af09e334d5e1fa9
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.v'
     kind golden
     files
       shared
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.arm64
-          sha256 5c9e8c205c93e841ad68eaee7229a8dd5778ca3e589528ed30f9cf312c5739d1
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.asm'
+        examples/programs/translated/repeat-a-string/repeat-a-string.v
+          sha256 368dbc015544f02981599f2f8f4e5c5421d705a27790dbbcd21ab108fa4224c3
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.vb'
     kind golden
     files
       shared
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.asm
-          sha256 751ea53096c7795078e13319e97078f122405f14dbb1e5a59696f215bad9240d
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.c'
+        examples/programs/translated/repeat-a-string/repeat-a-string.vb
+          sha256 7e1bc5c278829e15e263aafe5f6663a14a5fef83f6baadc59b01a3e0eb92ae53
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.wat'
     kind golden
     files
       shared
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.c
-          sha256 acac8bd381ff789b682369f0fc08bb4c04624180b390747f4a6374c6cf97d7ec
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.cpp'
+        examples/programs/translated/repeat-a-string/repeat-a-string.wat
+          sha256 890b7f86b53fd901099b0219cfef64cfc8e69b1de89ae57688a28b8ad35078c4
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.zig'
     kind golden
     files
       shared
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.cpp
-          sha256 b56c48f31903f420f2821917a8e69c7afe0e1004762787c7e860f5d14c1d6e30
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.cs'
+        examples/programs/translated/repeat-a-string/repeat-a-string.zig
+          sha256 f11e243de1f0b2bcff456d1abbfd1a94301690913efd2e5c22e0389b079429b4
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.R'
     kind golden
     files
       shared
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.cs
-          sha256 7392f63b865da12a0d256c611d10791468f2195a158491e67d2311dde1b193bb
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.d'
+        examples/programs/translated/reverse-a-string/reverse-a-string.R
+          sha256 07656a2a42322c4f69b026f360f52662d5094095cb7f3b6645f57681ccb89c5b
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.adb'
     kind golden
     files
       shared
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.d
-          sha256 716c6924b6d541beae4faa05194ec87b8a9cab637cb0ffd68a20571cccd7b6ea
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.dart'
+        examples/programs/translated/reverse-a-string/reverse-a-string.adb
+          sha256 2525b603b890d36c06890fc31e293ff7358d5fd6fc87a1b1abf3d127b6df72a7
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.arm64'
     kind golden
     files
       shared
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.dart
-          sha256 632d0155bd599d632d22571feec888744ed4652a1c05aa30df7e4184c09b037f
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.f90'
+        examples/programs/translated/reverse-a-string/reverse-a-string.arm64
+          sha256 0194dc3d9d5f8c4eace7ec0de821357841209b71c9de465e3e6b587d332ef314
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.asm'
     kind golden
     files
       shared
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.f90
-          sha256 78fd150355d916efbcd68778284d217f5b86b85d4fe41f2b501ed843d76092ab
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.gml'
+        examples/programs/translated/reverse-a-string/reverse-a-string.asm
+          sha256 52fa03b6bdc6773f37d6bbb94301fb6892b55b57839ab1de3ed7c79ec625d56f
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.c'
     kind golden
     files
       shared
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.gml
-          sha256 c180a4309b931ee5c794d87e54078483735051b79fd1bf3539cba72cc3c81f59
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.go'
+        examples/programs/translated/reverse-a-string/reverse-a-string.c
+          sha256 ef46862d5950097e1520f069b02464e16cb36612fb2c9d267966fd278207ea05
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.cpp'
     kind golden
     files
       shared
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.go
-          sha256 75e40cf6bf08053a688adb7996c2badce7a9912a9ff28a3d59abefd8e6bf394c
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.groovy'
+        examples/programs/translated/reverse-a-string/reverse-a-string.cpp
+          sha256 4464dcbae688c39383b69298400d082f3df301c849692eff3a086d977bee7e96
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.cs'
     kind golden
     files
       shared
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.groovy
-          sha256 c038d2989c86b222694c22ec1678ea8c7e749edfb07d68364409032c721ae4a7
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.il'
+        examples/programs/translated/reverse-a-string/reverse-a-string.cs
+          sha256 da931bd56ac6bbb04f81ea528d4d4ac54e20b2661b5dd065f37fec23ce5da281
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.d'
     kind golden
     files
       shared
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.il
-          sha256 285d0ce05bd1d547d504c56380fb3af3bc89039c8ad90120277017de50185e0b
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.j'
+        examples/programs/translated/reverse-a-string/reverse-a-string.d
+          sha256 5027eed04fe715fd531fcd5620918aff58fffd1af228ebbdcbaf46e9d33d98d0
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.dart'
     kind golden
     files
       shared
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.j
-          sha256 5976298589a98d950ec1b8951cc3c7319ad027b22b9b7cbed9af4975d6f7ee4d
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.java'
+        examples/programs/translated/reverse-a-string/reverse-a-string.dart
+          sha256 1080d54344ebc20188478bc6d5ef7d4e82aac1d56f90a53e969f46006494136a
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.f90'
     kind golden
     files
       shared
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.java
-          sha256 8f468ab597278abd019d2471fd2a4d71902de0f746531c2ae217e5120626567c
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.jl'
+        examples/programs/translated/reverse-a-string/reverse-a-string.f90
+          sha256 8474e41d47b4ff18b32a287f8c2cb16301cec0384b5f7627020b75675bddf188
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.gml'
     kind golden
     files
       shared
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.jl
-          sha256 d82a876a43ce07c08581928ab4df3a4737b63936d12b0e3f117a0687f88a0ade
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.js'
+        examples/programs/translated/reverse-a-string/reverse-a-string.gml
+          sha256 8d6f155120c60c81abe115a2eec32a6a7f0ce38454f9cdf413b52f53ab9b0412
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.go'
     kind golden
     files
       shared
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.js
-          sha256 3ed08fe15403baffcba01aaa52c3ee5eb240d4c77fbddac143766201fe16d321
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.kt'
+        examples/programs/translated/reverse-a-string/reverse-a-string.go
+          sha256 6de864a403e979ebca769ae2c751e006a27d57fa71e663a23baf48247edd47a2
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.groovy'
     kind golden
     files
       shared
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.kt
-          sha256 aa6de8d1518a8bde64f0468cfd47a3768509826928d18f0d073a62052514a237
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.lean'
+        examples/programs/translated/reverse-a-string/reverse-a-string.groovy
+          sha256 4520bc07dd8780b560232e338a4811e5cc218374dee4b95bbfaff52d019e6e4c
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.il'
     kind golden
     files
       shared
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.lean
-          sha256 cf5ac4ebf123bad29eeee2ee4724bca737ed76200aa16d4548ffbf16355dd78e
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.ll'
+        examples/programs/translated/reverse-a-string/reverse-a-string.il
+          sha256 c5df846bf590710ecc0a50b97b5825fcd19a9e5544e89c65e537b4df3d6e8ffb
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.j'
     kind golden
     files
       shared
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.ll
-          sha256 4c59402168f2507a35b24dd05d844829efe65ca2f4ce8f3dabff09c9978782e6
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.lua'
+        examples/programs/translated/reverse-a-string/reverse-a-string.j
+          sha256 4329d1281c7a0196638c101a2730f8ca8771de21dcb95bf6fd34351c4bce7297
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.java'
     kind golden
     files
       shared
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.lua
-          sha256 d26d70754a7b1cf17f4570184606d45cc4b24f3975207443945ef469b2c88b2b
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.m'
+        examples/programs/translated/reverse-a-string/reverse-a-string.java
+          sha256 beee7f4d166aa17112913c7dc4fca7968d75018be1b374d3ea34ee0439e11a66
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.jl'
     kind golden
     files
       shared
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.m
-          sha256 7dc01a4b2d196d5e63539ac81d5e465f2d388b997fd2bb3f4f9465fb7c3c03b0
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.matlab'
+        examples/programs/translated/reverse-a-string/reverse-a-string.jl
+          sha256 1a29a059dcc6245368940aa499c44604bb7e3e3ab79cf6f3ff4c31a76266ad59
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.js'
     kind golden
     files
       shared
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.matlab
-          sha256 5bcfe82c96148c9be921d28fd28d8e97a24d8d9f41e8847fddcc7964d8d0c373
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.nim'
+        examples/programs/translated/reverse-a-string/reverse-a-string.js
+          sha256 723422918443786fd7516b918fcfa0e196e5829867d79ec0189eddb04976dc87
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.kt'
     kind golden
     files
       shared
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.nim
-          sha256 4e2d0d678b26d3c0f5bd0a66803b8712bfeb55af1faed22991f2ba0b4d397e77
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.pas'
+        examples/programs/translated/reverse-a-string/reverse-a-string.kt
+          sha256 4a31ab1775e47a6b482c95b6f4e494ec8e13077ff13242d0673fb87a42ccf143
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.lean'
     kind golden
     files
       shared
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.pas
-          sha256 b2f9d8be06f89d1eaaaa3aa13831f2eba027f4f15c4c0d942b446da34590472c
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.php'
+        examples/programs/translated/reverse-a-string/reverse-a-string.lean
+          sha256 e42a9e10af74014c161de324180261f0fd91bcb71c881f100b85e6e6d165bb1d
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.ll'
     kind golden
     files
       shared
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.php
-          sha256 1ef97fb78270d0d090353d642e502bf76cc14e999f621a5425f2dca727460d4b
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.pl'
+        examples/programs/translated/reverse-a-string/reverse-a-string.ll
+          sha256 7189896dcbf070dbd29394d3f523a7a43fef0cfc84bd9c69496499dc172738fc
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.lua'
     kind golden
     files
       shared
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.pl
-          sha256 5354f93802af2f284198d1d1b6aa57918c18b07d65866eb4ec633667bf8a411e
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.py'
+        examples/programs/translated/reverse-a-string/reverse-a-string.lua
+          sha256 7b96f12cf3b7afa7be2aafb5e019034267bf095499061b794affe1ed729560cc
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.m'
     kind golden
     files
       shared
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.py
-          sha256 5cae8fface5261ddd10b6c5078e1050678c8a8bb7717de1387881f80c36aaae7
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.rb'
+        examples/programs/translated/reverse-a-string/reverse-a-string.m
+          sha256 f70e341e627cf53ef518b87db47b7bceae1ace8207e14458e0c727f43cda5dd9
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.matlab'
     kind golden
     files
       shared
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.rb
-          sha256 5f4a572624e84e1a093ee2bab9d3eaa91a6258ea8da74a4e25359b9f33c2dc86
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.rs'
+        examples/programs/translated/reverse-a-string/reverse-a-string.matlab
+          sha256 c4bf8532b11a64b5d7cd7ef3725092f5a5e338674faaed7b79fc99ee34f6308c
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.nim'
     kind golden
     files
       shared
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.rs
-          sha256 26796ee57fee51bcd1d619e6352696589fee70429e5296ccc9db1e6e1a9ac93a
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.s'
+        examples/programs/translated/reverse-a-string/reverse-a-string.nim
+          sha256 9f05017ff7542f9473a0c96df8477c1c678af22d3caec0c26a8322c445bea814
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.pas'
     kind golden
     files
       shared
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.s
-          sha256 4806720226f580806d2fd473b4e4fa7b4ab70c9aab706c7aa9aa99ba8fd44718
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.scala'
+        examples/programs/translated/reverse-a-string/reverse-a-string.pas
+          sha256 5f76d052f8be71b4ca2443adde3d02c9d64149d84397e942a92c8503a260c1e7
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.php'
     kind golden
     files
       shared
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.scala
-          sha256 558ece8f56290c5eab7215499862c7e2dbdb63743d9b67ff96bcb1426105f567
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.sh'
+        examples/programs/translated/reverse-a-string/reverse-a-string.php
+          sha256 68f2353531393278908b463de7d9de191e5bdcb840c0acdaf1aab65595a3aff9
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.pl'
     kind golden
     files
       shared
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.sh
-          sha256 6c193633c1af75d126b9693a686c07d6648c235c16b6b5fa23095e845b39b0d1
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.swift'
+        examples/programs/translated/reverse-a-string/reverse-a-string.pl
+          sha256 fc24adbcd31ce36b7271e0ad1e58afaea7bd5817cee7bbb31bae39d18e2e48dd
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.py'
     kind golden
     files
       shared
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.swift
-          sha256 68b0e35b95b0324cc94fe98988ba2a02d274a5b849923071615aa5459d0425e5
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.ts'
+        examples/programs/translated/reverse-a-string/reverse-a-string.py
+          sha256 8c0d459928c6ca87212285adaaf6537c659eec607e5b27ca6cbf04ca448f35a5
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.rb'
     kind golden
     files
       shared
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.ts
-          sha256 6674922f865a471f525ccfaf78f4db1530b4e226a8f057679f22c5fe684470a3
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.v'
+        examples/programs/translated/reverse-a-string/reverse-a-string.rb
+          sha256 f740c1718091a06aebd1405a5e4816694931d5d7fb3761d0c531d4971bee79f7
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.rs'
     kind golden
     files
       shared
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.v
-          sha256 9789aa676c6122cded82597d09a494294d17c15344faa01bd16bd0cbee34e2a3
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.vb'
+        examples/programs/translated/reverse-a-string/reverse-a-string.rs
+          sha256 29660aef2115ae68b71504c6f61d96720cff3e32e763a37e3ab0cc650b0d4521
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.s'
     kind golden
     files
       shared
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.vb
-          sha256 1f6d0c1de32d3f677dbf1b9d3f725420e5d520359c0d5bc40fe4fd48aaa317f9
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.wat'
+        examples/programs/translated/reverse-a-string/reverse-a-string.s
+          sha256 f728f27b20f971145e9ed849345ac1807a90601d9981603aa9812fc4fbd2b34b
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.scala'
     kind golden
     files
       shared
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.wat
-          sha256 372f10fd2841514b5141290f7cd0fe317f19f3732a2224c59c9ac4f13e98ce1c
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.zig'
+        examples/programs/translated/reverse-a-string/reverse-a-string.scala
+          sha256 4a52854ca8cb1ccc01911db089d3524bf8b5135e438ba0a39e7511d477cbe1d8
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.sh'
     kind golden
     files
       shared
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.zig
-          sha256 51743a322e5f24bc814d51494078a8ffa99e18053d5a9c08bca7019728be5214
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.R'
+        examples/programs/translated/reverse-a-string/reverse-a-string.sh
+          sha256 9d62de06ec702ad3b52f2975264ed1b71e59e3fafd74aebb371f4e9b66858fda
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.swift'
     kind golden
     files
       shared
-        examples/programs/translated/sum-of-squares/sum-of-squares.R
-          sha256 1f875b4bf55915b7a911dd8af19bff39a2a0a6260ec024806aa137ac64db400a
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.adb'
+        examples/programs/translated/reverse-a-string/reverse-a-string.swift
+          sha256 1e08a99b0b7a942836e152bc53ecf8945c60f15c63b50cbe2fe553017331793c
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.ts'
     kind golden
     files
       shared
-        examples/programs/translated/sum-of-squares/sum-of-squares.adb
-          sha256 bfb4165ec073548ffd6172e99842dc64c2288ea1769192aa805cfce7e9f29883
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.arm64'
+        examples/programs/translated/reverse-a-string/reverse-a-string.ts
+          sha256 f58f1d87690eaa08e7ef5d75623dfc9fdc022dec5840fed7733c7a5c0046e537
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.v'
     kind golden
     files
       shared
-        examples/programs/translated/sum-of-squares/sum-of-squares.arm64
-          sha256 10663ea43e3bd2b7fa8e9d3d34f029bcdb812c470d4d5d0a2154d95b94bcb535
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.asm'
+        examples/programs/translated/reverse-a-string/reverse-a-string.v
+          sha256 a82086b2189b6b6b5096da2f242c96de63cb4be251fab2805653897a070b9af6
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.vb'
     kind golden
     files
       shared
-        examples/programs/translated/sum-of-squares/sum-of-squares.asm
-          sha256 f309195054ca2eca23cc849a1afe2363296a990c8b5591ee7ed7e0dfe3fdcb92
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.c'
+        examples/programs/translated/reverse-a-string/reverse-a-string.vb
+          sha256 81b22bd425b02ea9cf1eed43fe8e2fc43bf5ffa06aece8bc28079581933eeb44
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.wat'
     kind golden
     files
       shared
-        examples/programs/translated/sum-of-squares/sum-of-squares.c
-          sha256 92b33a24f8018918c19a722d79050a80304741e0020dcbdd7bb33720b7ef4ade
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.cpp'
+        examples/programs/translated/reverse-a-string/reverse-a-string.wat
+          sha256 9216592d9930aa8794247d56bcbadb8de65a7e27b50270ddeddd9073348e4ccb
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.zig'
     kind golden
     files
       shared
-        examples/programs/translated/sum-of-squares/sum-of-squares.cpp
-          sha256 43349e5c6d7af1963eca4b4c11ff66f84f9baa4908bed67d27a973e7fa881bb9
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.cs'
+        examples/programs/translated/reverse-a-string/reverse-a-string.zig
+          sha256 37737135f9d54eb726646cce79e6cb0fe8010492b6af65fb2cd56445cb886a10
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.R'
     kind golden
     files
       shared
-        examples/programs/translated/sum-of-squares/sum-of-squares.cs
-          sha256 8228358e7e7c7709fd1f45ad50ce2192ec3569b4bff3213507743fc4c2390a25
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.d'
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.R
+          sha256 ec823022a425844a1b46918164cd7dd7278e7cb3bd03d2d73843564e81976bf6
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.adb'
     kind golden
     files
       shared
-        examples/programs/translated/sum-of-squares/sum-of-squares.d
-          sha256 505f0feb3f3c7182f7424fca5ec3848cd21c8973030cf55c7ca514d6c5ab1c72
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.dart'
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.adb
+          sha256 198ea89d867718a47be62098ca738d1f7745c7a6697c5763e5f11a65ad5dca98
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.arm64'
     kind golden
     files
       shared
-        examples/programs/translated/sum-of-squares/sum-of-squares.dart
-          sha256 309a133646edd47d1c92203af152d6cdf79f28589bdb3062610c23a39f96fb67
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.f90'
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.arm64
+          sha256 ccc4a367183c3a879ce39789c8b6cc40c6f7c47a97f8b0863a045fa47aea035a
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.asm'
     kind golden
     files
       shared
-        examples/programs/translated/sum-of-squares/sum-of-squares.f90
-          sha256 b96a45ece34d088544fa93221ccb66cf6f3b48660eea0437bd95c12481e76d15
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.gml'
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.asm
+          sha256 d05f4922081d53567209559523ea22c89fe02838a19e6fac806c62d8b548835f
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.c'
     kind golden
     files
       shared
-        examples/programs/translated/sum-of-squares/sum-of-squares.gml
-          sha256 d7f5be327f8381175b3ff2928222d94f9e2fb25a2bd53cc3be0a6e598cedd9db
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.go'
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.c
+          sha256 f032ed9b42961becec2019b72686ea21c08d150750bf63117dc4d50df61dc636
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.cpp'
     kind golden
     files
       shared
-        examples/programs/translated/sum-of-squares/sum-of-squares.go
-          sha256 3abde8c45d842a090a7aa7dcfe4556d895564faeb09649a47879ffa3f06d3c24
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.groovy'
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.cpp
+          sha256 de71d5f1244bf9c7b8435e5425e60b76641eddf84afb8786f07b7768ff32c9a7
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.cs'
     kind golden
     files
       shared
-        examples/programs/translated/sum-of-squares/sum-of-squares.groovy
-          sha256 fee0f594150bd620814f74669ec9afcd4b1d5a9b492559aa18c13393a15deae9
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.il'
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.cs
+          sha256 8f199d398a87733e5be43addda0e40456dde1c7ddf50f23f53877a83ed2bd180
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.d'
     kind golden
     files
       shared
-        examples/programs/translated/sum-of-squares/sum-of-squares.il
-          sha256 8e404c6d177a4df281b2905f8a452609c6e09d1588345a011353cff9e4d166c5
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.j'
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.d
+          sha256 d1d020935fcb98199ea2e42fcf2f8a78bb72bc2ee494a8190351532c5b8d69fd
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.dart'
     kind golden
     files
       shared
-        examples/programs/translated/sum-of-squares/sum-of-squares.j
-          sha256 61081b2d2af246c235c1929af926d345d4c3cb8c4569645aaaf5f7e3e41be95d
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.java'
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.dart
+          sha256 71bb63ce605e701dacf24eff8947023ac432ec6a5f7e218353e3466d39fc5cfe
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.f90'
     kind golden
     files
       shared
-        examples/programs/translated/sum-of-squares/sum-of-squares.java
-          sha256 5984294353dd4db50bae2792e1aba5381242471e75631b8314ba202d93846ae9
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.jl'
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.f90
+          sha256 082c7b1523087fe06e26a88be94d5b4dc2f3d839e5c1822a748461a573b1a0d7
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.gml'
     kind golden
     files
       shared
-        examples/programs/translated/sum-of-squares/sum-of-squares.jl
-          sha256 85f8f0f2c7d9a035208b6f66612f5a28b7efe9801bc1b266f2f2abb2afbc46ce
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.js'
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.gml
+          sha256 a240138537a9f10be6f031c17213a36dad9ed89b67ff60dac62c735ca9ef101f
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.go'
     kind golden
     files
       shared
-        examples/programs/translated/sum-of-squares/sum-of-squares.js
-          sha256 0d94ea80c0105d5689dac1541f8b168b95c44a991d671532013b46427f2a7fc1
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.kt'
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.go
+          sha256 83cc00c35cd3862362efecf795f931ae9db6bd6b068ba7b7fe22f9c33d42f041
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.groovy'
     kind golden
     files
       shared
-        examples/programs/translated/sum-of-squares/sum-of-squares.kt
-          sha256 930c8b2c1794d225100fa4ec493486379aa27a758a5d8ba8433ecd06729ce695
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.lean'
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.groovy
+          sha256 cc2078b14ba0f9c2ef3900cc56513fd95aa7385e60a40e480ee84429f78301eb
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.il'
     kind golden
     files
       shared
-        examples/programs/translated/sum-of-squares/sum-of-squares.lean
-          sha256 e583b2b39311063cb1c1c13377a4bb8b0f846150273c6119f17123c9cab1a114
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.ll'
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.il
+          sha256 92be6e1b1afd4ce24cd6aa7485984c137e50b812ca104cb1fe6d99cf07346950
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.j'
     kind golden
     files
       shared
-        examples/programs/translated/sum-of-squares/sum-of-squares.ll
-          sha256 8f6b5f1d06e8c962d14b67e2eb30448d60af470c3006a07953005461c347f8d5
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.lua'
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.j
+          sha256 c9fd0c852b1c2f94610c9a01e65a9b1ac91646ed4d288ca0c7edd225535c6d6f
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.java'
     kind golden
     files
       shared
-        examples/programs/translated/sum-of-squares/sum-of-squares.lua
-          sha256 5837f98ecdea3f552f5d3e95ee18f18c98eb4c169e15ff71043936e242df8ddd
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.m'
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.java
+          sha256 eb98f2d8d77a89b9be69de9ebdd2231490b3976f4d3bc3f26b35e9c982552a56
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.jl'
     kind golden
     files
       shared
-        examples/programs/translated/sum-of-squares/sum-of-squares.m
-          sha256 c998ae43b4302856936ea47b992831725966c3a0f64213662ec3d425ee1d6ffe
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.matlab'
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.jl
+          sha256 9b56a2d59dcef4b560ba83c2ceedeec916fcd5b263a540da592f35db9532f96e
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.js'
     kind golden
     files
       shared
-        examples/programs/translated/sum-of-squares/sum-of-squares.matlab
-          sha256 9e4ef470881f27be9cc1185c3c5137095800209796afd906c706d8539b7ae1ba
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.nim'
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.js
+          sha256 5e351068c9100cb20097562a41b2af41e646f0fa821f5e2e94929d90141c31a9
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.kt'
     kind golden
     files
       shared
-        examples/programs/translated/sum-of-squares/sum-of-squares.nim
-          sha256 427c54c353a8922d1711a059ae96a5e35147e4fff559cb781cda6293c7dd40e6
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.pas'
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.kt
+          sha256 14fe2aaed0c2eee4803d61f127a891fc7f9a329542a7b2eddab4f1e4c8a19f25
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.lean'
     kind golden
     files
       shared
-        examples/programs/translated/sum-of-squares/sum-of-squares.pas
-          sha256 d2b211624784b100d1062cb621210e19915b8e715e554d2a5ff74ced950112dc
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.php'
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.lean
+          sha256 189214ad943c52d0625d6f5ba7ca8ae9226f80f413f08350f207c77a17f26735
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.ll'
     kind golden
     files
       shared
-        examples/programs/translated/sum-of-squares/sum-of-squares.php
-          sha256 1fe3abcec64194fd130420f0196b190897ada2395640ff3e1f1a95cc105d29c4
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.pl'
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.ll
+          sha256 45b61940fdfcb0b0fe59d0238c561b4ac3afc9b27be6ac6e5a41c2357a5c2bac
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.lua'
     kind golden
     files
       shared
-        examples/programs/translated/sum-of-squares/sum-of-squares.pl
-          sha256 cb75bc6395b533fc655bfe3d402a585f31b67b629cf5f1abf3c8f13bb72f16ef
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.py'
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.lua
+          sha256 f2b0d9cc3ab97571bb868d30ad777e9a7deb0122e1f578b4c3414ce8b57e793c
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.m'
     kind golden
     files
       shared
-        examples/programs/translated/sum-of-squares/sum-of-squares.py
-          sha256 0d643c507cdef201d6ed848ec4309bbbde40a4eae28d11a729e9f746a808c625
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.rb'
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.m
+          sha256 5a3af93cd4708d96f5c7739144e0c2094a12fcced2f06ae9e2f3f660f4f64df4
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.matlab'
     kind golden
     files
       shared
-        examples/programs/translated/sum-of-squares/sum-of-squares.rb
-          sha256 70b9abbc5c9358d58d47a63491155d8e8c2d043c6cc5205a392a5d9211908e75
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.rs'
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.matlab
+          sha256 7d0351ea208b435eca95e67e8e5bc266ca63e94d592e90c94d3ae949f30ed2db
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.nim'
     kind golden
     files
       shared
-        examples/programs/translated/sum-of-squares/sum-of-squares.rs
-          sha256 4647f6d7595f71f325bf60aa650dafa8da73ad688d631b26ac361437a41dd20a
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.s'
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.nim
+          sha256 8f89c6e272c678275ca6b987f2c9d4c57e362ffb30896eb5851418b148f520fb
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.pas'
     kind golden
     files
       shared
-        examples/programs/translated/sum-of-squares/sum-of-squares.s
-          sha256 539493b01aef6f9974ae4966b139a007e5029199c8bccad5ede84db61cc8a272
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.scala'
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.pas
+          sha256 e03c2659d3668e7b1b3596fcc58aaf26b32dbed33959fd7d1d165849ada96513
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.php'
     kind golden
     files
       shared
-        examples/programs/translated/sum-of-squares/sum-of-squares.scala
-          sha256 63d66c494e7537b384d8c22538e4b17342d4479729d317a55836a2c2853d9d0b
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.sh'
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.php
+          sha256 9e1c6104fb5ca468840fcc613c0ac50d55a6cef3abba4d562a3633ad2e8fe5d8
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.pl'
     kind golden
     files
       shared
-        examples/programs/translated/sum-of-squares/sum-of-squares.sh
-          sha256 7391e3730585947c756a15c5fd80a0054bcab6a22571f545bd64f9d02cab3a26
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.swift'
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.pl
+          sha256 001369718a19f0dbadae002262d8f51be70e3ade4cb806c1eba3028a854b234a
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.py'
     kind golden
     files
       shared
-        examples/programs/translated/sum-of-squares/sum-of-squares.swift
-          sha256 f193989e7a72204793c0c253ddb14ac85459c99a754ef930edbc0c930dc185d1
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.ts'
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.py
+          sha256 35b265a77466f9537e18f984c7c26e32b68e6d330350c8e11795ae0327b905e5
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.rb'
     kind golden
     files
       shared
-        examples/programs/translated/sum-of-squares/sum-of-squares.ts
-          sha256 04c74495ac86aa79653dac0e1a0483c1c0d364c45d433cf41f1f667ea5a6947e
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.v'
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.rb
+          sha256 d8b154467988914518b4cbd3e3066d7d555c79a53fe474f5b0d5f7c8b210d2ec
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.rs'
     kind golden
     files
       shared
-        examples/programs/translated/sum-of-squares/sum-of-squares.v
-          sha256 106ce569fec62fbced44a002f93386b964ef81396712cd097465c5c4b8ecd8e4
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.vb'
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.rs
+          sha256 4191473a17b826fcbc01c63cfb689e3a71c1f591c36614269d8fe25c81be85c6
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.s'
     kind golden
     files
       shared
-        examples/programs/translated/sum-of-squares/sum-of-squares.vb
-          sha256 478a322d6aebbea558be7e9ac91405dc0a283e9bf7fd455a251a579e2062669f
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.wat'
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.s
+          sha256 a744620db87c07b4139d25567129f46a965fdf3dafb3a88d33040360dcc300bf
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.scala'
     kind golden
     files
       shared
-        examples/programs/translated/sum-of-squares/sum-of-squares.wat
-          sha256 4b2d58953ef842ea33cf159a30c3033550531248ee1104521d097d1fcbf6ac2a
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.zig'
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.scala
+          sha256 2ddfe47979955ec5393590b6c9600427df36ad436da95eec20f032f0edd38a84
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.sh'
     kind golden
     files
       shared
-        examples/programs/translated/sum-of-squares/sum-of-squares.zig
-          sha256 dadca1594c8bd2183f04763596702fcde38e533beb2aa3c9ee6104a31b082cd2
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.R'
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.sh
+          sha256 989f60a562d00ea34c02d27ebbe884158f02a229d627bd35a576fe9e6879292a
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.swift'
     kind golden
     files
       shared
-        examples/programs/translated/temperature-conversion/temperature-conversion.R
-          sha256 b0648caa6769bc77ecd88717fd431220283024973a485684e51ae1d8c2f98aee
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.adb'
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.swift
+          sha256 0145ffef91ce0a517623adc5e7fdbd389537bc4355aaa5bf97dd033a060b4d75
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.ts'
     kind golden
     files
       shared
-        examples/programs/translated/temperature-conversion/temperature-conversion.adb
-          sha256 6dac87313d0c4376eeb9492a99948a1d1e398e9198183691bac7a53180f9a791
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.arm64'
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.ts
+          sha256 04f2e5ddb830af0594ee440a5962756a5ca6647b3ddefb3241b2b6ce06f3cabe
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.v'
     kind golden
     files
       shared
-        examples/programs/translated/temperature-conversion/temperature-conversion.arm64
-          sha256 a9c9503a9cc5bfaff3df2fc639e54f543ce73cf79fd5323bcca161a90f12342d
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.asm'
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.v
+          sha256 25f41435e7f80760492548d4514ae1a28b3a3671ddeceaef778e9db022cb8c8f
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.vb'
     kind golden
     files
       shared
-        examples/programs/translated/temperature-conversion/temperature-conversion.asm
-          sha256 c1543de7e8bf887ff6e65de26efc32bc046ee2ef2f15ad63bd2ea1555451dd5a
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.c'
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.vb
+          sha256 143f4e1ea94386687cfe26335739b3015bfae5942be41bc977699d17ee15452a
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.wat'
     kind golden
     files
       shared
-        examples/programs/translated/temperature-conversion/temperature-conversion.c
-          sha256 c35ba4329a0c726be90f33adb0de95f48a388f97df59111fbf62503d78812875
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.cpp'
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.wat
+          sha256 38bbc94b2780985167f39d3c76f53fd219daed46f473fc6ead6c241baf70b731
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.zig'
     kind golden
     files
       shared
-        examples/programs/translated/temperature-conversion/temperature-conversion.cpp
-          sha256 66644ee241f0691381fb26dba39ff346034db046c9ff6c82d9d1fba99139796b
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.cs'
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.zig
+          sha256 b0217cafcd42c4fc3d368e4e267aef5626510b1b19f47c4c91f8d771b0a14607
+  'golden:examples/programs/translated/sockets/sockets.arm64'
     kind golden
     files
       shared
-        examples/programs/translated/temperature-conversion/temperature-conversion.cs
-          sha256 202c786ac52c984cdbd2280d5b58c3282501f5c471f7e23142b48ea39eb4a873
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.d'
+        examples/programs/translated/sockets/sockets.arm64
+          sha256 23b5dffbe6c0d391d1cc9dfce315bf7115e6bbf55e49fd3a54ffc8deab968e69
+  'golden:examples/programs/translated/sockets/sockets.asm'
     kind golden
     files
       shared
-        examples/programs/translated/temperature-conversion/temperature-conversion.d
-          sha256 40ef307b1bebf84a8819a0bd5d057fdc57786068e4757912d584fd9ee50dc01a
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.dart'
+        examples/programs/translated/sockets/sockets.asm
+          sha256 3eeca859eb5853f0508711f4e4c5c8aaff6ee5f86f0a7759560742e3fca08f6b
+  'golden:examples/programs/translated/sockets/sockets.c'
     kind golden
     files
       shared
-        examples/programs/translated/temperature-conversion/temperature-conversion.dart
-          sha256 2893623bb3801d6a7111dc1f33d0e2c4c7de27b2133e5e3228d1143bb4e029ee
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.f90'
+        examples/programs/translated/sockets/sockets.c
+          sha256 bead912f605fc620c71865d2fa3bd3a898bfa86a6f532358e7ac754f54b922b7
+  'golden:examples/programs/translated/sockets/sockets.cpp'
     kind golden
     files
       shared
-        examples/programs/translated/temperature-conversion/temperature-conversion.f90
-          sha256 2d9a79d62698bd93016d43a7823f88b34a08706678ed587539ef49c812e74138
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.gml'
+        examples/programs/translated/sockets/sockets.cpp
+          sha256 aa3c82d89dd909d41eaf41a0b108d8e81fd7b29c1171b44c29ae52e51f56104b
+  'golden:examples/programs/translated/sockets/sockets.cs'
     kind golden
     files
       shared
-        examples/programs/translated/temperature-conversion/temperature-conversion.gml
-          sha256 cf112673c814e81f1896f45c0573d8040a304a7df84d4f32100b040e73c93239
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.go'
+        examples/programs/translated/sockets/sockets.cs
+          sha256 f4ff85689c3669d17f4cb3502486f5322b39586d9bea3e35bcfc512defe22104
+  'golden:examples/programs/translated/sockets/sockets.go'
     kind golden
     files
       shared
-        examples/programs/translated/temperature-conversion/temperature-conversion.go
-          sha256 1a1acf097d6ee2f0da7ebfe0bbe7b134df9c8dae2fb5372da0e8e403986ca29c
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.groovy'
+        examples/programs/translated/sockets/sockets.go
+          sha256 b8714a104df3b68ad0cd00eeca37dee8444d8683d2c0ccfac5d5d07d295cae94
+  'golden:examples/programs/translated/sockets/sockets.groovy'
     kind golden
     files
       shared
-        examples/programs/translated/temperature-conversion/temperature-conversion.groovy
-          sha256 682df9475ed9598648c0390ee0ca99aeff0856a1295ba185b147f4ef355f5768
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.il'
+        examples/programs/translated/sockets/sockets.groovy
+          sha256 f03789ef99f4783b80492c7130d3a3f0e9a1275d274296f66a6cb678322e27af
+  'golden:examples/programs/translated/sockets/sockets.il'
     kind golden
     files
       shared
-        examples/programs/translated/temperature-conversion/temperature-conversion.il
-          sha256 16acc3012e34322b8ecc5d751c0160c2911bae3d56b7b612f101a1230e41d656
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.j'
+        examples/programs/translated/sockets/sockets.il
+          sha256 2813c32bdf223e0e715f0da00b552036196261c0d83f1e4f4356705b983e568b
+  'golden:examples/programs/translated/sockets/sockets.j'
     kind golden
     files
       shared
-        examples/programs/translated/temperature-conversion/temperature-conversion.j
-          sha256 378e209f8ace13b73693ef6bdd19677296fcbb8f870327a2f67274e365aea6f8
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.java'
+        examples/programs/translated/sockets/sockets.j
+          sha256 8b6df32ec67d2e8461bd224a92e23b6d30e14ddeeb007f7476ffc75f3d013f27
+  'golden:examples/programs/translated/sockets/sockets.java'
     kind golden
     files
       shared
-        examples/programs/translated/temperature-conversion/temperature-conversion.java
-          sha256 08e351a18d5df10122c075d77a5c79ee81b63486b3ecb84870eb3b6776793279
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.jl'
+        examples/programs/translated/sockets/sockets.java
+          sha256 c1dc4ff1b3b00faa78a257982ebec6e542fd932ef2b727f40b7406793a22df31
+  'golden:examples/programs/translated/sockets/sockets.kt'
     kind golden
     files
       shared
-        examples/programs/translated/temperature-conversion/temperature-conversion.jl
-          sha256 e91d580fb4837766f5044bd1d238591b82c853b83422344fb72cd6f355ed6403
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.js'
+        examples/programs/translated/sockets/sockets.kt
+          sha256 94ea985581b95b72f3d8af7468c157c73d372b457000568bcdb0f6c7eee18863
+  'golden:examples/programs/translated/sockets/sockets.ll'
     kind golden
     files
       shared
-        examples/programs/translated/temperature-conversion/temperature-conversion.js
-          sha256 85af0e8f7bfa6afd7b8c74aca5b0bc1f4c9fc8a38286cdf5e94d138f022e62e7
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.kt'
+        examples/programs/translated/sockets/sockets.ll
+          sha256 750488a26ed7aa8466ea2abf17e84e159397a4d141bca49716e804f346bbb965
+  'golden:examples/programs/translated/sockets/sockets.m'
     kind golden
     files
       shared
-        examples/programs/translated/temperature-conversion/temperature-conversion.kt
-          sha256 97c827a6bb700eac8a7fa1357d4e7476fc15f7700f69791965b23762f8858d7c
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.lean'
+        examples/programs/translated/sockets/sockets.m
+          sha256 f800ba21b6640b291423b618df938b47e8c24950fa6bbed794e686f2422f64b8
+  'golden:examples/programs/translated/sockets/sockets.pl'
     kind golden
     files
       shared
-        examples/programs/translated/temperature-conversion/temperature-conversion.lean
-          sha256 7ce7e8ff095e2c2cf67a83e870008fda6bc4fd3ca30525f1bfb6aac2db427683
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.ll'
+        examples/programs/translated/sockets/sockets.pl
+          sha256 e84659df8609553b086b544468c6244f89c78081207a70d2f121aabee7ca56f8
+  'golden:examples/programs/translated/sockets/sockets.py'
     kind golden
     files
       shared
-        examples/programs/translated/temperature-conversion/temperature-conversion.ll
-          sha256 d42b82cbf002cbe97fdc6a42eb8c568cd46d81b7e8067acf6db650dc1a79ef59
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.lua'
+        examples/programs/translated/sockets/sockets.py
+          sha256 befa495819d000dcee59d2c29fba2bba1a573938f2b0ca0f9ce15132526e8508
+  'golden:examples/programs/translated/sockets/sockets.rb'
     kind golden
     files
       shared
-        examples/programs/translated/temperature-conversion/temperature-conversion.lua
-          sha256 f6f8b975743889a58e2170ea33d18a061fd97df44410cab908b1f98459dfad02
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.m'
+        examples/programs/translated/sockets/sockets.rb
+          sha256 1714695118e43c9d79f61ce56df2cb2458dc521820be9f8cb8a13a1b64bf6f75
+  'golden:examples/programs/translated/sockets/sockets.rs'
     kind golden
     files
       shared
-        examples/programs/translated/temperature-conversion/temperature-conversion.m
-          sha256 16920f297239947c0b13f921aca7445420b2c973bf34648c0970a55246469c1c
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.matlab'
+        examples/programs/translated/sockets/sockets.rs
+          sha256 5081a8cc6232e1b3bea108eecbf363db904344522531e894837c995387094063
+  'golden:examples/programs/translated/sockets/sockets.s'
     kind golden
     files
       shared
-        examples/programs/translated/temperature-conversion/temperature-conversion.matlab
-          sha256 680e75de6e6baf4dedda63ff6aec954aabb420ece317618f3926bff99db29ed7
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.nim'
+        examples/programs/translated/sockets/sockets.s
+          sha256 8fe6a31339cf4df4c9eb13add4bebb6a1bcb19ab8728e5267b35426ecbb41043
+  'golden:examples/programs/translated/sockets/sockets.scala'
     kind golden
     files
       shared
-        examples/programs/translated/temperature-conversion/temperature-conversion.nim
-          sha256 6a4bb8a77585ebcd250b5878a57aebc90fd38d60fef636d0c666db63df798833
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.pas'
+        examples/programs/translated/sockets/sockets.scala
+          sha256 3a55bf668e035c4660f83a8d72f19aa31d62296decb6645bd8e785bfdbb17bdb
+  'golden:examples/programs/translated/sockets/sockets.vb'
     kind golden
     files
       shared
-        examples/programs/translated/temperature-conversion/temperature-conversion.pas
-          sha256 cb69469973cdf6d6feae7ac6025f4ad749000ea314ae2e198007c919b71ddbdc
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.php'
+        examples/programs/translated/sockets/sockets.vb
+          sha256 78eeca4c13533d112d5bd64288d9acbe605607f4621a21e9187bf8768a06a057
+  'golden:examples/programs/translated/sockets/sockets.wat'
     kind golden
     files
       shared
-        examples/programs/translated/temperature-conversion/temperature-conversion.php
-          sha256 7d10da618946b7c9706e5f23b77473b00ede5bbf9af807382ddbb187239e1fa6
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.pl'
+        examples/programs/translated/sockets/sockets.wat
+          sha256 8fa6270f0caba810b86e4f684522fd90124c51ee54c6fc7dcf29a73a3b8f680b
+  'golden:examples/programs/translated/stack/stack.R'
     kind golden
     files
       shared
-        examples/programs/translated/temperature-conversion/temperature-conversion.pl
-          sha256 fc82e1ba578f6ba95209072066ad84f8cb2540b4b475561c0bac2e83f83e7088
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.py'
+        examples/programs/translated/stack/stack.R
+          sha256 def79ef6c5b05dea5feb319840af1063ff0fea25323a931f2cae037c27ca77c6
+  'golden:examples/programs/translated/stack/stack.adb'
     kind golden
     files
       shared
-        examples/programs/translated/temperature-conversion/temperature-conversion.py
-          sha256 c06fa4d71f8bd0f9758a92c1f9ecc2353fbbca75d9d882a0be9393df340cb95c
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.rb'
+        examples/programs/translated/stack/stack.adb
+          sha256 2af0789dd004d7e6761a58b4b4d0e643188ae85af46fc964b6da9bc070d9f629
+  'golden:examples/programs/translated/stack/stack.arm64'
     kind golden
     files
       shared
-        examples/programs/translated/temperature-conversion/temperature-conversion.rb
-          sha256 80b2121f3db45e36d5d852750861c31a5b21268e625b44f50d68a1e1bf93f3f4
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.rs'
+        examples/programs/translated/stack/stack.arm64
+          sha256 25c4775261b2e460306f5a5f0d1871e564319f989086e2888fc04404d364828c
+  'golden:examples/programs/translated/stack/stack.asm'
     kind golden
     files
       shared
-        examples/programs/translated/temperature-conversion/temperature-conversion.rs
-          sha256 5e558123bea9d9465e138250655cde81e10b39de5a88675a0ce0db8af941713b
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.s'
+        examples/programs/translated/stack/stack.asm
+          sha256 3952d6a655f9caffac914684c9dcf6c0bf6a9e11b6352fbfa31a368c5306c92c
+  'golden:examples/programs/translated/stack/stack.c'
     kind golden
     files
       shared
-        examples/programs/translated/temperature-conversion/temperature-conversion.s
-          sha256 7ce23e1557e7dc7c3f5abddedc2517596a8ab582e03a7b72d5937b57887c9799
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.scala'
+        examples/programs/translated/stack/stack.c
+          sha256 c1c66b251dfa07e3ea047f57d2a839e52ad636aaeda65647b35e0cd67f627fc9
+  'golden:examples/programs/translated/stack/stack.cpp'
     kind golden
     files
       shared
-        examples/programs/translated/temperature-conversion/temperature-conversion.scala
-          sha256 22399653554c5835d0d78184393c3f4a01344edf677692f6c58efbf830e8ee43
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.swift'
+        examples/programs/translated/stack/stack.cpp
+          sha256 a191ff3304e0956b33fb585807ab736dbc18c39018515547bb8ba51cea9ccc50
+  'golden:examples/programs/translated/stack/stack.cs'
     kind golden
     files
       shared
-        examples/programs/translated/temperature-conversion/temperature-conversion.swift
-          sha256 2cd089ce5a89ca26e0e462ec8e9c8a443902c3f1aaf4734a2cb69779af1d8bb2
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.ts'
+        examples/programs/translated/stack/stack.cs
+          sha256 ad893219a427de251f546f574f008b3d3bce81f80ee9476b99a9d5e5115205a0
+  'golden:examples/programs/translated/stack/stack.d'
     kind golden
     files
       shared
-        examples/programs/translated/temperature-conversion/temperature-conversion.ts
-          sha256 917ddfa2e74d90184f1215beba88215a184266289a1e897379c3cb8bbef903ed
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.v'
+        examples/programs/translated/stack/stack.d
+          sha256 9eab32cf083dcb020e7e7aa9ee062ec958fbfa767a2d2605845f4169fb41d390
+  'golden:examples/programs/translated/stack/stack.dart'
     kind golden
     files
       shared
-        examples/programs/translated/temperature-conversion/temperature-conversion.v
-          sha256 7d15ec1288a938d1bcd2e85583ee0361e0fe527ff47688a329361bdab42fa548
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.vb'
+        examples/programs/translated/stack/stack.dart
+          sha256 9f5ac7a51a1882c87505c174436c237796bfe8eb26fb58e17c5d81e631be50ba
+  'golden:examples/programs/translated/stack/stack.f90'
     kind golden
     files
       shared
-        examples/programs/translated/temperature-conversion/temperature-conversion.vb
-          sha256 1123bbd76400603bbd8eb6eba1ba0145f0788e2cfa338b79598c892b0c7685dd
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.wat'
+        examples/programs/translated/stack/stack.f90
+          sha256 e140a5151092e9c039658dcaf9db3ff196a0b6ea3680e8eb8e98103439e911c8
+  'golden:examples/programs/translated/stack/stack.gml'
     kind golden
     files
       shared
-        examples/programs/translated/temperature-conversion/temperature-conversion.wat
-          sha256 55510e13e393ef30aa17d5c81d3cbb4599bba7a73296b621f25579814e002b34
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.zig'
+        examples/programs/translated/stack/stack.gml
+          sha256 7c1ac40297bb6dbdfbf3ddca0d8aebd730c683f550d84590892e1d0e6c2ddfb2
+  'golden:examples/programs/translated/stack/stack.go'
     kind golden
     files
       shared
-        examples/programs/translated/temperature-conversion/temperature-conversion.zig
-          sha256 ce63199387712920b1a6ab9a908737bb73178f32147d3c58ec6b207d3bc64c5d
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.R'
+        examples/programs/translated/stack/stack.go
+          sha256 618ea9db17786790c19d70db39deaeda5421ef135abb3f991c803870b06bf92a
+  'golden:examples/programs/translated/stack/stack.groovy'
     kind golden
     files
       shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.R
-          sha256 22fea6bd827a3267ef843236c50d11985072d5a25810cdf0946d3fe3b90ea417
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.adb'
+        examples/programs/translated/stack/stack.groovy
+          sha256 1e833bca9652ac0957d354d7dc4ef6dc63bcb25e61b9dfdbf1e55f43c2979fee
+  'golden:examples/programs/translated/stack/stack.il'
     kind golden
     files
       shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.adb
-          sha256 e0e05ed93f9afe847928149369605e6009d35e7ab79895751c8b5e1859c3a967
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.arm64'
+        examples/programs/translated/stack/stack.il
+          sha256 424b2ab9cc92c1df94b2acc29aa8a6697c82b10722a05429ef3b9d73ec6d18bb
+  'golden:examples/programs/translated/stack/stack.j'
     kind golden
     files
       shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.arm64
-          sha256 7c063377de146d56e803f221a2d3d80f608bbd29c33cab498ae6cfb9a19150b4
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.asm'
+        examples/programs/translated/stack/stack.j
+          sha256 f1926de1d3421858248cd5794eb5656192f996e5496228c8d665be53fdb0a9fc
+  'golden:examples/programs/translated/stack/stack.java'
     kind golden
     files
       shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.asm
-          sha256 5e61001651d97bcd1fc865555431e16e5572487a4aa4e1911f239e579fce8487
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.c'
+        examples/programs/translated/stack/stack.java
+          sha256 cee5434585a84c6938ffa911fab43f7d185cf5c40bedd4e7b63b8429c8b3ccc5
+  'golden:examples/programs/translated/stack/stack.jl'
     kind golden
     files
       shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.c
-          sha256 079968e443169f523d0014836e2b8278f41d22b20f8e09f9cf23e2cd75282ac6
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.cpp'
+        examples/programs/translated/stack/stack.jl
+          sha256 a775885d6d7f621d413a203b09b16f0b4b91c4a9d09d1c419b8069d729d6770d
+  'golden:examples/programs/translated/stack/stack.js'
     kind golden
     files
       shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.cpp
-          sha256 177f69691f21040a5b40d5a4fbad9d677d57dc880fb66349fe7570d395803dbc
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.cs'
+        examples/programs/translated/stack/stack.js
+          sha256 cd6c45957ed4aacd76be8b54cc5f4747df1f172f70de6ef8e512a92335049b5b
+  'golden:examples/programs/translated/stack/stack.kt'
     kind golden
     files
       shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.cs
-          sha256 65310d5316f16823a29c0af3896fb186a6da5b5456e78b091f4ebc77786f378e
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.d'
+        examples/programs/translated/stack/stack.kt
+          sha256 594d71cf2ce2d51c7e309c4f61370e6a33edab957d6ad8b5998762b6833187c4
+  'golden:examples/programs/translated/stack/stack.lean'
     kind golden
     files
       shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.d
-          sha256 da798004e4a786d743e8f747b34b5f8444fe9d188522c8bfe5699e180ea89c53
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.dart'
+        examples/programs/translated/stack/stack.lean
+          sha256 40db21f3e4ff1b7223b6c3f7a8ecf69b2d1eea770368a54cc4268e7ba4647291
+  'golden:examples/programs/translated/stack/stack.ll'
     kind golden
     files
       shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.dart
-          sha256 3334294d0ba32f8370680bcf8cb68a3d8aac3b3a31eb4987da36cb4656cafe40
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.f90'
+        examples/programs/translated/stack/stack.ll
+          sha256 92e03e687746bcb3e4f168a99761da94f0a3ff81bbb0bbfac7ac867c457c82d8
+  'golden:examples/programs/translated/stack/stack.lua'
     kind golden
     files
       shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.f90
-          sha256 724c5681c37d5364d2ad58050eac861d2eb9c37d58624a3c5577a2cc43240cfe
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.gml'
+        examples/programs/translated/stack/stack.lua
+          sha256 e78bda09ffac3675b894243c77adcc76972e18e1b38a349496112f20b72c47f6
+  'golden:examples/programs/translated/stack/stack.m'
     kind golden
     files
       shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.gml
-          sha256 7218f7678045a1326e9c51ec0b582381967bfd46b074568e1ce1f3881b2d9bf9
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.go'
+        examples/programs/translated/stack/stack.m
+          sha256 5fcb904fa8cbc627079c770958bbe796e8412c8a55da49f0fa0abf6f17765ea0
+  'golden:examples/programs/translated/stack/stack.matlab'
     kind golden
     files
       shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.go
-          sha256 91b777207192eda00fa43b5d4a1872440fd5870756d132e744569a962d83a5c5
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.groovy'
+        examples/programs/translated/stack/stack.matlab
+          sha256 3378c71780e415e2bdf5feab3946ef8cdb1ad1fc0c7c259d7bb10c8906e6eaea
+  'golden:examples/programs/translated/stack/stack.nim'
     kind golden
     files
       shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.groovy
-          sha256 d2de6258de068991d2e0238f8e89744f1b12ad3ffef39fbd77c1a7b431e564cb
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.il'
+        examples/programs/translated/stack/stack.nim
+          sha256 d3188cc5bed08d7ce5a614cfce58fcf2cb3aaed04516c5766f5c02499c9eb97e
+  'golden:examples/programs/translated/stack/stack.pas'
     kind golden
     files
       shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.il
-          sha256 577548ae859e1239297153795c1607dcfb7fb9ff26cac9f64097872ec5f73406
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.j'
+        examples/programs/translated/stack/stack.pas
+          sha256 63061be499c6b6d04bcb5d5006a171efcc3290f272344a9107fd9f97f4a98270
+  'golden:examples/programs/translated/stack/stack.php'
     kind golden
     files
       shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.j
-          sha256 40d214fbf683062a504a2dd044115f5a8ec59cb5a1756c7646c0c9e43746e3dc
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.java'
+        examples/programs/translated/stack/stack.php
+          sha256 5caaab3b201ef88622fcf7e2e62d23e3ece02aae42ed447a58da5a8dbe192bc3
+  'golden:examples/programs/translated/stack/stack.pl'
     kind golden
     files
       shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.java
-          sha256 dbb86bf125ec120b9e196bfdca5a6b6d436771d4de1f8d6bc212ff9db9301e5f
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.jl'
+        examples/programs/translated/stack/stack.pl
+          sha256 4c29c66f44be8445352f0861b91afa9ff5df0dfda988948444f6a28285e6befc
+  'golden:examples/programs/translated/stack/stack.py'
     kind golden
     files
       shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.jl
-          sha256 d1dfcc37882e422210209538372ba82bc5adb93640c083b14d7f44aba60ba644
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.js'
+        examples/programs/translated/stack/stack.py
+          sha256 43f0dec3f84a932ad1a0270a2efb8c9b8481be93d8646165f9bb22953e910e61
+  'golden:examples/programs/translated/stack/stack.rb'
     kind golden
     files
       shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.js
-          sha256 ef0d7eca6e06c79343ae55e0fcebd0b73fa47ac3b496688763e71c03efeb9ab2
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.kt'
+        examples/programs/translated/stack/stack.rb
+          sha256 26c9f196d03e049cddf0e4f3c05810cfb9ffd3fd0ae60c78ff6d361e114f5552
+  'golden:examples/programs/translated/stack/stack.rs'
     kind golden
     files
       shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.kt
-          sha256 ea86c1db1f55bb0235b562bc53ed59e315be3acaae0db21b6ad766d1185906f1
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.lean'
+        examples/programs/translated/stack/stack.rs
+          sha256 38383b83e08176d9e2571e9a757e6ef5984fdc30faf8decc1dab9b9bb3e577ce
+  'golden:examples/programs/translated/stack/stack.s'
     kind golden
     files
       shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.lean
-          sha256 fdf3a233c1438c85a896b804a7cf1541a4afdc5797e0ab69d7abede0153c3d3d
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.ll'
+        examples/programs/translated/stack/stack.s
+          sha256 06256c2e4219ec5b36a3e72f43ffc8f4ec597d49428684cc5f6a00c526ab6fc4
+  'golden:examples/programs/translated/stack/stack.scala'
     kind golden
     files
       shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.ll
-          sha256 c1146534bbefff95e135caedda40fe306135bcdc6e85a4c6fa3521df257f6fdf
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.lua'
+        examples/programs/translated/stack/stack.scala
+          sha256 1048ae7a637041ef51470f2d473a1278dfeaa891ea7f29d2ceabb1cb5e053117
+  'golden:examples/programs/translated/stack/stack.sh'
     kind golden
     files
       shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.lua
-          sha256 f9c8c7ed379a2875a953e7e04f926023ebe184d36240a78428d680d9da38f791
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.m'
+        examples/programs/translated/stack/stack.sh
+          sha256 af8fe2bb87698412b454453db401430d7f315ac413ad314f11315f9735fdcf07
+  'golden:examples/programs/translated/stack/stack.swift'
     kind golden
     files
       shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.m
-          sha256 a194d291c09708a4de6ea2eae38108585f9a127022a728caa12e875998aa689e
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.matlab'
+        examples/programs/translated/stack/stack.swift
+          sha256 6dbfc2a396861ca5f25c5a0facd7ff6a3e6f67c0e9dc2e05edacd1da03df1121
+  'golden:examples/programs/translated/stack/stack.ts'
     kind golden
     files
       shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.matlab
-          sha256 8f704503f68474bdd5ccc81e1ced625cb31d78705f670fbfbc435604494d0ff6
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.nim'
+        examples/programs/translated/stack/stack.ts
+          sha256 141f89f5ba1cda25e231e732492c0ad8e58938aa5366e1dd6fc0a40d3a928877
+  'golden:examples/programs/translated/stack/stack.v'
     kind golden
     files
       shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.nim
-          sha256 20b9c7c552c590abde3752ed989fc5fb803581d796db27b71c3bad1b19ee15b3
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.pas'
+        examples/programs/translated/stack/stack.v
+          sha256 9365eee6494f80d877c1f7bc6bf38db8f7df82266c82712b3e3262252fd8838e
+  'golden:examples/programs/translated/stack/stack.vb'
     kind golden
     files
       shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.pas
-          sha256 f78108c577b93bfa84c6e14b82b2202c8960e6015495b3742e5cc00c3dcc09aa
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.php'
+        examples/programs/translated/stack/stack.vb
+          sha256 3e41cf31c77045c7ebbd7d6c9e011b07058779cdff0e98e501ea0c7a8ccdee8a
+  'golden:examples/programs/translated/stack/stack.wat'
     kind golden
     files
       shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.php
-          sha256 0712a2b505f068c7526b046892ef02dc0bdfb9fe47ce8819b4bfd46c7792f6ed
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.pl'
+        examples/programs/translated/stack/stack.wat
+          sha256 929544317fddea515d9951cbcf22cbca5300b52c2cdbb57c22e0922c406ee1fd
+  'golden:examples/programs/translated/stack/stack.zig'
     kind golden
     files
       shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.pl
-          sha256 eb2d9b9d270b938261cc5e33448f0e9e2213913b311373495679abcfa63c8d2b
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.py'
+        examples/programs/translated/stack/stack.zig
+          sha256 21670c1b32de5b1203a231977e2c266ebf005fb533a15358a04fc963846ce08f
+  'golden:examples/programs/translated/string-comparison/string-comparison.R'
     kind golden
     files
       shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.py
-          sha256 73c770661a3b93f22cbf1081f394a4e02572c05123499bc53ec8e0570cd300c5
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.rb'
+        examples/programs/translated/string-comparison/string-comparison.R
+          sha256 c79f73459f52ac54ce7fa7650892c230938e4e52168f52ced94ff11779297e69
+  'golden:examples/programs/translated/string-comparison/string-comparison.adb'
     kind golden
     files
       shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.rb
-          sha256 ef349bcdc489e1d83099af02f66631794f128136b12101805a735853d7bcf4c8
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.rs'
+        examples/programs/translated/string-comparison/string-comparison.adb
+          sha256 88d1545c59847002cc9596eb26a63885fe42f6d59913dd367ccf7bfef2def2e2
+  'golden:examples/programs/translated/string-comparison/string-comparison.arm64'
     kind golden
     files
       shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.rs
-          sha256 9054dcbef8dc67b7d6f5881ff608c728c648e0186bbef03b0644242a0b2e4847
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.s'
+        examples/programs/translated/string-comparison/string-comparison.arm64
+          sha256 296c4b9737fc2d64acfe9f8646da644163d2b6a7ba707388d1b1cc91f291e22a
+  'golden:examples/programs/translated/string-comparison/string-comparison.asm'
     kind golden
     files
       shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.s
-          sha256 79aefd9097cb57dc63970705ef2d56a800b5d4b0dcf9ad8811ab8526274ae78d
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.scala'
+        examples/programs/translated/string-comparison/string-comparison.asm
+          sha256 9fb52acf7f6933dabe9cafb9f4582458a6d0c84095ed17abb1924dace0e9e9c2
+  'golden:examples/programs/translated/string-comparison/string-comparison.c'
     kind golden
     files
       shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.scala
-          sha256 25b7d1d206b1037204a92ba396f8bb57dddef7662fffbc620b15f4d3fe3bc76e
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.sh'
+        examples/programs/translated/string-comparison/string-comparison.c
+          sha256 fe1cebcd542770c21b41767848e6cf6c0c61bdd5ba3842e2b1b162a3780cabcf
+  'golden:examples/programs/translated/string-comparison/string-comparison.cpp'
     kind golden
     files
       shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.sh
-          sha256 786ec9e2fe79a997234ad83e0fcb27ef495dc080c165ab3ddf9ff38d5354ec8c
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.swift'
+        examples/programs/translated/string-comparison/string-comparison.cpp
+          sha256 853a898d1790e3bb92298202935c95a8b642d8d635eb19a237d4499dbf4444ad
+  'golden:examples/programs/translated/string-comparison/string-comparison.cs'
     kind golden
     files
       shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.swift
-          sha256 68cf3438f34897cea5b179984e3b630519cfb393ebb3a97c5a676ba359261c65
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.ts'
+        examples/programs/translated/string-comparison/string-comparison.cs
+          sha256 6bbfcda2d0170d86ea4ad7b41b71c591016642d6d7c567bc3a89941316d62bca
+  'golden:examples/programs/translated/string-comparison/string-comparison.d'
     kind golden
     files
       shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.ts
-          sha256 5b970d5e469472f326fecb3df6eae6cd3a9a305685023323978d9a32f5a2287a
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.v'
+        examples/programs/translated/string-comparison/string-comparison.d
+          sha256 5ebc44fb09239658d9c3b74e358170549cda9cf6563b2e4fd0aa4a71be967ab7
+  'golden:examples/programs/translated/string-comparison/string-comparison.dart'
     kind golden
     files
       shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.v
-          sha256 b2f9ff172f3b2b5ad13b2c2b399c4b71a7b732e694e50a22cb4dc15e74479ce8
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.vb'
+        examples/programs/translated/string-comparison/string-comparison.dart
+          sha256 08ecad3e23062b92785134a546f23206674c454a09f9415c1d46c04405dd1de9
+  'golden:examples/programs/translated/string-comparison/string-comparison.f90'
     kind golden
     files
       shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.vb
-          sha256 1aee57c0e69b61327b8ea170bc618e865fa673b20adb8ba6b10aca6d95f2c0eb
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.wat'
+        examples/programs/translated/string-comparison/string-comparison.f90
+          sha256 86cc4b03a2ed168cfa05730f156159ab6ae77e8bbf653f228a8fef06bfc30e27
+  'golden:examples/programs/translated/string-comparison/string-comparison.gml'
     kind golden
     files
       shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.wat
-          sha256 d75af9a9813057fcbdfe3f24b6e42d54ad80bcce2911eb4b99126adc3591df7c
-  'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.zig'
+        examples/programs/translated/string-comparison/string-comparison.gml
+          sha256 23176fb6046c104e7767042bad20c056ddc3d638ba121e0287c8b4ca65b296f0
+  'golden:examples/programs/translated/string-comparison/string-comparison.go'
     kind golden
     files
       shared
-        examples/programs/translated/towers-of-hanoi/towers-of-hanoi.zig
-          sha256 5fad8f611c22314027311a84996ccd5c848c010e9ac21f09199744b4cb1e4b47
-  'golden:examples/programs/translated/user-input-text/user-input-text.R'
+        examples/programs/translated/string-comparison/string-comparison.go
+          sha256 c9691575dc2f391b45b8757f4c652803c88203a53c8029acc5588c5f6f37ff01
+  'golden:examples/programs/translated/string-comparison/string-comparison.groovy'
     kind golden
     files
       shared
-        examples/programs/translated/user-input-text/user-input-text.R
-          sha256 a3b45312903ee717f7c957aab936d3b7a0e1d3879a92888667cae05bfc5d36b5
-  'golden:examples/programs/translated/user-input-text/user-input-text.adb'
+        examples/programs/translated/string-comparison/string-comparison.groovy
+          sha256 70f5f3b458862733d48a680abc5ee5b0e223671e415b0a39cbed5896f636b703
+  'golden:examples/programs/translated/string-comparison/string-comparison.il'
     kind golden
     files
       shared
-        examples/programs/translated/user-input-text/user-input-text.adb
-          sha256 d11f1dc2d634526e136974886ab1fde75952d28b381f6f3061894559cdd5dd44
-  'golden:examples/programs/translated/user-input-text/user-input-text.arm64'
+        examples/programs/translated/string-comparison/string-comparison.il
+          sha256 8a04fa65c9c902fccf85232000b144f9789c07b6a0b3b80b406071f5c3254b4d
+  'golden:examples/programs/translated/string-comparison/string-comparison.j'
     kind golden
     files
       shared
-        examples/programs/translated/user-input-text/user-input-text.arm64
-          sha256 f3c5789f857fcf564dc7b9297bb9b0a6e4ff048a115bf6f6467fba72e4367e10
-  'golden:examples/programs/translated/user-input-text/user-input-text.asm'
+        examples/programs/translated/string-comparison/string-comparison.j
+          sha256 ec7732b25d111074cd39f2396dcfd0cb5d2899f2257c58acd18326bc10f7fca5
+  'golden:examples/programs/translated/string-comparison/string-comparison.java'
     kind golden
     files
       shared
-        examples/programs/translated/user-input-text/user-input-text.asm
-          sha256 b62ec2de18715f9e99d76bb2981732d557f314beba8d3faabd57a11142cb1388
-  'golden:examples/programs/translated/user-input-text/user-input-text.c'
+        examples/programs/translated/string-comparison/string-comparison.java
+          sha256 4cd4979fe0b5c76c9e657689c8eb2399c6380ba089e8e6802c82edef784077c4
+  'golden:examples/programs/translated/string-comparison/string-comparison.jl'
     kind golden
     files
       shared
-        examples/programs/translated/user-input-text/user-input-text.c
-          sha256 afe2b2e8963cdc75d86a8c068098054d05b972fefdfe67d050c2b9d26f0f61be
-  'golden:examples/programs/translated/user-input-text/user-input-text.cpp'
+        examples/programs/translated/string-comparison/string-comparison.jl
+          sha256 a690d962b23ce8267e8a88f2c390fca55976d2411bef7e6b74abbfb9f7afc69b
+  'golden:examples/programs/translated/string-comparison/string-comparison.js'
     kind golden
     files
       shared
-        examples/programs/translated/user-input-text/user-input-text.cpp
-          sha256 bbc641b374ba8207e8c2ef4c9d615c43bd7e15fd2e9459cdc78647adfc0300c9
-  'golden:examples/programs/translated/user-input-text/user-input-text.cs'
+        examples/programs/translated/string-comparison/string-comparison.js
+          sha256 a286ddf6f2eb60571cfc787beaa493145edd8d4c706dbd0cf270e1321e6b845f
+  'golden:examples/programs/translated/string-comparison/string-comparison.kt'
     kind golden
     files
       shared
-        examples/programs/translated/user-input-text/user-input-text.cs
-          sha256 1355042c126238b4e96ee38570f982ca248afd125a97c54742c5dc44cd66b636
-  'golden:examples/programs/translated/user-input-text/user-input-text.d'
+        examples/programs/translated/string-comparison/string-comparison.kt
+          sha256 e50ac3a027cf38fe4a9eef4749b23a47bc749c56870dd41004d02144b1dad2db
+  'golden:examples/programs/translated/string-comparison/string-comparison.lean'
     kind golden
     files
       shared
-        examples/programs/translated/user-input-text/user-input-text.d
-          sha256 a4d1bbf84121dcd9cfcb83aaf254d30471209adb59203a22cb5ed412d270124f
-  'golden:examples/programs/translated/user-input-text/user-input-text.dart'
+        examples/programs/translated/string-comparison/string-comparison.lean
+          sha256 7d705c4018a2eac4570d3e26b557859c540a3e3e6edd9a381e470686998ad859
+  'golden:examples/programs/translated/string-comparison/string-comparison.ll'
     kind golden
     files
       shared
-        examples/programs/translated/user-input-text/user-input-text.dart
-          sha256 b111d5bad165f1152d7c3e2e0634c89f020faaac7068bdf4e0ad91e406440956
-  'golden:examples/programs/translated/user-input-text/user-input-text.f90'
+        examples/programs/translated/string-comparison/string-comparison.ll
+          sha256 90dfd489c8cb530ca1aeab643942350f93c3931d729518bc775c7375f80c1a7a
+  'golden:examples/programs/translated/string-comparison/string-comparison.lua'
     kind golden
     files
       shared
-        examples/programs/translated/user-input-text/user-input-text.f90
-          sha256 b3946ed279041f35e1a8fd63d83b1d19946a0e364332f1a18b4bc37cc592f410
-  'golden:examples/programs/translated/user-input-text/user-input-text.gml'
+        examples/programs/translated/string-comparison/string-comparison.lua
+          sha256 d025b29621d70eecd45004afd4ccb5bfbfd709ee363af747f02819c9d3be5bba
+  'golden:examples/programs/translated/string-comparison/string-comparison.m'
     kind golden
     files
       shared
-        examples/programs/translated/user-input-text/user-input-text.gml
-          sha256 6e3c27be10381b63769958c446a009c5582e5d10dfb8e53f351003337510b80e
-  'golden:examples/programs/translated/user-input-text/user-input-text.go'
+        examples/programs/translated/string-comparison/string-comparison.m
+          sha256 0f9a1650e081855273ee804b76c7f294fe5cbd6fd31c9192661c4fbd7798ce23
+  'golden:examples/programs/translated/string-comparison/string-comparison.matlab'
     kind golden
     files
       shared
-        examples/programs/translated/user-input-text/user-input-text.go
-          sha256 cd951474b27cd3c10c4a32cdca6815056acee524c95bf15315ad3933d9332122
-  'golden:examples/programs/translated/user-input-text/user-input-text.groovy'
+        examples/programs/translated/string-comparison/string-comparison.matlab
+          sha256 e061d9b2b2602e6ac90227cb51d471f08cb02cef84bf6f9758caed7f81840223
+  'golden:examples/programs/translated/string-comparison/string-comparison.nim'
     kind golden
     files
       shared
-        examples/programs/translated/user-input-text/user-input-text.groovy
-          sha256 da5f9f8eadc2e5ee96c29b56c8683fb526fa9bcdb13f0bea34a7309c77538f88
-  'golden:examples/programs/translated/user-input-text/user-input-text.il'
+        examples/programs/translated/string-comparison/string-comparison.nim
+          sha256 9b3bedf9c528209f19f33df4cd4f9899a53a1c67a7ea08dbe27ef630eb1167e2
+  'golden:examples/programs/translated/string-comparison/string-comparison.pas'
     kind golden
     files
       shared
-        examples/programs/translated/user-input-text/user-input-text.il
-          sha256 9a55ceb7dbfe687287d0807526e25a3ed59798c5b4a8354c102e31c8e1289d98
-  'golden:examples/programs/translated/user-input-text/user-input-text.j'
+        examples/programs/translated/string-comparison/string-comparison.pas
+          sha256 8194c051e00555fb271fbfecd82357ef876fe5beaa845cf0f3892b292657be4a
+  'golden:examples/programs/translated/string-comparison/string-comparison.php'
     kind golden
     files
       shared
-        examples/programs/translated/user-input-text/user-input-text.j
-          sha256 34d42410f50769b207c6488507286442b3292f5ca60e5da4c70a98500762d540
-  'golden:examples/programs/translated/user-input-text/user-input-text.java'
+        examples/programs/translated/string-comparison/string-comparison.php
+          sha256 d470492dbd926740895c1c2fd5ef714a7e65e272cc034d539eb9f29662930b33
+  'golden:examples/programs/translated/string-comparison/string-comparison.pl'
     kind golden
     files
       shared
-        examples/programs/translated/user-input-text/user-input-text.java
-          sha256 cf4947e90857db376e9430bd00b67755085aef010da051ae95c7ed37092a0695
-  'golden:examples/programs/translated/user-input-text/user-input-text.jl'
+        examples/programs/translated/string-comparison/string-comparison.pl
+          sha256 0feaa74e4a3fcf491250678f65c32db435d71be9aba80aef137c727839f11950
+  'golden:examples/programs/translated/string-comparison/string-comparison.py'
     kind golden
     files
       shared
-        examples/programs/translated/user-input-text/user-input-text.jl
-          sha256 e49342953f676cf60bec43c8354e28224646ee6d742e938e10a81b6514038fcb
-  'golden:examples/programs/translated/user-input-text/user-input-text.js'
+        examples/programs/translated/string-comparison/string-comparison.py
+          sha256 9504000bc8091b2092900d759a9bbbc191c52d722295d0440bb21789fbe16dd7
+  'golden:examples/programs/translated/string-comparison/string-comparison.rb'
     kind golden
     files
       shared
-        examples/programs/translated/user-input-text/user-input-text.js
-          sha256 47755c51d63bf058419041e09e91e4d9f1d1fbc60a8a4f4b2cb829df76628210
-  'golden:examples/programs/translated/user-input-text/user-input-text.kt'
+        examples/programs/translated/string-comparison/string-comparison.rb
+          sha256 6e983a9bf9576017245b59d95eda2726175a6031e2a1791c919dfa4aa93167a8
+  'golden:examples/programs/translated/string-comparison/string-comparison.rs'
     kind golden
     files
       shared
-        examples/programs/translated/user-input-text/user-input-text.kt
-          sha256 c3a794029ed15ba59ba730df26bea6efbdc21c17284994d5b8d6607cf67baaba
-  'golden:examples/programs/translated/user-input-text/user-input-text.lean'
+        examples/programs/translated/string-comparison/string-comparison.rs
+          sha256 75ae2631c78fdbf84a099795363aeb929017e82cbe104a9a677870c4edb8e96c
+  'golden:examples/programs/translated/string-comparison/string-comparison.s'
     kind golden
     files
       shared
-        examples/programs/translated/user-input-text/user-input-text.lean
-          sha256 ab8c76102e99569dad225086f5dd120f313a6ee4d77430c2a964fb09604dbe4f
-  'golden:examples/programs/translated/user-input-text/user-input-text.ll'
+        examples/programs/translated/string-comparison/string-comparison.s
+          sha256 4c19bb00186cd4a016323e18e3f282294f923beb12b97ce2fbc02720b5131fb3
+  'golden:examples/programs/translated/string-comparison/string-comparison.scala'
     kind golden
     files
       shared
-        examples/programs/translated/user-input-text/user-input-text.ll
-          sha256 1379cac97c26f0a15e7defbc2ce0a4d903c3d29cd957b308a0faa70416edb55f
-  'golden:examples/programs/translated/user-input-text/user-input-text.lua'
+        examples/programs/translated/string-comparison/string-comparison.scala
+          sha256 017d010e9c673cf3490786a98df6377f57260f3573c81dfb9f409f7cd5462655
+  'golden:examples/programs/translated/string-comparison/string-comparison.sh'
     kind golden
     files
       shared
-        examples/programs/translated/user-input-text/user-input-text.lua
-          sha256 8b1949c32f77757e7f5d6a8bea08d892ca410e5ad6b7bce1fd076ebecab1eb8c
-  'golden:examples/programs/translated/user-input-text/user-input-text.m'
+        examples/programs/translated/string-comparison/string-comparison.sh
+          sha256 630a5dbbb56cb247604b9840eb7aff01156c59016fa9a2d2c30691c16713bb6d
+  'golden:examples/programs/translated/string-comparison/string-comparison.swift'
     kind golden
     files
       shared
-        examples/programs/translated/user-input-text/user-input-text.m
-          sha256 1d97a670db77ea0cd3591c79bc0f5329f17a7b302cbb8bb620b8fd3ec8faeea8
-  'golden:examples/programs/translated/user-input-text/user-input-text.matlab'
+        examples/programs/translated/string-comparison/string-comparison.swift
+          sha256 b6c13e6cd6331750bec92e8eaf77f44c4b2248b2ccb542d8e28b117e5dbaf516
+  'golden:examples/programs/translated/string-comparison/string-comparison.ts'
     kind golden
     files
       shared
-        examples/programs/translated/user-input-text/user-input-text.matlab
-          sha256 9fa4151691d09c76daaa61fbe88e46bf31f5a61998df0430ee6aef0b554284af
-  'golden:examples/programs/translated/user-input-text/user-input-text.nim'
+        examples/programs/translated/string-comparison/string-comparison.ts
+          sha256 5471823b04f4525961e7d047cb347d58ec3cbec3eed0236ca01b51f33732865d
+  'golden:examples/programs/translated/string-comparison/string-comparison.v'
     kind golden
     files
       shared
-        examples/programs/translated/user-input-text/user-input-text.nim
-          sha256 e2d057f10130386c57536d0fc7f6029ddd9099e384da6d0abb50ffb3067046ef
-  'golden:examples/programs/translated/user-input-text/user-input-text.pas'
+        examples/programs/translated/string-comparison/string-comparison.v
+          sha256 8c7945610e97afe67279bcd6b79dd036ac56b238f6a191f51a97432419d71dab
+  'golden:examples/programs/translated/string-comparison/string-comparison.vb'
     kind golden
     files
       shared
-        examples/programs/translated/user-input-text/user-input-text.pas
-          sha256 f4451791a764667f152930345fe010f9718d17e183182d9f42df9857182eb3c0
-  'golden:examples/programs/translated/user-input-text/user-input-text.php'
+        examples/programs/translated/string-comparison/string-comparison.vb
+          sha256 051a8f38e067b53f82eef060d61a1a9167fa0091a1c42c74f20c8d6a7866a198
+  'golden:examples/programs/translated/string-comparison/string-comparison.wat'
     kind golden
     files
       shared
-        examples/programs/translated/user-input-text/user-input-text.php
-          sha256 3b8a93f6ab61c460f316b263f9871cf3ad62007df007d13432a379feadfc659d
-  'golden:examples/programs/translated/user-input-text/user-input-text.pl'
+        examples/programs/translated/string-comparison/string-comparison.wat
+          sha256 ba037b9b7d1700028a884e1593fef8ebd8b5190a7b503ad2423f7c233d2a9926
+  'golden:examples/programs/translated/string-comparison/string-comparison.zig'
     kind golden
     files
       shared
-        examples/programs/translated/user-input-text/user-input-text.pl
-          sha256 e1a42ecc89ccb0e3663a8391e7fe35f8735fc3f0e825f30b671094cc5cee3c13
-  'golden:examples/programs/translated/user-input-text/user-input-text.py'
+        examples/programs/translated/string-comparison/string-comparison.zig
+          sha256 ec0f653adc6a50fbd9dd08717b2f9271ca6933a93932007cb214817427cf01a1
+  'golden:examples/programs/translated/string-length/string-length.R'
     kind golden
     files
       shared
-        examples/programs/translated/user-input-text/user-input-text.py
-          sha256 3505d816d5dfb64bd764ad772aef89aae5a2b9a39e8f6c686a24781d1897feeb
-  'golden:examples/programs/translated/user-input-text/user-input-text.rb'
+        examples/programs/translated/string-length/string-length.R
+          sha256 9f49610f4c1257826c598788fd50d29a92378f7ba0c1e6d0813e2c87c97a5383
+  'golden:examples/programs/translated/string-length/string-length.adb'
     kind golden
     files
       shared
-        examples/programs/translated/user-input-text/user-input-text.rb
-          sha256 233ecad47c934277b1fcee26ada5856ef8c3fb3717560402d96397bb3cddfb26
-  'golden:examples/programs/translated/user-input-text/user-input-text.rs'
+        examples/programs/translated/string-length/string-length.adb
+          sha256 927a31fe7e7fc6de458abb013214ffe83ef676002a6d69ba6a5836ae0247a354
+  'golden:examples/programs/translated/string-length/string-length.arm64'
     kind golden
     files
       shared
-        examples/programs/translated/user-input-text/user-input-text.rs
-          sha256 39a142b0c366b96c821c3184b39d2a71b6c19488beca979bd4b5f4d0a72a33f2
-  'golden:examples/programs/translated/user-input-text/user-input-text.s'
+        examples/programs/translated/string-length/string-length.arm64
+          sha256 de37f1f6bdfe1e7a52fd28211b21c8c4b911efb34b6c0a2b8b1dde7a56fb2b36
+  'golden:examples/programs/translated/string-length/string-length.asm'
     kind golden
     files
       shared
-        examples/programs/translated/user-input-text/user-input-text.s
-          sha256 04591dfd7154e42a6f85105431ef796e2b33cf388f6bc60e310799db15dabd14
-  'golden:examples/programs/translated/user-input-text/user-input-text.scala'
+        examples/programs/translated/string-length/string-length.asm
+          sha256 e6d9682cfea840048a89e6d5f3ccd393ede6c03703beb6c4460b994ef8c01fd4
+  'golden:examples/programs/translated/string-length/string-length.c'
     kind golden
     files
       shared
-        examples/programs/translated/user-input-text/user-input-text.scala
-          sha256 8f59727f2573233e186ee63ec461b99bf9274e33f4cbc24a80326993f18a11ca
-  'golden:examples/programs/translated/user-input-text/user-input-text.sh'
+        examples/programs/translated/string-length/string-length.c
+          sha256 f2d083f6708b3e73425fc17af2a610ff04151f9052668df9252fcf6a5e23e88e
+  'golden:examples/programs/translated/string-length/string-length.cpp'
     kind golden
     files
       shared
-        examples/programs/translated/user-input-text/user-input-text.sh
-          sha256 f2e2e556ede6eb087b24d4826d0ff75fe2120113f3865d793f6584154b3cfb8d
-  'golden:examples/programs/translated/user-input-text/user-input-text.swift'
+        examples/programs/translated/string-length/string-length.cpp
+          sha256 c1dd594f01e7829ab4f85d38263437b504572d536206f5bb7f0d84b67519e100
+  'golden:examples/programs/translated/string-length/string-length.cs'
     kind golden
     files
       shared
-        examples/programs/translated/user-input-text/user-input-text.swift
-          sha256 7444cd66364fd82a3d498351e994ef0dfa92e60371b22ba221e0d8eb8d51a7d5
-  'golden:examples/programs/translated/user-input-text/user-input-text.ts'
+        examples/programs/translated/string-length/string-length.cs
+          sha256 ccf06d88cb31bac62d41699a45ed734cb684006334dc68cc0d22b1725b1eb89f
+  'golden:examples/programs/translated/string-length/string-length.d'
     kind golden
     files
       shared
-        examples/programs/translated/user-input-text/user-input-text.ts
-          sha256 6c1b3262855185e32f9b2ef913ccddccb3b856a2f16651b031901fcb9cd8934a
-  'golden:examples/programs/translated/user-input-text/user-input-text.v'
+        examples/programs/translated/string-length/string-length.d
+          sha256 4d61f898b3b41265c5f29274b569b5ecdeed0885dce36febd5c0e23f5d9f24e7
+  'golden:examples/programs/translated/string-length/string-length.dart'
     kind golden
     files
       shared
-        examples/programs/translated/user-input-text/user-input-text.v
-          sha256 cee3c5dfb620eb41fb83cdb42c3c61e405e652bfcf4c0fd64db5c16a524bc8c4
-  'golden:examples/programs/translated/user-input-text/user-input-text.vb'
+        examples/programs/translated/string-length/string-length.dart
+          sha256 a17fdcb2c21bedd22e7d7b6f4d79f7b0e6efb9e7fb80ba01ab6da1b1cf99af6e
+  'golden:examples/programs/translated/string-length/string-length.f90'
     kind golden
     files
       shared
-        examples/programs/translated/user-input-text/user-input-text.vb
-          sha256 202b9443c800a6eb3bb5faa42fdbd78b1afd9f838d3e6b5918e4045b9e4ca414
-  'golden:examples/programs/translated/user-input-text/user-input-text.wat'
+        examples/programs/translated/string-length/string-length.f90
+          sha256 0c5d2c724714784ba24b4ebd556ce8ed913248cad7125654596fef9d7790568e
+  'golden:examples/programs/translated/string-length/string-length.gml'
     kind golden
     files
       shared
-        examples/programs/translated/user-input-text/user-input-text.wat
-          sha256 f766a20a8f519c909646dbf2d122168bcb1fd0c791b9f3df39277c9ab0e61852
-  'golden:examples/programs/translated/user-input-text/user-input-text.zig'
+        examples/programs/translated/string-length/string-length.gml
+          sha256 29b613f84d28be800c48340ce62222c0ced5cc8241a59ff1f8a500c4c0726a87
+  'golden:examples/programs/translated/string-length/string-length.go'
     kind golden
     files
       shared
-        examples/programs/translated/user-input-text/user-input-text.zig
-          sha256 1d5feffcc958f37017f2f35ed246aebc16a268f9e9ae37cc958cdb5489f360ee
-  'golden:examples/programs/translated/write-entire-file/write-entire-file.R'
+        examples/programs/translated/string-length/string-length.go
+          sha256 3afebcac5aae02295f70603e7b57df300b7d69794dca79dab24a4d41bc8d5280
+  'golden:examples/programs/translated/string-length/string-length.groovy'
     kind golden
     files
       shared
-        examples/programs/translated/write-entire-file/write-entire-file.R
-          sha256 920f9db13e4ba0b94270154a5d201fde49d4a5f1b04367df99bccd62cd6bf6b0
-  'golden:examples/programs/translated/write-entire-file/write-entire-file.adb'
+        examples/programs/translated/string-length/string-length.groovy
+          sha256 e3ad6d7acd7dfd23a763b34c89d148f207d96b84482919efe96eb31d1c7262eb
+  'golden:examples/programs/translated/string-length/string-length.il'
     kind golden
     files
       shared
-        examples/programs/translated/write-entire-file/write-entire-file.adb
-          sha256 04d821080294391becf933c81aaf654eb5d4bd82fc737d9ae5d8bffd7264386d
-  'golden:examples/programs/translated/write-entire-file/write-entire-file.arm64'
+        examples/programs/translated/string-length/string-length.il
+          sha256 30542d6566159bf6ccbd2f9d73aa47223a2b7cf5bccbced0cea781f90691b6c6
+  'golden:examples/programs/translated/string-length/string-length.j'
     kind golden
     files
       shared
-        examples/programs/translated/write-entire-file/write-entire-file.arm64
-          sha256 a5050d044798622f3b5fead9195862a14fc8acbf85b5a96afe40ee66c4dfe278
-  'golden:examples/programs/translated/write-entire-file/write-entire-file.asm'
+        examples/programs/translated/string-length/string-length.j
+          sha256 fd08d7aa43ea379e6926acf21f5bb828c59ef3cbe7a9eae3536187d901f58226
+  'golden:examples/programs/translated/string-length/string-length.java'
     kind golden
     files
       shared
-        examples/programs/translated/write-entire-file/write-entire-file.asm
-          sha256 71f6ae747ddab4fed6ea86992a6bdbf56ef5216b7ef98db82369d184906ee7b2
-  'golden:examples/programs/translated/write-entire-file/write-entire-file.c'
+        examples/programs/translated/string-length/string-length.java
+          sha256 3814ba0d3b17aa2102987bf273e2615c801233617972db19a4b151fe70db92bf
+  'golden:examples/programs/translated/string-length/string-length.jl'
     kind golden
     files
       shared
-        examples/programs/translated/write-entire-file/write-entire-file.c
-          sha256 630ea73c98ddf203292922b9c1dd6179ded92bf87a754780f8a29a9385f9da3d
-  'golden:examples/programs/translated/write-entire-file/write-entire-file.cpp'
+        examples/programs/translated/string-length/string-length.jl
+          sha256 96f97ce57e86b99bcbcace49f455989150b77ba3d59d55fc76102132654f0f48
+  'golden:examples/programs/translated/string-length/string-length.js'
     kind golden
     files
       shared
-        examples/programs/translated/write-entire-file/write-entire-file.cpp
-          sha256 fa70375ce4dc506ab116b66c9403099652d380afbd4cc437d9ca6733c59725b7
-  'golden:examples/programs/translated/write-entire-file/write-entire-file.cs'
+        examples/programs/translated/string-length/string-length.js
+          sha256 b0b1ccb857da3e39d0fe82c1ef23c142f8c7e134557d5aa41c7d312697667532
+  'golden:examples/programs/translated/string-length/string-length.kt'
     kind golden
     files
       shared
-        examples/programs/translated/write-entire-file/write-entire-file.cs
-          sha256 2474670b2149cd2ef314ca0bd5118fb3e59f20865f39032d94513f6869ed5c5c
-  'golden:examples/programs/translated/write-entire-file/write-entire-file.d'
+        examples/programs/translated/string-length/string-length.kt
+          sha256 7549de1df54a98ab0211209ca0c566ed68cc3a5bfddb708f278b7f77270a6f2e
+  'golden:examples/programs/translated/string-length/string-length.lean'
     kind golden
     files
       shared
-        examples/programs/translated/write-entire-file/write-entire-file.d
-          sha256 1675a6533183d18bd99bafcca97080be2aee8018aeff19be89f57e71fdd7686a
+        examples/programs/translated/string-length/string-length.lean
+          sha256 7f038f8aa9dc0e3376f4560c93d3d315d6f233b81d09e634f086b40d71cc67e3

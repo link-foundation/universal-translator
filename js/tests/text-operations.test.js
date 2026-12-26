@@ -180,6 +180,7 @@ describe('Unicode scalar sequences', () => {
   for (const target of [
     'ada',
     'pascal',
+    'objc',
     'c',
     'd',
     'nim',
@@ -191,6 +192,7 @@ describe('Unicode scalar sequences', () => {
     'scala@2.9',
     'groovy',
     'vb',
+    ...machineTargetIds,
   ]) {
     it(`round-trips an owned scalar sequence in ${target}`, () => {
       const source = read('reverse-a-string');
@@ -217,12 +219,6 @@ console.log(count(letters));
     expect(() =>
       translator.toMeta(written.replace('ut_file_length(letters)', '1'), 'c')
     ).toThrow('length of its array argument');
-  });
-
-  it('retains the specific reason for an unsupported scalar sequence', () => {
-    expect(() =>
-      translator.translate(read('reverse-a-string'), 'javascript', 'objc')
-    ).toThrow('no array of owned one-scalar strings');
   });
 
   it('keeps an ordinary lookalike function as an ordinary call', () => {

@@ -1,0 +1,106 @@
+// Compile generated translations in an isolated directory, including
+// small integers alongside values beyond the signed 32-bit range.
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { createTranslator, checkEquivalence } from '../../js/src/index.js';
+
+const translator = createTranslator();
+const cwd = mkdtempSync(join(tmpdir(), 'ut-native-'));
+const libraries = resolve('common-library');
+const run = (command, ...args) =>
+  execFileSync(command, args, { cwd, encoding: 'utf8' });
+
+function compiled(source, to) {
+  const result = checkEquivalence(translator, {
+    source,
+    from: 'javascript',
+    to,
+  });
+  assert.deepEqual(result.differences, []);
+  if (to === 'java') {
+    writeFileSync(join(cwd, 'Main.java'), result.translation);
+    run(
+      'javac',
+      '-J-XX:ActiveProcessorCount=1',
+      '-J-Xmx96m',
+      '-d',
+      cwd,
+      join(libraries, 'CommonLibrary.java'),
+      'Main.java'
+    );
+    return run(
+      'java',
+      '-XX:ActiveProcessorCount=1',
+      '-Xmx48m',
+      '-cp',
+      cwd,
+      'Main'
+    );
+  }
+  const file = to === 'c' ? 'main.c' : 'main.m';
+  writeFileSync(join(cwd, file), result.translation);
+  run('clang', '-I', libraries, file, '-o', 'main', '-lm');
+  return run('./main');
+}
+
+function keys() {
+  writeFileSync(join(cwd, 'nul'), new Uint8Array([0]));
+  run(
+    'clang',
+    '-I',
+    libraries,
+    resolve('experiments/issue-89/map-keys.c'),
+    '-o',
+    'keys'
+  );
+  run('./keys');
+}
+
+function absolute() {
+  for (const to of ['c', 'objc']) {
+    for (const n of [7, 4294967296]) {
+      assert.equal(
+        compiled(
+          `console.log(Math.abs(-${n})); console.log(Math.abs(-1.25));`,
+          to
+        ),
+        `${n}\n1.25\n`
+      );
+    }
+  }
+}
+
+function collections() {
+  for (const to of ['java', 'c', 'objc']) {
+    for (const n of [3, 4294967296]) {
+      const source = `import {mapCreate,mapSet,mapGet,stackCreate,stackPush,stackPeek,stackPop,queueCreate,queueEnqueue,queuePeek,queueDequeue} from '../../common-library/common-library.mjs';
+const m = mapCreate();
+mapSet(m, "blue", 2);
+mapSet(m, "blue", ${n});
+console.log(mapGet(m, "blue"));
+const s = stackCreate();
+stackPush(s, ${n});
+console.log(stackPeek(s));
+console.log(stackPop(s));
+const q = queueCreate();
+queueEnqueue(q, ${n});
+console.log(queuePeek(q));
+console.log(queueDequeue(q));`;
+      assert.equal(compiled(source, to), `${n}\n`.repeat(5));
+    }
+  }
+}
+
+try {
+  for (const check of [keys, absolute, collections]) {
+    if (process.argv.length === 2 || process.argv.includes(check.name)) {
+      check();
+      console.log(`Verified ${check.name}`);
+    }
+  }
+} finally {
+  rmSync(cwd, { recursive: true, force: true });
+}

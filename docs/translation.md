@@ -107,7 +107,8 @@ Native Linux assembly and LLVM IR translations link with
 The [native verifier](../examples/programs/verify-native.mjs) provides the matching
 assembler and linker commands, including loading the runtime with `lli`.
 CIL and Jasmin JVM translations run with `common-library/MachineHostIO.cs`
-and `common-library/MachineHostIO.java`, respectively. The native verifier
+and `common-library/MachineHostIO.java`, respectively. Compile the host with
+`CommonLibrary.cs` or `CommonLibrary.java` from the same directory. The native verifier
 compiles the matching library and places it alongside the generated program.
 Rocq programs that use host I/O run through OCaml extraction. See the
 [Rocq execution instructions](../common-library/README.md#rocq-host-io).

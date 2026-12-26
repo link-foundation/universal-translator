@@ -76,7 +76,13 @@ support:
   typescript-type-projection
     rust 'The Rust writer has no general lowering for TypeScript mapped, indexed or projected types'
   non-equational-program
-    agda 'Agda requires pure equations, immutable bindings and natural-number addition or multiplication'
+    agda 'Agda requires pure equations, local bindings, natural arithmetic and comparisons, and a single action per branch or iteration'
+  escaping-branch
+    elixir 'An early return must be inside a function'
+  imperative-loop
+    elixir 'Break and continue require explicit loop control'
+  array-operations
+    agda 'This dialect has no array operations'
   non-scalar-program
     agda 'This dialect writes scalar functions, bindings, expressions and standard output'
     blood 'This dialect writes scalar functions, bindings, expressions and standard output'
@@ -85,7 +91,7 @@ support:
     kova 'This dialect writes scalar functions, bindings, expressions and standard output'
     rattle 'This dialect writes scalar functions, bindings, expressions and standard output'
   non-query-program
-    writer-sql 'SQL requires top-level selection queries or printable text, literal text lengths, portable integer expressions, closed integer recurrences and bounded conditional ranges in a SQLite script'
+    writer-sql 'SQL requires top-level selection queries or printable text, literal text lengths, portable integer and boolean expressions, closed integer recurrences and bounded conditional ranges in a SQLite script'
   query
     writer-query-es5 'Query emission requires ECMAScript 2015 arrow functions'
     writer-without-query 'This target has no writer for selection queries'
@@ -159,8 +165,6 @@ support:
   text-substring
     writer-text-substring 'The writer has no Unicode scalar substring lowering'
   text-character-iteration
-    objc 'The Objective-C writer has no array of owned one-scalar strings'
-    machine 'The machine writers have no Unicode scalar iteration lowering'
     writer-text-character-iteration 'The writer has no sequence of one-scalar text values'
   text-comparison
     writer-text-comparison 'The writer has no Unicode scalar order comparison'

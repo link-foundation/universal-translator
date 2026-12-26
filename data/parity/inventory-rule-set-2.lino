@@ -1,10 +1,82 @@
 modules:
+  'rule-set:data/runtime/c-array.json'
+    kind rule-set
+    files
+      shared
+        data/runtime/c-array.json
+          sha256 9c3632d1ad67929527b63c43b2636d388f8b506f0b7acf23bd4e1f15f1383586
+  'rule-set:data/runtime/c-closures.json'
+    kind rule-set
+    files
+      shared
+        data/runtime/c-closures.json
+          sha256 14ddfdfc8bc9b4a87ce4bb4cbaec6070d57bc41d851161ee2b75b0d3386b1df6
+  'rule-set:data/runtime/cil-words.json'
+    kind rule-set
+    files
+      shared
+        data/runtime/cil-words.json
+          sha256 8f67bc7c7342d27e8791f798dcd83378bb88523a27033b89aaf75bd662b43db0
+  'rule-set:data/runtime/closure-lists.json'
+    kind rule-set
+    files
+      shared
+        data/runtime/closure-lists.json
+          sha256 fdb8aa8f009cd2b6324ba15a1d508380c12d9e4c49cd280b93ed3c242b95cf56
+  'rule-set:data/runtime/managed-real-printing.json'
+    kind rule-set
+    files
+      shared
+        data/runtime/managed-real-printing.json
+          sha256 b7f674f605fd9b9bec8832fd542b6c79b08aa120a3a83dc3fc338597fc47756a
+  'rule-set:data/runtime/named-parameters.json'
+    kind rule-set
+    files
+      shared
+        data/runtime/named-parameters.json
+          sha256 5563c354feab2989c8008bbdef5ca00e7bea5d2ab8aaa0559700fd85e3796c6c
+  'rule-set:data/runtime/native-real-printing.json'
+    kind rule-set
+    files
+      shared
+        data/runtime/native-real-printing.json
+          sha256 e50ef62a2a4c3bb48bf567ca392a9f881633d9b5b90dc1997f87d486e1d12e8f
+  'rule-set:data/runtime/perl-functions.json'
+    kind rule-set
+    files
+      shared
+        data/runtime/perl-functions.json
+          sha256 b23bedebf986d9e96adb2df65065a0cf8a6e9376b52c6ea4ff0ea6558bb00614
+  'rule-set:data/runtime/php-functions.json'
+    kind rule-set
+    files
+      shared
+        data/runtime/php-functions.json
+          sha256 354a5dcd5edd74821c93a0f7347d92622b389d5d80145349e1ccfb1f1fa5454f
+  'rule-set:data/runtime/real-printing.json'
+    kind rule-set
+    files
+      shared
+        data/runtime/real-printing.json
+          sha256 dbd1be0521a57bc328c91e8e1fc73f70b42c0318df24b7f14ea36d8f00f9db71
+  'rule-set:data/runtime/rectangular-arrays.json'
+    kind rule-set
+    files
+      shared
+        data/runtime/rectangular-arrays.json
+          sha256 97d8ab4258bda85a034aa86a073994784e321a090cccdb07bd3c77a58fd6a599
+  'rule-set:data/runtime/rocq-reals.json'
+    kind rule-set
+    files
+      shared
+        data/runtime/rocq-reals.json
+          sha256 1a001fbb122f6081a87d4f6fa074d7242d56a252d563e5dcb928282fbe7656f3
   'rule-set:data/runtime/runtime-operations.json'
     kind rule-set
     files
       shared
         data/runtime/runtime-operations.json
-          sha256 1665a47d4c2d87a04c17d75347c0d5df3e4b5be0a0cf88750d2125d7d9134667
+          sha256 654e49ff29a6ef95ba93bd353cf0915b84ead5d84ae742baf9d0581390a6710d
   'rule-set:data/runtime/sql-between.json'
     kind rule-set
     files
@@ -23,6 +95,18 @@ modules:
       shared
         data/runtime/sql-values.json
           sha256 630f5b85c80bf1c934c36f93f69a259f62c2264829f41f7de97982a6e274fba7
+  'rule-set:data/runtime/sqlite-actions.json'
+    kind rule-set
+    files
+      shared
+        data/runtime/sqlite-actions.json
+          sha256 e0f951dc111d6f2e95e813e166967fd8535d0a35824287cd1ee8da4a1b6468ff
+  'rule-set:data/runtime/sqlite-recursions.json'
+    kind rule-set
+    files
+      shared
+        data/runtime/sqlite-recursions.json
+          sha256 c76c6b7e362a3d227fcb4ab2182feadc8e1f9983123d81bf6788177fdd78c2d1
   'rule-set:data/runtime/stateful-closures.json'
     kind rule-set
     files
@@ -77,6 +161,12 @@ modules:
       shared
         data/sqlite-lookup.json
           sha256 a92043dcc0182e6298a25f94770e8aa6f6751f180f6a6e0123f975d379089226
+  'rule-set:data/system-targets.json'
+    kind rule-set
+    files
+      shared
+        data/system-targets.json
+          sha256 3184138bc7396cecdf85207ee5628e4ec4a87643da8dfb6dbea715d36529167e
   'rule-set:data/text-repetition-cases.json'
     kind rule-set
     files

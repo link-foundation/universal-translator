@@ -1,0 +1,176 @@
+import { readFileSync } from 'node:fs';
+import { expect, it } from 'test-anywhere';
+import { createTranslator } from '../src/index.js';
+import { meaningDifference } from '../src/meta/tree.js';
+const translator = createTranslator();
+function verify(task, targets) {
+  const source = readFileSync(
+    new URL(`../../examples/programs/${task}.js`, import.meta.url),
+    'utf8'
+  );
+  const meta = translator.toMeta(source, 'javascript');
+  for (const id of targets) {
+    const code = translator.fromMeta(meta, id, { from: 'javascript' });
+    expect(meaningDifference(meta, translator.toMeta(code, id))).toBe(
+      undefined
+    );
+  }
+}
+it('round trips Unicode scalar runtime operations', () => {
+  for (const task of [
+    'library-member-resolution',
+    'string-length',
+    'substring',
+    'string-comparison',
+    'reverse-a-string',
+    'palindrome-detection',
+    'count-occurrences-of-a-substring',
+  ]) {
+    verify(task, ['blood', 'crystal', 'elixir', 'kova', 'rattle']);
+  }
+});
+
+it('keeps Elixir early returns local to each recursive call', () => {
+  for (const task of [
+    'factorial',
+    'ackermann-function',
+    'mutual-recursion',
+    'primality-by-trial-division',
+  ]) {
+    verify(task, ['elixir']);
+  }
+  const source = translator.translate(
+    'function f(n){if(n>0){return 2;}return 1;} console.log(f(0));',
+    'javascript',
+    'elixir'
+  );
+  expect(() =>
+    translator.toMeta(source.replace('catch', 'rescue'), 'elixir')
+  ).toThrow();
+});
+
+it('round trips array construction, iteration and indexed updates', () => {
+  for (const task of [
+    'loops-foreach',
+    'greatest-element-of-a-list',
+    'linear-search',
+    'sum-and-product-of-an-array',
+    'bubble-sort',
+    'sieve-of-eratosthenes',
+  ]) {
+    verify(task, ['blood', 'crystal', 'elixir', 'kova', 'rattle']);
+  }
+});
+
+it('round trips process inputs and UTF-8 file helpers', () => {
+  for (const task of [
+    'user-input-text',
+    'command-line-arguments',
+    'read-a-file-line-by-line',
+    'write-entire-file',
+  ]) {
+    verify(task, [
+      'crystal',
+      'elixir',
+      'rattle',
+      'fortran',
+      'matlab',
+      'bash',
+      'kova',
+      'blood',
+    ]);
+  }
+});
+
+it('requires a stored Fortran text array for iteration', () => {
+  expect(() =>
+    translator.translate(
+      'for(const arg of process.argv.slice(2)){console.log(arg);}',
+      'javascript',
+      'fortran'
+    )
+  ).toThrow(/named text array/u);
+});
+
+it('round trips OpenGML arguments and UTF-8 file buffers', () => {
+  verify('command-line-arguments', ['gml']);
+  verify('read-a-file-line-by-line', ['gml', 'objc']);
+  verify('write-entire-file', ['gml', 'objc']);
+});
+
+it('retains binary64 arrays and function signatures outside Agda', () => {
+  for (const task of ['temperature-conversion', 'real-array']) {
+    verify(task, ['blood', 'crystal', 'elixir', 'kova', 'rattle']);
+  }
+  expect(() =>
+    translator.translate('console.log(1.5);', 'javascript', 'agda')
+  ).toThrow();
+});
+
+it('recovers mixed operations after numeric promotion', () => {
+  const meta = translator.toMeta(
+    'const n=3; console.log(n+1.5);',
+    'javascript'
+  );
+  for (const id of ['kova', 'blood', 'rattle']) {
+    const code = translator.fromMeta(meta, id, { from: 'javascript' });
+    expect(meaningDifference(meta, translator.toMeta(code, id))).toBe(
+      undefined
+    );
+  }
+});
+
+it('threads I/O through calls while preserving ordinary arguments', () => {
+  const source =
+    'function leaf(n) { console.log(n); }\nfunction nested(n) { leaf(n); }\nnested(1);';
+  const meta = translator.toMeta(source, 'javascript');
+  for (const id of ['blood', 'kova']) {
+    const code = translator.fromMeta(meta, id, { from: 'javascript' });
+    expect(code).toContain(
+      id === 'blood'
+        ? 'fn nested(n: i64) needs { std.sys.Stdio } fails { std.sys.IoError }'
+        : 'fn nested(io: std::Io, n: i64) !std::IoError'
+    );
+    expect(code).toContain(id === 'blood' ? 'leaf(n)?' : 'try leaf(io, n)');
+    expect(meaningDifference(meta, translator.toMeta(code, id))).toBe(
+      undefined
+    );
+  }
+});
+
+it('preserves sequences of scalars in text array backends', () => {
+  verify('reverse-a-string', [
+    'gml',
+    'fortran',
+    'matlab',
+    'lean',
+    'rocq',
+    'bash',
+  ]);
+  const source = readFileSync(
+    new URL('../../examples/programs/reverse-a-string.js', import.meta.url),
+    'utf8'
+  );
+  for (const [id, fragment] of [
+    ['bash', 'characters=("${REPLY_BYTES[@]}")'],
+    ['fortran', 'ut_map_key_text(characters(index + 1))'],
+    ['rocq', 'ut_scalar_characters_item characters index'],
+  ]) {
+    expect(translator.translate(source, 'javascript', id)).toContain(fragment);
+  }
+});
+it('retains bare early returns and tail calls in recursive procedures', () => {
+  verify('towers-of-hanoi', ['blood', 'crystal', 'elixir', 'kova', 'rattle']);
+});
+it('uses the numeric operand type for absolute value helpers', () => {
+  verify('library-member-resolution', ['bash', 'lean', 'rocq']);
+  const source = 'const delta = -2.25; console.log(Math.abs(delta));';
+  const meta = translator.toMeta(source, 'javascript');
+  for (const id of ['lean', 'rocq', 'blood', 'kova', 'rattle']) {
+    const code = translator.fromMeta(meta, id, { from: 'javascript' });
+    expect(code).toContain('ut_real_abs');
+    expect(meaningDifference(meta, translator.toMeta(code, id))).toBe(
+      undefined
+    );
+  }
+});

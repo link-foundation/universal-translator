@@ -47,4 +47,118 @@ def processArguments (includeProgram : Bool) : IO (Array String) := do
     return #[toString (← IO.appPath)] ++ args
   return args
 
+-- A handle identifies one mutable row, shared by copies and function calls.
+private inductive Element where
+  | integer (n : Int)
+  | text (s : String)
+  | boolean (b : Bool)
+  | real (x : Float)
+  deriving Inhabited
+
+private abbrev Row := Array (String × Element)
+
+private initialize collections : IO.Ref (Array Row) ← IO.mkRef #[]
+
+def mapCreate (_ : Unit) : IO Int := do
+  let rows ← collections.get
+  collections.set (rows.push #[])
+  return Int.ofNat rows.size
+
+private def readRow (h : Int) : IO Row := do
+  let rows ← collections.get
+  if h < 0 || h.toNat >= rows.size then throw (IO.userError "invalid collection handle")
+  return rows[h.toNat]!
+
+private def writeRow (h : Int) (row : Row) : IO Unit :=
+  collections.modify fun rows => rows.set! h.toNat row
+
+private def put (h : Int) (key : String) (v : Element) : IO Unit := do
+  let row ← readRow h
+  for i in [:row.size] do
+    if row[i]!.1 == key then
+      return ← writeRow h (row.set! i (key, v))
+  writeRow h (row.push (key, v))
+
+private def getElement (h : Int) (key : String) : IO Element := do
+  for (k, v) in (← readRow h) do
+    if k == key then return v
+  throw (IO.userError "missing map key")
+
+def mapHas (h : Int) (key : String) : IO Bool := do
+  return (← readRow h).any fun p => p.1 == key
+
+def mapKeys (h : Int) : IO (Array String) := do
+  return ((← readRow h).map Prod.fst).qsort (fun a b => a < b)
+
+def mapSize (h : Int) : IO Int := do
+  return Int.ofNat (← readRow h).size
+
+def stackCreate := mapCreate
+def queueCreate := mapCreate
+def stackSize := mapSize
+def queueSize := mapSize
+
+private def appendElement (h : Int) (v : Element) : IO Unit := do
+  writeRow h ((← readRow h).push ("", v))
+
+private def peek (h : Int) (front remove : Bool) : IO Element := do
+  let row ← readRow h
+  if row.isEmpty then throw (IO.userError "empty collection")
+  let i := if front then 0 else row.size - 1
+  if remove then
+    writeRow h (if front then row.extract 1 row.size else row.pop)
+  return row[i]!.2
+
+private def asInt (item : IO Element) : IO Int := do
+  let .integer v ← item | throw (IO.userError "collection element type mismatch")
+  return v
+
+def mapSet (h : Int) (key : String) (v : Int) := put h key (.integer v)
+def mapGet (h : Int) (key : String) := asInt (getElement h key)
+def stackPush (h : Int) (v : Int) := appendElement h (.integer v)
+def stackPeek (h : Int) := asInt (peek h false false)
+def stackPop (h : Int) := asInt (peek h false true)
+def queueEnqueue := stackPush
+def queuePeek (h : Int) := asInt (peek h true false)
+def queueDequeue (h : Int) := asInt (peek h true true)
+
+private def asString (item : IO Element) : IO String := do
+  let .text v ← item | throw (IO.userError "collection element type mismatch")
+  return v
+
+def mapSetText (h : Int) (key : String) (v : String) := put h key (.text v)
+def mapGetText (h : Int) (key : String) := asString (getElement h key)
+def stackPushText (h : Int) (v : String) := appendElement h (.text v)
+def stackPeekText (h : Int) := asString (peek h false false)
+def stackPopText (h : Int) := asString (peek h false true)
+def queueEnqueueText := stackPushText
+def queuePeekText (h : Int) := asString (peek h true false)
+def queueDequeueText (h : Int) := asString (peek h true true)
+
+private def asBool (item : IO Element) : IO Bool := do
+  let .boolean v ← item | throw (IO.userError "collection element type mismatch")
+  return v
+
+def mapSetBoolean (h : Int) (key : String) (v : Bool) := put h key (.boolean v)
+def mapGetBoolean (h : Int) (key : String) := asBool (getElement h key)
+def stackPushBoolean (h : Int) (v : Bool) := appendElement h (.boolean v)
+def stackPeekBoolean (h : Int) := asBool (peek h false false)
+def stackPopBoolean (h : Int) := asBool (peek h false true)
+def queueEnqueueBoolean := stackPushBoolean
+def queuePeekBoolean (h : Int) := asBool (peek h true false)
+def queueDequeueBoolean (h : Int) := asBool (peek h true true)
+
+private def asFloat (item : IO Element) : IO Float := do
+  let .real v ← item | throw (IO.userError "collection element type mismatch")
+  return v
+
+def mapSetReal (h : Int) (key : String) (v : Float) := put h key (.real v)
+def mapGetReal (h : Int) (key : String) := asFloat (getElement h key)
+def stackPushReal (h : Int) (v : Float) := appendElement h (.real v)
+def stackPeekReal (h : Int) := asFloat (peek h false false)
+def stackPopReal (h : Int) := asFloat (peek h false true)
+def queueEnqueueReal := stackPushReal
+def queuePeekReal (h : Int) := asFloat (peek h true false)
+def queueDequeueReal (h : Int) := asFloat (peek h true true)
+
 end CommonLibrary

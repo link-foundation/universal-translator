@@ -145,4 +145,91 @@ sub try_truncate_file {
     return close($file) && $ok ? 1 : 0;
 }
 
+# References preserve identity across calls. Perl's default string sort
+# compares code points when keys have been decoded as Unicode.
+sub map_create { return {}; }
+sub map_set { $_[0]->{$_[1]} = $_[2]; }
+sub map_has { return exists $_[0]->{$_[1]}; }
+sub map_get {
+    die "Missing map key" unless map_has(@_);
+    return $_[0]->{$_[1]};
+}
+sub map_keys { return [sort keys %{$_[0]}]; }
+sub map_size { return scalar keys %{$_[0]}; }
+
+sub stack_create { return []; }
+sub stack_push { push @{$_[0]}, $_[1]; }
+sub stack_size { return scalar @{$_[0]}; }
+sub stack_pop {
+    die "Empty stack" unless @{$_[0]};
+    return pop @{$_[0]};
+}
+sub stack_peek {
+    die "Empty stack" unless @{$_[0]};
+    return $_[0]->[-1];
+}
+
+sub queue_create { return []; }
+sub queue_enqueue { push @{$_[0]}, $_[1]; }
+sub queue_size { return scalar @{$_[0]}; }
+sub queue_dequeue {
+    die "Empty queue" unless @{$_[0]};
+    return shift @{$_[0]};
+}
+sub queue_peek {
+    die "Empty queue" unless @{$_[0]};
+    return $_[0]->[0];
+}
+
+sub thread_start {
+    require threads;
+    return threads->create($_[0]);
+}
+
+sub thread_join {
+    my ($thread) = @_;
+    my $value = $thread->join();
+    die $thread->error() if defined $thread->error();
+    return $value;
+}
+
+sub tcp_listen {
+    require IO::Socket::INET;
+    return IO::Socket::INET->new(LocalAddr => $_[0], LocalPort => $_[1],
+                                 Proto => 'tcp', Listen => 16) || die "$!";
+}
+
+sub tcp_local_port { return $_[0]->sockport(); }
+sub tcp_connect {
+    require IO::Socket::INET;
+    return IO::Socket::INET->new(PeerAddr => $_[0], PeerPort => $_[1],
+                                 Proto => 'tcp') || die "$!";
+}
+
+sub tcp_accept { return $_[0]->accept() || die "$!"; }
+sub tcp_send {
+    my ($socket, $text) = @_;
+    my $bytes = utf8::is_utf8($text) ? Encode::encode('UTF-8', $text) : $text;
+    my $offset = 0;
+    while ($offset < length($bytes)) {
+        my $n = syswrite($socket, $bytes, length($bytes) - $offset, $offset);
+        die "TCP write failed" unless $n;
+        $offset += $n;
+    }
+}
+
+sub tcp_receive {
+    my ($socket, $count) = @_;
+    die "Negative TCP receive size" if $count < 0;
+    my $bytes = '';
+    while (length($bytes) < $count) {
+        my $n = sysread($socket, $bytes, $count - length($bytes), length($bytes));
+        die "Short TCP read" unless $n;
+    }
+    prepare_text_streams();
+    return Encode::decode('UTF-8', $bytes, Encode::FB_CROAK());
+}
+
+sub tcp_close { close($_[0]) || die "$!"; }
+
 1;

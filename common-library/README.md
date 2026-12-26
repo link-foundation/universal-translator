@@ -30,10 +30,13 @@ statements.
 
 ## Maps, stacks, and queues
 
-JavaScript, TypeScript, Python, Ruby and Rust implement the collection
-operations. The following table uses the portable operation names stored
-in `CollectionCall` nodes. Library functions use camel case in JavaScript
-and TypeScript and snake case in Python, Ruby and Rust.
+The [collection registry](../data/collection-targets.json) lists the profiles
+with native adapters. Each entry records how to link and type the calls.
+JavaScript ES5 uses the CommonJS library. Lean stores rows in an IO reference.
+Rocq sequences collection actions in the extracted OCaml host. Blood, Crystal,
+Elixir, Kova and Rattle embed [helper definitions](../data/runtime/runtime-operations.json).
+Both readers verify each embedded definition before recognizing its calls.
+The table lists the portable operation names in `CollectionCall` nodes.
 
 | Collection | Operations and arguments                                                                                               |
 | ---------- | ---------------------------------------------------------------------------------------------------------------------- |
@@ -46,10 +49,13 @@ returns a snapshot of the keys in ascending Unicode code point order.
 Stacks remove the newest entry and queues remove the oldest entry.
 Peeking leaves the entry in place. Looking up a missing key or reading an
 empty stack or queue raises a native error. Use one portable scalar sort
-per collection when translating to Rust.
+per collection when translating to a statically typed language.
 
-Import the common library to identify calls when reading source. The
-writer adds the destination library import for collection calls. The
+Java, C#, Groovy and Scala qualify calls with `CommonLibrary.`. Go and Kotlin link functions
+with a `ut` prefix. On targets marked `typed` in the registry, integer reads use the
+base operation name, while other scalar reads include the result type
+(e.g. `utStackPopText` or `map_get_boolean`). Other profiles identify
+calls by the common library import. The writer adds the import where needed. The
 `commonLibrary` option also routes output through the common library.
 TypeScript uses `common-library.ts` and `common-library.mjs` with the
 declarations in `common-library.d.mts`. TypeScript callers can supply an

@@ -36,6 +36,8 @@ export interface GrammarSelection {
   edition?: string;
   sourceId?: string;
   limits?: GrammarParseOptions;
+  /** A production-mapping document for this executable grammar. */
+  mapping?: string;
 }
 export interface GrammarConcreteSyntax extends ConcreteSyntax {
   grammar: GrammarProvenance[];
@@ -108,6 +110,16 @@ export interface GrammarWorkspace {
   ): Grammar;
   grammar(options: GrammarSelection): Grammar;
   parse(source: string, options: GrammarSelection): GrammarReading;
+  /** Replace complete matching syntax spans and recheck their rule boundaries. */
+  rewriteSyntax(
+    source: string,
+    options: GrammarSelection & {
+      mapping: string;
+      role: string;
+      from: string;
+      to: string;
+    }
+  ): string;
   export(format: string, options: GrammarSelection): string;
   read(
     source: string,

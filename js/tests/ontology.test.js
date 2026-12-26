@@ -10,7 +10,7 @@ import {
   naturalLanguageIds,
   queryLanguageIds,
 } from '../src/index.js';
-import { versionsOf } from '../src/formal/versions.js';
+import contract from '../../data/conformance/reference.json' with { type: 'json' };
 import {
   fieldSort,
   fieldsOf,
@@ -1117,14 +1117,14 @@ describe('translation by declared target support', () => {
     // Several declined capabilities are listed by name, so both engines
     // refuse with the same first one.
     const text =
-      'word = "abc"\nprint(len(word))\nprint(word[0])\nprint(word.foo)\nfor letter in word:\n    print(letter)\n';
+      'word = "ab\\u0000c"\nprint(len(word))\nprint(word[0])\nprint(word.foo)\nfor letter in word:\n    print(letter)\n';
     expect(
       translator
         .unsupportedConcepts(text, 'python', 'bash')
         .map(({ concept }) => concept)
-    ).toEqual(['text-character-iteration', 'unknown-member']);
+    ).toEqual(['text-embedded-nul', 'unknown-member']);
     expect(() => translator.translate(text, 'python', 'bash')).toThrow(
-      'bash does not support text-character-iteration'
+      'bash does not support text-embedded-nul'
     );
     // A language writes back what was read from it, and words describe
     // any program: nothing is declined, as a program or as a fragment.
@@ -1209,10 +1209,7 @@ describe('capability reporting and translation of whole examples', () => {
       language: 'csharp',
     }
   );
-  const versionedTargets = grammarLanguageIds.flatMap((id) =>
-    versionsOf(id).map(({ version }) => `${id}@${version}`)
-  );
-  const allTargets = [...targets, ...versionedTargets, ...naturalLanguageIds()];
+  const allTargets = contract.profiles;
   for (const { file, source, language } of programs) {
     it(`reports exactly when translation refuses ${file}`, () => {
       // Reuse the default reader's typed program across targets. Both public
@@ -1224,10 +1221,17 @@ describe('capability reporting and translation of whole examples', () => {
         infer: (program) => program,
         meaning: [],
       });
+      const reference = contract.programs[file.replaceAll('\\', '/')];
       for (const target of allTargets) {
         const [refusal] = typed.unsupportedConcepts(source, language, target);
         const translate = () => typed.translate(source, language, target);
         const pair = `${file} (${language} → ${target})`;
+        if (reference) {
+          const expected = Object.entries(reference.refusals).find(([, ids]) =>
+            ids.includes(target)
+          )?.[0];
+          assert.equal(refusal?.concept, expected, pair);
+        }
         if (refusal) {
           assert.throws(
             translate,
@@ -1237,7 +1241,19 @@ describe('capability reporting and translation of whole examples', () => {
             pair
           );
         } else {
-          assert.doesNotThrow(translate, pair);
+          const translation = translate();
+          if (reference) {
+            const result = checkEquivalence(translator, {
+              source,
+              from: language,
+              to: target,
+              translation,
+            });
+            assert.ok(
+              result.equivalent,
+              `${pair}: ${JSON.stringify(result.differences)}`
+            );
+          }
         }
       }
     });

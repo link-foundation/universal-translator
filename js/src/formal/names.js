@@ -6,6 +6,7 @@
 
 import { mapOrigins } from '../translation/source-origins.js';
 import { declaredNames, neutralName } from '../meta/names.js';
+import { scalarKeywords } from './scalar-keywords.js';
 import { rewrite, walk } from '../meta/tree.js';
 
 export { declaredNames, nameWords, neutralName } from '../meta/names.js';
@@ -172,6 +173,7 @@ export function renameDeclared(program, rename, keepMemberSpelling = false) {
 // Words each language reserves. A declared name spelled as one of them gets a
 // suffix, which `restoreReserved` drops again when reading it back.
 const reservedLists = {
+  ...scalarKeywords,
   javascript:
     'arguments break case catch class const continue debugger default delete do else eval export extends false finally for function if import in instanceof let new null return super switch this throw true try typeof var void while with yield await',
   typescript:

@@ -1,5 +1,9 @@
+import { collectionOperations } from '../meta/collections.js';
 import { ioOperations } from '../meta/io.js';
-import { runtimeOperation } from '../meta/runtime-operations.js';
+import {
+  runtimeOperation,
+  runtimeOperations,
+} from '../meta/runtime-operations.js';
 import { node } from '../meta/tree.js';
 import { machineTargetIds } from './machine-targets.js';
 
@@ -29,12 +33,13 @@ for (const [name, kind] of machineTextLengths) {
   operations.set(name, { kind, parameters: 1 });
 }
 const scalarOperations = new Map([
+  ['text_scalar_characters', 'TextCharacters'],
   ['text_scalar_at', 'TextItem'],
   ['text_scalar_slice', 'TextSlice'],
   ['text_scalar_compare', 'TextCompare'],
 ]);
 for (const [name, kind] of scalarOperations) {
-  operations.set(name, { kind, parameters: kind === 'TextSlice' ? 3 : 2 });
+  operations.set(name, { kind, parameters: runtimeOperations[kind].arity });
 }
 
 const available = [...operations].filter(([, spec]) => spec.machine !== false);
@@ -54,11 +59,119 @@ export const typedWasmIoImports = new Map([
   ['write_file_bytes', 'write_file_bytes_from_array'],
   ['random_below', 'random_below'],
 ]);
+// Assembly and WAT pass binary64 bits in integer registers. The typed
+// backends need a distinct signature for the last operand or result.
+const typed = (target) => ['jvm', 'cil', 'llvm'].includes(target);
+const values = new Map();
+function register(name, spec) {
+  values.set(name, spec);
+  operations.set(name, spec);
+  if (!name.endsWith('_f64')) {
+    typedWasmIoImports.set(name, name);
+  }
+}
+for (const [operation, { arity, stores, result }] of collectionOperations) {
+  const name = operation.replaceAll('-', '_');
+  const spec = { kind: 'CollectionCall', parameters: arity, operation };
+  register(name, spec);
+  if (stores !== undefined || result === 'element') {
+    register(`${name}_f64`, {
+      ...spec,
+      realInput: stores !== undefined,
+      realResult: result === 'element',
+    });
+  }
+}
+register('show_boolean', { kind: 'ShowBoolean', parameters: 1 });
+const absolute = { kind: 'AbsoluteValue', parameters: 1 };
+register('absolute_integer', absolute);
+register('absolute_real', absolute);
+register('absolute_real_f64', {
+  ...absolute,
+  realInput: true,
+  realResult: true,
+});
+
+// The machine has one untagged word per element. Mixing element types
+// could otherwise turn a number into a pointer on native targets.
+function validCollection(node, spec, types) {
+  const [receiver, key] = node.arguments;
+  if (spec.key && key?.type !== 'text') {
+    return false;
+  }
+  if (spec.access && receiver?.type !== node.operation.split('-')[0]) {
+    return false;
+  }
+  if (spec.stores === undefined) {
+    return true;
+  }
+  const type = node.arguments[spec.stores].type;
+  if (!['text', 'integer', 'real', 'boolean'].includes(type)) {
+    return false;
+  }
+  if (!receiver.name) {
+    return false;
+  }
+  if (types.has(receiver.name) && types.get(receiver.name) !== type) {
+    return false;
+  }
+  types.set(receiver.name, type);
+  return true;
+}
+
+export function machineValueName(node, target, types) {
+  if (node.kind === 'AbsoluteValue') {
+    if (node.type !== 'real') {
+      return 'absolute_integer';
+    }
+    return typed(target) ? 'absolute_real_f64' : 'absolute_real';
+  }
+  if (node.kind !== 'CollectionCall') {
+    return undefined;
+  }
+  const spec = collectionOperations.get(node.operation);
+  if (
+    node.arguments.length !== spec?.arity ||
+    !validCollection(node, spec, types)
+  ) {
+    return undefined;
+  }
+  const real =
+    node.arguments[spec.stores]?.type === 'real' ||
+    (spec.result === 'element' && node.type === 'real');
+  return (
+    node.operation.replaceAll('-', '_') + (typed(target) && real ? '_f64' : '')
+  );
+}
+
+export function hostTypes(name, integer, real, array) {
+  const spec = operations.get(name);
+  const args = Array(machineIoParameters(name)).fill(integer);
+  if (spec.realInput) {
+    args[args.length - 1] = real;
+  }
+  const result = spec.realResult
+    ? real
+    : machineArrayResults.has(name)
+      ? array
+      : integer;
+  return [result, args];
+}
+export const machineArrayResults = new Set([
+  'process_arguments',
+  'read_file_lines',
+  'read_file_bytes',
+  'text_scalar_characters',
+  'map_keys',
+]);
 export const machineIoName = (kind, target) =>
   commonMachineIoNames.get(kind) ?? extraMachineIoNames.get(target)?.get(kind);
 export const machineIoOperations = new Set(available.map(([name]) => name));
 export const machineIoOperationsFor = (target) => [
   ...machineIoOperations,
+  ...[...values.keys()].filter((name) =>
+    typed(target) ? name !== 'absolute_real' : !name.endsWith('_f64')
+  ),
   ...(extraMachineIoNames.get(target)?.values() ?? []),
 ];
 export const machineIoParameters = (name) =>
@@ -94,7 +207,23 @@ export function liftMachineIo(name, args) {
     const [start, length, octets] = args;
     return runtimeOperation('TextDecodeUtf8', [octets, start, length]);
   }
+  return liftHostOperation(name, args);
+}
+
+function liftHostOperation(name, args) {
   const { kind } = operations.get(name);
+  if (kind === 'CollectionCall') {
+    return node(kind, {
+      operation: operations.get(name).operation,
+      arguments: args,
+    });
+  }
+  if (kind === 'AbsoluteValue') {
+    return node(kind, {
+      type: name.startsWith('absolute_real') ? 'real' : 'integer',
+      arguments: args,
+    });
+  }
   if (kind === 'ProcessArguments') {
     const [flag] = args;
     if (flag.kind !== 'Number' || ![0, 1].includes(flag.value)) {

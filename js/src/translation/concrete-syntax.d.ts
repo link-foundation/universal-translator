@@ -18,6 +18,7 @@ export interface ConcreteSyntax {
     rule: string;
     concept?: string;
     surface?: string;
+    syntaxRole?: string;
     start: number;
     end: number;
   }[];

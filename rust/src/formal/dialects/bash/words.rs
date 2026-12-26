@@ -103,12 +103,12 @@ pub(super) fn quoted(p: &mut Parser, token: &Token) -> Parsed {
                 _ => literal.push_str(&rest[..1 + second.map_or(0, char::len_utf8)]),
             }
             index += 1 + second.map_or(0, char::len_utf8);
-        } else if rest.starts_with("${#") || rest.starts_with("$(") {
+        } else if rest.starts_with("${") || rest.starts_with("$(") {
             let start = index + 2;
             let characters = value[start..]
                 .char_indices()
                 .map(|(index, character)| (start + index + character.len_utf8(), character));
-            let end = if rest.starts_with("${#") {
+            let end = if rest.starts_with("${") {
                 rest.find('}')
                     .map(|length| index + length + 1)
                     .ok_or_else(|| GrammarError::syntax("Unclosed Bash array length", token.line))?

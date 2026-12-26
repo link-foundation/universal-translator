@@ -120,6 +120,12 @@ impl Parser {
 
     pub(crate) fn for_statement(&mut self) -> Parsed {
         self.position += 1;
+        if self.syntax.id == "kova" && !self.is_at("in", 1) {
+            let condition = self.expression()?;
+            return Ok(Node::new("While")
+                .with("condition", condition)
+                .with("body", self.block()?));
+        }
         let parenthesized = self.syntax.id != "go"
             && self.is("(")
             && (self.syntax.id == "kotlin" || self.syntax.blocks == Blocks::Braces);
@@ -149,7 +155,7 @@ impl Parser {
         // The loop variable may follow a declaration or a type: for my $i
         // (...), for (const x of ...), for (int x : ...)
         self.skip_declarators();
-        if self.syntax.id == "rust" {
+        if self.syntax.family.unwrap_or(self.syntax.id) == "rust" {
             self.accept("&");
         }
         if self.syntax.id == "python" && self.is_at(",", 1) {
@@ -327,7 +333,7 @@ impl Parser {
             .filter(|each| each != opener && self.is(each))
             .unwrap_or_else(|| opener.to_owned());
         self.expect(&over)?;
-        if self.syntax.id == "rust" {
+        if self.syntax.family.unwrap_or(self.syntax.id) == "rust" {
             self.accept("&");
         }
         let conversion = ["base", "::", "as", ".", "double", "("];
@@ -408,14 +414,9 @@ impl Parser {
     pub(crate) fn ruby_loop(&mut self, method: &str) -> Parsed {
         self.expect("(")?;
         let range = if method == "step" {
-            self.ruby_stepped_range()?
+            Over::Range(self.ruby_stepped_range()?)
         } else {
-            let Over::Range(range) = self.range_expression(false)? else {
-                return Err(GrammarError::syntax(
-                    "Expected a range",
-                    self.current().line,
-                ));
-            };
+            let range = self.range_expression(false)?;
             for word in [")", ".", "each"] {
                 self.expect(word)?;
             }
@@ -427,7 +428,10 @@ impl Parser {
         self.expect("|")?;
         let body = self.block()?;
         self.close_keyword_block()?;
-        Ok(counting_node(variable, range, body))
+        Ok(match range {
+            Over::Array(array) => for_each_node(variable, array, body),
+            Over::Range(range) => counting_node(variable, range, body),
+        })
     }
 
     fn ruby_stepped_range(&mut self) -> Parsed<Range> {
@@ -873,8 +877,14 @@ impl Parser {
         let inclusive = |last: Node| add(last, number(1.0));
         let end = match operator.as_str() {
             "until" | "..<" => last,
-            "..." if self.syntax.id == "ruby" => last,
-            ".." if self.syntax.id == "rust" => last,
+            "..." if self.syntax.family.unwrap_or(self.syntax.id) == "ruby" => last,
+            ".." if matches!(
+                self.syntax.family.unwrap_or(self.syntax.id),
+                "rust" | "blood"
+            ) =>
+            {
+                last
+            }
             "..." | ".." | "..=" => inclusive(last),
             // Scala's `to`, and Julia's and R's `:`
             "to" | ":" => inclusive(last),

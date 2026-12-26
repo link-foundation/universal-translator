@@ -331,6 +331,12 @@ fn substitution(p: &mut Parser) -> Parsed {
             return Ok(Node::new("Length").with("array", array));
         }
         let found = name(p.expect_name()?);
+        if p.accept("[") {
+            let index = p.expression()?;
+            p.expect("]")?;
+            p.expect("}")?;
+            return Ok(Node::new("Index").with("array", found).with("index", index));
+        }
         p.expect("}")?;
         return Ok(found);
     }
@@ -946,7 +952,7 @@ fn word_of(e: &mut Emitter, value: &Node, nested: bool) -> Result<String> {
             }
         }
         "Call" | "RandomBelow" | "TextLength" | "TextUtf8Length" | "TextUtf16Length"
-        | "TextCompare" => quoted(e.expression(value)?),
+        | "AbsoluteValue" | "TextCompare" => quoted(e.expression(value)?),
         "Interpolation" => e.interpolation(&value.node_list("parts"))?,
         "ArrayLiteral" => {
             let mut words = Vec::new();
@@ -954,6 +960,9 @@ fn word_of(e: &mut Emitter, value: &Node, nested: bool) -> Result<String> {
                 words.push(word_of(e, element, false)?);
             }
             format!("({})", words.join(" "))
+        }
+        "Index" if value.str("type") == Some("text") => {
+            quoted(format!("${{{}}}", e.expression(value)?))
         }
         "Length" => quoted(e.expression(value)?),
         _ => {
@@ -995,15 +1004,35 @@ fn lift(e: &mut Emitter, expression: &Node) -> Result<Node> {
                 .with("arguments", expression.node_list("arguments"));
             return lift(e, &call);
         }
-        "TextLength" | "TextUtf8Length" | "TextUtf16Length" | "TextCompare" | "Call"
-        | "ReadLine" | "ReadFileBytes" | "WriteFileBytes" => {
+        "AbsoluteValue" | "TextLength" | "TextUtf8Length" | "TextUtf16Length" | "TextCompare"
+        | "Call" | "ReadLine" | "ReadFileBytes" | "WriteFileBytes" | "ProcessArguments"
+        | "ReadFile" | "ReadFileLines" | "TextCharacters" | "WriteFile" => {
             let values = expression
                 .nodes("arguments")
                 .into_iter()
                 .map(|part| lift(e, part))
                 .collect::<Result<Vec<_>>>()?;
-            lifted.set("arguments", values);
-            if expression.kind.starts_with("Text") {
+            if expression.is("ProcessArguments") {
+                e.uses.insert("input-lines");
+                lifted.set(
+                    "arguments",
+                    vec![number(if expression.flag("includeProgram") == Some(true) {
+                        1.0
+                    } else {
+                        0.0
+                    })],
+                );
+            } else {
+                lifted.set("arguments", values);
+            }
+            if expression.is("TextCharacters") {
+                let (_, binding) = e
+                    .runtime_operations
+                    .iter()
+                    .find(|(k, _)| *k == "TextCharacters")
+                    .ok_or_else(|| GrammarError::new("Missing Bash scalar text helper"))?;
+                lifted.set("callee", binding.clone());
+            } else if expression.kind.starts_with("Text") || expression.is("AbsoluteValue") {
                 return Ok(lifted);
             }
             run(e, &lifted)?;
@@ -1011,7 +1040,11 @@ fn lift(e: &mut Emitter, expression: &Node) -> Result<Node> {
             state.placeholders += 1;
             let placeholder = format!("{PLACEHOLDER}{}", state.placeholders);
             state.pending = Some(placeholder.clone());
-            state.pending_array = expression.is("ReadFileBytes");
+            state.pending_array = expression.is("ReadFileBytes")
+                || expression.is("ReadFileLines")
+                || expression.is("TextCharacters")
+                || expression.is("ProcessArguments")
+                || expression.str("operation") == Some("map-keys");
             return Ok(if state.pending_array {
                 state
                     .moved
@@ -1145,12 +1178,11 @@ impl EmitterDialect for Bash {
                 "$({}; echo ${REPLY})",
                 command_line(e, expression, true)?
             )),
-            "TextLength" | "TextUtf8Length" | "TextUtf16Length" | "TextCompare" => {
-                let Some((_, binding)) = e
-                    .runtime_operations
-                    .iter()
-                    .find(|(kind, _)| expression.is(kind))
-                else {
+            "AbsoluteValue" | "TextLength" | "TextUtf8Length" | "TextUtf16Length"
+            | "TextCompare" => {
+                let Some((_, binding)) = e.runtime_operations.iter().find(|(kind, _)| {
+                    expression.is(kind) || (*kind == "IntegerAbs" && expression.is("AbsoluteValue"))
+                }) else {
                     return e.base_expression_in(expression, parent);
                 };
                 let call = Node::new("Call")
@@ -1210,7 +1242,15 @@ impl EmitterDialect for Bash {
             "Evaluate"
                 if matches!(
                     field(statement, "expression")?.kind.as_str(),
-                    "Call" | "ReadLine" | "ReadFileBytes" | "WriteFileBytes"
+                    "Call"
+                        | "ReadLine"
+                        | "ReadFileBytes"
+                        | "WriteFileBytes"
+                        | "ProcessArguments"
+                        | "ReadFile"
+                        | "ReadFileLines"
+                        | "TextCharacters"
+                        | "WriteFile"
                 ) =>
             {
                 lift(e, field(statement, "expression")?)?;
@@ -1258,7 +1298,11 @@ impl EmitterDialect for Bash {
         if statement.flag("newline") == Some(true) {
             if matches!(
                 value.kind.as_str(),
-                "TextLength" | "TextUtf8Length" | "TextUtf16Length" | "TextCompare"
+                "AbsoluteValue"
+                    | "TextLength"
+                    | "TextUtf8Length"
+                    | "TextUtf16Length"
+                    | "TextCompare"
             ) {
                 return Ok(format!("printf '%s\\n' {}", word_of(e, value, false)?));
             }
@@ -1395,7 +1439,16 @@ impl EmitterDialect for Bash {
     }
 
     fn program(&self, e: &mut Emitter, program: &Node) -> Result<String> {
-        Ok(format!("#!/usr/bin/env bash\n{}", e.base_program(program)?))
+        let program = crate::meta::rewrite(program.clone(), |mut item| {
+            if item.is("CollectionCall") {
+                item.kind = "Call".into();
+            }
+            item
+        });
+        Ok(format!(
+            "#!/usr/bin/env bash\n{}",
+            e.base_program(&program)?
+        ))
     }
 }
 

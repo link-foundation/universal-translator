@@ -1,0 +1,7 @@
+let stack = utStackCreate()
+utStackPush(stack, 1)
+utStackPush(stack, 2)
+print(utStackPeek(stack))
+print(utStackPop(stack))
+print(utStackPop(stack))
+print(utStackSize(stack))

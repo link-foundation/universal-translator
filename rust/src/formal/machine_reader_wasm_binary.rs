@@ -236,7 +236,9 @@ fn read_import(reader: &mut Reader<'_>, types: &[Signature]) -> Result<HostImpor
         ("env", "text_value", [Integer32, Integer32], Some(Integer)) => Ok(HostImport::TextValue),
         ("env", "print_text_value", [Integer], None) => Ok(HostImport::PrintTextValue),
         ("env", _, params, Some(Integer))
-            if let Some(operation) = HostIo::from_wat_name(field)
+            if let Some(operation) = HostIo::from_binary_name(field)
+                // Binary lifting has no scalar-array pointer provenance.
+                && operation != HostIo::TextScalarCharacters
                 && operation.parameters() == params.len()
                 && params.iter().all(|&kind| kind == Integer) =>
         {
@@ -580,8 +582,13 @@ impl Operation {
 
     fn host_io(operation: HostIo) -> Self {
         let (expects, result) = match operation {
-            HostIo::RandomBelow => (Operands::Uniform(Integer), Integer),
-            HostIo::ShowInteger => (Operands::Uniform(Integer), Text),
+            HostIo::TcpListen | HostIo::TcpConnect => (Operands::Pair(Text, Integer), Integer),
+            HostIo::TcpSend => (Operands::Pair(Integer, Text), Integer),
+            HostIo::TcpReceive => (Operands::Uniform(Integer), Text),
+            HostIo::TcpLocalPort | HostIo::TcpAccept | HostIo::TcpClose | HostIo::RandomBelow => {
+                (Operands::Uniform(Integer), Integer)
+            }
+            HostIo::ShowInteger | HostIo::ShowBoolean => (Operands::Uniform(Integer), Text),
             HostIo::ReadFileBytes => (Operands::Uniform(Text), FileBytes),
             HostIo::WriteFileBytes => (Operands::Pair(Text, FileBytes), Integer),
             HostIo::WriteFile => (Operands::Uniform(Text), Integer),

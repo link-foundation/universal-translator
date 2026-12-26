@@ -9,11 +9,23 @@ modules:
         bin/sync.js
           sha256 a58a15fcf5942887519247f2acb0eb9672588a0e23c326a9b1579d87f1997ce1
           reexports
+        js/src/formal/wasm-collections.js
+          sha256 20ec95609614e29aaed88869435c83c85e4f752bc7e68d71748f2ce6bc99a638
+          reexports
+        js/src/formal/wasm-host.js
+          sha256 0e6836f421d17ceb75b4794cc4f6a1b618c995072d1e90a2bd206d64200c351d
+          reexports
+        js/src/formal/wasm-loopback.js
+          sha256 2521f0d4eab3fc615a0b0a5a7b5c5768efb4eff2abe18dd3e1907e0edf43e9a8
+          reexports
         js/src/live/api.js
           sha256 dfc8683f297a3f2113ba0d6ad2f345eed4670081c573e5cc806735afa5aa049b
           reexports
         js/src/live/bridge.js
           sha256 613d6b3a00050ec459dc4c1fd2d6c687e4a2583007bd585bbbe0ce9a40522236
+          reexports
+        js/src/live/demo-input.js
+          sha256 7d3742de89e84cd1af6472e50bb49c850ef51f3e70760a51bd4ccb36ecbbd319
           reexports
         js/src/live/direction.js
           sha256 918102fc07a79bf0271cb8d6824421dbfb649d5077f72cc0fda9a736959a66d5
@@ -22,7 +34,7 @@ modules:
           sha256 f89a741a55a576bf5d9545c7d81d7aedc21392c9d8c6b21cb753767dada9e787
           reexports
         js/src/live/execution-runtime.js
-          sha256 2009a2e0007faeccae80005ecb02b90ddcd9cf515ae1866b8b9ffb28e1184952
+          sha256 0dc1e0161ec92a467fe4436092431c6a0bf402ae9ba40e0c91627620f7848e55
           reexports
         js/src/live/line-map.js
           sha256 257a9864c8dd448549b0c951974ef2fc424ca992038f22b8e0d3d28c02c6f043
@@ -31,7 +43,7 @@ modules:
           sha256 af88f13d541299fb4d79f69c3db5ae20e9d6b16d9da4975afbd408e8369da69e
           reexports
         js/src/live/node-execution.js
-          sha256 38e6d28ca01e80099617e0e096f01eacf676271d60af90e7fe161fb65ecd189c
+          sha256 4b0c386ac061ba85b627e5bfcf36477b85326734b3c980ae384519efe7a3af08
           reexports
         js/src/live/node-translation-worker.js
           sha256 d79f90252b5329be38ac059d33bbede68b75b888fd84392896ee59ea39bf847a
@@ -96,6 +108,14 @@ modules:
         implementations
           javascript
             js/src/live/saved-standards.js VariableDeclarator definitionsKey 45
+      demoimports
+        implementations
+          javascript
+            js/src/live/demo-input.js function demoImports 24
+      demoinputfortask
+        implementations
+          javascript
+            js/src/live/demo-input.js function demoInputForTask 19
       direction
         implementations
           javascript
@@ -117,6 +137,10 @@ modules:
         implementations
           javascript
             js/src/questions/discovery.d.ts TSInterfaceDeclaration DiscoveryOptions 13
+      drawbelow
+        implementations
+          javascript
+            js/src/formal/wasm-host.js function drawBelow 94
       editrules
         implementations
           javascript
@@ -144,7 +168,7 @@ modules:
       execute
         implementations
           javascript
-            js/src/live/execution-runtime.js function execute 88
+            js/src/live/execution-runtime.js function execute 97
       executejson
         implementations
           rust
@@ -177,6 +201,10 @@ modules:
         implementations
           javascript
             bin/sync.js function inspectSync 165
+      iofixtures
+        implementations
+          javascript
+            js/src/live/demo-input.js VariableDeclarator ioFixtures 6
       isobject
         implementations
           javascript
@@ -393,6 +421,22 @@ modules:
         implementations
           javascript
             js/src/questions/discovery.d.ts TSPropertySignature QuestionEvidence.votes 5
+      wasmarray
+        implementations
+          javascript
+            js/src/formal/wasm-host.js function wasmArray 4
+      wasmcollections
+        implementations
+          javascript
+            js/src/formal/wasm-collections.js function wasmCollections 3
+      wasmloopback
+        implementations
+          javascript
+            js/src/formal/wasm-loopback.js function wasmLoopback 4
+      wasmvalueoperations
+        implementations
+          javascript
+            js/src/formal/wasm-host.js function wasmValueOperations 21
       wordstandardskey
         implementations
           javascript

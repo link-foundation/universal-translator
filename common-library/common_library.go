@@ -5,8 +5,11 @@ import (
 	"bufio"
 	"fmt"
 	"io"
+	"net"
 	"os"
 	"path/filepath"
+	"sort"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 )
@@ -222,6 +225,161 @@ func utWriteFileBytes(path string, values []int) {
 
 func utWriteContents(path string, data []byte) {
 	if err := os.WriteFile(path, data, 0666); err != nil {
+		panic(err)
+	}
+}
+
+type utMap map[string]interface{}
+type utSequence []interface{}
+
+func utMapCreate() utMap                                  { return make(utMap) }
+func utMapSet(items utMap, key string, value interface{}) { items[key] = value }
+func utMapHas(items utMap, key string) bool               { _, ok := items[key]; return ok }
+func utMapSize(items utMap) int                           { return len(items) }
+func utMapItem(items utMap, key string) interface{} {
+	value, ok := items[key]
+	if !ok {
+		panic("missing map key")
+	}
+	return value
+}
+func utMapKeys(items utMap) []string {
+	keys := make([]string, 0, len(items))
+	for key := range items {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	return keys
+}
+
+func utStackCreate() *utSequence                       { return new(utSequence) }
+func utStackPush(items *utSequence, value interface{}) { *items = append(*items, value) }
+func utStackSize(items *utSequence) int                { return len(*items) }
+func utStackRemove(items *utSequence) interface{} {
+	last := len(*items) - 1
+	value := (*items)[last]
+	(*items)[last] = nil
+	*items = (*items)[:last]
+	return value
+}
+
+func utQueueCreate() *utSequence                          { return new(utSequence) }
+func utQueueEnqueue(items *utSequence, value interface{}) { *items = append(*items, value) }
+func utQueueSize(items *utSequence) int                   { return len(*items) }
+func utQueueRemove(items *utSequence) interface{} {
+	value := (*items)[0]
+	(*items)[0] = nil
+	*items = (*items)[1:]
+	return value
+}
+
+func utMapGet(items utMap, key string) int         { return utMapItem(items, key).(int) }
+func utMapGetText(items utMap, key string) string  { return utMapItem(items, key).(string) }
+func utMapGetBoolean(items utMap, key string) bool { return utMapItem(items, key).(bool) }
+func utMapGetReal(items utMap, key string) float64 { return utMapItem(items, key).(float64) }
+
+func utStackPop(items *utSequence) int         { return utStackRemove(items).(int) }
+func utStackPopText(items *utSequence) string  { return utStackRemove(items).(string) }
+func utStackPopBoolean(items *utSequence) bool { return utStackRemove(items).(bool) }
+func utStackPopReal(items *utSequence) float64 { return utStackRemove(items).(float64) }
+
+func utStackPeek(items *utSequence) int         { return (*items)[len(*items)-1].(int) }
+func utStackPeekText(items *utSequence) string  { return (*items)[len(*items)-1].(string) }
+func utStackPeekBoolean(items *utSequence) bool { return (*items)[len(*items)-1].(bool) }
+func utStackPeekReal(items *utSequence) float64 { return (*items)[len(*items)-1].(float64) }
+
+func utQueueDequeue(items *utSequence) int         { return utQueueRemove(items).(int) }
+func utQueueDequeueText(items *utSequence) string  { return utQueueRemove(items).(string) }
+func utQueueDequeueBoolean(items *utSequence) bool { return utQueueRemove(items).(bool) }
+func utQueueDequeueReal(items *utSequence) float64 { return utQueueRemove(items).(float64) }
+
+func utQueuePeek(items *utSequence) int         { return (*items)[0].(int) }
+func utQueuePeekText(items *utSequence) string  { return (*items)[0].(string) }
+func utQueuePeekBoolean(items *utSequence) bool { return (*items)[0].(bool) }
+func utQueuePeekReal(items *utSequence) float64 { return (*items)[0].(float64) }
+
+// Buffer one result so workers can finish before the caller joins them.
+type utThreadResult struct {
+	value   int
+	failure any
+}
+type UtThreadHandle <-chan utThreadResult
+
+func utThreadStart(work func() int) UtThreadHandle {
+	done := make(chan utThreadResult, 1)
+	go func() {
+		var result utThreadResult
+		defer func() {
+			result.failure = recover()
+			done <- result
+			close(done)
+		}()
+		result.value = work()
+	}()
+	return done
+}
+
+func utThreadJoin(handle UtThreadHandle) int {
+	result, ok := <-handle
+	if !ok {
+		panic("Thread already joined")
+	}
+	if result.failure != nil {
+		panic(result.failure)
+	}
+	return result.value
+}
+
+type UtTcpListener net.Listener
+type UtTcpStream net.Conn
+
+func utTcpListen(host string, port int) UtTcpListener {
+	listener, err := net.Listen("tcp", net.JoinHostPort(host, strconv.Itoa(port)))
+	if err != nil {
+		panic(err)
+	}
+	return listener
+}
+
+func utTcpLocalPort(listener UtTcpListener) int {
+	return listener.Addr().(*net.TCPAddr).Port
+}
+
+func utTcpConnect(host string, port int) UtTcpStream {
+	stream, err := net.Dial("tcp", net.JoinHostPort(host, strconv.Itoa(port)))
+	if err != nil {
+		panic(err)
+	}
+	return stream
+}
+
+func utTcpAccept(listener UtTcpListener) UtTcpStream {
+	stream, err := listener.Accept()
+	if err != nil {
+		panic(err)
+	}
+	return stream
+}
+
+func utTcpSend(stream UtTcpStream, text string) {
+	if _, err := io.WriteString(stream, text); err != nil {
+		panic(err)
+	}
+}
+
+func utTcpReceive(stream UtTcpStream, count int) string {
+	data := make([]byte, count)
+	if _, err := io.ReadFull(stream, data); err != nil {
+		panic(err)
+	}
+	if !utf8.Valid(data) {
+		panic("Invalid UTF-8")
+	}
+	return string(data)
+}
+
+func utTcpClose(socket io.Closer) {
+	if err := socket.Close(); err != nil {
 		panic(err)
 	}
 }

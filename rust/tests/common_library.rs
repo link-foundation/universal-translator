@@ -179,3 +179,125 @@ fn is_available_from_the_command_line() {
     );
     assert!(output.contains("print_line(\"Hi\")"), "{output}");
 }
+
+#[test]
+fn registry_collection_targets_preserve_operations() {
+    let targets: serde_json::Value =
+        serde_json::from_str(include_str!("../../data/collection-targets.json")).unwrap();
+    let translator = Translator::new();
+    for task in [
+        "stack",
+        "queue-definition",
+        "associative-array-creation",
+        "associative-array-iteration",
+        "collections/stack-in-branch",
+        "collections/empty-collections",
+    ] {
+        let source = read(task);
+        for target in targets
+            .as_object()
+            .unwrap()
+            .keys()
+            .map(String::as_str)
+            .chain(["javascript@es5", "python@2"])
+        {
+            let result = universal_translator::check_equivalence(
+                &translator,
+                (&source, "javascript"),
+                (None, target),
+                Options::default(),
+            )
+            .unwrap_or_else(|error| panic!("{task} through {target}: {error}"));
+            assert!(
+                result.equivalent,
+                "{task} through {target}: {:?}",
+                result.differences
+            );
+        }
+    }
+}
+
+#[test]
+fn instance_state_and_dynamic_dispatch_round_trip() {
+    let targets: serde_json::Value =
+        serde_json::from_str(include_str!("../../data/object-targets.json")).unwrap();
+    let translator = Translator::new();
+    for task in ["classes", "polymorphism"] {
+        let source = read(&format!("objects-and-concurrency/{task}"));
+        for target in targets
+            .as_object()
+            .unwrap()
+            .keys()
+            .map(String::as_str)
+            .chain(["python@2"])
+            .chain(machine_target_ids())
+        {
+            let result = universal_translator::check_equivalence(
+                &translator,
+                (&source, "javascript"),
+                (None, target),
+                Options::default(),
+            )
+            .unwrap_or_else(|error| panic!("{task} through {target}: {error}"));
+            assert!(
+                result.equivalent,
+                "{task} through {target}: {:?}",
+                result.differences
+            );
+        }
+    }
+}
+
+#[test]
+fn csharp_rejects_members_named_after_their_enclosing_class() {
+    let translator = Translator::new();
+    for source in [
+        "class Counter { Counter() { return 1; } } const c = new Counter(); console.log(c.Counter());",
+        "class Counter { constructor(value) { this.Counter = value; } read() { return this.Counter; } } const c = new Counter(1); console.log(c.read());",
+    ] {
+        let issues = translator
+            .unsupported_concepts(source, "javascript", "csharp", Options::default())
+            .unwrap();
+        assert_eq!(issues[0].0, "object-methods");
+        assert!(issues[0].1.contains("enclosing class"));
+        assert!(
+            translator
+                .translate(source, "javascript", "csharp", Mode::ContextDependent)
+                .unwrap_err()
+                .to_string()
+                .contains("enclosing class")
+        );
+    }
+}
+
+#[test]
+fn wide_collection_reads_select_matching_native_widths() {
+    for (task, narrow, camel) in [
+        ("associative-array-creation", "map_get", "mapGet"),
+        ("stack", "stack_pop", "stackPop"),
+        ("queue-definition", "queue_dequeue", "queueDequeue"),
+    ] {
+        let source = read(task).replace(", 2);", ", 4294967296);");
+        let t = Translator::new();
+        for target in ["c", "objc", "java", "java@5", "java@1.4"] {
+            let result = universal_translator::check_equivalence(
+                &t,
+                (&source, "javascript"),
+                (None, target),
+                Options::default(),
+            )
+            .unwrap();
+            let expected = if target == "c" {
+                format!("{narrow}_wide(")
+            } else {
+                format!("{camel}Wide(")
+            };
+            assert!(
+                result.translation.contains(&expected),
+                "{target}: {}",
+                result.translation
+            );
+            assert!(result.equivalent, "{target}: {task}");
+        }
+    }
+}

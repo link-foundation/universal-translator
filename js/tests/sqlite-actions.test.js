@@ -1,0 +1,363 @@
+import { describe, it } from 'test-anywhere';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { readFileSync } from 'node:fs';
+import { checkEquivalence, createTranslator } from '../src/index.js';
+import scripts from '../../rust/tests/fixtures/sqlite-actions.json' with { type: 'json' };
+
+const translator = createTranslator();
+const python = (id) =>
+  [
+    'objects-and-concurrency/concurrent-computing',
+    'objects-and-concurrency/sockets',
+  ].includes(id);
+const sourceOf = (id) =>
+  readFileSync(
+    new URL(
+      `../../examples/programs/${id}.${python(id) ? 'py' : 'js'}`,
+      import.meta.url
+    ),
+    'utf8'
+  );
+function execute(input, file = 'hello😀\r\n\nlast') {
+  return execFileSync(
+    'python3',
+    [
+      '-c',
+      `import sqlite3,sys,subprocess,tempfile,os
+db=sqlite3.connect(':memory:')
+sql=sys.stdin.read()
+if 'ut_parallel(' in sql or 'ut_exchange(' in sql:
+    with tempfile.TemporaryDirectory() as tmp:
+        library=tmp+'/ut_system.so'
+        subprocess.run(['gcc', '-std=c11', '-pthread', '-shared', '-fPIC', '-Wall', '-Wextra', '-Werror', '-o',library,sys.argv[2]],check=True)
+        if not hasattr(db,'enable_load_extension'):
+            subprocess.run(['sqlite3','-init',os.devnull,'-batch','-bail','-noheader','-cmd','.load "'+library+'" sqlite3_utsystem_init',':memory:'],input=sql,text=True,check=True)
+            sys.exit(0)
+        db.enable_load_extension(True)
+        db.load_extension(library)
+        db.enable_load_extension(False)
+
+files={'input.txt':sys.argv[1].encode()}
+def writefile(path,text):
+    files[path]=text.encode()
+    return len(files[path])
+db.create_function('readfile',1,files.get)
+db.create_function('writefile',2,writefile)
+statement=''
+for char in sql:
+    statement+=char
+    if char==';' and sqlite3.complete_statement(statement):
+        params={'ut_arguments':sys.argv[3]} if ':ut_arguments' in statement else {}
+        for row in db.execute(statement,params):
+            print(*row)
+        statement=''
+if 'output.txt' in files:
+    print(files['output.txt'].decode(),end='')
+assert not statement.strip()
+assert not db.in_transaction
+assert not list(db.execute("SELECT name FROM sqlite_temp_master"))
+`,
+      file,
+      fileURLToPath(
+        new URL('../../common-library/sqlite_system.c', import.meta.url)
+      ),
+      JSON.stringify(['one', "it's", '😀', '', '.quit']),
+    ],
+    { input, encoding: 'utf8' }
+  );
+}
+function javascriptOutput(source) {
+  return execFileSync(
+    process.execPath,
+    ['--max-old-space-size=48', '--input-type=commonjs', '-'],
+    { input: source, encoding: 'utf8' }
+  );
+}
+const expected = {
+  'objects-and-concurrency/concurrent-computing': '42\n22\n',
+  'objects-and-concurrency/sockets': 'hé\nokay\n',
+  'command-line-arguments': "one\nit's\n😀\n\n.quit\n",
+  'real-array': '2\n3.75\n-40.5\n',
+  'temperature-conversion': '99.5\n0.5\n37.5\n-17.5\n',
+  'objects-and-concurrency/classes': '5\n7\n',
+  'objects-and-concurrency/polymorphism': '16\n20\n',
+  'callables/function-composition': '25\n17\n36\n',
+  'callables/higher-order-functions': '28\n13\n',
+  'callables/closures-value-capture': '16\n20\n26\n',
+  'callables/apply-a-callback-to-an-array': '3\n6\n9\n',
+  'leap-year': Array.from(
+    { length: 17 },
+    (_, i) =>
+      `${1896 + i} is ${i % 4 === 0 && i !== 4 ? '' : 'not '}a leap year\n`
+  ).join(''),
+  'primality-by-trial-division':
+    '2 3 5 7 11 13 17 19 23 29 31 37 41 43 47 '.replaceAll(' ', '\n'),
+  factorial: [1, 1, 2, 6, 24, 120, 720, 5040, 40320, 362880, 3628800]
+    .map((v, i) => `${i}! = ${v}\n`)
+    .join(''),
+  'reverse-a-string': '́e😀a\n',
+  'read-a-file-line-by-line': 'hello😀\n\nlast\n',
+  'write-entire-file': 'hello😀\r\n\nlast',
+  'sum-and-product-of-an-array': 'Sum: 15\nProduct: 120\n',
+  'greatest-element-of-a-list': 'The greatest element is 93\n',
+  'linear-search': 'Found 53 at position 4\n',
+  'bubble-sort': '1\n2\n3\n5\n7\n8\n9\n',
+  'sieve-of-eratosthenes':
+    '2\n3\n5\n7\n11\n13\n17\n19\n23\n29\n31\n37\n41\n43\n47\n53\n59\n61\n67\n71\n73\n79\n83\n89\n97\n',
+  stack: '2\n2\n1\n0\n',
+  'queue-definition': '1\n1\n2\n0\n',
+  'associative-array-creation': '2\n3\n',
+  'associative-array-iteration': 'amber 1\nblue 2\nred 3\n',
+  'string-length': '4\n0\n',
+  'string-comparison': '1\n-1\n0\n1\n',
+  substring: '😀é\na😀\n\n',
+  'library-member-resolution': '4\n3\n3\n',
+};
+describe('SQLite actions', () => {
+  for (const [id, sql] of Object.entries(scripts)) {
+    it(`lifts and runs ${id} in SQLite`, () => {
+      const checked = checkEquivalence(translator, {
+        from: python(id) ? 'python' : 'javascript',
+        to: 'sql',
+        source: sourceOf(id),
+      });
+      assert.ok(checked.equivalent, JSON.stringify(checked.differences));
+      assert.equal(checked.translation, sql);
+      assert.equal(
+        execute(sql),
+        expected[id] ?? javascriptOutput(sourceOf(id))
+      );
+    });
+  }
+  it('preserves escaped Unicode keys, percent signs and signed values', () => {
+    const source = sourceOf('associative-array-iteration')
+      .replace("'red', 3", '"𐀀%s\'s", -73')
+      .replace("'blue'", "''");
+    const checked = checkEquivalence(translator, {
+      from: 'javascript',
+      to: 'sql',
+      source,
+    });
+    assert.ok(checked.equivalent);
+    assert.equal(execute(checked.translation), "amber 1\n 2\n𐀀%s's -73\n");
+  });
+  it('rejects invalid occupancy, tampered repeats and mixed scripts', () => {
+    for (const [id, before, after] of [
+      ['stack', 'INSERT INTO stack_stack VALUES ( 1 ) ;', ''],
+      ['stack', 'max ( rowid )', 'min ( rowid )'],
+      ['stack', 'FROM stack_stack )', 'FROM stack_other )'],
+      ['queue-definition', 'RETURNING value', 'RETURNING 0'],
+      ['associative-array-creation', "key = 'blue'", "key = 'absent'"],
+      ['associative-array-iteration', 'ORDER BY v_key', 'ORDER BY value'],
+      ['string-comparison', "'😀' <", "'b' <"],
+      ['substring', 'max ( 0 , 1 ) +', 'max ( 0 , 2 ) +'],
+      ['library-member-resolution', '65535', '65534'],
+      ['string-length', 'SAVEPOINT', 'SELECT 1;\nSAVEPOINT'],
+      ['stack', 'RELEASE ut_script;', 'RELEASE ut_script;\nSELECT 1;'],
+    ]) {
+      const changed = scripts[id].replace(before, after);
+      assert.notEqual(changed, scripts[id]);
+      assert.throws(() => translator.toMeta(changed, 'sql'));
+    }
+    for (const source of [
+      sourceOf('stack').replace('stackPush(stack, 2);', ''),
+      sourceOf('associative-array-creation').replace(
+        "mapGet(colors, 'blue')",
+        "mapGet(colors, 'absent')"
+      ),
+    ]) {
+      assert.throws(() => translator.translate(source, 'javascript', 'sql'));
+    }
+  });
+});
+
+describe('SQLite integer arrays', () => {
+  it('keeps indexed writes and subsequent reads in separate rows', () => {
+    const source =
+      'const a = [3, 4, 5]; a[1] = a[0] * a[2]; a[0] = a[1] + 8; console.log(a[0]);';
+    const result = checkEquivalence(translator, {
+      from: 'javascript',
+      to: 'sql',
+      source,
+    });
+    assert.ok(result.equivalent);
+    assert.equal(execute(result.translation), '23\n');
+  });
+  it('checks vector initialization, index ranges and every arithmetic step', () => {
+    for (const source of [
+      'const a = [2]; a[1] = 5; console.log(a[0]);',
+      'const a = [2]; console.log(a[-1]);',
+      'const a = [9007199254740991]; a[0] = a[0] + 1; console.log(a[0]);',
+      'const a = new Array(1025).fill(1); console.log(a[2]);',
+    ]) {
+      assert.throws(() => translator.translate(source, 'javascript', 'sql'));
+    }
+    for (const [id, before, after] of [
+      ['sieve-of-eratosthenes', "printf('%d,', 1)", "printf('%d,', 2)"],
+      ['bubble-sort', "printf('$[%d]'", "printf('$[%s]'"],
+      ['bubble-sort', 'json_set(v_numbers', 'json_set(v_count'],
+    ]) {
+      const changed = scripts[id].replace(before, after);
+      assert.notEqual(changed, scripts[id]);
+      assert.throws(() => translator.toMeta(changed, 'sql'));
+    }
+  });
+});
+
+it('separates CRLF and LF and preserves unterminated final lines', () => {
+  const sql = scripts['read-a-file-line-by-line'];
+  for (const [input, output] of [
+    ['', ''],
+    ['\n', '\n'],
+    ['a\n\n', 'a\n\n'],
+    ['a\r\nb', 'a\nb\n'],
+  ]) {
+    assert.equal(execute(sql, input), output);
+  }
+});
+
+it('keeps receiver identity and snapshots earlier method results', () => {
+  const source = sourceOf('objects-and-concurrency/classes').replace(
+    'first.increase(2);',
+    'const saved = first.read(); const alias = first; alias.increase(2); console.log(saved);'
+  );
+  const result = checkEquivalence(translator, {
+    from: 'javascript',
+    to: 'sql',
+    source,
+  });
+  assert.ok(result.equivalent);
+  assert.equal(execute(result.translation), '3\n5\n7\n');
+});
+it('refuses static call expansion if an arithmetic step overflows', () => {
+  const source = sourceOf('callables/higher-order-functions').replace(
+    'operation, 7',
+    'operation, 9007199254740991'
+  );
+  assert.throws(() => translator.translate(source, 'javascript', 'sql'));
+});
+
+it('checks exact divisibility and the output precision of SQLite fixed-point arithmetic', () => {
+  const source = sourceOf('temperature-conversion');
+  for (const s of [
+    source.replace('37.5', '37.1'),
+    source.replace('99.5', '99.0'),
+    source.replace('/ 5.0', '/ 0.0'),
+    sourceOf('real-array').replace('1, 2.5', '1, 2.501'),
+  ]) {
+    assert.throws(() => translator.translate(s, 'javascript', 'sql'));
+  }
+  const checked = checkEquivalence(translator, {
+    from: 'javascript',
+    to: 'sql',
+    source: sourceOf('real-array')
+      .replace('2.75', '0.0625')
+      .replace('measurements[1] -', 'measurements[0] -'),
+  });
+  assert.ok(checked.equivalent);
+  assert.equal(execute(checked.translation), '2\n1.0625\n-41.9375\n');
+  for (const [before, after] of [
+    ['%.14g', '%.1g'],
+    ['16.0', '16'],
+    ['16.0', '15.0'],
+  ]) {
+    const changed = scripts['real-array'].replace(before, after);
+    assert.notEqual(changed, scripts['real-array']);
+    assert.throws(() => translator.toMeta(changed, 'sql'));
+  }
+});
+
+it('runs renamed recurrences with changed ranges, labels, Unicode and output multiplicity', () => {
+  const variants = [
+    sourceOf('ackermann-function')
+      .replaceAll('ackermann', 'nested')
+      .replace('second = 0', 'second = 2')
+      .replace('second <= 4', 'second <= 3'),
+    sourceOf('towers-of-hanoi')
+      .replace('(4, 1, 3, 2)', '(3, 6, 9, 8)')
+      .replace('Move disk', '%s move'),
+    sourceOf('mutual-recursion')
+      .replace('index = 0', 'index = 3')
+      .replace('index < 20', 'index < 24'),
+    sourceOf('perfect-numbers')
+      .replaceAll('isPerfect', 'equalToSum')
+      .replace('number = 1', 'number = 6')
+      .replace('10000', '500'),
+    `${sourceOf('palindrome-detection').replace(
+      "'yes'",
+      '"it\'s %s"'
+    )}\nconsole.log(palindrome("a'😀'a"));`,
+    `${sourceOf(
+      'count-occurrences-of-a-substring'
+    )}\nconsole.log(occurrences("a'a'a'a'","a'"));`,
+  ];
+  for (const source of variants) {
+    const result = checkEquivalence(translator, {
+      from: 'javascript',
+      to: 'sql',
+      source,
+    });
+    assert.ok(result.equivalent, JSON.stringify(result.differences));
+    assert.equal(execute(result.translation), javascriptOutput(source));
+  }
+});
+it('refuses altered recursive work, out-of-range inputs and unmatched SQL suffixes', () => {
+  for (const source of [
+    sourceOf('ackermann-function').replace('first <= 3', 'first <= 4'),
+    sourceOf('towers-of-hanoi').replace('count - 1', 'count - 2'),
+    sourceOf('palindrome-detection').replace(
+      "return 'no';",
+      "console.log(3); return 'no';"
+    ),
+  ]) {
+    assert.throws(() => translator.translate(source, 'javascript', 'sql'));
+  }
+  for (const [id, before, after] of [
+    ['ackermann-function', 'x + 1 < 4', 'x + 1 < 5'],
+    ['mutual-recursion', 'i + 1 < 20', 'i + 1 < 21'],
+    ['count-occurrences-of-a-substring', 'n + 1', 'n + 2'],
+    ['palindrome-detection', "'yes'", "'different'"],
+    ['towers-of-hanoi', "path || '1';", "path || '1'; SELECT 1;"],
+  ]) {
+    const changed = scripts[id].replace(before, after);
+    assert.notEqual(changed, scripts[id]);
+    assert.throws(() => translator.toMeta(changed, 'sql'));
+  }
+});
+
+it('runs changed worker operations and validates byte counts on local TCP streams', () => {
+  const workers = sourceOf('objects-and-concurrency/concurrent-computing')
+    .replace('6 * 7', '70 - 100')
+    .replace('2 * 11', '20 + 31');
+  const sockets = sourceOf('objects-and-concurrency/sockets')
+    .replace('"hé"', '"😀a"')
+    .replace('stream, 3', 'stream, 5');
+  for (const [source, output] of [
+    [workers, '-30\n51\n'],
+    [sockets, '😀a\nokay\n'],
+  ]) {
+    const result = checkEquivalence(translator, {
+      from: 'python',
+      to: 'sql',
+      source,
+    });
+    assert.ok(result.equivalent);
+    assert.equal(execute(result.translation), output);
+  }
+  assert.throws(() =>
+    translator.translate(
+      sockets.replace('stream, 5', 'stream, 4'),
+      'python',
+      'sql'
+    )
+  );
+  assert.throws(() =>
+    translator.translate(
+      workers.replace('70 - 100', '70 / 100'),
+      'python',
+      'sql'
+    )
+  );
+});

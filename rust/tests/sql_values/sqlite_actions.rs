@@ -1,0 +1,86 @@
+use std::collections::BTreeMap;
+use universal_translator::{Options, Translator, check_equivalence};
+
+fn scripts() -> BTreeMap<String, String> {
+    serde_json::from_str(include_str!("../fixtures/sqlite-actions.json")).unwrap()
+}
+
+#[test]
+fn sqlite_actions_agree_with_executed_scripts() {
+    let translator = Translator::new();
+    for (id, sql) in scripts() {
+        let (source_language, extension) = match id.as_str() {
+            "objects-and-concurrency/concurrent-computing" | "objects-and-concurrency/sockets" => {
+                ("python", "py")
+            }
+            _ => ("javascript", "js"),
+        };
+        let path = format!(
+            "{}/examples/programs/{id}.{extension}",
+            env!("CARGO_MANIFEST_DIR")
+        );
+        let source = std::fs::read_to_string(path).unwrap();
+        let checked = check_equivalence(
+            &translator,
+            (&source, source_language),
+            (None, "sql"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(checked.equivalent, "{id} {:?}", checked.differences);
+        assert_eq!(checked.translation, sql, "{id}");
+    }
+}
+#[test]
+fn sqlite_actions_require_complete_consistent_statements() {
+    let translator = Translator::new();
+    let scripts = scripts();
+    for (id, before, after) in [
+        ("objects-and-concurrency/sockets", "1, 3)", "1, 2)"),
+        (
+            "objects-and-concurrency/concurrent-computing",
+            "'multiply'",
+            "'divide'",
+        ),
+        ("ackermann-function", "x + 1 < 4", "x + 1 < 5"),
+        ("mutual-recursion", "i + 1 < 20", "i + 1 < 21"),
+        ("count-occurrences-of-a-substring", "n + 1", "n + 2"),
+        ("palindrome-detection", "'yes'", "'different'"),
+        ("real-array", "%.14g", "%.1g"),
+        ("real-array", "16.0", "16"),
+        ("real-array", "16.0", "15.0"),
+        (
+            "sieve-of-eratosthenes",
+            "printf('%d,', 1)",
+            "printf('%d,', 2)",
+        ),
+        ("bubble-sort", "printf('$[%d]'", "printf('$[%s]'"),
+        ("bubble-sort", "json_set(v_numbers", "json_set(v_count"),
+        ("stack", "INSERT INTO stack_stack VALUES ( 1 ) ;", ""),
+        ("stack", "max ( rowid )", "min ( rowid )"),
+        ("stack", "FROM stack_stack )", "FROM stack_other )"),
+        (
+            "associative-array-creation",
+            "key = 'blue'",
+            "key = 'absent'",
+        ),
+        (
+            "associative-array-iteration",
+            "ORDER BY v_key",
+            "ORDER BY value",
+        ),
+        ("string-comparison", "'😀' <", "'b' <"),
+        ("substring", "max ( 0 , 1 ) +", "max ( 0 , 2 ) +"),
+        ("library-member-resolution", "65535", "65534"),
+        ("string-length", "SAVEPOINT", "SELECT 1;\nSAVEPOINT"),
+        (
+            "stack",
+            "RELEASE ut_script;",
+            "RELEASE ut_script;\nSELECT 1;",
+        ),
+    ] {
+        let changed = scripts[id].replacen(before, after, 1);
+        assert_ne!(changed, scripts[id]);
+        assert!(translator.to_meta(&changed, "sql").is_err(), "{changed}");
+    }
+}

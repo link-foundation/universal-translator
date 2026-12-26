@@ -1,6 +1,7 @@
 // Specialize one closed, non-recursive integer helper at a single eager
 // call site in a closed program. Parameters are copied once per invocation.
 // A return skips the rest of the block and exits an enclosing while.
+import { rangeHelper } from './sqlite-range-helper.js';
 import { planSqliteRecurrences } from './sql-recurrence.js';
 import { block, name, node, number, rewrite, walk } from './tree.js';
 
@@ -217,6 +218,12 @@ function inline(item, fn) {
   if (!call) {
     return undefined;
   }
+  if (
+    fn.returnType === 'boolean' &&
+    (item.kind !== 'If' || item.condition.kind !== 'Call')
+  ) {
+    unsupported();
+  }
   // An initializer consisting only of this call can emit rows in place.
   // Hoisting a print out of a larger expression may reorder effects.
   if (item.kind !== 'Declaration' || item.value.kind !== 'Call') {
@@ -231,7 +238,10 @@ function inline(item, fn) {
     declare('utresult', number(0)),
     declare('utactive', number(1)),
     ...specialize(fn.body.statements),
-    { ...item, [field]: value },
+    {
+      ...item,
+      [field]: fn.returnType === 'boolean' ? enabled('utresult') : value,
+    },
   ];
 }
 
@@ -275,11 +285,11 @@ function expand(program, helper) {
     : undefined;
 }
 
-function integerFunction(fn, fields) {
+function integerFunction(fn, fields, single) {
   return (
     fn.kind === 'Function' &&
     Object.keys(fn).every((key) => fields.has(key)) &&
-    fn.returnType === 'integer' &&
+    (fn.returnType === 'integer' || (single && fn.returnType === 'boolean')) &&
     fn.parameters?.every((p) => p.type === 'integer') &&
     fn.body?.statements?.at(-1)?.kind === 'Return'
   );
@@ -426,13 +436,15 @@ export function inlineIntegerHelper(program, functionFields) {
     !functions.length ||
     functions.length > 16 ||
     program.mainParameters?.length ||
-    !functions.every((fn) => integerFunction(fn, functionFields))
+    !functions.every((fn) =>
+      integerFunction(fn, functionFields, functions.length === 1)
+    )
   ) {
     return undefined;
   }
   try {
     return functions.length === 1
-      ? expand(program, functions[0])
+      ? expand(program, rangeHelper(functions[0], program.main))
       : compose(program);
   } catch (error) {
     if (!(error instanceof RangeError)) {

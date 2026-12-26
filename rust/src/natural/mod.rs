@@ -10,6 +10,7 @@ pub(crate) mod definitions;
 mod grammar;
 pub mod levels;
 mod lines;
+mod objects;
 pub(crate) use lines::note_spans;
 pub mod probability;
 pub mod prose_reading;

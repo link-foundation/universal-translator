@@ -1,3 +1,4 @@
+import { Buffer } from 'node:buffer';
 import { readFileSync } from 'node:fs';
 import { devNull } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -29,6 +30,27 @@ function usesOperation(source, operation) {
   return false;
 }
 
+const systemName = /^(?:["`[])?ut_(?:parallel|exchange)(?:["`\]])?$/iu;
+const argumentScript =
+  "SELECT value FROM json_each(coalesce(:ut_arguments, '[]')) ORDER BY key;";
+function runArguments(executeNativeReplay, file, args, input, execution) {
+  // A bound parameter is data. Hex keeps the JSON out of shell tokenization.
+  const launch = (current) => {
+    const hex = Buffer.from(JSON.stringify(current?.args ?? [])).toString(
+      'hex'
+    );
+    const bind = `.parameter set :ut_arguments "CAST(X'${hex}' AS TEXT)"`;
+    return executeNativeReplay(
+      file,
+      'sqlite3',
+      [...args, '-cmd', bind, ':memory:'],
+      { ...current, args: [], input, onCompiled: undefined }
+    );
+  };
+  execution?.onCompiled?.(launch);
+  return launch(execution);
+}
+
 export function createSqliteRunner({
   run,
   executeNativeReplay,
@@ -41,10 +63,33 @@ export function createSqliteRunner({
     run(file, _library, execution) {
       const input = readFileSync(file, 'utf8');
       const streams = usesOperation(input, ioName);
-      if ((execution?.input && !streams) || execution?.args.length) {
+      const argumentsOnly = input.trim() === argumentScript;
+      if (
+        (execution?.input && !streams) ||
+        (execution?.args.length && !argumentsOnly)
+      ) {
         throw new Error('SQL scripts do not accept process input or arguments');
       }
       const args = ['-batch', '-bail', '-init', devNull, '-noheader', '-list'];
+      if (argumentsOnly) {
+        return runArguments(executeNativeReplay, file, args, input, execution);
+      }
+      if (usesOperation(input, systemName)) {
+        const extension = join(dirname(file), 'ut_system.so');
+        run('gcc', [
+          '-std=c11',
+          '-pthread',
+          '-shared',
+          '-fPIC',
+          '-o',
+          extension,
+          join(dirname(source), 'sqlite_system.c'),
+        ]);
+        args.push(
+          '-cmd',
+          `.load ${JSON.stringify(extension)} sqlite3_utsystem_init`
+        );
+      }
       if (usesOperation(input, randomDrawName)) {
         const extension = join(dirname(file), 'ut_random.so');
         run('gcc', [

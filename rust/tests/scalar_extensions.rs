@@ -1,0 +1,182 @@
+use universal_translator::meta::same_meaning;
+use universal_translator::{Mode, Translator};
+fn verify(source: &str, targets: &[&str]) {
+    let t = Translator::new();
+    let meta = t.to_meta(source, "javascript").unwrap();
+    for &id in targets {
+        let code = t
+            .from_meta(&meta, id, Some("javascript"), Mode::default())
+            .unwrap();
+        let back = t.to_meta(&code, id).unwrap();
+        assert!(same_meaning(&meta, &back), "{id}: {code}");
+    }
+}
+#[test]
+fn unicode_scalar_runtime_operations() {
+    for source in [
+        include_str!("../../examples/programs/library-member-resolution.js"),
+        include_str!("../../examples/programs/string-length.js"),
+        include_str!("../../examples/programs/substring.js"),
+        include_str!("../../examples/programs/string-comparison.js"),
+        include_str!("../../examples/programs/reverse-a-string.js"),
+        include_str!("../../examples/programs/palindrome-detection.js"),
+        include_str!("../../examples/programs/count-occurrences-of-a-substring.js"),
+    ] {
+        verify(source, &["blood", "crystal", "elixir", "kova", "rattle"]);
+    }
+}
+
+#[test]
+fn early_returns_exit_one_function() {
+    for source in [
+        include_str!("../../examples/programs/factorial.js"),
+        include_str!("../../examples/programs/ackermann-function.js"),
+        include_str!("../../examples/programs/mutual-recursion.js"),
+        include_str!("../../examples/programs/primality-by-trial-division.js"),
+    ] {
+        verify(source, &["elixir"]);
+    }
+}
+
+#[test]
+fn array_construction_iteration_and_indexed_updates() {
+    for source in [
+        include_str!("../../examples/programs/loops-foreach.js"),
+        include_str!("../../examples/programs/greatest-element-of-a-list.js"),
+        include_str!("../../examples/programs/linear-search.js"),
+        include_str!("../../examples/programs/sum-and-product-of-an-array.js"),
+        include_str!("../../examples/programs/bubble-sort.js"),
+        include_str!("../../examples/programs/sieve-of-eratosthenes.js"),
+    ] {
+        verify(source, &["blood", "crystal", "elixir", "kova", "rattle"]);
+    }
+}
+
+#[test]
+fn comprehension_rebinding() {
+    verify(
+        "let x = 1; for(let i=0;i<3;i++){ x = x + i; } console.log(x);",
+        &["elixir"],
+    );
+}
+
+#[test]
+fn process_inputs_and_text_files() {
+    for source in [
+        include_str!("../../examples/programs/user-input-text.js"),
+        include_str!("../../examples/programs/command-line-arguments.js"),
+        include_str!("../../examples/programs/read-a-file-line-by-line.js"),
+        include_str!("../../examples/programs/write-entire-file.js"),
+    ] {
+        verify(
+            source,
+            &[
+                "crystal", "elixir", "rattle", "fortran", "matlab", "bash", "kova", "blood",
+            ],
+        );
+    }
+}
+
+#[test]
+fn gml_arguments_and_text_files() {
+    for source in [
+        include_str!("../../examples/programs/command-line-arguments.js"),
+        include_str!("../../examples/programs/read-a-file-line-by-line.js"),
+        include_str!("../../examples/programs/write-entire-file.js"),
+    ] {
+        verify(source, &["gml"]);
+    }
+}
+
+#[test]
+fn real_function_signatures_and_arrays() {
+    for source in [
+        include_str!("../../examples/programs/temperature-conversion.js"),
+        include_str!("../../examples/programs/real-array.js"),
+    ] {
+        verify(source, &["blood", "crystal", "elixir", "kova", "rattle"]);
+    }
+}
+
+#[test]
+fn mixed_numeric_operations() {
+    verify(
+        "const n=3; console.log(n+1.5);",
+        &["kova", "blood", "rattle"],
+    );
+}
+
+#[test]
+fn nested_io_calls() {
+    let source =
+        "function leaf(n) { console.log(n); }\nfunction nested(n) { leaf(n); }\nnested(1);";
+    verify(source, &["blood", "kova"]);
+    let t = Translator::new();
+    let meta = t.to_meta(source, "javascript").unwrap();
+    for (id, signature, call) in [
+        (
+            "blood",
+            "fn nested(n: i64) needs { std.sys.Stdio } fails { std.sys.IoError }",
+            "leaf(n)?",
+        ),
+        (
+            "kova",
+            "fn nested(io: std::Io, n: i64) !std::IoError",
+            "try leaf(io, n)",
+        ),
+    ] {
+        let code = t
+            .from_meta(&meta, id, Some("javascript"), Mode::default())
+            .unwrap();
+        assert!(code.contains(signature) && code.contains(call), "{code}");
+    }
+}
+
+#[test]
+fn text_array_backends() {
+    let source = include_str!("../../examples/programs/reverse-a-string.js");
+    verify(
+        source,
+        &["gml", "fortran", "matlab", "lean", "rocq", "bash"],
+    );
+    let t = Translator::new();
+    let meta = t.to_meta(source, "javascript").unwrap();
+    for (id, fragment) in [
+        ("bash", r#"characters=("${REPLY_BYTES[@]}")"#),
+        ("fortran", "ut_map_key_text(characters(index + 1))"),
+        ("rocq", "ut_scalar_characters_item characters index"),
+    ] {
+        let code = t
+            .from_meta(&meta, id, Some("javascript"), Mode::default())
+            .unwrap();
+        assert!(code.contains(fragment), "{code}");
+    }
+}
+
+#[test]
+fn objective_c_text_files() {
+    for source in [
+        include_str!("../../examples/programs/read-a-file-line-by-line.js"),
+        include_str!("../../examples/programs/write-entire-file.js"),
+    ] {
+        verify(source, &["objc"]);
+    }
+}
+#[test]
+fn recursive_procedures() {
+    verify(
+        include_str!("../../examples/programs/towers-of-hanoi.js"),
+        &["blood", "crystal", "elixir", "kova", "rattle"],
+    );
+}
+#[test]
+fn typed_abs_helpers() {
+    verify(
+        include_str!("../../examples/programs/library-member-resolution.js"),
+        &["bash", "lean", "rocq"],
+    );
+    verify(
+        "const delta = -2.25; console.log(Math.abs(delta));",
+        &["lean", "rocq", "blood", "kova", "rattle"],
+    );
+}

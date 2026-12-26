@@ -1035,13 +1035,15 @@ impl Parser {
             self.end_statement()?;
             return Ok(Node::new("LoopControl").with("action", "break"));
         }
-        if let Some(action) = super::loop_control::action(self.syntax.id, &word) {
+        if let Some(action) =
+            super::loop_control::action(self.syntax.family.unwrap_or(self.syntax.id), &word)
+        {
             self.position += 1;
             self.end_statement()?;
             return Ok(Node::new("LoopControl").with("action", action));
         }
-        if (word == "loop" && self.syntax.id == "rust")
-            || (word == "for" && self.syntax.id == "go" && self.is_at("{", 1))
+        if (word == "loop" && self.syntax.family.unwrap_or(self.syntax.id) == "rust")
+            || (word == "for" && matches!(self.syntax.id, "go" | "kova") && self.is_at("{", 1))
         {
             self.position += 1;
             return Ok(Node::new("While")
@@ -1071,7 +1073,7 @@ impl Parser {
             "echo" => return self.echo_statement(),
             _ => {}
         }
-        if self.syntax.id == "ruby"
+        if self.syntax.family.unwrap_or(self.syntax.id) == "ruby"
             && let Some(method) = self.ruby_loop_method()
         {
             return self.ruby_loop(method);
@@ -1419,7 +1421,7 @@ impl Parser {
         if following.kind == TokenType::Symbol
             && following.value == "("
             && following.line == head.line
-            && ((self.syntax.id == "ruby"
+            && ((self.syntax.family.unwrap_or(self.syntax.id) == "ruby"
                 && spaced
                 && matches!(head.value.as_str(), "puts" | "print"))
                 || (self.syntax.print_statement && head.value == "print"))
@@ -1703,10 +1705,11 @@ impl Parser {
             if self.syntax.blocks == Blocks::Braces && self.is_at(".", offset) {
                 self.position += offset;
             }
-            let member =
-                (self.is(".") && self.syntax.operators.concatenate != Some(".")) || self.is("::");
+            let member = (self.is(".") && self.syntax.operators.concatenate != Some("."))
+                || self.is("::")
+                || (self.syntax.id == "php" && self.is("->"));
             if member && self.kind(1) == TokenType::Name {
-                let separator = self.next_value()?;
+                let separator = self.next_value()?.replace("->", ".");
                 let member = self.next_value()?;
                 if !expression.is("Name") {
                     expression = Node::new("Method")

@@ -158,11 +158,11 @@ modules:
     files
       javascript
         js/src/formal/array-parser.js
-          sha256 c4fdabf3ae256389d12af4ce34b71fc6356d86f10612c13d06096d77b2d6b51b
+          sha256 019cc975527323bf5628b86f929044d93c865f36fe6a064e8c4dc4312f10f64f
           reexports
       rust
         rust/src/formal/parser/arrays.rs
-          sha256 bdedf9e195c9c0008864d4403201db5bed18f1a3337d1d2fcaaa09b074a68481
+          sha256 e612d1b1440213f2f93f2f28379473b5fdcdce65f6451bd1ea5ba905574659cf
           reexports
     api
       announcementlength
@@ -220,7 +220,7 @@ modules:
       witharrays
         implementations
           javascript
-            js/src/formal/array-parser.js function withArrays 1038
+            js/src/formal/array-parser.js function withArrays 1041
   'module:js/src/formal/array-returns.js'
     kind module
     files
@@ -250,74 +250,74 @@ modules:
     files
       javascript
         js/src/formal/array-spellings.js
-          sha256 3e24705e34d9e2615edf3b48bf32948c57498b2db4a81547fd9098323cfa8f3f
+          sha256 3efbe8740a0d13022506b27680f07547894a4b47ab1eb0c289d431a3f410e955
           reexports
       rust
         rust/src/formal/array_spellings.rs
-          sha256 5b455869707d846832cf26f1e4b81594b21876e980a6f3c1094f306da1422df1
+          sha256 3b561906de0e52782db1b9ad5e04c05d77e7a34f27fff959c374468de627d520
           reexports
     api
       arraycallargument
         implementations
           rust
-            rust/src/formal/array_spellings.rs function array_call_argument 332
+            rust/src/formal/array_spellings.rs function array_call_argument 343
       arrayelementvalue
         implementations
           rust
-            rust/src/formal/array_spellings.rs function array_element_value 303
+            rust/src/formal/array_spellings.rs function array_element_value 314
       arrayexpression
         implementations
           rust
-            rust/src/formal/array_spellings.rs function array_expression 265
+            rust/src/formal/array_spellings.rs function array_expression 276
       arrayprelude
         implementations
           rust
-            rust/src/formal/array_spellings.rs function array_prelude 623
+            rust/src/formal/array_spellings.rs function array_prelude 645
       arraystatement
         implementations
           rust
-            rust/src/formal/array_spellings.rs function array_statement 516
+            rust/src/formal/array_spellings.rs function array_statement 530
       arraytypename
         implementations
           rust
-            rust/src/formal/array_spellings.rs function array_type_name 225
+            rust/src/formal/array_spellings.rs function array_type_name 236
       arrayvalue
         implementations
           javascript
             js/src/formal/array-spellings.js function arrayValue 23
           rust
-            rust/src/formal/array_spellings.rs function array_value 279
+            rust/src/formal/array_spellings.rs function array_value 290
       element
         implementations
           rust
-            rust/src/formal/array_spellings.rs function element 480
+            rust/src/formal/array_spellings.rs function element 491
       grouplengthcast
         implementations
           javascript
-            js/src/formal/array-spellings.js function groupLengthCast 664
+            js/src/formal/array-spellings.js function groupLengthCast 693
       indexassignment
         implementations
           rust
-            rust/src/formal/array_spellings.rs function index_assignment 527
+            rust/src/formal/array_spellings.rs function index_assignment 541
       isarraydeclaration
         implementations
           rust
-            rust/src/formal/array_spellings.rs function is_array_declaration 199
+            rust/src/formal/array_spellings.rs function is_array_declaration 210
       witharrays
         implementations
           javascript
-            js/src/formal/array-spellings.js function withArrays 504
+            js/src/formal/array-spellings.js function withArrays 527
   'module:js/src/formal/arrays.js'
     kind module
     files
       javascript
         js/src/formal/arrays.js
-          sha256 66436269eacd8c5accde22d38636cb24fc9ecd94f2fe7cc7fe6a760f3644ad2d
+          sha256 a820123637d169dec66d64673ff4d6c8eeeb7885894f57e0d51a57db4f387c5d
           reexports
             offset
       rust
         rust/src/formal/arrays.rs
-          sha256 c1db737250fd02d862eee25275a8fce419a901ac1973b4aec78b4b560492d2c3
+          sha256 c302a8bffc97410124e4f0b922908fa808393dd9a27dc50ec994e41c1045cca2
           reexports
     api
       arraybase
@@ -341,9 +341,9 @@ modules:
       expandarrayfills
         implementations
           javascript
-            js/src/formal/arrays.js function expandArrayFills 850
+            js/src/formal/arrays.js function expandArrayFills 867
           rust
-            rust/src/formal/arrays.rs function expand_array_fills 845
+            rust/src/formal/arrays.rs function expand_array_fills 848
       gofillfunction
         implementations
           javascript
@@ -367,15 +367,15 @@ modules:
       raisearrayfills
         implementations
           javascript
-            js/src/formal/arrays.js function raiseArrayFills 786
+            js/src/formal/arrays.js function raiseArrayFills 803
           rust
-            rust/src/formal/arrays.rs function raise_array_fills 803
+            rust/src/formal/arrays.rs function raise_array_fills 806
       recognizearrays
         implementations
           javascript
-            js/src/formal/arrays.js function recognizeArrays 500
+            js/src/formal/arrays.js function recognizeArrays 517
           rust
-            rust/src/formal/arrays.rs function recognize_arrays 448
+            rust/src/formal/arrays.rs function recognize_arrays 451
   'module:js/src/formal/c-array-growth.js'
     kind module
     files
@@ -425,51 +425,51 @@ modules:
     files
       javascript
         js/src/formal/c-array-lengths.js
-          sha256 5da35efacb287697c6b3b37ff53d1d169109d0772e53ece7924886928c0e4638
+          sha256 f103d8820d480ffeb02afa7b693bbdc04d0b56a8f5314e3615bd09173ed807a0
           reexports
       rust
         rust/src/formal/c_array_lengths.rs
-          sha256 249ec3db6e506c40c8f11c329cca8bcab7b744af55faab725963bb7429b9edb5
+          sha256 0b77f141fd5a631ed3947c48c0ccb9a289d849b49dc3eba51466edb8d2b351fb
           reexports
     api
       carraylengthsource
         implementations
           javascript
-            js/src/formal/c-array-lengths.js function cArrayLengthSource 516
+            js/src/formal/c-array-lengths.js function cArrayLengthSource 520
       carry
         implementations
           rust
-            rust/src/formal/c_array_lengths.rs function carry 682
+            rust/src/formal/c_array_lengths.rs function carry 684
       carrycarraylengths
         implementations
           javascript
-            js/src/formal/c-array-lengths.js function carryCArrayLengths 395
+            js/src/formal/c-array-lengths.js function carryCArrayLengths 399
       numberedname
         implementations
           rust
-            rust/src/formal/c_array_lengths.rs function numbered_name 818
+            rust/src/formal/c_array_lengths.rs function numbered_name 820
       preparefilebytes
         implementations
           javascript
-            js/src/formal/c-array-lengths.js function prepareFileBytes 367
+            js/src/formal/c-array-lengths.js function prepareFileBytes 370
           rust
-            rust/src/formal/c_array_lengths.rs function prepare_file_bytes 643
+            rust/src/formal/c_array_lengths.rs function prepare_file_bytes 644
       preparesource
         implementations
           rust
-            rust/src/formal/c_array_lengths.rs function prepare_source 785
+            rust/src/formal/c_array_lengths.rs function prepare_source 787
       preparestorage
         implementations
           javascript
-            js/src/formal/c-array-lengths.js function prepareStorage 825
+            js/src/formal/c-array-lengths.js function prepareStorage 829
       read
         implementations
           rust
-            rust/src/formal/c_array_lengths.rs function read 1126
+            rust/src/formal/c_array_lengths.rs function read 1128
       readcarraylengths
         implementations
           javascript
-            js/src/formal/c-array-lengths.js function readCArrayLengths 683
+            js/src/formal/c-array-lengths.js function readCArrayLengths 687
       rewritechecked
         implementations
           rust
@@ -543,49 +543,53 @@ modules:
     files
       javascript
         js/src/formal/c-closures.js
-          sha256 b2229a523e9e5afbf95922ca9caeda4797ba1a3f497fca7be9c38dcbeb263f01
+          sha256 7001070ab56ab6fde0822897b9e2345791f840b5b646df5d4a4d56c260b3b3bc
           reexports
       rust
         rust/src/formal/c_closures.rs
-          sha256 1fad81e82b2db9f54afc5c2003be2d7d32e64dab861d455b150a68f1b6737a06
+          sha256 d59ce7eb1b3a66d3811ca91d7c17299c9ef17a27004578e48506855db5f6cff5
           reexports
     api
       closureprelude
         implementations
           javascript
-            js/src/formal/c-closures.js function closurePrelude 125
+            js/src/formal/c-closures.js function closurePrelude 129
       closuresource
         implementations
           javascript
-            js/src/formal/c-closures.js function closureSource 129
+            js/src/formal/c-closures.js function closureSource 133
       lower
         implementations
           rust
-            rust/src/formal/c_closures.rs function lower 125
+            rust/src/formal/c_closures.rs function lower 134
       lowercclosures
         implementations
           javascript
-            js/src/formal/c-closures.js function lowerCClosures 101
+            js/src/formal/c-closures.js function lowerCClosures 105
       prelude
         implementations
           rust
-            rust/src/formal/c_closures.rs function prelude 157
+            rust/src/formal/c_closures.rs function prelude 166
       prepare
         implementations
           rust
-            rust/src/formal/c_closures.rs function prepare 165
+            rust/src/formal/c_closures.rs function prepare 174
       read
         implementations
           rust
-            rust/src/formal/c_closures.rs function read 299
+            rust/src/formal/c_closures.rs function read 308
       readcclosures
         implementations
           javascript
-            js/src/formal/c-closures.js function readCClosures 226
+            js/src/formal/c-closures.js function readCClosures 230
       restore
         implementations
           rust
-            rust/src/formal/c_closures.rs function restore 306
+            rust/src/formal/c_closures.rs function restore 315
+      restorevalues
+        implementations
+          rust
+            rust/src/formal/c_closures.rs function restore_values 319
   'module:js/src/formal/c-exceptions.js'
     kind module
     files
@@ -703,11 +707,11 @@ modules:
     files
       javascript
         js/src/formal/callbacks.js
-          sha256 de88333b0bd7d86945dc0aa3bf461a06fd81526a402d0ebb55bd664b2e9d1257
+          sha256 6c9cfe8407bcfebc7572d12b58a1449ca2f82f9787ef4fc91684a57fdc0c375b
           reexports
       rust
         rust/src/formal/parser/callbacks.rs
-          sha256 7bde8346ef502c3be7f7e445700b0e61ee681ac38616c40713ecee81e1168e80
+          sha256 83f8f91af714ff331fe46a4ab7546c7237b4f21bd762f9229f2532bee0872ecd
           reexports
     api
       bodyparameters
@@ -723,15 +727,15 @@ modules:
       javaclassitems
         implementations
           javascript
-            js/src/formal/callbacks.js function javaClassItems 681
+            js/src/formal/callbacks.js function javaClassItems 722
           rust
-            rust/src/formal/parser/callbacks.rs function java_class_items 813
+            rust/src/formal/parser/callbacks.rs function java_class_items 872
       javainterface
         implementations
           javascript
-            js/src/formal/callbacks.js function javaInterface 492
+            js/src/formal/callbacks.js function javaInterface 525
           rust
-            rust/src/formal/parser/callbacks.rs function java_interface 562
+            rust/src/formal/parser/callbacks.rs function java_interface 606
       phplambda
         implementations
           javascript
@@ -749,7 +753,7 @@ modules:
           javascript
             js/src/formal/callbacks.js function readCallbacks 374
           rust
-            rust/src/formal/parser/callbacks.rs function read_callbacks 432
+            rust/src/formal/parser/callbacks.rs function read_callbacks 467
       sigiled
         implementations
           javascript
@@ -757,9 +761,9 @@ modules:
       validatedreferences
         implementations
           javascript
-            js/src/formal/callbacks.js function validateDReferences 532
+            js/src/formal/callbacks.js function validateDReferences 565
           rust
-            rust/src/formal/parser/callbacks.rs function validate_d_references 610
+            rust/src/formal/parser/callbacks.rs function validate_d_references 654
   'module:js/src/formal/closure-lists.js'
     kind module
     files
@@ -785,57 +789,81 @@ modules:
     files
       javascript
         js/src/formal/collection-writer.js
-          sha256 12ca94c8e740741f1c920673bb999a344cd9ba6747d6ce87d88a43be55501bb7
+          sha256 ef30fa5cfab35bf7874115aa549424470073dbac860c46511978f48569c9c18d
           reexports
       rust
         rust/src/formal/collection_writer.rs
-          sha256 e7690f67dc3b1a7ec6d9773cd3a3917f379aadd7f3a5312b49869b6d9a96492d
+          sha256 40c9721da9d5d8d6e76a59f95f0f4e3b2a77b731621450149ea528c16a1a537e
           reexports
     api
+      collectionname
+        implementations
+          javascript
+            js/src/formal/collection-writer.js function collectionName 25
+      compounddeclaration
+        implementations
+          javascript
+            js/src/formal/collection-writer.js function compoundDeclaration 100
+      declaration
+        implementations
+          rust
+            rust/src/formal/collection_writer.rs function declaration 22
       emptytype
         implementations
           rust
-            rust/src/formal/collection_writer.rs function empty_type 11
-      rustcompounddeclaration
+            rust/src/formal/collection_writer.rs function empty_type 113
+      linked
+        implementations
+          rust
+            rust/src/formal/collection_writer.rs function linked 71
+      name
+        implementations
+          rust
+            rust/src/formal/collection_writer.rs function name 39
+      readcollectionname
         implementations
           javascript
-            js/src/formal/collection-writer.js function rustCompoundDeclaration 17
+            js/src/formal/collection-writer.js function readCollectionName 48
+      readname
+        implementations
+          rust
+            rust/src/formal/collection_writer.rs function read_name 75
       supports
         implementations
           rust
-            rust/src/formal/collection_writer.rs function supports 5
+            rust/src/formal/collection_writer.rs function supports 108
       supportscollections
         implementations
           javascript
-            js/src/formal/collection-writer.js function supportsCollections 6
+            js/src/formal/collection-writer.js function supportsCollections 89
       write
         implementations
           rust
-            rust/src/formal/collection_writer.rs function write 20
+            rust/src/formal/collection_writer.rs function write 122
       writecollectioncall
         implementations
           javascript
-            js/src/formal/collection-writer.js function writeCollectionCall 34
+            js/src/formal/collection-writer.js function writeCollectionCall 134
   'module:js/src/formal/common-library.js'
     kind module
     files
       javascript
         js/src/formal/common-library.js
-          sha256 0b7299a98edadeeda419e224da77811bc7b96bed93354d7f0607ba933ae80c27
+          sha256 125b1c3a7ea6388d9952353f6f2209fde9f53d1a59d5efd3ec5e13f89859a4d3
           reexports
       rust
         rust/src/formal/common_library.rs
-          sha256 fd7519c7237caa49f7513a56614fc595389933c25ea7868631a433713e26f67e
+          sha256 767313e142a24bd3b2ceff76dbd7e578783253929c7cfde0f8124c1d5308ca3f
           reexports
     api
       commonlibraryaccess
         implementations
           javascript
-            js/src/formal/common-library.js VariableDeclarator commonLibraryAccess 49
+            js/src/formal/common-library.js VariableDeclarator commonLibraryAccess 50
       commonlibraryoperations
         implementations
           javascript
-            js/src/formal/common-library.js VariableDeclarator commonLibraryOperations 33
+            js/src/formal/common-library.js VariableDeclarator commonLibraryOperations 34
       libraryimports
         implementations
           rust
@@ -843,29 +871,29 @@ modules:
       libraryprefix
         implementations
           rust
-            rust/src/formal/common_library.rs function library_prefix 114
+            rust/src/formal/common_library.rs function library_prefix 118
       rcommonlibrarypath
         implementations
           javascript
-            js/src/formal/common-library.js VariableDeclarator rCommonLibraryPath 40
+            js/src/formal/common-library.js VariableDeclarator rCommonLibraryPath 41
       recognizecommonlibrary
         implementations
           javascript
-            js/src/formal/common-library.js function recognizeCommonLibrary 290
+            js/src/formal/common-library.js function recognizeCommonLibrary 291
           rust
-            rust/src/formal/common_library.rs function recognize_common_library 349
+            rust/src/formal/common_library.rs function recognize_common_library 353
       spellcommonlibrary
         implementations
           javascript
-            js/src/formal/common-library.js function spellCommonLibrary 440
+            js/src/formal/common-library.js function spellCommonLibrary 452
           rust
-            rust/src/formal/common_library.rs function spell_common_library 521
+            rust/src/formal/common_library.rs function spell_common_library 545
       usecommonlibrary
         implementations
           javascript
-            js/src/formal/common-library.js function useCommonLibrary 149
+            js/src/formal/common-library.js function useCommonLibrary 150
           rust
-            rust/src/formal/common_library.rs function use_common_library 166
+            rust/src/formal/common_library.rs function use_common_library 170
   'module:js/src/formal/constant-writes.js'
     kind module
     files
@@ -1086,45 +1114,45 @@ modules:
     files
       javascript
         js/src/formal/dialects/ada.js
-          sha256 55b912c2c30e42290951c7895821f0464792497dfe61789ee4308364eed9407c
+          sha256 9864918e13fb30e08c497f29f98391905a95eec344abfa8dd926677a4184ab02
           reexports
       rust
         rust/src/formal/dialects/ada.rs
-          sha256 63db5b8fc36cf2752dd83bc81569aaa68b81d5186574fd3b2dde6c1a492b509c
+          sha256 e94a4113604c6882e47cc6ecb9a8991ce0eca74e37ef6133e254e1389dcd24be
           reexports
     api
       ada
         implementations
           javascript
-            js/src/formal/dialects/ada.js VariableDeclarator ada 1284
+            js/src/formal/dialects/ada.js VariableDeclarator ada 1305
       body
         implementations
           rust
-            rust/src/formal/dialects/ada.rs trait-method body 985
+            rust/src/formal/dialects/ada.rs trait-method body 1008
       countingloop
         implementations
           rust
-            rust/src/formal/dialects/ada.rs trait-method counting_loop 1072
+            rust/src/formal/dialects/ada.rs trait-method counting_loop 1095
       declaration
         implementations
           rust
-            rust/src/formal/dialects/ada.rs trait-method declaration 1014
+            rust/src/formal/dialects/ada.rs trait-method declaration 1037
       expressionin
         implementations
           rust
-            rust/src/formal/dialects/ada.rs trait-method expression_in 835
+            rust/src/formal/dialects/ada.rs trait-method expression_in 847
       functiondefinition
         implementations
           rust
-            rust/src/formal/dialects/ada.rs trait-method function_definition 1086
+            rust/src/formal/dialects/ada.rs trait-method function_definition 1109
       ifstatement
         implementations
           rust
-            rust/src/formal/dialects/ada.rs trait-method if_statement 1043
+            rust/src/formal/dialects/ada.rs trait-method if_statement 1066
       interpolation
         implementations
           rust
-            rust/src/formal/dialects/ada.rs trait-method interpolation 802
+            rust/src/formal/dialects/ada.rs trait-method interpolation 814
       postfix
         implementations
           rust
@@ -1136,20 +1164,20 @@ modules:
       print
         implementations
           rust
-            rust/src/formal/dialects/ada.rs trait-method print 933
+            rust/src/formal/dialects/ada.rs trait-method print 956
       printerror
         implementations
           rust
-            rust/src/formal/dialects/ada.rs trait-method print_error 1023
+            rust/src/formal/dialects/ada.rs trait-method print_error 1046
       program
         implementations
           rust
             rust/src/formal/dialects/ada.rs trait-method program 89
-            rust/src/formal/dialects/ada.rs trait-method program 1102
+            rust/src/formal/dialects/ada.rs trait-method program 1125
       quote
         implementations
           rust
-            rust/src/formal/dialects/ada.rs trait-method quote 779
+            rust/src/formal/dialects/ada.rs trait-method quote 791
       statement
         implementations
           rust
@@ -1161,51 +1189,51 @@ modules:
       whilestatement
         implementations
           rust
-            rust/src/formal/dialects/ada.rs trait-method while_statement 1062
+            rust/src/formal/dialects/ada.rs trait-method while_statement 1085
   'module:js/src/formal/dialects/bash.js'
     kind module
     files
       javascript
         js/src/formal/dialects/bash.js
-          sha256 07b0f24b901d762dc30ec6e3ea76b74779dbae4fac775ae44b9ec59f67281e46
+          sha256 c8c60cb11ab56c1df35013ef12531bb8e0487506c2513546c74495aea660d2ca
           reexports
       rust
         rust/src/formal/dialects/bash.rs
-          sha256 93a234be4584edfce95272d63da95302cad21182814bff8995f223c9900e707c
+          sha256 1ba0d05197cf3f6510a133574221d16a4430e786aa09986aa14b616d3b958e6e
           reexports
         rust/src/formal/dialects/bash/words.rs
-          sha256 e5c0b5bb7ad8439a51c8a387024a8cc3ea6af500b7377dd2799927e4e019591d
+          sha256 23949557eb68a215f58a0f8cb9218c6a7232223b4a008d4807186f8667dc84a9
           reexports
     api
       assignment
         implementations
           rust
-            rust/src/formal/dialects/bash.rs trait-method assignment 1312
+            rust/src/formal/dialects/bash.rs trait-method assignment 1356
       bash
         implementations
           javascript
-            js/src/formal/dialects/bash.js VariableDeclarator bash 1304
+            js/src/formal/dialects/bash.js VariableDeclarator bash 1346
       countingloop
         implementations
           rust
-            rust/src/formal/dialects/bash.rs trait-method counting_loop 1349
+            rust/src/formal/dialects/bash.rs trait-method counting_loop 1393
       declaration
         implementations
           rust
-            rust/src/formal/dialects/bash.rs trait-method declaration 1293
+            rust/src/formal/dialects/bash.rs trait-method declaration 1337
       expressionin
         implementations
           rust
-            rust/src/formal/dialects/bash.rs trait-method expression_in 1135
+            rust/src/formal/dialects/bash.rs trait-method expression_in 1168
       functiondefinition
         implementations
           rust
-            rust/src/formal/dialects/bash.rs trait-method function_definition 698
-            rust/src/formal/dialects/bash.rs trait-method function_definition 1369
+            rust/src/formal/dialects/bash.rs trait-method function_definition 704
+            rust/src/formal/dialects/bash.rs trait-method function_definition 1413
       ifstatement
         implementations
           rust
-            rust/src/formal/dialects/bash.rs trait-method if_statement 1320
+            rust/src/formal/dialects/bash.rs trait-method if_statement 1364
       integervector
         implementations
           rust
@@ -1213,32 +1241,32 @@ modules:
       interpolation
         implementations
           rust
-            rust/src/formal/dialects/bash.rs trait-method interpolation 1168
+            rust/src/formal/dialects/bash.rs trait-method interpolation 1200
       joinreplies
         implementations
           javascript
-            js/src/formal/dialects/bash.js function joinReplies 219
+            js/src/formal/dialects/bash.js function joinReplies 225
       primary
         implementations
           rust
-            rust/src/formal/dialects/bash.rs trait-method primary 844
+            rust/src/formal/dialects/bash.rs trait-method primary 850
       print
         implementations
           rust
-            rust/src/formal/dialects/bash.rs trait-method print 1247
+            rust/src/formal/dialects/bash.rs trait-method print 1287
       printerror
         implementations
           rust
-            rust/src/formal/dialects/bash.rs trait-method print_error 1273
+            rust/src/formal/dialects/bash.rs trait-method print_error 1317
       program
         implementations
           rust
-            rust/src/formal/dialects/bash.rs trait-method program 636
-            rust/src/formal/dialects/bash.rs trait-method program 1397
+            rust/src/formal/dialects/bash.rs trait-method program 642
+            rust/src/formal/dialects/bash.rs trait-method program 1441
       quote
         implementations
           rust
-            rust/src/formal/dialects/bash.rs trait-method quote 1123
+            rust/src/formal/dialects/bash.rs trait-method quote 1156
       quoted
         implementations
           rust
@@ -1250,48 +1278,82 @@ modules:
       statement
         implementations
           rust
-            rust/src/formal/dialects/bash.rs trait-method statement 770
-            rust/src/formal/dialects/bash.rs trait-method statement 1197
+            rust/src/formal/dialects/bash.rs trait-method statement 776
+            rust/src/formal/dialects/bash.rs trait-method statement 1229
       terminator
         implementations
           rust
-            rust/src/formal/dialects/bash.rs trait-method terminator 1114
+            rust/src/formal/dialects/bash.rs trait-method terminator 1147
       variable
         implementations
           rust
-            rust/src/formal/dialects/bash.rs trait-method variable 1118
+            rust/src/formal/dialects/bash.rs trait-method variable 1151
       whilestatement
         implementations
           rust
-            rust/src/formal/dialects/bash.rs trait-method while_statement 1339
+            rust/src/formal/dialects/bash.rs trait-method while_statement 1383
       word
         implementations
           rust
             rust/src/formal/dialects/bash/words.rs function word 9
+  'module:js/src/formal/dialects/elixir-state.js'
+    kind module
+    files
+      javascript
+        js/src/formal/dialects/elixir-state.js
+          sha256 b0565fef2b28a077c762eb3f826eb5e24ba3007275943fcf7e6317656bebe906
+          reexports
+      rust
+        rust/src/formal/scalar/elixir.rs
+          sha256 96e80f37784bbbd71ed9fca6d8be0dfe1a618ee8546bd2dbb3fa5dad2ec3294d
+          reexports
+    api
+      comprehension
+        implementations
+          javascript
+            js/src/formal/dialects/elixir-state.js function comprehension 281
+      earlyreturns
+        implementations
+          javascript
+            js/src/formal/dialects/elixir-state.js function earlyReturns 217
+          rust
+            rust/src/formal/scalar/elixir.rs function early_returns 188
+      lower
+        implementations
+          rust
+            rust/src/formal/scalar/elixir.rs function lower 21
+      lowerstate
+        implementations
+          javascript
+            js/src/formal/dialects/elixir-state.js function lowerState 68
+      statetuple
+        implementations
+          javascript
+            js/src/formal/dialects/elixir-state.js function stateTuple 5
   'module:js/src/formal/dialects/fortran.js'
     kind module
     files
       javascript
         js/src/formal/dialects/fortran.js
-          sha256 d9a3a0a8e6952f9c393ecfbe9685257fcae51b572d9885b1809c656e9bb8abf0
+          sha256 2da0768267b9d7883bf80082da3da82d11ac0dbc19c230c1dc09219fc845eb35
           reexports
       rust
         rust/src/formal/dialects/fortran.rs
-          sha256 737d142910cfa1e77a8304e51a4e93fe76004865fc307542f35215256797d8a8
+          sha256 052a2db4691ece32e5632358eb6af49d1afe2ef02543fd6ae060a5201d3e01b7
           reexports
     api
       binary
         implementations
           rust
-            rust/src/formal/dialects/fortran.rs trait-method binary 1041
+            rust/src/formal/dialects/fortran.rs trait-method binary 1049
       countingloop
         implementations
           rust
-            rust/src/formal/dialects/fortran.rs trait-method counting_loop 1180
+            rust/src/formal/dialects/fortran.rs trait-method counting_loop 1197
       declaration
         implementations
           rust
-            rust/src/formal/dialects/fortran.rs trait-method declaration 1144
+            rust/src/formal/dialects/fortran.rs trait-method declaration 1161
       expression
         implementations
           rust
@@ -1299,23 +1361,23 @@ modules:
       expressionin
         implementations
           rust
-            rust/src/formal/dialects/fortran.rs trait-method expression_in 1064
+            rust/src/formal/dialects/fortran.rs trait-method expression_in 1072
       fortran
         implementations
           javascript
-            js/src/formal/dialects/fortran.js VariableDeclarator fortran 1218
+            js/src/formal/dialects/fortran.js VariableDeclarator fortran 1247
       functiondefinition
         implementations
           rust
-            rust/src/formal/dialects/fortran.rs trait-method function_definition 1191
+            rust/src/formal/dialects/fortran.rs trait-method function_definition 1208
       ifstatement
         implementations
           rust
-            rust/src/formal/dialects/fortran.rs trait-method if_statement 1153
+            rust/src/formal/dialects/fortran.rs trait-method if_statement 1170
       interpolation
         implementations
           rust
-            rust/src/formal/dialects/fortran.rs trait-method interpolation 997
+            rust/src/formal/dialects/fortran.rs trait-method interpolation 1005
       primary
         implementations
           rust
@@ -1323,41 +1385,41 @@ modules:
       print
         implementations
           rust
-            rust/src/formal/dialects/fortran.rs trait-method print 1081
+            rust/src/formal/dialects/fortran.rs trait-method print 1098
       printerror
         implementations
           rust
-            rust/src/formal/dialects/fortran.rs trait-method print_error 1100
+            rust/src/formal/dialects/fortran.rs trait-method print_error 1117
       program
         implementations
           rust
             rust/src/formal/dialects/fortran.rs trait-method program 77
-            rust/src/formal/dialects/fortran.rs trait-method program 1243
+            rust/src/formal/dialects/fortran.rs trait-method program 1260
       quote
         implementations
           rust
-            rust/src/formal/dialects/fortran.rs trait-method quote 970
+            rust/src/formal/dialects/fortran.rs trait-method quote 978
       returnstatement
         implementations
           rust
-            rust/src/formal/dialects/fortran.rs trait-method return_statement 1135
+            rust/src/formal/dialects/fortran.rs trait-method return_statement 1152
       statement
         implementations
           rust
             rust/src/formal/dialects/fortran.rs trait-method statement 109
-            rust/src/formal/dialects/fortran.rs trait-method statement 1125
+            rust/src/formal/dialects/fortran.rs trait-method statement 1142
       terminator
         implementations
           rust
-            rust/src/formal/dialects/fortran.rs trait-method terminator 965
+            rust/src/formal/dialects/fortran.rs trait-method terminator 973
       unary
         implementations
           rust
-            rust/src/formal/dialects/fortran.rs trait-method unary 1028
+            rust/src/formal/dialects/fortran.rs trait-method unary 1036
       whilestatement
         implementations
           rust
-            rust/src/formal/dialects/fortran.rs trait-method while_statement 1172
+            rust/src/formal/dialects/fortran.rs trait-method while_statement 1189
   'module:js/src/formal/dialects/gml.js'
     kind module
     files

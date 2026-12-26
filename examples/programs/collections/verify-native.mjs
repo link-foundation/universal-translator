@@ -11,6 +11,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import collectionRegistry from '../../../data/collection-targets.json' with { type: 'json' };
 import { createTranslator } from '../../../js/src/index.js';
 import {
   available,
@@ -22,13 +23,12 @@ import {
 
 const directory = dirname(fileURLToPath(import.meta.url));
 const libraries = resolve(directory, '../../../common-library');
-const collectionTargets = [
-  'javascript',
-  'typescript',
-  'python',
-  'ruby',
-  'rust',
-];
+const baseTargets = ['javascript', 'typescript', 'python', 'ruby', 'rust'];
+const collectionTargets = process.argv.includes('--all-collections')
+  ? Object.keys(collectionRegistry).filter(
+      (id) => id === 'typescript' || available(runners[id].tool)
+    )
+  : baseTargets;
 const extraArrayTargets = ['swift', 'nim'];
 const [rustBinary] = process.argv
   .slice(2)
@@ -37,7 +37,7 @@ const extendedArrays = process.argv.includes('--extended-arrays');
 const arrayTargets = extendedArrays
   ? extraArrayTargets
   : [
-      ...collectionTargets,
+      ...baseTargets,
       'cpp',
       'go',
       ...extraArrayTargets.filter((target) => available(runners[target].tool)),
@@ -59,7 +59,7 @@ const cases = extendedArrays
       ['stack', '2\n2\n1\n0\n', collectionTargets, true],
       ['stack-in-branch', 'one\n', collectionTargets, true],
       ['queue-definition', '1\n1\n2\n0\n', collectionTargets, true],
-      ['empty-collections', '0 0 0\n', ['rust'], true],
+      ['empty-collections', '0 0 0\n', collectionTargets, true],
       ...arrayCases,
       [
         'numeric-array-arguments',
@@ -140,19 +140,21 @@ if (rustBinary) {
 
 function verify(folder, code, target, expected, commonLibrary) {
   mkdirSync(folder, { recursive: true });
+  const library = [];
   if (commonLibrary) {
     for (const name of [libraryFiles[target]].flat()) {
       copyFileSync(join(libraries, name), join(folder, name));
+      library.push(join(folder, name));
     }
   }
-  const stem = target === 'ada' ? 'main' : 'program';
+  const stem = { ada: 'main', java: 'Main' }[target] ?? 'program';
   const output = join(folder, `${stem}${extensions[target]}`);
   writeFileSync(output, code);
   // Node 24 runs the TypeScript surface emitted by this verifier.
   const actual =
     target === 'typescript'
       ? run(process.execPath, [output])
-      : runners[target].run(output, []);
+      : runners[target].run(output, library);
   assert.equal(actual, expected, code);
 }
 

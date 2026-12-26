@@ -24,6 +24,22 @@ pub fn end_line() {
     println!();
 }
 
+// Cloned receivers share the same fields. A field update borrows the map
+// after evaluating the value, which can itself read from this receiver.
+pub type UtObject = std::rc::Rc<std::cell::RefCell<BTreeMap<String, i64>>>;
+
+pub fn object_map_create() -> UtObject {
+    UtObject::default()
+}
+
+pub fn object_map_set(receiver: &UtObject, key: &str, value: i64) {
+    map_set(&mut receiver.borrow_mut(), key, value);
+}
+
+pub fn object_map_get(receiver: &UtObject, key: &str) -> i64 {
+    map_get(&receiver.borrow(), key)
+}
+
 pub fn map_create<T>() -> BTreeMap<String, T> {
     BTreeMap::new()
 }

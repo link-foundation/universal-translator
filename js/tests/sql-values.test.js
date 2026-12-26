@@ -1063,3 +1063,53 @@ describe('SQL value helper contracts', () => {
     );
   });
 });
+
+describe('SQLite boolean script output', () => {
+  it('round trips closed predicates and prints boolean text in SQLite', () => {
+    const source = `console.log(7 < 9);
+console.log(true);
+console.log(false);
+console.log((4 + 3) >= 8 || !true);
+console.log((2 !== 3) && (6 % 4 === 2));
+console.log((7 <= 9) === (8 > 9));`;
+    const result = checkEquivalence(translator, {
+      source,
+      from: 'javascript',
+      to: 'sql',
+    });
+    assert.ok(result.equivalent, JSON.stringify(result.differences));
+    assert.match(
+      result.translation,
+      /SELECT iif\(\(7 < 9\), 'true', 'false'\);/u
+    );
+    const output = native(
+      'python3',
+      'import json,sqlite3,sys\n' +
+        'db=sqlite3.connect(":memory:")\n' +
+        'print(json.dumps([db.execute(line).fetchone()[0] for line in sys.stdin if line.strip()]))',
+      result.translation
+    );
+    assert.deepEqual(output, [
+      'true',
+      'true',
+      'false',
+      'false',
+      'true',
+      'false',
+    ]);
+  });
+
+  it('keeps numeric projections, nullable expressions and unsafe arithmetic distinct', () => {
+    for (const projection of [
+      '7 < 9',
+      'TRUE',
+      "iif(7 < 9, 'false', 'true')",
+      "iif(NULL = 1, 'true', 'false')",
+      "iif(3 % 0 = 0, 'true', 'false')",
+      "iif(9007199254740991 + 1 > 0, 'true', 'false')",
+      "iif(3, 'true', 'false')",
+    ]) {
+      assert.throws(() => translator.toMeta(`SELECT ${projection};`, 'sql'));
+    }
+  });
+});

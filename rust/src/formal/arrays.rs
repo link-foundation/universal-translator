@@ -157,6 +157,9 @@ fn construct(language: &str, expression: &Node) -> Option<Node> {
                 })
                 .flatten()
         }
+        "blood" => filled("Vec.filled", 0, 1),
+        "kova" => filled("List.filled", 0, 1),
+        "elixir" => filled("List.duplicate", 1, 0),
         "ruby" => filled("Array.new", 0, 1),
         // PHP 5 writes the literal [1, 2] as array(1, 2).
         "php" if call(expression, "array", None) => {

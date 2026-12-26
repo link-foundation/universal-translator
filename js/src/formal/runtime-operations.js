@@ -4,6 +4,8 @@ import {
   runtimeOperations,
   usesNativeByteText,
 } from '../meta/runtime-operations.js';
+import { readCollectionName } from './collection-writer.js';
+import { collectionOperations } from '../meta/collections.js';
 import { ioOperations } from '../meta/io.js';
 import { node, number, rewrite, walk } from '../meta/tree.js';
 import { machineIoName } from './machine-io.js';
@@ -20,14 +22,21 @@ const roundingMarker = 'Universal Translator rounding operation:';
 const ioMarker = 'Universal Translator I/O operation:';
 // OpenGML scripts have no module loader. Bind I/O only after verifying the
 // complete inlined definition, using the same signatures as linked libraries.
+const absHelper = (item) => (item.type === 'real' ? 'RealAbs' : 'IntegerAbs');
 const helpers = {
   ...runtimeOperations,
+  IntegerAbs: { native: 'ut_integer_abs' },
+  RealAbs: { native: 'ut_real_abs' },
   Truncate: { native: 'ut_trunc' },
   PrintInteger: { native: 'ut_print_integer' },
   IntegerText: { native: 'ut_integer_text' },
   ProcessArguments: { native: 'ut_process_arguments' },
   ReadLine: { native: 'ut_read_line' },
+  ReadFile: { native: 'ut_read_file' },
+  ReadFileLines: { native: 'ut_read_file_lines' },
+  WriteFile: { native: 'ut_write_file' },
   ReadFileBytes: { native: 'ut_read_file_bytes' },
+  CollectionCall: { native: 'ut_collection' },
   WriteFileBytes: { native: 'ut_write_file_bytes' },
 };
 const markers = [
@@ -43,6 +52,9 @@ const markers = [
 const markerSuffix = (syntax) => (syntax.id === 'rocq' ? ' *)' : '');
 const markerFor = (kind) =>
   ({
+    CollectionCall: ioMarker,
+    IntegerAbs: roundingMarker,
+    RealAbs: roundingMarker,
     Truncate: roundingMarker,
     ProcessArguments: ioMarker,
     IntegerText: ioMarker,
@@ -91,12 +103,13 @@ export function escapeTextControls(value, target) {
 
 function runtime(target) {
   const { id } = splitVersion(target);
-  return runtimes[target] ?? runtimes[id === 'objc' ? 'c' : id];
+  return runtimes[target] ?? runtimes[{ objc: 'c', rattle: 'rust' }[id] ?? id];
 }
 
 function runtimeBody(target, kind) {
   return (
     runtime(target)?.[kind] ??
+    (target === 'rattle' ? runtimes.rust[kind] : undefined) ??
     (target === 'cpp' && kind === 'RandomBelow' ? runtimes.c[kind] : undefined)
   );
 }
@@ -366,7 +379,31 @@ export function recognizeRuntimeHelpers(program) {
       Object.keys(helpers).find((kind) => bindingIs(kind, binding)),
     ])
   );
+  const prefix = [...bindings].find(
+    ([, kind]) => kind === 'CollectionCall'
+  )?.[0];
   return rewrite(rest, (current) => {
+    if (
+      prefix &&
+      current.kind === 'Call' &&
+      current.callee.startsWith(`${prefix}_`)
+    ) {
+      const operation = readCollectionName(
+        program.language,
+        current.callee,
+        current.callee.slice(prefix.length + 1).replaceAll('_', '-'),
+        true
+      );
+      if (
+        collectionOperations.get(operation)?.arity === current.arguments.length
+      ) {
+        return node('CollectionCall', {
+          operation,
+          arguments: current.arguments,
+          sourceMember: current.callee,
+        });
+      }
+    }
     const call = current.expression;
     if (
       current.kind === 'Evaluate' &&
@@ -394,6 +431,12 @@ function recognizeHelperCall(current, kind, language) {
       includeProgram: current.arguments[0].value,
       sourceMember: current.callee,
     });
+  }
+  if (
+    ['IntegerAbs', 'RealAbs'].includes(kind) &&
+    current.arguments.length === 1
+  ) {
+    return node('AbsoluteValue', { arguments: current.arguments });
   }
   if (kind === 'Truncate' && current.arguments.length === 1) {
     return { ...current, callee: 'Math.trunc' };
@@ -459,7 +502,9 @@ function operationBindings(language, used, taken) {
         : [''];
     for (
       let suffix = 2;
-      symbols.some((symbol) => taken.has(binding + symbol));
+      symbols.some((symbol) => taken.has(binding + symbol)) ||
+      (kind === 'CollectionCall' &&
+        [...taken].some((name) => name.startsWith(`${binding}_`)));
       suffix += 1
     ) {
       binding = base + suffix;
@@ -532,6 +577,13 @@ export function prepareRuntimeOperations(emitter, program) {
     const output = integerOutput(emitter.syntax, current);
     if (output) {
       used.add(output);
+    }
+    // math.Abs takes float64, which would round wide integers.
+    if (
+      current.kind === 'AbsoluteValue' &&
+      runtimeBody(runtimeTarget(emitter.syntax), absHelper(current))
+    ) {
+      used.add(absHelper(current));
     }
     if (needsDivisionWrapper(wrapper, current)) {
       used.add(wrapper);
@@ -623,14 +675,27 @@ export function runtimeOperationDefinitions(emitter) {
 }
 
 function runtimeBinding(emitter, expression) {
-  const binding = emitter.runtimeOperations?.get(expression.kind);
+  // IntegerAbs is a runtime binding for an AbsoluteValue, not a Meta node.
+  const operation =
+    expression.kind === 'AbsoluteValue'
+      ? absHelper(expression)
+      : expression.kind;
+  const binding = emitter.runtimeOperations?.get(operation);
   if (
     !binding ||
-    !supportsRuntimeOperation(expression.kind, runtimeTarget(emitter.syntax))
+    !supportsRuntimeOperation(operation, runtimeTarget(emitter.syntax))
   ) {
     throw new Error(`Cannot write ${expression.kind} in ${emitter.syntax.id}`);
   }
   return binding;
+}
+
+function processArgumentsCall(emitter, expression, binding) {
+  if (emitter.id !== 'ada') {
+    const args = emitter.id === 'kova' ? 'ut_args, ' : '';
+    return `${binding}(${args}${Boolean(expression.includeProgram)})${emitter.id === 'blood' ? '?' : ''}`;
+  }
+  return `${binding} (${expression.includeProgram ? 'True' : 'False'})`;
 }
 
 export function writeRuntimeOperation(emitter, expression) {
@@ -643,7 +708,7 @@ export function writeRuntimeOperation(emitter, expression) {
   }
   const binding = runtimeBinding(emitter, expression);
   if (expression.kind === 'ProcessArguments') {
-    return `${binding} (${expression.includeProgram ? 'True' : 'False'})`;
+    return processArgumentsCall(emitter, expression, binding);
   }
   // The ontology requires a positive int literal. Random.nextInt cannot
   // accept the long suffix of other literals in a widened Java program.
@@ -666,9 +731,10 @@ export function writeRuntimeOperation(emitter, expression) {
   const arguments_ = expression.arguments.map((value, index) => {
     const written = emitter.expression(
       emitter.id === 'rust' &&
+        expression.kind !== 'AbsoluteValue' &&
         expression.kind !== 'RandomBelow' &&
         expression.kind !== 'FormatIntegerRadix' &&
-        (index === 0 || expression.kind === 'TextCompare')
+        (index === 0 || ['TextCompare', 'WriteFile'].includes(expression.kind))
         ? emitter.borrowed(value)
         : value
     );
@@ -679,7 +745,16 @@ export function writeRuntimeOperation(emitter, expression) {
       ? emitter.asString(written)
       : written;
   });
+  return writeNativeCall(emitter, expression, binding, arguments_);
+}
+function writeNativeCall(emitter, expression, binding, arguments_) {
+  if (emitter.id === 'kova' && ioOperations.has(expression.kind)) {
+    return `try ${binding}(${['io', ...arguments_].join(', ')})`;
+  }
   const call = `${binding}(${arguments_.join(', ')})`;
+  if (emitter.id === 'blood' && ioOperations.has(expression.kind)) {
+    return `${call}?`;
+  }
   return emitter.id === 'ada' &&
     emitter.builtText &&
     ['TextItem', 'TextSlice', 'FormatIntegerRadix'].includes(expression.kind)

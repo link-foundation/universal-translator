@@ -507,7 +507,19 @@ fn output(p: &mut Parser) -> Parsed {
             return Ok(print(parts, true));
         }
         p.expect("(")?;
-        parts.push(p.expression()?);
+        let value = p.expression()?;
+        if value.is("Call")
+            && value
+                .str("callee")
+                .is_some_and(|name| name.eq_ignore_ascii_case("ada.characters.handling.to_lower"))
+            && let [image] = value.nodes("arguments").as_slice()
+            && image.is("AdaTextImage")
+            && let Some(operand) = image.node("value")
+        {
+            parts.push(operand.clone());
+        } else {
+            parts.push(value);
+        }
         // The width of an integer, or the layout of a real.
         while p.accept(",") {
             p.expression()?;
@@ -902,7 +914,7 @@ impl EmitterDialect for Ada {
             let value = expression.str("value").unwrap_or_default();
             return Ok(as_text(&e.quote(value)));
         }
-        if !expression.is("Call") {
+        if !expression.is("Call") && !expression.is("CollectionCall") {
             return e.base_expression_in(expression, parent);
         }
         let values = expression
@@ -912,7 +924,8 @@ impl EmitterDialect for Ada {
                 let value = e.expression(part)?;
                 Ok(
                     if e.built_text
-                        && expression.str("library") == Some("common")
+                        && (expression.str("library") == Some("common")
+                            || expression.is("CollectionCall"))
                         && part.str("type") == Some("text")
                     {
                         as_string(&value)
@@ -923,11 +936,21 @@ impl EmitterDialect for Ada {
             })
             .collect::<Result<Vec<_>>>()?;
         let callee = expression.str("callee").unwrap_or_default();
-        Ok(if values.is_empty() {
+        let written = if values.is_empty() {
             callee.to_owned()
         } else {
             format!("{callee} ({})", values.join(", "))
-        })
+        };
+        Ok(
+            if e.built_text
+                && expression.is("CollectionCall")
+                && expression.str("type") == Some("text")
+            {
+                as_text(&written)
+            } else {
+                written
+            },
+        )
     }
 
     fn print(&self, e: &mut Emitter, statement: &Node) -> Result<String> {
@@ -1110,6 +1133,7 @@ impl EmitterDialect for Ada {
                 e.uses.insert("text-latin-1");
             }
             if current.is("ReadFileBytes")
+                || current.is("CollectionCall")
                 || current.is("WriteFileBytes")
                 || current.str("library") == Some("common")
             {
@@ -1174,12 +1198,15 @@ fn put(e: &mut Emitter, part: &Node, last: bool) -> Result<String> {
         let call = if last { "Put_Line" } else { "Put" };
         return Ok(format!("{call} ({});", printed(e, part, 0.0)?));
     }
+    if part.str("type") == Some("boolean") {
+        e.uses.insert("text-handling");
+        let call = if last { "Put_Line" } else { "Put" };
+        return Ok(format!(
+            "{call} (Ada.Characters.Handling.To_Lower (Boolean'Image ({value})));"
+        ));
+    }
     e.uses.insert("integer_io");
-    let written = if part.str("type") == Some("boolean") {
-        format!("Put (Boolean'Image ({value}));")
-    } else {
-        format!("Put ({value}, 0);")
-    };
+    let written = format!("Put ({value}, 0);");
     Ok(if last {
         format!("{written} New_Line;")
     } else {

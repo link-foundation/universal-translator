@@ -131,3 +131,86 @@ proc writeFileBytes*(path: string; contents: openArray[int]) =
       raise newException(ValueError, "File bytes must be integers from 0 to 255")
     encoded[index] = chr(value)
   writeFile(path, encoded)
+
+import std/[deques, tables]
+
+type
+  UtKind = enum utInteger, utText, utBoolean, utReal
+  UtItem = object
+    case kind: UtKind
+    of utInteger: integerValue: int
+    of utText: textValue: string
+    of utBoolean: booleanValue: bool
+    of utReal: realValue: float
+  UtMap* = ref object
+    values: Table[string, UtItem]
+  UtSequence* = ref object
+    values: Deque[UtItem]
+
+proc scalar(item: int): UtItem = UtItem(kind: utInteger, integerValue: item)
+proc scalar(item: string): UtItem = UtItem(kind: utText, textValue: item)
+proc scalar(item: bool): UtItem = UtItem(kind: utBoolean, booleanValue: item)
+proc scalar(item: float): UtItem = UtItem(kind: utReal, realValue: item)
+
+proc mapCreate*(): UtMap = UtMap(values: initTable[string, UtItem]())
+proc mapSet*[T](items: UtMap; key: string; item: T) =
+  items.values[key] = scalar(item)
+proc mapHas*(items: UtMap; key: string): bool = items.values.hasKey(key)
+proc mapSize*(items: UtMap): int = items.values.len
+proc mapKeys*(items: UtMap): seq[string] =
+  for key in items.values.keys: result.add(key)
+  result.sort()
+
+proc stackCreate*(): UtSequence = UtSequence(values: initDeque[UtItem]())
+proc stackPush*[T](items: UtSequence; item: T) = items.values.addLast(scalar(item))
+proc stackSize*(items: UtSequence): int = items.values.len
+proc queueCreate*(): UtSequence = stackCreate()
+proc queueEnqueue*[T](items: UtSequence; item: T) = stackPush(items, item)
+proc queueSize*(items: UtSequence): int = items.values.len
+
+proc mapGet*(items: UtMap; key: string): int =
+  items.values[key].integerValue
+proc mapGetText*(items: UtMap; key: string): string =
+  items.values[key].textValue
+proc mapGetReal*(items: UtMap; key: string): float =
+  items.values[key].realValue
+proc mapGetBoolean*(items: UtMap; key: string): bool =
+  items.values[key].booleanValue
+
+proc stackPeek*(items: UtSequence): int =
+  items.values.peekLast().integerValue
+proc stackPeekText*(items: UtSequence): string =
+  items.values.peekLast().textValue
+proc stackPeekReal*(items: UtSequence): float =
+  items.values.peekLast().realValue
+proc stackPeekBoolean*(items: UtSequence): bool =
+  items.values.peekLast().booleanValue
+
+proc stackPop*(items: UtSequence): int =
+  items.values.popLast().integerValue
+proc stackPopText*(items: UtSequence): string =
+  items.values.popLast().textValue
+proc stackPopReal*(items: UtSequence): float =
+  items.values.popLast().realValue
+proc stackPopBoolean*(items: UtSequence): bool =
+  items.values.popLast().booleanValue
+
+proc queuePeek*(items: UtSequence): int =
+  items.values.peekFirst().integerValue
+proc queuePeekText*(items: UtSequence): string =
+  items.values.peekFirst().textValue
+proc queuePeekReal*(items: UtSequence): float =
+  items.values.peekFirst().realValue
+proc queuePeekBoolean*(items: UtSequence): bool =
+  items.values.peekFirst().booleanValue
+
+proc queueDequeue*(items: UtSequence): int =
+  items.values.popFirst().integerValue
+proc queueDequeueText*(items: UtSequence): string =
+  items.values.popFirst().textValue
+proc queueDequeueReal*(items: UtSequence): float =
+  items.values.popFirst().realValue
+proc queueDequeueBoolean*(items: UtSequence): bool =
+  items.values.popFirst().booleanValue
+
+proc utObjectDiscard*(value: int) = discard value

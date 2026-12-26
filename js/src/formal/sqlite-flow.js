@@ -5,7 +5,7 @@ import {
   flowBindingLimit,
   liftIntegerFlow,
 } from '../meta/sqlite-flow.js';
-import { integerExpression } from '../meta/sql-recurrence.js';
+import { vectorTerm, vectorUpdate } from '../meta/sqlite-vector.js';
 import { node } from '../meta/tree.js';
 import { asciiLowercase } from '../meta/names.js';
 
@@ -18,9 +18,11 @@ export function writeIntegerFlow({ names, steps }, render, quote) {
   const part = (item) =>
     item.kind === 'Text' ? quote(item.value) : render(item, column);
   const output = (item) =>
-    item.kind === 'Interpolation'
-      ? `printf('${'%s'.repeat(item.parts.length)}', ${item.parts.map(part).join(', ')})`
-      : part(item);
+    item.operator === 'realDivide'
+      ? `printf('%.14g', (${part(item.left)} / 16.0))`
+      : item.kind === 'Interpolation'
+        ? `printf('${'%s'.repeat(item.parts.length)}', ${item.parts.map(part).join(', ')})`
+        : part(item);
   const guard = (test) =>
     test.kind === 'Boolean' ? Number(test.value) : render(test, column);
   const columns = names.map(column);
@@ -38,7 +40,7 @@ export function writeIntegerFlow({ names, steps }, render, quote) {
     );
     lines.push(
       '  UNION ALL',
-      `  SELECT ut_tick + 1, ${next}, ${result}, ${updates.join(', ')}`,
+      `  SELECT ut_tick + 1, ${next}, ${[result, ...updates].join(', ')}`,
       `  FROM ut_run WHERE ut_pc = ${index}`
     );
   }
@@ -85,7 +87,7 @@ function transition(parser, index, scope, fail) {
       test.type !== 'real' &&
       [0, 1].includes(test.value)
         ? node('Boolean', { value: test.value === 1 })
-        : flowGuard(test, scope, fail);
+        : vectorTerm(test, scope, fail, true, flowGuard);
     consume(parser, `THEN ${index + 1} ELSE`);
   }
   const next = destination(parser, fail);
@@ -95,7 +97,7 @@ function transition(parser, index, scope, fail) {
     step.guard = guard;
   }
   if (!parser.accept('null')) {
-    step.value = flowOutput(parser.expression(), scope, fail);
+    step.value = vectorTerm(parser.expression(), scope, fail, true, flowOutput);
   }
   for (const [id, key] of scope) {
     parser.expect(',');
@@ -111,7 +113,7 @@ function transition(parser, index, scope, fail) {
       fail('multiple updates in one transition');
     }
     step.key = key;
-    step.value = integerExpression(term, scope, fail);
+    step.value = vectorUpdate(term, key, scope, fail, true);
   }
   if (guard && step.value) {
     fail('unexpected write at a guard');
@@ -125,7 +127,7 @@ export function readIntegerFlow(parser, columns, fail) {
     .slice(fields.length)
     .map((id) => id.slice(2).replaceAll('_', '-'));
   if (
-    !names.length ||
+    columns.length < fields.length ||
     names.length > flowBindingLimit ||
     [...fields, ...names.map(column)].some((id, i) => columns[i] !== id)
   ) {

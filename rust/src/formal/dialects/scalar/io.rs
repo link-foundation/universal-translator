@@ -1,0 +1,129 @@
+//! Infer host effects across the call graph, including recursive calls.
+use super::{Emitter, Node, Result};
+use crate::meta::{rewrite, walk};
+use std::collections::{HashMap, HashSet};
+
+pub(super) fn prepare(program: Node) -> Node {
+    let mut required: HashMap<String, HashSet<&'static str>> = HashMap::new();
+    loop {
+        let mut changed = false;
+        for f in program.nodes("functions") {
+            let mut needs = HashSet::new();
+            let Some(body) = f.node("body") else { continue };
+            walk(body, |item| {
+                let effects: &[&str] = match item.kind.as_str() {
+                    "Print" => &["stdio"],
+                    "ReadLine" => &["stdio", "decode"],
+                    "ReadFile" | "ReadFileLines" => &["fs", "decode"],
+                    "WriteFile" => &["fs"],
+                    "ProcessArguments" => &["argv"],
+                    "Call" => {
+                        if let Some(used) = item.str("callee").and_then(|k| required.get(k)) {
+                            needs.extend(used.iter().copied());
+                        }
+                        &[]
+                    }
+                    _ => &[],
+                };
+                needs.extend(effects.iter().copied());
+            });
+            let current = required
+                .entry(f.str("name").unwrap_or_default().to_owned())
+                .or_default();
+            if current.len() < needs.len() {
+                *current = needs;
+                changed = true;
+            }
+        }
+        if !changed {
+            break;
+        }
+    }
+    rewrite(program, |mut item| {
+        let key = match item.kind.as_str() {
+            "Call" => item.str("callee"),
+            "Function" => item.str("name"),
+            _ => None,
+        };
+        if let Some(needs) = key.and_then(|k| required.get(k)) {
+            for &effect in needs {
+                item.set(effect, true);
+            }
+        }
+        item
+    })
+}
+
+pub(super) fn signature(id: &str, f: &Node, mut args: Vec<String>, mut result: String) -> String {
+    let io = f.flag("stdio") == Some(true) || f.flag("fs") == Some(true);
+    let argv = f.flag("argv") == Some(true);
+    if id == "blood" && (io || argv) {
+        let mut needs = Vec::new();
+        let mut fails = Vec::new();
+        if f.flag("stdio") == Some(true) {
+            needs.push("std.sys.Stdio");
+        }
+        if f.flag("fs") == Some(true) {
+            needs.push("std.sys.Fs");
+        }
+        if argv {
+            needs.push("std.sys.Env");
+        }
+        if io {
+            fails.push("std.sys.IoError");
+        }
+        if argv || f.flag("decode") == Some(true) {
+            fails.push("std.Malformed");
+        }
+        result.push_str(&format!(
+            " needs {{ {} }} fails {{ {} }}",
+            needs.join(", "),
+            fails.join(", ")
+        ));
+    }
+    if id == "kova" {
+        if argv {
+            args.insert(0, "ut_args: []String".to_owned());
+        }
+        if io {
+            args.insert(0, "io: std::Io".to_owned());
+            if result.is_empty() {
+                result.push(' ');
+            }
+            result.push_str("!std::IoError");
+        }
+    }
+    format!(
+        "fn {}({}){result} {{",
+        f.str("name").unwrap_or_default(),
+        args.join(", ")
+    )
+}
+
+pub(super) fn call(e: &mut Emitter, item: &Node, parent: f64) -> Result<String> {
+    let io = item.flag("stdio") == Some(true) || item.flag("fs") == Some(true);
+    let argv = item.flag("argv") == Some(true);
+    if !item.is("Call") || (!io && !argv) {
+        return e.base_expression_in(item, parent);
+    }
+    let name = item.str("callee").unwrap_or_default();
+    let mut args = Vec::new();
+    if e.id() == "kova" {
+        if io {
+            args.push("io".to_owned());
+        }
+        if argv {
+            args.push("ut_args".to_owned());
+        }
+    }
+    for arg in item.nodes("arguments") {
+        args.push(e.expression(arg)?);
+    }
+    let mut written = format!("{name}({})", args.join(", "));
+    if e.id() == "blood" {
+        written.push('?');
+    } else if io {
+        written.insert_str(0, "try ");
+    }
+    Ok(written)
+}

@@ -296,10 +296,13 @@ function prepareBuffers(body, parameters) {
     value.type !== 'array<text>' &&
     !value.elements.length;
   const buffer = (value) =>
-    value?.kind === 'ReadFileBytes' ||
-    value?.kind === 'ReadFileLines' ||
-    value?.kind === 'TextCharacters' ||
-    value?.kind === 'ListDirectory' ||
+    [
+      'ReadFileBytes',
+      'ReadFileLines',
+      'TextCharacters',
+      'ListDirectory',
+    ].includes(value?.kind) ||
+    value?.operation === 'map-keys' ||
     (value?.kind === 'ProcessArguments' &&
       value.callee === 'process_arguments') ||
     empty(value) ||
@@ -378,6 +381,7 @@ export function prepareFileBytes(program, syntax) {
         'ListDirectory',
         'WriteFileBytes',
       ].includes(item.kind) ||
+      item.operation === 'map-keys' ||
       (item.kind === 'ProcessArguments' && syntax.id === 'c');
   });
   if (!needed) {

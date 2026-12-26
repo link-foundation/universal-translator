@@ -1,3 +1,4 @@
+import { planRecursion } from './sqlite-recursions.js';
 import { planLookup } from './sqlite-lookup.js';
 import { planReduction } from './real-reductions.js';
 import {
@@ -36,6 +37,7 @@ import { planIntegerList } from './sqlite-list.js';
 import { planIntegerFlow } from './sqlite-flow.js';
 import { planIndexedArray } from './sqlite-indexed-array.js';
 import { planStream } from './sqlite-stream.js';
+import { planActions } from './sqlite-actions.js';
 import { planFileOperations } from './sqlite-files.js';
 import { planDrawLoop } from './sqlite-draw-loop.js';
 
@@ -502,19 +504,45 @@ function beyondScalar(node) {
       node.parameters.some((p) => !member('scalar-input-types', p.type))
     );
   }
-  return node.type === 'real';
+  return false;
+}
+function singleAction(block) {
+  if (block?.kind === 'If') {
+    return true;
+  }
+  return (
+    block?.kind === 'Block' &&
+    block.statements.length === 1 &&
+    ['Print', 'CountingLoop', 'If'].includes(block.statements[0].kind)
+  );
+}
+function beyondNaturalOperators(node) {
+  const type = ['and', 'or'].includes(node.operator) ? 'boolean' : 'integer';
+  return (
+    !member('natural-equation-operators', node.operator) ||
+    (['divide', 'remainder'].includes(node.operator) &&
+      !(node.right.kind === 'Number' && node.right.value > 0)) ||
+    node.left.type !== type ||
+    node.right.type !== type
+  );
 }
 function beyondEquations(node) {
-  if (member('non-equational-nodes', node.kind)) {
+  if (
+    node.type === 'real' ||
+    node.returnType === 'real' ||
+    member('non-equational-nodes', node.kind)
+  ) {
     return true;
   }
   switch (node.kind) {
-    case 'Declaration':
-      return node.mutable;
     case 'Number':
       return node.value < 0;
     case 'Binary':
-      return !member('natural-equation-operators', node.operator);
+      return beyondNaturalOperators(node);
+    case 'If':
+      return !singleAction(node.then) || !singleAction(node.otherwise);
+    case 'CountingLoop':
+      return node.step !== undefined || !singleAction(node.body);
     case 'Function': {
       const body = node.body.statements.filter(
         (s) => !member('trivia', s.kind)
@@ -536,6 +564,8 @@ function containsNode(program, test) {
 const shapes = {
   nonempty: (value) => Array.isArray(value) && value.length > 0,
   'beyond-scalar-functions': (program) => containsNode(program, beyondScalar),
+  'nonlocal-branch-effect': ({ main }) =>
+    main && containsNode(main, (item) => item.kind === 'Return'),
   'beyond-natural-equations': (program) =>
     containsNode(program, beyondEquations),
   'non-selection-program': ({ functions, main }) => {
@@ -912,12 +942,30 @@ function sqliteScriptCapabilities(meta, target, route, present) {
   ) {
     return [];
   }
+  const recursive = planRecursion(meta);
+  if (recursive) {
+    return recursive.capabilities;
+  }
   if (present.has('standard-input') && planStream(meta)) {
     return [
       'non-query-program',
       'standard-input',
       'text-comparison',
       'text-indexing',
+      'text-utf16-length',
+    ];
+  }
+  if (planActions(meta)) {
+    return [
+      'non-query-program',
+      'common-collections',
+      'file-io',
+      'file-lines',
+      'text-character-iteration',
+      'absolute-value',
+      'text-comparison',
+      'text-substring',
+      'text-length',
       'text-utf16-length',
     ];
   }
@@ -944,8 +992,8 @@ function conditionalCapabilities(meta, target, present) {
   if (
     present.has('function-value') &&
     ((['c', 'objc'].includes(target) && onlyConditionalValues(meta)) ||
-      (['c', 'ada', 'pascal', 'zig'].includes(target) &&
-        onlyFunctionArguments(meta)))
+      (['c', 'objc', 'ada', 'pascal', 'zig'].includes(target) &&
+        onlyFunctionArguments(meta, target === 'objc')))
   ) {
     return ['function-value'];
   }
@@ -959,12 +1007,36 @@ function conditionalCapabilities(meta, target, present) {
   return [];
 }
 
+function nativeNamespace(meta, target, memberSpellings) {
+  // Adding a binding such as std::abs makes std a recognized namespace.
+  // A C++ writer can still spell its other native names when fromMeta has
+  // no source id. Keep explicit binding failures and mixed receivers.
+  const unknown = memberSpellings.get('unknown-member');
+  return (
+    target === 'cpp' &&
+    unknown?.size &&
+    [...unknown].every((name) => name.startsWith('std::')) &&
+    !containsNode(meta, (item) => Boolean(item.unresolvedMember))
+  );
+}
+
 // The capabilities a program needs that a translation does not support, by
 // name, so both engines refuse with the same first one.
+function csharpMemberCollision(meta) {
+  return meta.definitions?.some(
+    ({ kind, name, fields, methods }) =>
+      kind === 'ClassDefinition' &&
+      [...fields, ...methods].some((member) => member.name === name)
+  );
+}
+
 export function unsupportedConcepts(meta, target, route = {}) {
   const found = [];
   const { present, memberSpellings } = evidenceOf(meta);
   const supported = sqliteScriptCapabilities(meta, target, route, present);
+  if (nativeNamespace(meta, target, memberSpellings)) {
+    supported.push('unknown-member');
+  }
   if (
     ['bash', 'sql'].includes(target) &&
     !route.ways?.length &&
@@ -977,7 +1049,12 @@ export function unsupportedConcepts(meta, target, route = {}) {
     if (supported.includes(term)) {
       continue;
     }
-    const reason = unsupportedReason(term, target, route);
+    const reason =
+      term === 'object-methods' &&
+      target.split('@')[0] === 'csharp' &&
+      csharpMemberCollision(meta)
+        ? 'C# fields and methods cannot share the name of their enclosing class'
+        : unsupportedReason(term, target, route);
     if (reason !== undefined) {
       const spellings = memberSpellings.get(term);
       const detail = spellings

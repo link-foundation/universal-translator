@@ -1,14 +1,52 @@
+import { scalarIO, signature, capabilityCall } from './scalar-io.js';
+import { scalarBorrows } from './scalar-borrows.js';
+import { walk } from '../../meta/tree.js';
+import {
+  prepareRuntimeOperations,
+  runtimeOperationDefinitions,
+} from '../runtime-operations.js';
+import { comprehension, stateTuple } from './elixir-state.js';
 import { renderLines } from '../../translation/emission-map.js';
 
+export function scalarRange(id, name, from, to) {
+  switch (id) {
+    case 'crystal':
+      return `(${from}...${to}).each do |${name}|`;
+    case 'blood':
+      return `for ${name} in ${from}..${to}`;
+    case 'kova':
+      return `for ${name} in ${from}..<${to}`;
+    case 'elixir':
+      // An explicit positive step keeps an empty range from counting down.
+      return `for ${name} <- ${from}..(${to} - 1)//1 do`;
+    default:
+      return undefined;
+  }
+}
+
+function hasNestedReturn(body) {
+  let result = false;
+  for (const statement of body.statements) {
+    if (statement.kind !== 'Return' || !statement.value) {
+      walk(statement, (s) => {
+        result ||= s.kind === 'Return';
+      });
+    }
+  }
+  return result;
+}
 const agdaPrelude = [
   '{-# OPTIONS --guardedness #-}',
   'module Main where',
-  'open import Data.Nat using (ℕ; _+_; _*_)',
-  'open import Data.Nat.Show using (show)',
-  'open import Data.String using (String)',
-  'open import Data.Bool using (Bool; true; false)',
+  'open import Data.Nat.Base using (ℕ; _+_; _*_; _<ᵇ_; _≤ᵇ_; _≡ᵇ_)',
+  'open import Data.List.Base using (drop; upTo)',
+  'open import Agda.Builtin.String renaming (primShowNat to show)',
+  'open import Agda.Builtin.String using (String)',
+  'open import Data.Bool.Base using (Bool; _∧_; _∨_; true; false; if_then_else_)',
   'open import Data.Bool.Show renaming (show to showBool)',
   'open import IO using (Main; run; putStr; putStrLn; _>>_)',
+  'open import Function.Base using (flip)',
+  'open IO.List renaming (mapM′ to visit)',
 ];
 
 function unsupported(id, kind) {
@@ -24,10 +62,21 @@ function agdaValue(e, value) {
       ...value.arguments.map((arg) => `(${agdaValue(e, arg)})`),
     ].join(' ');
   }
-  if (value.kind === 'Binary' && ['add', 'multiply'].includes(value.operator)) {
-    return `(${agdaValue(e, value.left)}) ${
-      value.operator === 'add' ? '+' : '*'
-    } (${agdaValue(e, value.right)})`;
+  if (value.kind === 'Binary') {
+    const op = {
+      add: '+',
+      remainder: '%',
+      divide: '/',
+      multiply: '*',
+      less: '<ᵇ',
+      lessOrEqual: '≤ᵇ',
+      equal: '≡ᵇ',
+      and: '∧',
+      or: '∨',
+    }[value.operator];
+    if (op) {
+      return `(${agdaValue(e, value.left)}) ${op} (${agdaValue(e, value.right)})`;
+    }
   }
   if (
     !['Name', 'Number', 'Text', 'Boolean'].includes(value.kind) ||
@@ -37,6 +86,43 @@ function agdaValue(e, value) {
     unsupported('agda', value.kind);
   }
   return e.expression(value);
+}
+
+// Branches and nested visits are themselves IO actions in Agda.
+function agdaAction(e, s) {
+  switch (s.kind) {
+    case 'Block':
+      if (s.statements.length !== 1) {
+        return unsupported('agda', 'action sequence');
+      }
+      return agdaAction(e, s.statements[0]);
+    case 'Print':
+      return e.print(s);
+    case 'If': {
+      const yes = agdaAction(e, s.then);
+      const no = agdaAction(e, s.otherwise);
+      return `if (${agdaValue(e, s.condition)}) then (${yes}) else (${no})`;
+    }
+    case 'CountingLoop': {
+      const start = agdaValue(e, s.start);
+      const end = agdaValue(e, s.end);
+      const action = agdaAction(e, s.body);
+      return `flip visit (drop (${start}) (upTo (${end}))) (λ ${s.variable} → ${action})`;
+    }
+    default:
+      return unsupported('agda', s.kind);
+  }
+}
+
+function agdaImports(e, program) {
+  agdaPrelude.forEach((line) => e.line(line));
+  let division = false;
+  walk(program, (item) => {
+    division ||= ['divide', 'remainder'].includes(item.operator);
+  });
+  if (division) {
+    e.line('open import Data.Nat.DivMod using (_/_; _%_)');
+  }
 }
 
 function writeMain(emitter, program, wrapped) {
@@ -50,13 +136,24 @@ function writeMain(emitter, program, wrapped) {
     emitter.depth += 1;
   }
   if (emitter.id === 'blood') {
-    emitter.line('pub fn main() fails { std.sys.IoError } {');
+    const malformed = [
+      'ReadLine',
+      'ReadFile',
+      'ReadFileLines',
+      'ProcessArguments',
+    ].some((k) => emitter.runtimeOperations.has(k))
+      ? ', std.Malformed'
+      : '';
+    emitter.line(`pub fn main() fails { std.sys.IoError${malformed} } {`);
     emitter.depth += 1;
     emitter.line('provide { std.sys.Host } {');
     emitter.depth += 1;
   }
   if (emitter.id === 'kova') {
-    emitter.line('fn main(io: std::Io) !std::IoError {');
+    const args = emitter.runtimeOperations.has('ProcessArguments')
+      ? 'ut_args: []String, '
+      : '';
+    emitter.line(`fn main(${args}io: std::Io) !std::IoError {`);
     emitter.depth += 1;
   }
   if (wrapped) {
@@ -77,20 +174,8 @@ function writeMain(emitter, program, wrapped) {
     emitter.line('end');
   }
 }
-export const scalarWriter = (Base) =>
-  class ScalarEmitter extends Base {
-    scalarType(type) {
-      return this.syntax.types[type] ?? unsupported(this.id, type);
-    }
-    valueOfNode(value) {
-      if (this.id === 'agda') {
-        return agdaValue(this, value);
-      }
-      if (value.kind === 'Interpolation') {
-        return this.outputString(value, false);
-      }
-      return this.expression(value);
-    }
+const withOutputAndControlFlow = (Base) =>
+  class ScalarOutputAndControl extends Base {
     outputString(value, newline) {
       const sigil = this.id === 'elixir' ? '#' : '$';
       const parts = value.kind === 'Interpolation' ? value.parts : [value];
@@ -117,30 +202,183 @@ export const scalarWriter = (Base) =>
         ? `try stdout::print(${text}, io)`
         : `std.sys.Stdio.write_out(${text})?`;
     }
+
+    terminator() {
+      return '';
+    }
+    binary(expr, parent) {
+      if (
+        this.id === 'elixir' &&
+        ['divide', 'remainder'].includes(expr.operator)
+      ) {
+        return `${expr.operator === 'divide' ? 'div' : 'rem'}(${this.expression(expr.left)}, ${this.expression(expr.right)})`;
+      }
+      return super.binary(expr, parent);
+    }
+    ifStatement(s) {
+      if (this.id === 'agda') {
+        this.line(agdaAction(this, s));
+        return;
+      }
+      if (this.id !== 'elixir') {
+        return super.ifStatement(s);
+      }
+      const tuple = stateTuple(s);
+      const state = tuple !== '{}';
+      this.openBlock(
+        `${state ? `${tuple} = ` : ''}if ${this.condition(s.condition)} do`
+      );
+      this.body(s.then);
+      if (state) {
+        this.line(tuple);
+      }
+      if (s.otherwise || state) {
+        this.depth -= 1;
+        this.line('else');
+        this.depth += 1;
+        if (s.otherwise?.kind === 'If') {
+          this.statement(s.otherwise);
+        } else if (s.otherwise) {
+          this.body(s.otherwise);
+        }
+        if (state) {
+          this.line(tuple);
+        }
+      }
+      this.closeBlock();
+    }
+    writeResult(s) {
+      if (!s.value) {
+        return this.line(
+          this.id === 'elixir' ? 'throw({:ut_return, nil})' : 'return'
+        );
+      }
+      if (this.id === 'elixir' && this.depth > 2) {
+        return this.line(`throw({:ut_return, ${this.valueOfNode(s.value)}})`);
+      }
+      return this.line(
+        (['kova', 'blood'].includes(this.id) ? 'return ' : '') +
+          this.valueOfNode(s.value)
+      );
+    }
+    whileStatement(s) {
+      if (this.id !== 'elixir') {
+        return super.whileStatement(s);
+      }
+      const tuple = stateTuple(s);
+      this.openBlock(
+        `${tuple} = Enum.reduce_while Stream.cycle([nil]), ${tuple}, fn _, ${tuple} ->`
+      );
+      this.openBlock(`if ${this.condition(s.condition)} do`);
+      this.body(s.body);
+      this.line(`{:cont, ${tuple}}`);
+      this.depth--;
+      this.line('else');
+      this.depth++;
+      this.line(`{:halt, ${tuple}}`);
+      this.closeBlock();
+      this.closeBlock();
+    }
+    countingLoop(loop) {
+      if (this.id !== 'agda') {
+        return super.countingLoop(loop);
+      }
+      this.line(agdaAction(this, loop));
+    }
+  };
+
+function bindingPrefix(id, s) {
+  if (id === 'agda') {
+    return 'let ';
+  }
+  if (s.kind !== 'Declaration' || id === 'elixir') {
+    return '';
+  }
+  return id === 'kova' && (s.mutable || s.elementsAssigned) ? 'var ' : 'let ';
+}
+
+function isComprehension(id, s) {
+  return id === 'elixir' && ['CountingLoop', 'ForEach'].includes(s.kind);
+}
+
+function kovaImports(emitter, program) {
+  emitter.line('import std');
+  let prints = false;
+  walk(program, (item) => {
+    prints ||= item.kind === 'Print';
+  });
+  if (prints) {
+    emitter.line('import std::stdout');
+  }
+  if (
+    ['ReadLine', 'ReadFile', 'ReadFileLines', 'WriteFile'].some((k) =>
+      emitter.runtimeOperations.has(k)
+    )
+  ) {
+    emitter.line('import std::fs');
+  }
+}
+
+function scalarParameter(writer, p) {
+  const type = writer.scalarType(p.type);
+  if (!p.writable) {
+    return `${p.name}: ${type}`;
+  }
+  return writer.id === 'blood'
+    ? `mut ${p.name}: ${type}`
+    : `${p.name}: mut ${type}`;
+}
+
+export const scalarWriter = (Base) =>
+  class ScalarEmitter extends withOutputAndControlFlow(Base) {
+    call(item) {
+      return capabilityCall(this, item) ?? super.call(item);
+    }
+    scalarType(type) {
+      if (type === 'map') {
+        return 'UtCollection';
+      }
+      if (type === 'real' && ['kova', 'blood'].includes(this.id)) {
+        return 'f64';
+      }
+      return this.syntax.types[type] ?? unsupported(this.id, type);
+    }
+    valueOfNode(value) {
+      if (this.id === 'agda') {
+        return agdaValue(this, value);
+      }
+      if (value.kind === 'Interpolation') {
+        return this.outputString(value, false);
+      }
+      return this.expression(value);
+    }
     statement(s) {
-      if (['Comment', 'Blank', 'Print'].includes(s.kind)) {
+      if (isComprehension(this.id, s)) {
+        return comprehension(this, s);
+      }
+      if (
+        [
+          'Comment',
+          'Blank',
+          'Print',
+          'If',
+          'While',
+          'LoopControl',
+          'CountingLoop',
+          'IndexAssignment',
+          'ForEach',
+        ].includes(s.kind)
+      ) {
         return super.statement(s);
       }
-      if (s.kind === 'Return' && s.value) {
-        return this.line(
-          (this.id === 'kova' ? 'return ' : '') + this.valueOfNode(s.value)
-        );
+      if (s.kind === 'Return') {
+        return this.writeResult(s);
       }
       if (s.kind === 'Evaluate') {
         return this.line(this.valueOfNode(s.expression));
       }
       if (['Declaration', 'Assignment'].includes(s.kind) && s.value) {
-        if (this.id === 'agda' && (s.mutable || s.kind === 'Assignment')) {
-          unsupported(this.id, 'mutation');
-        }
-        let prefix = '';
-        if (s.kind === 'Declaration' && this.id !== 'elixir') {
-          prefix = s.mutable
-            ? this.id === 'kova'
-              ? 'var '
-              : 'let mut '
-            : 'let ';
-        }
+        const prefix = bindingPrefix(this.id, s);
         return this.line(`${prefix + s.name} = ${this.valueOfNode(s.value)}`);
       }
       return unsupported(this.id, s.kind);
@@ -173,38 +411,52 @@ export const scalarWriter = (Base) =>
       if (this.id === 'elixir') {
         this.line(`def ${f.name}(${params.join(', ')}) do`);
       } else {
-        const args = f.parameters
-          .map((p) => `${p.name}: ${this.scalarType(p.type)}`)
-          .join(', ');
+        const args = f.parameters.map((p) => scalarParameter(this, p));
         const result =
           f.returnType === 'nothing'
             ? ''
             : (this.id === 'kova' ? ' ' : ' -> ') +
               this.scalarType(f.returnType);
-        this.line(`fn ${f.name}(${args})${result} {`);
+        this.line(signature(this.id, f, args, result));
       }
       this.depth += 1;
       this.body(f.body);
       this.depth -= 1;
+      if (this.id === 'elixir' && hasNestedReturn(f.body)) {
+        this.line('catch');
+        this.depth++;
+        this.line('{:ut_return, value} -> value');
+        this.depth--;
+      }
       this.line(this.id === 'elixir' ? 'end' : '}');
     }
     program(program) {
+      program = scalarIO(scalarBorrows(program, this.id), this.id);
       this.comments(program, 'comments');
       const main = program.main.statements.length > 0;
-      const wrapped = this.id === 'elixir' && program.functions.length > 0;
+      prepareRuntimeOperations(this, program);
+      const helpers = runtimeOperationDefinitions(this);
+      const wrapped =
+        this.id === 'elixir' &&
+        (program.functions.length > 0 || helpers.length > 0);
       if (this.id === 'agda') {
-        agdaPrelude.forEach((line) => this.line(line));
+        agdaImports(this, program);
       }
       if (this.id === 'blood') {
         this.line('namespace main');
       }
-      if (this.id === 'kova' && main) {
-        this.line('import std');
-        this.line('import std::stdout');
+      if (
+        this.id === 'kova' &&
+        (main || program.functions.some((f) => f.stdio || f.fs))
+      ) {
+        kovaImports(this, program);
       }
       if (wrapped) {
         this.line('defmodule Main do');
         this.depth += 1;
+      }
+      for (const line of helpers) {
+        this.line(line);
       }
       for (const f of program.functions) {
         if (this.lines.length) {

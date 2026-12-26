@@ -5,6 +5,7 @@ import {
 } from '../meta/loop-control.js';
 
 const conventional = new Set([
+  'blood',
   'c',
   'cpp',
   'csharp',
@@ -17,6 +18,7 @@ const conventional = new Set([
   'javascript',
   'julia',
   'kotlin',
+  'kova',
   'lean',
   'matlab',
   'nim',
@@ -70,7 +72,10 @@ export function readLoopControl(parser, word) {
     parser.endStatement();
     return 'break';
   }
-  const action = loopControlAction(parser.syntax.id, word);
+  const action = loopControlAction(
+    parser.syntax.family ?? parser.syntax.id,
+    word
+  );
   if (action) {
     parser.next();
     parser.endStatement();

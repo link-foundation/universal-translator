@@ -124,7 +124,7 @@ function valueType(spelling) {
     ? systemMetaTypes.get(
         words.replace(/^&\s*/u, '').replace(/\s*::\s*/gu, '::')
       )
-    : undefined;
+    : systemMetaTypes.get(words);
   if (systemType) {
     return systemType;
   }

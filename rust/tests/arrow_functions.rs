@@ -3,7 +3,9 @@
 //! The JavaScript twin is js/tests/arrow-functions.test.js.
 
 use std::{fs, path::Path};
-use universal_translator::{Mode, Options, Translator, meta::meaning_difference};
+use universal_translator::{
+    Mode, Options, Translator, check_equivalence, meta::meaning_difference,
+};
 
 fn translate(source: &str, from: &str, to: &str) -> String {
     Translator::new()
@@ -101,6 +103,22 @@ fn reads_callable_examples_back_in_each_supported_callable_reader() {
             "scala@2.9",
             "groovy",
             "dart",
+            "objc",
+            "fortran",
+            "gml",
+            "bash",
+            "elixir",
+            "blood",
+            "kova",
+            "crystal",
+            "rattle",
+            "wat",
+            "llvm",
+            "gas",
+            "nasm",
+            "arm64",
+            "jvm",
+            "cil",
         ] {
             let translated = translator
                 .from_meta(&meta, language, Some("javascript"), Mode::default())
@@ -114,6 +132,19 @@ fn reads_callable_examples_back_in_each_supported_callable_reader() {
                 "{} -> {language}",
                 path.display()
             );
+        }
+    }
+}
+
+#[test]
+fn keeps_nested_callable_slots_separate_from_scalar_captures() {
+    let source = include_str!("../../examples/programs/callables/function-composition.js");
+    for target in ["blood", "kova", "crystal"] {
+        let code = translate(source, "javascript", target);
+        assert!(code.contains(r#"ut_collection_map_get_map(ut_fn_env, "1")"#));
+        if target != "crystal" {
+            assert!(code.contains(r#"ut_collection_map_set_map(mut ut_fn_env, "0", ut_fn_slot0)"#));
+            assert!(code.contains("compose(outer: UtCollection, inner: UtCollection)"));
         }
     }
 }
@@ -190,11 +221,29 @@ fn records_nested_signatures_captures_and_support_reasons() {
             );
         }
     }
-    for target in ["fortran", "llvm"] {
-        let declines = translator
-            .unsupported_concepts(source, "javascript", target, Options::default())
-            .unwrap();
-        assert_eq!(declines[0].0, "function-value", "{target}");
+    let declines = translator
+        .unsupported_concepts(
+            "function make(n){return ()=>n;} const f=make(1); console.log(f());",
+            "javascript",
+            "fortran",
+            Options::default(),
+        )
+        .unwrap();
+    assert_eq!(declines[0].0, "function-value");
+    let wat = translate(source, "javascript", "wat");
+    for (needle, change) in [
+        ("i64.const 0\n    i64.ne", "i64.const 1\n    i64.ne"),
+        ("local.get $ut_fn_slot1", "local.get $ut_fn_slot0"),
+        ("call $square", "call $add_one"),
+    ] {
+        assert!(wat.contains(needle));
+        assert!(
+            translator
+                .to_meta(&wat.replacen(needle, change, 1), "wat")
+                .unwrap_err()
+                .to_string()
+                .contains("machine closure")
+        );
     }
 }
 
@@ -1058,5 +1107,49 @@ fn rejects_escaping_captured_or_incomplete_typed_records() {
         source.replace("Pair {y", "Other {y"),
     ] {
         assert!(t.to_meta(&invalid, "rust").is_err(), "{invalid}");
+    }
+}
+
+#[test]
+fn reads_machine_callbacks_even_when_only_named_functions_are_passed() {
+    let source =
+        "function inc(x){return x+1;} function run(f,n){return f(n);} console.log(run(inc,4));";
+    let translator = Translator::new();
+    let meta = translator.to_meta(source, "javascript").unwrap();
+    for target in ["wat", "llvm", "gas", "nasm", "arm64", "jvm", "cil"] {
+        let code = translate(source, "javascript", target);
+        assert_eq!(
+            meaning_difference(&meta, &translator.to_meta(&code, target).unwrap()),
+            None,
+            "{target}"
+        );
+    }
+}
+
+#[test]
+fn checks_callable_equivalents_in_matlab_r_lean_and_rocq() {
+    let translator = Translator::new();
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/programs/callables");
+    for entry in fs::read_dir(folder).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().and_then(|value| value.to_str()) != Some("js") {
+            continue;
+        }
+        let source = fs::read_to_string(&path).unwrap();
+        for target in ["matlab", "r", "lean", "rocq"] {
+            let check = check_equivalence(
+                &translator,
+                (&source, "javascript"),
+                (None, target),
+                Options::default(),
+            )
+            .unwrap_or_else(|error| panic!("{} -> {target}: {error}", path.display()));
+            assert!(
+                check.equivalent,
+                "{} -> {target}: {:?}",
+                path.display(),
+                check.differences
+            );
+        }
     }
 }

@@ -2,11 +2,11 @@
 use super::lexer::TokenType;
 use super::parser::{Parsed, Parser};
 use super::sqlite_recurrence::write_integer_value;
-use crate::meta::Node;
 use crate::meta::sqlite_flow::{
     FLOW_BINDING_LIMIT, FLOW_LIMIT, Flow, Step, guard as flow_guard, output,
 };
-use crate::meta::sqlite_recurrence::{Diagnostic, integer_expression};
+use crate::meta::sqlite_recurrence::Diagnostic;
+use crate::meta::{Node, sqlite_vector as vector};
 use std::collections::BTreeMap;
 
 const PROJECTION: &str = "SELECT ut_row FROM ut_run WHERE ut_row IS NOT NULL ORDER BY ut_tick";
@@ -28,8 +28,9 @@ pub(super) fn write(flow: &Flow, quote: impl Fn(&str) -> String) -> String {
         .map(|n| column(n))
         .collect::<Vec<_>>()
         .join(", ");
+    let separator = if columns.is_empty() { "" } else { ", " };
     let mut lines = vec![
-        format!("WITH RECURSIVE ut_run(ut_tick, ut_pc, ut_row, {columns}) AS ("),
+        format!("WITH RECURSIVE ut_run(ut_tick, ut_pc, ut_row{separator}{columns}) AS ("),
         format!("  VALUES (0, 0, NULL{})", ", 0".repeat(flow.names.len())),
     ];
     for (index, step) in flow.steps.iter().enumerate() {
@@ -51,7 +52,12 @@ pub(super) fn write(flow: &Flow, quote: impl Fn(&str) -> String) -> String {
             .value
             .as_ref()
             .map(|e| {
-                if e.is("Interpolation") {
+                if e.str("operator") == Some("realDivide") {
+                    format!(
+                        "printf('%.14g', ({} / 16.0))",
+                        part(e.node("left").expect("validated fixed-point output"))
+                    )
+                } else if e.is("Interpolation") {
                     let args = e.nodes("parts").into_iter().map(part).collect::<Vec<_>>();
                     format!("printf('{}', {})", "%s".repeat(args.len()), args.join(", "))
                 } else {
@@ -78,7 +84,7 @@ pub(super) fn write(flow: &Flow, quote: impl Fn(&str) -> String) -> String {
             .join(", ");
         lines.extend([
             "  UNION ALL".to_owned(),
-            format!("  SELECT ut_tick + 1, {next}, {result}, {updates}"),
+            format!("  SELECT ut_tick + 1, {next}, {result}{separator}{updates}"),
             format!("  FROM ut_run WHERE ut_pc = {index}"),
         ]);
     }
@@ -114,7 +120,7 @@ fn transition(
         {
             Node::new("Boolean").with("value", n == 1.0)
         } else {
-            flow_guard(&expr, scope, fail, true)?
+            vector::term(&expr, scope, fail, true, flow_guard)?
         };
         consume(parser, &format!("THEN {} ELSE", index + 1))?;
         Some(test)
@@ -137,14 +143,20 @@ fn transition(
         ..Step::default()
     };
     if !parser.accept("null") {
-        step.value = Some(output(&parser.expression()?, scope, fail, true)?);
+        step.value = Some(vector::term(
+            &parser.expression()?,
+            scope,
+            fail,
+            true,
+            output,
+        )?);
     }
     Ok(step)
 }
 
 pub(super) fn read(parser: &mut Parser, columns: &[String], fail: Diagnostic) -> Parsed {
     let invalid = || fail("invalid integer flow columns");
-    if !(4..=3 + FLOW_BINDING_LIMIT).contains(&columns.len())
+    if !(3..=3 + FLOW_BINDING_LIMIT).contains(&columns.len())
         || columns[..3] != ["ut_tick", "ut_pc", "ut_row"]
     {
         return Err(invalid());
@@ -190,7 +202,10 @@ pub(super) fn read(parser: &mut Parser, columns: &[String], fail: Diagnostic) ->
                 return Err(fail("multiple updates in one transition"));
             }
             step.key = Some(key.clone());
-            step.value = Some(integer_expression(&term, &scope, fail, true)?);
+            step.value = Some(
+                vector::update(&term, key, &scope, fail, true)
+                    .ok_or_else(|| fail("invalid SQLite update"))?,
+            );
         }
         if step.guard.is_some() && step.value.is_some() {
             return Err(fail("unexpected write at a guard"));

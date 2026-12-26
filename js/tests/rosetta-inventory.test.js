@@ -1,0 +1,190 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'test-anywhere';
+import {
+  checkCatalog,
+  fetchCatalog,
+  taskCategories,
+} from '../../scripts/rosetta-catalog.mjs';
+import {
+  inventoryPlan,
+  inventoryProblems,
+  inventoryReport,
+} from '../../scripts/check-rosetta.mjs';
+import { publishedCoverage } from '../../scripts/rosetta-coverage.mjs';
+
+const page = (pageid) => ({ pageid, ns: 0, title: `Task ${pageid}` });
+const pinned = taskCategories.map((category, index) => ({
+  ...page(index + 1),
+  categories: [category],
+  revision: 100 + index,
+}));
+
+function challengedAfter(
+  pages,
+  continued = false,
+  allowChallenge = true,
+  tasks = pinned
+) {
+  let calls = 0;
+  return checkCatalog(tasks, {
+    allowChallenge,
+    fetchResponse() {
+      calls++;
+      if (calls === 1) {
+        return globalThis.Response.json({
+          query: { categorymembers: pages },
+          ...(continued ? { continue: { cmcontinue: 'next' } } : {}),
+        });
+      }
+      return new globalThis.Response('challenge', {
+        status: 403,
+        headers: { 'cf-mitigated': 'challenge' },
+      });
+    },
+  });
+}
+
+describe('partial Rosetta Code membership observations', () => {
+  it('retains known additions, renames, moves and removals on later challenges', async () => {
+    for (const allow of [true, false]) {
+      await assert.rejects(
+        challengedAfter([page(3)], true, allow),
+        /added: Task 3/u
+      );
+      await assert.rejects(
+        challengedAfter([{ ...page(1), title: 'Rename' }], true, allow),
+        /changed title or categories: Rename/u
+      );
+      await assert.rejects(
+        challengedAfter([page(2)], true, allow),
+        /changed title or categories: Task 2/u
+      );
+      await assert.rejects(
+        challengedAfter([page(2)], false, allow),
+        /removed: Task 1/u
+      );
+    }
+  });
+
+  it('never infers removals from an unfinished category or passes an unverified default branch', async () => {
+    const morePinned = [...pinned, { ...pinned[0], ...page(3) }];
+    assert.equal(
+      (await challengedAfter([page(1)], true, true, morePinned)).skipped,
+      true
+    );
+    await assert.rejects(
+      challengedAfter([page(1)], false, true, morePinned),
+      /removed: Task 3/u
+    );
+    for (const continued of [true, false]) {
+      const result = await challengedAfter([page(1)], continued);
+      assert.equal(result.skipped, true);
+      await assert.rejects(
+        challengedAfter([page(1)], continued, false),
+        /administrator/u
+      );
+    }
+  });
+
+  it('rejects malformed continuations and changes to the original request', async () => {
+    for (const continuation of [
+      null,
+      false,
+      { cmcontinue: [] },
+      { cmcontinue: ' ' },
+      { cmcontinue: 'next', cmtitle: 'other' },
+    ]) {
+      await assert.rejects(
+        fetchCatalog(
+          async () => ({
+            query: { categorymembers: [page(1)] },
+            continue: continuation,
+          }),
+          { revisions: false }
+        ),
+        /Invalid or repeated continuation/u
+      );
+    }
+  });
+});
+
+describe('Rosetta Code shard reporting', () => {
+  const draft = {
+    scope: 'priority',
+    revision: pinned[1].revision,
+    source: 'console.log(1)',
+    sources: { python: 'print(1)', rust: 'rust', go: 'go' },
+    runs: [{ stdout: '1\n' }],
+  };
+  const plan = (fixture, shard, warn = 'true') => {
+    const contracts = new Map([[2, fixture]]);
+    return inventoryPlan(
+      pinned,
+      contracts,
+      inventoryProblems(pinned, contracts),
+      {
+        ROSETTA_WARN_INCOMPLETE: warn,
+        ROSETTA_DIRECTION_SHARD: shard,
+      }
+    );
+  };
+
+  it('validates both shards but designates only one to report coverage warnings', () => {
+    for (const shard of ['1/2', '2/2']) {
+      const result = plan(draft, shard);
+      assert.equal(result.warning, true);
+      assert.equal(result.primary, shard === '1/2');
+      assert.equal(plan(draft, shard, 'false').warning, false);
+      for (const broken of [
+        { revision: -1 },
+        { sources: { ...draft.sources, rubby: 'typo' } },
+        { sources: { ...draft.sources, go: null } },
+        { binaries: { wasmm: ['YQ=='] } },
+        { binaries: { wasm: ['?'] } },
+        { binaries: [] },
+        { binaries: null },
+      ]) {
+        const blocked = plan({ ...draft, ...broken }, shard);
+        assert.equal(blocked.warning, false);
+        assert.deepEqual(
+          blocked.blockers.map((task) => task.pageid),
+          [2]
+        );
+      }
+    }
+    assert.throws(() => plan(draft, '0/2'), /Invalid Rosetta Code shard/u);
+  });
+
+  it('shows only current absent leads and keeps them outside coverage counts', () => {
+    const contracts = new Map([[2, draft]]);
+    const records = pinned.map((task) => ({
+      ...task,
+      sha1: 'abc',
+      examples: [{ id: 'python', stage: 'trailing-newline' }],
+    }));
+    const paired = new Map(records.map((row) => [row.pageid, row]));
+    const unpaired = new Map(
+      records.map((row) => [row.pageid, { ...row, examples: [] }])
+    );
+    const audit = publishedCoverage(pinned, paired, unpaired);
+    const report = inventoryReport(
+      pinned,
+      contracts,
+      inventoryProblems(pinned, contracts),
+      audit.diagnoses,
+      audit
+    );
+    assert.match(report.summary, /0\/2 populated/u);
+    assert.match(report.summary, /1 priority drafts/u);
+    assert.match(
+      report.summary,
+      /1 Task 1 — published output differs by one newline/u
+    );
+    assert.doesNotMatch(report.summary, /2 Task 2/u);
+    paired.delete(1);
+    assert.equal(
+      publishedCoverage(pinned, paired, unpaired).review.has(1),
+      false
+    );
+  });
+});

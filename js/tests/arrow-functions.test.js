@@ -4,8 +4,9 @@
 import { describe, expect, it } from 'test-anywhere';
 import { readdirSync, readFileSync } from 'node:fs';
 
-import { createTranslator } from '../../js/src/index.js';
+import { checkEquivalence, createTranslator } from '../../js/src/index.js';
 import { createGrammarTranslator } from '../src/translator.js';
+import { machineTargetIds } from '../src/formal/machine-targets.js';
 import { meaningDifference, walk } from '../src/meta/tree.js';
 
 const translator = createTranslator();
@@ -108,6 +109,38 @@ it('restores typed subprogram environments and rejects edited captures', () => {
   }
 });
 
+it('keeps nested callable slots separate from scalar captures', () => {
+  const source = readFileSync(
+    new URL(
+      '../../examples/programs/callables/function-composition.js',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  for (const target of ['blood', 'kova', 'crystal']) {
+    const code = translator.translate(source, 'javascript', target);
+    expect(code).toContain('ut_collection_map_get_map(ut_fn_env, "1")');
+    if (target !== 'crystal') {
+      expect(code).toContain(
+        'ut_collection_map_set_map(mut ut_fn_env, "0", ut_fn_slot0)'
+      );
+      expect(code).toContain(
+        'compose(outer: UtCollection, inner: UtCollection)'
+      );
+    }
+  }
+});
+const environmentReaders = [
+  'blood',
+  'kova',
+  'crystal',
+  'objc',
+  'fortran',
+  'gml',
+  'bash',
+  'elixir',
+  'rattle',
+];
 describe('callable values', () => {
   const grammar = createGrammarTranslator();
   const folder = new URL('../../examples/programs/callables/', import.meta.url);
@@ -132,6 +165,8 @@ describe('callable values', () => {
         'd',
         'nim',
         ...managedAndSwiftReaders,
+        ...environmentReaders,
+        ...machineTargetIds,
       ]) {
         const translated = grammar.fromMeta(meta, language);
         expect([
@@ -180,11 +215,13 @@ describe('callable values', () => {
         /Invalid C closure/u
       );
     }
-    for (const target of ['fortran', 'llvm']) {
-      expect(
-        grammar.unsupportedConcepts(source, 'javascript', target)[0].concept
-      ).toBe('function-value');
-    }
+    expect(
+      grammar.unsupportedConcepts(
+        'function make(n){return ()=>n;} const f=make(1); console.log(f());',
+        'javascript',
+        'fortran'
+      )[0].concept
+    ).toBe('function-value');
   });
 
   it('keeps function values distinct from lazy C choices', () => {
@@ -970,5 +1007,60 @@ it('rejects escaping, captured or incomplete typed records', () => {
     source.replace('Pair {y', 'Other {y'),
   ]) {
     expect(() => translator.toMeta(invalid, 'rust')).toThrow();
+  }
+});
+
+it('checks machine closure tags, captures and direct calls before readback', () => {
+  const grammar = createGrammarTranslator();
+  const source = readFileSync(
+    new URL(
+      '../../examples/programs/callables/function-composition.js',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  const meta = grammar.toMeta(source, 'javascript');
+  const wat = grammar.fromMeta(meta, 'wat');
+  for (const [needle, change] of [
+    ['i64.const 0\n    i64.ne', 'i64.const 1\n    i64.ne'],
+    ['local.get $ut_fn_slot1', 'local.get $ut_fn_slot0'],
+    ['call $square', 'call $add_one'],
+  ]) {
+    expect(wat).toContain(needle);
+    expect(() => grammar.toMeta(wat.replace(needle, change), 'wat')).toThrow(
+      /machine closure/u
+    );
+  }
+});
+
+it('reads machine callbacks even when only named functions are passed', () => {
+  const grammar = createGrammarTranslator();
+  const source =
+    'function inc(x){return x+1;} function run(f,n){return f(n);} console.log(run(inc,4));';
+  const meta = grammar.toMeta(source, 'javascript');
+  for (const target of machineTargetIds) {
+    expect(
+      meaningDifference(
+        meta,
+        grammar.toMeta(grammar.fromMeta(meta, target), target)
+      )
+    ).toBeUndefined();
+  }
+});
+
+it('checks callable equivalents in MATLAB, R, Lean and Rocq', () => {
+  const folder = new URL('../../examples/programs/callables/', import.meta.url);
+  for (const file of readdirSync(folder).filter((item) =>
+    item.endsWith('.js')
+  )) {
+    const source = readFileSync(new URL(file, folder), 'utf8');
+    for (const to of ['matlab', 'r', 'lean', 'rocq']) {
+      const result = checkEquivalence(translator, {
+        source,
+        from: 'javascript',
+        to,
+      });
+      expect([file, to, result.equivalent]).toEqual([file, to, true]);
+    }
   }
 });

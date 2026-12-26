@@ -1,3 +1,4 @@
+import collectionTargets from '../../data/collection-targets.json' with { type: 'json' };
 import { linkedAppend } from '../../js/src/formal/c-array-growth.js';
 import {
   csharpIoPrefix,
@@ -30,12 +31,15 @@ export const adjacentLibraryModules = new Set([
 ]);
 
 const javaCall = new RegExp(
-  `\\bCommonLibrary\\.(?:processArguments|setProcessArguments|readCharacter|readLine|readFileLines|appendFile|readWideFileBytes|(?:read|write)File(?:Bytes)?|${[...pathOperations.keys()].join('|')})\\s*\\(`,
+  `\\bCommonLibrary\\.(?:thread(?:Start|Join(?:Wide)?)|tcp(?:Listen|Connect|Accept|LocalPort|Send|Receive|Close)|processArguments|setProcessArguments|readCharacter|readLine|readFileLines|appendFile|readWideFileBytes|(?:read|write)File(?:Bytes)?|${[...pathOperations.keys()].join('|')})\\s*\\(`,
   'u'
 );
 function linkedCalls(id) {
   const names = [
     ...linkedIoNames(id),
+    ...(collectionTargets[id]?.linked === 'ut'
+      ? ['utMapCreate', 'utStackCreate', 'utQueueCreate']
+      : []),
     ...(linkedAppend.has(id) ? [linkedAppend.get(id)] : []),
   ].map((name) => name.replaceAll('.', '\\.'));
   return new RegExp(
@@ -82,6 +86,8 @@ export function usesContractLibrary(base, source) {
     base === 'csharp' && source.includes(csharpIoPrefix);
   return (
     usesLinkedIo(base, source) ||
+    (collectionTargets[base]?.linked === 'CommonLibrary.' &&
+      /\bCommonLibrary\.(?:Map|Stack|Queue)Create\s*\(/iu.test(source)) ||
     libraryImports[base]?.test(source) ||
     usesCsharpLibrary ||
     (base === 'java' &&
@@ -102,8 +108,8 @@ export const libraryFiles = {
   ruby: 'common_library.rb',
   lua: 'common_library.lua',
   php: 'common_library.php',
-  c: 'common_library.h',
-  cpp: 'common_library.hpp',
+  c: ['common_library.h', 'common_library_system.h'],
+  cpp: ['common_library.hpp', 'common_library_system.h'],
   csharp: 'CommonLibrary.cs',
   java: 'CommonLibrary.java',
   go: 'common_library.go',
@@ -117,7 +123,7 @@ export const libraryFiles = {
   julia: 'common_library.jl',
   r: 'common_library.R',
   groovy: 'CommonLibrary.groovy',
-  objc: ['CommonLibrary.h', 'common_library.h'],
+  objc: ['CommonLibrary.h', 'common_library.h', 'common_library_system.h'],
   nim: 'common_library.nim',
   d: 'common_library.d',
   pascal: 'CommonLibrary.pas',

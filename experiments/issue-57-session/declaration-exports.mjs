@@ -185,8 +185,8 @@ function methods(nodes, interfaces) {
   );
 }
 
-// A structural union accepts objects carrying both properties. Keep this
-// overlap as a third case, and scope the alias to required string fields.
+// A structural union also accepts objects carrying multiple properties.
+// Bound the number of required text fields because overlaps grow exponentially.
 function mapAlias(node, interfaces) {
   const name = node.id.name;
   typeName(name, interfaces);
@@ -200,7 +200,7 @@ function mapAlias(node, interfaces) {
   check(
     key.type === 'TSStringKeyword' &&
       value.type === 'TSUnionType' &&
-      value.types.length === 2
+      [2, 3].includes(value.types.length)
   );
   const fields = distinct(
     value.types.map((arm) => {
@@ -365,12 +365,24 @@ function emitDeclarations(meta) {
 function rustMap(name, fields) {
   const keys = fields.map((field) => field.values[0].id);
   const members = keys.map((key) => `${snake(key)}: String`);
-  const variants = keys.map(
-    (key, i) => `    ${variant(camel(key))} { ${members[i]} },`
-  );
+  const labels = keys.map((key) => variant(camel(key)));
+  const variants = labels.map((label, i) => `    ${label} { ${members[i]} },`);
+  // Preserve the two-property API when a third alternative is introduced.
+  const overlaps = [[0, 1]];
+  if (keys.length === 3) {
+    overlaps.push([0, 2], [1, 2], [0, 1, 2]);
+  }
+  const names = new Set(labels);
+  for (const indices of overlaps) {
+    const label =
+      indices.at(-1) === 1 ? 'Both' : indices.map((i) => labels[i]).join('And');
+    check(!names.has(label));
+    names.add(label);
+    const parts = indices.map((i) => members[i]).join(', ');
+    variants.push(`    ${label} { ${parts} },`);
+  }
   return `pub enum ${name}Value {
 ${variants.join('\n')}
-    Both { ${members.join(', ')} },
 }
 pub type ${name} = properties::Entries<${name}Value>;`;
 }
@@ -559,8 +571,10 @@ function rustBinding(header, fields, types) {
   }
   const alias = /^pub enum (\w+)Value \{$/u.exec(header);
   if (alias) {
-    check(fields.length === 4);
-    const keys = fields.slice(0, 2).map((line) => {
+    // One case per nonempty subset and a closing brace. The full
+    // re-emission check below validates each overlap and the map alias.
+    check(fields.length === 4 || fields.length === 8);
+    const keys = fields.slice(0, Math.log2(fields.length)).map((line) => {
       const key = /\{ (r#type|\w+): String \}/u.exec(line)?.[1];
       check(key);
       return term(

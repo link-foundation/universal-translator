@@ -1,5 +1,6 @@
-use std::fs;
-use std::path::{Path, PathBuf};
+#[path = "support/machine_examples.rs"]
+mod machine_examples;
+use machine_examples::{golden, source, tasks};
 
 use universal_translator::formal::lowering::{Instruction, LoweredProgram};
 use universal_translator::formal::machine_reader::{read_cil, read_jvm, read_nasm};
@@ -1643,59 +1644,6 @@ fn assembly_labels_stay_local_to_their_procedure() {
             assert!(read(&invalid).is_err(), "{dialect}: {suffix}");
         }
     }
-}
-
-fn programs() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/programs")
-}
-
-fn read(path: PathBuf) -> String {
-    fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()))
-}
-
-/// The tasks with committed machine output. The shared grammar tests
-/// verify that every unwritten pair has a declared refusal.
-fn tasks() -> Vec<String> {
-    let folder = programs().join("translated");
-    let mut names: Vec<String> = fs::read_dir(&folder)
-        .expect("the goldens folder")
-        .map(|entry| {
-            entry
-                .expect("a golden entry")
-                .file_name()
-                .to_string_lossy()
-                .into_owned()
-        })
-        .filter(|task| folder.join(task).join(format!("{task}.asm")).is_file())
-        .collect();
-    names.sort();
-    names
-}
-
-fn extension(target: &str) -> &'static str {
-    match target {
-        "nasm" => "asm",
-        "gas" => "s",
-        "arm64" => "arm64",
-        "cil" => "il",
-        "jvm" => "j",
-        "llvm" => "ll",
-        "wat" => "wat",
-        other => panic!("not a machine target: {other}"),
-    }
-}
-
-fn source(task: &str) -> String {
-    read(programs().join(format!("{task}.js")))
-}
-
-fn golden(task: &str, target: &str) -> String {
-    read(
-        programs()
-            .join("translated")
-            .join(task)
-            .join(format!("{task}.{}", extension(target))),
-    )
 }
 
 fn translate(source: &str, from: &str, to: &str) -> String {

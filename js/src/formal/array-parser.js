@@ -789,7 +789,7 @@ const withArrayExpressions = (Base) =>
       ) {
         return spreadIndices(this);
       }
-      if (this.syntax.id === 'rust') {
+      if ((this.syntax.family ?? this.syntax.id) === 'rust') {
         return this.rustArray(false);
       }
       if (this.syntax.id === 'perl') {
@@ -813,7 +813,10 @@ const withArrayExpressions = (Base) =>
         return node('Length', { array: this.unary() });
       }
       const value = super.unary();
-      if (this.syntax.id === 'rust' && this.accept('as')) {
+      if (
+        (this.syntax.family ?? this.syntax.id) === 'rust' &&
+        this.accept('as')
+      ) {
         const type = this.expectName();
         if (value.rustCharacter) {
           return rustCharacterCast(value.value, type, this.peek().line);
