@@ -437,12 +437,36 @@ modules:
       shared
         examples/programs/translated/concurrent-computing/concurrent-computing.cpp
           sha256 35725ce16dc80642ed20538d5ab0a86a077c2fbf4c1892911aee6b9d028bafd0
+  'golden:examples/programs/translated/concurrent-computing/concurrent-computing.cs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/concurrent-computing/concurrent-computing.cs
+          sha256 eaf0a10feaf77faa90f61826c78c5e9ce4644e81e6ccb0dcb7a2d84304ad173c
   'golden:examples/programs/translated/concurrent-computing/concurrent-computing.go'
     kind golden
     files
       shared
         examples/programs/translated/concurrent-computing/concurrent-computing.go
           sha256 ea16db527bce72cf0132c2b639a306abbc2b23d88ec9648a324cff3a832c5ff8
+  'golden:examples/programs/translated/concurrent-computing/concurrent-computing.groovy'
+    kind golden
+    files
+      shared
+        examples/programs/translated/concurrent-computing/concurrent-computing.groovy
+          sha256 e628d099858d8f5dfc755ff4d29e8d4a4e604c9920828ea05efa926e408b0eb4
+  'golden:examples/programs/translated/concurrent-computing/concurrent-computing.java'
+    kind golden
+    files
+      shared
+        examples/programs/translated/concurrent-computing/concurrent-computing.java
+          sha256 5c24f2c4faf0752ceaf89777e9de89e2f5fdf06490101eb4d3799d4b77c91a09
+  'golden:examples/programs/translated/concurrent-computing/concurrent-computing.kt'
+    kind golden
+    files
+      shared
+        examples/programs/translated/concurrent-computing/concurrent-computing.kt
+          sha256 745784ec4856248a2ebb6b54b80ef86ed038f0f232ad90ee8356b4ac1960a8a0
   'golden:examples/programs/translated/concurrent-computing/concurrent-computing.m'
     kind golden
     files
@@ -473,6 +497,18 @@ modules:
       shared
         examples/programs/translated/concurrent-computing/concurrent-computing.rs
           sha256 22cbecd95e076f6b7c49c6ca147522eb25d0ddcceb2b03fad615150f4bd06cc9
+  'golden:examples/programs/translated/concurrent-computing/concurrent-computing.scala'
+    kind golden
+    files
+      shared
+        examples/programs/translated/concurrent-computing/concurrent-computing.scala
+          sha256 dcab2ffd58057863d7bb20fbf7cd171f314cbb39097ef716da79923c7965e30a
+  'golden:examples/programs/translated/concurrent-computing/concurrent-computing.vb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/concurrent-computing/concurrent-computing.vb
+          sha256 d6ee2bc6761c70d38c12a36917b8fd9f750d0b4e6d5adabd1dcf4330d0e71179
   'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.R'
     kind golden
     files
@@ -1457,39 +1493,3 @@ modules:
       shared
         examples/programs/translated/function-composition/function-composition.asm
           sha256 e6bfdee9faae968ec6153948480f85c1be4a7f2b9a3631ba5bfffb0a363709fb
-  'golden:examples/programs/translated/function-composition/function-composition.c'
-    kind golden
-    files
-      shared
-        examples/programs/translated/function-composition/function-composition.c
-          sha256 b0d374ec99d8429797c2bee97b08ad0b1437921dcd2294f4949e62e187c90cdd
-  'golden:examples/programs/translated/function-composition/function-composition.cpp'
-    kind golden
-    files
-      shared
-        examples/programs/translated/function-composition/function-composition.cpp
-          sha256 a072a1e83347ab5ab39780a8ae7c57cc46f0e2e51c34576466f9b0bb6c980273
-  'golden:examples/programs/translated/function-composition/function-composition.cs'
-    kind golden
-    files
-      shared
-        examples/programs/translated/function-composition/function-composition.cs
-          sha256 4b6bf7037941361e9fd0d0fd6783db7acbfc15f39e600efc9228dc9b748d002c
-  'golden:examples/programs/translated/function-composition/function-composition.d'
-    kind golden
-    files
-      shared
-        examples/programs/translated/function-composition/function-composition.d
-          sha256 f291b887978df7c5047a15e47f0047f179d0d0547d4ce9702f1960506b4e3c8d
-  'golden:examples/programs/translated/function-composition/function-composition.dart'
-    kind golden
-    files
-      shared
-        examples/programs/translated/function-composition/function-composition.dart
-          sha256 b36cffa59e875e474cb2c688fd88f9a774177d7123868834fb5742254c7c6ba6
-  'golden:examples/programs/translated/function-composition/function-composition.f90'
-    kind golden
-    files
-      shared
-        examples/programs/translated/function-composition/function-composition.f90
-          sha256 80cb058f6479b39982191a05b7941301b6097e0945187317eb157e0d252591cb

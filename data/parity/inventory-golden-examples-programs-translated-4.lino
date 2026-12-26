@@ -1,4 +1,40 @@
 modules:
+  'golden:examples/programs/translated/leap-year/leap-year.il'
+    kind golden
+    files
+      shared
+        examples/programs/translated/leap-year/leap-year.il
+          sha256 7e2ac507c55513970f3a9b10953e8de165785a56873fa3567110eb937ed33d82
+  'golden:examples/programs/translated/leap-year/leap-year.j'
+    kind golden
+    files
+      shared
+        examples/programs/translated/leap-year/leap-year.j
+          sha256 7d0ca8b7fdd5f59a697e04bb642d965a5fdd64e67dd7f3c7cd8ff6577e2fa48b
+  'golden:examples/programs/translated/leap-year/leap-year.java'
+    kind golden
+    files
+      shared
+        examples/programs/translated/leap-year/leap-year.java
+          sha256 f44815351a68fd085bbd6cfc00b7fe33f50f58a425290ca8d6b0e9f24bd3931a
+  'golden:examples/programs/translated/leap-year/leap-year.jl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/leap-year/leap-year.jl
+          sha256 b85c5251216043c54adeb0598265f3f39303bf998121ffb55e1813f2b94b4b01
+  'golden:examples/programs/translated/leap-year/leap-year.js'
+    kind golden
+    files
+      shared
+        examples/programs/translated/leap-year/leap-year.js
+          sha256 b1f509227c55b7816cff1462490bf7e8cd67bb23a0330a2c85015eca93c31193
+  'golden:examples/programs/translated/leap-year/leap-year.kt'
+    kind golden
+    files
+      shared
+        examples/programs/translated/leap-year/leap-year.kt
+          sha256 6c3accfae9fd510cfe488e3f99c1858e853dacde4b4601d1e15b1a02b0c161a6
   'golden:examples/programs/translated/leap-year/leap-year.lean'
     kind golden
     files
@@ -239,6 +275,12 @@ modules:
       shared
         examples/programs/translated/library-member-resolution/library-member-resolution.kt
           sha256 45e0a6d3a3e0b6356b2809cc4061acfc69e15bd0c742d07834e4a940dc8762ba
+  'golden:examples/programs/translated/library-member-resolution/library-member-resolution.lean'
+    kind golden
+    files
+      shared
+        examples/programs/translated/library-member-resolution/library-member-resolution.lean
+          sha256 332522842b360993f85f2d1099557b4f656383a9b47872f5f88b0ed2ba7193c2
   'golden:examples/programs/translated/library-member-resolution/library-member-resolution.ll'
     kind golden
     files
@@ -317,6 +359,12 @@ modules:
       shared
         examples/programs/translated/library-member-resolution/library-member-resolution.scala
           sha256 3af0b89425641ed6e1122a233eb18e06539688398f0bae2c21a26c97e72c065d
+  'golden:examples/programs/translated/library-member-resolution/library-member-resolution.sh'
+    kind golden
+    files
+      shared
+        examples/programs/translated/library-member-resolution/library-member-resolution.sh
+          sha256 f4c82bb8a29fb27eea5af66c1928fc2fe2f20ca7207509df8151a176f4afdf96
   'golden:examples/programs/translated/library-member-resolution/library-member-resolution.swift'
     kind golden
     files
@@ -329,6 +377,12 @@ modules:
       shared
         examples/programs/translated/library-member-resolution/library-member-resolution.ts
           sha256 75d93743db820cb85caab98a03412ec15855661c895d4bbf4f9fdb7f9c9fee5a
+  'golden:examples/programs/translated/library-member-resolution/library-member-resolution.v'
+    kind golden
+    files
+      shared
+        examples/programs/translated/library-member-resolution/library-member-resolution.v
+          sha256 f014f89ec3ff9f7f588de285aac155a224cb12d3584f8ad42269c1e902f49ffd
   'golden:examples/programs/translated/library-member-resolution/library-member-resolution.vb'
     kind golden
     files
@@ -1439,57 +1493,3 @@ modules:
       shared
         examples/programs/translated/palindrome-detection/palindrome-detection.lua
           sha256 60d6b357b79556b65992030a71197e717cb48096840f950d23f297bd66bc1784
-  'golden:examples/programs/translated/palindrome-detection/palindrome-detection.m'
-    kind golden
-    files
-      shared
-        examples/programs/translated/palindrome-detection/palindrome-detection.m
-          sha256 8c4ff2f63e4e72d63f79cd9876a7923b22447e99625a9d192ed5e851cb398779
-  'golden:examples/programs/translated/palindrome-detection/palindrome-detection.matlab'
-    kind golden
-    files
-      shared
-        examples/programs/translated/palindrome-detection/palindrome-detection.matlab
-          sha256 6076b02a4187c7e90d41b7ecda0f983e67ae15901c920f6766a3883c6f36426f
-  'golden:examples/programs/translated/palindrome-detection/palindrome-detection.nim'
-    kind golden
-    files
-      shared
-        examples/programs/translated/palindrome-detection/palindrome-detection.nim
-          sha256 aaff6b21bdf41e26920a79dd35009dd95479646de971d852560b99fbcab1a5ee
-  'golden:examples/programs/translated/palindrome-detection/palindrome-detection.pas'
-    kind golden
-    files
-      shared
-        examples/programs/translated/palindrome-detection/palindrome-detection.pas
-          sha256 ac92fbef50628da48492bb3863e1d68528599c301f245fcfe69e0577e7bb303a
-  'golden:examples/programs/translated/palindrome-detection/palindrome-detection.php'
-    kind golden
-    files
-      shared
-        examples/programs/translated/palindrome-detection/palindrome-detection.php
-          sha256 865fbdff711385e1f8bd9e002ce69114740e7a00e772cf2d728bb9a25e3907da
-  'golden:examples/programs/translated/palindrome-detection/palindrome-detection.pl'
-    kind golden
-    files
-      shared
-        examples/programs/translated/palindrome-detection/palindrome-detection.pl
-          sha256 3930e54494712e4b6ff26dcffcb94d418a87b2e5bb0ee97dae4ff0e3f858375c
-  'golden:examples/programs/translated/palindrome-detection/palindrome-detection.py'
-    kind golden
-    files
-      shared
-        examples/programs/translated/palindrome-detection/palindrome-detection.py
-          sha256 d7389824339e4feaf68da90f74f977cdff54bf7fc97909b5d350d1afc9537cc3
-  'golden:examples/programs/translated/palindrome-detection/palindrome-detection.rb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/palindrome-detection/palindrome-detection.rb
-          sha256 b03920c94122a7f67d872965a87ff28068b78d8407a09ba1b1cffca7721b428a
-  'golden:examples/programs/translated/palindrome-detection/palindrome-detection.rs'
-    kind golden
-    files
-      shared
-        examples/programs/translated/palindrome-detection/palindrome-detection.rs
-          sha256 4ac120b53ae3d4c5d27b337734f05ef9b02ff8ffb61164713bd823b9e8e73a7d

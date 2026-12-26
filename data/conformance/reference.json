@@ -224,7 +224,7 @@
     "library-member-resolution.js": {
       "language": "javascript",
       "refusals": {
-        "absolute-value": ["bash", "lean", "rocq", "agda"]
+        "absolute-value": ["agda"]
       }
     },
     "linear-search.js": {
@@ -278,7 +278,6 @@
     "read-a-file-line-by-line.js": {
       "language": "javascript",
       "refusals": {
-        "file-lines": ["objc"],
         "array-operations": ["agda"]
       }
     },
@@ -298,7 +297,6 @@
     "reverse-a-string.js": {
       "language": "javascript",
       "refusals": {
-        "text-character-iteration": ["objc"],
         "array-operations": ["agda"]
       }
     },
@@ -366,9 +364,7 @@
     "towers-of-hanoi.js": {
       "language": "javascript",
       "refusals": {
-        "non-equational-program": ["agda"],
-        "non-scalar-program": ["blood", "crystal", "kova", "rattle"],
-        "escaping-branch": ["elixir"]
+        "non-equational-program": ["agda"]
       }
     },
     "user-input-text.js": {
@@ -380,33 +376,31 @@
     "write-entire-file.js": {
       "language": "javascript",
       "refusals": {
-        "file-io": ["objc", "agda"]
+        "file-io": ["agda"]
       }
     },
     "callables/apply-a-callback-to-an-array.js": {
       "language": "javascript",
       "refusals": {
-        "array-operations": ["agda"],
-        "non-scalar-program": ["blood", "crystal", "kova"]
+        "array-operations": ["agda"]
       }
     },
     "callables/closures-value-capture.js": {
       "language": "javascript",
       "refusals": {
-        "non-equational-program": ["agda"],
-        "non-scalar-program": ["blood", "crystal", "kova"]
+        "non-equational-program": ["agda"]
       }
     },
     "callables/function-composition.js": {
       "language": "javascript",
       "refusals": {
-        "non-scalar-program": ["agda", "blood", "crystal", "kova"]
+        "non-scalar-program": ["agda"]
       }
     },
     "callables/higher-order-functions.js": {
       "language": "javascript",
       "refusals": {
-        "non-scalar-program": ["agda", "blood", "crystal", "kova"]
+        "non-scalar-program": ["agda"]
       }
     },
     "objects-and-concurrency/classes.js": {
@@ -429,26 +423,14 @@
           "php",
           "php@7",
           "php@5",
-          "csharp",
-          "csharp@6",
-          "csharp@5",
-          "java",
-          "java@5",
-          "java@1.4",
-          "kotlin",
           "swift",
           "swift@2",
           "swift@1",
           "dart",
-          "scala",
-          "scala@2.10",
-          "scala@2.9",
           "julia",
           "r",
-          "groovy",
           "nim",
           "d",
-          "vb",
           "matlab",
           "lean",
           "rocq"
@@ -498,42 +480,23 @@
           "php",
           "php@7",
           "php@5",
-          "csharp",
-          "csharp@6",
-          "csharp@5",
-          "java",
-          "java@5",
-          "java@1.4",
-          "kotlin",
           "swift",
           "swift@2",
           "swift@1",
           "dart",
-          "scala",
-          "scala@2.10",
-          "scala@2.9",
           "julia",
           "r",
-          "groovy",
           "nim",
           "d",
           "pascal",
           "fortran",
           "ada",
-          "vb",
           "bash",
           "matlab",
           "zig",
           "lean",
           "rocq",
-          "gml",
-          "nasm",
-          "gas",
-          "arm64",
-          "cil",
-          "jvm",
-          "llvm",
-          "wat"
+          "gml"
         ],
         "non-equational-program": ["agda"],
         "non-scalar-program": ["blood", "crystal", "elixir", "kova", "rattle"]

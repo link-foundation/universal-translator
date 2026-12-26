@@ -76,7 +76,7 @@ modules:
     files
       shared
         data/runtime/runtime-operations.json
-          sha256 5daefa3fdc09e57b21a06e940e94d437bb652e6ce3e610da7b407d1697b43ae6
+          sha256 654e49ff29a6ef95ba93bd353cf0915b84ead5d84ae742baf9d0581390a6710d
   'rule-set:data/runtime/sql-between.json'
     kind rule-set
     files
@@ -166,7 +166,7 @@ modules:
     files
       shared
         data/system-targets.json
-          sha256 15a5f331c98706283283c0e60b65df36836b9c91239bb7bf745c927592d89ccb
+          sha256 3184138bc7396cecdf85207ee5628e4ec4a87643da8dfb6dbea715d36529167e
   'rule-set:data/text-repetition-cases.json'
     kind rule-set
     files

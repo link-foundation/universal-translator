@@ -13,7 +13,10 @@ modules:
           sha256 20ec95609614e29aaed88869435c83c85e4f752bc7e68d71748f2ce6bc99a638
           reexports
         js/src/formal/wasm-host.js
-          sha256 484cdb42f909cbd7992dde5d5e8e6e33fe7bf95fea527930b513389c90655c2e
+          sha256 0e6836f421d17ceb75b4794cc4f6a1b618c995072d1e90a2bd206d64200c351d
+          reexports
+        js/src/formal/wasm-loopback.js
+          sha256 2521f0d4eab3fc615a0b0a5a7b5c5768efb4eff2abe18dd3e1907e0edf43e9a8
           reexports
         js/src/live/api.js
           sha256 dfc8683f297a3f2113ba0d6ad2f345eed4670081c573e5cc806735afa5aa049b
@@ -137,7 +140,7 @@ modules:
       drawbelow
         implementations
           javascript
-            js/src/formal/wasm-host.js function drawBelow 92
+            js/src/formal/wasm-host.js function drawBelow 94
       editrules
         implementations
           javascript
@@ -421,15 +424,19 @@ modules:
       wasmarray
         implementations
           javascript
-            js/src/formal/wasm-host.js function wasmArray 3
+            js/src/formal/wasm-host.js function wasmArray 4
       wasmcollections
         implementations
           javascript
             js/src/formal/wasm-collections.js function wasmCollections 3
+      wasmloopback
+        implementations
+          javascript
+            js/src/formal/wasm-loopback.js function wasmLoopback 4
       wasmvalueoperations
         implementations
           javascript
-            js/src/formal/wasm-host.js function wasmValueOperations 20
+            js/src/formal/wasm-host.js function wasmValueOperations 21
       wordstandardskey
         implementations
           javascript

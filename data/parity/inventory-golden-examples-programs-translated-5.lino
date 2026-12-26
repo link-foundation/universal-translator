@@ -1,4 +1,58 @@
 modules:
+  'golden:examples/programs/translated/palindrome-detection/palindrome-detection.m'
+    kind golden
+    files
+      shared
+        examples/programs/translated/palindrome-detection/palindrome-detection.m
+          sha256 8c4ff2f63e4e72d63f79cd9876a7923b22447e99625a9d192ed5e851cb398779
+  'golden:examples/programs/translated/palindrome-detection/palindrome-detection.matlab'
+    kind golden
+    files
+      shared
+        examples/programs/translated/palindrome-detection/palindrome-detection.matlab
+          sha256 6076b02a4187c7e90d41b7ecda0f983e67ae15901c920f6766a3883c6f36426f
+  'golden:examples/programs/translated/palindrome-detection/palindrome-detection.nim'
+    kind golden
+    files
+      shared
+        examples/programs/translated/palindrome-detection/palindrome-detection.nim
+          sha256 aaff6b21bdf41e26920a79dd35009dd95479646de971d852560b99fbcab1a5ee
+  'golden:examples/programs/translated/palindrome-detection/palindrome-detection.pas'
+    kind golden
+    files
+      shared
+        examples/programs/translated/palindrome-detection/palindrome-detection.pas
+          sha256 ac92fbef50628da48492bb3863e1d68528599c301f245fcfe69e0577e7bb303a
+  'golden:examples/programs/translated/palindrome-detection/palindrome-detection.php'
+    kind golden
+    files
+      shared
+        examples/programs/translated/palindrome-detection/palindrome-detection.php
+          sha256 865fbdff711385e1f8bd9e002ce69114740e7a00e772cf2d728bb9a25e3907da
+  'golden:examples/programs/translated/palindrome-detection/palindrome-detection.pl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/palindrome-detection/palindrome-detection.pl
+          sha256 3930e54494712e4b6ff26dcffcb94d418a87b2e5bb0ee97dae4ff0e3f858375c
+  'golden:examples/programs/translated/palindrome-detection/palindrome-detection.py'
+    kind golden
+    files
+      shared
+        examples/programs/translated/palindrome-detection/palindrome-detection.py
+          sha256 d7389824339e4feaf68da90f74f977cdff54bf7fc97909b5d350d1afc9537cc3
+  'golden:examples/programs/translated/palindrome-detection/palindrome-detection.rb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/palindrome-detection/palindrome-detection.rb
+          sha256 b03920c94122a7f67d872965a87ff28068b78d8407a09ba1b1cffca7721b428a
+  'golden:examples/programs/translated/palindrome-detection/palindrome-detection.rs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/palindrome-detection/palindrome-detection.rs
+          sha256 4ac120b53ae3d4c5d27b337734f05ef9b02ff8ffb61164713bd823b9e8e73a7d
   'golden:examples/programs/translated/palindrome-detection/palindrome-detection.s'
     kind golden
     files
@@ -1145,6 +1199,12 @@ modules:
       shared
         examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.lua
           sha256 980fbf85ba85f292c6f891c4d42557ea6e553832f3dc71005e26edf54f8a63d5
+  'golden:examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.m'
+    kind golden
+    files
+      shared
+        examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.m
+          sha256 08e540fbac936e6adee527a6da5ab8f4b495e503af60a4f6fcba617c1bfef62a
   'golden:examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.matlab'
     kind golden
     files
@@ -1433,63 +1493,3 @@ modules:
       shared
         examples/programs/translated/real-array/real-array.rs
           sha256 aa5ce828173ca79a8838372bfdf98cf880e697f8c8abd18cffd73aa7a864b4f3
-  'golden:examples/programs/translated/real-array/real-array.s'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.s
-          sha256 e6594c6d9c9bbbc25eca889af4e259b1d880a080daa44c436b2ecf43cf088623
-  'golden:examples/programs/translated/real-array/real-array.scala'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.scala
-          sha256 c26dcaf1dfc1c3f35af66a60fb0b1e2694170c07b6991b1a41067f8d4505f177
-  'golden:examples/programs/translated/real-array/real-array.swift'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.swift
-          sha256 26243c94eb9b0844a155cc817d6ca98438418421425328b73cebe9bf275955e5
-  'golden:examples/programs/translated/real-array/real-array.ts'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.ts
-          sha256 291492a9ab6cb1d0e9062de4fed7a35f5a6eb616c886da69308f6cef9a4f8cc6
-  'golden:examples/programs/translated/real-array/real-array.v'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.v
-          sha256 452c6853e3f9f3919ecab834921aa25f55aa4d3415821c466768f267494b8b8d
-  'golden:examples/programs/translated/real-array/real-array.vb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.vb
-          sha256 f53e2cc5e35c15f7a047fdc568187b6dd008d23d29cde653f795e5ff05986969
-  'golden:examples/programs/translated/real-array/real-array.wat'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.wat
-          sha256 62c1f88a29d6c01953b57d556c261868db385238cfc07ddcdf24574669b216ca
-  'golden:examples/programs/translated/real-array/real-array.zig'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.zig
-          sha256 995fa29c1fb7132500f144fe2491ffaf4c366277bf6c33b8e6e2ae1b2dfb293d
-  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.R'
-    kind golden
-    files
-      shared
-        examples/programs/translated/repeat-a-string/repeat-a-string.R
-          sha256 85d87aae57930a7a8ebb3e0a90bac8d75119d442785f7d1c44f1c40204cb5a74
-  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.adb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/repeat-a-string/repeat-a-string.adb
-          sha256 0b0f622863f87b6ef47addee68c5a0430deb3dcf34b234b50b5b25020265c0ef

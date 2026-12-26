@@ -1,4 +1,40 @@
 modules:
+  'golden:examples/programs/translated/function-composition/function-composition.c'
+    kind golden
+    files
+      shared
+        examples/programs/translated/function-composition/function-composition.c
+          sha256 b0d374ec99d8429797c2bee97b08ad0b1437921dcd2294f4949e62e187c90cdd
+  'golden:examples/programs/translated/function-composition/function-composition.cpp'
+    kind golden
+    files
+      shared
+        examples/programs/translated/function-composition/function-composition.cpp
+          sha256 a072a1e83347ab5ab39780a8ae7c57cc46f0e2e51c34576466f9b0bb6c980273
+  'golden:examples/programs/translated/function-composition/function-composition.cs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/function-composition/function-composition.cs
+          sha256 4b6bf7037941361e9fd0d0fd6783db7acbfc15f39e600efc9228dc9b748d002c
+  'golden:examples/programs/translated/function-composition/function-composition.d'
+    kind golden
+    files
+      shared
+        examples/programs/translated/function-composition/function-composition.d
+          sha256 f291b887978df7c5047a15e47f0047f179d0d0547d4ce9702f1960506b4e3c8d
+  'golden:examples/programs/translated/function-composition/function-composition.dart'
+    kind golden
+    files
+      shared
+        examples/programs/translated/function-composition/function-composition.dart
+          sha256 b36cffa59e875e474cb2c688fd88f9a774177d7123868834fb5742254c7c6ba6
+  'golden:examples/programs/translated/function-composition/function-composition.f90'
+    kind golden
+    files
+      shared
+        examples/programs/translated/function-composition/function-composition.f90
+          sha256 80cb058f6479b39982191a05b7941301b6097e0945187317eb157e0d252591cb
   'golden:examples/programs/translated/function-composition/function-composition.gml'
     kind golden
     files
@@ -1457,39 +1493,3 @@ modules:
       shared
         examples/programs/translated/leap-year/leap-year.groovy
           sha256 95a3d3bf0514b7aadc48cd221cdd303bb212adf47c36c864a26dbc67249d1731
-  'golden:examples/programs/translated/leap-year/leap-year.il'
-    kind golden
-    files
-      shared
-        examples/programs/translated/leap-year/leap-year.il
-          sha256 7e2ac507c55513970f3a9b10953e8de165785a56873fa3567110eb937ed33d82
-  'golden:examples/programs/translated/leap-year/leap-year.j'
-    kind golden
-    files
-      shared
-        examples/programs/translated/leap-year/leap-year.j
-          sha256 7d0ca8b7fdd5f59a697e04bb642d965a5fdd64e67dd7f3c7cd8ff6577e2fa48b
-  'golden:examples/programs/translated/leap-year/leap-year.java'
-    kind golden
-    files
-      shared
-        examples/programs/translated/leap-year/leap-year.java
-          sha256 f44815351a68fd085bbd6cfc00b7fe33f50f58a425290ca8d6b0e9f24bd3931a
-  'golden:examples/programs/translated/leap-year/leap-year.jl'
-    kind golden
-    files
-      shared
-        examples/programs/translated/leap-year/leap-year.jl
-          sha256 b85c5251216043c54adeb0598265f3f39303bf998121ffb55e1813f2b94b4b01
-  'golden:examples/programs/translated/leap-year/leap-year.js'
-    kind golden
-    files
-      shared
-        examples/programs/translated/leap-year/leap-year.js
-          sha256 b1f509227c55b7816cff1462490bf7e8cd67bb23a0330a2c85015eca93c31193
-  'golden:examples/programs/translated/leap-year/leap-year.kt'
-    kind golden
-    files
-      shared
-        examples/programs/translated/leap-year/leap-year.kt
-          sha256 6c3accfae9fd510cfe488e3f99c1858e853dacde4b4601d1e15b1a02b0c161a6

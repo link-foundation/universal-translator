@@ -169,7 +169,7 @@ modules:
     files
       javascript
         js/src/formal/library-members.js
-          sha256 c2e91aaf9935d7c188b68d7166e7720da10be05dcaf51531df5e9986b0de3cc5
+          sha256 cd3bb32600e3f6554ee2ebc885251805aefb38ecab7c0e64a3965f6f2ad91606
           reexports
         js/src/meta/library-members.js
           sha256 06a2b083b570f73ab9b8682e33a093d6bfa6adeb2d14e62cc3016a63ad2a4aef
@@ -377,11 +377,11 @@ modules:
     files
       javascript
         js/src/formal/lowering.js
-          sha256 ab9e8bef199c15c5215a4cd2256e9afa5b3f32c4e39a004c14c09f0633adbbb9
+          sha256 3013864df6f040f99f3f957a3dffc9f93af80b5f70e9543a7237abc49beb81ac
           reexports
       rust
         rust/src/formal/lowering.rs
-          sha256 14f338afa1cb7bae8b9bfa1dbcb3c4a10b9beda0f0cf723d20dcb2ab7a05c81c
+          sha256 528c11e46f8c02ff85a08e0a40d98d732fa6feba87a756d2415968d78d7baa6f
           reexports
     api
       isrelation
@@ -449,11 +449,11 @@ modules:
     files
       javascript
         js/src/formal/machine-closures.js
-          sha256 62e75e036840038af51ca02a715085cabfe98230df207157af1b161b01db9cb4
+          sha256 44cd2d257b479d43f7e2a657fe942a060b64f3bbbd216b111799d5db30649ed2
           reexports
       rust
         rust/src/formal/machine_closures.rs
-          sha256 b80dd31c55acfd071926a90e8f3ca86382b1f27558697c83d54d38a51cd2aefd
+          sha256 6f3bc38726bdf4bfdb8769a909db71c325064e520fc2c7429b422d0ec729513d
           reexports
     api
       call
@@ -463,7 +463,7 @@ modules:
       encoded
         implementations
           rust
-            rust/src/formal/machine_closures.rs function encoded 277
+            rust/src/formal/machine_closures.rs function encoded 305
       helper
         implementations
           rust
@@ -471,15 +471,15 @@ modules:
       lower
         implementations
           rust
-            rust/src/formal/machine_closures.rs function lower 144
+            rust/src/formal/machine_closures.rs function lower 160
       lowerformal
         implementations
           rust
-            rust/src/formal/machine_closures.rs function lower_formal 264
+            rust/src/formal/machine_closures.rs function lower_formal 292
       lowermachineclosures
         implementations
           javascript
-            js/src/formal/machine-closures.js function lowerMachineClosures 93
+            js/src/formal/machine-closures.js function lowerMachineClosures 96
       map
         implementations
           rust
@@ -487,11 +487,11 @@ modules:
       read
         implementations
           rust
-            rust/src/formal/machine_closures.rs function read 287
+            rust/src/formal/machine_closures.rs function read 315
       readmachineclosures
         implementations
           javascript
-            js/src/formal/machine-closures.js function readMachineClosures 177
+            js/src/formal/machine-closures.js function readMachineClosures 189
       result
         implementations
           rust
@@ -505,51 +505,51 @@ modules:
           reexports
       rust
         rust/src/formal/machine_io.rs
-          sha256 de87fb1ddd03e3901c45099b8e80d3a4c2067e7df6be8b4706f6efdba2070b49
+          sha256 2ae8799e3c7279ad075ad1cd40b6dd6d8883e9eac065775195ed9efd33cb552b
           reexports
     api
       all
         implementations
           rust
-            rust/src/formal/machine_io.rs function all 234
+            rust/src/formal/machine_io.rs function all 248
       allnative
         implementations
           rust
-            rust/src/formal/machine_io.rs function all_native 238
+            rust/src/formal/machine_io.rs function all_native 252
       fortarget
         implementations
           rust
-            rust/src/formal/machine_io.rs function for_target 107
+            rust/src/formal/machine_io.rs function for_target 121
       frombinaryname
         implementations
           rust
-            rust/src/formal/machine_io.rs function from_binary_name 179
+            rust/src/formal/machine_io.rs function from_binary_name 193
       fromkind
         implementations
           rust
-            rust/src/formal/machine_io.rs function from_kind 95
+            rust/src/formal/machine_io.rs function from_kind 109
       fromname
         implementations
           rust
-            rust/src/formal/machine_io.rs function from_name 101
+            rust/src/formal/machine_io.rs function from_name 115
       fromnativename
         implementations
           rust
-            rust/src/formal/machine_io.rs function from_native_name 175
+            rust/src/formal/machine_io.rs function from_native_name 189
       fromwatname
         implementations
           rust
-            rust/src/formal/machine_io.rs function from_wat_name 171
+            rust/src/formal/machine_io.rs function from_wat_name 185
       hosttypes
         implementations
           javascript
             js/src/formal/machine-io.js function hostTypes 147
           rust
-            rust/src/formal/machine_io.rs function host_types 260
+            rust/src/formal/machine_io.rs function host_types 274
       lift
         implementations
           rust
-            rust/src/formal/machine_io.rs function lift 314
+            rust/src/formal/machine_io.rs function lift 332
       liftmachineio
         implementations
           javascript
@@ -581,7 +581,7 @@ modules:
       machinevalue
         implementations
           rust
-            rust/src/formal/machine_io.rs function machine_value 116
+            rust/src/formal/machine_io.rs function machine_value 130
       machinevaluename
         implementations
           javascript
@@ -589,15 +589,15 @@ modules:
       name
         implementations
           rust
-            rust/src/formal/machine_io.rs function name 207
+            rust/src/formal/machine_io.rs function name 221
       parameters
         implementations
           rust
-            rust/src/formal/machine_io.rs function parameters 299
+            rust/src/formal/machine_io.rs function parameters 313
       returnsarray
         implementations
           rust
-            rust/src/formal/machine_io.rs function returns_array 285
+            rust/src/formal/machine_io.rs function returns_array 299
       supports
         implementations
           rust
@@ -613,11 +613,11 @@ modules:
       watimport
         implementations
           rust
-            rust/src/formal/machine_io.rs function wat_import 189
+            rust/src/formal/machine_io.rs function wat_import 203
       watsignature
         implementations
           rust
-            rust/src/formal/machine_io.rs function wat_signature 197
+            rust/src/formal/machine_io.rs function wat_signature 211
   'module:js/src/formal/machine-llvm.js'
     kind module
     files

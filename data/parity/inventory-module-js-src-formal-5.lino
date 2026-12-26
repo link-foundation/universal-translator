@@ -157,7 +157,7 @@ modules:
     files
       javascript
         js/src/formal/machine-reader-wasm-binary.js
-          sha256 2a2a4c97fa484e729520a08bb5d7d84a376a456a5706c29cfd0e49312985cde4
+          sha256 919e22b61e37c2e04c9ee54326009eb3137a9850f66964b3ab318431c9459182
           reexports
         js/src/formal/machine-reader-wasm-sections.js
           sha256 4c1899d68c50d600cea422fd454ffde5592201ee735db8a050b48db5584d5318
@@ -168,7 +168,7 @@ modules:
             readVector
       rust
         rust/src/formal/machine_reader_wasm_binary.rs
-          sha256 c03db7f2b32881d860865f74d89537cbd576095c624b03a2279571a7102a17b9
+          sha256 51cb5b0284a1bbf5be72fc1feb4d9887bc089484b77a061091abe0b73c3eb1e6
           reexports
         rust/src/formal/machine_reader_wasm_numeric.rs
           sha256 2a9e6299559b2d31a2d9a08cffd73402ad26969d866ac7f3f8d2dad85dc140fc
@@ -244,9 +244,9 @@ modules:
       readwasmbinary
         implementations
           javascript
-            js/src/formal/machine-reader-wasm-binary.js function readWasmBinary 1291
+            js/src/formal/machine-reader-wasm-binary.js function readWasmBinary 1298
           rust
-            rust/src/formal/machine_reader_wasm_binary.rs function read_wasm_binary 1194
+            rust/src/formal/machine_reader_wasm_binary.rs function read_wasm_binary 1199
       real
         implementations
           javascript
