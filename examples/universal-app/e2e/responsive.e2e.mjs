@@ -28,6 +28,7 @@ async function panes(page) {
 
 export async function responsiveTranslation(browser, url, errors) {
   const context = await browser.newContext({
+    locale: 'ru',
     viewport: { width: 430, height: 932 },
     hasTouch: true,
     isMobile: true,
@@ -37,6 +38,13 @@ export async function responsiveTranslation(browser, url, errors) {
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto(url);
     await page.waitForSelector('#execution-output[aria-busy=false]');
+    const locale = page.locator('#quick-locale');
+    assert.equal(
+      await locale.evaluate(
+        (select) => globalThis.getComputedStyle(select).textOverflow
+      ),
+      'ellipsis'
+    );
     await page.fill('textarea#source-text', 'console.log(123);');
     await page.waitForSelector('#target-text', { state: 'visible' });
     await page.waitForFunction(() =>
@@ -77,6 +85,19 @@ export async function responsiveTranslation(browser, url, errors) {
       await handle.press('ArrowDown');
       assert.equal((await panes(page)).height, before.height + 16);
       if (viewport.width > 860) {
+        // The localized automatic choice must fit beside the native arrow.
+        assert.ok(
+          await locale.evaluate((select) => {
+            const ctx = globalThis.document
+              .createElement('canvas')
+              .getContext('2d');
+            ctx.font = globalThis.getComputedStyle(select).font;
+            return (
+              select.clientWidth >=
+              ctx.measureText(select.selectedOptions[0].textContent).width + 24
+            );
+          })
+        );
         await handle.press('ArrowLeft');
         assert.equal((await panes(page)).left, before.left - 16);
       }

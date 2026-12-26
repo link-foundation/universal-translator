@@ -255,7 +255,8 @@ textarea {
   min-width: 0;
   field-sizing: content;
   min-inline-size: min(7.5rem, 100%);
-  max-inline-size: 13rem;
+  max-inline-size: 16rem;
+  text-overflow: ellipsis;
   padding: 0 10px;
   background: var(--card);
   border: 1px solid var(--line);
