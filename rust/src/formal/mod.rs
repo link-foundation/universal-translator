@@ -45,6 +45,7 @@ mod machine_languages;
 pub mod machine_llvm;
 mod machine_managed_io;
 mod machine_native_io;
+pub(crate) mod machine_objects;
 pub mod machine_reader;
 pub mod machine_reader_assembly;
 mod machine_reader_i32;

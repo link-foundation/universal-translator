@@ -218,7 +218,13 @@ fn instance_state_and_dynamic_dispatch_round_trip() {
     let translator = Translator::new();
     for task in ["classes", "polymorphism"] {
         let source = read(&format!("objects-and-concurrency/{task}"));
-        for target in targets.as_object().unwrap().keys() {
+        for target in targets
+            .as_object()
+            .unwrap()
+            .keys()
+            .map(String::as_str)
+            .chain(machine_target_ids())
+        {
             let result = universal_translator::check_equivalence(
                 &translator,
                 (&source, "javascript"),

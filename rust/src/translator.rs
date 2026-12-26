@@ -482,7 +482,7 @@ impl Translator {
         settings: &Settings,
     ) -> Result<Node, GrammarError> {
         let decoded = crate::formal::machine_closures::read((self.stages.lift)(machine)?)?;
-        let raw = meta::for_each::raise_for_each(decoded);
+        let raw = meta::for_each::raise_for_each(crate::formal::machine_objects::read(decoded)?);
         let lifted = rules::infer_mutability(crate::formal::c_array_growth::raise_inferred(raw));
         if let Some(source) = source {
             self.report(
@@ -762,7 +762,7 @@ impl Translator {
         let adapted = if matches!(settings.to.as_str(), "c" | "ada" | "pascal" | "zig") {
             crate::formal::c_closures::lower(adapted, &settings.to)
         } else if machine_target_ids().contains(&settings.to.as_str()) {
-            crate::formal::machine_closures::lower(adapted)
+            crate::formal::machine_closures::lower(crate::formal::machine_objects::lower(adapted)?)
         } else {
             adapted
         };
@@ -1335,10 +1335,14 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
             ),
             (
                 "writer-objects",
-                missing(crate::formal::objects::supports)
-                    .into_iter()
-                    .chain(["javascript@es5", "python@2"])
-                    .collect(),
+                missing(|id| {
+                    natural::is_natural_language(id)
+                        || machine_target_ids().contains(&id)
+                        || crate::formal::objects::supports(id)
+                })
+                .into_iter()
+                .chain(["javascript@es5", "python@2"])
+                .collect(),
             ),
             (
                 "writer-system-library",

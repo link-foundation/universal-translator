@@ -17,18 +17,18 @@ fn evaluator(id: &str) -> bool {
         .is_some_and(|d| !d.is_empty() && d.bytes().all(|b| b.is_ascii_digit()))
 }
 
-fn call(id: &str, args: Vec<Node>) -> Node {
+pub(super) fn call(id: &str, args: Vec<Node>) -> Node {
     Node::new("Call")
         .with("callee", id)
         .with("arguments", args)
         .with("type", "integer")
 }
 
-fn result(value: Node) -> Node {
+pub(super) fn result(value: Node) -> Node {
     Node::new("Return").with("value", value)
 }
 
-fn helper(id: &str, params: Vec<String>, statements: Vec<Node>) -> Node {
+pub(super) fn helper(id: &str, params: Vec<String>, statements: Vec<Node>) -> Node {
     let parameters = params
         .into_iter()
         .map(|p| {
@@ -45,7 +45,7 @@ fn helper(id: &str, params: Vec<String>, statements: Vec<Node>) -> Node {
         .with("comments", Vec::<String>::new())
 }
 
-fn map(op: &str, args: Vec<Node>, ty: &str) -> Node {
+pub(super) fn map(op: &str, args: Vec<Node>, ty: &str) -> Node {
     Node::new("CollectionCall")
         .with("operation", op)
         .with("arguments", args)

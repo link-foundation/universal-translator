@@ -19,6 +19,10 @@ import {
   lowerMachineClosures,
   readMachineClosures,
 } from './formal/machine-closures.js';
+import {
+  lowerMachineObjects,
+  readMachineObjects,
+} from './formal/machine-objects.js';
 import { checkFilledArrayLengths } from './formal/arrays.js';
 import {
   boundedGrowth,
@@ -352,7 +356,13 @@ defineSupportGroup(
   'writer-system-library',
   (target) => !isNaturalLanguage(target) && !supportsSystemLibrary(target)
 );
-defineSupportGroup('writer-objects', (target) => !supportsObjects(target));
+defineSupportGroup(
+  'writer-objects',
+  (target) =>
+    !isNaturalLanguage(target) &&
+    !machineTargetIds.includes(target) &&
+    !supportsObjects(target)
+);
 
 defineSupportGroup(
   'writer-absolute-value',
@@ -669,7 +679,7 @@ function sequenceProgram(program, settings) {
 function adaptProgram(program, settings) {
   const original = adaptNativeCProgram(program, settings);
   if (machineTargetIds.includes(settings.to)) {
-    return lowerMachineClosures(original);
+    return lowerMachineClosures(lowerMachineObjects(original));
   }
   const native = ['c', 'ada', 'pascal', 'zig'].includes(settings.to)
     ? lowerCClosures(original, settings.to)
@@ -692,7 +702,7 @@ function createMachineTyper({ lift, infer }, meaning, trace) {
   return (machine, from, source) => {
     // Lifted instructions have no declaration annotations before inference.
     const raw = boundedGrowth(
-      raiseForEach(readMachineClosures(lift(machine))),
+      raiseForEach(readMachineObjects(readMachineClosures(lift(machine)))),
       true,
       {
         untyped: true,
