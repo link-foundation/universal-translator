@@ -82,6 +82,7 @@ for (const [operation, { arity, stores, result }] of collectionOperations) {
     });
   }
 }
+register('show_boolean', { kind: 'ShowBoolean', parameters: 1 });
 const absolute = { kind: 'AbsoluteValue', parameters: 1 };
 register('absolute_integer', absolute);
 register('absolute_real', absolute);

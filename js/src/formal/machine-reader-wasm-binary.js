@@ -134,6 +134,7 @@ const hostImports = new Map([
     ['text_scalar_at', [textValue, integerValue], textValue],
     ['text_scalar_slice', [textValue, integerValue, integerValue], textValue],
     ['show_integer', integerValue, textValue],
+    ['show_boolean', integerValue, textValue],
     ['random_below', integerValue, integerValue],
     ...[...machineTextLengths.keys()].map((name) => [
       name,

@@ -147,3 +147,17 @@ ${store}`;
     );
   }
 });
+
+it('prints and recovers boolean literals, slots and comparisons in machine code', async () => {
+  const source = `const flag = true;
+console.log(7 < 9);
+console.log(false);
+console.log(flag);
+console.log(9.2 < 8.5);
+`;
+  expect(await run(source)).toBe('true\nfalse\ntrue\nfalse\n');
+  for (const target of ['wat', 'nasm', 'gas', 'arm64', 'llvm', 'jvm', 'cil']) {
+    const assembly = translator.translate(source, 'javascript', target);
+    expect(translator.translate(assembly, target, 'javascript')).toBe(source);
+  }
+});

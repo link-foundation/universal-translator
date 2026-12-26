@@ -650,8 +650,11 @@ impl<'a> FunctionLowering<'a> {
                 } else {
                     Instruction::PrintInteger
                 });
-            } else if self.host_io && part.str("type") == Some("text") {
+            } else if self.host_io && matches!(part.str("type"), Some("text" | "boolean")) {
                 self.value(part)?;
+                if part.str("type") == Some("boolean") {
+                    self.emit(Instruction::HostIo(HostIo::ShowBoolean));
+                }
                 self.emit(Instruction::PrintTextValue);
             } else {
                 let kind = part.str("type").unwrap_or("untyped");

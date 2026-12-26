@@ -83,6 +83,7 @@ export function wasmValueOperations(text, intern, array, limit) {
   return {
     ...scalars,
     ...wasmCollections(text, array, scalars.text_scalar_compare, limit),
+    show_boolean: (value) => intern(value === 0n ? 'false' : 'true'),
     absolute_integer: (value) => (value < 0n ? -value : value),
     absolute_real: (bits) => bits & 0x7fff_ffff_ffff_ffffn,
   };

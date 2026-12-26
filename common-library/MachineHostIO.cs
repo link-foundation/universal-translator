@@ -187,6 +187,7 @@ public static class MachineHostIO
         return values;
     }
 
+    public static long show_boolean(long x) => text_value(x == 0 ? "false" : "true");
     public static long absolute_integer(long x) => x == long.MinValue ? x : Math.Abs(x);
     public static double absolute_real_f64(double x) => Math.Abs(x);
 

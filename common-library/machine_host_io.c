@@ -361,6 +361,10 @@ value *ut_host_process_arguments(value include_program) {
     return items;
 }
 
+value ut_host_show_boolean(value flag) {
+    return flag ? ut_host_text_value("true", 4) : ut_host_text_value("false", 5);
+}
+
 value ut_host_absolute_integer(value input) {
     return input >> 63 ? 0 - input : input;
 }

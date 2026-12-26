@@ -622,6 +622,9 @@ class FunctionLifting {
     if (stack.length < count) {
       throw liftError(`"${name}" needs ${count} values on the stack`);
     }
+    if (name === 'show_boolean') {
+      return slotValue(stack.pop(), 'boolean');
+    }
     return liftMachineIo(name, stack.splice(stack.length - count, count));
   }
 

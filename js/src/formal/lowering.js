@@ -397,8 +397,11 @@ class FunctionLowering {
       } else if (['integer', 'real'].includes(part.type)) {
         this.value(part);
         this.emit(part.type === 'real' ? 'print-real' : 'print-integer');
-      } else if (this.hostIo && part.type === 'text') {
+      } else if (this.hostIo && ['text', 'boolean'].includes(part.type)) {
         this.value(part);
+        if (part.type === 'boolean') {
+          this.emit('host-io', 'show_boolean');
+        }
         this.emit('print-text-value');
       } else {
         throw unsupported(`printing a ${part.type ?? 'untyped'} value`);

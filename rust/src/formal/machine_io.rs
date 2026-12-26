@@ -41,6 +41,7 @@ pub enum HostIo {
     ProcessArguments,
     JoinText,
     ShowInteger,
+    ShowBoolean,
     RandomBelow,
     DecodeUtf8Slice,
     DecodeFloat64LE,
@@ -180,6 +181,7 @@ impl HostIo {
             "read_file_bytes" => Some(Self::ReadFileBytes),
             "write_file_bytes" => Some(Self::WriteFileBytes),
             "random_below" => Some(Self::RandomBelow),
+            "show_boolean" => Some(Self::ShowBoolean),
             _ => Self::from_name(name),
         }
     }
@@ -205,6 +207,7 @@ impl HostIo {
     pub fn name(self) -> &'static str {
         match self {
             Self::Collection { name, .. } => name,
+            Self::ShowBoolean => "show_boolean",
             Self::AbsoluteInteger => "absolute_integer",
             Self::AbsoluteReal => "absolute_real",
             Self::AbsoluteRealF64 => "absolute_real_f64",
@@ -239,6 +242,7 @@ impl HostIo {
                 Self::WriteFileBytes,
                 Self::RandomBelow,
                 Self::AbsoluteInteger,
+                Self::ShowBoolean,
                 if typed {
                     Self::AbsoluteRealF64
                 } else {

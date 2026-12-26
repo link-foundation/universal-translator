@@ -3298,6 +3298,10 @@ ontology:
     is runtime-adapter
     signatureParameters text text
     yields text
+  ShowBoolean:
+    is runtime-adapter
+    signatureParameters boolean
+    yields text
   ShowInteger:
     is runtime-adapter
     signatureParameters integer

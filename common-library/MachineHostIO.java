@@ -203,6 +203,7 @@ public final class MachineHostIO {
         return values;
     }
 
+    public static long show_boolean(long x) { return text_value(x == 0 ? "false" : "true"); }
     public static long absolute_integer(long x) { return Math.abs(x); }
     public static double absolute_real_f64(double x) { return Math.abs(x); }
 

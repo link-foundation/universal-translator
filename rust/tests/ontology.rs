@@ -3154,3 +3154,27 @@ function make(n) { const data = new Array(n).fill(1); return data; } const a = m
         );
     }
 }
+
+#[test]
+fn machine_targets_round_trip_boolean_output_and_typed_collections() {
+    let translator = Translator::new();
+    for source in [
+        "const flag = true; console.log(7 < 9); console.log(false); console.log(flag); console.log(9.2 < 8.5);",
+        r#"
+import { mapCreate, mapSet, mapGet, mapHas } from '../../common-library/common-library.mjs';
+const items = mapCreate();
+mapSet(items, "key", -3.5);
+console.log(mapHas(items, "key"));
+console.log(Math.abs(mapGet(items, "key")));
+"#,
+    ] {
+        let meta = translator.to_meta(source, "javascript").unwrap();
+        for target in ["wat", "nasm", "gas", "arm64", "llvm", "cil", "jvm"] {
+            let written = translator
+                .from_meta(&meta, target, Some("javascript"), Mode::default())
+                .unwrap_or_else(|error| panic!("{target}: {error}"));
+            let back = translator.to_meta(&written, target).unwrap();
+            assert_eq!(meaning_difference(&meta, &back), None, "{target}");
+        }
+    }
+}

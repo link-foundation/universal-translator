@@ -776,6 +776,10 @@ impl<'a> FunctionLifting<'a> {
             Instruction::TextValue(text) => {
                 stack.push(Node::new("Text").with("value", text.as_str()))
             }
+            Instruction::HostIo(super::machine_io::HostIo::ShowBoolean) => {
+                let value = pop(stack)?;
+                stack.push(slot_value(value, "boolean")?);
+            }
             Instruction::HostIo(operation) => {
                 let count = operation.parameters();
                 if stack.len() < count {
