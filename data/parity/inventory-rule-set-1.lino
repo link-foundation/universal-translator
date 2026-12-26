@@ -1474,7 +1474,7 @@ modules:
     files
       shared
         data/runtime/agda-equations.json
-          sha256 e3d7e326a990b59d621ab7fe1aab6df777a9a41d71e1ef53e541b73bb8406044
+          sha256 427e61146bd9bbeeab02235786788159d5935041492613b29e277f101a712f01
   'rule-set:data/runtime/c-array-append.json'
     kind rule-set
     files
