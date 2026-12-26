@@ -87,3 +87,12 @@ it('round trips UTF-8 files through verified OpenGML buffer helpers', () => {
   verify('read-a-file-line-by-line', ['gml']);
   verify('write-entire-file', ['gml']);
 });
+
+it('retains binary64 arrays and function signatures outside Agda', () => {
+  for (const task of ['temperature-conversion', 'real-array']) {
+    verify(task, ['blood', 'crystal', 'elixir', 'kova', 'rattle']);
+  }
+  expect(() =>
+    translator.translate('console.log(1.5);', 'javascript', 'agda')
+  ).toThrow();
+});

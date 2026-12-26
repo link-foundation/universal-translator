@@ -641,7 +641,7 @@ fn beyond_scalar(node: &Node) -> bool {
             .iter()
             .any(|p| !terms.member("scalar-input-types", p.str("type").unwrap_or_default()));
     }
-    node.str("type") == Some("real")
+    false
 }
 fn single_action(block: &Node) -> bool {
     block.is("If")
@@ -650,7 +650,10 @@ fn single_action(block: &Node) -> bool {
 }
 
 fn beyond_equations(node: &Node) -> bool {
-    if ontology().member("non-equational-nodes", &node.kind) {
+    if node.str("type") == Some("real")
+        || node.str("returnType") == Some("real")
+        || ontology().member("non-equational-nodes", &node.kind)
+    {
         return true;
     }
     match node.kind.as_str() {

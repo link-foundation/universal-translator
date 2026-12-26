@@ -330,11 +330,13 @@ const textLiterals = {
 };
 
 const realLiterals = {
+  kova: (elements) => `List<f64>.from([${elements}])`,
   go: (elements) => `[]float64{${elements}}`,
   kotlin: (elements) => `doubleArrayOf(${elements})`,
 };
 
 const realConstructors = {
+  kova: (length, fill) => `List<f64>.filled(usize(${length}), ${fill})`,
   csharp: (length) => `new double[${length}]`,
   java: (length) => `new double[${length}]`,
   kotlin: (length, fill) => `DoubleArray(${length}) { ${fill} }`,

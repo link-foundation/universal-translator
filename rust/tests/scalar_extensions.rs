@@ -84,3 +84,13 @@ fn gml_text_files() {
         verify(source, &["gml"]);
     }
 }
+
+#[test]
+fn real_function_signatures_and_arrays() {
+    for source in [
+        include_str!("../../examples/programs/temperature-conversion.js"),
+        include_str!("../../examples/programs/real-array.js"),
+    ] {
+        verify(source, &["blood", "crystal", "elixir", "kova", "rattle"]);
+    }
+}

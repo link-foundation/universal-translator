@@ -412,14 +412,15 @@ function listOperation(tokens, i, out, skip) {
   const t = tokens[i];
   const at = (...v) => matches(tokens, i, ...v);
 
-  if (at('List', '<', 'i64', '>', '.', 'from', '(', '[')) {
+  const element = tokens[i + 2]?.value === 'f64' ? 'f64' : 'i64';
+  if (at('List', '<', element, '>', '.', 'from', '(', '[')) {
     const end = closing(tokens, i + 7, '[', ']');
     if (matches(tokens, end + 1, ')')) {
       skip.add(end + 1);
       return i + 6;
     }
   }
-  if (at('List', '<', 'i64', '>', '.', 'filled', '(', 'usize', '(')) {
+  if (at('List', '<', element, '>', '.', 'filled', '(', 'usize', '(')) {
     out.push(t, ...tokens.slice(i + 4, i + 7));
     return i + 7;
   }

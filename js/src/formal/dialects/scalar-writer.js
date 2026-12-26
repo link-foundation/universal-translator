@@ -286,6 +286,9 @@ function isComprehension(id, s) {
 export const scalarWriter = (Base) =>
   class ScalarEmitter extends withOutputAndControlFlow(Base) {
     scalarType(type) {
+      if (type === 'real' && ['kova', 'blood'].includes(this.id)) {
+        return 'f64';
+      }
       return this.syntax.types[type] ?? unsupported(this.id, type);
     }
     valueOfNode(value) {

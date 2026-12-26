@@ -52,7 +52,7 @@ definitions:
   meaning-terms:
     include all-types all-nodes all-operators
   scalar-input-types:
-    terms integer text boolean
+    terms integer real text boolean
   scalar-result-types:
     union
       include scalar-input-types
@@ -74,7 +74,7 @@ definitions:
   scalar-nodes:
     union
       include scalar-expressions scalar-statements
-      terms Program Block Function Parameter AbsoluteValue ArrayLiteral NewArray Length Index ForEach IndexAssignment ReadLine ReadFile ReadFileLines WriteFile ProcessArguments
+      terms Program Block Function Parameter CollectionCall AbsoluteValue ArrayLiteral NewArray Length Index ForEach IndexAssignment ReadLine ReadFile ReadFileLines WriteFile ProcessArguments
   natural-equation-operators:
     terms add multiply divide remainder less lessOrEqual equal and or
   non-equational-nodes:

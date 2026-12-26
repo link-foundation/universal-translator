@@ -380,7 +380,12 @@ pub(in crate::formal) fn normalize(mut tokens: Vec<Token>, id: &str) -> Parsed<V
             continue;
         }
         if id == "kova" {
-            if at(ts, i, &["List", "<", "i64", ">", ".", "from", "(", "["]) {
+            let element = if at(ts, i + 2, &["f64"]) {
+                "f64"
+            } else {
+                "i64"
+            };
+            if at(ts, i, &["List", "<", element, ">", ".", "from", "(", "["]) {
                 let end = close(ts, i + 7, "[", "]")?;
                 if at(ts, end + 1, &[")"]) {
                     skip.insert(end + 1);
@@ -391,7 +396,7 @@ pub(in crate::formal) fn normalize(mut tokens: Vec<Token>, id: &str) -> Parsed<V
             if at(
                 ts,
                 i,
-                &["List", "<", "i64", ">", ".", "filled", "(", "usize", "("],
+                &["List", "<", element, ">", ".", "filled", "(", "usize", "("],
             ) {
                 out.push(t.clone());
                 out.extend_from_slice(&ts[i + 4..i + 7]);

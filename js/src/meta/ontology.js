@@ -503,7 +503,7 @@ function beyondScalar(node) {
       node.parameters.some((p) => !member('scalar-input-types', p.type))
     );
   }
-  return node.type === 'real';
+  return false;
 }
 function singleAction(block) {
   if (block?.kind === 'If') {
@@ -526,7 +526,11 @@ function beyondNaturalOperators(node) {
   );
 }
 function beyondEquations(node) {
-  if (member('non-equational-nodes', node.kind)) {
+  if (
+    node.type === 'real' ||
+    node.returnType === 'real' ||
+    member('non-equational-nodes', node.kind)
+  ) {
     return true;
   }
   switch (node.kind) {

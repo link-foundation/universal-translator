@@ -66,6 +66,7 @@ fn scalar_type(e: &Emitter, ty: &str) -> Result<&'static str> {
     let types = e.syntax.types.ok_or_else(|| unsupported(e, ty))?;
     match ty {
         "integer" => Ok(types.integer),
+        "real" if matches!(e.id(), "kova" | "blood") => Ok("f64"),
         "boolean" => Ok(types.boolean),
         "text" => Ok(types.text),
         "nothing" => Ok(types.nothing),
