@@ -652,5 +652,12 @@ pub fn spell_common_library(program: Node, settings: &Settings) -> Node {
         library_imports(&settings.to, &used)
     };
     modules.extend(imports);
+    if matches!(settings.to.as_str(), "c" | "objc" | "cpp")
+        && used
+            .iter()
+            .any(|name| name.starts_with("tcp") || name.starts_with("thread"))
+    {
+        modules.push(r#"#include "common_library_system.h""#.to_owned());
+    }
     spelled.with("libraryImports", modules)
 }

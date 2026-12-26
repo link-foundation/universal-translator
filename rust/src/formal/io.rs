@@ -49,7 +49,9 @@ pub(super) fn linked_io_name(kind: &str, id: &str) -> Option<String> {
     if operation.filesystem && id == "pascal" {
         return Some(format!("CommonLibrary.{kind}"));
     }
-    if (operation.stream || operation.filesystem) && supports_streams(id) {
+    let system =
+        (kind.starts_with("Tcp") || kind.starts_with("Thread")) && supports_system_library(id);
+    if (operation.stream || operation.filesystem || system) && supports_streams(id) {
         return Some(match id {
             "csharp" => {
                 let class = match kind {
@@ -271,7 +273,7 @@ pub(crate) fn supports_arguments(target: &str) -> bool {
 }
 
 pub(crate) fn supports_system_library(target: &str) -> bool {
-    matches!(split_version(target).0, "rust" | "python" | "ruby" | "perl")
+    crate::meta::io::SYSTEM_TARGETS.contains_key(split_version(target).0)
 }
 
 pub(crate) fn library_arguments(id: &str, include_program: bool) -> bool {
@@ -815,6 +817,18 @@ pub(crate) fn recognize(
         && (library_arguments(language, false) || language == "rocq")
         && operation == "process-arguments";
     let imported = match (language, call_loaded_library) {
+        ("c" | "objc" | "cpp", _)
+            if spec
+                .is_some_and(|(kind, _)| kind.starts_with("Tcp") || kind.starts_with("Thread")) =>
+        {
+            use super::{languages::Convention, names::spell_name};
+            let (header, style) = if language == "objc" {
+                (r#"#import "common_library_system.h""#, Convention::Camel)
+            } else {
+                (r#"#include "common_library_system.h""#, Convention::Snake)
+            };
+            imports.iter().any(|line| line == header) && callee == spell_name(operation, style)
+        }
         ("javascript", true) => {
             callee
                 .strip_prefix("utCommon.")

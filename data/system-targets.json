@@ -1,0 +1,26 @@
+{
+  "python": {},
+  "ruby": {},
+  "perl": {},
+  "rust": {},
+  "c": {
+    "thread-handle": "ut_thread_handle",
+    "tcp-listener": "ut_tcp_listener",
+    "tcp-stream": "ut_tcp_stream"
+  },
+  "objc": {
+    "thread-handle": "ut_thread_handle",
+    "tcp-listener": "ut_tcp_listener",
+    "tcp-stream": "ut_tcp_stream"
+  },
+  "cpp": {
+    "thread-handle": "ut_thread_handle",
+    "tcp-listener": "ut_tcp_listener",
+    "tcp-stream": "ut_tcp_stream"
+  },
+  "go": {
+    "thread-handle": "UtThreadHandle",
+    "tcp-listener": "UtTcpListener",
+    "tcp-stream": "UtTcpStream"
+  }
+}

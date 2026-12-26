@@ -87,7 +87,7 @@ import {
   compoundDeclaration,
   writeCollectionCall,
 } from './collection-writer.js';
-import { ioOperations, systemRustTypes } from '../meta/io.js';
+import { ioOperations, nativeHandleType } from '../meta/io.js';
 import { writeIo } from './io.js';
 import {
   writeRecord,
@@ -174,8 +174,9 @@ class BaseEmitter {
     if (meta === 'class-instance') {
       return objectSyntax(this.id).type;
     }
-    if (this.id === 'rust' && systemRustTypes.has(meta)) {
-      return systemRustTypes.get(meta);
+    const systemType = nativeHandleType(this.syntax.id, meta);
+    if (typeof systemType === 'string') {
+      return systemType;
     }
     const callable = callableType(this, meta);
     if (callable) {

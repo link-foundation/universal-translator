@@ -328,6 +328,12 @@ impl Emitter {
         {
             return written.into();
         }
+        if let Some(native) = crate::meta::io::SYSTEM_TARGETS
+            .get(self.syntax.id)
+            .and_then(|types| types.get(meta))
+        {
+            return native.clone();
+        }
         if let Some(written) = super::callable_writer::type_name(self, meta) {
             return written;
         }

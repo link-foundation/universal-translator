@@ -1037,7 +1037,7 @@ pub(crate) fn only_conditional_values(program: &Node) -> bool {
 
 /// C, Ada and Pascal can pass named scalar callbacks without an environment.
 /// Count direct argument uses to exclude references stored or returned.
-pub(crate) fn only_function_arguments(program: &Node) -> bool {
+pub(crate) fn only_function_arguments(program: &Node, workers_only: bool) -> bool {
     let functions: HashMap<_, _> = program
         .nodes("functions")
         .into_iter()
@@ -1066,7 +1066,15 @@ pub(crate) fn only_function_arguments(program: &Node) -> bool {
                     .iter()
                     .all(|p| !typed(p) || simple(p));
         }
-        "Call" => {
+        "ThreadStart"
+            if item
+                .nodes("arguments")
+                .first()
+                .is_some_and(|n| n.is("FunctionReference")) =>
+        {
+            passed += 1;
+        }
+        "Call" if !workers_only => {
             if let Some(function) = item.str("callee").and_then(|id| functions.get(id)) {
                 for (value, param) in item
                     .nodes("arguments")

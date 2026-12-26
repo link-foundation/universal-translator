@@ -1,4 +1,4 @@
-import { ioOperations, systemRustTypes } from '../meta/io.js';
+import { ioOperations, systemRustTypes, systemTargets } from '../meta/io.js';
 import { readTruthBinding } from '../meta/truth.js';
 import { functionSignature } from '../meta/callables.js';
 import { commonLibraryMember } from '../meta/ontology.js';
@@ -124,6 +124,13 @@ export function linkedIoName(kind, id) {
     return linkedArguments.get(id);
   }
   const operation = ioOperations.get(kind);
+  if (
+    /^(Tcp|Thread)/u.test(kind) &&
+    supportsStreams(id) &&
+    supportsSystemLibrary(id)
+  ) {
+    return linkedName(kind, id);
+  }
   if ((operation?.stream || operation?.filesystem) && supportsStreams(id)) {
     return linkedName(kind, id);
   }
@@ -304,7 +311,7 @@ export function supportsProcessArguments(target) {
 }
 
 export function supportsSystemLibrary(target) {
-  return ['rust', 'python', 'ruby', 'perl'].includes(splitVersion(target).id);
+  return Object.hasOwn(systemTargets, splitVersion(target).id);
 }
 
 export const libraryArguments = (id, includeProgram = false) =>
@@ -514,6 +521,20 @@ function importsOperation(program, language, callee) {
 }
 
 function importedOperation(program, id, callee, callLoadedLibrary, kind) {
+  if (['c', 'cpp', 'objc'].includes(id) && /^(Tcp|Thread)/u.test(kind)) {
+    return (
+      program.imports.includes(
+        id === 'objc'
+          ? '#import "common_library_system.h"'
+          : '#include "common_library_system.h"'
+      ) &&
+      callee ===
+        spellName(
+          ioOperations.get(kind).name,
+          id === 'objc' ? 'camel' : 'snake'
+        )
+    );
+  }
   if (callLoadedLibrary) {
     return loadedOperation(id, callee);
   }

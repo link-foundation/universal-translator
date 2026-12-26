@@ -512,7 +512,17 @@ export function spellCommonLibrary(program, { to, target, from }) {
   }
   const library =
     used.size || useCommon ? (access.imports?.([...used]) ?? []) : [];
+  if (systemHeader(to, used)) {
+    library.push('#include "common_library_system.h"');
+  }
   return { ...spelled, libraryImports: [...modules, ...library] };
+}
+
+function systemHeader(to, used) {
+  return (
+    ['c', 'objc', 'cpp'].includes(to) &&
+    [...used].some((name) => /^(?:tcp|thread)(?:_|[A-Z])/u.test(name))
+  );
 }
 
 function libraryCallee(kind, target, access, spelling) {

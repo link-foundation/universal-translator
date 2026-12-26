@@ -5,9 +5,11 @@ import (
 	"bufio"
 	"fmt"
 	"io"
+	"net"
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 )
@@ -295,3 +297,89 @@ func utQueuePeek(items *utSequence) int         { return (*items)[0].(int) }
 func utQueuePeekText(items *utSequence) string  { return (*items)[0].(string) }
 func utQueuePeekBoolean(items *utSequence) bool { return (*items)[0].(bool) }
 func utQueuePeekReal(items *utSequence) float64 { return (*items)[0].(float64) }
+
+// Buffer one result so workers can finish before the caller joins them.
+type utThreadResult struct {
+	value   int
+	failure any
+}
+type UtThreadHandle <-chan utThreadResult
+
+func utThreadStart(work func() int) UtThreadHandle {
+	done := make(chan utThreadResult, 1)
+	go func() {
+		var result utThreadResult
+		defer func() {
+			result.failure = recover()
+			done <- result
+			close(done)
+		}()
+		result.value = work()
+	}()
+	return done
+}
+
+func utThreadJoin(handle UtThreadHandle) int {
+	result, ok := <-handle
+	if !ok {
+		panic("Thread already joined")
+	}
+	if result.failure != nil {
+		panic(result.failure)
+	}
+	return result.value
+}
+
+type UtTcpListener net.Listener
+type UtTcpStream net.Conn
+
+func utTcpListen(host string, port int) UtTcpListener {
+	listener, err := net.Listen("tcp", net.JoinHostPort(host, strconv.Itoa(port)))
+	if err != nil {
+		panic(err)
+	}
+	return listener
+}
+
+func utTcpLocalPort(listener UtTcpListener) int {
+	return listener.Addr().(*net.TCPAddr).Port
+}
+
+func utTcpConnect(host string, port int) UtTcpStream {
+	stream, err := net.Dial("tcp", net.JoinHostPort(host, strconv.Itoa(port)))
+	if err != nil {
+		panic(err)
+	}
+	return stream
+}
+
+func utTcpAccept(listener UtTcpListener) UtTcpStream {
+	stream, err := listener.Accept()
+	if err != nil {
+		panic(err)
+	}
+	return stream
+}
+
+func utTcpSend(stream UtTcpStream, text string) {
+	if _, err := io.WriteString(stream, text); err != nil {
+		panic(err)
+	}
+}
+
+func utTcpReceive(stream UtTcpStream, count int) string {
+	data := make([]byte, count)
+	if _, err := io.ReadFull(stream, data); err != nil {
+		panic(err)
+	}
+	if !utf8.Valid(data) {
+		panic("Invalid UTF-8")
+	}
+	return string(data)
+}
+
+func utTcpClose(socket io.Closer) {
+	if err := socket.Close(); err != nil {
+		panic(err)
+	}
+}

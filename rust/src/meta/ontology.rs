@@ -1199,8 +1199,8 @@ pub fn unsupported_concepts(
                 || (term == "function-value"
                     && ((matches!(target, "c" | "objc")
                         && super::callables::only_conditional_values(meta))
-                        || (matches!(target, "c" | "ada" | "pascal" | "zig")
-                            && super::callables::only_function_arguments(meta))))
+                        || (matches!(target, "c" | "objc" | "ada" | "pascal" | "zig")
+                            && super::callables::only_function_arguments(meta, target == "objc"))))
                 || (reduction
                     && matches!(
                         (target, term.as_str()),
