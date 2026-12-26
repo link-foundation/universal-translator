@@ -1,5 +1,9 @@
 #!/usr/bin/env node
 import {
+  attachTyped,
+  typedFile,
+} from '../examples/rosetta/priority/typed-inputs.mjs';
+import {
   attachSupplement,
   supplementFile,
   additionalControlled,
@@ -269,6 +273,11 @@ async function loadContracts(tasks) {
     recipes.trimEnd().split('\n'),
     integers,
     await readFile(supplementFile, 'utf8')
+  );
+  attachTyped(
+    tests,
+    recipes.trimEnd().split('\n'),
+    await readFile(typedFile, 'utf8')
   );
   return tests;
 }
