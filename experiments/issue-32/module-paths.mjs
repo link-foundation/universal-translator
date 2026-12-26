@@ -139,6 +139,7 @@ const portPaths = new Map([
   ['grammar/index.js', ['grammar_workspace.rs']],
   ['grammar/links.js', ['grammar_workspace/links.rs']],
   ['grammar/substitutions.js', ['grammar_workspace/substitutions.rs']],
+  ['grammar/rewrite.js', ['grammar_workspace/rewrite.rs']],
   ['grammar/roundtrip.js', ['grammar_workspace/roundtrip.rs']],
   [
     'grammar/workspace.js',

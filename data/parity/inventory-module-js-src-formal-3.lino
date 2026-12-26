@@ -77,18 +77,18 @@ modules:
     files
       javascript
         js/src/formal/for-each.js
-          sha256 123aaa470aa88813752b552c90ba3b32df9da1420343fb2709a8417609369760
+          sha256 c064e35b1b54f7b7baf7c31c51207036d9f8d0224a6e9dc6f0d243a37c31847f
           reexports
             raiseForEach
       rust
         rust/src/formal/for_each.rs
-          sha256 f21ac5f6a334dfc3c2bf3e13da01b64d0f2949e8f22766e1be69641400b4c322
+          sha256 772c065b58a7389468be9ff42c59cc0675f177ff3d699a369ac68a37d5c4b6ab
           reexports
     api
       expandforeach
         implementations
           javascript
-            js/src/formal/for-each.js function expandForEach 12
+            js/src/formal/for-each.js function expandForEach 13
           rust
             rust/src/formal/for_each.rs function expand_for_each 13
   'module:js/src/formal/function-forms.js'
@@ -954,7 +954,7 @@ modules:
           sha256 76f65137e9a3da8e0a26a1da773c8e28f6297ce396fd4a2b9c0a0695deab3097
           reexports
         js/src/formal/languages.js
-          sha256 4964d0e1b877cd5e098d095242cfd7192b8c41d734e295533b3247a9ac1474d6
+          sha256 66ffdeb990da1595517fe3fcdeb338b4877f935b3501ef87e1f6c93ef9f5187a
           reexports
       rust
         rust/src/formal/languages.rs
@@ -967,7 +967,7 @@ modules:
           sha256 8917cc26a2fea6ca98cc3629df24414fb28fc4d507a44516da4d303022b3991a
           reexports
         rust/src/formal/scalar.rs
-          sha256 4d634a4b30e5e0e5c923b688c76486838c1f684571b712d3d08d6dd719bbfd02
+          sha256 e8cdc08ac56836bbe4798ace9fb8433e449434b5f34da1abf4f4bec075e986d8
           reexports
     api
       embeds
@@ -1206,7 +1206,7 @@ modules:
     files
       javascript
         js/src/formal/library-members.js
-          sha256 af6adbe09c5b398b320b7665b6dba6ab2b4dd92e4cd9a8bd5e5d92feaa78699c
+          sha256 ad96a79be2853168f30cd6c97041c3ef947a2645bf5f4d3313601537a7249a35
           reexports
         js/src/meta/library-members.js
           sha256 e972fb151b32a10b5bad0de4a69eeb258507536772266deaf822e3550e915e86
@@ -1328,11 +1328,11 @@ modules:
     files
       javascript
         js/src/formal/loop-parser.js
-          sha256 1b59b81d67f262f8481b4e1bd96f3663a11fec301617e3bd1dd8c919c57091fa
+          sha256 0ef2e3daff3d4abe23113cce69c6476837adad2d6ff663882b6a42d8e82658d4
           reexports
       rust
         rust/src/formal/parser/loops.rs
-          sha256 ed6269311924bda1588b282590e6c92de140d166e676b7bd35860f455f097b9d
+          sha256 e54842b7e1947c41780a6f38c35d0526a8de5b98e20ed6bbdb31e7e775975429
           reexports
     api
       assignmentsymbols
@@ -1350,7 +1350,7 @@ modules:
           javascript
             js/src/formal/loop-parser.js function countingLoop 401
           rust
-            rust/src/formal/parser/loops.rs function counting_loop 927
+            rust/src/formal/parser/loops.rs function counting_loop 925
       dowhilestatement
         implementations
           javascript
@@ -1368,7 +1368,7 @@ modules:
       forupdate
         implementations
           rust
-            rust/src/formal/parser/loops.rs function for_update 489
+            rust/src/formal/parser/loops.rs function for_update 487
       isinfiniteloop
         implementations
           javascript
@@ -1408,7 +1408,7 @@ modules:
       withloops
         implementations
           javascript
-            js/src/formal/loop-parser.js function withLoops 908
+            js/src/formal/loop-parser.js function withLoops 909
   'module:js/src/formal/lowering.js'
     kind module
     files

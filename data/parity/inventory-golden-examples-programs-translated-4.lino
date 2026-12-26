@@ -1,4 +1,94 @@
 modules:
+  'golden:examples/programs/translated/library-member-resolution/library-member-resolution.swift'
+    kind golden
+    files
+      shared
+        examples/programs/translated/library-member-resolution/library-member-resolution.swift
+          sha256 cde38502252f91cfc0f7654fb0c2eaf0316a82c44400b52abfe7666019da1ae6
+  'golden:examples/programs/translated/library-member-resolution/library-member-resolution.ts'
+    kind golden
+    files
+      shared
+        examples/programs/translated/library-member-resolution/library-member-resolution.ts
+          sha256 75d93743db820cb85caab98a03412ec15855661c895d4bbf4f9fdb7f9c9fee5a
+  'golden:examples/programs/translated/library-member-resolution/library-member-resolution.wat'
+    kind golden
+    files
+      shared
+        examples/programs/translated/library-member-resolution/library-member-resolution.wat
+          sha256 f89befc454369ec298928e2a9bcd39eaf14fa06b75b71ad3ad18b5c694367667
+  'golden:examples/programs/translated/library-member-resolution/library-member-resolution.zig'
+    kind golden
+    files
+      shared
+        examples/programs/translated/library-member-resolution/library-member-resolution.zig
+          sha256 3dfab0e7c431df5480f9ada4e6e1b37cdf1d32a0d5a2e4bc2c6e822961850e3d
+  'golden:examples/programs/translated/linear-search/linear-search.R'
+    kind golden
+    files
+      shared
+        examples/programs/translated/linear-search/linear-search.R
+          sha256 14ce22859a31404304ce46d5aaa58fa540c426a0d033e5e2b69c437f8b3b5ee4
+  'golden:examples/programs/translated/linear-search/linear-search.adb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/linear-search/linear-search.adb
+          sha256 d7bfb709a9d335c2fa3c2c320dce51380c9ecce74d8a9e36344a8e0dda518a59
+  'golden:examples/programs/translated/linear-search/linear-search.arm64'
+    kind golden
+    files
+      shared
+        examples/programs/translated/linear-search/linear-search.arm64
+          sha256 d5e71993901fc11b70addb79fa17a1b45cfd854b238d156d6871a507791bbce3
+  'golden:examples/programs/translated/linear-search/linear-search.asm'
+    kind golden
+    files
+      shared
+        examples/programs/translated/linear-search/linear-search.asm
+          sha256 a39c4f64d35252422f4712badb2febdfb742f7e8dd7d60d5dc16041bc7981d96
+  'golden:examples/programs/translated/linear-search/linear-search.c'
+    kind golden
+    files
+      shared
+        examples/programs/translated/linear-search/linear-search.c
+          sha256 e2b6fca223086482850da95554563775e87795bc33e5bb1816fa628e3eaa1bb8
+  'golden:examples/programs/translated/linear-search/linear-search.cpp'
+    kind golden
+    files
+      shared
+        examples/programs/translated/linear-search/linear-search.cpp
+          sha256 1a9d91148e4fb868986d45cac42dfcae89e02e7087bf030cb39c7dd9ca10a380
+  'golden:examples/programs/translated/linear-search/linear-search.cs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/linear-search/linear-search.cs
+          sha256 ea672157a098d23d8e992f62f3d62a0e0d1ccc6d3ea4c38dcc8620c3019612ad
+  'golden:examples/programs/translated/linear-search/linear-search.d'
+    kind golden
+    files
+      shared
+        examples/programs/translated/linear-search/linear-search.d
+          sha256 0bac02182b0f38dd5c733e7ac4ff5d34a2d39bec9987a47ef3555cfcfb078dc9
+  'golden:examples/programs/translated/linear-search/linear-search.dart'
+    kind golden
+    files
+      shared
+        examples/programs/translated/linear-search/linear-search.dart
+          sha256 8b31715ffde7cdde60d08f43032e32e0d041975ce6f58d1f9236fde8e2894f94
+  'golden:examples/programs/translated/linear-search/linear-search.f90'
+    kind golden
+    files
+      shared
+        examples/programs/translated/linear-search/linear-search.f90
+          sha256 526184ac15a062c35aebc07ce9fd8b132e4f6db969ddf59b0fd7d1927be8dcc5
+  'golden:examples/programs/translated/linear-search/linear-search.gml'
+    kind golden
+    files
+      shared
+        examples/programs/translated/linear-search/linear-search.gml
+          sha256 95a6254909412c32c175057a3603903606b2b51e364449f192a3804214083c6a
   'golden:examples/programs/translated/linear-search/linear-search.go'
     kind golden
     files
@@ -1391,105 +1481,15 @@ modules:
       shared
         examples/programs/translated/polymorphism/polymorphism.asm
           sha256 94915c37a76ecb4a227f28aa6b9f5e57a75456f6f9c3eaabf5b883b607b16db6
+  'golden:examples/programs/translated/polymorphism/polymorphism.c'
+    kind golden
+    files
+      shared
+        examples/programs/translated/polymorphism/polymorphism.c
+          sha256 915c87fb299365236cf7d362dc92a13899b592b81a8748ef59ded1c4e335f34b
   'golden:examples/programs/translated/polymorphism/polymorphism.cpp'
     kind golden
     files
       shared
         examples/programs/translated/polymorphism/polymorphism.cpp
           sha256 ff75c96840e60b6b25ce6fd7a98dbbebca5aedb455d6b8ada553e7fbb533327c
-  'golden:examples/programs/translated/polymorphism/polymorphism.cs'
-    kind golden
-    files
-      shared
-        examples/programs/translated/polymorphism/polymorphism.cs
-          sha256 c2e874f4a122690ea4239083f0c6d249904651e13464dd3fbe16e6f5fb357fb9
-  'golden:examples/programs/translated/polymorphism/polymorphism.d'
-    kind golden
-    files
-      shared
-        examples/programs/translated/polymorphism/polymorphism.d
-          sha256 c306a3489bc6f3b02ab4a078670610a808034e6881206e55f37a8ab53e21c04a
-  'golden:examples/programs/translated/polymorphism/polymorphism.dart'
-    kind golden
-    files
-      shared
-        examples/programs/translated/polymorphism/polymorphism.dart
-          sha256 40f985d90e3b3914ee98c8d2807d35919b9c22fc35efd7fdec77af1502959158
-  'golden:examples/programs/translated/polymorphism/polymorphism.go'
-    kind golden
-    files
-      shared
-        examples/programs/translated/polymorphism/polymorphism.go
-          sha256 ce268772012ecd85b8f8fbcbb4389c89806d8635148ad1df37d82925b62fa714
-  'golden:examples/programs/translated/polymorphism/polymorphism.groovy'
-    kind golden
-    files
-      shared
-        examples/programs/translated/polymorphism/polymorphism.groovy
-          sha256 8f907eb3247b0f0f9ba9d767ce5761b985572e9cd6a9a65494f77adf7ad6b409
-  'golden:examples/programs/translated/polymorphism/polymorphism.il'
-    kind golden
-    files
-      shared
-        examples/programs/translated/polymorphism/polymorphism.il
-          sha256 23fe4f0cc5ede1e3d414a724b5a9ceb0721127f35f1d44be2e0aacde3f7a8ed2
-  'golden:examples/programs/translated/polymorphism/polymorphism.j'
-    kind golden
-    files
-      shared
-        examples/programs/translated/polymorphism/polymorphism.j
-          sha256 f18bc33741dc3d1d8eb016ffd41c7419e055fc4558446f8144a1ebefad249d38
-  'golden:examples/programs/translated/polymorphism/polymorphism.java'
-    kind golden
-    files
-      shared
-        examples/programs/translated/polymorphism/polymorphism.java
-          sha256 70d2a1e333e9f2a4d6043c58f545ab94d04e877bdbd3f134bb1235cf7e8e3973
-  'golden:examples/programs/translated/polymorphism/polymorphism.jl'
-    kind golden
-    files
-      shared
-        examples/programs/translated/polymorphism/polymorphism.jl
-          sha256 cd4b36ca90bd86f2cf10047259175d2937b4f9ee4cf56e112ce508e4ab4f5d07
-  'golden:examples/programs/translated/polymorphism/polymorphism.js'
-    kind golden
-    files
-      shared
-        examples/programs/translated/polymorphism/polymorphism.js
-          sha256 e4f5c574ba14d693b3829c942ee886c85f124eb279e242e4231866e898fb2ef5
-  'golden:examples/programs/translated/polymorphism/polymorphism.kt'
-    kind golden
-    files
-      shared
-        examples/programs/translated/polymorphism/polymorphism.kt
-          sha256 43ced91a355d1d68cb86bf2983978320a6858bf4b3b2185c54769a3c80caee6f
-  'golden:examples/programs/translated/polymorphism/polymorphism.ll'
-    kind golden
-    files
-      shared
-        examples/programs/translated/polymorphism/polymorphism.ll
-          sha256 ebc8e150da425541b15440598439df13edc513ca673f987fcb607c0913fef7ff
-  'golden:examples/programs/translated/polymorphism/polymorphism.lua'
-    kind golden
-    files
-      shared
-        examples/programs/translated/polymorphism/polymorphism.lua
-          sha256 af7b285616810e8bad96fe87e242e6a8e7538fccf9e0d32b0bc29d7413763ae0
-  'golden:examples/programs/translated/polymorphism/polymorphism.nim'
-    kind golden
-    files
-      shared
-        examples/programs/translated/polymorphism/polymorphism.nim
-          sha256 18400d8a2f9c1658c53251dd1a68c05688138c61ea1f55a958a236c483246f7a
-  'golden:examples/programs/translated/polymorphism/polymorphism.php'
-    kind golden
-    files
-      shared
-        examples/programs/translated/polymorphism/polymorphism.php
-          sha256 2882ce6fd375139f6317f23574c65e87c225baa3afb6cf096ea8733c4b7c0461
-  'golden:examples/programs/translated/polymorphism/polymorphism.pl'
-    kind golden
-    files
-      shared
-        examples/programs/translated/polymorphism/polymorphism.pl
-          sha256 60c7b93ad6efcf5c335975b6811f81aaf8edd94e52d5a5cb2ccc79dd5f1f0264

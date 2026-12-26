@@ -1,4 +1,94 @@
 modules:
+  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.gml'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.gml
+          sha256 ee87b6d420cb0d68c42950860a630d5fe5726d30d83f8e59da13e8f799c9a830
+  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.go'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.go
+          sha256 c2bdb050b7c4c4dfb4a86c025fc720a282d7323ab3c3613ee7fd58c3b3cbe5c3
+  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.groovy'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.groovy
+          sha256 5244db54d5ac6b983578eb2f30fd8af1811e53b83c2ba512ac5acff28be55ca4
+  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.il'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.il
+          sha256 cd53905e77a336895d60c63501bb5c89cd69983dc8e3dd3500e15b53208d4250
+  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.j'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.j
+          sha256 9ea7c461c6bf49a8d5770d945f68722e764a5710855cfe598eaff63ac804c5c5
+  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.java'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.java
+          sha256 aa5565d03e446760d5e98b9386ce240994487f6a7e0fc5cc9cafaaea0440152d
+  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.jl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.jl
+          sha256 5c0ec7c8a4305cbf38158080fcb6b44592d4544cc043870c19d891c664e261b3
+  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.js'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.js
+          sha256 12971b37477fcd7ae57ff962d19aada023e06ddb6663a2baabdaf83018cb1c09
+  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.kt'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.kt
+          sha256 6e3d7ff3d92b79a84a4fa2a7df51544d63fac1db467192e6a3440c07f1ba6fa8
+  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.lean'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.lean
+          sha256 06c0156094d5cb843a81d854da3587151e7572fd46e42712b9e98d72e6a90c95
+  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.ll'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.ll
+          sha256 7ceff4a3ee560209bf5cc8eb834fa1863e7e20e90a5cdd2e0af8e355c2fc0597
+  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.lua'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.lua
+          sha256 a3a62833b5a8ff0624ffe4a863a2c31751ff5bda3156e490e1f661ac2d3f6426
+  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.m'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.m
+          sha256 ab720fa0c134aa45da39cc5e3388cf1f9f716c19215124f71e8ecd60bae1cc95
+  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.matlab'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.matlab
+          sha256 7963dab73c435bab9a018bbd3bc4b65db783a95fba21338ebacab660da14e611
+  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.nim'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.nim
+          sha256 ba26c2ff6bfbe6f942baf7b3f73f3b1438d6fffee72111e05449bec92c80a4fe
   'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.pas'
     kind golden
     files
@@ -1403,93 +1493,3 @@ modules:
       shared
         examples/programs/translated/library-member-resolution/library-member-resolution.scala
           sha256 3af0b89425641ed6e1122a233eb18e06539688398f0bae2c21a26c97e72c065d
-  'golden:examples/programs/translated/library-member-resolution/library-member-resolution.swift'
-    kind golden
-    files
-      shared
-        examples/programs/translated/library-member-resolution/library-member-resolution.swift
-          sha256 cde38502252f91cfc0f7654fb0c2eaf0316a82c44400b52abfe7666019da1ae6
-  'golden:examples/programs/translated/library-member-resolution/library-member-resolution.ts'
-    kind golden
-    files
-      shared
-        examples/programs/translated/library-member-resolution/library-member-resolution.ts
-          sha256 75d93743db820cb85caab98a03412ec15855661c895d4bbf4f9fdb7f9c9fee5a
-  'golden:examples/programs/translated/library-member-resolution/library-member-resolution.wat'
-    kind golden
-    files
-      shared
-        examples/programs/translated/library-member-resolution/library-member-resolution.wat
-          sha256 f89befc454369ec298928e2a9bcd39eaf14fa06b75b71ad3ad18b5c694367667
-  'golden:examples/programs/translated/library-member-resolution/library-member-resolution.zig'
-    kind golden
-    files
-      shared
-        examples/programs/translated/library-member-resolution/library-member-resolution.zig
-          sha256 3dfab0e7c431df5480f9ada4e6e1b37cdf1d32a0d5a2e4bc2c6e822961850e3d
-  'golden:examples/programs/translated/linear-search/linear-search.R'
-    kind golden
-    files
-      shared
-        examples/programs/translated/linear-search/linear-search.R
-          sha256 14ce22859a31404304ce46d5aaa58fa540c426a0d033e5e2b69c437f8b3b5ee4
-  'golden:examples/programs/translated/linear-search/linear-search.adb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/linear-search/linear-search.adb
-          sha256 d7bfb709a9d335c2fa3c2c320dce51380c9ecce74d8a9e36344a8e0dda518a59
-  'golden:examples/programs/translated/linear-search/linear-search.arm64'
-    kind golden
-    files
-      shared
-        examples/programs/translated/linear-search/linear-search.arm64
-          sha256 d5e71993901fc11b70addb79fa17a1b45cfd854b238d156d6871a507791bbce3
-  'golden:examples/programs/translated/linear-search/linear-search.asm'
-    kind golden
-    files
-      shared
-        examples/programs/translated/linear-search/linear-search.asm
-          sha256 a39c4f64d35252422f4712badb2febdfb742f7e8dd7d60d5dc16041bc7981d96
-  'golden:examples/programs/translated/linear-search/linear-search.c'
-    kind golden
-    files
-      shared
-        examples/programs/translated/linear-search/linear-search.c
-          sha256 e2b6fca223086482850da95554563775e87795bc33e5bb1816fa628e3eaa1bb8
-  'golden:examples/programs/translated/linear-search/linear-search.cpp'
-    kind golden
-    files
-      shared
-        examples/programs/translated/linear-search/linear-search.cpp
-          sha256 1a9d91148e4fb868986d45cac42dfcae89e02e7087bf030cb39c7dd9ca10a380
-  'golden:examples/programs/translated/linear-search/linear-search.cs'
-    kind golden
-    files
-      shared
-        examples/programs/translated/linear-search/linear-search.cs
-          sha256 ea672157a098d23d8e992f62f3d62a0e0d1ccc6d3ea4c38dcc8620c3019612ad
-  'golden:examples/programs/translated/linear-search/linear-search.d'
-    kind golden
-    files
-      shared
-        examples/programs/translated/linear-search/linear-search.d
-          sha256 0bac02182b0f38dd5c733e7ac4ff5d34a2d39bec9987a47ef3555cfcfb078dc9
-  'golden:examples/programs/translated/linear-search/linear-search.dart'
-    kind golden
-    files
-      shared
-        examples/programs/translated/linear-search/linear-search.dart
-          sha256 8b31715ffde7cdde60d08f43032e32e0d041975ce6f58d1f9236fde8e2894f94
-  'golden:examples/programs/translated/linear-search/linear-search.f90'
-    kind golden
-    files
-      shared
-        examples/programs/translated/linear-search/linear-search.f90
-          sha256 526184ac15a062c35aebc07ce9fd8b132e4f6db969ddf59b0fd7d1927be8dcc5
-  'golden:examples/programs/translated/linear-search/linear-search.gml'
-    kind golden
-    files
-      shared
-        examples/programs/translated/linear-search/linear-search.gml
-          sha256 95a6254909412c32c175057a3603903606b2b51e364449f192a3804214083c6a

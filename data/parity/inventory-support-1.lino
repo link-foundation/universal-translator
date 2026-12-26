@@ -4,7 +4,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability absolute-value
       target writer-absolute-value
@@ -14,7 +14,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability arbitrary-integer
       target rust
@@ -24,17 +24,47 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability array-growth
       target writer-array-growth
       reason 'The target writer uses fixed-size arrays or has no growable-array lowering'
+  'support:array-operations:agda'
+    kind support
+    files
+      shared
+        data/ontology/support.lino
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
+    declaration
+      capability array-operations
+      target agda
+      reason 'This dialect has no array operations'
+  'support:array-operations:blood'
+    kind support
+    files
+      shared
+        data/ontology/support.lino
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
+    declaration
+      capability array-operations
+      target blood
+      reason 'This dialect has no array operations'
+  'support:array-operations:kova'
+    kind support
+    files
+      shared
+        data/ontology/support.lino
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
+    declaration
+      capability array-operations
+      target kova
+      reason 'This dialect has no array operations'
   'support:async-function:rust'
     kind support
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability async-function
       target rust
@@ -44,7 +74,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability binary64-decode
       target writer-binary64-decode
@@ -54,7 +84,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability binary64-encode
       target writer-binary64-encode
@@ -64,7 +94,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability binding-pattern
       target rust
@@ -74,7 +104,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability bitwise-number
       target rust
@@ -84,7 +114,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability byte-buffer
       target rust
@@ -94,7 +124,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability character-input
       target writer-character-input
@@ -104,7 +134,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability common-collections
       target writer-collections
@@ -114,7 +144,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability conditional-value
       target rust
@@ -124,7 +154,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability cpp-character-operation
       target writer-without-cpp-expressions
@@ -134,7 +164,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability cpp-direct-initialization
       target writer-without-cpp-expressions
@@ -144,7 +174,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability cpp-file-scope-state
       target writer-machine
@@ -154,7 +184,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability cpp-list-initialization
       target writer-without-cpp-expressions
@@ -164,7 +194,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability cpp-scoped-using
       target writer-without-cpp-expressions
@@ -174,7 +204,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability cpp-shift-or-stream
       target writer-without-cpp-expressions
@@ -184,7 +214,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability cpp-template-call
       target writer-without-cpp-expressions
@@ -194,7 +224,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability cpp-template-type
       target writer-without-cpp-template-types
@@ -204,7 +234,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability deferred-query
       target writer-eager-query
@@ -214,7 +244,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability deferred-query
       target writer-sql
@@ -224,7 +254,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability do-while
       target rust
@@ -234,7 +264,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability documentation-write
       target writer-documentation
@@ -244,7 +274,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability duplicate-record-definition
       target writer-record-definition
@@ -254,7 +284,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability dynamic-object
       target rust
@@ -264,7 +294,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability dynamic-property
       target rust
@@ -274,17 +304,17 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability escaping-branch
       target elixir
-      reason 'Early returns or rebinding in a comprehension require a different control flow'
+      reason 'A nonlocal return requires a value'
   'support:exception:rust'
     kind support
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability exception
       target rust
@@ -294,7 +324,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability file-append
       target writer-file-append
@@ -304,7 +334,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability file-bytes
       target writer-file-bytes
@@ -314,7 +344,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability file-io
       target writer-io
@@ -324,7 +354,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability file-lines
       target writer-file-lines
@@ -334,7 +364,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability filesystem
       target writer-filesystem
@@ -344,7 +374,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability format-integer-radix
       target writer-format-integer-radix
@@ -354,7 +384,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability function-value
       target ada
@@ -364,7 +394,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability function-value
       target bash
@@ -374,7 +404,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability function-value
       target c
@@ -384,7 +414,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability function-value
       target fortran
@@ -394,7 +424,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability function-value
       target gml
@@ -404,7 +434,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability function-value
       target machine
@@ -414,7 +444,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability function-value
       target objc
@@ -424,7 +454,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability function-value
       target pascal
@@ -434,7 +464,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability function-value
       target sql
@@ -444,7 +474,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability function-value
       target zig
@@ -454,7 +484,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability generator-function
       target rust
@@ -464,7 +494,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability imperative-loop
       target elixir
@@ -474,7 +504,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability javascript-coercion
       target rust
@@ -484,7 +514,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability javascript-strict-equality
       target rust
@@ -494,7 +524,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability json-codec
       target rust
@@ -504,7 +534,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability keyed-collection
       target rust
@@ -514,7 +544,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability module-asset-import
       target rust
@@ -524,7 +554,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability module-export
       target rust
@@ -534,7 +564,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability module-host-import
       target rust
@@ -544,7 +574,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability module-import
       target rust
@@ -554,7 +584,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability module-meta
       target rust
@@ -564,7 +594,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability module-reexport
       target rust
@@ -574,7 +604,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability module-state
       target rust
@@ -584,7 +614,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability mutable-closure
       target cpp
@@ -594,7 +624,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability mutable-closure
       target java
@@ -604,7 +634,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability mutable-closure
       target lean
@@ -614,7 +644,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability mutable-closure
       target matlab
@@ -624,7 +654,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability mutable-closure
       target python
@@ -634,7 +664,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability mutable-closure
       target r
@@ -644,7 +674,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability mutable-closure
       target rocq
@@ -654,7 +684,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability mutable-closure
       target rust
@@ -664,7 +694,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability native-c-expression
       target writer-without-c-expressions
@@ -674,7 +704,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability native-entry-signature
       target writer-c-entry
@@ -684,7 +714,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability native-entry
       target writer-without-native-entry
@@ -694,7 +724,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability non-equational-program
       target agda
@@ -704,7 +734,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability non-query-program
       target writer-sql
@@ -714,7 +744,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability non-scalar-program
       target agda
@@ -724,7 +754,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability non-scalar-program
       target blood
@@ -734,7 +764,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability non-scalar-program
       target crystal
@@ -744,7 +774,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability non-scalar-program
       target elixir
@@ -754,7 +784,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability non-scalar-program
       target kova
@@ -764,7 +794,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability non-scalar-program
       target rattle
@@ -774,7 +804,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability non-scalar-query-projection
       target writer-sql
@@ -784,7 +814,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability nullish-value
       target rust
@@ -794,7 +824,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability numeric-array-parameter
       target writer-machine-without-array-parameters
@@ -804,7 +834,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability object-methods
       target writer-objects
@@ -814,7 +844,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability optional-chain
       target rust
@@ -824,7 +854,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability parameter-initializer
       target rust
@@ -834,7 +864,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability parse-integer-radix
       target writer-parse-integer-radix
@@ -844,7 +874,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability process-arguments
       target writer-process-arguments
@@ -854,7 +884,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability prototype-object
       target rust
@@ -864,7 +894,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability query
       target writer-query-es5
@@ -874,7 +904,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability query
       target writer-without-query
@@ -884,7 +914,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability question
       target writer-question
@@ -894,7 +924,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability random-below
       target writer-random-below
@@ -904,7 +934,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability real-number
       target bash
@@ -914,7 +944,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability real-printing
       target common-library
@@ -924,7 +954,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability record
       target writer-record
@@ -934,7 +964,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability regular-expression
       target rust
@@ -944,7 +974,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability sequence-value
       target rust
@@ -954,7 +984,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability single-value-row-projection
       target writer-sql
@@ -964,7 +994,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability spread
       target rust
@@ -974,7 +1004,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability standard-input
       target writer-standard-input
@@ -984,7 +1014,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability standard-runtime-binding
       target rust
@@ -994,7 +1024,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability statement-closure
       target lean
@@ -1004,7 +1034,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability statement-closure
       target matlab
@@ -1014,7 +1044,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability statement-closure
       target python
@@ -1024,7 +1054,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability statement-closure
       target rocq
@@ -1034,7 +1064,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability statement-closure
       target scala
@@ -1044,7 +1074,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability statement-closure
       target writer-natural
@@ -1054,7 +1084,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability stepped-range
       target writer-without-stepped-range
@@ -1064,7 +1094,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability switch-fallthrough
       target rust
@@ -1074,7 +1104,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability tcp-sockets
       target writer-system-library
@@ -1084,7 +1114,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability text-character-iteration
       target objc
@@ -1094,7 +1124,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability text-character-iteration
       target writer-text-character-iteration
@@ -1104,7 +1134,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability text-comparison
       target writer-text-comparison
@@ -1114,7 +1144,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability text-decode-utf8
       target writer-text-decode-utf8
@@ -1124,7 +1154,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability text-embedded-nul
       target bash
@@ -1134,7 +1164,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability text-embedded-nul
       target c
@@ -1144,7 +1174,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability text-embedded-nul
       target objc
@@ -1154,7 +1184,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability text-embedded-nul
       target r
@@ -1164,7 +1194,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability text-indexing
       target writer-text-indexing
@@ -1174,7 +1204,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability text-length
       target writer-text-length
@@ -1184,7 +1214,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability text-substring
       target writer-text-substring
@@ -1194,7 +1224,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability text-utf16-length
       target writer-text-utf16-length
@@ -1204,7 +1234,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability text-utf8-byte
       target writer-text-utf8-byte
@@ -1214,7 +1244,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability text-utf8-length
       target writer-text-utf8-length
@@ -1224,7 +1254,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability threads
       target writer-system-library
@@ -1234,7 +1264,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability typescript-composed-type
       target rust
@@ -1244,7 +1274,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability typescript-declaration
       target rust
@@ -1254,7 +1284,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability typescript-generic
       target rust
@@ -1264,7 +1294,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability typescript-structural-type
       target rust
@@ -1274,7 +1304,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability typescript-type-projection
       target rust
@@ -1284,7 +1314,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability unknown-member
       target all
@@ -1294,7 +1324,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability unresolved-record-reference
       target writer-record-definition
@@ -1304,7 +1334,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability variadic-arguments
       target rust
@@ -1314,7 +1344,7 @@ modules:
     files
       shared
         data/ontology/support.lino
-          sha256 3a608bae244bf7ea78820c43c05b892dd05491bc0e7eb010d47e35f0bbdeb2d1
+          sha256 73d88d147efd8ed8d9ff57d4957e7d10906bb6c007a34d4032d15f43708a1111
     declaration
       capability weak-collection
       target rust

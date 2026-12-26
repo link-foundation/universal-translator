@@ -1,4 +1,118 @@
 modules:
+  'golden:examples/programs/translated/polymorphism/polymorphism.cs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/polymorphism/polymorphism.cs
+          sha256 c2e874f4a122690ea4239083f0c6d249904651e13464dd3fbe16e6f5fb357fb9
+  'golden:examples/programs/translated/polymorphism/polymorphism.d'
+    kind golden
+    files
+      shared
+        examples/programs/translated/polymorphism/polymorphism.d
+          sha256 c306a3489bc6f3b02ab4a078670610a808034e6881206e55f37a8ab53e21c04a
+  'golden:examples/programs/translated/polymorphism/polymorphism.dart'
+    kind golden
+    files
+      shared
+        examples/programs/translated/polymorphism/polymorphism.dart
+          sha256 40f985d90e3b3914ee98c8d2807d35919b9c22fc35efd7fdec77af1502959158
+  'golden:examples/programs/translated/polymorphism/polymorphism.go'
+    kind golden
+    files
+      shared
+        examples/programs/translated/polymorphism/polymorphism.go
+          sha256 ce268772012ecd85b8f8fbcbb4389c89806d8635148ad1df37d82925b62fa714
+  'golden:examples/programs/translated/polymorphism/polymorphism.groovy'
+    kind golden
+    files
+      shared
+        examples/programs/translated/polymorphism/polymorphism.groovy
+          sha256 8f907eb3247b0f0f9ba9d767ce5761b985572e9cd6a9a65494f77adf7ad6b409
+  'golden:examples/programs/translated/polymorphism/polymorphism.il'
+    kind golden
+    files
+      shared
+        examples/programs/translated/polymorphism/polymorphism.il
+          sha256 23fe4f0cc5ede1e3d414a724b5a9ceb0721127f35f1d44be2e0aacde3f7a8ed2
+  'golden:examples/programs/translated/polymorphism/polymorphism.j'
+    kind golden
+    files
+      shared
+        examples/programs/translated/polymorphism/polymorphism.j
+          sha256 f18bc33741dc3d1d8eb016ffd41c7419e055fc4558446f8144a1ebefad249d38
+  'golden:examples/programs/translated/polymorphism/polymorphism.java'
+    kind golden
+    files
+      shared
+        examples/programs/translated/polymorphism/polymorphism.java
+          sha256 70d2a1e333e9f2a4d6043c58f545ab94d04e877bdbd3f134bb1235cf7e8e3973
+  'golden:examples/programs/translated/polymorphism/polymorphism.jl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/polymorphism/polymorphism.jl
+          sha256 cd4b36ca90bd86f2cf10047259175d2937b4f9ee4cf56e112ce508e4ab4f5d07
+  'golden:examples/programs/translated/polymorphism/polymorphism.js'
+    kind golden
+    files
+      shared
+        examples/programs/translated/polymorphism/polymorphism.js
+          sha256 e4f5c574ba14d693b3829c942ee886c85f124eb279e242e4231866e898fb2ef5
+  'golden:examples/programs/translated/polymorphism/polymorphism.kt'
+    kind golden
+    files
+      shared
+        examples/programs/translated/polymorphism/polymorphism.kt
+          sha256 43ced91a355d1d68cb86bf2983978320a6858bf4b3b2185c54769a3c80caee6f
+  'golden:examples/programs/translated/polymorphism/polymorphism.ll'
+    kind golden
+    files
+      shared
+        examples/programs/translated/polymorphism/polymorphism.ll
+          sha256 ebc8e150da425541b15440598439df13edc513ca673f987fcb607c0913fef7ff
+  'golden:examples/programs/translated/polymorphism/polymorphism.lua'
+    kind golden
+    files
+      shared
+        examples/programs/translated/polymorphism/polymorphism.lua
+          sha256 af7b285616810e8bad96fe87e242e6a8e7538fccf9e0d32b0bc29d7413763ae0
+  'golden:examples/programs/translated/polymorphism/polymorphism.m'
+    kind golden
+    files
+      shared
+        examples/programs/translated/polymorphism/polymorphism.m
+          sha256 62c4cdb408b3b2fde020f06f1fdcb37269539c701ed3d1833c0eb86d3129c9da
+  'golden:examples/programs/translated/polymorphism/polymorphism.matlab'
+    kind golden
+    files
+      shared
+        examples/programs/translated/polymorphism/polymorphism.matlab
+          sha256 60e009faf2a5354123241ac1bdcc5715e5089e690e0d92607dbaf8b7b446d90c
+  'golden:examples/programs/translated/polymorphism/polymorphism.nim'
+    kind golden
+    files
+      shared
+        examples/programs/translated/polymorphism/polymorphism.nim
+          sha256 18400d8a2f9c1658c53251dd1a68c05688138c61ea1f55a958a236c483246f7a
+  'golden:examples/programs/translated/polymorphism/polymorphism.pas'
+    kind golden
+    files
+      shared
+        examples/programs/translated/polymorphism/polymorphism.pas
+          sha256 810a9f77286ed2334af5249ba0c35d38c770b8a085be76135eddda3f85922e3d
+  'golden:examples/programs/translated/polymorphism/polymorphism.php'
+    kind golden
+    files
+      shared
+        examples/programs/translated/polymorphism/polymorphism.php
+          sha256 2882ce6fd375139f6317f23574c65e87c225baa3afb6cf096ea8733c4b7c0461
+  'golden:examples/programs/translated/polymorphism/polymorphism.pl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/polymorphism/polymorphism.pl
+          sha256 60c7b93ad6efcf5c335975b6811f81aaf8edd94e52d5a5cb2ccc79dd5f1f0264
   'golden:examples/programs/translated/polymorphism/polymorphism.py'
     kind golden
     files
@@ -53,6 +167,12 @@ modules:
       shared
         examples/programs/translated/polymorphism/polymorphism.wat
           sha256 32dcfecc0855881493faae1ffabb555ad080c3a66d4fcb0103c8f562f0bf2e18
+  'golden:examples/programs/translated/polymorphism/polymorphism.zig'
+    kind golden
+    files
+      shared
+        examples/programs/translated/polymorphism/polymorphism.zig
+          sha256 05cfd8a4250a3b4fa342acb08617dcdf5c0118596be7197f2adebf9d09117158
   'golden:examples/programs/translated/primality-by-trial-division/primality-by-trial-division.R'
     kind golden
     files
@@ -311,6 +431,12 @@ modules:
       shared
         examples/programs/translated/queue-definition/queue-definition.asm
           sha256 a5e6fdc36eabea7b701d34bc3d395ccf070f65d898a772d09a4f39d689195733
+  'golden:examples/programs/translated/queue-definition/queue-definition.c'
+    kind golden
+    files
+      shared
+        examples/programs/translated/queue-definition/queue-definition.c
+          sha256 432c6f02c868c7855564394949fbbaaea313766f7e1d8f179beb6f804d9747da
   'golden:examples/programs/translated/queue-definition/queue-definition.cpp'
     kind golden
     files
@@ -395,12 +521,30 @@ modules:
       shared
         examples/programs/translated/queue-definition/queue-definition.lua
           sha256 4a1d889a73c723491619c781a2431f0337bd2c8c3fd70290dea817e2957036e0
+  'golden:examples/programs/translated/queue-definition/queue-definition.m'
+    kind golden
+    files
+      shared
+        examples/programs/translated/queue-definition/queue-definition.m
+          sha256 2b4ffe2b9449045d5ed0c61d17a00004a142598551a27bea1f70f7e7bacfcb29
+  'golden:examples/programs/translated/queue-definition/queue-definition.matlab'
+    kind golden
+    files
+      shared
+        examples/programs/translated/queue-definition/queue-definition.matlab
+          sha256 2fdc8bdfc226a6369b0363b4b709ea7be05e8890f17e11022113b81399c7276a
   'golden:examples/programs/translated/queue-definition/queue-definition.nim'
     kind golden
     files
       shared
         examples/programs/translated/queue-definition/queue-definition.nim
           sha256 9e9241f0948da8b7be1e11ca7ef77b649fb1dba36d1053fd215ce9ecbebbcf6a
+  'golden:examples/programs/translated/queue-definition/queue-definition.pas'
+    kind golden
+    files
+      shared
+        examples/programs/translated/queue-definition/queue-definition.pas
+          sha256 d396f82ee982ffc4a98adfb31315e76759cd83d254f232f72942594ad7d3f6ab
   'golden:examples/programs/translated/queue-definition/queue-definition.php'
     kind golden
     files
@@ -467,6 +611,12 @@ modules:
       shared
         examples/programs/translated/queue-definition/queue-definition.wat
           sha256 ef6cad10a649245df45eb09434c6a64b663990540d4f6598f272530bbade1416
+  'golden:examples/programs/translated/queue-definition/queue-definition.zig'
+    kind golden
+    files
+      shared
+        examples/programs/translated/queue-definition/queue-definition.zig
+          sha256 39991130d1beb5f1695f3eae1fe58be5e7dc314632c15bf046fa405b7c29909c
   'golden:examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.R'
     kind golden
     files
@@ -1343,153 +1493,3 @@ modules:
       shared
         examples/programs/translated/reverse-a-string/reverse-a-string.wat
           sha256 9216592d9930aa8794247d56bcbadb8de65a7e27b50270ddeddd9073348e4ccb
-  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.zig'
-    kind golden
-    files
-      shared
-        examples/programs/translated/reverse-a-string/reverse-a-string.zig
-          sha256 37737135f9d54eb726646cce79e6cb0fe8010492b6af65fb2cd56445cb886a10
-  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.R'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.R
-          sha256 ec823022a425844a1b46918164cd7dd7278e7cb3bd03d2d73843564e81976bf6
-  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.adb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.adb
-          sha256 198ea89d867718a47be62098ca738d1f7745c7a6697c5763e5f11a65ad5dca98
-  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.arm64'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.arm64
-          sha256 ccc4a367183c3a879ce39789c8b6cc40c6f7c47a97f8b0863a045fa47aea035a
-  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.asm'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.asm
-          sha256 d05f4922081d53567209559523ea22c89fe02838a19e6fac806c62d8b548835f
-  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.c'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.c
-          sha256 f032ed9b42961becec2019b72686ea21c08d150750bf63117dc4d50df61dc636
-  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.cpp'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.cpp
-          sha256 de71d5f1244bf9c7b8435e5425e60b76641eddf84afb8786f07b7768ff32c9a7
-  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.cs'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.cs
-          sha256 8f199d398a87733e5be43addda0e40456dde1c7ddf50f23f53877a83ed2bd180
-  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.d'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.d
-          sha256 d1d020935fcb98199ea2e42fcf2f8a78bb72bc2ee494a8190351532c5b8d69fd
-  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.dart'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.dart
-          sha256 71bb63ce605e701dacf24eff8947023ac432ec6a5f7e218353e3466d39fc5cfe
-  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.f90'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.f90
-          sha256 082c7b1523087fe06e26a88be94d5b4dc2f3d839e5c1822a748461a573b1a0d7
-  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.gml'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.gml
-          sha256 a240138537a9f10be6f031c17213a36dad9ed89b67ff60dac62c735ca9ef101f
-  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.go'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.go
-          sha256 83cc00c35cd3862362efecf795f931ae9db6bd6b068ba7b7fe22f9c33d42f041
-  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.groovy'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.groovy
-          sha256 cc2078b14ba0f9c2ef3900cc56513fd95aa7385e60a40e480ee84429f78301eb
-  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.il'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.il
-          sha256 92be6e1b1afd4ce24cd6aa7485984c137e50b812ca104cb1fe6d99cf07346950
-  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.j'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.j
-          sha256 c9fd0c852b1c2f94610c9a01e65a9b1ac91646ed4d288ca0c7edd225535c6d6f
-  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.java'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.java
-          sha256 eb98f2d8d77a89b9be69de9ebdd2231490b3976f4d3bc3f26b35e9c982552a56
-  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.jl'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.jl
-          sha256 9b56a2d59dcef4b560ba83c2ceedeec916fcd5b263a540da592f35db9532f96e
-  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.js'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.js
-          sha256 5e351068c9100cb20097562a41b2af41e646f0fa821f5e2e94929d90141c31a9
-  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.kt'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.kt
-          sha256 14fe2aaed0c2eee4803d61f127a891fc7f9a329542a7b2eddab4f1e4c8a19f25
-  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.lean'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.lean
-          sha256 189214ad943c52d0625d6f5ba7ca8ae9226f80f413f08350f207c77a17f26735
-  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.ll'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.ll
-          sha256 45b61940fdfcb0b0fe59d0238c561b4ac3afc9b27be6ac6e5a41c2357a5c2bac
-  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.lua'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.lua
-          sha256 f2b0d9cc3ab97571bb868d30ad777e9a7deb0122e1f578b4c3414ce8b57e793c
-  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.m'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.m
-          sha256 5a3af93cd4708d96f5c7739144e0c2094a12fcced2f06ae9e2f3f660f4f64df4
-  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.matlab'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.matlab
-          sha256 7d0351ea208b435eca95e67e8e5bc266ca63e94d592e90c94d3ae949f30ed2db

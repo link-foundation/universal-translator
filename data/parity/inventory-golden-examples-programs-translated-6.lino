@@ -1,4 +1,154 @@
 modules:
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.zig'
+    kind golden
+    files
+      shared
+        examples/programs/translated/reverse-a-string/reverse-a-string.zig
+          sha256 37737135f9d54eb726646cce79e6cb0fe8010492b6af65fb2cd56445cb886a10
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.R'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.R
+          sha256 ec823022a425844a1b46918164cd7dd7278e7cb3bd03d2d73843564e81976bf6
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.adb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.adb
+          sha256 198ea89d867718a47be62098ca738d1f7745c7a6697c5763e5f11a65ad5dca98
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.arm64'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.arm64
+          sha256 ccc4a367183c3a879ce39789c8b6cc40c6f7c47a97f8b0863a045fa47aea035a
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.asm'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.asm
+          sha256 d05f4922081d53567209559523ea22c89fe02838a19e6fac806c62d8b548835f
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.c'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.c
+          sha256 f032ed9b42961becec2019b72686ea21c08d150750bf63117dc4d50df61dc636
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.cpp'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.cpp
+          sha256 de71d5f1244bf9c7b8435e5425e60b76641eddf84afb8786f07b7768ff32c9a7
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.cs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.cs
+          sha256 8f199d398a87733e5be43addda0e40456dde1c7ddf50f23f53877a83ed2bd180
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.d'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.d
+          sha256 d1d020935fcb98199ea2e42fcf2f8a78bb72bc2ee494a8190351532c5b8d69fd
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.dart'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.dart
+          sha256 71bb63ce605e701dacf24eff8947023ac432ec6a5f7e218353e3466d39fc5cfe
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.f90'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.f90
+          sha256 082c7b1523087fe06e26a88be94d5b4dc2f3d839e5c1822a748461a573b1a0d7
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.gml'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.gml
+          sha256 a240138537a9f10be6f031c17213a36dad9ed89b67ff60dac62c735ca9ef101f
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.go'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.go
+          sha256 83cc00c35cd3862362efecf795f931ae9db6bd6b068ba7b7fe22f9c33d42f041
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.groovy'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.groovy
+          sha256 cc2078b14ba0f9c2ef3900cc56513fd95aa7385e60a40e480ee84429f78301eb
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.il'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.il
+          sha256 92be6e1b1afd4ce24cd6aa7485984c137e50b812ca104cb1fe6d99cf07346950
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.j'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.j
+          sha256 c9fd0c852b1c2f94610c9a01e65a9b1ac91646ed4d288ca0c7edd225535c6d6f
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.java'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.java
+          sha256 eb98f2d8d77a89b9be69de9ebdd2231490b3976f4d3bc3f26b35e9c982552a56
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.jl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.jl
+          sha256 9b56a2d59dcef4b560ba83c2ceedeec916fcd5b263a540da592f35db9532f96e
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.js'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.js
+          sha256 5e351068c9100cb20097562a41b2af41e646f0fa821f5e2e94929d90141c31a9
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.kt'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.kt
+          sha256 14fe2aaed0c2eee4803d61f127a891fc7f9a329542a7b2eddab4f1e4c8a19f25
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.lean'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.lean
+          sha256 189214ad943c52d0625d6f5ba7ca8ae9226f80f413f08350f207c77a17f26735
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.ll'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.ll
+          sha256 45b61940fdfcb0b0fe59d0238c561b4ac3afc9b27be6ac6e5a41c2357a5c2bac
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.lua'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.lua
+          sha256 f2b0d9cc3ab97571bb868d30ad777e9a7deb0122e1f578b4c3414ce8b57e793c
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.m'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.m
+          sha256 5a3af93cd4708d96f5c7739144e0c2094a12fcced2f06ae9e2f3f660f4f64df4
+  'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.matlab'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.matlab
+          sha256 7d0351ea208b435eca95e67e8e5bc266ca63e94d592e90c94d3ae949f30ed2db
   'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.nim'
     kind golden
     files
@@ -125,6 +275,12 @@ modules:
       shared
         examples/programs/translated/stack/stack.asm
           sha256 3952d6a655f9caffac914684c9dcf6c0bf6a9e11b6352fbfa31a368c5306c92c
+  'golden:examples/programs/translated/stack/stack.c'
+    kind golden
+    files
+      shared
+        examples/programs/translated/stack/stack.c
+          sha256 c1c66b251dfa07e3ea047f57d2a839e52ad636aaeda65647b35e0cd67f627fc9
   'golden:examples/programs/translated/stack/stack.cpp'
     kind golden
     files
@@ -209,12 +365,30 @@ modules:
       shared
         examples/programs/translated/stack/stack.lua
           sha256 e78bda09ffac3675b894243c77adcc76972e18e1b38a349496112f20b72c47f6
+  'golden:examples/programs/translated/stack/stack.m'
+    kind golden
+    files
+      shared
+        examples/programs/translated/stack/stack.m
+          sha256 5fcb904fa8cbc627079c770958bbe796e8412c8a55da49f0fa0abf6f17765ea0
+  'golden:examples/programs/translated/stack/stack.matlab'
+    kind golden
+    files
+      shared
+        examples/programs/translated/stack/stack.matlab
+          sha256 3378c71780e415e2bdf5feab3946ef8cdb1ad1fc0c7c259d7bb10c8906e6eaea
   'golden:examples/programs/translated/stack/stack.nim'
     kind golden
     files
       shared
         examples/programs/translated/stack/stack.nim
           sha256 d3188cc5bed08d7ce5a614cfce58fcf2cb3aaed04516c5766f5c02499c9eb97e
+  'golden:examples/programs/translated/stack/stack.pas'
+    kind golden
+    files
+      shared
+        examples/programs/translated/stack/stack.pas
+          sha256 63061be499c6b6d04bcb5d5006a171efcc3290f272344a9107fd9f97f4a98270
   'golden:examples/programs/translated/stack/stack.php'
     kind golden
     files
@@ -281,6 +455,12 @@ modules:
       shared
         examples/programs/translated/stack/stack.wat
           sha256 929544317fddea515d9951cbcf22cbca5300b52c2cdbb57c22e0922c406ee1fd
+  'golden:examples/programs/translated/stack/stack.zig'
+    kind golden
+    files
+      shared
+        examples/programs/translated/stack/stack.zig
+          sha256 21670c1b32de5b1203a231977e2c266ebf005fb533a15358a04fc963846ce08f
   'golden:examples/programs/translated/string-comparison/string-comparison.R'
     kind golden
     files
@@ -1313,183 +1493,3 @@ modules:
       shared
         examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.go
           sha256 bf6084466980f9b19e905b07c8f0cf09970ab5111d9851609279786566b7dba0
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.groovy'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.groovy
-          sha256 1f31c14d2800748851a4cb69d5e45324fd5d607f41a636406499a4ee643e28d9
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.il'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.il
-          sha256 5eede2d9a60bfb944327460ef510a7aac1f11193739376a6d1218ea03cf25c94
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.j'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.j
-          sha256 c5e29e4e453536c406d255045c80625e86c25234444da5aef7f1addd21b4d53c
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.java'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.java
-          sha256 948fa13d9385bec130ab388cbd7c33b8c955005a0547adeba75e47911d61a841
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.jl'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.jl
-          sha256 fa66a22cbc13e011d48078f00958ff3ed7188cada4743ae025c1bbf245ab3f4b
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.js'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.js
-          sha256 198071ec86d17787b47313896c00dd9b5c63aecd53e725b9b8446b7d0468a834
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.kt'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.kt
-          sha256 404767b0c19ac73ba231a1c4b39eaa6d9dffa4db44b7cb17c4787107a03e74d7
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.lean'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.lean
-          sha256 ac11be655419029732b1b2e163eafb947b287aeb27bfe19e5ebe206262325df7
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.ll'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.ll
-          sha256 8f2265d969d221929fa5bd4425e35d760ff434baa6261b8b7b01c617257fc8d1
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.lua'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.lua
-          sha256 e1731641312b8b5e87f8383b22a6a7237b61e3155e40af68e8b0a9dd195d9b36
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.m'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.m
-          sha256 852f57fbb1d9ed3caa39c2e253e56a81502d2b7a336e4384b8a65d688fd84f6c
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.matlab'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.matlab
-          sha256 88b3e70fde461fb158b1082cebf1fc1bd62a3fc1f20e28616be3bd2196c8af58
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.nim'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.nim
-          sha256 a699bb2e3e5a2ee4c488700ecab83653d55ddf5f5b930a81b1d009f6804b25bc
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.pas'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.pas
-          sha256 68cc839ef3d046af2558aba961136b581b6392b96d5c2b6bdee1d1bb3978ec26
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.php'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.php
-          sha256 4c984faeb826603b86c602c3a7af06b643dcc73291957d0884efd8cd962aaaae
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.pl'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.pl
-          sha256 4a8452ae014b137ffb44a208f3baeb3802ee7882114d6d3072f14b302fe095c3
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.py'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.py
-          sha256 83df8e3e30990ad4d0349396aaa992126d0419abbebfe3e196c0b7c21fbc2528
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.rb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.rb
-          sha256 0582c34addaff129948242c288a7893afa26cf08cf92122ea8e9e596cd2678e9
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.rs'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.rs
-          sha256 16c9a3069f88ad278c1052c69bf87311f8f53500d1bb0afb801c03c7df66f550
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.s'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.s
-          sha256 09fcb96e74bdded274c2e2a0f050eae429b846e332b728de721cc56feeda9fe6
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.scala'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.scala
-          sha256 b15b8759c4cf15dee7be046bc066ef0ffcad98824d1db242015ce493870678ef
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.sh'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.sh
-          sha256 ebe7bde8f0b84bf4419ab6fe975946b1059384d0e5e7545627d13067c3aca312
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.swift'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.swift
-          sha256 117a4dceb9adb0d4fb47d812e74577ac9b6d342350bd277db1038c5242cbbf88
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.ts'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.ts
-          sha256 00d489d4a5d685ff81782d41d5ac16badc3bf78042667a7996cd4a1c427351ad
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.v'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.v
-          sha256 6a3789d0c96945a66bf89edda5a926fee6f0b20c2a3e3c6a849e164a0ed0abbe
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.vb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.vb
-          sha256 27f9dae82f0b7563de440e74cca40617e1d8d7a64d6fa2c8a017525a5f710a91
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.wat'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.wat
-          sha256 69fe6cb3da78d0e9f718205d7c865baf3898afa48bc09aa8e44ab2096f377571
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.zig'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.zig
-          sha256 13685f06deab1f567a867add46ea315c136b464fe06f3e5b843273d6c54c7e84
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.R'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.R
-          sha256 60d898fbe34dfa461bbe0aa30b9c189d9b682e0ec7dcb85d4e7266340f65ea9f
-  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.adb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.adb
-          sha256 c93aa9abf1c6e30499610f809a309c349e7d0beb0f584a69ab015404dd047195

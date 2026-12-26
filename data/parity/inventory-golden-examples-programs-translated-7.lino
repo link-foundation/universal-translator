@@ -1,4 +1,184 @@
 modules:
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.groovy'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.groovy
+          sha256 1f31c14d2800748851a4cb69d5e45324fd5d607f41a636406499a4ee643e28d9
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.il'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.il
+          sha256 5eede2d9a60bfb944327460ef510a7aac1f11193739376a6d1218ea03cf25c94
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.j'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.j
+          sha256 c5e29e4e453536c406d255045c80625e86c25234444da5aef7f1addd21b4d53c
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.java'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.java
+          sha256 948fa13d9385bec130ab388cbd7c33b8c955005a0547adeba75e47911d61a841
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.jl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.jl
+          sha256 fa66a22cbc13e011d48078f00958ff3ed7188cada4743ae025c1bbf245ab3f4b
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.js'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.js
+          sha256 198071ec86d17787b47313896c00dd9b5c63aecd53e725b9b8446b7d0468a834
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.kt'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.kt
+          sha256 404767b0c19ac73ba231a1c4b39eaa6d9dffa4db44b7cb17c4787107a03e74d7
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.lean'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.lean
+          sha256 ac11be655419029732b1b2e163eafb947b287aeb27bfe19e5ebe206262325df7
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.ll'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.ll
+          sha256 8f2265d969d221929fa5bd4425e35d760ff434baa6261b8b7b01c617257fc8d1
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.lua'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.lua
+          sha256 e1731641312b8b5e87f8383b22a6a7237b61e3155e40af68e8b0a9dd195d9b36
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.m'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.m
+          sha256 852f57fbb1d9ed3caa39c2e253e56a81502d2b7a336e4384b8a65d688fd84f6c
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.matlab'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.matlab
+          sha256 88b3e70fde461fb158b1082cebf1fc1bd62a3fc1f20e28616be3bd2196c8af58
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.nim'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.nim
+          sha256 a699bb2e3e5a2ee4c488700ecab83653d55ddf5f5b930a81b1d009f6804b25bc
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.pas'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.pas
+          sha256 68cc839ef3d046af2558aba961136b581b6392b96d5c2b6bdee1d1bb3978ec26
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.php'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.php
+          sha256 4c984faeb826603b86c602c3a7af06b643dcc73291957d0884efd8cd962aaaae
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.pl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.pl
+          sha256 4a8452ae014b137ffb44a208f3baeb3802ee7882114d6d3072f14b302fe095c3
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.py'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.py
+          sha256 83df8e3e30990ad4d0349396aaa992126d0419abbebfe3e196c0b7c21fbc2528
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.rb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.rb
+          sha256 0582c34addaff129948242c288a7893afa26cf08cf92122ea8e9e596cd2678e9
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.rs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.rs
+          sha256 16c9a3069f88ad278c1052c69bf87311f8f53500d1bb0afb801c03c7df66f550
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.s'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.s
+          sha256 09fcb96e74bdded274c2e2a0f050eae429b846e332b728de721cc56feeda9fe6
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.scala'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.scala
+          sha256 b15b8759c4cf15dee7be046bc066ef0ffcad98824d1db242015ce493870678ef
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.sh'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.sh
+          sha256 ebe7bde8f0b84bf4419ab6fe975946b1059384d0e5e7545627d13067c3aca312
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.swift'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.swift
+          sha256 117a4dceb9adb0d4fb47d812e74577ac9b6d342350bd277db1038c5242cbbf88
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.ts'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.ts
+          sha256 00d489d4a5d685ff81782d41d5ac16badc3bf78042667a7996cd4a1c427351ad
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.v'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.v
+          sha256 6a3789d0c96945a66bf89edda5a926fee6f0b20c2a3e3c6a849e164a0ed0abbe
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.vb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.vb
+          sha256 27f9dae82f0b7563de440e74cca40617e1d8d7a64d6fa2c8a017525a5f710a91
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.wat'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.wat
+          sha256 69fe6cb3da78d0e9f718205d7c865baf3898afa48bc09aa8e44ab2096f377571
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.zig'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.zig
+          sha256 13685f06deab1f567a867add46ea315c136b464fe06f3e5b843273d6c54c7e84
+  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.R'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.R
+          sha256 60d898fbe34dfa461bbe0aa30b9c189d9b682e0ec7dcb85d4e7266340f65ea9f
+  'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.adb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.adb
+          sha256 c93aa9abf1c6e30499610f809a309c349e7d0beb0f584a69ab015404dd047195
   'golden:examples/programs/translated/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.arm64'
     kind golden
     files
@@ -1313,81 +1493,3 @@ modules:
       shared
         examples/programs/translated/write-entire-file/write-entire-file.pas
           sha256 9e5aeae48198decf48b92e7ee16b520cc5aa8cf40f4f2a76f3553b5073466a29
-  'golden:examples/programs/translated/write-entire-file/write-entire-file.php'
-    kind golden
-    files
-      shared
-        examples/programs/translated/write-entire-file/write-entire-file.php
-          sha256 f3284ecb61af1c503a58e294e151d65c58a3f1c1bfb963331e23b0774ac9061d
-  'golden:examples/programs/translated/write-entire-file/write-entire-file.pl'
-    kind golden
-    files
-      shared
-        examples/programs/translated/write-entire-file/write-entire-file.pl
-          sha256 e09c3fce20416231722d74313b8fdce86c581f2406a051a805c955e61f54f909
-  'golden:examples/programs/translated/write-entire-file/write-entire-file.py'
-    kind golden
-    files
-      shared
-        examples/programs/translated/write-entire-file/write-entire-file.py
-          sha256 38c0d6fde8e309ed30fd99cac88406e32a7af6f3d6686320dafbe514c3769124
-  'golden:examples/programs/translated/write-entire-file/write-entire-file.rb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/write-entire-file/write-entire-file.rb
-          sha256 656c19997221ca372aee9498fb2bcfb1e3b9c9483702547adc01c014f418b32b
-  'golden:examples/programs/translated/write-entire-file/write-entire-file.rs'
-    kind golden
-    files
-      shared
-        examples/programs/translated/write-entire-file/write-entire-file.rs
-          sha256 56b13f7b36e88834fa096d2c261229cee81baaef9cd3f29f195205d1ed322df6
-  'golden:examples/programs/translated/write-entire-file/write-entire-file.s'
-    kind golden
-    files
-      shared
-        examples/programs/translated/write-entire-file/write-entire-file.s
-          sha256 c2c8f6cefcdae8bed6b94d0c944f6ccd4160a59efd8db7c1369c2cbb426950f4
-  'golden:examples/programs/translated/write-entire-file/write-entire-file.scala'
-    kind golden
-    files
-      shared
-        examples/programs/translated/write-entire-file/write-entire-file.scala
-          sha256 ca1e2629b8c74336183b049d2dc0d1fde95c7ec78f0975c8df99e800e9369a04
-  'golden:examples/programs/translated/write-entire-file/write-entire-file.swift'
-    kind golden
-    files
-      shared
-        examples/programs/translated/write-entire-file/write-entire-file.swift
-          sha256 74a555662f1a7317fa259f2f3b54c273d82b54881ba489be0c4d9d4e8a5096e5
-  'golden:examples/programs/translated/write-entire-file/write-entire-file.ts'
-    kind golden
-    files
-      shared
-        examples/programs/translated/write-entire-file/write-entire-file.ts
-          sha256 5e4eb575f45fc716f7256ed484ee1e2382d510811b6eac6d5005b2d52990b0fe
-  'golden:examples/programs/translated/write-entire-file/write-entire-file.v'
-    kind golden
-    files
-      shared
-        examples/programs/translated/write-entire-file/write-entire-file.v
-          sha256 c9870758c3319d40d40e5d229f13ccd13937f6f05a1c26e29d7ae18699859347
-  'golden:examples/programs/translated/write-entire-file/write-entire-file.vb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/write-entire-file/write-entire-file.vb
-          sha256 f0d08660841f1e1fb5460f81e2b6741a4ee85de01fd03e6468c1d102c11a7d0f
-  'golden:examples/programs/translated/write-entire-file/write-entire-file.wat'
-    kind golden
-    files
-      shared
-        examples/programs/translated/write-entire-file/write-entire-file.wat
-          sha256 8c6bfc2b3b6e284a9dd60863fa18c996f338d255a16fa7420a70b0a616616fd2
-  'golden:examples/programs/translated/write-entire-file/write-entire-file.zig'
-    kind golden
-    files
-      shared
-        examples/programs/translated/write-entire-file/write-entire-file.zig
-          sha256 2709d9fc37db3fb42bcd9d0285149c6ba70d78c0b3a11e4ba9eacfbc86679440
