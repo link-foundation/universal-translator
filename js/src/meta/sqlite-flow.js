@@ -161,7 +161,8 @@ function compile(statements) {
       return;
     }
     requireFlow(
-      /^[a-z][a-z0-9]*(?:[_-][a-z0-9]+)*$/u.test(key) &&
+      (/^[a-z][a-z0-9]*(?:[_-][a-z0-9]+)*$/u.test(key) ||
+        (!/\p{ASCII}/u.test(key) && /^\p{Letter}$/u.test(key))) &&
         ![...names].some(
           (id) => id.replaceAll('-', '_') === key.replaceAll('-', '_')
         ) &&

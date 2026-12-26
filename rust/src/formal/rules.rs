@@ -1345,31 +1345,40 @@ pub fn neutral_names(program: Node, from: &str) -> Node {
         }
         neutral_name(&restore_reserved(name, language))
     };
-    if !matches!(
-        language,
-        "javascript"
-            | "typescript"
-            | "python"
-            | "rust"
-            | "go"
-            | "c"
-            | "cpp"
-            | "java"
-            | "kotlin"
-            | "scala"
-            | "groovy"
-            | "dart"
-            | "zig"
-            | "d"
-            | "swift"
-            | "csharp"
-            | "ruby"
-            | "julia"
-            | "lua"
-            | "r"
-            | "php"
-            | "perl"
-    ) {
+    if !super::languages::SCALAR_LANGUAGE_IDS.contains(&language)
+        && !matches!(
+            language,
+            "objc"
+                | "bash"
+                | "matlab"
+                | "lean"
+                | "rocq"
+                | "gml"
+                | "sql"
+                | "javascript"
+                | "typescript"
+                | "python"
+                | "rust"
+                | "go"
+                | "c"
+                | "cpp"
+                | "java"
+                | "kotlin"
+                | "scala"
+                | "groovy"
+                | "dart"
+                | "zig"
+                | "d"
+                | "swift"
+                | "csharp"
+                | "ruby"
+                | "julia"
+                | "lua"
+                | "r"
+                | "php"
+                | "perl"
+        )
+    {
         return super::names::rename_declared_with_member_spelling(
             program,
             |identifier, _| neutral(identifier),
@@ -1394,12 +1403,25 @@ pub fn neutral_names(program: Node, from: &str) -> Node {
         program,
         |identifier, role| {
             let key = &names[identifier];
-            if (matches!(language, "dart" | "lua" | "r" | "zig") || from == "python@2")
+            if (matches!(
+                language,
+                "objc"
+                    | "bash"
+                    | "matlab"
+                    | "gml"
+                    | "dart"
+                    | "lua"
+                    | "r"
+                    | "zig"
+                    | "elixir"
+                    | "kova"
+                    | "blood"
+            ) || from == "python@2")
                 && identifier.starts_with("utid_")
             {
                 return super::names::read_machine_symbol(identifier);
             }
-            if language == "ruby"
+            if matches!(language, "ruby" | "crystal")
                 && let Some(local) = identifier.strip_prefix('_')
                 && local
                     .trim_start_matches('_')
@@ -1791,16 +1813,19 @@ pub fn spell_names(program: Node, settings: &Settings) -> Node {
             return format!("{spelled}_");
         }
         let name = if syntax.machine
-            || ((matches!(syntax.id, "dart" | "lua" | "r" | "zig")
-                || settings.target == "python@2")
+            || matches!(syntax.id, "elixir" | "kova" | "blood")
+            || ((matches!(
+                syntax.id,
+                "objc" | "bash" | "matlab" | "gml" | "dart" | "lua" | "r" | "zig"
+            ) || settings.target == "python@2")
                 && (!spelled.is_ascii() || spelled.starts_with("utid_")))
         {
             super::names::machine_symbol(identifier, spelled)
         } else {
             ascii_name(spelled, syntax.id, false)
         };
-        // Ruby treats an initial capital as a constant, even inside a method.
-        if syntax.id == "ruby"
+        // Ruby and Crystal treat an initial capital as a constant, even in a method.
+        if matches!(syntax.id, "ruby" | "crystal")
             && name
                 .trim_start_matches('_')
                 .chars()

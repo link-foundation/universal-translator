@@ -219,14 +219,17 @@ impl<'a> Builder<'a> {
             scope.insert(key, key);
             return Some(());
         }
-        if key.is_empty()
-            || !key.as_bytes()[0].is_ascii_lowercase()
-            || key.split(['-', '_']).any(|part| {
-                part.is_empty()
-                    || !part
-                        .bytes()
-                        .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
-            })
+        let mathematical_letter =
+            !key.is_ascii() && key.chars().count() == 1 && key.starts_with(char::is_alphabetic);
+        if (!mathematical_letter
+            && (key.is_empty()
+                || !key.as_bytes()[0].is_ascii_lowercase()
+                || key.split(['-', '_']).any(|part| {
+                    part.is_empty()
+                        || !part
+                            .bytes()
+                            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
+                })))
             || self
                 .plan
                 .names
