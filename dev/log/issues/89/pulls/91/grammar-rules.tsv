@@ -47,11 +47,11 @@ native-javascript	native-composed	46	98	1	0	-
 native-typescript	native-composed	149	82	1	0	-
 native-rust	native-composed	48	135	6	0	-
 agda	composed	20	1	0	0	-
-blood	composed	19	0	0	0	-
-crystal	composed	18	0	0	0	-
-elixir	composed	19	1	1	0	-
-kova	composed	19	0	0	0	-
-rattle	composed	19	0	0	0	-
+blood	composed	24	0	0	0	-
+crystal	composed	23	0	0	0	-
+elixir	composed	27	1	1	0	-
+kova	composed	24	0	0	0	-
+rattle	composed	24	0	0	0	-
 arabic	controlled	135	0	0	0	-
 bengali	controlled	135	0	0	0	-
 chinese	controlled	135	0	0	0	-

@@ -1,12 +1,21 @@
 program = (module | statement)+ ;
 module = "defmodule" name "do" routine+ "end" ;
-routine = "def" name "(" [ name { "," name } ] ")" ( "," "do:" expression | "do" { binding } (output+ | expression) "end" ) ;
+routine = "def" name "(" [ name { "," name } ] ")" ( "," "do:" expression | "do" ( statement+ [ expression ] | expression ) [ "catch" "{:ut_return," name "}" "->" name ] "end" ) ;
 binding = name "=" expression ;
 output = ("IO.puts" | "IO.write") expression ;
 invocation = name "." name "(" [ expression { "," expression } ] ")" ;
-statement = reduction | rebind | counting | conditional | binding | output | invocation ;
+statement = carry | collect | reduction | rebind | counting | each | store | conditional | binding | output | invocation | escape ;
 conditional = "if" expression "do" statement+ [ "else" statement+ ] "end" ;
 counting = "for" name "<-" expression ".." "(" expression ")" "//1" "do" statement+ "end" ;
 state = "{" [ name { "," name } ] "}" ;
 rebind = state "=" "if" expression "do" statement+ state "else" { statement } state "end" ;
 reduction = state "=" "Enum.reduce_while" "Stream.cycle([nil])" "," state "," "fn" "_" "," state "->" "if" expression "do" statement+ "{:cont," state "}" "else" "{:halt," state "}" "end" "end" ;
+
+carry = state "=" "for" name "<-" expression ".." "(" expression ")" "//1" "," "reduce:" state "do" state "->" statement+ state "end" ;
+collect = state "=" "for" name "<-" name "," "reduce:" state "do" state "->" statement+ state "end" ;
+escape = "throw" "(" "{:ut_return," expression "}" ")" ;
+each = "for" name "<-" name "do" statement+ "end" ;
+array = "[" expression { "," expression } "]" ;
+filled = "List.duplicate" "(" expression "," expression ")" ;
+item = "Enum.fetch!" "(" name "," expression ")" ;
+store = name "=" "List.replace_at" "(" name "," expression "," expression ")" ;

@@ -5,3 +5,8 @@ binding = [ "let" | "var" ] name "=" expression ;
 output = "try" "stdout::print" "(" string "," "io" ")" ;
 counting = "for" name "in" expression "..<" expression block ;
 loop = "for" expression block ;
+each = "for" name "in" name block ;
+array = "List<i64>.from" "(" "[" expression { "," expression } "]" ")" ;
+filled = "List<i64>.filled" "(" expression "," expression ")" ;
+item = name "[" expression "]" ;
+store = item "=" expression ;

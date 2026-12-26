@@ -19,8 +19,8 @@ more than once. A named external repeated in the rule table counts once.
 | SHA-256 checked Tree-sitter JSON | 35 | 2,598 | 1,055 | 3,937 | 0 |
 | Pinned native Links with corrections | 8 | 544 | 538 | 365 | 0 |
 | Checked-in GML, CIL, JVM and WAT grammars | 4 | 187 | 626 | 190 | 0 |
-| Newly composed scalar grammars | 6 | 114 | 2 | 1 | 0 |
-| Total | 53 | 3,443 | 2,221 | 4,493 | 0 |
+| Newly composed scalar grammars | 6 | 142 | 2 | 1 | 0 |
+| Total | 53 | 3,471 | 2,221 | 4,493 | 0 |
 
 The existing JavaScript, Python and Rust mappings cover all 496 production
 names in their pinned Tree-sitter inputs. The GAS and ARM64 views of
@@ -39,7 +39,11 @@ spelling and grammar family, checked the groups against the pinned inventories
 and inspected rule shapes for ambiguous cases. The [explicit lists](../../../../../../data/grammars/syntax/mapping.lino)
 add 865 ontology associations and 4,483 grammatical classifications.
 Three additional rules for Elixir state handling account for the remaining
-two concept associations and one syntax role in the new scalar tally.
+two concept associations and one syntax role in the original scalar tally.
+Five array productions each for Blood, Crystal, Elixir, Kova and Rattle
+add 25 associations. Elixir's two comprehension forms with explicit state
+and its tagged function return add three more. The offline workspace tests
+replay iteration with an accumulator and indexed updates to a filled array.
 
 For example, Ruby `assignment` contains a left side and a value. Fortran
 `assignment` spells `assignment(=)` in a generic interface. The former

@@ -1189,6 +1189,16 @@ catalog-mappings:
     program
       means Program
   blood
+    array
+      means ArrayLiteral
+    item
+      means Index
+    each
+      means ForEach
+    filled
+      means NewArray
+    store
+      means IndexAssignment
     quoted
       means Token
     name
@@ -1228,6 +1238,16 @@ catalog-mappings:
     program
       means Program
   crystal
+    array
+      means ArrayLiteral
+    item
+      means Index
+    each
+      means ForEach
+    filled
+      means NewArray
+    store
+      means IndexAssignment
     quoted
       means Token
     name
@@ -1265,6 +1285,22 @@ catalog-mappings:
     program
       means Program
   elixir
+    array
+      means ArrayLiteral
+    item
+      means Index
+    each
+      means ForEach
+    filled
+      means NewArray
+    store
+      means IndexAssignment
+    carry
+      means CountingLoop
+    collect
+      means ForEach
+    escape
+      means Return
     state
       syntax collection
     rebind
@@ -1308,6 +1344,16 @@ catalog-mappings:
     program
       means Program
   kova
+    array
+      means ArrayLiteral
+    item
+      means Index
+    each
+      means ForEach
+    filled
+      means NewArray
+    store
+      means IndexAssignment
     quoted
       means Token
     name
@@ -1347,6 +1393,16 @@ catalog-mappings:
     program
       means Program
   rattle
+    array
+      means ArrayLiteral
+    item
+      means Index
+    each
+      means ForEach
+    filled
+      means NewArray
+    store
+      means IndexAssignment
     quoted
       means Token
     name

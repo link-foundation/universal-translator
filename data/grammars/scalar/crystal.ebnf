@@ -3,7 +3,12 @@ routine = "def" name "(" [ parameter { "," parameter } ] ")" [ ":" name ] { bind
 parameter = name [ ":" name ] ;
 binding = name ("=" | "+=" | "-=") expression ;
 output = ("puts" | "print") expression ;
-statement = conditional | counting | loop | binding | output ;
+statement = conditional | counting | each | store | loop | binding | output ;
 conditional = "if" expression statement+ [ "else" statement+ ] "end" ;
 loop = "while" expression statement+ "end" ;
 counting = "(" expression "..." expression ")" ".each" "do" "|" name "|" statement+ "end" ;
+each = "(" name ")" ".each" "do" "|" name "|" statement+ "end" ;
+array = "[" expression { "," expression } "]" ;
+filled = "Array.new" "(" expression "," expression ")" ;
+item = name "[" expression "]" ;
+store = item "=" expression ;

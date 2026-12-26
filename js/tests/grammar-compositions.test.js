@@ -262,6 +262,20 @@ it('converts every scalar grammar offline and replays handwritten and generated 
           : ['x = 2\nwhile x > 0:\n    print(x)\n    x = x - 1\n'];
       const examples = [
         functions[language],
+        ...(language === 'agda'
+          ? []
+          : [
+              translator.translate(
+                'const xs = [3, 7]; let total = 0; for (const item of xs){total=total+item;}console.log(total);',
+                'javascript',
+                language
+              ),
+              translator.translate(
+                'const xs = new Array(3).fill(0); xs[2] = 9; console.log(xs[2]);',
+                'javascript',
+                language
+              ),
+            ]),
         ...(language === 'elixir'
           ? [
               translator.translate(
