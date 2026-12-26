@@ -1,4 +1,6 @@
 {
+  "swift": { "linked": "ut", "typed": true },
+  "vb": { "linked": "CommonLibrary.", "typed": true },
   "javascript": {},
   "typescript": {},
   "python": {},

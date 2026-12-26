@@ -1,4 +1,6 @@
 {
+  "swift": { "handle": "source:UtMap" },
+  "vb": { "handle": "source:Object" },
   "rust": { "handle": "source:UtObject" },
   "java": { "handle": "source:Object" },
   "cpp": { "handle": "source:UtMap" },

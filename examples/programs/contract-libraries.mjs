@@ -1,3 +1,4 @@
+import collectionTargets from '../../data/collection-targets.json' with { type: 'json' };
 import { linkedAppend } from '../../js/src/formal/c-array-growth.js';
 import {
   csharpIoPrefix,
@@ -36,6 +37,9 @@ const javaCall = new RegExp(
 function linkedCalls(id) {
   const names = [
     ...linkedIoNames(id),
+    ...(collectionTargets[id]?.linked === 'ut'
+      ? ['utMapCreate', 'utStackCreate', 'utQueueCreate']
+      : []),
     ...(linkedAppend.has(id) ? [linkedAppend.get(id)] : []),
   ].map((name) => name.replaceAll('.', '\\.'));
   return new RegExp(
@@ -82,6 +86,8 @@ export function usesContractLibrary(base, source) {
     base === 'csharp' && source.includes(csharpIoPrefix);
   return (
     usesLinkedIo(base, source) ||
+    (collectionTargets[base]?.linked === 'CommonLibrary.' &&
+      /\bCommonLibrary\.(?:Map|Stack|Queue)Create\s*\(/iu.test(source)) ||
     libraryImports[base]?.test(source) ||
     usesCsharpLibrary ||
     (base === 'java' &&
