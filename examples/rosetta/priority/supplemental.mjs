@@ -49,9 +49,52 @@ const templates = {
   },
 };
 
+// Elixir rebinding can model straight-line assignments. Agda permits
+// only fresh bindings over naturals. Reject control flow and operators
+// without a supported native spelling before constructing either input.
+function straightLine({ statements }) {
+  const bound = new Set();
+  const agda = [
+    '{-# OPTIONS --guardedness #-}',
+    'module Main where',
+    'open import Data.Nat using (ℕ; _+_; _*_)',
+    'open import Data.Nat.Show using (show)',
+    'open import IO',
+    'main : Main',
+    'main = run do',
+  ];
+  const elixir = [];
+  let immutable = true;
+  for (const { control, output, left, op, right, name } of statements) {
+    if (control || (op && !['+', '-', '*'].includes(op))) {
+      return {};
+    }
+    if (output) {
+      agda.push(`  putStrLn (show ${left})`);
+      elixir.push(`IO.puts ${left}`);
+      continue;
+    }
+    if (bound.has(name) || op === '-') {
+      immutable = false;
+    }
+    bound.add(name);
+    const expr = op ? `${left} ${op} ${right}` : left;
+    elixir.push(`${name} = ${expr}`);
+    agda.push(`  let ${name} = ${expr}`);
+  }
+  if (!elixir.length) {
+    return {};
+  }
+  return {
+    elixir: `${elixir.join('\n')}\n`,
+    ...(immutable ? { agda: `${agda.join('\n')}\n` } : {}),
+  };
+}
+
 export function integerInputs(python) {
   const program = instructions(python);
   return Object.fromEntries([
+    ...Object.entries(straightLine(program)),
     ...additionalControlled.map((id) => [
       id,
       sentences(program, naturalLanguage(id)),

@@ -76,7 +76,9 @@ The inventory combines the original JSON with independent supplemental
 fixtures in `priority/supplemental.mjs`. The priority recipes supply Hebrew
 and Minimal Hebrew. The integer-search Python references and page 1172
 supply both Hebrew variants plus Blood, Crystal, Kova and Rattle. Twenty
-empty or literal-output programs also cover Agda and Elixir. The templates
+empty or literal-output programs also cover Agda and Elixir. The straight-line
+integer renderer handles Elixir rebinding on pages 6845 and 11948 and immutable
+Agda natural-number expressions on page 11948. The templates
 use neither translator output nor expected stdout as source material.
 Each digest in `priority/supplemental.sha256` binds the page ID, revision,
 Python reference and additional inputs. Run
