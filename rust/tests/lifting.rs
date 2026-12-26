@@ -1,6 +1,7 @@
-use std::fs;
+#[path = "support/machine_examples.rs"]
+mod machine_examples;
+use machine_examples::{golden, source, tasks};
 use std::io::Write;
-use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::{Arc, Mutex};
 
@@ -8,54 +9,6 @@ use universal_translator::Mode;
 use universal_translator::formal::lowering::Instruction;
 use universal_translator::formal::machine_reader::{read_cil, read_jvm, read_nasm};
 use universal_translator::translator::{Translator, machine_target_ids};
-
-/// The tasks with committed machine output. The shared grammar tests
-/// verify that every unwritten pair has a declared refusal.
-fn tasks() -> Vec<String> {
-    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/programs/translated");
-    let mut names: Vec<String> = fs::read_dir(&folder)
-        .expect("the goldens folder")
-        .map(|entry| {
-            entry
-                .expect("a golden entry")
-                .file_name()
-                .to_string_lossy()
-                .into_owned()
-        })
-        .filter(|task| folder.join(task).join(format!("{task}.asm")).is_file())
-        .collect();
-    names.sort();
-    names
-}
-
-fn extension(target: &str) -> &'static str {
-    match target {
-        "nasm" => "asm",
-        "gas" => "s",
-        "arm64" => "arm64",
-        "cil" => "il",
-        "llvm" => "ll",
-        "wat" => "wat",
-        _ => "j",
-    }
-}
-
-fn programs() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/programs")
-}
-
-fn read(path: PathBuf) -> String {
-    fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()))
-}
-
-fn golden(task: &str, target: &str) -> String {
-    read(
-        programs()
-            .join("translated")
-            .join(task)
-            .join(format!("{task}.{}", extension(target))),
-    )
-}
 
 fn translate(source: &str, from: &str, to: &str) -> String {
     Translator::new()
@@ -195,7 +148,7 @@ fn reports_code_it_does_not_recognize() {
 fn translates_between_assembly_cil_and_jvm_bytecode() {
     for task in tasks() {
         let task = task.as_str();
-        let original = read(programs().join(format!("{task}.js")));
+        let original = source(task);
         for from in machine_target_ids() {
             let source = golden(task, from);
             for to in machine_target_ids() {
