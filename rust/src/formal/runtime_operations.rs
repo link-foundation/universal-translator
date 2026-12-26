@@ -446,8 +446,11 @@ pub(super) fn recognize(mut program: Node) -> Node {
             let args = node.node_list("arguments");
             if kind == "ThreadStart"
                 && let [worker] = args.as_slice()
-                && worker.is("Text")
-                && let Some(name) = worker.str("value")
+                && let Some(name) = match worker.kind.as_str() {
+                    "Name" | "FunctionReference" => worker.str("name"),
+                    "Text" => worker.str("value"),
+                    _ => None,
+                }
             {
                 return Node::new(kind)
                     .with(
@@ -735,7 +738,11 @@ pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, 
             })
             .and_then(|arg| arg.str("name"))
             .ok_or_else(|| GrammarError::new("thread-start requires a named worker"))?;
-        return Ok(format!("{binding}({name:?})"));
+        return Ok(match emitter.id() {
+            "blood" => format!("{binding}({name})?"),
+            "kova" => format!("{binding}({name})"),
+            _ => format!("{binding}({name:?})"),
+        });
     }
     if expression.is("ProcessArguments") {
         if emitter.id() != "ada" {
@@ -809,6 +816,11 @@ pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, 
                 written
             },
         );
+    }
+    if expression.is("ThreadJoin")
+        || (emitter.id() == "kova" && (expression.is("TcpClose") || expression.is("TcpLocalPort")))
+    {
+        return Ok(format!("{binding}({})", args.join(", ")));
     }
     if emitter.id() == "kova" && crate::meta::io::OPERATIONS.contains_key(&expression.kind) {
         args.insert(0, "io".to_owned());

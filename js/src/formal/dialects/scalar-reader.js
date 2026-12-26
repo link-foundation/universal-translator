@@ -1,3 +1,4 @@
+import { handleTokens } from './scalar-handles.js';
 import { walk } from '../../meta/tree.js';
 import { capabilityTokens } from './scalar-io.js';
 import { earlyReturns, lowerState } from './elixir-state.js';
@@ -223,7 +224,32 @@ function agda(tokens) {
   return out;
 }
 
-function surfaceTokens(tokens, id) {
+// An interpolation has its own token stream without the enclosing function
+// declarations. Recognize only explicit error propagation and I/O arguments.
+function interpolationCalls(tokens, id) {
+  const out = [];
+  for (let i = 0; i < tokens.length; i++) {
+    if (id === 'blood' && matches(tokens, i - 1, ')', '?')) {
+      continue;
+    }
+    if (
+      id === 'kova' &&
+      matches(tokens, i, 'try') &&
+      tokens[i + 1]?.type === 'name' &&
+      matches(tokens, i + 2, '(', 'io')
+    ) {
+      out.push(tokens[i + 1], tokens[i + 2]);
+      i += matches(tokens, i + 4, ',') ? 4 : 3;
+      continue;
+    }
+    out.push(tokens[i]);
+  }
+  return out;
+}
+function surfaceTokens(tokens, id, inner) {
+  if (inner && ['blood', 'kova'].includes(id)) {
+    tokens = interpolationCalls(tokens, id);
+  }
   if (id === 'agda') {
     return agda(tokens);
   }
@@ -358,7 +384,12 @@ function elixir(tokens) {
   return out;
 }
 function nativeTokens(tokens, id) {
-  tokens = capabilityTokens(tokens, id, matches, closing);
+  tokens = capabilityTokens(
+    handleTokens(tokens, matches, word),
+    id,
+    matches,
+    closing
+  );
   const out = [];
   const skip = new Set();
   for (let i = 0; i < tokens.length; i += 1) {
@@ -403,7 +434,7 @@ function blood(tokens, i, out, skip) {
   const t = tokens[i];
   const at = (...v) => matches(tokens, i, ...v);
   if (
-    /^ut_(?:process_arguments|read_line|read_file(?:_lines)?|write_file)[0-9]*$/u.test(
+    /^ut_(?:process_arguments|read_line|read_file(?:_lines)?|write_file|thread_start|tcp_(?:listen|connect|accept|send|receive|local_port|close))[0-9]*$/u.test(
       t.value
     ) &&
     matches(tokens, i + 1, '(')
@@ -474,7 +505,7 @@ function kovaIo(tokens, i, out) {
   }
   if (
     at('try') &&
-    /^ut_(?:read_line|read_file(?:_lines)?|write_file)[0-9]*$/u.test(
+    /^ut_(?:read_line|read_file(?:_lines)?|write_file|thread_start|tcp_(?:listen|connect|accept|send|receive|local_port|close))[0-9]*$/u.test(
       tokens[i + 1]?.value
     ) &&
     matches(tokens, i + 2, '(', 'io')
@@ -522,7 +553,10 @@ function kova(tokens, i, out, skip) {
 export const scalarReader = (Base) =>
   class ScalarParser extends Base {
     constructor(tokens, syntax) {
-      super(surfaceTokens(tokens, syntax.id), syntax);
+      super(
+        surfaceTokens(tokens, syntax.id, syntax.variableSigil === '$'),
+        syntax
+      );
     }
     functionDefinition() {
       const method = super.functionDefinition();

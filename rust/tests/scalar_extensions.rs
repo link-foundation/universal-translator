@@ -192,7 +192,10 @@ fn named_workers_and_tcp_streams() {
         include_str!("../../examples/programs/objects-and-concurrency/sockets.py"),
     ] {
         let meta = t.to_meta(source, "python").unwrap();
-        for id in ["elixir", "crystal", "rattle"] {
+        for id in ["elixir", "crystal", "rattle", "blood", "kova"] {
+            if id == "kova" && !source.contains("tcp_listen") {
+                continue;
+            }
             let code = t
                 .from_meta(&meta, id, Some("python"), Mode::default())
                 .unwrap();

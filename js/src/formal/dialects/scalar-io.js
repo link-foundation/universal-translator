@@ -2,6 +2,12 @@ import { rewrite, walk } from '../../meta/tree.js';
 
 // Include indirect effects, including those reached through mutual recursion.
 const effects = {
+  ThreadStart: ['threads'],
+  TcpListen: ['net', 'decode'],
+  TcpConnect: ['net', 'decode'],
+  TcpAccept: ['net'],
+  TcpReceive: ['net', 'decode'],
+  TcpSend: ['net'],
   Print: ['stdio'],
   ReadLine: ['stdio', 'decode'],
   ReadFile: ['fs', 'decode'],
@@ -13,6 +19,10 @@ export function scalarIO(program, id) {
   if (!['kova', 'blood'].includes(id) || !program.functions.length) {
     return program;
   }
+  const host =
+    id === 'blood'
+      ? { ...effects, TcpClose: ['net'], TcpLocalPort: ['net'] }
+      : { ...effects, ThreadStart: [] };
   const required = new Map(program.functions.map((f) => [f.name, new Set()]));
   let changed = true;
   while (changed) {
@@ -22,7 +32,7 @@ export function scalarIO(program, id) {
       const before = needs.size;
       walk(f.body, (item) => {
         const used =
-          item.kind === 'Call' ? required.get(item.callee) : effects[item.kind];
+          item.kind === 'Call' ? required.get(item.callee) : host[item.kind];
         for (const k of used ?? []) {
           needs.add(k);
         }
@@ -41,13 +51,15 @@ export function scalarIO(program, id) {
   });
 }
 function io(item) {
-  return item.stdio || item.fs;
+  return item.stdio || item.fs || item.net || item.threads;
 }
 export function signature(id, f, args, result) {
   if (id === 'blood' && (io(f) || f.argv)) {
     const needs = [
       f.stdio && 'std.sys.Stdio',
       f.fs && 'std.sys.Fs',
+      f.net && 'std.sys.Net',
+      f.threads && 'std.sys.Threads',
       f.argv && 'std.sys.Env',
     ].filter(Boolean);
     const fails = [
@@ -62,7 +74,7 @@ export function signature(id, f, args, result) {
     }
     if (io(f)) {
       args.unshift('io: std::Io');
-      result += `${result ? '' : ' '}!std::IoError`;
+      result += ' !std::IoError';
     }
   }
   return `fn ${f.name}(${args.join(', ')})${result} {`;

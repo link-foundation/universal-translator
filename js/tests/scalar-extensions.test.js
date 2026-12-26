@@ -192,7 +192,13 @@ it('round trips named worker launches and borrowed TCP streams', () => {
       'utf8'
     );
     const meta = translator.toMeta(source, 'python');
-    for (const id of ['elixir', 'crystal', 'rattle']) {
+    for (const id of [
+      'elixir',
+      'crystal',
+      'rattle',
+      'blood',
+      ...(task === 'sockets' ? ['kova'] : []),
+    ]) {
       const code = translator.fromMeta(meta, id, { from: 'python' });
       expect(meaningDifference(meta, translator.toMeta(code, id))).toBe(
         undefined

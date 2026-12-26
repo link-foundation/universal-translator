@@ -4,6 +4,7 @@ use crate::formal::emitter::{Format, field};
 use crate::meta::{GrammarError, Node, Value};
 
 mod borrows;
+mod handles;
 mod io;
 pub(super) struct Scalar;
 
@@ -76,6 +77,11 @@ fn scalar_type(e: &Emitter, ty: &str) -> Result<&'static str> {
     match ty {
         "integer" => Ok(types.integer),
         "map" => Ok("UtCollection"),
+        "thread-handle" if e.id() == "blood" => Ok("std.sys.Thread<i64>"),
+        "thread-handle" if e.id() == "kova" => Ok("UtThreadHandle"),
+        "tcp-listener" | "tcp-stream" if e.id() == "blood" => Ok("std.os.Fd"),
+        "tcp-listener" if e.id() == "kova" => Ok("net::Listener"),
+        "tcp-stream" if e.id() == "kova" => Ok("net::Connection"),
         "real" if matches!(e.id(), "kova" | "blood") => Ok("f64"),
         "boolean" => Ok(types.boolean),
         "text" => Ok(types.text),
@@ -453,6 +459,13 @@ impl EmitterDialect for Scalar {
             let arg = p.str("name").unwrap_or_default();
             args.push(if elixir {
                 arg.to_owned()
+            } else if let Some(mode) = p.str("handleMode") {
+                let ty = scalar_type(e, p.str("type").unwrap_or_default())?;
+                if e.id() == "blood" {
+                    format!("{mode} {arg}: {ty}")
+                } else {
+                    format!("{arg}: {mode} {ty}")
+                }
             } else if p.flag("writable") == Some(true) {
                 if e.id() == "blood" {
                     format!("mut {arg}: UtCollection")
@@ -500,7 +513,8 @@ impl EmitterDialect for Scalar {
     }
 
     fn program(&self, e: &mut Emitter, p: &Node) -> Result<String> {
-        let prepared = matches!(e.id(), "blood" | "kova").then(|| io::prepare(borrows::prepare(p)));
+        let prepared = matches!(e.id(), "blood" | "kova")
+            .then(|| io::prepare(handles::prepare(borrows::prepare(p), e.id()), e.id()));
         let p = prepared.as_ref().unwrap_or(p);
         e.comments(p, "comments");
         let body = field(p, "main")?;
@@ -536,11 +550,22 @@ impl EmitterDialect for Scalar {
             "blood" => e.line("namespace main"),
             "kova"
                 if main
-                    || p.nodes("functions")
-                        .iter()
-                        .any(|f| f.flag("stdio") == Some(true) || f.flag("fs") == Some(true)) =>
+                    || p.nodes("functions").iter().any(|f| {
+                        f.flag("stdio") == Some(true)
+                            || f.flag("fs") == Some(true)
+                            || f.flag("net") == Some(true)
+                    }) =>
             {
                 e.line("import std");
+                if e.runtime_operations
+                    .iter()
+                    .any(|(k, _)| k.starts_with("Tcp"))
+                {
+                    e.line("import std::net");
+                }
+                if e.runtime_operations.iter().any(|(k, _)| *k == "TcpReceive") {
+                    e.line("import std::stream");
+                }
                 let mut prints = false;
                 crate::meta::walk(p, |item| prints |= item.is("Print"));
                 if prints {
@@ -582,7 +607,13 @@ impl EmitterDialect for Scalar {
                     let malformed = if e.runtime_operations.iter().any(|(k, _)| {
                         matches!(
                             *k,
-                            "ReadLine" | "ReadFile" | "ReadFileLines" | "ProcessArguments"
+                            "ReadLine"
+                                | "ReadFile"
+                                | "ReadFileLines"
+                                | "ProcessArguments"
+                                | "TcpListen"
+                                | "TcpConnect"
+                                | "TcpReceive"
                         )
                     }) {
                         ", std.Malformed"
@@ -593,7 +624,16 @@ impl EmitterDialect for Scalar {
                         "pub fn main() fails {{ std.sys.IoError{malformed} }} {{"
                     ));
                     e.depth += 1;
-                    e.line("provide { std.sys.Host } {");
+                    e.line(
+                        if e.runtime_operations
+                            .iter()
+                            .any(|(k, _)| *k == "ThreadStart")
+                        {
+                            "provide { std.sys.Host, std.sys.Threads.Live } {"
+                        } else {
+                            "provide { std.sys.Host } {"
+                        },
+                    );
                     e.depth += 1;
                 }
                 "kova" => {

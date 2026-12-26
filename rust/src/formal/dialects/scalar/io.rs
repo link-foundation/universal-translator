@@ -3,7 +3,7 @@ use super::{Emitter, Node, Result};
 use crate::meta::{rewrite, walk};
 use std::collections::{HashMap, HashSet};
 
-pub(super) fn prepare(program: Node) -> Node {
+pub(super) fn prepare(program: Node, id: &str) -> Node {
     let mut required: HashMap<String, HashSet<&'static str>> = HashMap::new();
     loop {
         let mut changed = false;
@@ -12,6 +12,10 @@ pub(super) fn prepare(program: Node) -> Node {
             let Some(body) = f.node("body") else { continue };
             walk(body, |item| {
                 let effects: &[&str] = match item.kind.as_str() {
+                    "ThreadStart" if id == "blood" => &["threads"],
+                    "TcpClose" | "TcpLocalPort" if id == "blood" => &["net"],
+                    "TcpListen" | "TcpConnect" | "TcpReceive" => &["net", "decode"],
+                    "TcpSend" | "TcpAccept" => &["net"],
                     "Print" => &["stdio"],
                     "ReadLine" => &["stdio", "decode"],
                     "ReadFile" | "ReadFileLines" => &["fs", "decode"],
@@ -55,7 +59,10 @@ pub(super) fn prepare(program: Node) -> Node {
 }
 
 pub(super) fn signature(id: &str, f: &Node, mut args: Vec<String>, mut result: String) -> String {
-    let io = f.flag("stdio") == Some(true) || f.flag("fs") == Some(true);
+    let io = f.flag("stdio") == Some(true)
+        || f.flag("fs") == Some(true)
+        || f.flag("net") == Some(true)
+        || f.flag("threads") == Some(true);
     let argv = f.flag("argv") == Some(true);
     if id == "blood" && (io || argv) {
         let mut needs = Vec::new();
@@ -65,6 +72,12 @@ pub(super) fn signature(id: &str, f: &Node, mut args: Vec<String>, mut result: S
         }
         if f.flag("fs") == Some(true) {
             needs.push("std.sys.Fs");
+        }
+        if f.flag("net") == Some(true) {
+            needs.push("std.sys.Net");
+        }
+        if f.flag("threads") == Some(true) {
+            needs.push("std.sys.Threads");
         }
         if argv {
             needs.push("std.sys.Env");
@@ -87,10 +100,7 @@ pub(super) fn signature(id: &str, f: &Node, mut args: Vec<String>, mut result: S
         }
         if io {
             args.insert(0, "io: std::Io".to_owned());
-            if result.is_empty() {
-                result.push(' ');
-            }
-            result.push_str("!std::IoError");
+            result.push_str(" !std::IoError");
         }
     }
     format!(
@@ -101,7 +111,10 @@ pub(super) fn signature(id: &str, f: &Node, mut args: Vec<String>, mut result: S
 }
 
 pub(super) fn call(e: &mut Emitter, item: &Node, parent: f64) -> Result<String> {
-    let io = item.flag("stdio") == Some(true) || item.flag("fs") == Some(true);
+    let io = item.flag("stdio") == Some(true)
+        || item.flag("fs") == Some(true)
+        || item.flag("net") == Some(true)
+        || item.flag("threads") == Some(true);
     let argv = item.flag("argv") == Some(true);
     if !item.is("Call") || (!io && !argv) {
         return e.base_expression_in(item, parent);

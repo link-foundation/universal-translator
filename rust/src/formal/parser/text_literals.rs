@@ -119,6 +119,7 @@ impl Parser {
                         ..self.syntax.clone()
                     };
                     let tokens = field_tokens(&code, &inner, style)?;
+                    let tokens = crate::formal::scalar::reader::normalize_field(tokens, inner.id)?;
                     let mut parser = Parser::new(tokens, inner);
                     let expression = parser.expression()?;
                     parser.skip_newlines();

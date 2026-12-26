@@ -1,3 +1,4 @@
+import { scalarHandles } from './scalar-handles.js';
 import { scalarIO, signature, capabilityCall } from './scalar-io.js';
 import { scalarBorrows } from './scalar-borrows.js';
 import { walk } from '../../meta/tree.js';
@@ -141,12 +142,19 @@ function writeMain(emitter, program, wrapped) {
       'ReadFile',
       'ReadFileLines',
       'ProcessArguments',
+      'TcpListen',
+      'TcpConnect',
+      'TcpReceive',
     ].some((k) => emitter.runtimeOperations.has(k))
       ? ', std.Malformed'
       : '';
     emitter.line(`pub fn main() fails { std.sys.IoError${malformed} } {`);
     emitter.depth += 1;
-    emitter.line('provide { std.sys.Host } {');
+    emitter.line(
+      emitter.runtimeOperations.has('ThreadStart')
+        ? 'provide { std.sys.Host, std.sys.Threads.Live } {'
+        : 'provide { std.sys.Host } {'
+    );
     emitter.depth += 1;
   }
   if (emitter.id === 'kova') {
@@ -303,6 +311,14 @@ function isComprehension(id, s) {
 
 function kovaImports(emitter, program) {
   emitter.line('import std');
+  if (
+    [...emitter.runtimeOperations.keys()].some((kind) => kind.startsWith('Tcp'))
+  ) {
+    emitter.line('import std::net');
+  }
+  if (emitter.runtimeOperations.has('TcpReceive')) {
+    emitter.line('import std::stream');
+  }
   let prints = false;
   walk(program, (item) => {
     prints ||= item.kind === 'Print';
@@ -320,7 +336,12 @@ function kovaImports(emitter, program) {
 }
 
 function scalarParameter(writer, p) {
-  const type = writer.scalarType(p.type);
+  const type = scalarType(writer, p.type);
+  if (p.handleMode) {
+    return writer.id === 'blood'
+      ? `${p.handleMode} ${p.name}: ${type}`
+      : `${p.name}: ${p.handleMode} ${type}`;
+  }
   if (!p.writable) {
     return `${p.name}: ${type}`;
   }
@@ -329,19 +350,29 @@ function scalarParameter(writer, p) {
     : `${p.name}: mut ${type}`;
 }
 
+function scalarType(writer, type) {
+  if (type === 'thread-handle') {
+    return writer.id === 'blood' ? 'std.sys.Thread<i64>' : 'UtThreadHandle';
+  }
+  if (['tcp-stream', 'tcp-listener'].includes(type)) {
+    return writer.id === 'blood'
+      ? 'std.os.Fd'
+      : type === 'tcp-stream'
+        ? 'net::Connection'
+        : 'net::Listener';
+  }
+  if (type === 'map') {
+    return 'UtCollection';
+  }
+  if (type === 'real' && ['kova', 'blood'].includes(writer.id)) {
+    return 'f64';
+  }
+  return writer.syntax.types[type] ?? unsupported(writer.id, type);
+}
 export const scalarWriter = (Base) =>
   class ScalarEmitter extends withOutputAndControlFlow(Base) {
     call(item) {
       return capabilityCall(this, item) ?? super.call(item);
-    }
-    scalarType(type) {
-      if (type === 'map') {
-        return 'UtCollection';
-      }
-      if (type === 'real' && ['kova', 'blood'].includes(this.id)) {
-        return 'f64';
-      }
-      return this.syntax.types[type] ?? unsupported(this.id, type);
     }
     valueOfNode(value) {
       if (this.id === 'agda') {
@@ -394,7 +425,7 @@ export const scalarWriter = (Base) =>
           unsupported(this.id, 'non-expression function');
         }
         const types = [...f.parameters.map((p) => p.type), f.returnType].map(
-          (t) => this.scalarType(t)
+          (t) => scalarType(this, t)
         );
         this.line(`${f.name} : ${types.join(' → ')}`);
         for (const s of f.body.statements) {
@@ -416,7 +447,7 @@ export const scalarWriter = (Base) =>
           f.returnType === 'nothing'
             ? ''
             : (this.id === 'kova' ? ' ' : ' -> ') +
-              this.scalarType(f.returnType);
+              scalarType(this, f.returnType);
         this.line(signature(this.id, f, args, result));
       }
       this.depth += 1;
@@ -431,7 +462,10 @@ export const scalarWriter = (Base) =>
       this.line(this.id === 'elixir' ? 'end' : '}');
     }
     program(program) {
-      program = scalarIO(scalarBorrows(program, this.id), this.id);
+      program = scalarIO(
+        scalarHandles(scalarBorrows(program, this.id), this.id),
+        this.id
+      );
       this.comments(program, 'comments');
       const main = program.main.statements.length > 0;
       prepareRuntimeOperations(this, program);
@@ -447,7 +481,7 @@ export const scalarWriter = (Base) =>
       }
       if (
         this.id === 'kova' &&
-        (main || program.functions.some((f) => f.stdio || f.fs))
+        (main || program.functions.some((f) => f.stdio || f.fs || f.net))
       ) {
         kovaImports(this, program);
       }

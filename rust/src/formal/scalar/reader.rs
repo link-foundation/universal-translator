@@ -312,6 +312,58 @@ fn elixir(ts: &[Token]) -> Parsed<Vec<Token>> {
     Ok(out)
 }
 
+pub(in crate::formal) fn normalize_field(ts: Vec<Token>, id: &str) -> Parsed<Vec<Token>> {
+    if !matches!(id, "kova" | "blood") {
+        return Ok(ts);
+    }
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < ts.len() {
+        if id == "blood" && i > 0 && at(&ts, i - 1, &[")", "?"]) {
+            i += 1;
+            continue;
+        }
+        if id == "kova"
+            && at(&ts, i, &["try"])
+            && ts.get(i + 1).is_some_and(|t| t.kind == TokenType::Name)
+            && at(&ts, i + 2, &["(", "io"])
+        {
+            out.extend_from_slice(&ts[i + 1..i + 3]);
+            i += if at(&ts, i + 4, &[","]) { 5 } else { 4 };
+            continue;
+        }
+        out.push(ts[i].clone());
+        i += 1;
+    }
+    normalize(out, id)
+}
+fn handle_tokens(ts: &[Token]) -> Vec<Token> {
+    let types: &[&[&str]] = &[
+        &["std", ".", "sys", ".", "Thread", "<", "i64", ">"],
+        &["std", ".", "os", ".", "Fd"],
+        &["net", "::", "Connection"],
+        &["net", "::", "Listener"],
+    ];
+    let mut out = Vec::new();
+    let mut i = 0usize;
+    while i < ts.len() {
+        let prev = i.checked_sub(1).map(|n| ts[n].value.as_str());
+        if matches!(prev, Some("(" | ":" | ",")) && (at(ts, i, &["move"]) || at(ts, i, &["own"])) {
+            i += 1;
+            continue;
+        }
+        if matches!(prev, Some(":" | ")" | "->" | "mut" | "own"))
+            && let Some(parts) = types.iter().find(|parts| at(ts, i, parts))
+        {
+            out.push(word(&ts[i], "i64"));
+            i += parts.len();
+            continue;
+        }
+        out.push(ts[i].clone());
+        i += 1;
+    }
+    out
+}
 pub(in crate::formal) fn normalize(mut tokens: Vec<Token>, id: &str) -> Parsed<Vec<Token>> {
     match id {
         "agda" => return agda(&tokens),
@@ -336,7 +388,7 @@ pub(in crate::formal) fn normalize(mut tokens: Vec<Token>, id: &str) -> Parsed<V
         "kova" | "blood" => {}
         _ => return Ok(tokens),
     }
-    let tokens = super::capabilities::lower(tokens, id)?;
+    let tokens = super::capabilities::lower(handle_tokens(&tokens), id)?;
     let ts = &tokens;
     let mut skip = HashSet::new();
     let mut out = Vec::new();
@@ -371,6 +423,14 @@ pub(in crate::formal) fn normalize(mut tokens: Vec<Token>, id: &str) -> Parsed<V
                     | "ut_read_line"
                     | "ut_read_file_lines"
                     | "ut_write_file"
+                    | "ut_thread_start"
+                    | "ut_tcp_listen"
+                    | "ut_tcp_connect"
+                    | "ut_tcp_accept"
+                    | "ut_tcp_send"
+                    | "ut_tcp_receive"
+                    | "ut_tcp_local_port"
+                    | "ut_tcp_close"
                     | "ut_process_arguments"
             )
             && at(ts, i + 1, &["("])
@@ -424,7 +484,18 @@ pub(in crate::formal) fn normalize(mut tokens: Vec<Token>, id: &str) -> Parsed<V
                 && ts.get(i + 1).is_some_and(|token| {
                     matches!(
                         base(token).as_str(),
-                        "ut_read_line" | "ut_read_file" | "ut_read_file_lines" | "ut_write_file"
+                        "ut_read_line"
+                            | "ut_read_file"
+                            | "ut_read_file_lines"
+                            | "ut_write_file"
+                            | "ut_thread_start"
+                            | "ut_tcp_listen"
+                            | "ut_tcp_connect"
+                            | "ut_tcp_accept"
+                            | "ut_tcp_send"
+                            | "ut_tcp_receive"
+                            | "ut_tcp_local_port"
+                            | "ut_tcp_close"
                     )
                 })
                 && at(ts, i + 2, &["(", "io"])

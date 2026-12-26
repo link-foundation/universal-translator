@@ -458,6 +458,15 @@ function readArithmetic(current) {
 }
 function readThreadStart(current) {
   const [worker] = current.arguments;
+  if (
+    current.arguments.length === 1 &&
+    ['Name', 'FunctionReference'].includes(worker.kind)
+  ) {
+    return node('ThreadStart', {
+      arguments: [node('FunctionReference', { name: worker.name })],
+      sourceMember: current.callee,
+    });
+  }
   if (current.arguments.length !== 1 || worker.kind !== 'Text') {
     return current;
   }
@@ -755,6 +764,15 @@ function processArgumentsCall(emitter, expression, binding) {
   return `${binding} (${expression.includeProgram ? 'True' : 'False'})`;
 }
 
+function threadLaunch(id, binding, name) {
+  if (id === 'blood') {
+    return `${binding}(${name})?`;
+  }
+  if (id === 'kova') {
+    return `${binding}(${name})`;
+  }
+  return `${binding}(${JSON.stringify(name)})`;
+}
 export function writeRuntimeOperation(emitter, expression) {
   const sizeReceiver = nativeCppLengthReceiver(emitter.id, expression);
   if (sizeReceiver) {
@@ -772,7 +790,7 @@ export function writeRuntimeOperation(emitter, expression) {
     ) {
       throw new Error('thread-start requires a named worker');
     }
-    return `${binding}(${JSON.stringify(worker.name)})`;
+    return threadLaunch(emitter.id, binding, worker.name);
   }
   if (expression.kind === 'ProcessArguments') {
     return processArgumentsCall(emitter, expression, binding);
@@ -815,6 +833,13 @@ export function writeRuntimeOperation(emitter, expression) {
   return writeNativeCall(emitter, expression, binding, arguments_);
 }
 function writeNativeCall(emitter, expression, binding, arguments_) {
+  if (
+    expression.kind === 'ThreadJoin' ||
+    (emitter.id === 'kova' &&
+      ['TcpClose', 'TcpLocalPort'].includes(expression.kind))
+  ) {
+    return `${binding}(${arguments_.join(', ')})`;
+  }
   if (emitter.id === 'kova' && ioOperations.has(expression.kind)) {
     return `try ${binding}(${['io', ...arguments_].join(', ')})`;
   }
