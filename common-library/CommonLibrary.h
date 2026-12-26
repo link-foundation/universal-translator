@@ -22,6 +22,7 @@ static inline void endLine(void) { printf("\n"); }
 /* Objective-C uses the C collection storage with camel-case names. */
 #define mapCreate map_create
 #define mapGet map_get
+#define mapGetWide map_get_wide
 #define mapGetBoolean map_get_boolean
 #define mapGetReal map_get_real
 #define mapGetText map_get_text
@@ -34,6 +35,7 @@ static inline void endLine(void) { printf("\n"); }
 #define mapSize map_size
 #define queueCreate queue_create
 #define queueDequeue queue_dequeue
+#define queueDequeueWide queue_dequeue_wide
 #define queueDequeueBoolean queue_dequeue_boolean
 #define queueDequeueReal queue_dequeue_real
 #define queueDequeueText queue_dequeue_text
@@ -42,16 +44,19 @@ static inline void endLine(void) { printf("\n"); }
 #define queueEnqueueReal queue_enqueue_real
 #define queueEnqueueText queue_enqueue_text
 #define queuePeek queue_peek
+#define queuePeekWide queue_peek_wide
 #define queuePeekBoolean queue_peek_boolean
 #define queuePeekReal queue_peek_real
 #define queuePeekText queue_peek_text
 #define queueSize queue_size
 #define stackCreate stack_create
 #define stackPeek stack_peek
+#define stackPeekWide stack_peek_wide
 #define stackPeekBoolean stack_peek_boolean
 #define stackPeekReal stack_peek_real
 #define stackPeekText stack_peek_text
 #define stackPop stack_pop
+#define stackPopWide stack_pop_wide
 #define stackPopBoolean stack_pop_boolean
 #define stackPopReal stack_pop_real
 #define stackPopText stack_pop_text

@@ -85,6 +85,14 @@ pub(super) fn read_name<'a>(
         None if !imported => return None,
         _ => operation,
     };
+    if matches!(id, "c" | "objc" | "java")
+        && let Some(base) = operation.strip_suffix("-wide")
+        && OPERATIONS
+            .get(base)
+            .is_some_and(|op| op.result == "element")
+    {
+        return Some(base);
+    }
     if target.is_some_and(|target| target.typed)
         && let Some((base, suffix)) = operation.rsplit_once('-')
         && typed_element(base, suffix, target.is_some_and(|t| t.typed_stores))
@@ -149,5 +157,14 @@ pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, 
         };
         written.push(format!("{prefix}{value}"));
     }
-    Ok(format!("{callee}({})", written.join(", ")))
+    let suffix = if contract.result == "element" && expression.str("type") == Some("integer") {
+        match (emitter.syntax.id, emitter.syntax.number_suffix) {
+            ("java", Some("L")) | ("objc", Some("LL")) => "Wide",
+            ("c", Some("LL")) => "_wide",
+            _ => "",
+        }
+    } else {
+        ""
+    };
+    Ok(format!("{callee}{suffix}({})", written.join(", ")))
 }

@@ -379,7 +379,7 @@ static inline void end_line(void) { printf("\n"); }
 /* Map keys and text elements have program lifetime, like read_line results.
  * A snapshot from map_keys remains valid if the map reallocates later. */
 union ut_scalar {
-    int integer;
+    long long integer;
     double real;
     const char *text;
 };
@@ -491,28 +491,43 @@ static inline int map_size(ut_collection items) { return items->count; }
 static inline int stack_size(ut_collection items) { return items->count; }
 static inline int queue_size(ut_collection items) { return items->count; }
 
-static inline void map_set(ut_collection items, const char *key, int value) {
+static inline void map_set(ut_collection items, const char *key, long long value) {
     ut_map_slot(items, key, 1)->integer = value;
 }
-static inline void stack_push(ut_collection items, int value) {
+static inline void stack_push(ut_collection items, long long value) {
     ut_add_item(items, NULL)->integer = value;
 }
-static inline void queue_enqueue(ut_collection items, int value) {
+static inline void queue_enqueue(ut_collection items, long long value) {
     ut_add_item(items, NULL)->integer = value;
 }
 static inline int map_get(ut_collection items, const char *key) {
     return ut_map_slot(items, key, 0)->integer;
 }
+static inline long long map_get_wide(ut_collection items, const char *key) {
+    return ut_map_slot(items, key, 0)->integer;
+}
 static inline int stack_peek(ut_collection items) {
+    return ut_take(items, 1, 0).integer;
+}
+static inline long long stack_peek_wide(ut_collection items) {
     return ut_take(items, 1, 0).integer;
 }
 static inline int stack_pop(ut_collection items) {
     return ut_take(items, 1, 1).integer;
 }
+static inline long long stack_pop_wide(ut_collection items) {
+    return ut_take(items, 1, 1).integer;
+}
 static inline int queue_peek(ut_collection items) {
     return ut_take(items, 0, 0).integer;
 }
+static inline long long queue_peek_wide(ut_collection items) {
+    return ut_take(items, 0, 0).integer;
+}
 static inline int queue_dequeue(ut_collection items) {
+    return ut_take(items, 0, 1).integer;
+}
+static inline long long queue_dequeue_wide(ut_collection items) {
     return ut_take(items, 0, 1).integer;
 }
 

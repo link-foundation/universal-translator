@@ -346,6 +346,9 @@ final class CommonLibrary {
     static void mapSet(Object items, String key, int value) {
         mapSet(items, key, Integer.valueOf(String.valueOf(value)));
     }
+    static void mapSet(Object items, String key, long value) {
+        mapSet(items, key, Long.valueOf(String.valueOf(value)));
+    }
     static void mapSet(Object items, String key, double value) {
         mapSet(items, key, Double.valueOf(String.valueOf(value)));
     }
@@ -355,6 +358,9 @@ final class CommonLibrary {
 
     static void stackPush(Object items, int value) {
         stackPush(items, Integer.valueOf(String.valueOf(value)));
+    }
+    static void stackPush(Object items, long value) {
+        stackPush(items, Long.valueOf(String.valueOf(value)));
     }
     static void stackPush(Object items, double value) {
         stackPush(items, Double.valueOf(String.valueOf(value)));
@@ -366,6 +372,9 @@ final class CommonLibrary {
     static void queueEnqueue(Object items, int value) {
         queueEnqueue(items, Integer.valueOf(String.valueOf(value)));
     }
+    static void queueEnqueue(Object items, long value) {
+        queueEnqueue(items, Long.valueOf(String.valueOf(value)));
+    }
     static void queueEnqueue(Object items, double value) {
         queueEnqueue(items, Double.valueOf(String.valueOf(value)));
     }
@@ -375,6 +384,9 @@ final class CommonLibrary {
 
     static int mapGet(Object items, String key) {
         return ((Integer) mapItem(items, key)).intValue();
+    }
+    static long mapGetWide(Object items, String key) {
+        return ((Number) mapItem(items, key)).longValue();
     }
     static String mapGetText(Object items, String key) {
         return ((String) mapItem(items, key));
@@ -389,6 +401,9 @@ final class CommonLibrary {
     static int stackPop(Object items) {
         return ((Integer) ((java.util.LinkedList) items).removeLast()).intValue();
     }
+    static long stackPopWide(Object items) {
+        return ((Number) ((java.util.LinkedList) items).removeLast()).longValue();
+    }
     static String stackPopText(Object items) {
         return ((String) ((java.util.LinkedList) items).removeLast());
     }
@@ -401,6 +416,9 @@ final class CommonLibrary {
 
     static int stackPeek(Object items) {
         return ((Integer) ((java.util.LinkedList) items).getLast()).intValue();
+    }
+    static long stackPeekWide(Object items) {
+        return ((Number) ((java.util.LinkedList) items).getLast()).longValue();
     }
     static String stackPeekText(Object items) {
         return ((String) ((java.util.LinkedList) items).getLast());
@@ -415,6 +433,9 @@ final class CommonLibrary {
     static int queueDequeue(Object items) {
         return ((Integer) ((java.util.LinkedList) items).removeFirst()).intValue();
     }
+    static long queueDequeueWide(Object items) {
+        return ((Number) ((java.util.LinkedList) items).removeFirst()).longValue();
+    }
     static String queueDequeueText(Object items) {
         return ((String) ((java.util.LinkedList) items).removeFirst());
     }
@@ -427,6 +448,9 @@ final class CommonLibrary {
 
     static int queuePeek(Object items) {
         return ((Integer) ((java.util.LinkedList) items).getFirst()).intValue();
+    }
+    static long queuePeekWide(Object items) {
+        return ((Number) ((java.util.LinkedList) items).getFirst()).longValue();
     }
     static String queuePeekText(Object items) {
         return ((String) ((java.util.LinkedList) items).getFirst());

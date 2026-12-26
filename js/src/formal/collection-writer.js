@@ -54,6 +54,16 @@ export function readCollectionName(id, callee, operation, imported) {
   if (id === 'rust' && operation.startsWith('object-map-')) {
     return operation.slice(7);
   }
+  return readTypedName(id, target, operation);
+}
+
+function readTypedName(id, target, operation) {
+  if (['c', 'objc', 'java'].includes(id) && operation.endsWith('-wide')) {
+    const base = operation.slice(0, -5);
+    if (collectionOperations.get(base)?.result === 'element') {
+      return base;
+    }
+  }
   if (target?.typed) {
     const index = operation.lastIndexOf('-');
     const base = operation.slice(0, index);
@@ -99,6 +109,19 @@ export function compoundDeclaration(
   return `let ${mutable || elementsAssigned ? 'mut ' : ''}${name}${annotation} = ${emitter.expression(value)};`;
 }
 
+function readSuffix({ syntax }, expression, contract) {
+  if (contract.result !== 'element' || expression.type !== 'integer') {
+    return '';
+  }
+  if (syntax.id === 'java' && syntax.numberSuffix === 'L') {
+    return 'Wide';
+  }
+  if (['c', 'objc'].includes(syntax.id) && syntax.numberSuffix === 'LL') {
+    return syntax.id === 'objc' ? 'Wide' : '_wide';
+  }
+  return '';
+}
+
 export function writeCollectionCall(emitter, expression) {
   if (expression.native && ['javascript', 'typescript'].includes(emitter.id)) {
     if (expression.operation === 'map-create') {
@@ -132,5 +155,6 @@ export function writeCollectionCall(emitter, expression) {
     }
     return written;
   });
-  return `${expression.callee}(${arguments_.join(', ')})`;
+  const suffix = readSuffix(emitter, expression, contract);
+  return `${expression.callee}${suffix}(${arguments_.join(', ')})`;
 }
