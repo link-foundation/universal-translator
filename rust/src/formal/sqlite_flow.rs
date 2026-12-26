@@ -52,7 +52,12 @@ pub(super) fn write(flow: &Flow, quote: impl Fn(&str) -> String) -> String {
             .value
             .as_ref()
             .map(|e| {
-                if e.is("Interpolation") {
+                if e.str("operator") == Some("realDivide") {
+                    format!(
+                        "printf('%.14g', ({} / 16.0))",
+                        part(e.node("left").expect("validated fixed-point output"))
+                    )
+                } else if e.is("Interpolation") {
                     let args = e.nodes("parts").into_iter().map(part).collect::<Vec<_>>();
                     format!("printf('{}', {})", "%s".repeat(args.len()), args.join(", "))
                 } else {

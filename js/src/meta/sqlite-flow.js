@@ -63,9 +63,36 @@ export function evaluateGuard(test, evaluate) {
   return evaluateCondition(test, evaluate);
 }
 
+function fixedOutput(expr, sql) {
+  const args =
+    expr.kind === 'Call' && expr.callee.toLowerCase() === 'printf'
+      ? expr.arguments
+      : [];
+  const value = sql
+    ? args.length === 2 && args[0].kind === 'Text' && args[0].value === '%.14g'
+      ? args[1]
+      : undefined
+    : expr;
+  if (
+    value?.kind === (sql ? 'SqlBinary' : 'Binary') &&
+    value.operator === 'realDivide' &&
+    value.right.kind === 'Number' &&
+    value.right.type === 'real' &&
+    value.right.value === 16
+  ) {
+    return value.left;
+  }
+}
 // The format contains only %s conversions. Keep all user text in the
 // arguments, including literal percent signs and quotes.
 export function flowOutput(expr, scope, invalid, sql = true) {
+  const real = fixedOutput(expr, sql);
+  if (real) {
+    return binary('realDivide', integerExpression(real, scope, invalid, sql), {
+      ...number(16),
+      type: 'real',
+    });
+  }
   function part(item) {
     if (item.kind !== 'Text') {
       return integerExpression(item, scope, invalid, sql);
@@ -119,7 +146,11 @@ function bounded(steps) {
     requireFlow(!mixed || --lines >= 0);
     remaining--;
     for (const part of row.value.parts ?? [row.value]) {
-      const value = part.kind === 'Text' ? part.value : evaluate(part);
+      const real = fixedOutput(part, false);
+      const value = part.kind === 'Text' ? part.value : evaluate(real ?? part);
+      if (real) {
+        requireFlow(Math.abs(value) <= 1600000000);
+      }
       requireFlow(!Object.is(value, -0));
       remaining -= String(value).length;
     }

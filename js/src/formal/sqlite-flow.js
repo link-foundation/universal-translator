@@ -18,9 +18,11 @@ export function writeIntegerFlow({ names, steps }, render, quote) {
   const part = (item) =>
     item.kind === 'Text' ? quote(item.value) : render(item, column);
   const output = (item) =>
-    item.kind === 'Interpolation'
-      ? `printf('${'%s'.repeat(item.parts.length)}', ${item.parts.map(part).join(', ')})`
-      : part(item);
+    item.operator === 'realDivide'
+      ? `printf('%.14g', (${part(item.left)} / 16.0))`
+      : item.kind === 'Interpolation'
+        ? `printf('${'%s'.repeat(item.parts.length)}', ${item.parts.map(part).join(', ')})`
+        : part(item);
   const guard = (test) =>
     test.kind === 'Boolean' ? Number(test.value) : render(test, column);
   const columns = names.map(column);

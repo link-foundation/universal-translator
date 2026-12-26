@@ -27,6 +27,9 @@ fn sqlite_actions_require_complete_consistent_statements() {
     let translator = Translator::new();
     let scripts = scripts();
     for (id, before, after) in [
+        ("real-array", "%.14g", "%.1g"),
+        ("real-array", "16.0", "16"),
+        ("real-array", "16.0", "15.0"),
         (
             "sieve-of-eratosthenes",
             "printf('%d,', 1)",

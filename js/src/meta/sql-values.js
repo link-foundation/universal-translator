@@ -1,3 +1,4 @@
+import { fixedPoint } from './sqlite-fixed.js';
 import { specializeCalls } from './sqlite-specialize.js';
 import { inlineIntegerHelper } from './sqlite-helper.js';
 import { walk } from './tree.js';
@@ -279,7 +280,9 @@ function outputFunctions(functions) {
 // Each argument is inert, and every inlined statement has a single ordered effect.
 export function lowerSqlOutput(program, target) {
   return target === 'sql'
-    ? (specializeCalls(program) ?? specializeOutput(program))
+    ? (specializeCalls(program) ??
+        fixedPoint(program) ??
+        specializeOutput(program))
     : program;
 }
 function specializeOutput(program) {

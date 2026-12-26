@@ -43,6 +43,8 @@ assert not list(db.execute("SELECT name FROM sqlite_temp_master"))
   );
 }
 const expected = {
+  'real-array': '2\n3.75\n-40.5\n',
+  'temperature-conversion': '99.5\n0.5\n37.5\n-17.5\n',
   'objects-and-concurrency/classes': '5\n7\n',
   'objects-and-concurrency/polymorphism': '16\n20\n',
   'callables/function-composition': '25\n17\n36\n',
@@ -196,4 +198,34 @@ it('refuses static call expansion if an arithmetic step overflows', () => {
     'operation, 9007199254740991'
   );
   assert.throws(() => translator.translate(source, 'javascript', 'sql'));
+});
+
+it('checks exact divisibility and the output precision of SQLite fixed-point arithmetic', () => {
+  const source = sourceOf('temperature-conversion');
+  for (const s of [
+    source.replace('37.5', '37.1'),
+    source.replace('99.5', '99.0'),
+    source.replace('/ 5.0', '/ 0.0'),
+    sourceOf('real-array').replace('1, 2.5', '1, 2.501'),
+  ]) {
+    assert.throws(() => translator.translate(s, 'javascript', 'sql'));
+  }
+  const checked = checkEquivalence(translator, {
+    from: 'javascript',
+    to: 'sql',
+    source: sourceOf('real-array')
+      .replace('2.75', '0.0625')
+      .replace('measurements[1] -', 'measurements[0] -'),
+  });
+  assert.ok(checked.equivalent);
+  assert.equal(execute(checked.translation), '2\n1.0625\n-41.9375\n');
+  for (const [before, after] of [
+    ['%.14g', '%.1g'],
+    ['16.0', '16'],
+    ['16.0', '15.0'],
+  ]) {
+    const changed = scripts['real-array'].replace(before, after);
+    assert.notEqual(changed, scripts['real-array']);
+    assert.throws(() => translator.toMeta(changed, 'sql'));
+  }
 });

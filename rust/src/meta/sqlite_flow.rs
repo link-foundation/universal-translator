@@ -75,6 +75,9 @@ pub(crate) fn output(
     invalid: Diagnostic,
     sql: bool,
 ) -> Result<Node, GrammarError> {
+    if let Some(left) = super::sqlite_fixed::operand(expr, sql) {
+        return integer_expression(left, scope, invalid, sql).map(super::sqlite_fixed::scaled);
+    }
     let part = |item: &Node| {
         if !item.is("Text") {
             return integer_expression(item, scope, invalid, sql);
@@ -168,8 +171,14 @@ fn bounded(steps: &[Step]) -> Option<()> {
                             remaining =
                                 remaining.checked_sub(part.str("value")?.encode_utf16().count())?;
                         } else {
-                            let result =
-                                evaluate_integer(memory.resolve(part, &values)?.as_ref(), &values)?;
+                            let real = super::sqlite_fixed::operand(part, false);
+                            let result = evaluate_integer(
+                                memory.resolve(real.unwrap_or(part), &values)?.as_ref(),
+                                &values,
+                            )?;
+                            if real.is_some() && result.abs() > 1_600_000_000.0 {
+                                return None;
+                            }
                             if result == 0.0 && result.is_sign_negative() {
                                 return None;
                             }
