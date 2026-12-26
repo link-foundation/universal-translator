@@ -132,6 +132,41 @@ it('rejects unrecognized compiler tables and malformed reserved word lists', () 
   );
 });
 
+// These examples are independent of the translator writer. They pin the
+// spelling of imported Agda operators and Elixir's explicit range step.
+function checkRangeSyntax(workspace, id) {
+  const samples = {
+    agda: [
+      'open import Data.Nat using (ℕ; _+_; _*_; _<ᵇ_; _≡ᵇ_)',
+      'open import Data.Bool using (Bool; true; false; if_then_else_)',
+      'open import Data.Nat.Show using (show)',
+      'open import Data.Bool.Show renaming (show to showBool)',
+      'open import Data.List.Base using (drop; upTo)',
+      'open import IO using (Main; run; putStrLn; _>>_)',
+      'open IO.List renaming (forM′ to visit)',
+      'main : Main',
+      'main = run do',
+      '    if ((1) <ᵇ (2)) then (putStrLn ("ok")) else (putStrLn ("bad"))',
+      '    putStrLn (showBool ((1) ≡ᵇ (2)))',
+      '    visit (drop (0) (upTo (4))) (λ i → putStrLn (show (i)))',
+    ].join('\n'),
+    elixir: 'for i <- 0..(5 - 1)//1 do\n  IO.puts(i)\nend',
+  };
+  if (!Object.hasOwn(samples, id)) {
+    return;
+  }
+  const source = samples[id];
+  const wrong =
+    id === 'agda'
+      ? [source.replace('λ i →', 'λ i'), source.replace(') <ᵇ (', ') < (')]
+      : [source.replace('//1', '//0'), source.replace('<-', 'in')];
+  for (const program of [source, ...wrong]) {
+    const parsed = workspace.parse(program, { sourceId: id });
+    assert.equal(parsed.ok, program === source, program);
+    assert.equal(reconstructConcrete(parsed.syntax), program);
+  }
+}
+
 it('converts every scalar grammar offline and replays handwritten and generated programs', async () => {
   assert.deepEqual(
     profiles.map(({ language }) => language),
@@ -173,6 +208,7 @@ it('converts every scalar grammar offline and replays handwritten and generated 
         format: 'links',
         source,
       });
+      checkRangeSyntax(workspace, id);
       assert.equal(grammar.rule('identifier').concept, 'grammar.identifier');
       assert.deepEqual(grammar.rule('name').sourceNames, [
         { source: 'syntax', name: 'name' },

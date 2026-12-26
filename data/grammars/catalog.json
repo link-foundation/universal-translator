@@ -1669,7 +1669,7 @@
       "language": "agda",
       "format": "composition",
       "scope": "scalar-subset",
-      "revision": "9f17320d24b9f4863583f4c0f5aa7f4b2ebd2bfaa1aec2175d58b8b02ea27eb5",
+      "revision": "e6d5ae69360c87245e2b57dcacbe56372652f82d87492241ff0911883b3d64c6",
       "components": [
         { "id": "syntax", "format": "ebnf", "parts": ["agda.ebnf"] },
         {
@@ -1693,7 +1693,7 @@
         {
           "name": "agda.ebnf",
           "bundled": true,
-          "sha256": "b11bdf57ac97918d37ea40e94650965db5683865f8e7e6475dd24c5ffa3cb766"
+          "sha256": "e52906d4ccd08f38f5254ad6bdca9da5e98e2e231b88aed25e697fe7ea623959"
         },
         {
           "name": "lexicon.lino",
@@ -1866,7 +1866,7 @@
       "language": "elixir",
       "format": "composition",
       "scope": "scalar-subset",
-      "revision": "215e7833ea04e0422561b51c0e32e539c571c079ab2e9ccee6bc365b497fd934",
+      "revision": "b100db1398bffdc2b4d655c17343451f3961be206830fae86873424b805d52ec",
       "components": [
         {
           "id": "syntax",
@@ -1894,7 +1894,7 @@
         {
           "name": "elixir.ebnf",
           "bundled": true,
-          "sha256": "a1dce34e1ce31181d577554f6c3f38309fa88136365cff62de3549e941cc16e6"
+          "sha256": "f0a388e49e35c8fc65ae778d8159feaea67d5f796dc552c7b8aecfb073f082f8"
         },
         {
           "name": "expressions.ebnf",

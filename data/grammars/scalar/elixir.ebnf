@@ -4,5 +4,6 @@ routine = "def" name "(" [ name { "," name } ] ")" ( "," "do:" expression | "do"
 binding = name "=" expression ;
 output = ("IO.puts" | "IO.write") expression ;
 invocation = name "." name "(" [ expression { "," expression } ] ")" ;
-statement = conditional | binding | output | invocation ;
+statement = counting | conditional | binding | output | invocation ;
 conditional = "if" expression "do" statement+ [ "else" statement+ ] "end" ;
+counting = "for" name "<-" expression ".." "(" expression ")" "//1" "do" statement+ "end" ;

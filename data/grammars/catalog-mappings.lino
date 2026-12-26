@@ -494,6 +494,14 @@ catalog-mappings:
     boolean_literal
       means Boolean
   agda
+    counting
+      means CountingLoop
+    action
+      means statement
+    conditional
+      means If
+    sum
+      means expression
     quoted
       means Token
     name
@@ -605,6 +613,8 @@ catalog-mappings:
     program
       means Program
   elixir
+    counting
+      means CountingLoop
     quoted
       means Token
     name
