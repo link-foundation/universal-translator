@@ -43,11 +43,22 @@ static SLOT: LazyLock<Regex> = LazyLock::new(|| Regex::new("@[a-z]+").unwrap());
 static QUOTED: LazyLock<Regex> = LazyLock::new(|| Regex::new("^'(?:[^']|'')*'").unwrap());
 impl Rule {
     fn valid(&self, values: &Bindings) -> bool {
+        if self.ranges.get("@request").is_some() {
+            for (text, width) in [("@request", "@received"), ("@response", "@replied")] {
+                if !matches!((values.get(text),values.get(width)),(Some(Value::Text(s)),Some(Value::Number(n))) if s.len() as f64==*n)
+                {
+                    return false;
+                }
+            }
+        }
         self.ranges
             .as_object()
             .unwrap()
             .iter()
             .all(|(key, range)| match values.get(key) {
+                Some(Value::Text(s)) if range == "operation" => {
+                    matches!(s.as_str(), "add" | "subtract" | "multiply")
+                }
                 Some(Value::Text(s)) => {
                     range == "text"
                         && s.encode_utf16().count() <= if self.repeat { 4096 } else { 256 }
@@ -142,7 +153,7 @@ impl Rule {
         for token in SLOT.find_iter(&self.query) {
             source = source.strip_prefix(&self.query[start..token.start()])?;
             let key = token.as_str();
-            let value = if self.ranges[key] == "text" {
+            let value = if self.ranges[key].is_string() {
                 let literal = QUOTED.find(source)?.as_str();
                 source = &source[literal.len()..];
                 Value::Text(literal[1..literal.len() - 1].replace("''", "'"))
@@ -168,8 +179,16 @@ impl Rule {
 }
 pub(crate) fn plan(program: &Node) -> Option<Script> {
     if program.nodes("functions").is_empty()
-        || !program.nodes("imports").is_empty()
-        || program.node("main")?.nodes("statements").len() > 64
+        && !program
+            .node("main")?
+            .nodes("statements")
+            .first()?
+            .node("value")?
+            .is("ProcessArguments")
+    {
+        return None;
+    }
+    if !program.nodes("imports").is_empty() || program.node("main")?.nodes("statements").len() > 64
     {
         return None;
     }

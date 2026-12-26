@@ -1695,5 +1695,641 @@
         ]
       }
     }
+  },
+  {
+    "ranges": {},
+    "capabilities": ["non-query-program", "process-arguments"],
+    "repeat": false,
+    "query": [
+      "SELECT value FROM json_each(coalesce(:ut_arguments, '[]')) ORDER BY key;"
+    ],
+    "program": {
+      "kind": "Program",
+      "comments": [],
+      "imports": [],
+      "functions": [],
+      "main": {
+        "kind": "Block",
+        "statements": [
+          {
+            "kind": "Declaration",
+            "name": "$arguments-list",
+            "type": "array<text>",
+            "value": {
+              "kind": "ProcessArguments",
+              "includeProgram": false,
+              "type": "array<text>"
+            },
+            "mutable": false
+          },
+          {
+            "kind": "ForEach",
+            "variable": "$argument",
+            "array": {
+              "kind": "Name",
+              "name": "$arguments-list",
+              "type": "array<text>"
+            },
+            "body": {
+              "kind": "Block",
+              "statements": [
+                {
+                  "kind": "Print",
+                  "value": {
+                    "kind": "Name",
+                    "name": "$argument",
+                    "type": "text"
+                  },
+                  "newline": true
+                }
+              ]
+            },
+            "type": "text"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "ranges": {
+      "@leftop": "operation",
+      "@a": [0, 1000000],
+      "@b": [0, 1000000],
+      "@rightop": "operation",
+      "@c": [0, 1000000],
+      "@d": [0, 1000000]
+    },
+    "capabilities": ["non-query-program", "threads", "function-value"],
+    "repeat": false,
+    "query": [
+      "WITH ut_workers(results) AS MATERIALIZED (",
+      "  SELECT ut_parallel(@leftop, @a, @b, @rightop, @c, @d)",
+      ")",
+      "SELECT value FROM ut_workers, json_each(results) ORDER BY key;"
+    ],
+    "program": {
+      "kind": "Program",
+      "comments": [],
+      "imports": [],
+      "functions": [
+        {
+          "kind": "Function",
+          "name": "$count",
+          "parameters": [],
+          "returnType": "integer",
+          "body": {
+            "kind": "Block",
+            "statements": [
+              {
+                "kind": "Return",
+                "value": {
+                  "kind": "Binary",
+                  "operator": "@leftop",
+                  "left": {
+                    "kind": "Number",
+                    "value": "@a",
+                    "type": "integer"
+                  },
+                  "right": {
+                    "kind": "Number",
+                    "value": "@b",
+                    "type": "integer"
+                  },
+                  "type": "integer"
+                }
+              }
+            ]
+          },
+          "comments": [],
+          "blankAfter": true
+        },
+        {
+          "kind": "Function",
+          "name": "$double",
+          "parameters": [],
+          "returnType": "integer",
+          "body": {
+            "kind": "Block",
+            "statements": [
+              {
+                "kind": "Return",
+                "value": {
+                  "kind": "Binary",
+                  "operator": "@rightop",
+                  "left": {
+                    "kind": "Number",
+                    "value": "@c",
+                    "type": "integer"
+                  },
+                  "right": {
+                    "kind": "Number",
+                    "value": "@d",
+                    "type": "integer"
+                  },
+                  "type": "integer"
+                }
+              }
+            ]
+          },
+          "comments": [],
+          "blankAfter": true
+        },
+        {
+          "kind": "Function",
+          "name": "$start-count",
+          "parameters": [],
+          "returnType": "thread-handle",
+          "body": {
+            "kind": "Block",
+            "statements": [
+              {
+                "kind": "Return",
+                "value": {
+                  "kind": "ThreadStart",
+                  "arguments": [
+                    {
+                      "kind": "FunctionReference",
+                      "name": "$count",
+                      "type": "function<;integer>"
+                    }
+                  ],
+                  "sourceMember": "thread_start",
+                  "type": "thread-handle"
+                }
+              }
+            ]
+          },
+          "comments": [],
+          "blankAfter": true
+        },
+        {
+          "kind": "Function",
+          "name": "$collect",
+          "parameters": [
+            {
+              "name": "$worker",
+              "type": "thread-handle"
+            }
+          ],
+          "returnType": "integer",
+          "body": {
+            "kind": "Block",
+            "statements": [
+              {
+                "kind": "Return",
+                "value": {
+                  "kind": "ThreadJoin",
+                  "arguments": [
+                    {
+                      "kind": "Name",
+                      "name": "$worker",
+                      "type": "thread-handle"
+                    }
+                  ],
+                  "sourceMember": "thread_join",
+                  "type": "integer"
+                }
+              }
+            ]
+          },
+          "comments": [],
+          "blankAfter": true
+        }
+      ],
+      "main": {
+        "kind": "Block",
+        "statements": [
+          {
+            "kind": "Declaration",
+            "name": "$first",
+            "value": {
+              "kind": "Call",
+              "callee": "$start-count",
+              "arguments": [],
+              "type": "thread-handle"
+            },
+            "mutable": false,
+            "type": "thread-handle"
+          },
+          {
+            "kind": "Declaration",
+            "name": "$second",
+            "value": {
+              "kind": "ThreadStart",
+              "arguments": [
+                {
+                  "kind": "FunctionReference",
+                  "name": "$double",
+                  "type": "function<;integer>"
+                }
+              ],
+              "sourceMember": "thread_start",
+              "type": "thread-handle"
+            },
+            "mutable": false,
+            "type": "thread-handle"
+          },
+          {
+            "kind": "Print",
+            "value": {
+              "kind": "Call",
+              "callee": "$collect",
+              "arguments": [
+                {
+                  "kind": "Name",
+                  "name": "$first",
+                  "type": "thread-handle"
+                }
+              ],
+              "type": "integer"
+            },
+            "newline": true
+          },
+          {
+            "kind": "Print",
+            "value": {
+              "kind": "ThreadJoin",
+              "arguments": [
+                {
+                  "kind": "Name",
+                  "name": "$second",
+                  "type": "thread-handle"
+                }
+              ],
+              "sourceMember": "thread_join",
+              "type": "integer"
+            },
+            "newline": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "ranges": {
+      "@request": "text",
+      "@response": "text",
+      "@received": [1, 1024],
+      "@replied": [1, 1024]
+    },
+    "capabilities": ["non-query-program", "tcp-sockets"],
+    "repeat": false,
+    "query": [
+      "WITH ut_bytes(data) AS MATERIALIZED (",
+      "  SELECT ut_exchange(@request, @response)",
+      ")",
+      "SELECT CAST(substr(data, 1, @received) AS TEXT) FROM ut_bytes",
+      "UNION ALL SELECT CAST(substr(data, @received + 1, @replied) AS TEXT) FROM ut_bytes;"
+    ],
+    "program": {
+      "kind": "Program",
+      "comments": [],
+      "imports": [],
+      "functions": [
+        {
+          "kind": "Function",
+          "name": "$open-listener",
+          "parameters": [],
+          "returnType": "tcp-listener",
+          "body": {
+            "kind": "Block",
+            "statements": [
+              {
+                "kind": "Return",
+                "value": {
+                  "kind": "TcpListen",
+                  "arguments": [
+                    {
+                      "kind": "Text",
+                      "value": "127.0.0.1",
+                      "type": "text"
+                    },
+                    {
+                      "kind": "Number",
+                      "value": 0,
+                      "type": "integer"
+                    }
+                  ],
+                  "sourceMember": "tcp_listen",
+                  "type": "tcp-listener"
+                }
+              }
+            ]
+          },
+          "comments": [],
+          "blankAfter": true
+        },
+        {
+          "kind": "Function",
+          "name": "$receive-message",
+          "parameters": [
+            {
+              "name": "$stream",
+              "type": "tcp-stream"
+            },
+            {
+              "name": "$byte-count",
+              "type": "integer"
+            }
+          ],
+          "returnType": "text",
+          "body": {
+            "kind": "Block",
+            "statements": [
+              {
+                "kind": "Return",
+                "value": {
+                  "kind": "TcpReceive",
+                  "arguments": [
+                    {
+                      "kind": "Name",
+                      "name": "$stream",
+                      "type": "tcp-stream"
+                    },
+                    {
+                      "kind": "Name",
+                      "name": "$byte-count",
+                      "type": "integer"
+                    }
+                  ],
+                  "sourceMember": "tcp_receive",
+                  "type": "text"
+                }
+              }
+            ]
+          },
+          "comments": [],
+          "blankAfter": true
+        },
+        {
+          "kind": "Function",
+          "name": "$receive-request",
+          "parameters": [
+            {
+              "name": "$stream",
+              "type": "tcp-stream"
+            }
+          ],
+          "returnType": "text",
+          "body": {
+            "kind": "Block",
+            "statements": [
+              {
+                "kind": "Return",
+                "value": {
+                  "kind": "Call",
+                  "callee": "$receive-message",
+                  "arguments": [
+                    {
+                      "kind": "Name",
+                      "name": "$stream",
+                      "type": "tcp-stream"
+                    },
+                    {
+                      "kind": "Number",
+                      "value": "@received",
+                      "type": "integer"
+                    }
+                  ],
+                  "type": "text"
+                }
+              }
+            ]
+          },
+          "comments": [],
+          "blankAfter": true
+        },
+        {
+          "kind": "Function",
+          "name": "$disconnect",
+          "parameters": [
+            {
+              "name": "$stream",
+              "type": "tcp-stream"
+            }
+          ],
+          "returnType": "nothing",
+          "body": {
+            "kind": "Block",
+            "statements": [
+              {
+                "kind": "Evaluate",
+                "expression": {
+                  "kind": "TcpClose",
+                  "arguments": [
+                    {
+                      "kind": "Name",
+                      "name": "$stream",
+                      "type": "tcp-stream"
+                    }
+                  ],
+                  "sourceMember": "tcp_close",
+                  "type": "nothing"
+                }
+              }
+            ]
+          },
+          "comments": [],
+          "blankAfter": true
+        }
+      ],
+      "main": {
+        "kind": "Block",
+        "statements": [
+          {
+            "kind": "Declaration",
+            "name": "$listener",
+            "value": {
+              "kind": "Call",
+              "callee": "$open-listener",
+              "arguments": [],
+              "type": "tcp-listener"
+            },
+            "mutable": false,
+            "type": "tcp-listener"
+          },
+          {
+            "kind": "Declaration",
+            "name": "$port",
+            "value": {
+              "kind": "TcpLocalPort",
+              "arguments": [
+                {
+                  "kind": "Name",
+                  "name": "$listener",
+                  "type": "tcp-listener"
+                }
+              ],
+              "sourceMember": "tcp_local_port",
+              "type": "integer"
+            },
+            "mutable": false,
+            "type": "integer"
+          },
+          {
+            "kind": "Declaration",
+            "name": "$client",
+            "value": {
+              "kind": "TcpConnect",
+              "arguments": [
+                {
+                  "kind": "Text",
+                  "value": "127.0.0.1",
+                  "type": "text"
+                },
+                {
+                  "kind": "Name",
+                  "name": "$port",
+                  "type": "integer"
+                }
+              ],
+              "sourceMember": "tcp_connect",
+              "type": "tcp-stream"
+            },
+            "mutable": false,
+            "type": "tcp-stream"
+          },
+          {
+            "kind": "Declaration",
+            "name": "$server",
+            "value": {
+              "kind": "TcpAccept",
+              "arguments": [
+                {
+                  "kind": "Name",
+                  "name": "$listener",
+                  "type": "tcp-listener"
+                }
+              ],
+              "sourceMember": "tcp_accept",
+              "type": "tcp-stream"
+            },
+            "mutable": false,
+            "type": "tcp-stream"
+          },
+          {
+            "kind": "Evaluate",
+            "expression": {
+              "kind": "TcpSend",
+              "arguments": [
+                {
+                  "kind": "Name",
+                  "name": "$client",
+                  "type": "tcp-stream"
+                },
+                {
+                  "kind": "Text",
+                  "value": "@request",
+                  "type": "text"
+                }
+              ],
+              "sourceMember": "tcp_send",
+              "type": "nothing"
+            }
+          },
+          {
+            "kind": "Print",
+            "value": {
+              "kind": "Call",
+              "callee": "$receive-request",
+              "arguments": [
+                {
+                  "kind": "Name",
+                  "name": "$server",
+                  "type": "tcp-stream"
+                }
+              ],
+              "type": "text"
+            },
+            "newline": true
+          },
+          {
+            "kind": "Evaluate",
+            "expression": {
+              "kind": "TcpSend",
+              "arguments": [
+                {
+                  "kind": "Name",
+                  "name": "$server",
+                  "type": "tcp-stream"
+                },
+                {
+                  "kind": "Text",
+                  "value": "@response",
+                  "type": "text"
+                }
+              ],
+              "sourceMember": "tcp_send",
+              "type": "nothing"
+            }
+          },
+          {
+            "kind": "Print",
+            "value": {
+              "kind": "TcpReceive",
+              "arguments": [
+                {
+                  "kind": "Name",
+                  "name": "$client",
+                  "type": "tcp-stream"
+                },
+                {
+                  "kind": "Number",
+                  "value": "@replied",
+                  "type": "integer"
+                }
+              ],
+              "sourceMember": "tcp_receive",
+              "type": "text"
+            },
+            "newline": true
+          },
+          {
+            "kind": "Evaluate",
+            "expression": {
+              "kind": "Call",
+              "callee": "$disconnect",
+              "arguments": [
+                {
+                  "kind": "Name",
+                  "name": "$server",
+                  "type": "tcp-stream"
+                }
+              ]
+            }
+          },
+          {
+            "kind": "Evaluate",
+            "expression": {
+              "kind": "TcpClose",
+              "arguments": [
+                {
+                  "kind": "Name",
+                  "name": "$client",
+                  "type": "tcp-stream"
+                }
+              ],
+              "sourceMember": "tcp_close",
+              "type": "nothing"
+            }
+          },
+          {
+            "kind": "Evaluate",
+            "expression": {
+              "kind": "TcpClose",
+              "arguments": [
+                {
+                  "kind": "Name",
+                  "name": "$listener",
+                  "type": "tcp-listener"
+                }
+              ],
+              "sourceMember": "tcp_close",
+              "type": "nothing"
+            }
+          }
+        ]
+      }
+    }
   }
 ]

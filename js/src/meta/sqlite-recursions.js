@@ -5,8 +5,20 @@ import { capture, liftPattern } from './sqlite-lookup.js';
 import { sameMeaning } from './tree.js';
 const slot = /(@[a-z]+)/gu;
 function valid(rule, values) {
+  if (Object.hasOwn(rule.ranges, '@request')) {
+    const encoder = new globalThis.TextEncoder();
+    if (
+      encoder.encode(values['@request']).length !== values['@received'] ||
+      encoder.encode(values['@response']).length !== values['@replied']
+    ) {
+      return false;
+    }
+  }
   return Object.entries(rule.ranges).every(([k, range]) => {
     const v = values[k];
+    if (range === 'operation') {
+      return ['multiply', 'add', 'subtract'].includes(v);
+    }
     if (range === 'text') {
       return (
         typeof v === 'string' &&
@@ -72,10 +84,16 @@ function match(rule, program) {
 }
 export function planRecursion(program) {
   if (
-    !program.functions?.length ||
+    !program.functions ||
     !program.main?.statements ||
     program.main.statements.length > 64 ||
     program.imports?.length
+  ) {
+    return;
+  }
+  if (
+    !program.functions.length &&
+    program.main.statements[0]?.value?.kind !== 'ProcessArguments'
   ) {
     return;
   }
@@ -96,7 +114,7 @@ function readRow(source, rule) {
       source = source.slice(token.length);
       continue;
     }
-    const text = rule.ranges[token] === 'text';
+    const text = typeof rule.ranges[token] === 'string';
     const literal = (
       text ? /^'(?:[^']|'')*'/u : /^(?:0|[1-9][0-9]{0,6})/u
     ).exec(source)?.[0];

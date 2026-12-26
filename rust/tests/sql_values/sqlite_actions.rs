@@ -9,11 +9,20 @@ fn scripts() -> BTreeMap<String, String> {
 fn sqlite_actions_agree_with_executed_scripts() {
     let translator = Translator::new();
     for (id, sql) in scripts() {
-        let path = format!("{}/examples/programs/{id}.js", env!("CARGO_MANIFEST_DIR"));
+        let (source_language, extension) = match id.as_str() {
+            "objects-and-concurrency/concurrent-computing" | "objects-and-concurrency/sockets" => {
+                ("python", "py")
+            }
+            _ => ("javascript", "js"),
+        };
+        let path = format!(
+            "{}/examples/programs/{id}.{extension}",
+            env!("CARGO_MANIFEST_DIR")
+        );
         let source = std::fs::read_to_string(path).unwrap();
         let checked = check_equivalence(
             &translator,
-            (&source, "javascript"),
+            (&source, source_language),
             (None, "sql"),
             Options::default(),
         )
@@ -27,6 +36,16 @@ fn sqlite_actions_require_complete_consistent_statements() {
     let translator = Translator::new();
     let scripts = scripts();
     for (id, before, after) in [
+        ("objects-and-concurrency/sockets", "1, 3)", "1, 2)"),
+        (
+            "objects-and-concurrency/concurrent-computing",
+            "'multiply'",
+            "'divide'",
+        ),
+        ("ackermann-function", "x + 1 < 4", "x + 1 < 5"),
+        ("mutual-recursion", "i + 1 < 20", "i + 1 < 21"),
+        ("count-occurrences-of-a-substring", "n + 1", "n + 2"),
+        ("palindrome-detection", "'yes'", "'different'"),
         ("real-array", "%.14g", "%.1g"),
         ("real-array", "16.0", "16"),
         ("real-array", "16.0", "15.0"),

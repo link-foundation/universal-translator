@@ -1,14 +1,23 @@
 import { describe, it } from 'test-anywhere';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
 import { checkEquivalence, createTranslator } from '../src/index.js';
 import scripts from '../../rust/tests/fixtures/sqlite-actions.json' with { type: 'json' };
 
 const translator = createTranslator();
+const python = (id) =>
+  [
+    'objects-and-concurrency/concurrent-computing',
+    'objects-and-concurrency/sockets',
+  ].includes(id);
 const sourceOf = (id) =>
   readFileSync(
-    new URL(`../../examples/programs/${id}.js`, import.meta.url),
+    new URL(
+      `../../examples/programs/${id}.${python(id) ? 'py' : 'js'}`,
+      import.meta.url
+    ),
     'utf8'
   );
 function execute(input, file = 'hello😀\r\n\nlast') {
@@ -16,8 +25,20 @@ function execute(input, file = 'hello😀\r\n\nlast') {
     'python3',
     [
       '-c',
-      `import sqlite3,sys
+      `import sqlite3,sys,subprocess,tempfile,os
 db=sqlite3.connect(':memory:')
+sql=sys.stdin.read()
+if 'ut_parallel(' in sql or 'ut_exchange(' in sql:
+    with tempfile.TemporaryDirectory() as tmp:
+        library=tmp+'/ut_system.so'
+        subprocess.run(['gcc', '-std=c11', '-pthread', '-shared', '-fPIC', '-Wall', '-Wextra', '-Werror', '-o',library,sys.argv[2]],check=True)
+        if not hasattr(db,'enable_load_extension'):
+            subprocess.run(['sqlite3','-init',os.devnull,'-batch','-bail','-noheader','-cmd','.load "'+library+'" sqlite3_utsystem_init',':memory:'],input=sql,text=True,check=True)
+            sys.exit(0)
+        db.enable_load_extension(True)
+        db.load_extension(library)
+        db.enable_load_extension(False)
+
 files={'input.txt':sys.argv[1].encode()}
 def writefile(path,text):
     files[path]=text.encode()
@@ -25,10 +46,11 @@ def writefile(path,text):
 db.create_function('readfile',1,files.get)
 db.create_function('writefile',2,writefile)
 statement=''
-for char in sys.stdin.read():
+for char in sql:
     statement+=char
     if char==';' and sqlite3.complete_statement(statement):
-        for row in db.execute(statement):
+        params={'ut_arguments':sys.argv[3]} if ':ut_arguments' in statement else {}
+        for row in db.execute(statement,params):
             print(*row)
         statement=''
 if 'output.txt' in files:
@@ -38,6 +60,10 @@ assert not db.in_transaction
 assert not list(db.execute("SELECT name FROM sqlite_temp_master"))
 `,
       file,
+      fileURLToPath(
+        new URL('../../common-library/sqlite_system.c', import.meta.url)
+      ),
+      JSON.stringify(['one', "it's", '😀', '', '.quit']),
     ],
     { input, encoding: 'utf8' }
   );
@@ -50,6 +76,9 @@ function javascriptOutput(source) {
   );
 }
 const expected = {
+  'objects-and-concurrency/concurrent-computing': '42\n22\n',
+  'objects-and-concurrency/sockets': 'hé\nokay\n',
+  'command-line-arguments': "one\nit's\n😀\n\n.quit\n",
   'real-array': '2\n3.75\n-40.5\n',
   'temperature-conversion': '99.5\n0.5\n37.5\n-17.5\n',
   'objects-and-concurrency/classes': '5\n7\n',
@@ -90,7 +119,7 @@ describe('SQLite actions', () => {
   for (const [id, sql] of Object.entries(scripts)) {
     it(`lifts and runs ${id} in SQLite`, () => {
       const checked = checkEquivalence(translator, {
-        from: 'javascript',
+        from: python(id) ? 'python' : 'javascript',
         to: 'sql',
         source: sourceOf(id),
       });
@@ -296,4 +325,39 @@ it('refuses altered recursive work, out-of-range inputs and unmatched SQL suffix
     assert.notEqual(changed, scripts[id]);
     assert.throws(() => translator.toMeta(changed, 'sql'));
   }
+});
+
+it('runs changed worker operations and validates byte counts on local TCP streams', () => {
+  const workers = sourceOf('objects-and-concurrency/concurrent-computing')
+    .replace('6 * 7', '70 - 100')
+    .replace('2 * 11', '20 + 31');
+  const sockets = sourceOf('objects-and-concurrency/sockets')
+    .replace('"hé"', '"😀a"')
+    .replace('stream, 3', 'stream, 5');
+  for (const [source, output] of [
+    [workers, '-30\n51\n'],
+    [sockets, '😀a\nokay\n'],
+  ]) {
+    const result = checkEquivalence(translator, {
+      from: 'python',
+      to: 'sql',
+      source,
+    });
+    assert.ok(result.equivalent);
+    assert.equal(execute(result.translation), output);
+  }
+  assert.throws(() =>
+    translator.translate(
+      sockets.replace('stream, 5', 'stream, 4'),
+      'python',
+      'sql'
+    )
+  );
+  assert.throws(() =>
+    translator.translate(
+      workers.replace('70 - 100', '70 / 100'),
+      'python',
+      'sql'
+    )
+  );
 });
