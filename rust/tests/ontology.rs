@@ -1802,10 +1802,10 @@ fn refuses_a_fragment_as_it_refuses_a_program_by_the_first_name() {
     );
     // Several declined capabilities are listed by name, so both engines
     // refuse with the same first one.
-    let text = "word = \"abc\"\nprint(len(word))\nprint(word[0])\nprint(word.foo)\nfor letter in word:\n    print(letter)\n";
+    let text = "word = \"ab\\u0000c\"\nprint(len(word))\nprint(word[0])\nprint(word.foo)\nfor letter in word:\n    print(letter)\n";
     assert_eq!(
         declined(text, "python", "bash"),
-        ["text-character-iteration", "unknown-member"]
+        ["text-embedded-nul", "unknown-member"]
     );
     let error = translator
         .translate(text, "python", "bash", Mode::default())
@@ -1813,7 +1813,7 @@ fn refuses_a_fragment_as_it_refuses_a_program_by_the_first_name() {
     assert!(
         error
             .to_string()
-            .starts_with("bash does not support text-character-iteration: "),
+            .starts_with("bash does not support text-embedded-nul: "),
         "{error}"
     );
     // A language writes back what was read from it, and words describe
@@ -2448,6 +2448,7 @@ fn scalar_operations_respect_target_text_storage() {
     for target in [
         "ada",
         "pascal",
+        "objc",
         "c",
         "d",
         "nim",
@@ -2486,20 +2487,6 @@ fn scalar_operations_respect_target_text_storage() {
             .translate(&written, target, "javascript", Mode::default())
             .expect("return scalar sequence");
     }
-    let error = translator
-        .translate(
-            &example("reverse-a-string"),
-            "javascript",
-            "objc",
-            Mode::default(),
-        )
-        .expect_err("Objective-C cannot hold a scalar sequence");
-    assert!(
-        error
-            .to_string()
-            .contains("no array of owned one-scalar strings"),
-        "{error}"
-    );
     for target in [
         "c",
         "objc",

@@ -19,10 +19,9 @@ pub fn expand_for_each(program: Node, settings: &Settings) -> Node {
         item.is("Declaration")
             && item.node("value").is_some_and(|v| {
                 v.str("operation") == Some("map-keys")
-                    || (settings.to == "fortran"
-                        && (v.is("ReadFileLines")
-                            || v.is("ProcessArguments")
-                            || v.is("TextCharacters")))
+                    || v.is("ReadFileLines")
+                    || v.is("TextCharacters")
+                    || (settings.to == "fortran" && v.is("ProcessArguments"))
             })
     };
     let mut keys = std::collections::HashSet::new();
@@ -48,6 +47,8 @@ pub fn expand_for_each(program: Node, settings: &Settings) -> Node {
             || settings.to == "objc"
                 && each.node("array").is_some_and(|a| {
                     a.str("operation") != Some("map-keys")
+                        && !a.is("ReadFileLines")
+                        && !a.is("TextCharacters")
                         && !a.str("name").is_some_and(|id| keys.contains(id))
                 })
                 && matches!(

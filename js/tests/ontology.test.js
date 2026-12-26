@@ -1117,14 +1117,14 @@ describe('translation by declared target support', () => {
     // Several declined capabilities are listed by name, so both engines
     // refuse with the same first one.
     const text =
-      'word = "abc"\nprint(len(word))\nprint(word[0])\nprint(word.foo)\nfor letter in word:\n    print(letter)\n';
+      'word = "ab\\u0000c"\nprint(len(word))\nprint(word[0])\nprint(word.foo)\nfor letter in word:\n    print(letter)\n';
     expect(
       translator
         .unsupportedConcepts(text, 'python', 'bash')
         .map(({ concept }) => concept)
-    ).toEqual(['text-character-iteration', 'unknown-member']);
+    ).toEqual(['text-embedded-nul', 'unknown-member']);
     expect(() => translator.translate(text, 'python', 'bash')).toThrow(
-      'bash does not support text-character-iteration'
+      'bash does not support text-embedded-nul'
     );
     // A language writes back what was read from it, and words describe
     // any program: nothing is declined, as a program or as a fragment.

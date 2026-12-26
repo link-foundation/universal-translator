@@ -94,8 +94,8 @@ it('requires a stored Fortran text array for iteration', () => {
 
 it('round trips OpenGML arguments and UTF-8 file buffers', () => {
   verify('command-line-arguments', ['gml']);
-  verify('read-a-file-line-by-line', ['gml']);
-  verify('write-entire-file', ['gml']);
+  verify('read-a-file-line-by-line', ['gml', 'objc']);
+  verify('write-entire-file', ['gml', 'objc']);
 });
 
 it('retains binary64 arrays and function signatures outside Agda', () => {

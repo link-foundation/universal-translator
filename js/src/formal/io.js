@@ -213,7 +213,7 @@ export function supportsTextFiles(target) {
   return (
     supportsIo(target) ||
     supportsRuntimeOperation('ReadFile', target) ||
-    ['bash', 'fortran', 'matlab'].includes(id) ||
+    ['bash', 'fortran', 'matlab', 'objc'].includes(id) ||
     target === 'javascript@es5' ||
     supportsStreams(id) ||
     [
@@ -407,7 +407,14 @@ const libraryBindings = {
     pattern: /^#\s*include\s+"common_library\.h"$/u,
   },
   objc: {
-    names: ['readLine', 'readFileBytes', 'writeFileBytes'],
+    names: [
+      'readLine',
+      'readFileBytes',
+      'writeFileBytes',
+      'readFile',
+      'readFileLines',
+      'writeFile',
+    ],
     pattern: /^#\s*import\s+"CommonLibrary\.h"$/u,
   },
   fortran: {
@@ -734,7 +741,11 @@ function loadedOperation(id, callee) {
 function recognizeBuffer(current, program, id) {
   if (
     !['c', 'objc'].includes(id) ||
-    !program.imports.some((line) => libraryBindings[id].pattern.test(line))
+    !program.imports.some(
+      (line) =>
+        libraryBindings[id].pattern.test(line) ||
+        (id === 'objc' && line === '#import "common_library.h"')
+    )
   ) {
     return undefined;
   }

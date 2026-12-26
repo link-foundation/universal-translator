@@ -152,3 +152,13 @@ fn text_array_backends() {
         assert!(code.contains(fragment), "{code}");
     }
 }
+
+#[test]
+fn objective_c_text_files() {
+    for source in [
+        include_str!("../../examples/programs/read-a-file-line-by-line.js"),
+        include_str!("../../examples/programs/write-entire-file.js"),
+    ] {
+        verify(source, &["objc"]);
+    }
+}

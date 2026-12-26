@@ -17,10 +17,8 @@ export function expandForEach(program, { to, target = to }) {
   const boxed = (item) =>
     item.kind === 'Declaration' &&
     (item.value?.operation === 'map-keys' ||
-      (to === 'fortran' &&
-        ['ReadFileLines', 'ProcessArguments', 'TextCharacters'].includes(
-          item.value?.kind
-        )));
+      ['ReadFileLines', 'TextCharacters'].includes(item.value?.kind) ||
+      (to === 'fortran' && item.value?.kind === 'ProcessArguments'));
   const keys = new Set();
   if (to === 'objc' || to === 'fortran') {
     walk(program, (item) => {
@@ -39,6 +37,7 @@ export function expandForEach(program, { to, target = to }) {
         (to === 'objc' &&
           !keys.has(loop.array.name) &&
           loop.array.operation !== 'map-keys' &&
+          !['ReadFileLines', 'TextCharacters'].includes(loop.array.kind) &&
           ['set<text>', 'array<text>'].includes(loop.array.type))) &&
       isPlain(loop)
   );

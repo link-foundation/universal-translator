@@ -165,7 +165,6 @@ support:
   text-substring
     writer-text-substring 'The writer has no Unicode scalar substring lowering'
   text-character-iteration
-    objc 'The Objective-C writer has no array of owned one-scalar strings'
     writer-text-character-iteration 'The writer has no sequence of one-scalar text values'
   text-comparison
     writer-text-comparison 'The writer has no Unicode scalar order comparison'

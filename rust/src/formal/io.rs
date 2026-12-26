@@ -148,6 +148,7 @@ pub(crate) fn supports_text_files(target: &str) -> bool {
         || matches!(
             id,
             "bash"
+                | "objc"
                 | "fortran"
                 | "matlab"
                 | "r"
@@ -606,8 +607,15 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
                 && imports_file_buffer(imports, language);
         }
         "objc" => {
-            return matches!(callee, "readLine" | "readFileBytes" | "writeFileBytes")
-                && imports_file_buffer(imports, language);
+            return matches!(
+                callee,
+                "readLine"
+                    | "readFileBytes"
+                    | "writeFileBytes"
+                    | "readFile"
+                    | "readFileLines"
+                    | "writeFile"
+            ) && imports_file_buffer(imports, language);
         }
         "perl" => {
             return (path_operation(language, callee).is_some()
@@ -779,7 +787,13 @@ pub(crate) fn recognize(
 ) -> Option<Node> {
     let (language, _) = split_version(language);
     let callee = current.str("callee")?;
-    if callee.starts_with("ut_") && imports_file_buffer(imports, language) {
+    if callee.starts_with("ut_")
+        && (imports_file_buffer(imports, language)
+            || (language == "objc"
+                && imports
+                    .iter()
+                    .any(|line| line == r#"#import "common_library.h""#)))
+    {
         let args = current.node_list("arguments");
         match (callee, args.as_slice()) {
             ("ut_file_length", [array]) => {

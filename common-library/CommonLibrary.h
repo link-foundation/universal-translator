@@ -9,6 +9,12 @@ static inline void writeFileBytes(const char *path, const ut_file_element *value
     write_file_bytes(path, values);
 }
 
+static inline const char *readFile(const char *path) { return read_file(path); }
+
+static inline ut_file_lines readFileLines(const char *path) { return read_file_lines(path); }
+
+static inline void writeFile(const char *path, const char *text) { write_file(path, text); }
+
 static inline const char *readLine(void) { return read_line(); }
 
 static inline void printLine(const char *text) { print_line(text); }
