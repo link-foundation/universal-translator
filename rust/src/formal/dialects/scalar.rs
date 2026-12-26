@@ -362,7 +362,8 @@ impl EmitterDialect for Scalar {
             return Ok(());
         }
         let line = match s.kind.as_str() {
-            "Comment" | "Blank" | "Print" | "If" | "While" | "LoopControl" | "CountingLoop" => {
+            "Comment" | "Blank" | "Print" | "If" | "While" | "LoopControl" | "CountingLoop"
+            | "IndexAssignment" | "ForEach" => {
                 return e.base_statement(s);
             }
             "Return" if e.id() == "elixir" && e.depth > 2 => {

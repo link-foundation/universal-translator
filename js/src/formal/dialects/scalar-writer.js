@@ -263,6 +263,10 @@ export const scalarWriter = (Base) =>
           'While',
           'LoopControl',
           'CountingLoop',
+          'IndexAssignment',
+          'ForEach',
+          'IndexAssignment',
+          'ForEach',
         ].includes(s.kind)
       ) {
         return super.statement(s);
