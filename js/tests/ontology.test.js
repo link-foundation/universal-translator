@@ -1213,8 +1213,7 @@ describe('capability reporting and translation of whole examples', () => {
   const allTargets = contract.profiles;
   for (const { file, source, language } of programs) {
     it(`reports exactly when translation refuses ${file}`, () => {
-      // Test the public reader once per call. Feeding its already typed result
-      // through a mock parser a second time changes the source annotations
+      // A second pass through the parser changes the source annotations
       // inspected by shape-sensitive writers such as SQLite.
       const reference = contract.programs[file.replaceAll('\\', '/')];
       for (const target of allTargets) {
