@@ -823,3 +823,13 @@ for(let i=0;i<2;i++){console.log(add(i,3));console.log(diff(i,0-i));}`;
     assert.throws(() => check(invalid));
   }
 });
+
+it('executes a closed conditional without a dummy variable or trailing comma', () => {
+  for (const op of ['<', '>']) {
+    const source = `if (1 ${op} 2) { console.log("yes"); } else { console.log("no"); }`;
+    const result = check(source);
+    assert.ok(result.equivalent, JSON.stringify(result.differences));
+    assert.match(result.translation, /ut_run\(ut_tick, ut_pc, ut_row\) AS/u);
+    assert.doesNotMatch(result.translation, /,\s+FROM ut_run/u);
+  }
+});

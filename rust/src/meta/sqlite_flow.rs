@@ -401,7 +401,7 @@ fn compile(main: &Node) -> Option<Flow> {
     let mut builder = Builder::default();
     builder.visit(main, BTreeMap::new(), 0)?;
     let plan = builder.plan;
-    if plan.names.is_empty()
+    if (plan.names.is_empty() && !plan.steps.iter().any(|step| step.guard.is_some()))
         || plan.steps.len() > FLOW_LIMIT
         || !plan
             .steps

@@ -38,7 +38,7 @@ export function writeIntegerFlow({ names, steps }, render, quote) {
     );
     lines.push(
       '  UNION ALL',
-      `  SELECT ut_tick + 1, ${next}, ${result}, ${updates.join(', ')}`,
+      `  SELECT ut_tick + 1, ${next}, ${[result, ...updates].join(', ')}`,
       `  FROM ut_run WHERE ut_pc = ${index}`
     );
   }
@@ -125,7 +125,7 @@ export function readIntegerFlow(parser, columns, fail) {
     .slice(fields.length)
     .map((id) => id.slice(2).replaceAll('_', '-'));
   if (
-    !names.length ||
+    columns.length < fields.length ||
     names.length > flowBindingLimit ||
     [...fields, ...names.map(column)].some((id, i) => columns[i] !== id)
   ) {

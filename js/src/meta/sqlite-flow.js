@@ -278,7 +278,9 @@ function compile(statements) {
     }
   }
   visit(statements, new Map(), 0);
-  requireFlow(names.size && steps.some((row) => row.value && !row.key));
+  // Closed decisions still need a program counter even with no state columns.
+  requireFlow(names.size || steps.some((row) => row.guard));
+  requireFlow(steps.some((row) => row.value && !row.key));
   bounded(steps);
   return { names: [...names], steps };
 }

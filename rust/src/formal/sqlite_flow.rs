@@ -28,8 +28,9 @@ pub(super) fn write(flow: &Flow, quote: impl Fn(&str) -> String) -> String {
         .map(|n| column(n))
         .collect::<Vec<_>>()
         .join(", ");
+    let separator = if columns.is_empty() { "" } else { ", " };
     let mut lines = vec![
-        format!("WITH RECURSIVE ut_run(ut_tick, ut_pc, ut_row, {columns}) AS ("),
+        format!("WITH RECURSIVE ut_run(ut_tick, ut_pc, ut_row{separator}{columns}) AS ("),
         format!("  VALUES (0, 0, NULL{})", ", 0".repeat(flow.names.len())),
     ];
     for (index, step) in flow.steps.iter().enumerate() {
@@ -78,7 +79,7 @@ pub(super) fn write(flow: &Flow, quote: impl Fn(&str) -> String) -> String {
             .join(", ");
         lines.extend([
             "  UNION ALL".to_owned(),
-            format!("  SELECT ut_tick + 1, {next}, {result}, {updates}"),
+            format!("  SELECT ut_tick + 1, {next}, {result}{separator}{updates}"),
             format!("  FROM ut_run WHERE ut_pc = {index}"),
         ]);
     }
@@ -144,7 +145,7 @@ fn transition(
 
 pub(super) fn read(parser: &mut Parser, columns: &[String], fail: Diagnostic) -> Parsed {
     let invalid = || fail("invalid integer flow columns");
-    if !(4..=3 + FLOW_BINDING_LIMIT).contains(&columns.len())
+    if !(3..=3 + FLOW_BINDING_LIMIT).contains(&columns.len())
         || columns[..3] != ["ut_tick", "ut_pc", "ut_row"]
     {
         return Err(invalid());

@@ -2017,3 +2017,25 @@ fn sqlite_roundtrips_128_integer_steps_but_rejects_a_129th_step() {
             .is_err()
     );
 }
+
+#[test]
+fn closed_decisions_do_not_need_a_dummy_sqlite_binding() {
+    let t = Translator::new();
+    for op in ["<", ">"] {
+        let source =
+            format!(r#"if (1 {op} 2) {{ console.log("yes"); }} else {{ console.log("no"); }}"#);
+        let result = check_equivalence(
+            &t,
+            (&source, "javascript"),
+            (None, "sql"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(result.equivalent, "{:?}", result.differences);
+        assert!(
+            result
+                .translation
+                .contains("ut_run(ut_tick, ut_pc, ut_row) AS")
+        );
+    }
+}
