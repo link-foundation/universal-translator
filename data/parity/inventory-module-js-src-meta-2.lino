@@ -32,7 +32,7 @@ modules:
     files
       javascript
         js/src/meta/sqlite-flow.js
-          sha256 75596ad152b9eca88972e201f0df2663e39a34c858237321ff6e4ec9c395d9c3
+          sha256 15208a58564682c6c5f35cbeddac147c1adf370f4bfca7b3dd4231639ebf34f1
           reexports
       rust
         rust/src/meta/sqlite_flow.rs

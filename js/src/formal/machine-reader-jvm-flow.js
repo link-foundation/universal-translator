@@ -87,7 +87,7 @@ export function jvmFlow(reader, limit, inferTypes, frames) {
   const forwardJumps = new Map();
   const localWrites = [];
   const { offset, end, source, view } = reader;
-  for (let position = offset; position < end; ) {
+  for (let position = offset; position < end;) {
     if (starts.size === limit) {
       throw reader.error('too many instructions in a method');
     }

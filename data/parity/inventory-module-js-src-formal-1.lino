@@ -381,7 +381,7 @@ modules:
     files
       javascript
         js/src/formal/c-array-growth.js
-          sha256 8a86866b2a9387b61258ec756b8e41653d32866ff33659e2d204957af160bd71
+          sha256 53fd8b9874149a89d2e6ca596195eb743c88c23718433cf9d7a835bdb443d8eb
           reexports
       rust
         rust/src/formal/c_array_growth.rs

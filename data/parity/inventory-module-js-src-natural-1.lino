@@ -152,7 +152,7 @@ modules:
     files
       javascript
         js/src/natural/comments.js
-          sha256 b9bc4d97b4d55f85127cdaebf0bfe567f639690b9e4ba5300e437c1107afe462
+          sha256 38f0387f0871f4952e3c85e2cfc9ada3b58376a4583f7c3b988715685613efbb
           reexports
       rust
         rust/src/natural/comments.rs
@@ -364,7 +364,7 @@ modules:
     files
       javascript
         js/src/natural/lines.js
-          sha256 56de5472925092d79dd0308fe652e4cc22d79dd7f3121b4cc32166790300629a
+          sha256 a3c4ad3f58863023100c819bde6dafa98a40efe6f825f22aa5656ec8d3881a01
           reexports
       rust
         rust/src/natural/lines.rs

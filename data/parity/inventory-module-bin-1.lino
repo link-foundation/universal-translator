@@ -46,7 +46,7 @@ modules:
           sha256 f3cf7f4410ca3296d8585d3a106390dba84886262a4793085a7d76bebaeb2586
           reexports
         js/src/live/simplify.js
-          sha256 b33edd03ff75c3df2543afe8d80c2066116853550f0ab378d00ebc45fd48b236
+          sha256 3a07670fb69fdc5742e61d986c6f12d1fea944982916e14c1dbe27f796963f87
           reexports
         js/src/live/standards.js
           sha256 e8c8e55da5ae5322715cde5f1db573074718b70352177d69f4e60f09b4312770

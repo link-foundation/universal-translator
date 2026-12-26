@@ -72,7 +72,7 @@ function tokenize(text, sql) {
   const tokens = [];
   const word = /[\p{L}\p{N}_]+/uy;
   const dollar = /\$(?:[a-z_]\w*)?\$/iy;
-  for (let i = 0; i < text.length; ) {
+  for (let i = 0; i < text.length;) {
     const c = text[i];
     word.lastIndex = dollar.lastIndex = i;
     let end = literalEnd(text, i, sql, dollar);
