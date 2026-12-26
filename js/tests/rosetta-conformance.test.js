@@ -502,7 +502,8 @@ describe('Rosetta Code Scala argument handling', () => {
       tool(
         'java',
         `[ "$1" = -XX:+PerfDisableSharedMem ] || exit 1
-shift
+[ "$2" = -XX:ActiveProcessorCount=2 ] || exit 1
+shift 2
 [ "$1" = -cp ] && [ "$3" = Main ] || exit 1
 [ -f "\${2%%:*}/Main.class" ] || exit 1
 shift 3

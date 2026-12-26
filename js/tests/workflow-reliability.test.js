@@ -643,6 +643,8 @@ describe('translation checks', () => {
     expectOrdered(getJobBlock(groups, 'check'), [
       'fail-fast: false',
       ...translationGroups,
+      'fetch-depth: 2',
+      'bash scripts/simulate-fresh-merge.sh',
       "git rev-parse 'HEAD^{tree}'",
       'uses: actions/download-artifact@v8',
       'bash scripts/run-with-budget-warning.sh "$CHECK_BUDGET"',
@@ -760,7 +762,7 @@ describe('Rosetta Code workflow checks', () => {
     ]);
   });
 
-  it('allows a live catalog challenge for incomplete coverage, PRs and manual branch checks', () => {
+  it('allows a live catalog challenge only on PRs and manual branch checks', () => {
     const workflow = readWorkflow('.github/workflows/release.yml');
     const job = getJobBlock(workflow, 'rosetta-inventory');
     const expression = job.match(
@@ -787,7 +789,7 @@ describe('Rosetta Code workflow checks', () => {
       };
       expect(evaluateWorkflowIf(expression, context)).toBe(allowed);
       context.incomplete = 'true';
-      expect(evaluateWorkflowIf(expression, context)).toBe(true);
+      expect(evaluateWorkflowIf(expression, context)).toBe(allowed);
     }
   });
 

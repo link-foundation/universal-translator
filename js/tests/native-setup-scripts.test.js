@@ -53,8 +53,15 @@ itUnless(sandboxed, noPosixShell)(
         JAVA_TOOL_OPTIONS: '-Xmx64m',
         JAVA_OPTS: '-Xms16m',
       };
-      const flag = '-XX:+PerfDisableSharedMem';
-      for (const tool of ['java', 'scala', 'groovy', 'java-1.4']) {
+      const flag = '-XX:+PerfDisableSharedMem -XX:ActiveProcessorCount=2';
+      for (const tool of [
+        'java',
+        'scala',
+        'scalac',
+        'groovy',
+        'java-1.4',
+        'scala-2.9',
+      ]) {
         writeStub(
           join(root, tool),
           'echo "$*|$JAVA_TOOL_OPTIONS|$JAVA_OPTS"\necho "[warning] program output"'
@@ -63,9 +70,11 @@ itUnless(sandboxed, noPosixShell)(
       const launch = (tool) => run(tool, ['Main'], { env });
       const output = '\n[warning] program output\n';
       expect(launch('scala')).toBe(`Main|-Xmx64m ${flag}|-Xms16m${output}`);
+      expect(launch('scalac')).toBe(launch('scala'));
       expect(launch('java')).toBe(`${flag} Main|-Xmx64m|-Xms16m${output}`);
       expect(launch('groovy')).toBe(`Main|-Xmx64m|-Xms16m ${flag}${output}`);
       expect(launch('java-1.4')).toBe(`Main|-Xmx64m|-Xms16m${output}`);
+      expect(launch('scala-2.9')).toBe(launch('java-1.4'));
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

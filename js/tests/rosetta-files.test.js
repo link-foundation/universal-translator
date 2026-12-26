@@ -5,7 +5,8 @@ import { describe, expect, it } from 'test-anywhere';
 import { observeProgram } from '../../examples/programs/verify-native.mjs';
 import { caseProblems } from '../../scripts/check-rosetta.mjs';
 
-const javaOptions = 'set -eu\n[ "$1" = -XX:+PerfDisableSharedMem ]\nshift\n';
+const javaOptions =
+  'set -eu\n[ "$1" = -XX:+PerfDisableSharedMem ]\n[ "$2" = -XX:ActiveProcessorCount=2 ]\nshift 2\n';
 
 it('launches Java file-byte programs and their library as compiled classes', () => {
   const directory = mkdtempSync(join(tmpdir(), 'rosetta-java-library-'));
