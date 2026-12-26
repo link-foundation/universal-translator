@@ -293,6 +293,18 @@ modules:
       shared
         examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.dart
           sha256 e5b254b06c188e8c0c8fd954975b02ddcba50062d9ce8bd73d083bab67aa4748
+  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.f90'
+    kind golden
+    files
+      shared
+        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.f90
+          sha256 2509ea050069766f2ee1f5d09de3dd4c6eef27969126641c643c70d1ab9f9737
+  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.gml'
+    kind golden
+    files
+      shared
+        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.gml
+          sha256 12cbcfb53d235fccb845aa70834d7ef03443c44a77f1f36b73d5a6ea3bf64be5
   'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.go'
     kind golden
     files
@@ -359,6 +371,12 @@ modules:
       shared
         examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.lua
           sha256 604bdef17defa24761ceaee4d4410f4b068c8780bc07ab48b735fb48306d7463
+  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.m'
+    kind golden
+    files
+      shared
+        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.m
+          sha256 500517d1703defc4408a7df0324bc594addf91ab94d36896f540e0dd4a393ebe
   'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.matlab'
     kind golden
     files
@@ -419,6 +437,12 @@ modules:
       shared
         examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.scala
           sha256 680e5a6f2a6fe994ef5a32f86f7d7a30088500fc336dd94692390b57bc22b9a1
+  'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.sh'
+    kind golden
+    files
+      shared
+        examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.sh
+          sha256 dbb96cdf0a8a3747285ede9b123a6cbd7568797066d25016da2c5c59089f75f8
   'golden:examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.swift'
     kind golden
     files
@@ -1469,27 +1493,3 @@ modules:
       shared
         examples/programs/translated/closures-value-capture/closures-value-capture.dart
           sha256 0489b48c986e6df30613574028e3c6983bec9e874dce214739dc7fdd6a038763
-  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.go'
-    kind golden
-    files
-      shared
-        examples/programs/translated/closures-value-capture/closures-value-capture.go
-          sha256 597dfbaf6120bd26263bcf083cdfcc35a646f24afdfc60e6290ddc368550c61f
-  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.groovy'
-    kind golden
-    files
-      shared
-        examples/programs/translated/closures-value-capture/closures-value-capture.groovy
-          sha256 f19df03a12dfdff1a4cefc0b17253268df40dcf492cfe2ac6bd51c834aec7133
-  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.il'
-    kind golden
-    files
-      shared
-        examples/programs/translated/closures-value-capture/closures-value-capture.il
-          sha256 29740957cdb5a61b06aee34d3e65f029ac2dcbc1777a683e7e9e20fdf6089d21
-  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.j'
-    kind golden
-    files
-      shared
-        examples/programs/translated/closures-value-capture/closures-value-capture.j
-          sha256 44cad26323fafe2aff9f590250bee13b7352a4c3643091892c347b8ecd680fd1

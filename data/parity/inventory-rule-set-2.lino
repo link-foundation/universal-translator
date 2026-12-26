@@ -76,7 +76,7 @@ modules:
     files
       shared
         data/runtime/runtime-operations.json
-          sha256 399363ceed6809aba4ef2c867aaa77cb4cf130ba22096639eca38a1c6cad4265
+          sha256 5daefa3fdc09e57b21a06e940e94d437bb652e6ce3e610da7b407d1697b43ae6
   'rule-set:data/runtime/sql-between.json'
     kind rule-set
     files
@@ -101,6 +101,12 @@ modules:
       shared
         data/runtime/sqlite-actions.json
           sha256 e0f951dc111d6f2e95e813e166967fd8535d0a35824287cd1ee8da4a1b6468ff
+  'rule-set:data/runtime/sqlite-recursions.json'
+    kind rule-set
+    files
+      shared
+        data/runtime/sqlite-recursions.json
+          sha256 c76c6b7e362a3d227fcb4ab2182feadc8e1f9983123d81bf6788177fdd78c2d1
   'rule-set:data/runtime/stateful-closures.json'
     kind rule-set
     files
@@ -155,6 +161,12 @@ modules:
       shared
         data/sqlite-lookup.json
           sha256 a92043dcc0182e6298a25f94770e8aa6f6751f180f6a6e0123f975d379089226
+  'rule-set:data/system-targets.json'
+    kind rule-set
+    files
+      shared
+        data/system-targets.json
+          sha256 15a5f331c98706283283c0e60b65df36836b9c91239bb7bf745c927592d89ccb
   'rule-set:data/text-repetition-cases.json'
     kind rule-set
     files

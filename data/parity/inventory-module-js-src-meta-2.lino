@@ -290,29 +290,41 @@ modules:
     files
       javascript
         js/src/meta/sqlite-lookup.js
-          sha256 5132a3dccf9f55d37e4868be8443b99310b630bc61a2d4d101d3291594d7df93
+          sha256 57a44abf5dcd2e826859b645c14fbe6f4143f1bffd08f7d81884769285416a0a
           reexports
       rust
         rust/src/meta/sqlite_lookup.rs
-          sha256 d7b32fb1c68aa71a235fc73e5bc3e01302c590e6e58a1b83ded1974dee1d56f2
+          sha256 deb867d9704030ab0badf7f696b46a8552105ee378ce44a21aca7b43410e402b
           reexports
     api
+      capture
+        implementations
+          javascript
+            js/src/meta/sqlite-lookup.js function capture 47
+          rust
+            rust/src/meta/sqlite_lookup.rs function capture 60
       lift
         implementations
           rust
-            rust/src/meta/sqlite_lookup.rs function lift 71
+            rust/src/meta/sqlite_lookup.rs function lift 73
       liftlookup
         implementations
           javascript
-            js/src/meta/sqlite-lookup.js function liftLookup 64
+            js/src/meta/sqlite-lookup.js function liftLookup 80
+      liftpattern
+        implementations
+          javascript
+            js/src/meta/sqlite-lookup.js function liftPattern 66
+          rust
+            rust/src/meta/sqlite_lookup.rs function lift_pattern 76
       plan
         implementations
           rust
-            rust/src/meta/sqlite_lookup.rs function plan 89
+            rust/src/meta/sqlite_lookup.rs function plan 94
       planlookup
         implementations
           javascript
-            js/src/meta/sqlite-lookup.js function planLookup 78
+            js/src/meta/sqlite-lookup.js function planLookup 81
       valid
         implementations
           rust
@@ -330,7 +342,7 @@ modules:
           reexports
       rust
         rust/src/meta/sqlite_range_helper.rs
-          sha256 b9f322fcb50182d832e78facc8132388864e5cc9acb74910e5a107e7947dc07d
+          sha256 324179a45012f5ef619484cb2f63fdc69bff1ca5523ec033ffc938abbef02738
           reexports
     api
       rangehelper
@@ -340,7 +352,35 @@ modules:
       specialize
         implementations
           rust
-            rust/src/meta/sqlite_range_helper.rs function specialize 137
+            rust/src/meta/sqlite_range_helper.rs function specialize 135
+  'module:js/src/meta/sqlite-recursions.js'
+    kind module
+    files
+      javascript
+        js/src/meta/sqlite-recursions.js
+          sha256 ba9a6e04b433aeba41c0080c596fd99d1d51e36262dc8e1c562f3c862ae5a0ac
+          reexports
+      rust
+        rust/src/meta/sqlite_recursions.rs
+          sha256 8a3a7d71b1907085a15b136ef5446d7e2b7d3684ea3008dbb6c315b78fcdfc8c
+          reexports
+    api
+      plan
+        implementations
+          rust
+            rust/src/meta/sqlite_recursions.rs function plan 183
+      planrecursion
+        implementations
+          javascript
+            js/src/meta/sqlite-recursions.js function planRecursion 88
+      read
+        implementations
+          rust
+            rust/src/meta/sqlite_recursions.rs function read 200
+      readrecursion
+        implementations
+          javascript
+            js/src/meta/sqlite-recursions.js function readRecursion 140
   'module:js/src/meta/sqlite-specialize.js'
     kind module
     files

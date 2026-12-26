@@ -1,4 +1,124 @@
 modules:
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.arm64'
+    kind golden
+    files
+      shared
+        examples/programs/translated/repeat-a-string/repeat-a-string.arm64
+          sha256 eeac35cbbe2eaee34244641c77748bfda77a8a8593ac05789b7598022934c470
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.asm'
+    kind golden
+    files
+      shared
+        examples/programs/translated/repeat-a-string/repeat-a-string.asm
+          sha256 9f92e477bdae09dc2169c6f39f6d02a800a8e2c0850226474883e976731b25c6
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.c'
+    kind golden
+    files
+      shared
+        examples/programs/translated/repeat-a-string/repeat-a-string.c
+          sha256 11160f9161d774a8f1dd817773fafc65bbfa2c08ecc9bd7e48f538576d448f7b
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.cpp'
+    kind golden
+    files
+      shared
+        examples/programs/translated/repeat-a-string/repeat-a-string.cpp
+          sha256 7fdfde6664708f5e8cfac96a764901c67f2f41cc87f02a039f8f0665cf7a7359
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.cs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/repeat-a-string/repeat-a-string.cs
+          sha256 1ee18f34ff8239de370de3bb61ae2ad6372809e6b11b2b59ba18638e3e63d63f
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.d'
+    kind golden
+    files
+      shared
+        examples/programs/translated/repeat-a-string/repeat-a-string.d
+          sha256 fefbb58e56d96c46fcd215c543ce89ad265f08c63d2dd85a33038e64b7d30858
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.dart'
+    kind golden
+    files
+      shared
+        examples/programs/translated/repeat-a-string/repeat-a-string.dart
+          sha256 19ca9a179ab9ac7b241b5c6bafa5c14449ae0b73686fe3966ff0a28b41a6416b
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.f90'
+    kind golden
+    files
+      shared
+        examples/programs/translated/repeat-a-string/repeat-a-string.f90
+          sha256 0cd37525ec0b21bac844a230f23638833000f1b57437b00decdf383a32c62772
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.gml'
+    kind golden
+    files
+      shared
+        examples/programs/translated/repeat-a-string/repeat-a-string.gml
+          sha256 f62e104a65be9051d05b6a65fd4b0d0184f2f5b5378b92164b5b0c1c7097fe86
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.go'
+    kind golden
+    files
+      shared
+        examples/programs/translated/repeat-a-string/repeat-a-string.go
+          sha256 b744b90fc930f74eb171e36906795a33a9b1b617e31e4333b11b651b71279516
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.groovy'
+    kind golden
+    files
+      shared
+        examples/programs/translated/repeat-a-string/repeat-a-string.groovy
+          sha256 c5a112e516147002fdbf5740be122c18a4366dc540969b27ed0df1467bcee0c7
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.il'
+    kind golden
+    files
+      shared
+        examples/programs/translated/repeat-a-string/repeat-a-string.il
+          sha256 8f68102af2103293585241d3ab6b1bae679569060e02ead473afa5bba8a64e67
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.j'
+    kind golden
+    files
+      shared
+        examples/programs/translated/repeat-a-string/repeat-a-string.j
+          sha256 3bb1d077aa91db9facedff0ad5e8324aeab0cc1a2f0082f175d19874e303169b
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.java'
+    kind golden
+    files
+      shared
+        examples/programs/translated/repeat-a-string/repeat-a-string.java
+          sha256 91c826ba3f1ce919ae600dcc67d20abe6bbd29d7c131ff59025be7dee07c60df
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.jl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/repeat-a-string/repeat-a-string.jl
+          sha256 26d3bfd2a5f7ea126954a7b15519c18aefb688fc070f9d5f763615cd1dc65c03
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.js'
+    kind golden
+    files
+      shared
+        examples/programs/translated/repeat-a-string/repeat-a-string.js
+          sha256 8785cbfe0495f52b7b8954502af7449971ec9878480371bbe8ebed402c89a247
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.kt'
+    kind golden
+    files
+      shared
+        examples/programs/translated/repeat-a-string/repeat-a-string.kt
+          sha256 7e5e1bbf4859d08f515212c35037cbef47fda227da00c5f18b91cb3bcde5302d
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.lean'
+    kind golden
+    files
+      shared
+        examples/programs/translated/repeat-a-string/repeat-a-string.lean
+          sha256 42c9299388e24f64780e3b88118604d2b81a8055cfc70a49f5f20069e0db0a4d
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.ll'
+    kind golden
+    files
+      shared
+        examples/programs/translated/repeat-a-string/repeat-a-string.ll
+          sha256 1e82c14ff6516f5213c40d1c377310f2c051a72e5614bf3269419cf439205333
+  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.lua'
+    kind golden
+    files
+      shared
+        examples/programs/translated/repeat-a-string/repeat-a-string.lua
+          sha256 16e69e80735a8e20577cae02aef9e93b41e31fc666792927be816d69b3fa1ca8
   'golden:examples/programs/translated/repeat-a-string/repeat-a-string.m'
     kind golden
     files
@@ -161,6 +281,18 @@ modules:
       shared
         examples/programs/translated/reverse-a-string/reverse-a-string.dart
           sha256 1080d54344ebc20188478bc6d5ef7d4e82aac1d56f90a53e969f46006494136a
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.f90'
+    kind golden
+    files
+      shared
+        examples/programs/translated/reverse-a-string/reverse-a-string.f90
+          sha256 93305f7a0a5d989aaf6d731d206119172dbb8b85ec35e51ab5a5afdfc349a0af
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.gml'
+    kind golden
+    files
+      shared
+        examples/programs/translated/reverse-a-string/reverse-a-string.gml
+          sha256 8d6f155120c60c81abe115a2eec32a6a7f0ce38454f9cdf413b52f53ab9b0412
   'golden:examples/programs/translated/reverse-a-string/reverse-a-string.go'
     kind golden
     files
@@ -209,6 +341,12 @@ modules:
       shared
         examples/programs/translated/reverse-a-string/reverse-a-string.kt
           sha256 4a31ab1775e47a6b482c95b6f4e494ec8e13077ff13242d0673fb87a42ccf143
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.lean'
+    kind golden
+    files
+      shared
+        examples/programs/translated/reverse-a-string/reverse-a-string.lean
+          sha256 e42a9e10af74014c161de324180261f0fd91bcb71c881f100b85e6e6d165bb1d
   'golden:examples/programs/translated/reverse-a-string/reverse-a-string.ll'
     kind golden
     files
@@ -221,6 +359,12 @@ modules:
       shared
         examples/programs/translated/reverse-a-string/reverse-a-string.lua
           sha256 7b96f12cf3b7afa7be2aafb5e019034267bf095499061b794affe1ed729560cc
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.matlab'
+    kind golden
+    files
+      shared
+        examples/programs/translated/reverse-a-string/reverse-a-string.matlab
+          sha256 c4bf8532b11a64b5d7cd7ef3725092f5a5e338674faaed7b79fc99ee34f6308c
   'golden:examples/programs/translated/reverse-a-string/reverse-a-string.nim'
     kind golden
     files
@@ -275,6 +419,12 @@ modules:
       shared
         examples/programs/translated/reverse-a-string/reverse-a-string.scala
           sha256 4a52854ca8cb1ccc01911db089d3524bf8b5135e438ba0a39e7511d477cbe1d8
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.sh'
+    kind golden
+    files
+      shared
+        examples/programs/translated/reverse-a-string/reverse-a-string.sh
+          sha256 0ca7a59e83f776379f7924cdac2d1a32b719221238fb09766fe03a2f1a18a214
   'golden:examples/programs/translated/reverse-a-string/reverse-a-string.swift'
     kind golden
     files
@@ -287,6 +437,12 @@ modules:
       shared
         examples/programs/translated/reverse-a-string/reverse-a-string.ts
           sha256 f58f1d87690eaa08e7ef5d75623dfc9fdc022dec5840fed7733c7a5c0046e537
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.v'
+    kind golden
+    files
+      shared
+        examples/programs/translated/reverse-a-string/reverse-a-string.v
+          sha256 2cbd7fea821b5b736b5d481012ecd02083a0ad05558aaae4921bfd8d17fb12ef
   'golden:examples/programs/translated/reverse-a-string/reverse-a-string.vb'
     kind golden
     files
@@ -545,6 +701,30 @@ modules:
       shared
         examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.zig
           sha256 b0217cafcd42c4fc3d368e4e267aef5626510b1b19f47c4c91f8d771b0a14607
+  'golden:examples/programs/translated/sockets/sockets.c'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sockets/sockets.c
+          sha256 bead912f605fc620c71865d2fa3bd3a898bfa86a6f532358e7ac754f54b922b7
+  'golden:examples/programs/translated/sockets/sockets.cpp'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sockets/sockets.cpp
+          sha256 aa3c82d89dd909d41eaf41a0b108d8e81fd7b29c1171b44c29ae52e51f56104b
+  'golden:examples/programs/translated/sockets/sockets.go'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sockets/sockets.go
+          sha256 b8714a104df3b68ad0cd00eeca37dee8444d8683d2c0ccfac5d5d07d295cae94
+  'golden:examples/programs/translated/sockets/sockets.m'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sockets/sockets.m
+          sha256 f800ba21b6640b291423b618df938b47e8c24950fa6bbed794e686f2422f64b8
   'golden:examples/programs/translated/sockets/sockets.pl'
     kind golden
     files
@@ -1313,183 +1493,3 @@ modules:
       shared
         examples/programs/translated/substring/substring.asm
           sha256 9b91072555bc37973b7b1cd04b4e57addab22cd7a93b13f56be6c40858f011de
-  'golden:examples/programs/translated/substring/substring.c'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.c
-          sha256 67cd3a9e3b11a0b30faedebe72ac1a7a0ee2c398dd00932de8110c1f82fff98a
-  'golden:examples/programs/translated/substring/substring.cpp'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.cpp
-          sha256 91a4e1924496a67048d89f75c1be0e95efcfc469ee658cd99d3603750ac7d10d
-  'golden:examples/programs/translated/substring/substring.cs'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.cs
-          sha256 063542c8ed1c7cbc96012139aa4c2507f39a64d0109aa1c5fba55433bb5c2279
-  'golden:examples/programs/translated/substring/substring.d'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.d
-          sha256 bbcf62c75dd856901c289c176ae5253b7db0b48312265af12ecae7fe6d2a4696
-  'golden:examples/programs/translated/substring/substring.dart'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.dart
-          sha256 ffb7f56eb091f52063ed3f9ff198748580591dc0f79ece79f829315385d1f75c
-  'golden:examples/programs/translated/substring/substring.f90'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.f90
-          sha256 e42316f4c4044d03f6e122bb1f8000caac8988e0537f462bdf78b613603811b4
-  'golden:examples/programs/translated/substring/substring.gml'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.gml
-          sha256 46365eac09620a9a6a8ed67b12f4b5d9e2f5e4a8989ee96bbed023bd0bffc695
-  'golden:examples/programs/translated/substring/substring.go'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.go
-          sha256 04beac42b5d3e8948d66d985db9699e112aff95770f54272813e72f181f8beb4
-  'golden:examples/programs/translated/substring/substring.groovy'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.groovy
-          sha256 18005f01845494c375851aec09c7fdc0edc53853751c76e7f186dfa7e5383b41
-  'golden:examples/programs/translated/substring/substring.il'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.il
-          sha256 968035c57ff08e61b343873d53cf6cda490ea06756f2adb3b5fe78645a7fb705
-  'golden:examples/programs/translated/substring/substring.j'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.j
-          sha256 161840aa09dbdb6ca3f7a73ebf1a44302175704a2ca4f3e6491e8e4c3c180dcd
-  'golden:examples/programs/translated/substring/substring.java'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.java
-          sha256 80b2958afe1dfb5024b5da6dff537b6be8a8aa7925f988daf022572ffbddc7ff
-  'golden:examples/programs/translated/substring/substring.jl'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.jl
-          sha256 ae729aeffbd3b4cea2ac75e6ba9d48bb5c33a96f391d949bb256d7c237972ca1
-  'golden:examples/programs/translated/substring/substring.js'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.js
-          sha256 9d491b0707a9bf4413e01e032767bc11b182299d6445b6847501131900edfa35
-  'golden:examples/programs/translated/substring/substring.kt'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.kt
-          sha256 f45a5a1332e89e670c36cdd82fe9c3a8b1a133da2b61e6685dc35d14700c4d54
-  'golden:examples/programs/translated/substring/substring.lean'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.lean
-          sha256 cee74d13ac99dfda60b3b9b42465060483b74a4c63a14963568f0b3ea4db198f
-  'golden:examples/programs/translated/substring/substring.ll'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.ll
-          sha256 554c233eb235e0e16499b6103df786c6bec04af2fd206ea0f536bf027a3a7555
-  'golden:examples/programs/translated/substring/substring.lua'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.lua
-          sha256 ab6902fed5912ca7d7123db7e3be54b33003ac4cde43bc43d5c825149360df32
-  'golden:examples/programs/translated/substring/substring.m'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.m
-          sha256 93608e20162f9a767b3e0727897ec7e5a7fa46eb05907129543efc8d9c724747
-  'golden:examples/programs/translated/substring/substring.matlab'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.matlab
-          sha256 637c567089b9bb06389c933807300a85f9908614f8ee01fff6e59c6462377c1a
-  'golden:examples/programs/translated/substring/substring.nim'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.nim
-          sha256 bfed313b5c348466c4da880e2b12378e7519844a82f6611ce1c7bbf15f325718
-  'golden:examples/programs/translated/substring/substring.pas'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.pas
-          sha256 dfd37193b57ce6e4612c9d77224aa8d0bad577c2bd6d322259b2d11519ea5aab
-  'golden:examples/programs/translated/substring/substring.php'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.php
-          sha256 88efdfc6ea3828d5e860bafc4f82fd6c05f13e0781c5fa54446a5a211cdf157e
-  'golden:examples/programs/translated/substring/substring.pl'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.pl
-          sha256 20125466c754ee5b581836f4e69d24d09d11ead82f111df0ee80f779cf37b123
-  'golden:examples/programs/translated/substring/substring.py'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.py
-          sha256 37bf9b0df615e750811c79d8d27e42f54af2e70876227e5082682cba8120a56c
-  'golden:examples/programs/translated/substring/substring.rb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.rb
-          sha256 45d1928f37d0ba417b99d4c5a0893b69d46961cf00dc8ace6139a8631828b2c7
-  'golden:examples/programs/translated/substring/substring.rs'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.rs
-          sha256 8efcb55c26e8c20d87b974230de2c54af7a2b8c72d71900ebc2c432c5512bea8
-  'golden:examples/programs/translated/substring/substring.s'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.s
-          sha256 6f3bc3aa751d243c62e9558c367bb36a70d91a657a52bfb6e682d2ff60d0ec08
-  'golden:examples/programs/translated/substring/substring.scala'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.scala
-          sha256 703070b03df03181654d42b6ec817dccbf6ebd05d9ce5400bdb622656c30665d
-  'golden:examples/programs/translated/substring/substring.sh'
-    kind golden
-    files
-      shared
-        examples/programs/translated/substring/substring.sh
-          sha256 0f507888b92ec3eed5e5afbba9f9d4dcfca0c30d2a64af33da15001729beef22
