@@ -105,6 +105,8 @@ static int lua_try_truncate_file(lua_State *state) {
     return 1;
 }
 
+#include "lua_system.h"
+
 int luaopen_ut_filesystem(lua_State *state) {
     static const luaL_Reg operations[] = {
         { "is_file", lua_is_file },
@@ -118,6 +120,15 @@ int luaopen_ut_filesystem(lua_State *state) {
         { "remove_directory", lua_remove_directory },
         { "rename_path", lua_rename_path },
         { "try_truncate_file", lua_try_truncate_file },
+        { "thread_start", lua_thread_start },
+        { "thread_join", lua_thread_join },
+        { "tcp_listen", lua_tcp_listen },
+        { "tcp_local_port", lua_tcp_local_port },
+        { "tcp_accept", lua_tcp_accept },
+        { "tcp_connect", lua_tcp_connect },
+        { "tcp_send", lua_tcp_send },
+        { "tcp_receive", lua_tcp_receive },
+        { "tcp_close", lua_tcp_close },
         { NULL, NULL }
     };
     lua_newtable(state);

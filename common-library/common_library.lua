@@ -121,12 +121,14 @@ function common_library.write_file_bytes(path, bytes)
   common_library.write_file(path, table.concat(contents))
 end
 
--- Only path operations require the POSIX extension. Ordinary text and
+-- Path, worker and socket operations require the POSIX extension. Ordinary text and
 -- byte streams still work with the Lua standard library alone.
 for _, name in ipairs({
   "is_file", "is_directory", "is_symlink", "list_directory", "real_path",
   "file_size", "make_directory", "remove_file", "remove_directory",
-  "rename_path", "try_truncate_file"
+  "rename_path", "try_truncate_file",
+  "thread_start", "thread_join", "tcp_listen", "tcp_local_port", "tcp_accept",
+  "tcp_connect", "tcp_send", "tcp_receive", "tcp_close"
 }) do
   common_library[name] = function(...)
     return require("ut_filesystem")[name](...)

@@ -62,7 +62,28 @@ static inline int ut_tcp_send_bytes(int fd, const char *bytes, size_t len) {
     return 0;
 }
 
+/* TCP byte counts may end in the middle of a character. Decode only after
+ * the full read, rejecting overlong encodings, surrogates and non-scalars. */
+static inline int ut_tcp_valid_text(const unsigned char *p, size_t len) {
+    while (len) {
+        unsigned char lead = *p++;
+        --len;
+        if (lead < 0x80) continue;
+        if (lead < 0xc2 || lead > 0xf4) return 0;
+        unsigned int rest = lead < 0xe0 ? 1 : lead < 0xf0 ? 2 : 3;
+        if (len < rest || (lead == 0xe0 && *p < 0xa0)
+            || (lead == 0xed && *p >= 0xa0)
+            || (lead == 0xf0 && *p < 0x90)
+            || (lead == 0xf4 && *p >= 0x90)) return 0;
+        len -= rest;
+        while (rest--) if ((*p++ & 0xc0) != 0x80) return 0;
+    }
+    return 1;
+}
+
 static inline int ut_tcp_recv_bytes(int fd, char *bytes, size_t len) {
+    const unsigned char *start = (const unsigned char *)bytes;
+    size_t count = len;
     while (len) {
         ssize_t n = recv(fd, bytes, len, 0);
         if (n < 0 && errno == EINTR) continue;
@@ -70,7 +91,7 @@ static inline int ut_tcp_recv_bytes(int fd, char *bytes, size_t len) {
         bytes += n;
         len -= (size_t)n;
     }
-    return 0;
+    return ut_tcp_valid_text(start, count) ? 0 : -1;
 }
 
 #ifndef UT_SYSTEM_RAW

@@ -9,15 +9,15 @@ import { pathFunctions } from '../../js/src/formal/io.js';
 const source = fileURLToPath(
   new URL('../../common-library/ut_filesystem.c', import.meta.url)
 );
-const pathCall = new RegExp(
-  `\\bcommon_library\\.(?:${pathFunctions.join('|')})\\s*\\(`,
+const nativeCall = new RegExp(
+  `\\bcommon_library\\.(?:${pathFunctions.join('|')}|thread_start|thread_join|tcp_listen|tcp_local_port|tcp_accept|tcp_connect|tcp_send|tcp_receive|tcp_close)\\s*\\(`,
   'u'
 );
 
 export function luaEnvironment(tool, file) {
   const folder = dirname(file);
   const env = { ...process.env, LUA_PATH: `${folder}/?.lua;;` };
-  if (pathCall.test(readFileSync(file, 'utf8'))) {
+  if (nativeCall.test(readFileSync(file, 'utf8'))) {
     const version = execFileSync(tool, ['-e', 'io.write(_VERSION)'], {
       encoding: 'utf8',
     }).match(/^Lua (5\.\d+)$/u)?.[1];
@@ -31,6 +31,7 @@ export function luaEnvironment(tool, file) {
       '-std=c11',
       '-shared',
       '-fPIC',
+      '-pthread',
       '-I',
       include,
       source,

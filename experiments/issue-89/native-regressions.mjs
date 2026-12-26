@@ -59,6 +59,18 @@ function keys() {
   run('./keys');
 }
 
+function tcp() {
+  run(
+    'clang',
+    '-I',
+    libraries,
+    resolve('experiments/issue-89/tcp.c'),
+    '-o',
+    'tcp'
+  );
+  run('./tcp');
+}
+
 function absolute() {
   for (const to of ['c', 'objc']) {
     for (const n of [7, 4294967296]) {
@@ -95,7 +107,7 @@ console.log(queueDequeue(q));`;
 }
 
 try {
-  for (const check of [keys, absolute, collections]) {
+  for (const check of [keys, tcp, absolute, collections]) {
     if (process.argv.length === 2 || process.argv.includes(check.name)) {
       check();
       console.log(`Verified ${check.name}`);
