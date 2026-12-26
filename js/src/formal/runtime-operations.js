@@ -26,6 +26,15 @@ const ioMarker = 'Universal Translator I/O operation:';
 const absHelper = (item) => (item.type === 'real' ? 'RealAbs' : 'IntegerAbs');
 const helpers = {
   ...runtimeOperations,
+  ThreadStart: { native: 'ut_thread_start' },
+  ThreadJoin: { native: 'ut_thread_join' },
+  TcpListen: { native: 'ut_tcp_listen' },
+  TcpLocalPort: { native: 'ut_tcp_local_port' },
+  TcpConnect: { native: 'ut_tcp_connect' },
+  TcpAccept: { native: 'ut_tcp_accept' },
+  TcpSend: { native: 'ut_tcp_send' },
+  TcpReceive: { native: 'ut_tcp_receive' },
+  TcpClose: { native: 'ut_tcp_close' },
   IntegerAbs: { native: 'ut_integer_abs' },
   RealAbs: { native: 'ut_real_abs' },
   RealArithmetic: { native: 'ut_real_arithmetic' },
@@ -369,6 +378,15 @@ export function assertCompleteRandomDraws(
   }
 }
 
+// A final procedure call in Elixir is an implicit result expression. After
+// matching its helper we know the action has no portable result.
+function isImplicitAction(language, item) {
+  return (
+    language === 'elixir' &&
+    item.kind === 'Return' &&
+    ioOperations.get(item.value?.kind)?.result === 'nothing'
+  );
+}
 export function recognizeRuntimeHelpers(program) {
   const { textOperationBindings = [], ...rest } = program;
   if (!textOperationBindings.length) {
@@ -386,6 +404,10 @@ export function recognizeRuntimeHelpers(program) {
     ([, kind]) => kind === 'CollectionCall'
   )?.[0];
   return rewrite(rest, (current) => {
+    if (isImplicitAction(program.language, current)) {
+      return node('Evaluate', { expression: current.value });
+    }
+
     if (
       prefix &&
       current.kind === 'Call' &&
@@ -434,6 +456,16 @@ function readArithmetic(current) {
   }
   return current;
 }
+function readThreadStart(current) {
+  const [worker] = current.arguments;
+  if (current.arguments.length !== 1 || worker.kind !== 'Text') {
+    return current;
+  }
+  return node('ThreadStart', {
+    arguments: [node('FunctionReference', { name: worker.value })],
+    sourceMember: current.callee,
+  });
+}
 function recognizeHelperCall(current, kind, language) {
   if (
     kind === 'ProcessArguments' &&
@@ -451,9 +483,6 @@ function recognizeHelperCall(current, kind, language) {
   ) {
     return node('AbsoluteValue', { arguments: current.arguments });
   }
-  if (kind === 'RealArithmetic') {
-    return readArithmetic(current);
-  }
   if (kind === 'Truncate' && current.arguments.length === 1) {
     return { ...current, callee: 'Math.trunc' };
   }
@@ -462,6 +491,13 @@ function recognizeHelperCall(current, kind, language) {
       ...current,
       callee: language === 'r' ? 'base::as.character' : 'tostring',
     };
+  }
+  const reader = {
+    ThreadStart: readThreadStart,
+    RealArithmetic: readArithmetic,
+  }[kind];
+  if (reader) {
+    return reader(current);
   }
   if (ioOperations.get(kind)?.parameters.length === current.arguments.length) {
     return node(kind, {
@@ -728,6 +764,16 @@ export function writeRuntimeOperation(emitter, expression) {
       : `${text}.size()`;
   }
   const binding = runtimeBinding(emitter, expression);
+  if (expression.kind === 'ThreadStart') {
+    const [worker] = expression.arguments;
+    if (
+      worker?.kind !== 'FunctionReference' ||
+      worker.type !== 'function<;integer>'
+    ) {
+      throw new Error('thread-start requires a named worker');
+    }
+    return `${binding}(${JSON.stringify(worker.name)})`;
+  }
   if (expression.kind === 'ProcessArguments') {
     return processArgumentsCall(emitter, expression, binding);
   }

@@ -16,7 +16,16 @@ const RADIX_MARKER: &str = "Universal Translator integer radix operation:";
 const RANDOM_MARKER: &str = "Universal Translator bounded random operation:";
 const ROUNDING_MARKER: &str = "Universal Translator rounding operation:";
 const IO_MARKER: &str = "Universal Translator I/O operation:";
-const IO_HELPERS: [(&str, &str); 10] = [
+const IO_HELPERS: [(&str, &str); 19] = [
+    ("ThreadStart", "ut_thread_start"),
+    ("ThreadJoin", "ut_thread_join"),
+    ("TcpListen", "ut_tcp_listen"),
+    ("TcpLocalPort", "ut_tcp_local_port"),
+    ("TcpConnect", "ut_tcp_connect"),
+    ("TcpAccept", "ut_tcp_accept"),
+    ("TcpSend", "ut_tcp_send"),
+    ("TcpReceive", "ut_tcp_receive"),
+    ("TcpClose", "ut_tcp_close"),
     ("PrintInteger", "ut_print_integer"),
     ("IntegerText", "ut_integer_text"),
     ("ProcessArguments", "ut_process_arguments"),
@@ -54,10 +63,10 @@ fn marker_for(kind: &str) -> &'static str {
         "TextUtf16Length" => UTF16_MARKER,
         "TextUtf8Length" | "TextUtf8Byte" => UTF8_MARKER,
         "DecodeFloat64LE" | "EncodeFloat64LE" | "RealArithmetic" => BINARY64_MARKER,
-        "CollectionCall" | "ProcessArguments" | "PrintInteger" | "IntegerText" | "ReadLine"
-        | "ReadFileBytes" | "ReadFile" | "ReadFileLines" | "WriteFile" | "WriteFileBytes" => {
-            IO_MARKER
-        }
+        "ThreadStart" | "ThreadJoin" | "TcpListen" | "TcpLocalPort" | "TcpConnect"
+        | "TcpAccept" | "TcpSend" | "TcpReceive" | "TcpClose" | "CollectionCall"
+        | "ProcessArguments" | "PrintInteger" | "IntegerText" | "ReadLine" | "ReadFileBytes"
+        | "ReadFile" | "ReadFileLines" | "WriteFile" | "WriteFileBytes" => IO_MARKER,
         _ => MARKER,
     }
 }
@@ -390,6 +399,15 @@ pub(super) fn recognize(mut program: Node) -> Node {
         .iter()
         .find_map(|(binding, kind)| (*kind == "CollectionCall").then(|| format!("{binding}_")));
     rewrite(program, |node| {
+        if language == "elixir"
+            && node.is("Return")
+            && let Some(action) = node.node("value")
+            && crate::meta::io::OPERATIONS
+                .get(&action.kind)
+                .is_some_and(|spec| spec.result == "nothing")
+        {
+            return Node::new("Evaluate").with("expression", action.clone());
+        }
         if node.is("Call")
             && let Some(prefix) = prefix.as_deref()
             && let Some(callee) = node.str("callee")
@@ -426,6 +444,21 @@ pub(super) fn recognize(mut program: Node) -> Node {
             }
         {
             let args = node.node_list("arguments");
+            if kind == "ThreadStart"
+                && let [worker] = args.as_slice()
+                && worker.is("Text")
+                && let Some(name) = worker.str("value")
+            {
+                return Node::new(kind)
+                    .with(
+                        "arguments",
+                        vec![Node::new("FunctionReference").with("name", name)],
+                    )
+                    .with("sourceMember", binding);
+            }
+            if kind == "ThreadStart" {
+                return node;
+            }
             if kind == "ProcessArguments"
                 && let [flag] = args.as_slice()
                 && flag.is("Boolean")
@@ -693,6 +726,17 @@ pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, 
                 expression.kind, emitter.syntax.id
             ))
         })?;
+    if expression.is("ThreadStart") {
+        let name = expression
+            .nodes("arguments")
+            .first()
+            .filter(|arg| {
+                arg.is("FunctionReference") && arg.str("type") == Some("function<;integer>")
+            })
+            .and_then(|arg| arg.str("name"))
+            .ok_or_else(|| GrammarError::new("thread-start requires a named worker"))?;
+        return Ok(format!("{binding}({name:?})"));
+    }
     if expression.is("ProcessArguments") {
         if emitter.id() != "ada" {
             let include = expression.flag("includeProgram") == Some(true);

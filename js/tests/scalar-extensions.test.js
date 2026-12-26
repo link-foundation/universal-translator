@@ -174,3 +174,21 @@ it('uses the numeric operand type for absolute value helpers', () => {
     );
   }
 });
+it('round trips named worker launches and borrowed TCP streams', () => {
+  for (const task of ['concurrent-computing', 'sockets']) {
+    const source = readFileSync(
+      new URL(
+        `../../examples/programs/objects-and-concurrency/${task}.py`,
+        import.meta.url
+      ),
+      'utf8'
+    );
+    const meta = translator.toMeta(source, 'python');
+    for (const id of ['elixir', 'crystal']) {
+      const code = translator.fromMeta(meta, id, { from: 'python' });
+      expect(meaningDifference(meta, translator.toMeta(code, id))).toBe(
+        undefined
+      );
+    }
+  }
+});

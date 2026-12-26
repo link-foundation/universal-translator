@@ -183,3 +183,21 @@ fn typed_abs_helpers() {
         &["bash", "lean", "rocq", "blood", "kova", "rattle"],
     );
 }
+
+#[test]
+fn named_workers_and_tcp_streams() {
+    let t = Translator::new();
+    for source in [
+        include_str!("../../examples/programs/objects-and-concurrency/concurrent-computing.py"),
+        include_str!("../../examples/programs/objects-and-concurrency/sockets.py"),
+    ] {
+        let meta = t.to_meta(source, "python").unwrap();
+        for id in ["elixir", "crystal"] {
+            let code = t
+                .from_meta(&meta, id, Some("python"), Mode::default())
+                .unwrap();
+            let back = t.to_meta(&code, id).unwrap();
+            assert!(same_meaning(&meta, &back), "{id}: {code}");
+        }
+    }
+}
