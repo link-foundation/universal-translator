@@ -227,3 +227,138 @@ func utQueueDequeue(_ items: UtSequence) -> Int { return items.values.remove(at:
 func utQueueDequeueReal(_ items: UtSequence) -> Double { return items.values.remove(at: 0) as! Double }
 func utQueueDequeueText(_ items: UtSequence) -> String { return items.values.remove(at: 0) as! String }
 func utQueueDequeueBoolean(_ items: UtSequence) -> Bool { return items.values.remove(at: 0) as! Bool }
+
+// Each handle owns one result. The semaphore publishes the result to join.
+final class UtThreadHandle: @unchecked Sendable {
+    private let ready = DispatchSemaphore(value: 0)
+    private var result = 0
+    private var joined = false
+
+    init(_ work: @escaping @Sendable () -> Int) {
+        Thread.detachNewThread {
+            self.result = work()
+            self.ready.signal()
+        }
+    }
+
+    func join() -> Int {
+        precondition(!joined, "Worker already joined")
+        joined = true
+        ready.wait()
+        return result
+    }
+}
+
+func utThreadStart(_ work: @escaping @Sendable () -> Int) -> UtThreadHandle {
+    return UtThreadHandle(work)
+}
+
+func utThreadJoin(_ handle: UtThreadHandle) -> Int { return handle.join() }
+
+#if os(Linux)
+import Glibc
+private let utSocketKind = Int32(SOCK_STREAM.rawValue)
+#else
+import Darwin
+private let utSocketKind = SOCK_STREAM
+#endif
+
+class UtSocket {
+    private var descriptor: Int32
+    var fd: Int32 {
+        precondition(descriptor >= 0, "Socket closed")
+        return descriptor
+    }
+    init(_ fd: Int32) {
+        precondition(fd >= 0, "Invalid socket")
+        descriptor = fd
+    }
+    func disconnect() {
+        let open = fd
+        descriptor = -1
+        if close(open) != 0 { fatalError("TCP close failed") }
+    }
+    deinit {
+        if descriptor >= 0 { _ = close(descriptor) }
+    }
+}
+
+final class UtTcpListener: UtSocket {}
+final class UtTcpStream: UtSocket {}
+
+private func utSocket(_ host: String, _ port: Int, server: Bool) -> Int32 {
+    precondition((0...65535).contains(port))
+    var hints = addrinfo()
+    hints.ai_socktype = utSocketKind
+    var addresses: UnsafeMutablePointer<addrinfo>?
+    guard getaddrinfo(host, String(port), &hints, &addresses) == 0,
+          let first = addresses else { fatalError("Invalid TCP address") }
+    defer { freeaddrinfo(first) }
+    while let next = addresses {
+        let info = next.pointee
+        addresses = info.ai_next
+        let fd = socket(info.ai_family, info.ai_socktype, info.ai_protocol)
+        if fd < 0 { continue }
+        if server {
+            if bind(fd, info.ai_addr, info.ai_addrlen) == 0 && listen(fd, 16) == 0 { return fd }
+        } else if connect(fd, info.ai_addr, info.ai_addrlen) == 0 { return fd }
+        _ = close(fd)
+    }
+    fatalError("TCP open failed")
+}
+
+func utTcpListen(_ host: String, _ port: Int) -> UtTcpListener {
+    return UtTcpListener(utSocket(host, port, server: true))
+}
+
+func utTcpLocalPort(_ listener: UtTcpListener) -> Int {
+    var address = sockaddr_storage()
+    var size = socklen_t(MemoryLayout<sockaddr_storage>.size)
+    return withUnsafeMutablePointer(to: &address) { pointer in
+        pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) { value in
+            guard getsockname(listener.fd, value, &size) == 0 else { fatalError("TCP port unavailable") }
+            if Int32(value.pointee.sa_family) == AF_INET6 {
+                return value.withMemoryRebound(to: sockaddr_in6.self, capacity: 1) {
+                    Int($0.pointee.sin6_port.bigEndian)
+                }
+            }
+            return value.withMemoryRebound(to: sockaddr_in.self, capacity: 1) {
+                Int($0.pointee.sin_port.bigEndian)
+            }
+        }
+    }
+}
+
+func utTcpConnect(_ host: String, _ port: Int) -> UtTcpStream {
+    return UtTcpStream(utSocket(host, port, server: false))
+}
+
+func utTcpAccept(_ listener: UtTcpListener) -> UtTcpStream {
+    return UtTcpStream(accept(listener.fd, nil, nil))
+}
+
+func utTcpSend(_ stream: UtTcpStream, _ text: String) {
+    Array(text.utf8).withUnsafeBytes { bytes in
+        var offset = 0
+        while offset < bytes.count {
+            let count = send(stream.fd, bytes.baseAddress! + offset, bytes.count - offset, 0)
+            guard count > 0 else { fatalError("TCP send failed") }
+            offset += count
+        }
+    }
+}
+
+func utTcpReceive(_ stream: UtTcpStream, _ count: Int) -> String {
+    var bytes = [UInt8](repeating: 0, count: count)
+    bytes.withUnsafeMutableBytes { buffer in
+        var offset = 0
+        while offset < count {
+            let received = recv(stream.fd, buffer.baseAddress! + offset, count - offset, 0)
+            guard received > 0 else { fatalError("TCP receive failed") }
+            offset += received
+        }
+    }
+    return String(bytes: bytes, encoding: .utf8)!
+}
+
+func utTcpClose(_ socket: UtSocket) { socket.disconnect() }

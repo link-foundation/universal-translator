@@ -264,3 +264,82 @@ double queueDequeueReal(UtSequence items) {
 bool queueDequeueBoolean(UtSequence items) {
     return items.take(true).get!bool;
 }
+
+import core.thread : Thread;
+import std.socket : Socket, TcpSocket, InternetAddress;
+import std.exception : enforce;
+import std.conv : to;
+
+final class UtThreadHandle {
+    private Thread worker;
+    private long value;
+    this(long delegate() work) {
+        worker = new Thread({ value = work(); });
+        worker.start();
+    }
+    long collect() {
+        enforce(worker !is null, "Worker already joined");
+        worker.join();
+        worker = null;
+        return value;
+    }
+}
+
+UtThreadHandle threadStart(long delegate() work) { return new UtThreadHandle(work); }
+long threadJoin(UtThreadHandle worker) { return worker.collect(); }
+
+class UtSocket {
+    private Socket connection;
+    this(Socket socket) { connection = socket; }
+}
+
+final class UtTcpListener : UtSocket {
+    this(Socket socket) { super(socket); }
+}
+
+final class UtTcpStream : UtSocket {
+    this(Socket socket) { super(socket); }
+}
+
+UtTcpListener tcpListen(string host, long port) {
+    auto listener = new TcpSocket();
+    listener.bind(new InternetAddress(host, to!ushort(port)));
+    listener.listen(16);
+    return new UtTcpListener(listener);
+}
+
+long tcpLocalPort(UtTcpListener listener) {
+    return (cast(InternetAddress) listener.connection.localAddress).port;
+}
+
+UtTcpStream tcpConnect(string host, long port) {
+    auto client = new TcpSocket();
+    client.connect(new InternetAddress(host, to!ushort(port)));
+    return new UtTcpStream(client);
+}
+
+UtTcpStream tcpAccept(UtTcpListener listener) {
+    return new UtTcpStream(listener.connection.accept());
+}
+
+void tcpSend(UtTcpStream stream, string message) {
+    while (message.length) {
+        auto sent = stream.connection.send(message);
+        enforce(sent > 0, "TCP send failed");
+        message = message[sent .. $];
+    }
+}
+
+string tcpReceive(UtTcpStream stream, long count) {
+    auto bytes = new char[to!size_t(count)];
+    size_t offset;
+    while (offset < bytes.length) {
+        auto received = stream.connection.receive(bytes[offset .. $]);
+        enforce(received > 0, "Unexpected end of TCP stream");
+        offset += received;
+    }
+    validate(bytes);
+    return bytes.idup;
+}
+
+void tcpClose(UtSocket socket) { socket.connection.close(); }

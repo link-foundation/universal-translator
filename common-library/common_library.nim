@@ -214,3 +214,73 @@ proc queueDequeueBoolean*(items: UtSequence): bool =
   items.values.popFirst().booleanValue
 
 proc utObjectDiscard*(value: int) = discard value
+
+# Each worker publishes an integer in shared storage, owned until join.
+when compileOption("threads"):
+  type
+    WorkerTask = object
+      work: proc (): int {.nimcall, gcsafe.}
+      value: int
+    UtThreadHandle* = ref object
+      task: ptr WorkerTask
+      worker: Thread[ptr WorkerTask]
+
+  proc executeWorker(task: ptr WorkerTask) {.thread.} =
+    task.value = task.work()
+
+  proc threadStart*(work: proc (): int {.nimcall, gcsafe.}): UtThreadHandle =
+    new(result)
+    result.task = cast[ptr WorkerTask](allocShared0(sizeof(WorkerTask)))
+    result.task.work = work
+    createThread(result.worker, executeWorker, result.task)
+
+  proc threadJoin*(handle: UtThreadHandle): int =
+    if handle.task == nil:
+      raise newException(ValueError, "Worker already joined")
+    joinThread(handle.worker)
+    result = handle.task.value
+    deallocShared(handle.task)
+    handle.task = nil
+
+import std/net
+
+type
+  UtTcpListener* = ref object
+    connection: Socket
+  UtTcpStream* = ref object
+    connection: Socket
+
+proc tcpListen*(host: string, port: int): UtTcpListener =
+  let socket = newSocket()
+  socket.bindAddr(Port(port), host)
+  socket.listen()
+  result = UtTcpListener(connection: socket)
+
+proc tcpLocalPort*(listener: UtTcpListener): int =
+  int(listener.connection.getLocalAddr()[1])
+
+proc tcpConnect*(host: string, port: int): UtTcpStream =
+  let socket = newSocket()
+  socket.connect(host, Port(port))
+  result = UtTcpStream(connection: socket)
+
+proc tcpAccept*(listener: UtTcpListener): UtTcpStream =
+  var client: owned(Socket)
+  listener.connection.accept(client)
+  result = UtTcpStream(connection: client)
+
+proc tcpSend*(stream: UtTcpStream, message: string) =
+  stream.connection.send(message)
+
+proc tcpReceive*(stream: UtTcpStream, count: int): string =
+  if count < 0:
+    raise newException(ValueError, "Negative byte count")
+  while result.len < count:
+    let bytes = stream.connection.recv(count - result.len)
+    if bytes.len == 0:
+      raise newException(IOError, "Unexpected end of TCP stream")
+    result.add(bytes)
+  checkUtf8(result)
+
+proc tcpClose*(socket: UtTcpStream) = socket.connection.close()
+proc tcpClose*(socket: UtTcpListener) = socket.connection.close()

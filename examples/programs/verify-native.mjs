@@ -602,6 +602,7 @@ export const runners = {
           'c',
           '--hints:off',
           '--warningAsError:User:on',
+          '--threads:on',
           ...replay,
           `--nimcache:${dirname(file)}/nimcache`,
           `--out:${binary}`,
