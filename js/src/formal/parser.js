@@ -518,7 +518,12 @@ class BaseParser extends FunctionParser {
     if (this.syntax.id === 'nim') {
       return this.accept('var');
     }
-    if (this.syntax.id === 'rust' && this.is('&') && this.is('mut', 1) && this.is('Vec', 2)) {
+    if (
+      this.syntax.id === 'rust' &&
+      this.is('&') &&
+      this.is('mut', 1) &&
+      this.is('Vec', 2)
+    ) {
       this.position += 2;
       return true;
     }
@@ -535,7 +540,8 @@ class BaseParser extends FunctionParser {
     const phpReference = this.syntax.id === 'php' && this.accept('&');
     const parameterName = this.expectName();
     const annotated = this.accept(':');
-    const byReference = legacyInout || phpReference || (annotated && this.referenceAnnotation());
+    const byReference =
+      legacyInout || phpReference || (annotated && this.referenceAnnotation());
     const type = annotated ? this.typeExpression() : undefined;
     return this.finishParameter({
       name: parameterName,

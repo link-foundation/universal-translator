@@ -86,7 +86,9 @@ describe('universal React example app', () => {
       'examples/universal-app/e2e/file-protocol.e2e.mjs'
     );
   });
+});
 
+describe('production Vite configuration', () => {
   it('bundles skin data and fails the build on any warning', () => {
     const viteConfig = readText(viteConfigPath);
     // node:fs/promises is an empty module in the browser build, which broke
