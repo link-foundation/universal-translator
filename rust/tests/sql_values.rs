@@ -1,3 +1,5 @@
+mod sqlite_actions;
+
 use universal_translator::formal::{
     emitter::emit_program, languages::language_syntax, parser::parse_program,
 };
