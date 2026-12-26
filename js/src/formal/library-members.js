@@ -23,7 +23,7 @@ export function writeAbsoluteValue(emitter, value) {
   }
   if (language === 'go') {
     if (value.type !== 'real') {
-      return writeRuntimeOperation(emitter, { ...value, kind: 'IntegerAbs' });
+      return writeRuntimeOperation(emitter, value);
     }
     emitter.uses.add('math');
   }

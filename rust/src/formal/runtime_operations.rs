@@ -607,11 +607,16 @@ pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, 
         });
     }
     let target = runtime_target(&emitter.syntax);
+    let operation = if emitter.id() == "go" && expression.is("AbsoluteValue") {
+        "IntegerAbs"
+    } else {
+        expression.kind.as_str()
+    };
     let binding = emitter
         .runtime_operations
         .iter()
         .find_map(|(kind, name)| {
-            (expression.is(kind) && supports(kind, target)).then(|| name.clone())
+            (operation == *kind && supports(kind, target)).then(|| name.clone())
         })
         .ok_or_else(|| {
             GrammarError::new(format!(

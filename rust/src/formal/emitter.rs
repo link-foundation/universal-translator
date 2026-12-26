@@ -568,11 +568,7 @@ impl Emitter {
                         });
                     }
                     "go" if expression.str("type") != Some("real") => {
-                        return super::runtime_operations::write(
-                            self,
-                            &Node::new("IntegerAbs")
-                                .with("arguments", expression.node_list("arguments")),
-                        );
+                        return super::runtime_operations::write(self, expression);
                     }
                     "go" => {
                         self.uses.insert("math");

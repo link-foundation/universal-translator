@@ -636,10 +636,15 @@ export function runtimeOperationDefinitions(emitter) {
 }
 
 function runtimeBinding(emitter, expression) {
-  const binding = emitter.runtimeOperations?.get(expression.kind);
+  // IntegerAbs is the Go binding for an AbsoluteValue, not a Meta node.
+  const operation =
+    emitter.id === 'go' && expression.kind === 'AbsoluteValue'
+      ? 'IntegerAbs'
+      : expression.kind;
+  const binding = emitter.runtimeOperations?.get(operation);
   if (
     !binding ||
-    !supportsRuntimeOperation(expression.kind, runtimeTarget(emitter.syntax))
+    !supportsRuntimeOperation(operation, runtimeTarget(emitter.syntax))
   ) {
     throw new Error(`Cannot write ${expression.kind} in ${emitter.syntax.id}`);
   }
