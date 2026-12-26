@@ -55,7 +55,7 @@ modules:
     files
       javascript
         js/src/questions/lookup.d.ts
-          sha256 9051b8134b7c8ab45ae6ef7ed2aed1cb36cc789489cc9e6f468f96f3f0638d03
+          sha256 de6955d57fcd74c932d1f1f49d1b639bc431716336c03562a0516a116786ebdc
           reexports
         js/src/questions/lookup.js
           sha256 ea07ce547b69c65319c433b6195c343451c47401466687910ab4b5bf59dabe3e
@@ -72,7 +72,7 @@ modules:
       api
         implementations
           javascript
-            js/src/questions/lookup.d.ts TSPropertySignature QuestionOptions.api 11
+            js/src/questions/lookup.d.ts TSPropertySignature QuestionOptions.api 5
       dialect
         implementations
           rust
@@ -80,7 +80,7 @@ modules:
       from
         implementations
           javascript
-            js/src/questions/lookup.d.ts TSPropertySignature QuestionOptions.from 10
+            js/src/questions/lookup.d.ts TSPropertySignature QuestionOptions.from 4
       isquestionapi
         implementations
           javascript
@@ -104,7 +104,7 @@ modules:
       path
         implementations
           javascript
-            js/src/questions/lookup.d.ts TSPropertySignature QuestionOptions.path 13
+            js/src/questions/lookup.d.ts TSPropertySignature QuestionOptions.path 7
       questionapi
         implementations
           javascript
@@ -112,7 +112,7 @@ modules:
       questionoptions
         implementations
           javascript
-            js/src/questions/lookup.d.ts TSInterfaceDeclaration QuestionOptions 9
+            js/src/questions/lookup.d.ts TSInterfaceDeclaration QuestionOptions 3
       questionsource
         implementations
           javascript
@@ -132,7 +132,7 @@ modules:
       translatequestion
         implementations
           javascript
-            js/src/questions/lookup.d.ts function translateQuestion 15
+            js/src/questions/lookup.d.ts function translateQuestion 9
             js/src/questions/lookup.js function translateQuestion 219
       withquestionapi
         implementations

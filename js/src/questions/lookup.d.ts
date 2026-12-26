@@ -1,11 +1,5 @@
 export type QuestionApi =
-  | 'auto'
-  | 'model'
-  | 'program'
-  | 'os'
-  | 'driver'
-  | 'bios'
-  | 'web';
+  'auto' | 'model' | 'program' | 'os' | 'driver' | 'bios' | 'web';
 export interface QuestionOptions {
   from?: string;
   api?: QuestionApi;

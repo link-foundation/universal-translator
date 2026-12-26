@@ -52,7 +52,7 @@ modules:
             createTreeSitterSyntax
             reconstructConcrete
         js/src/grammar/workspace.d.ts
-          sha256 6d294b870ed6e419d93413d08612d83ba69502286b052523a8c0884687821074
+          sha256 5544174307f0e58bcf1d937a48722d1188c19bd7e1ecc911df267bc6f6328e8b
           reexports
         js/src/grammar/workspace.js
           sha256 64b3fd32c6bfa88a594cc9b7c39b29b808f49aba60fb3cbf28f7d1cb88050b15
@@ -68,15 +68,15 @@ modules:
       afterexport
         implementations
           javascript
-            js/src/grammar/workspace.d.ts TSPropertySignature GrammarHooks.afterExport 65
+            js/src/grammar/workspace.d.ts TSPropertySignature GrammarHooks.afterExport 64
       afterimport
         implementations
           javascript
-            js/src/grammar/workspace.d.ts TSPropertySignature GrammarHooks.afterImport 61
+            js/src/grammar/workspace.d.ts TSPropertySignature GrammarHooks.afterImport 60
       afterparse
         implementations
           javascript
-            js/src/grammar/workspace.d.ts TSPropertySignature GrammarHooks.afterParse 63
+            js/src/grammar/workspace.d.ts TSPropertySignature GrammarHooks.afterParse 62
       alternatives
         implementations
           javascript
@@ -92,20 +92,20 @@ modules:
       beforecompile
         implementations
           javascript
-            js/src/grammar/workspace.d.ts TSPropertySignature GrammarHooks.beforeCompile 62
+            js/src/grammar/workspace.d.ts TSPropertySignature GrammarHooks.beforeCompile 61
       beforeexport
         implementations
           javascript
-            js/src/grammar/workspace.d.ts TSPropertySignature GrammarHooks.beforeExport 64
+            js/src/grammar/workspace.d.ts TSPropertySignature GrammarHooks.beforeExport 63
       beforeimport
         implementations
           javascript
-            js/src/grammar/workspace.d.ts TSPropertySignature GrammarHooks.beforeImport 60
+            js/src/grammar/workspace.d.ts TSPropertySignature GrammarHooks.beforeImport 59
       children
         implementations
           javascript
             js/src/grammar/engine.d.ts TSPropertySignature GrammarTree.children 8
-            js/src/grammar/workspace.d.ts TSPropertySignature MergedGrammarSyntax.children 131
+            js/src/grammar/workspace.d.ts TSPropertySignature MergedGrammarSyntax.children 130
       column
         implementations
           javascript
@@ -114,7 +114,7 @@ modules:
       compose
         implementations
           javascript
-            js/src/grammar/workspace.d.ts TSMethodSignature GrammarWorkspace.compose 106
+            js/src/grammar/workspace.d.ts TSMethodSignature GrammarWorkspace.compose 105
       constructor
         implementations
           javascript
@@ -127,12 +127,12 @@ modules:
       creategrammarroundtrip
         implementations
           javascript
-            js/src/grammar/workspace.d.ts function createGrammarRoundTrip 136
+            js/src/grammar/workspace.d.ts function createGrammarRoundTrip 135
             js/src/grammar/workspace.js function createGrammarRoundTrip 270
       creategrammarworkspace
         implementations
           javascript
-            js/src/grammar/workspace.d.ts function createGrammarWorkspace 124
+            js/src/grammar/workspace.d.ts function createGrammarWorkspace 123
             js/src/grammar/workspace.js function createGrammarWorkspace 112
       declarations
         implementations
@@ -141,7 +141,7 @@ modules:
       decorateparser
         implementations
           javascript
-            js/src/grammar/workspace.d.ts TSMethodSignature GrammarWorkspace.decorateParser 118
+            js/src/grammar/workspace.d.ts TSMethodSignature GrammarWorkspace.decorateParser 117
           rust
             rust/src/grammar_workspace.rs function decorate_parser 389
       edition
@@ -151,7 +151,7 @@ modules:
             js/src/grammar/workspace.d.ts TSPropertySignature GrammarDescriptor.edition 18
             js/src/grammar/workspace.d.ts TSPropertySignature ImportedGrammar.edition 24
             js/src/grammar/workspace.d.ts TSPropertySignature GrammarSelection.edition 36
-            js/src/grammar/workspace.d.ts TSPropertySignature MergedGrammarSyntax.edition 129
+            js/src/grammar/workspace.d.ts TSPropertySignature MergedGrammarSyntax.edition 128
       end
         implementations
           javascript
@@ -164,7 +164,7 @@ modules:
       export
         implementations
           javascript
-            js/src/grammar/workspace.d.ts TSMethodSignature GrammarWorkspace.export 112
+            js/src/grammar/workspace.d.ts TSMethodSignature GrammarWorkspace.export 111
           rust
             rust/src/grammar_workspace.rs function export 317
       expression
@@ -191,7 +191,7 @@ modules:
         implementations
           javascript
             js/src/grammar/workspace.d.ts TSPropertySignature GrammarDescriptor.format 16
-            js/src/grammar/workspace.d.ts TSPropertySignature GrammarContext.format 57
+            js/src/grammar/workspace.d.ts TSPropertySignature GrammarContext.format 56
       grammar
         implementations
           javascript
@@ -199,7 +199,7 @@ modules:
             js/src/grammar/engine.d.ts TSPropertySignature GrammarMergeGroup.grammar 119
             js/src/grammar/workspace.d.ts TSPropertySignature ImportedGrammar.grammar 27
             js/src/grammar/workspace.d.ts TSPropertySignature GrammarConcreteSyntax.grammar 41
-            js/src/grammar/workspace.d.ts TSMethodSignature GrammarWorkspace.grammar 110
+            js/src/grammar/workspace.d.ts TSMethodSignature GrammarWorkspace.grammar 109
           rust
             rust/src/grammar_workspace.rs function grammar 242
       grammarconcrete
@@ -213,7 +213,7 @@ modules:
       grammarcontext
         implementations
           javascript
-            js/src/grammar/workspace.d.ts TSInterfaceDeclaration GrammarContext 54
+            js/src/grammar/workspace.d.ts TSInterfaceDeclaration GrammarContext 53
       grammardescriptor
         implementations
           javascript
@@ -229,7 +229,7 @@ modules:
       grammarhooks
         implementations
           javascript
-            js/src/grammar/workspace.d.ts TSInterfaceDeclaration GrammarHooks 59
+            js/src/grammar/workspace.d.ts TSInterfaceDeclaration GrammarHooks 58
       grammarimporter
         implementations
           javascript
@@ -269,11 +269,11 @@ modules:
       grammarreader
         implementations
           javascript
-            js/src/grammar/workspace.d.ts TSTypeAliasDeclaration GrammarReader 83
+            js/src/grammar/workspace.d.ts TSTypeAliasDeclaration GrammarReader 82
       grammarreadercontext
         implementations
           javascript
-            js/src/grammar/workspace.d.ts TSInterfaceDeclaration GrammarReaderContext 73
+            js/src/grammar/workspace.d.ts TSInterfaceDeclaration GrammarReaderContext 72
       grammarreading
         implementations
           javascript
@@ -297,7 +297,7 @@ modules:
       grammarsourceprogram
         implementations
           javascript
-            js/src/grammar/workspace.d.ts TSInterfaceDeclaration GrammarSourceProgram 68
+            js/src/grammar/workspace.d.ts TSInterfaceDeclaration GrammarSourceProgram 67
       grammartransform
         implementations
           javascript
@@ -309,7 +309,7 @@ modules:
       grammarworkspace
         implementations
           javascript
-            js/src/grammar/workspace.d.ts TSInterfaceDeclaration GrammarWorkspace 88
+            js/src/grammar/workspace.d.ts TSInterfaceDeclaration GrammarWorkspace 87
       groups
         implementations
           javascript
@@ -326,7 +326,7 @@ modules:
       import
         implementations
           javascript
-            js/src/grammar/workspace.d.ts TSMethodSignature GrammarWorkspace.import 89
+            js/src/grammar/workspace.d.ts TSMethodSignature GrammarWorkspace.import 88
           rust
             rust/src/grammar_workspace.rs function import 110
       importedgrammar
@@ -340,7 +340,7 @@ modules:
       items
         implementations
           javascript
-            js/src/grammar/workspace.d.ts TSPropertySignature GrammarSourceProgram.items 70
+            js/src/grammar/workspace.d.ts TSPropertySignature GrammarSourceProgram.items 69
       key
         implementations
           javascript
@@ -350,7 +350,7 @@ modules:
           javascript
             js/src/grammar/engine.d.ts TSPropertySignature GrammarTree.kind 6
             js/src/grammar/engine.d.ts TSPropertySignature GrammarRule.kind 20
-            js/src/grammar/workspace.d.ts TSPropertySignature GrammarSourceProgram.kind 69
+            js/src/grammar/workspace.d.ts TSPropertySignature GrammarSourceProgram.kind 68
       kinds
         implementations
           javascript
@@ -398,13 +398,13 @@ modules:
       merge
         implementations
           javascript
-            js/src/grammar/workspace.d.ts TSMethodSignature GrammarWorkspace.merge 105
+            js/src/grammar/workspace.d.ts TSMethodSignature GrammarWorkspace.merge 104
           rust
             rust/src/grammar_workspace.rs function merge 169
       mergedgrammarsyntax
         implementations
           javascript
-            js/src/grammar/workspace.d.ts TSInterfaceDeclaration MergedGrammarSyntax 128
+            js/src/grammar/workspace.d.ts TSInterfaceDeclaration MergedGrammarSyntax 127
       mergegrammars
         implementations
           javascript
@@ -421,7 +421,7 @@ modules:
       node
         implementations
           javascript
-            js/src/grammar/workspace.d.ts TSMethodSignature GrammarReaderContext.node 77
+            js/src/grammar/workspace.d.ts TSMethodSignature GrammarReaderContext.node 76
       normalized
         implementations
           javascript
@@ -438,7 +438,7 @@ modules:
       parse
         implementations
           javascript
-            js/src/grammar/workspace.d.ts TSMethodSignature GrammarWorkspace.parse 111
+            js/src/grammar/workspace.d.ts TSMethodSignature GrammarWorkspace.parse 110
           rust
             rust/src/grammar_workspace.rs function parse 263
       parsegrammarlinks
@@ -461,11 +461,11 @@ modules:
       productions
         implementations
           javascript
-            js/src/grammar/workspace.d.ts TSPropertySignature MergedGrammarSyntax.productions 132
+            js/src/grammar/workspace.d.ts TSPropertySignature MergedGrammarSyntax.productions 131
       provenance
         implementations
           javascript
-            js/src/grammar/workspace.d.ts TSPropertySignature GrammarContext.provenance 55
+            js/src/grammar/workspace.d.ts TSPropertySignature GrammarContext.provenance 54
       qualifyexistingscopes
         implementations
           rust
@@ -473,13 +473,13 @@ modules:
       read
         implementations
           javascript
-            js/src/grammar/workspace.d.ts TSMethodSignature GrammarWorkspace.read 113
+            js/src/grammar/workspace.d.ts TSMethodSignature GrammarWorkspace.read 112
           rust
             rust/src/grammar_workspace.rs function read 353
       readings
         implementations
           javascript
-            js/src/grammar/workspace.d.ts TSPropertySignature MergedGrammarSyntax.readings 130
+            js/src/grammar/workspace.d.ts TSPropertySignature MergedGrammarSyntax.readings 129
       reason
         implementations
           javascript
@@ -501,7 +501,7 @@ modules:
       refresh
         implementations
           javascript
-            js/src/grammar/workspace.d.ts TSMethodSignature GrammarWorkspace.refresh 94
+            js/src/grammar/workspace.d.ts TSMethodSignature GrammarWorkspace.refresh 93
       rejection
         implementations
           javascript
@@ -510,7 +510,7 @@ modules:
       remove
         implementations
           javascript
-            js/src/grammar/workspace.d.ts TSMethodSignature GrammarWorkspace.remove 103
+            js/src/grammar/workspace.d.ts TSMethodSignature GrammarWorkspace.remove 102
           rust
             rust/src/grammar_workspace.rs function remove 151
       renamegrammarrule
@@ -553,7 +553,7 @@ modules:
       roundtripgrammars
         implementations
           javascript
-            js/src/grammar/workspace.d.ts function roundTripGrammars 141
+            js/src/grammar/workspace.d.ts function roundTripGrammars 140
             js/src/grammar/workspace.js function roundTripGrammars 325
       rule
         implementations
@@ -575,8 +575,8 @@ modules:
         implementations
           javascript
             js/src/grammar/workspace.d.ts TSPropertySignature GrammarDescriptor.source 17
-            js/src/grammar/workspace.d.ts TSPropertySignature GrammarContext.source 56
-            js/src/grammar/workspace.d.ts TSPropertySignature GrammarReaderContext.source 74
+            js/src/grammar/workspace.d.ts TSPropertySignature GrammarContext.source 55
+            js/src/grammar/workspace.d.ts TSPropertySignature GrammarReaderContext.source 73
       sourceformat
         implementations
           javascript
@@ -595,7 +595,7 @@ modules:
         implementations
           javascript
             js/src/grammar/engine.d.ts TSPropertySignature GrammarMergeGroup.sources 118
-            js/src/grammar/workspace.d.ts TSMethodSignature GrammarWorkspace.sources 104
+            js/src/grammar/workspace.d.ts TSMethodSignature GrammarWorkspace.sources 103
           rust
             rust/src/grammar_workspace.rs function sources 158
       start
@@ -620,7 +620,7 @@ modules:
         implementations
           javascript
             js/src/grammar/workspace.d.ts TSPropertySignature GrammarReading.syntax 45
-            js/src/grammar/workspace.d.ts TSPropertySignature GrammarReaderContext.syntax 75
+            js/src/grammar/workspace.d.ts TSPropertySignature GrammarReaderContext.syntax 74
       text
         implementations
           javascript
@@ -628,7 +628,7 @@ modules:
       trace
         implementations
           javascript
-            js/src/grammar/workspace.d.ts TSPropertySignature GrammarHooks.trace 66
+            js/src/grammar/workspace.d.ts TSPropertySignature GrammarHooks.trace 65
       tree
         implementations
           javascript
@@ -649,7 +649,7 @@ modules:
       update
         implementations
           javascript
-            js/src/grammar/workspace.d.ts TSMethodSignature GrammarWorkspace.update 90
+            js/src/grammar/workspace.d.ts TSMethodSignature GrammarWorkspace.update 89
           rust
             rust/src/grammar_workspace.rs function update 139
       url
