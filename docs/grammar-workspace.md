@@ -247,3 +247,30 @@ Unicode output, booleans, bindings and nested calls. Adding a scalar profile
 requires a grammar, a matching example and regenerated pins. The catalog test
 does not download and execute all external grammars. Use the full bulk command
 above when changing upstream sources.
+
+### Refreshing compiler keyword rules
+
+[The source manifest](../data/grammars/scalar/keyword-sources.json) pins
+the actual Agda, Blood, Crystal, Elixir, Kova and Rattle compiler or tokenizer
+sources, plus their licenses. The importer reads static declarations as text.
+It never runs the compiler source. Generated lists under
+`data/grammars/scalar` make ordinary conversions offline. Each composition
+checks the entire identifier against its word list. A longer identifier such
+as `return0` remains valid. The lexer keeps Blood's contextual `view` available
+as a name. Entries outside the scalar identifier alphabet remain in the
+inventory for review. These are rules for bare names in the supported subset.
+Escaped identifiers and every context-sensitive member spelling need separate
+language rules.
+
+To compare against pinned upstream files, run the following command. Inputs
+are cached in `.cache/grammar-keywords` or the directory in `KEYWORD_CACHE`.
+
+```sh
+node scripts/update-scalar-keywords.mjs --check
+```
+
+After reviewing an upstream revision and its hashes, update the manifest, run
+the same command without `--check`, inspect the word lists and
+[notices](../data/grammars/scalar/NOTICE), then run the scalar catalog
+regenerator and tests above. Each generated lexicon component records the
+revision and SHA-256 of the compiler source in `source.json`.

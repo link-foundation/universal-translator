@@ -4,6 +4,12 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { it } from 'test-anywhere';
+import pins from '../../data/grammars/scalar/keyword-sources.json' with { type: 'json' };
+import { readNotices } from '../../experiments/issue-57-session/notice-bundle.mjs';
+import {
+  compilerKeywords,
+  restrictIdentifiers,
+} from '../../scripts/scalar-keywords.mjs';
 import catalog from '../../data/grammars/catalog.json' with { type: 'json' };
 import functions from '../../examples/scalar/functions.mjs';
 import { importGrammarCatalog } from '../../scripts/import-grammar-catalog.mjs';
@@ -46,6 +52,15 @@ it('pins grammar inputs for every programming, query and machine profile', () =>
     }
     if (entry.scope === 'scalar-subset') {
       const { components, substitutions, artifacts } = entry;
+      const pin = pins[entry.language];
+      const lexical = components.find(({ id }) => id === 'lexicon');
+      assert.equal(lexical.repository, pin.repository);
+      assert.equal(lexical.revision, pin.revision);
+      assert.deepEqual(lexical.lexer, pin.artifacts[0]);
+      for (const file of pin.artifacts) {
+        assert.ok(file.url.includes(`/${pin.revision}/`));
+        assert.match(file.sha256, /^[0-9a-f]{64}$/u);
+      }
       assert.equal(
         entry.revision,
         digest(JSON.stringify({ components, substitutions, artifacts })),
@@ -77,6 +92,46 @@ async function withDirectory(check) {
   }
 }
 
+async function checkCompilerWords(directory, id, source) {
+  const path = (file) => join(directory, id, file);
+  const notices = readNotices(await readFile(path('NOTICE'), 'utf8'));
+  for (const file of pins[id].artifacts.slice(1)) {
+    assert.equal(digest(notices.get(`${id}/${file.name}`)), file.sha256);
+  }
+  const names = createGrammarWorkspace({
+    afterImport(grammar) {
+      grammar.start = 'identifier';
+      return grammar;
+    },
+  });
+  names.import({ id, language: id, format: 'links', source });
+  const words = await readFile(path(`${id}.keywords`), 'utf8');
+  for (const word of words.trimEnd().split('\n')) {
+    assert.equal(
+      names.parse(word, { sourceId: id }).ok,
+      false,
+      `${id} accepted keyword ${word}`
+    );
+    if (/^[A-Za-z_]+$/u.test(word)) {
+      assert.ok(
+        names.parse(`${word}0`, { sourceId: id }).ok,
+        `${id} rejected ${word}0`
+      );
+    }
+  }
+}
+
+it('rejects unrecognized compiler tables and malformed reserved word lists', () => {
+  for (const id of scalarLanguageIds) {
+    assert.throws(() => compilerKeywords(id, 'unrecognized input'));
+  }
+  assert.throws(() => restrictIdentifiers('', 'fn\nfn\n'), /Invalid reserved/u);
+  assert.throws(
+    () => restrictIdentifiers('', 'fn (extra)\n'),
+    /Invalid reserved/u
+  );
+});
+
 it('converts every scalar grammar offline and replays handwritten and generated programs', async () => {
   assert.deepEqual(
     profiles.map(({ language }) => language),
@@ -100,6 +155,7 @@ it('converts every scalar grammar offline and replays handwritten and generated 
         join(directory, id, 'executable.lino'),
         'utf8'
       );
+      await checkCompilerWords(directory, id, source);
       const workspace = createGrammarWorkspace();
       const { grammar } = workspace.import({
         id,

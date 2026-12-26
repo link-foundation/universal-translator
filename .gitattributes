@@ -11,3 +11,5 @@ js/src/rust-python-*.json -diff linguist-generated=true
 # The parity manifest hashes the exact bytes of its generated shards.
 parity.lino text eol=lf
 data/parity/*.lino text eol=lf
+data/grammars/scalar/*.keywords text eol=lf
+data/grammars/scalar/NOTICE -text -whitespace

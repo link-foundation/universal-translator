@@ -4,6 +4,7 @@ import { format } from 'prettier';
 import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { scalarLanguageIds } from '../js/src/formal/languages.js';
+import pins from '../data/grammars/scalar/keyword-sources.json' with { type: 'json' };
 import catalog from '../data/grammars/catalog.json' with { type: 'json' };
 
 const data = new URL('../data/grammars/', import.meta.url);
@@ -16,12 +17,34 @@ async function profile(language) {
   }
   const substitutions =
     language === 'agda' ? 'agda-bindings.lino' : 'bindings.lino';
+  const reserved = `${language}.keywords`;
+  const {
+    repository,
+    revision,
+    artifacts: [lexer],
+  } = pins[language];
   const components = [
     { id: 'syntax', format: 'ebnf', parts },
-    { id: 'lexicon', format: 'links', source: 'lexicon.lino' },
+    {
+      id: 'lexicon',
+      format: 'links',
+      source: 'lexicon.lino',
+      reserved,
+      license: 'NOTICE',
+      repository,
+      revision,
+      lexer,
+    },
   ];
   const artifacts = [];
-  for (const name of [...parts, 'lexicon.lino', substitutions, 'LICENSE']) {
+  for (const name of [
+    ...parts,
+    'lexicon.lino',
+    substitutions,
+    reserved,
+    'NOTICE',
+    'LICENSE',
+  ]) {
     const file = name === 'LICENSE' ? name : `scalar/${name}`;
     const sha256 = digest(await readFile(new URL(file, data)));
     artifacts.push({ name, bundled: true, sha256 });

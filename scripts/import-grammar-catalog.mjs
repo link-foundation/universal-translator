@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { restrictIdentifiers } from './scalar-keywords.mjs';
 import { composeRocqGrammar } from './rocq-grammar.mjs';
 import { importNasmGrammar } from './nasm-grammar.mjs';
 import { importCilGrammar } from './cil-grammar.mjs';
@@ -212,6 +213,20 @@ function importGeneratorSyntax({ format, id }, source, inputs) {
   return importParserGenerator(source, format);
 }
 
+function componentSource(component, entry, inputs) {
+  const source = grammarParts(
+    { ...component, license: component.license ?? entry.license },
+    inputs
+  ).join('\n');
+  if (component.reserved === undefined) {
+    return source;
+  }
+  if (component.format !== 'links' || !inputs.has(component.reserved)) {
+    throw new Error('Expected a Links lexicon and a reserved word artifact');
+  }
+  return restrictIdentifiers(source, inputs.get(component.reserved));
+}
+
 function prepareComposition(entry, inputs, result) {
   const { language, edition = '', components, substitutions } = entry;
   if (
@@ -237,10 +252,7 @@ function prepareComposition(entry, inputs, result) {
     ) {
       throw new Error('Cannot compose across languages or editions');
     }
-    const source = grammarParts(
-      { ...component, license: component.license ?? entry.license },
-      inputs
-    ).join('\n');
+    const source = componentSource(component, entry, inputs);
     workspace.import({ ...component, language, edition, source });
   }
   const {

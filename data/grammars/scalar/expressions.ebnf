@@ -1,5 +1,5 @@
 expression = product { "+" product } ;
 product = atom { "*" atom } ;
-atom = string | name { "." name } [ "(" [ expression { "," expression } ] ")" ] | "(" expression ")" ;
+atom = string | name { "." name } [ "(" [ expression { "," expression } ] ")" ] | "true" | "false" | "(" expression ")" ;
 name = "x" ;
 string = '""' ;
