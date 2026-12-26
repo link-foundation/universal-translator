@@ -1456,6 +1456,9 @@ impl Emitter {
                 .replace("{array}", &written)
         };
         self.open_block(&header);
+        if self.id() == "matlab" && array.str("type") == Some("array<text>") {
+            self.line(&format!("{variable} = {variable}{{1}};"));
+        }
         self.body(field(statement, "body")?)?;
         self.close_block();
         Ok(())

@@ -68,3 +68,83 @@ function write_file_bytes(path, bytes)
         error('Cannot write %s', path);
     end
 end
+
+% The key prefix also represents the empty string in a containers.Map.
+function items = map_create()
+    items = containers.Map('KeyType', 'char', 'ValueType', 'any');
+end
+
+function map_set(items, key, value)
+    items(['k', key]) = value;
+end
+
+function value = map_get(items, key)
+    value = items(['k', key]);
+end
+
+function present = map_has(items, key)
+    present = isKey(items, ['k', key]);
+end
+
+function count = map_size(items)
+    count = items.Count;
+end
+
+function names = map_keys(items)
+    names = sort(keys(items));
+    for index = 1:numel(names)
+        names{index} = names{index}(2:end);
+    end
+end
+
+% Store the cell array behind a handle so calls mutate the same sequence.
+function items = stack_create()
+    items = map_create();
+    items('values') = {};
+end
+
+function stack_push(items, value)
+    values = items('values');
+    values{end + 1} = value;
+    items('values') = values;
+end
+
+function count = stack_size(items)
+    count = numel(items('values'));
+end
+
+function value = stack_peek(items)
+    values = items('values');
+    value = values{end};
+end
+
+function value = stack_pop(items)
+    values = items('values');
+    value = values{end};
+    values(end) = [];
+    items('values') = values;
+end
+
+function items = queue_create()
+    items = stack_create();
+end
+
+function queue_enqueue(items, value)
+    stack_push(items, value);
+end
+
+function count = queue_size(items)
+    count = stack_size(items);
+end
+
+function value = queue_peek(items)
+    values = items('values');
+    value = values{1};
+end
+
+function value = queue_dequeue(items)
+    values = items('values');
+    value = values{1};
+    values(1) = [];
+    items('values') = values;
+end

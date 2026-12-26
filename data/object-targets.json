@@ -1,4 +1,5 @@
 {
+  "matlab": { "handle": "integer" },
   "zig": { "handle": "integer" },
   "swift": { "handle": "source:UtMap" },
   "vb": { "handle": "source:Object" },

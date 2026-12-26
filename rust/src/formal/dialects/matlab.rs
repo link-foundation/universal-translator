@@ -380,6 +380,25 @@ fn matlab_for(p: &mut Parser) -> Parsed {
                 p.current().line,
             )
         })?;
+        p.skip_lines();
+        let unpack = [
+            variable.as_str(),
+            "=",
+            variable.as_str(),
+            "{",
+            "1",
+            "}",
+            ";",
+        ];
+        if unpack
+            .iter()
+            .enumerate()
+            .all(|(i, token)| p.peek(i).value == *token)
+        {
+            for _ in unpack {
+                p.next()?;
+            }
+        }
         return Ok(Node::new("ForEach")
             .with("variable", variable)
             .with("array", array)

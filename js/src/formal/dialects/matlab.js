@@ -237,6 +237,12 @@ const statements = (Base) =>
             this.peek().line
           );
         }
+        // MATLAB loops bind a one-cell array for each text column.
+        this.skipLines();
+        const unpack = [variable, '=', variable, '{', '1', '}', ';'];
+        if (unpack.every((token, index) => this.peek(index).value === token)) {
+          this.position += unpack.length;
+        }
         return node('ForEach', { variable, array, body: this.untilEnd() });
       }
       const control = this.expression();

@@ -965,6 +965,9 @@ class BaseEmitter {
         ? 'for {variable} in &{array}'
         : this.syntax.forEach;
     this.openBlock(template.replace(/\{([a-z-]+)\}/g, (_, key) => fill[key]));
+    if (this.id === 'matlab' && array.type === 'array<text>') {
+      this.line(`${fill.variable} = ${fill.variable}{1};`);
+    }
     this.body(body);
     this.closeBlock();
   }
