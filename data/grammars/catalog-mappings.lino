@@ -364,37 +364,453 @@ catalog-mappings:
     comment
       means Comment
   gml
+    Start
+      means SourceProgram
+    Program
+      means SourceProgram
+    WhiteSpace
+      means Trivia
+    LineTerminator
+      means Trivia
+    LineTerminatorSequence
+      means Trivia
+    GML_Layout
+      means Trivia
+    MultiLineComment
+      means Comment
+    MultiLineCommentNoLineTerminator
+      means Comment
+    SingleLineComment
+      means Comment
+    IdentifierName
+      means Name
+    GML_Identifier
+      means Name
+    BooleanLiteral
+      means Boolean
+    TrueToken
+      means Boolean
+    FalseToken
+      means Boolean
+    NumericLiteral
+      means Number
+    DecimalLiteral
+      means Number
+    DecimalIntegerLiteral
+      means Number
+    HexIntegerLiteral
+      means Number
+    SignedInteger
+      means Number
+    StringLiteral
+      means Text
+    Literal
+      means expression
+    UnaryExpression
+      means expression
+    PostfixExpression
+      means expression
+    MultiplicativeExpression
+      means expression
+    AdditiveExpression
+      means expression
+    ShiftExpression
+      means expression
+    RelationalExpression
+      means expression
+    EqualityExpression
+      means expression
+    BitwiseANDExpression
+      means expression
+    BitwiseXORExpression
+      means expression
+    BitwiseORExpression
+      means expression
+    LogicalANDExpression
+      means expression
+    LogicalORExpression
+      means expression
+    AssignmentExpression
+      means expression
+    GML_AssignmentExpression
+      means expression
+    GML_Value
+      means expression
+    Statement
+      means statement
+    VariableStatement
+      means statement
+    IterationStatement
+      means statement
+    Block
+      means Block
+    GML_Block
+      means Block
+    StatementList
+      means Statements
+    VariableDeclaration
+      means Declaration
+    EmptyStatement
+      means Skip
+    ExpressionStatement
+      means Evaluate
+    IfStatement
+      means If
+    ContinueStatement
+      means LoopControl
+    BreakStatement
+      means LoopControl
+    ReturnStatement
+      means Return
+    GML_Function
+      means Function
+    GML_Array
+      means ArrayLiteral
+    GML_Template
+      means Interpolation
+    PrimaryExpression
+      means primary-expression
     Identifier
       means Name
     Comment
       means Comment
   nasm
+    source_file
+      means SourceProgram
+    source_line
+      means SourceItem
+    number_literal
+      means Number
+    string_literal
+      means Text
+    binary_expression
+      means Binary
+    unary_expression
+      means Unary
+    word
+      means Token
+    _expression
+      means expression
+    conditional_expression
+      means expression
+    parenthesized_expression
+      means expression
+    grouped_expression
+      means expression
+    instruction
+      surface nasm
+    register
+      surface nasm
+    segment_offset
+      surface nasm
+    effective_address
+      surface nasm
+    label
+      surface nasm
+    preproc_include
+      surface nasm
     comment
       means Comment
     float_literal
       means Number
   gas
+    program
+      means SourceProgram
+    _item
+      means SourceItem
+    const
+      means Declaration
+    _expr
+      means expression
+    _tc_expr
+      means expression
+    tc_infix
+      means Binary
+    int
+      means Number
+    float
+      means Number
+    string
+      means Text
+    word
+      means Token
+    _reg
+      means Token
+    _ident
+      means Token
+    meta_ident
+      means Token
+    meta
+      surface gas
+    label
+      surface gas
+    instruction
+      surface gas
+    list
+      surface gas
+    ptr
+      surface gas
+    address
+      surface gas
+    reg
+      surface gas
+    ident
+      surface gas
     line_comment
       means Comment
     block_comment
       means Comment
   arm64
+    program
+      means SourceProgram
+    _item
+      means SourceItem
+    const
+      means Declaration
+    _expr
+      means expression
+    _tc_expr
+      means expression
+    tc_infix
+      means Binary
+    int
+      means Number
+    float
+      means Number
+    string
+      means Text
+    word
+      means Token
+    _reg
+      means Token
+    _ident
+      means Token
+    meta_ident
+      means Token
+    meta
+      surface arm64
+    label
+      surface arm64
+    instruction
+      surface arm64
+    list
+      surface arm64
+    ptr
+      surface arm64
+    address
+      surface arm64
+    reg
+      surface arm64
+    ident
+      surface arm64
     line_comment
       means Comment
     block_comment
       means Comment
   cil
+    decls
+      means SourceProgram
+    IL_SPACE
+      means Trivia
+    IL_IDENTIFIER
+      means Name
+    ID
+      means Name
+    DOTTEDNAME
+      means Name
+    id
+      means Name
+    dottedName
+      means Name
+    int32
+      means Number
+    int64
+      means Number
+    float64
+      means Number
+    INT32_V
+      means Number
+    INT64_V
+      means Number
+    FLOAT64
+      means Number
+    IL_INT32
+      means Number
+    IL_INT64
+      means Number
+    QSTRING
+      means Text
+    type
+      means type
+    IL_BOUNDARY
+      surface cil
+    HEXBYTE
+      surface cil
+    IL_ESCAPE
+      surface cil
+    DCOLON
+      surface cil
+    ELLIPSIS
+      surface cil
     IL_COMMENT
       means Comment
   jvm
+    jasmin_source
+      means SourceProgram
+    jas_file
+      means SourceProgram
+    classname
+      means Name
+    Word
+      means Token
+    EQ
+      means Token
+    COLON
+      means Token
+    Num
+      means Number
+    JVM_FLOAT
+      means Number
+    JVM_SPACE
+      means Trivia
+    class_spec
+      surface jvm
+    method_spec
+      means Function
+    statements
+      means Statements
+    statement
+      means statement
+    label
+      surface jvm
+    jasmin_header
+      surface jvm
+    instruction
+      surface jvm
     Int
       means Number
     Str
       means Text
   llvm
+    module
+      means SourceProgram
+    global_var
+      means Name
+    local_var
+      means Name
+    var
+      means Name
+    number
+      means Number
+    float
+      means Number
+    string
+      means Text
+    fn_define
+      means Function
+    function_body
+      means Block
+    type
+      means type
+    array_type
+      means type
+    struct_type
+      means type
+    vector_type
+      means type
+    packed_struct_type
+      means type
+    instruction_ret
+      means Return
+    instruction_fneg
+      means Unary
+    instruction_bin_op
+      means Binary
+    instruction_icmp
+      means Binary
+    instruction_fcmp
+      means Binary
+    constant_bin_op
+      means Binary
+    constant_icmp
+      means Binary
+    constant_fcmp
+      means Binary
+    instruction_call
+      means Call
+    target_triple
+      surface llvm
+    data_layout
+      surface llvm
+    metadata_attachment
+      surface llvm
+    linkage
+      surface llvm
+    label
+      surface llvm
+    cstring
+      surface llvm
     comment
       means Comment
   wat
+    module
+      means SourceProgram
+    module_
+      means SourceProgram
+    LPAR
+      means Token
+    RPAR
+      means Token
+    SPACE
+      means Trivia
+    WAT_COMMENT
+      means Comment
+    BLOCK_COMMENT
+      means Comment
+    Name
+      means Name
+    VAR
+      means Name
+    value
+      means Number
+    INT
+      means Number
+    NAT
+      means Number
+    FLOAT
+      means Number
+    Nat
+      means Number
+    Int
+      means Number
+    Float
+      means Number
+    name
+      means Text
+    STRING_
+      means Text
+    String_
+      means Text
+    WAT_STRING
+      means Text
+    value_type
+      means type
+    func_type
+      means type
+    VALUE_TYPE
+      means type
+    simport
+      means Import
+    inline_import
+      means Import
+    var_
+      surface wat
+    bind_var
+      surface wat
+    type_use
+      surface wat
+    module_field
+      surface wat
     COMMENT
       means Comment
     block
