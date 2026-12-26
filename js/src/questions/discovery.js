@@ -202,3 +202,27 @@ export async function discoverQuestion(question, to, options = {}) {
     errors,
   });
 }
+
+// Only trusted local callers may opt in to public search. Keep this operation
+// separate from the HTTP dispatcher and accept data, never verifier code.
+export function discoverRequest(request) {
+  const { source, to, examples, evidence = [], publicSearch } = request ?? {};
+  if (
+    typeof source !== 'string' ||
+    typeof to !== 'string' ||
+    !Array.isArray(examples) ||
+    !examples.length ||
+    !examples.every(
+      (row) =>
+        row && Object.hasOwn(row, 'data') && Object.hasOwn(row, 'expected')
+    ) ||
+    !Array.isArray(evidence) ||
+    !evidence.every((row) => typeof row?.text === 'string') ||
+    (publicSearch !== undefined && typeof publicSearch !== 'string')
+  ) {
+    throw new Error(
+      'Expected source, to and model examples with data and expected values'
+    );
+  }
+  return discoverQuestion(source, to, { examples, evidence, publicSearch });
+}

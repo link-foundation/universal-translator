@@ -14,6 +14,8 @@ use universal_translator::{
 
 const USAGE: &str = "Usage:
   universal-translator translate <from> <to> [file|-] [--mode <mode>] [--trace] [--common-library] [--fragment] [--all-or-nothing] [--check-equivalence] [--rules <file.lino>] [--comment-language <natural>] [--comment-from <natural>] [--identifier-language <natural>] [--identifier-from <natural>] [--question-api <api>] [--layout source|target] [--braces same-line|next-line] [--indent <n|tab>] [--candidates]
+  universal-translator discover [file|-]
+  universal-translator sync [--root <repository>] [--manifest <file>] [--json]
   universal-translator live [file|-]
   universal-translator rules [file|-]
   universal-translator standards [file|-]
@@ -78,7 +80,9 @@ differ.
 coverage prints which parts of a text can be read as indented Links
 Notation; detect prints the most likely languages of a text, one per
 line. --json prints either as JSON.
-live reads a JSON editor request. live, execute, simplify, rules and standards require Node.js
+discover checks a trusted JSON question against model examples.
+sync reports drift against a parity inventory. live reads a JSON editor request.
+discover, sync, live, execute, simplify, rules and standards require Node.js
 and the JavaScript package (UNIVERSAL_TRANSLATOR_JS_ROOT).
 serve answers GET /languages and POST /translate, /live, /execute,
 /simplify, /rules and /standards as JSON. PORT, HOST or a .lenv file set the defaults
@@ -782,7 +786,7 @@ fn main() -> std::process::ExitCode {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     if matches!(
         arguments.first().map(String::as_str),
-        Some("live" | "execute" | "simplify" | "rules" | "standards")
+        Some("discover" | "sync" | "live" | "execute" | "simplify" | "rules" | "standards")
     ) {
         return universal_translator::live::run_cli(&arguments).unwrap_or_else(|error| {
             eprintln!("{error}");

@@ -1,5 +1,8 @@
 import { describe, it } from 'test-anywhere';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { runCli } from '../../bin/universal-translator.js';
+import { discoverRequest } from '../src/questions/discovery.js';
 import { discoverQuestion, formatMeta, translateLive } from '../src/index.js';
 
 const prompt = 'How full is the battery?';
@@ -15,6 +18,32 @@ const evidence = [
 ];
 
 describe('verified question discovery', () => {
+  it('uses the same verified result on the CLI and Rust companion', async () => {
+    const request = { source: prompt, to: 'python', examples, evidence };
+    const input = JSON.stringify(request);
+    let output;
+    const status = await runCli(['discover', '-'], {
+      read: () => input,
+      write: (text) => {
+        output = text;
+      },
+    });
+    assert.equal(status, 0);
+    const bridge = execFileSync('node', ['js/src/live/bridge.js', 'discover'], {
+      input,
+      encoding: 'utf8',
+    });
+    assert.deepEqual(JSON.parse(output), JSON.parse(bridge));
+    assert.equal(JSON.parse(output).path, 'battery.level');
+    assert.throws(
+      () => discoverRequest({ ...request, examples: [] }),
+      /model examples/u
+    );
+    assert.throws(
+      () => discoverRequest({ ...request, publicSearch: true }),
+      /model examples/u
+    );
+  });
   it('tries relevant evidence by votes, simplifying and checking every candidate', async () => {
     const answer = await discoverQuestion(prompt, 'javascript', {
       evidence,

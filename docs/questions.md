@@ -127,6 +127,24 @@ The translator records the winning path as a `Question` with aspect
 to `fromMeta` to emit another target. To reuse a verified binding in Rust,
 translate `What is battery.level?` with the selected API.
 
+Both CLIs accept a trusted JSON request with model examples. In Rust,
+`universal_translator::live::discover_json` accepts the same input. The Rust
+command and function use the installed Node.js companion. You can also run
+`sync` through either CLI to check the engine inventory.
+
+```sh
+node bin/universal-translator.js discover - <<'JSON'
+{
+  "source": "How full is the battery?",
+  "to": "python",
+  "examples": [{ "data": { "battery": { "level": 80 } }, "expected": 80 }],
+  "evidence": [{ "text": "Use battery.level" }]
+}
+JSON
+```
+
+Keep discovery separate from untrusted HTTP input.
+
 - The verifier tries local knowledge and supplied evidence first. To search
   public sources on a miss, set `publicSearch: 'battery level javascript'`
   on the discovery options. Only those explicit terms go to
