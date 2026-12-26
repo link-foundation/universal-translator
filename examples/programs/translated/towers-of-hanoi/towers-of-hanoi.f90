@@ -7,17 +7,17 @@ program main
 
 contains
 
-    recursive subroutine move_disks(count, source, target, spare)
-        integer(8), value :: count
+    recursive subroutine move_disks(count_, source, target, spare)
+        integer(8), value :: count_
         integer(8), value :: source
         integer(8), value :: target
         integer(8), value :: spare
 
-        if (count == 0) then
+        if (count_ == 0) then
             return
         end if
-        call move_disks(count - 1, source, spare, target)
-        print '(*(g0))', 'Move disk ', count, ' from ', source, ' to ', target
-        call move_disks(count - 1, spare, target, source)
+        call move_disks(count_ - 1, source, spare, target)
+        print '(*(g0))', 'Move disk ', count_, ' from ', source, ' to ', target
+        call move_disks(count_ - 1, spare, target, source)
     end subroutine move_disks
 end program main
