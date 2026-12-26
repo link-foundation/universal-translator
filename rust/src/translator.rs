@@ -1412,6 +1412,7 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
                 natural::is_natural_language(id)
                     || machine_target_ids().contains(&id)
                     || meta::library_members::absolute_value_spelling(id, None, false).is_some()
+                    || crate::formal::runtime_operations::supports("IntegerAbs", id)
             }),
         ));
         for operation in &meta::runtime_operations::OPERATIONS {

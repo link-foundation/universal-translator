@@ -369,7 +369,8 @@ defineSupportGroup(
   (target) =>
     !isNaturalLanguage(target) &&
     !machineTargetIds.includes(target) &&
-    !absoluteValueSpelling(splitVersion(target).id)
+    !absoluteValueSpelling(splitVersion(target).id) &&
+    !supportsRuntimeOperation('IntegerAbs', target)
 );
 defineSupportGroup(
   'writer-documentation',

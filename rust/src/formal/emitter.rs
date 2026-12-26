@@ -550,6 +550,14 @@ impl Emitter {
                 Ok(format!("\"{}\"", expression.str("raw").unwrap_or_default()))
             }
             "AbsoluteValue" => {
+                if expression.str("type") != Some("real")
+                    && self
+                        .runtime_operations
+                        .iter()
+                        .any(|(kind, _)| *kind == "IntegerAbs")
+                {
+                    return super::runtime_operations::write(self, expression);
+                }
                 let shadowed = self.python_names.contains("abs");
                 let callee = crate::meta::library_members::absolute_value_spelling(
                     self.syntax.id,
@@ -566,9 +574,6 @@ impl Emitter {
                         } else {
                             "stdlib.h"
                         });
-                    }
-                    "go" if expression.str("type") != Some("real") => {
-                        return super::runtime_operations::write(self, expression);
                     }
                     "go" => {
                         self.uses.insert("math");

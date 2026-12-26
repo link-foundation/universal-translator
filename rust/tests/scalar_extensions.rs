@@ -14,6 +14,7 @@ fn verify(source: &str, targets: &[&str]) {
 #[test]
 fn unicode_scalar_runtime_operations() {
     for source in [
+        include_str!("../../examples/programs/library-member-resolution.js"),
         include_str!("../../examples/programs/string-length.js"),
         include_str!("../../examples/programs/substring.js"),
         include_str!("../../examples/programs/string-comparison.js"),

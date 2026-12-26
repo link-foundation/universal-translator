@@ -455,7 +455,10 @@ pub(super) fn prepare(emitter: &mut Emitter, program: &Node) -> Result<(), Gramm
         {
             emitter.uses.insert("perl-utf8");
         }
-        if emitter.id() == "go" && node.is("AbsoluteValue") && node.str("type") != Some("real") {
+        if node.is("AbsoluteValue")
+            && runtime_body(runtime_target(&emitter.syntax), "IntegerAbs").is_some()
+            && node.str("type") != Some("real")
+        {
             used.insert("IntegerAbs");
         }
         if let Some(IntegerDivision::RuntimeWrapper(kind)) = emitter.syntax.integer_division
@@ -616,7 +619,7 @@ pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, 
         });
     }
     let target = runtime_target(&emitter.syntax);
-    let operation = if emitter.id() == "go" && expression.is("AbsoluteValue") {
+    let operation = if expression.is("AbsoluteValue") {
         "IntegerAbs"
     } else {
         expression.kind.as_str()
@@ -677,6 +680,7 @@ pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, 
     let mut args = Vec::new();
     for (index, value) in expression.nodes("arguments").into_iter().enumerate() {
         let written = if emitter.id() == "rust"
+            && !expression.is("AbsoluteValue")
             && !expression.is("RandomBelow")
             && !expression.is("FormatIntegerRadix")
             && (index == 0 || expression.is("TextCompare") || expression.is("WriteFile"))

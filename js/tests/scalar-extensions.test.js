@@ -18,6 +18,7 @@ function verify(task, targets) {
 }
 it('round trips Unicode scalar runtime operations', () => {
   for (const task of [
+    'library-member-resolution',
     'string-length',
     'substring',
     'string-comparison',

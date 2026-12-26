@@ -544,8 +544,8 @@ export function prepareRuntimeOperations(emitter, program) {
     }
     // math.Abs takes float64, which would round wide integers.
     if (
-      emitter.id === 'go' &&
       current.kind === 'AbsoluteValue' &&
+      runtimeBody(runtimeTarget(emitter.syntax), 'IntegerAbs') &&
       current.type !== 'real'
     ) {
       used.add('IntegerAbs');
@@ -640,11 +640,9 @@ export function runtimeOperationDefinitions(emitter) {
 }
 
 function runtimeBinding(emitter, expression) {
-  // IntegerAbs is the Go binding for an AbsoluteValue, not a Meta node.
+  // IntegerAbs is a runtime binding for an AbsoluteValue, not a Meta node.
   const operation =
-    emitter.id === 'go' && expression.kind === 'AbsoluteValue'
-      ? 'IntegerAbs'
-      : expression.kind;
+    expression.kind === 'AbsoluteValue' ? 'IntegerAbs' : expression.kind;
   const binding = emitter.runtimeOperations?.get(operation);
   if (
     !binding ||
@@ -691,6 +689,7 @@ export function writeRuntimeOperation(emitter, expression) {
   const arguments_ = expression.arguments.map((value, index) => {
     const written = emitter.expression(
       emitter.id === 'rust' &&
+        expression.kind !== 'AbsoluteValue' &&
         expression.kind !== 'RandomBelow' &&
         expression.kind !== 'FormatIntegerRadix' &&
         (index === 0 || ['TextCompare', 'WriteFile'].includes(expression.kind))
