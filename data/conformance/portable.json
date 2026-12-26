@@ -1,5 +1,6 @@
 {
   "output": "console.log(\"Hello\");",
+  "remainder": "console.log(17 % 5);",
   "arithmetic": "console.log(2 + 3 * 4);",
   "unicode": "console.log(\"אמר 😃\");",
   "unicodeIdentifier": "let Δ = 1; let δ = 7; console.log(Δ); console.log(δ);",

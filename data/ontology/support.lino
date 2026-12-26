@@ -76,7 +76,7 @@ support:
   typescript-type-projection
     rust 'The Rust writer has no general lowering for TypeScript mapped, indexed or projected types'
   non-equational-program
-    agda 'Agda requires pure equations, local bindings, natural arithmetic and comparisons, and a single output per branch or iteration'
+    agda 'Agda requires pure equations, local bindings, natural arithmetic and comparisons, and a single action per branch or iteration'
   escaping-branch
     elixir 'A nonlocal return requires a value'
   imperative-loop

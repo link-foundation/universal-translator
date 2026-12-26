@@ -46,6 +46,20 @@ pub(super) fn close(ts: &[Token], start: usize, left: &str, right: &str) -> Pars
 }
 
 fn application(ts: &[Token], arities: &HashMap<String, usize>, out: &mut Vec<Token>) -> Parsed<()> {
+    agda_action(ts, arities, out, 0)
+}
+fn agda_action(
+    ts: &[Token],
+    arities: &HashMap<String, usize>,
+    out: &mut Vec<Token>,
+    depth: usize,
+) -> Parsed<()> {
+    if depth > 64 {
+        return Err(GrammarError::syntax(
+            "Too many nested actions",
+            ts.first().map_or(1, |t| t.line),
+        ));
+    }
     let ts = if at(ts, 0, &["flip", "visit"]) {
         &ts[1..]
     } else {
@@ -59,14 +73,16 @@ fn application(ts: &[Token], arities: &HashMap<String, usize>, out: &mut Vec<Tok
                 out.push(ts[0].clone());
                 nested_application(&ts[1..=test], arities, out, 0)?;
                 out.push(symbol(&ts[test + 1], "{"));
-                nested_application(&ts[test + 3..yes], arities, out, 0)?;
-                out.extend([
-                    symbol(&ts[yes], "}"),
-                    ts[yes + 1].clone(),
-                    symbol(&ts[yes + 2], "{"),
-                ]);
-                nested_application(&ts[yes + 3..ts.len() - 1], arities, out, 0)?;
-                out.push(symbol(&ts[ts.len() - 1], "}"));
+                agda_action(&ts[test + 3..yes], arities, out, depth + 1)?;
+                out.extend([symbol(&ts[yes], "}"), ts[yes + 1].clone()]);
+                let nested = at(ts, yes + 3, &["if", "("]);
+                if !nested {
+                    out.push(symbol(&ts[yes + 2], "{"));
+                }
+                agda_action(&ts[yes + 3..ts.len() - 1], arities, out, depth + 1)?;
+                if !nested {
+                    out.push(symbol(&ts[ts.len() - 1], "}"));
+                }
                 return Ok(());
             }
         }
@@ -84,7 +100,7 @@ fn application(ts: &[Token], arities: &HashMap<String, usize>, out: &mut Vec<Tok
                 out.push(symbol(&ts[start + 2], "..<"));
                 nested_application(&ts[start + 3..=end], arities, out, 0)?;
                 out.push(symbol(&ts[end + 6], "{"));
-                nested_application(&ts[end + 7..ts.len() - 1], arities, out, 0)?;
+                agda_action(&ts[end + 7..ts.len() - 1], arities, out, depth + 1)?;
                 out.push(symbol(&ts[ts.len() - 1], "}"));
                 return Ok(());
             }

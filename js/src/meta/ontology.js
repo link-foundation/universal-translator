@@ -505,11 +505,24 @@ function beyondScalar(node) {
   }
   return node.type === 'real';
 }
-function singleOutput(block) {
+function singleAction(block) {
+  if (block?.kind === 'If') {
+    return true;
+  }
   return (
     block?.kind === 'Block' &&
     block.statements.length === 1 &&
-    block.statements[0].kind === 'Print'
+    ['Print', 'CountingLoop', 'If'].includes(block.statements[0].kind)
+  );
+}
+function beyondNaturalOperators(node) {
+  const type = ['and', 'or'].includes(node.operator) ? 'boolean' : 'integer';
+  return (
+    !member('natural-equation-operators', node.operator) ||
+    (['divide', 'remainder'].includes(node.operator) &&
+      !(node.right.kind === 'Number' && node.right.value > 0)) ||
+    node.left.type !== type ||
+    node.right.type !== type
   );
 }
 function beyondEquations(node) {
@@ -519,20 +532,12 @@ function beyondEquations(node) {
   switch (node.kind) {
     case 'Number':
       return node.value < 0;
-    case 'Binary': {
-      const type = ['and', 'or'].includes(node.operator)
-        ? 'boolean'
-        : 'integer';
-      return (
-        !member('natural-equation-operators', node.operator) ||
-        node.left.type !== type ||
-        node.right.type !== type
-      );
-    }
+    case 'Binary':
+      return beyondNaturalOperators(node);
     case 'If':
-      return !singleOutput(node.then) || !singleOutput(node.otherwise);
+      return !singleAction(node.then) || !singleAction(node.otherwise);
     case 'CountingLoop':
-      return node.step !== undefined || !singleOutput(node.body);
+      return node.step !== undefined || !singleAction(node.body);
     case 'Function': {
       const body = node.body.statements.filter(
         (s) => !member('trivia', s.kind)

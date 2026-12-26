@@ -643,8 +643,10 @@ fn beyond_scalar(node: &Node) -> bool {
     }
     node.str("type") == Some("real")
 }
-fn single_output(block: &Node) -> bool {
-    block.is("Block") && matches!(block.nodes("statements").as_slice(), [s] if s.is("Print"))
+fn single_action(block: &Node) -> bool {
+    block.is("If")
+        || (block.is("Block")
+            && matches!(block.nodes("statements").as_slice(), [s] if matches!(s.kind.as_str(), "Print" | "If" | "CountingLoop")))
 }
 
 fn beyond_equations(node: &Node) -> bool {
@@ -661,16 +663,20 @@ fn beyond_equations(node: &Node) -> bool {
                 "integer"
             };
             !ontology().member("natural-equation-operators", op)
+                || (matches!(op, "divide" | "remainder")
+                    && !node.node("right").is_some_and(|r| {
+                        r.is("Number") && r.number("value").is_some_and(|v| v > 0.0)
+                    }))
                 || ["left", "right"]
                     .iter()
                     .any(|side| node.node(side).and_then(|n| n.str("type")) != Some(expected))
         }
         "If" => {
-            !node.node("then").is_some_and(single_output)
-                || !node.node("otherwise").is_some_and(single_output)
+            !node.node("then").is_some_and(single_action)
+                || !node.node("otherwise").is_some_and(single_action)
         }
         "CountingLoop" => {
-            node.node("step").is_some() || !node.node("body").is_some_and(single_output)
+            node.node("step").is_some() || !node.node("body").is_some_and(single_action)
         }
         "Function" => node.node("body").is_none_or(|body| {
             let mut statements = body

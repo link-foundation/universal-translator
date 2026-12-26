@@ -148,3 +148,23 @@ it('passes Elixir rebinding through both branches and nested reductions', () => 
     }
   }
 });
+
+it('nests Agda actions and only divides by provably positive naturals', () => {
+  const source =
+    'for (let n=1; n<9; n++) { if (n % 2 === 0) { console.log(n); } else if (n < 5) { console.log(1); } else { console.log(2); } }';
+  const meta = translator.toMeta(source, 'javascript');
+  const code = translator.fromMeta(meta, 'agda', { from: 'javascript' });
+  expect(code).toContain('Data.Nat.DivMod');
+  expect(meaningDifference(meta, translator.toMeta(code, 'agda'))).toBe(
+    undefined
+  );
+  for (const divisor of ['n', '0']) {
+    expect(() =>
+      translator.translate(
+        `let n = 2; console.log(13 % ${divisor});`,
+        'javascript',
+        'agda'
+      )
+    ).toThrow();
+  }
+});

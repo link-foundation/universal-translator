@@ -85,6 +85,8 @@ fn agda_value(e: &mut Emitter, v: &Node) -> Result<String> {
         "Binary" => {
             let op = match v.str("operator") {
                 Some("add") => "+",
+                Some("divide") => "/",
+                Some("remainder") => "%",
                 Some("multiply") => "*",
                 Some("less") => "<ᵇ",
                 Some("lessOrEqual") => "≤ᵇ",
@@ -171,10 +173,29 @@ fn agda_function(e: &mut Emitter, f: &Node) -> Result<()> {
     Ok(())
 }
 
-fn agda_action(body: &Node) -> Result<&Node> {
-    match body.nodes("statements").as_slice() {
-        [s] if s.is("Print") => Ok(*s),
-        _ => Err(GrammarError::new("Expected one Agda output action")),
+fn agda_action(e: &mut Emitter, s: &Node) -> Result<String> {
+    match s.kind.as_str() {
+        "Block" => match s.nodes("statements").as_slice() {
+            [one] => agda_action(e, one),
+            _ => Err(unsupported(e, "action sequence")),
+        },
+        "Print" => Scalar.print(e, s),
+        "If" => {
+            let test = agda_value(e, field(s, "condition")?)?;
+            let yes = agda_action(e, field(s, "then")?)?;
+            let no = agda_action(e, field(s, "otherwise")?)?;
+            Ok(format!("if ({test}) then ({yes}) else ({no})"))
+        }
+        "CountingLoop" => {
+            let var = s.str("variable").unwrap_or_default();
+            let start = agda_value(e, field(s, "start")?)?;
+            let end = agda_value(e, field(s, "end")?)?;
+            let action = agda_action(e, field(s, "body")?)?;
+            Ok(format!(
+                "flip visit (drop ({start}) (upTo ({end}))) (λ {var} → {action})"
+            ))
+        }
+        _ => Err(unsupported(e, &s.kind)),
     }
 }
 
@@ -277,10 +298,8 @@ impl EmitterDialect for Scalar {
 
     fn if_statement(&self, e: &mut Emitter, s: &Node) -> Result<()> {
         if e.id() == "agda" {
-            let test = agda_value(e, field(s, "condition")?)?;
-            let yes = self.print(e, agda_action(field(s, "then")?)?)?;
-            let no = self.print(e, agda_action(field(s, "otherwise")?)?)?;
-            e.line(&format!("if ({test}) then ({yes}) else ({no})"));
+            let action = agda_action(e, s)?;
+            e.line(&action);
             return Ok(());
         }
         if e.id() != "elixir" {
@@ -325,12 +344,8 @@ impl EmitterDialect for Scalar {
         let body = field(s, "body")?;
         match e.id() {
             "agda" => {
-                let start = agda_value(e, start)?;
-                let end = agda_value(e, end)?;
-                let action = self.print(e, agda_action(body)?)?;
-                e.line(&format!(
-                    "flip visit (drop ({start}) (upTo ({end}))) (λ {var} → {action})"
-                ));
+                let action = agda_action(e, s)?;
+                e.line(&action);
             }
             "elixir" => {
                 let from = e.expression(start)?;
@@ -480,6 +495,13 @@ impl EmitterDialect for Scalar {
                     "open IO.List renaming (mapM′ to visit)",
                 ] {
                     e.line(line);
+                }
+                let mut division = false;
+                crate::meta::walk(p, |node| {
+                    division |= matches!(node.str("operator"), Some("divide" | "remainder"))
+                });
+                if division {
+                    e.line("open import Data.Nat.DivMod using (_/_; _%_)");
                 }
             }
             "blood" => e.line("namespace main"),

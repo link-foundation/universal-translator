@@ -33,10 +33,14 @@ function agdaOperator(t) {
   return Object.hasOwn(operators, t.value) ? token(t, operators[t.value]) : t;
 }
 
-function agdaExpression(tokens, arities, depth = 0) {
+function checkNesting(depth, tokens, construct) {
   if (depth > 64) {
-    throw new SyntaxError('Too many nested applications', tokens[0]?.line ?? 1);
+    throw new SyntaxError(`Too many nested ${construct}`, tokens[0]?.line ?? 1);
   }
+}
+
+function agdaExpression(tokens, arities, depth = 0) {
+  checkNesting(depth, tokens, 'applications');
   const out = [];
   for (let i = 0; i < tokens.length; i += 1) {
     const t = tokens[i];
@@ -81,10 +85,13 @@ function agdaExpression(tokens, arities, depth = 0) {
 
 // Preserve grouping around an application while exposing the control
 // boundaries to the existing block parser.
-function agdaAction(line, arities) {
+function agdaAction(line, arities, depth = 0) {
+  checkNesting(depth, line, 'actions');
   if (matches(line, 0, 'flip', 'visit')) {
     line = line.slice(1);
   }
+  const action = (start, end) =>
+    agdaAction(line.slice(start, end), arities, depth + 1);
   const head = line[0];
   const expression = (start, end) =>
     agdaExpression(line.slice(start, end), arities);
@@ -100,12 +107,16 @@ function agdaAction(line, arities) {
           head,
           ...expression(1, test + 1),
           token(line[test + 1], '{'),
-          ...expression(test + 3, yes),
+          ...action(test + 3, yes),
           token(line[yes], '}'),
           line[yes + 1],
-          token(line[yes + 2], '{'),
-          ...expression(yes + 3, -1),
-          token(line.at(-1), '}'),
+          ...(matches(line, yes + 3, 'if', '(')
+            ? action(yes + 3, -1)
+            : [
+                token(line[yes + 2], '{'),
+                ...action(yes + 3, -1),
+                token(line.at(-1), '}'),
+              ]),
         ];
       }
     }
@@ -127,7 +138,7 @@ function agdaAction(line, arities) {
           token(line[start + 2], '..<'),
           ...expression(start + 3, end + 1),
           token(line[end + 6], '{'),
-          ...expression(end + 7, -1),
+          ...action(end + 7, -1),
           token(line.at(-1), '}'),
         ];
       }

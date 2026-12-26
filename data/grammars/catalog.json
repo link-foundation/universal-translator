@@ -1669,7 +1669,7 @@
       "language": "agda",
       "format": "composition",
       "scope": "scalar-subset",
-      "revision": "0fa6a52f93a559cc6fd13cc5c422ca087b4e804a0114a37d1534448952030931",
+      "revision": "16d6a638426bb56ac24f06fd6e22ed0b57980edcf23c15e41f01378abe900cf7",
       "components": [
         { "id": "syntax", "format": "ebnf", "parts": ["agda.ebnf"] },
         {
@@ -1693,7 +1693,7 @@
         {
           "name": "agda.ebnf",
           "bundled": true,
-          "sha256": "4203d9e53846f18d1898672e7874e86c58b7d24c5b671b0680491b835f981ae3"
+          "sha256": "7257f9b243547045f65eb9773f08bd51f3a302d169a01494f62ae48af6c36413"
         },
         {
           "name": "lexicon.lino",

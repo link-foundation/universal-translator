@@ -76,6 +76,6 @@ definitions:
       include scalar-expressions scalar-statements
       terms Program Block Function Parameter AbsoluteValue ArrayLiteral NewArray Length Index ForEach IndexAssignment ReadLine ReadFile ReadFileLines WriteFile ProcessArguments
   natural-equation-operators:
-    terms add multiply less lessOrEqual equal and or
+    terms add multiply divide remainder less lessOrEqual equal and or
   non-equational-nodes:
     terms Unary Interpolation While LoopControl

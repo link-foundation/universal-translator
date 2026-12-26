@@ -204,3 +204,23 @@ fn elixir_passes_rebound_state_through_nested_reductions() {
         );
     }
 }
+
+#[test]
+fn agda_nested_actions_require_provably_positive_divisors() {
+    let t = Translator::new();
+    let source = "for (let n=1; n<9; n++) { if (n % 2 === 0) { console.log(n); } else if (n < 5) { console.log(1); } else { console.log(2); } }";
+    let meta = t.to_meta(source, "javascript").unwrap();
+    let code = t
+        .from_meta(&meta, "agda", Some("javascript"), Mode::default())
+        .unwrap();
+    assert!(code.contains("Data.Nat.DivMod"));
+    assert!(same_meaning(&meta, &t.to_meta(&code, "agda").unwrap()));
+    for divisor in ["n", "0"] {
+        let source = format!("let n = 2; console.log(13 % {divisor});");
+        let meta = t.to_meta(&source, "javascript").unwrap();
+        assert!(
+            t.from_meta(&meta, "agda", Some("javascript"), Mode::default())
+                .is_err()
+        );
+    }
+}

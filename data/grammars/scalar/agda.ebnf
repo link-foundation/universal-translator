@@ -1,6 +1,6 @@
 program = [ "{-# OPTIONS --guardedness #-}" ] [ "module" name "where" ] { imported } { equation } main ;
 imported = "open" ("import" name { "." name } [ ("using" | "renaming") "(" symbol { ";" symbol } ")" ] | "IO.List" "renaming" "(" ("mapM′" | "forM′") "to" "visit" ")") ;
-symbol = "_+_" | "_*_" | "_>>_" | "_<ᵇ_" | "_≤ᵇ_" | "_∧_" | "_∨_" | "_≡ᵇ_" | "if_then_else_" | "ℕ" | name [ "to" name ] ;
+symbol = "_+_" | "_/_" | "_%_" | "_*_" | "_>>_" | "_<ᵇ_" | "_≤ᵇ_" | "_∧_" | "_∨_" | "_≡ᵇ_" | "if_then_else_" | "ℕ" | name [ "to" name ] ;
 equation = name ":" type { "→" type } name { name } "=" expression ;
 type = "ℕ" | "Bool" | "String" ;
 main = "main" ":" "Main" "main" "=" "run" ( "(" action ")" | "do" (binding | action)+ ) ;
@@ -11,7 +11,7 @@ binding = "let" name "=" expression ;
 output = ("putStrLn" | "putStr") "(" [ "showBool" | "show" ] expression ")" ;
 expression = sum [ ("<ᵇ" | "≤ᵇ" | "≡ᵇ") sum ] [ ("∧" | "∨") expression ] ;
 sum = product { "+" product } ;
-product = atom { "*" atom } ;
+product = atom { ("*" | "/" | "%") atom } ;
 atom = string | name { "(" expression ")" | argument } | "(" expression ")" ;
 name = "x" ;
 string = '""' ;

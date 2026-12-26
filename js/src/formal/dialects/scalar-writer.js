@@ -63,6 +63,8 @@ function agdaValue(e, value) {
   if (value.kind === 'Binary') {
     const op = {
       add: '+',
+      remainder: '%',
+      divide: '/',
       multiply: '*',
       less: '<ᵇ',
       lessOrEqual: '≤ᵇ',
@@ -82,6 +84,43 @@ function agdaValue(e, value) {
     unsupported('agda', value.kind);
   }
   return e.expression(value);
+}
+
+// Branches and nested visits are themselves IO actions in Agda.
+function agdaAction(e, s) {
+  switch (s.kind) {
+    case 'Block':
+      if (s.statements.length !== 1) {
+        return unsupported('agda', 'action sequence');
+      }
+      return agdaAction(e, s.statements[0]);
+    case 'Print':
+      return e.print(s);
+    case 'If': {
+      const yes = agdaAction(e, s.then);
+      const no = agdaAction(e, s.otherwise);
+      return `if (${agdaValue(e, s.condition)}) then (${yes}) else (${no})`;
+    }
+    case 'CountingLoop': {
+      const start = agdaValue(e, s.start);
+      const end = agdaValue(e, s.end);
+      const action = agdaAction(e, s.body);
+      return `flip visit (drop (${start}) (upTo (${end}))) (λ ${s.variable} → ${action})`;
+    }
+    default:
+      return unsupported('agda', s.kind);
+  }
+}
+
+function agdaImports(e, program) {
+  agdaPrelude.forEach((line) => e.line(line));
+  let division = false;
+  walk(program, (item) => {
+    division ||= ['divide', 'remainder'].includes(item.operator);
+  });
+  if (division) {
+    e.line('open import Data.Nat.DivMod using (_/_; _%_)');
+  }
 }
 
 function writeMain(emitter, program, wrapped) {
@@ -165,11 +204,7 @@ const withOutputAndControlFlow = (Base) =>
     }
     ifStatement(s) {
       if (this.id === 'agda') {
-        const yes = this.print(s.then.statements[0]);
-        const no = this.print(s.otherwise.statements[0]);
-        this.line(
-          `if (${agdaValue(this, s.condition)}) then (${yes}) else (${no})`
-        );
+        this.line(agdaAction(this, s));
         return;
       }
       if (this.id !== 'elixir') {
@@ -230,12 +265,7 @@ const withOutputAndControlFlow = (Base) =>
       if (this.id !== 'agda') {
         return super.countingLoop(loop);
       }
-      const start = agdaValue(this, loop.start);
-      const end = agdaValue(this, loop.end);
-      const action = this.print(loop.body.statements[0]);
-      this.line(
-        `flip visit (drop (${start}) (upTo (${end}))) (λ ${loop.variable} → ${action})`
-      );
+      this.line(agdaAction(this, loop));
     }
   };
 
@@ -356,7 +386,7 @@ export const scalarWriter = (Base) =>
         this.id === 'elixir' &&
         (program.functions.length > 0 || helpers.length > 0);
       if (this.id === 'agda') {
-        agdaPrelude.forEach((line) => this.line(line));
+        agdaImports(this, program);
       }
       if (this.id === 'blood') {
         this.line('namespace main');
