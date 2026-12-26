@@ -38,7 +38,7 @@ export function sentenceLines(source, language) {
   let line = 0;
   let first = 0;
   let comment = false;
-  for (let at = 0; at < source.length; ) {
+  for (let at = 0; at < source.length;) {
     if (!raw && !quoted) {
       comment = Boolean(note) && source.slice(at).trimStart().startsWith(note);
     }

@@ -216,7 +216,8 @@ export const signatures = {
     `function ${name}(${typed((id, type) => `${id}: ${type}`)}): ${returns}`,
   python: ({ name, names }) => `def ${name}(${names})`,
   lua: ({ name, names }) => `local function ${name}(${names})`,
-  php: ({ name, typed }) => `function ${name}(${typed((id) => `$${id}`)})`,
+  php: ({ name, typed }) =>
+    `function ${name}(${typed((id, _type, _meta, passing) => `${passing === 'mutable-reference' ? '&' : ''}$${id}`)})`,
   go: ({ name, typed, after }) =>
     `func ${name}(${typed((id, type) => `${id} ${type}`)})${after(' ')}`,
   rust: ({ name, typed, after }) =>
@@ -226,7 +227,9 @@ export const signatures = {
   swift: ({ name, typed, after, version }) => {
     const parameters = typed((id, type) =>
       version === '1'
-        ? `${id}: ${type}`
+        ? type.startsWith('inout ')
+          ? `inout ${id}: ${type.slice(6)}`
+          : `${id}: ${type}`
         : `_ ${id}: ${type.startsWith('(') ? '@escaping ' : ''}${type}`
     );
     return `func ${name}(${parameters})${after(' -> ')}`;

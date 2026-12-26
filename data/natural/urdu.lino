@@ -1,414 +1,414 @@
 natural:
-  id: 'urdu'
-  label: 'Urdu'
-  native-label: 'اردو'
-  family: 'Indo-European'
-  speakers: '230 million'
-  sentence-end: '۔'
-  block-end: ':'
-  quotes: '“' '”'
-  list-separator: '،'
-  list-and: 'اور'
-  true: 'سچ'
-  false: 'جھوٹ'
-  note:
-    sequence:
-      literal: 'نوٹ: '
-      capture: text
-  definitions:
-    terms:
+  id urdu
+  label Urdu
+  native-label اردو
+  family Indo-European
+  speakers '230 million'
+  sentence-end ۔
+  block-end ':'
+  quotes “ ”
+  list-separator ،
+  list-and اور
+  true سچ
+  false جھوٹ
+  note
+    sequence
+      literal 'نوٹ: '
+      capture text
+  definitions
+    terms
       interrogative:
-        literal: 'کیا ہے'
+        literal 'کیا ہے'
       query-scope:
-        sequence:
-          capture: source
-          literal: ' میں ہر '
-          capture: variable
-          literal: ' کے لیے'
+        sequence
+          capture source
+          literal ' میں ہر '
+          capture variable
+          literal ' کے لیے'
       query-deferred:
-        literal: “ملتوی”
-    productions:
+        literal “ملتوی”
+    productions
       answer-type:
-        sequence:
-          capture: subject
-          literal: ' کی قسم'
+        sequence
+          capture subject
+          literal ' کی قسم'
       question-type:
-        sequence:
-          reference: answer-type
-          literal: ' '
-          reference: interrogative
+        sequence
+          reference answer-type
+          literal ' '
+          reference interrogative
       answer-documentation:
-        sequence:
-          capture: subject
-          literal: ' کی دستاویز'
+        sequence
+          capture subject
+          literal ' کی دستاویز'
       question-documentation:
-        sequence:
-          reference: answer-documentation
-          literal: ' '
-          reference: interrogative
+        sequence
+          reference answer-documentation
+          literal ' '
+          reference interrogative
       answer-source:
-        sequence:
-          capture: subject
-          literal: ' کا ماخذ کوڈ'
+        sequence
+          capture subject
+          literal ' کا ماخذ کوڈ'
       question-source:
-        sequence:
-          reference: answer-source
-          literal: ' '
-          reference: interrogative
+        sequence
+          reference answer-source
+          literal ' '
+          reference interrogative
       answer-details:
-        sequence:
-          capture: subject
-          literal: ' کی تفصیلی معلومات'
+        sequence
+          capture subject
+          literal ' کی تفصیلی معلومات'
       question-details:
-        sequence:
-          reference: answer-details
-          literal: ' '
-          reference: interrogative
+        sequence
+          reference answer-details
+          literal ' '
+          reference interrogative
       answer-query:
-        sequence:
-          reference: query-scope
-          literal: ' '
-          capture: condition
-          literal: ' ہونے پر '
-          capture: projection
-          literal: ' کی قدریں'
+        sequence
+          reference query-scope
+          literal ' '
+          capture condition
+          literal ' ہونے پر '
+          capture projection
+          literal ' کی قدریں'
       question-query:
-        sequence:
-          reference: answer-query
-          literal: ' کیا ہیں'
+        sequence
+          reference answer-query
+          literal ' کیا ہیں'
       answer-deferred-query:
-        sequence:
-          reference: query-deferred
-          literal: ' '
-          reference: answer-query
+        sequence
+          reference query-deferred
+          literal ' '
+          reference answer-query
       question-deferred-query:
-        sequence:
-          reference: query-deferred
-          literal: ' '
-          reference: question-query
+        sequence
+          reference query-deferred
+          literal ' '
+          reference question-query
       element:
-        sequence:
-          capture: array
-          literal: ' میں عنصر '
-          capture: index
+        sequence
+          capture array
+          literal ' میں عنصر '
+          capture index
       set-element:
-        sequence:
-          reference: element
-            array: name
-          literal: ' کو '
-          capture: value
-          literal: ' میں بدلیں'
-  definitions:
-    productions:
+        sequence
+          reference element
+            array name
+          literal ' کو '
+          capture value
+          literal ' میں بدلیں'
+  definitions
+    productions
       documentation:
-        sequence:
-          literal: 'دستاویز ہے '
-          capture: value
+        sequence
+          literal 'دستاویز ہے '
+          capture value
       function:
-        sequence:
-          capture: name
-          literal: ' کو '
-          capture: parameters
-          literal: ' سے متعین کریں'
+        sequence
+          capture name
+          literal ' کو '
+          capture parameters
+          literal ' سے متعین کریں'
       function-without-parameters:
-        sequence:
-          capture: name
-          literal: ' کو متعین کریں'
+        sequence
+          capture name
+          literal ' کو متعین کریں'
       declare:
-        sequence:
-          capture: name
-          literal: ' کو قدر '
-          capture: value
-          literal: ' کے ساتھ بنائیں'
+        sequence
+          capture name
+          literal ' کو قدر '
+          capture value
+          literal ' کے ساتھ بنائیں'
       assign:
-        sequence:
-          capture: name
-          literal: ' کو '
-          capture: value
-          literal: ' میں بدلیں'
+        sequence
+          capture name
+          literal ' کو '
+          capture value
+          literal ' میں بدلیں'
       increase:
-        sequence:
-          capture: name
-          literal: ' کو '
-          capture: value
-          literal: ' سے بڑھائیں'
+        sequence
+          capture name
+          literal ' کو '
+          capture value
+          literal ' سے بڑھائیں'
       decrease:
-        sequence:
-          capture: name
-          literal: ' کو '
-          capture: value
-          literal: ' سے گھٹائیں'
+        sequence
+          capture name
+          literal ' کو '
+          capture value
+          literal ' سے گھٹائیں'
       print-line:
-        sequence:
-          capture: value
-          literal: ' لکھیں اور سطر ختم کریں'
+        sequence
+          capture value
+          literal ' لکھیں اور سطر ختم کریں'
       print:
-        sequence:
-          capture: value
-          literal: ' لکھیں'
+        sequence
+          capture value
+          literal ' لکھیں'
       return-value:
-        sequence:
-          capture: value
-          literal: ' واپس کریں'
+        sequence
+          capture value
+          literal ' واپس کریں'
       return:
-        literal: 'یہیں رکیں'
+        literal 'یہیں رکیں'
       nothing:
-        literal: 'کچھ نہ کریں'
+        literal 'کچھ نہ کریں'
       evaluate:
-        sequence:
-          capture: expression
-          literal: ' چلائیں'
+        sequence
+          capture expression
+          literal ' چلائیں'
       if:
-        sequence:
-          literal: 'اگر '
-          capture: condition
-          literal: ' تو یہ کریں'
+        sequence
+          literal 'اگر '
+          capture condition
+          literal ' تو یہ کریں'
       else-if:
-        sequence:
-          literal: 'ورنہ اگر '
-          capture: condition
-          literal: ' تو یہ کریں'
+        sequence
+          literal 'ورنہ اگر '
+          capture condition
+          literal ' تو یہ کریں'
       else:
-        literal: 'ورنہ یہ کریں'
+        literal 'ورنہ یہ کریں'
       while:
-        sequence:
-          literal: 'جب تک '
-          capture: condition
-          literal: ' تب تک یہ دہرائیں'
+        sequence
+          literal 'جب تک '
+          capture condition
+          literal ' تب تک یہ دہرائیں'
       for:
-        sequence:
-          literal: 'ہر '
-          capture: variable
-          literal: ' کے لیے '
-          capture: start
-          literal: ' سے '
-          capture: last
-          literal: ' تک یہ دہرائیں'
+        sequence
+          literal 'ہر '
+          capture variable
+          literal ' کے لیے '
+          capture start
+          literal ' سے '
+          capture last
+          literal ' تک یہ دہرائیں'
       call:
-        sequence:
-          capture: callee
-          literal: ' ('
-          capture: arguments
-          literal: ')'
+        sequence
+          capture callee
+          literal ' ('
+          capture arguments
+          literal ')'
       call-without-arguments:
-        sequence:
-          capture: callee
-          literal: ' ( )'
+        sequence
+          capture callee
+          literal ' ( )'
       join:
-        sequence:
-          capture: left
-          literal: ' کے بعد '
-          capture: right
+        sequence
+          capture left
+          literal ' کے بعد '
+          capture right
       or:
-        sequence:
-          capture: left
-          literal: ' یا '
-          capture: right
+        sequence
+          capture left
+          literal ' یا '
+          capture right
       and:
-        sequence:
-          capture: left
-          literal: ' اور '
-          capture: right
+        sequence
+          capture left
+          literal ' اور '
+          capture right
       not:
-        sequence:
-          literal: 'نہیں '
-          capture: operand
+        sequence
+          literal 'نہیں '
+          capture operand
       negate:
-        sequence:
-          literal: 'منفی '
-          capture: operand
+        sequence
+          literal 'منفی '
+          capture operand
       equal:
-        choice:
-          sequence:
-            capture: left
-            literal: ' کی قدر '
-            capture: right
-            literal: ' کے برابر ہے'
-          sequence:
-            capture: left
-            literal: ' = '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' == '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' کی قدر '
+            capture right
+            literal ' کے برابر ہے'
+          sequence
+            capture left
+            literal ' = '
+            capture right
+          sequence
+            capture left
+            literal ' == '
+            capture right
       not-equal:
-        choice:
-          sequence:
-            capture: left
-            literal: ' کی قدر '
-            capture: right
-            literal: ' کے برابر نہیں ہے'
-          sequence:
-            capture: left
-            literal: ' != '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' ≠ '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' <> '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' کی قدر '
+            capture right
+            literal ' کے برابر نہیں ہے'
+          sequence
+            capture left
+            literal ' != '
+            capture right
+          sequence
+            capture left
+            literal ' ≠ '
+            capture right
+          sequence
+            capture left
+            literal ' <> '
+            capture right
       less:
-        choice:
-          sequence:
-            capture: left
-            literal: ' کی قدر '
-            capture: right
-            literal: ' سے کم ہے'
-          sequence:
-            capture: left
-            literal: ' < '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' کی قدر '
+            capture right
+            literal ' سے کم ہے'
+          sequence
+            capture left
+            literal ' < '
+            capture right
       less-or-equal:
-        choice:
-          sequence:
-            capture: left
-            literal: ' کی قدر '
-            capture: right
-            literal: ' سے زیادہ نہیں ہے'
-          sequence:
-            capture: left
-            literal: ' <= '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' ≤ '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' کی قدر '
+            capture right
+            literal ' سے زیادہ نہیں ہے'
+          sequence
+            capture left
+            literal ' <= '
+            capture right
+          sequence
+            capture left
+            literal ' ≤ '
+            capture right
       greater:
-        choice:
-          sequence:
-            capture: left
-            literal: ' کی قدر '
-            capture: right
-            literal: ' سے زیادہ ہے'
-          sequence:
-            capture: left
-            literal: ' > '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' کی قدر '
+            capture right
+            literal ' سے زیادہ ہے'
+          sequence
+            capture left
+            literal ' > '
+            capture right
       greater-or-equal:
-        choice:
-          sequence:
-            capture: left
-            literal: ' کی قدر '
-            capture: right
-            literal: ' سے کم نہیں ہے'
-          sequence:
-            capture: left
-            literal: ' >= '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' ≥ '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' کی قدر '
+            capture right
+            literal ' سے کم نہیں ہے'
+          sequence
+            capture left
+            literal ' >= '
+            capture right
+          sequence
+            capture left
+            literal ' ≥ '
+            capture right
       add:
-        choice:
-          sequence:
-            capture: left
-            literal: ' جمع '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' + '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' جمع '
+            capture right
+          sequence
+            capture left
+            literal ' + '
+            capture right
       subtract:
-        choice:
-          sequence:
-            capture: left
-            literal: ' تفریق '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' - '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' تفریق '
+            capture right
+          sequence
+            capture left
+            literal ' - '
+            capture right
       multiply:
-        choice:
-          sequence:
-            capture: left
-            literal: ' ضرب '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' * '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' ضرب '
+            capture right
+          sequence
+            capture left
+            literal ' * '
+            capture right
       divide:
-        choice:
-          sequence:
-            capture: left
-            literal: ' تقسیم '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' / '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' تقسیم '
+            capture right
+          sequence
+            capture left
+            literal ' / '
+            capture right
       remainder:
-        choice:
-          sequence:
-            capture: left
-            literal: ' ماڈیولو '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' % '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' ماڈیولو '
+            capture right
+          sequence
+            capture left
+            literal ' % '
+            capture right
       array:
-        sequence:
-          literal: 'فہرست ('
-          capture: elements
-          literal: ')'
+        sequence
+          literal 'فہرست ('
+          capture elements
+          literal ')'
       new-array:
-        sequence:
-          literal: 'فہرست لمبائی '
-          capture: length
-          literal: ' ہر عنصر '
-          capture: fill
+        sequence
+          literal 'فہرست لمبائی '
+          capture length
+          literal ' ہر عنصر '
+          capture fill
       length:
-        sequence:
-          capture: array
-          literal: ' کی لمبائی'
-  words:
-    ackermann: 'ایکرمین'
-    bottles: 'بوتلیں'
-    common: 'مشترک'
-    count: 'گنتی'
-    current: 'موجودہ'
-    digits: 'ہندسے'
-    disks: 'طشتریاں'
-    divisor: 'قاسم'
-    factorial: 'فیکٹوریل'
-    female: 'مونث'
-    fibonacci: 'فبوناچی'
-    first: 'پہلا'
-    greatest: 'عظیم'
-    hailstone: 'اولا'
-    index: 'اشاریہ'
-    is: 'کیا'
-    leap: 'لیپ'
-    limit: 'حد'
-    male: 'مذکر'
-    move: 'منتقل'
-    multiple: 'مضرب'
-    next: 'اگلا'
-    number: 'عدد'
-    numbers: 'اعداد'
-    of: 'کا'
-    pass: 'دور'
-    perfect: 'کامل'
-    position: 'مقام'
-    previous: 'پچھلا'
-    prime: 'مفرد'
-    product: 'حاصلضرب'
-    remainder: 'باقی'
-    second: 'دوسرا'
-    source: 'ماخذ'
-    spare: 'فالتو'
-    squares: 'مربعے'
-    step: 'قدم'
-    steps: 'اقدام'
-    sum: 'مجموعہ'
-    swap: 'تبادلہ'
-    target: 'ہدف'
-    total: 'میزان'
-    year: 'سال'
+        sequence
+          capture array
+          literal ' کی لمبائی'
+  words
+    ackermann ایکرمین
+    bottles بوتلیں
+    common مشترک
+    count گنتی
+    current موجودہ
+    digits ہندسے
+    disks طشتریاں
+    divisor قاسم
+    factorial فیکٹوریل
+    female مونث
+    fibonacci فبوناچی
+    first پہلا
+    greatest عظیم
+    hailstone اولا
+    index اشاریہ
+    is کیا
+    leap لیپ
+    limit حد
+    male مذکر
+    move منتقل
+    multiple مضرب
+    next اگلا
+    number عدد
+    numbers اعداد
+    of کا
+    pass دور
+    perfect کامل
+    position مقام
+    previous پچھلا
+    prime مفرد
+    product حاصلضرب
+    remainder باقی
+    second دوسرا
+    source ماخذ
+    spare فالتو
+    squares مربعے
+    step قدم
+    steps اقدام
+    sum مجموعہ
+    swap تبادلہ
+    target ہدف
+    total میزان
+    year سال

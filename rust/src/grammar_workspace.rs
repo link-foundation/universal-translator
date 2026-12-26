@@ -5,6 +5,7 @@ mod links;
 pub use links::{parse_grammar_links, render_grammar_links};
 mod roundtrip;
 mod substitutions;
+pub mod tree_sitter;
 pub use roundtrip::{GrammarRoundTrip, round_trip_grammars};
 
 use std::collections::{BTreeMap, BTreeSet};

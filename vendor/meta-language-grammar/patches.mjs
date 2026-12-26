@@ -13,7 +13,7 @@ function portableHash(source) {
   return source
     .replace(
       from,
-      "import { sha256 } from '@noble/hashes/sha256';\nimport { bytesToHex, utf8ToBytes } from '@noble/hashes/utils';"
+      "import { sha256 } from '@noble/hashes/sha2.js';\nimport { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js';"
     )
     .replace(
       expression,

@@ -34,7 +34,7 @@
   "scripts": {
     "test": "node --test --test-timeout=30000 js/tests/*.test.js",
     "test:coverage": "node --test --test-timeout=30000 --experimental-test-coverage --test-coverage-include='js/src/**' --test-coverage-include='bin/**' --test-coverage-lines=94 --test-coverage-branches=91 --test-coverage-functions=95 js/tests/*.test.js",
-    "lint": "node scripts/indent-definitions.mjs && node scripts/lint.mjs",
+    "lint": "node scripts/check-link-definitions.mjs && node scripts/indent-definitions.mjs && node scripts/lint.mjs",
     "lint:all": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
@@ -83,21 +83,21 @@
     "node": ">=20.0.0"
   },
   "devDependencies": {
-    "@babel/parser": "7.29.2",
-    "@changesets/cli": "^3.0.3",
+    "@babel/parser": "8.1.9",
+    "@changesets/cli": "^3.2.0",
     "@eslint/js": "^10.0.1",
-    "command-stream": "3.0.0",
-    "eslint": "^10.15.0",
-    "eslint-config-prettier": "^10.1.8",
-    "eslint-plugin-prettier": "^5.5.4",
+    "command-stream": "4.0.2",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-prettier": "^5.5.7",
     "husky": "^9.1.7",
-    "jscpd": "^5.4.0",
-    "lint-staged": "^16.4.0",
-    "peggy": "5.1.0",
-    "playwright-core": "1.59.1",
-    "prettier": "^3.6.2",
+    "jscpd": "^5.4.4",
+    "lint-staged": "^17.7.1",
+    "peggy": "5.1.1",
+    "playwright-core": "1.66.1",
+    "prettier": "^3.10.3",
     "relative-meta-logic": "0.21.0",
-    "test-anywhere": "^0.8.48",
+    "test-anywhere": "^0.9.1",
     "yaml": "^2.9.1"
   },
   "allowScripts": {
@@ -116,15 +116,14 @@
   },
   "dependencies": {
     "@napi-rs/canvas": "1.2.1",
-    "@noble/hashes": "1.8.0",
-    "links-notation": "0.31.8",
+    "@noble/hashes": "2.5.1",
+    "links-notation": "0.34.0",
     "lino-arguments": "0.4.1",
     "quickjs-emscripten": "0.32.0",
     "wabt": "1.0.39",
-    "web-tree-sitter": "0.27.0"
+    "web-tree-sitter": "0.27.3"
   },
   "overrides": {
-    "cross-spawn": "^7.1.2",
     "@peggyjs/from-mem": {
       "semver": "^7.8.6"
     }

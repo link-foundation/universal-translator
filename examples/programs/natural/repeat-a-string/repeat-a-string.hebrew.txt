@@ -1,0 +1,9 @@
+הערה: Repeat a text a given number of times
+הגדר repeat עם text ו ספירה:
+  צור result עם הערך «».
+  לכל אינדקס מן 0 עד ספירה פחות 1 חזור על זה:
+    שנה את result לערך result ואחריו text.
+  החזר result.
+
+הדפס repeat («ha», 5) ואז עבור לשורה חדשה.
+הדפס repeat («*», 3) ואז עבור לשורה חדשה.

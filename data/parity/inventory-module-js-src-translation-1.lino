@@ -1,0 +1,1126 @@
+modules:
+  'module:js/src/translation/candidates.js'
+    kind module
+    files
+      javascript
+        js/src/translation/candidates.js
+          sha256 97a9eb4e89a4cbf91d61edf5ef853a7fcf6da6c90c91349d4bc44f228ae42fdc
+          reexports
+      rust
+        rust/src/candidates.rs
+          sha256 c9cc3058671457eefb56330ef024181f0f8aacebb5d3c2f58d8ff6cc287b04ad
+          reexports
+    api
+      createcandidatetranslator
+        implementations
+          javascript
+            js/src/translation/candidates.js function createCandidateTranslator 44
+      translatecandidates
+        implementations
+          rust
+            rust/src/candidates.rs function translate_candidates 106
+  'module:js/src/translation/comment-language.js'
+    kind module
+    files
+      javascript
+        js/src/translation/comment-language.js
+          sha256 4e62cf250539e93a10cd90d53543b333a2b4de5a999e23adb362aefa1f7660cd
+          reexports
+      rust
+        rust/src/comment_language.rs
+          sha256 ca680fc7192ee5916ec17670760734ce2129b510645e3ea3c25b07043b9e2c98
+          reexports
+    api
+      dictionarytranslator
+        implementations
+          rust
+            rust/src/comment_language.rs function dictionary_translator 71
+      translatecomments
+        implementations
+          javascript
+            js/src/translation/comment-language.js function translateComments 59
+          rust
+            rust/src/comment_language.rs function translate_comments 78
+      translatecommentswith
+        implementations
+          rust
+            rust/src/comment_language.rs function translate_comments_with 88
+      translateprogramcomments
+        implementations
+          javascript
+            js/src/translation/comment-language.js function translateProgramComments 82
+          rust
+            rust/src/comment_language.rs function translate_program_comments 114
+  'module:js/src/translation/comment-syntax.js'
+    kind module
+    files
+      javascript
+        js/src/translation/comment-syntax.js
+          sha256 a7e1ab704d15e92aed25e301fc8a3d944221c84eb88204278c48c05583af388f
+          reexports
+      rust
+        rust/src/formal/comment_syntax.rs
+          sha256 151cca5905e892fec4edbddad92cec4957cac1755fff78cb657ac1f552b14165
+          reexports
+    api
+      blockcommentend
+        implementations
+          javascript
+            js/src/translation/comment-syntax.js function blockCommentEnd 4
+          rust
+            rust/src/formal/comment_syntax.rs function block_comment_end 3
+  'module:js/src/translation/concrete-syntax.js'
+    kind module
+    files
+      javascript
+        js/src/translation/concrete-syntax.d.ts
+          sha256 d90396bf32cafaf89b2a279903c1aa898fed19ad44a85a59887f9e9ed033a9e5
+          reexports
+        js/src/translation/concrete-syntax.js
+          sha256 90ef404cef26ecc8b16931bb132705504310604656da1355bb8a59eeb657b613
+          reexports
+            byteOffsets
+      rust
+        rust/src/concrete_syntax.rs
+          sha256 ad75d0ab14a374676041964b79a5746ac3292ec40b70d5090977ba38c1220852
+          reexports
+    api
+      children
+        implementations
+          javascript
+            js/src/translation/concrete-syntax.d.ts TSPropertySignature ConcreteSyntax.children 15
+      concreteleaf
+        implementations
+          javascript
+            js/src/translation/concrete-syntax.d.ts TSInterfaceDeclaration ConcreteLeaf 1
+      concreteparser
+        implementations
+          javascript
+            js/src/translation/concrete-syntax.js function concreteParser 9
+      concretesyntax
+        implementations
+          javascript
+            js/src/translation/concrete-syntax.d.ts TSInterfaceDeclaration ConcreteSyntax 9
+            js/src/translation/concrete-syntax.js function concreteSyntax 74
+          rust
+            rust/src/concrete_syntax.rs function concrete_syntax 6
+      end
+        implementations
+          javascript
+            js/src/translation/concrete-syntax.d.ts TSPropertySignature ConcreteLeaf.end 5
+            js/src/translation/concrete-syntax.d.ts TSPropertySignature ConcreteSyntax.end 14
+      errors
+        implementations
+          javascript
+            js/src/translation/concrete-syntax.d.ts TSPropertySignature ConcreteSyntax.errors 24
+      kind
+        implementations
+          javascript
+            js/src/translation/concrete-syntax.d.ts TSPropertySignature ConcreteLeaf.kind 2
+            js/src/translation/concrete-syntax.d.ts TSPropertySignature ConcreteSyntax.kind 10
+      language
+        implementations
+          javascript
+            js/src/translation/concrete-syntax.d.ts TSPropertySignature ConcreteSyntax.language 11
+      productions
+        implementations
+          javascript
+            js/src/translation/concrete-syntax.d.ts TSPropertySignature ConcreteSyntax.productions 16
+      reconstructconcrete
+        implementations
+          javascript
+            js/src/translation/concrete-syntax.d.ts function reconstructConcrete 32
+            js/src/translation/concrete-syntax.js function reconstructConcrete 117
+          rust
+            rust/src/concrete_syntax.rs function reconstruct_concrete 64
+      record
+        implementations
+          rust
+            rust/src/concrete_syntax.rs function record 47
+      start
+        implementations
+          javascript
+            js/src/translation/concrete-syntax.d.ts TSPropertySignature ConcreteLeaf.start 4
+            js/src/translation/concrete-syntax.d.ts TSPropertySignature ConcreteSyntax.start 13
+      text
+        implementations
+          javascript
+            js/src/translation/concrete-syntax.d.ts TSPropertySignature ConcreteLeaf.text 6
+      type
+        implementations
+          javascript
+            js/src/translation/concrete-syntax.d.ts TSPropertySignature ConcreteLeaf.type 3
+      unit
+        implementations
+          javascript
+            js/src/translation/concrete-syntax.d.ts TSPropertySignature ConcreteSyntax.unit 12
+  'module:js/src/translation/corpus-frequencies.js'
+    kind module
+    files
+      javascript
+        js/src/translation/corpus-frequencies.js
+          sha256 38db91945d92faf586f4099c4254a0cc434772781b4c45ca2dd63cd2bec77726
+          reexports
+      rust
+        rust/src/corpus_frequencies.rs
+          sha256 e199d54ec584015b78b8e543b656e209eb29c0f1c3765652cf807cf379b40e9f
+          reexports
+    api
+      codetaskfrequency
+        implementations
+          javascript
+            js/src/translation/corpus-frequencies.js function codeTaskFrequency 3
+          rust
+            rust/src/corpus_frequencies.rs function code_task_frequency 36
+      readingcounts
+        implementations
+          javascript
+            js/src/translation/corpus-frequencies.js function readingCounts 8
+          rust
+            rust/src/corpus_frequencies.rs function reading_counts 45
+  'module:js/src/translation/custom-rules.js'
+    kind module
+    files
+      javascript
+        js/src/translation/custom-rules.js
+          sha256 0d2210c629c25bb3e4e9d2221b71c350aff1686393fa514b533ef4b390c569c9
+          reexports
+        js/src/translation/rules-notation.js
+          sha256 35fda92d4dbe9abe5014ebff8a26e6f00fbbd9887516a85e57a5a891581a759e
+          reexports
+      rust
+        rust/src/custom_rules.rs
+          sha256 0419fb814162479a719dd88d12ad454942f1ddfd401e72001b99da497d899c12
+          reexports
+    api
+      compilecustomrules
+        implementations
+          javascript
+            js/src/translation/custom-rules.js rule-set compileCustomRules 102
+      formatrules
+        implementations
+          javascript
+            js/src/translation/rules-notation.js rule-set formatRules 167
+          rust
+            rust/src/custom_rules.rs function format_rules 306
+      fromjson
+        implementations
+          rust
+            rust/src/custom_rules.rs function from_json 543
+      fromtext
+        implementations
+          rust
+            rust/src/custom_rules.rs function from_text 549
+      fromvalue
+        implementations
+          rust
+            rust/src/custom_rules.rs function from_value 554
+      isempty
+        implementations
+          rust
+            rust/src/custom_rules.rs function is_empty 635
+      jsregex
+        implementations
+          rust
+            rust/src/custom_rules.rs function js_regex 364
+      layers
+        implementations
+          rust
+            rust/src/custom_rules.rs function layers 658
+      linovalue
+        implementations
+          javascript
+            js/src/translation/rules-notation.js function linoValue 46
+          rust
+            rust/src/custom_rules.rs function lino_value 104
+      naturallanguage
+        implementations
+          rust
+            rust/src/custom_rules.rs function natural_language 653
+      output
+        implementations
+          rust
+            rust/src/custom_rules.rs function output 648
+      readrules
+        implementations
+          javascript
+            js/src/translation/rules-notation.js rule-set readRules 122
+          rust
+            rust/src/custom_rules.rs function read_rules 240
+      rulestages
+        implementations
+          javascript
+            js/src/translation/rules-notation.js VariableDeclarator ruleStages 34
+      source
+        implementations
+          rust
+            rust/src/custom_rules.rs function source 643
+      truthy
+        implementations
+          rust
+            rust/src/custom_rules.rs function truthy 452
+  'module:js/src/translation/decorators.js'
+    kind module
+    files
+      javascript
+        js/src/translation/decorators.js
+          sha256 aaf61fe0a583f4a4f3e18e4300c9ee264dc0c7a00bfa4381e389fd411fc7e6ce
+          reexports
+      rust
+        rust/src/stages.rs
+          sha256 19795431b11d6cc9b122fd552a80070b76e03278fb7f4d5e77185c6c5ba5a2ab
+          reexports
+    api
+      decoratestage
+        implementations
+          javascript
+            js/src/translation/decorators.js function decorateStage 25
+      decoratestages
+        implementations
+          javascript
+            js/src/translation/decorators.js function decorateStages 40
+      default
+        implementations
+          rust
+            rust/src/stages.rs trait-method default 46
+      mergedecorators
+        implementations
+          javascript
+            js/src/translation/decorators.js function mergeDecorators 57
+      stagenames
+        implementations
+          javascript
+            js/src/translation/decorators.js VariableDeclarator stageNames 10
+  'module:js/src/translation/detect.js'
+    kind module
+    files
+      javascript
+        js/src/translation/detect.js
+          sha256 969b762df8155e978a8c7f5ebdc58d8e5b8d2baaa84826904405cf0d8fc7c7d5
+          reexports
+      rust
+        rust/src/detect.rs
+          sha256 48c36365b81eee04630737b27ed2a961ab7d6468e395375ac9b0aa5897885138
+          reexports
+    api
+      createlanguagedetector
+        implementations
+          javascript
+            js/src/translation/detect.js function createLanguageDetector 269
+      detectlanguage
+        implementations
+          rust
+            rust/src/detect.rs function detect_language 483
+      translationlanguage
+        implementations
+          javascript
+            js/src/translation/detect.js function translationLanguage 30
+  'module:js/src/translation/emission-map.js'
+    kind module
+    files
+      javascript
+        js/src/translation/emission-map.js
+          sha256 17d188cd3cf40b7817eb9139b0b3e3ecbb236cf0018c921bd9a87fc8b840eb0a
+          reexports
+      rust
+        rust/src/emission_map.rs
+          sha256 611c5b0d9a28b771590cb525c5de8daca3cae81f2c2d2efe9d5d3d544e6c58ef
+          reexports
+    api
+      active
+        implementations
+          rust
+            rust/src/emission_map.rs function active 91
+      activeinstruction
+        implementations
+          rust
+            rust/src/emission_map.rs function active_instruction 249
+      activeorigins
+        implementations
+          rust
+            rust/src/emission_map.rs function active_origins 108
+      appendorigin
+        implementations
+          rust
+            rust/src/emission_map.rs function append_origin 369
+      capture
+        implementations
+          rust
+            rust/src/emission_map.rs function capture 41
+      captureemission
+        implementations
+          javascript
+            js/src/translation/emission-map.js function captureEmission 12
+      capturesemission
+        implementations
+          javascript
+            js/src/translation/emission-map.js function capturesEmission 8
+      clonedsourcelines
+        implementations
+          rust
+            rust/src/emission_map.rs function cloned_source_lines 191
+      clonesourceline
+        implementations
+          rust
+            rust/src/emission_map.rs function clone_source_line 145
+      commenttexts
+        implementations
+          rust
+            rust/src/emission_map.rs function comment_texts 169
+      current
+        implementations
+          rust
+            rust/src/emission_map.rs function current 99
+      deref
+        implementations
+          rust
+            rust/src/emission_map.rs trait-method deref 290
+      derefmut
+        implementations
+          rust
+            rust/src/emission_map.rs trait-method deref_mut 296
+      drop
+        implementations
+          rust
+            rust/src/emission_map.rs trait-method drop 32
+            rust/src/emission_map.rs trait-method drop 80
+      emittedmap
+        implementations
+          javascript
+            js/src/translation/emission-map.js function emittedMap 121
+          rust
+            rust/src/emission_map.rs function emitted_map 404
+      extend
+        implementations
+          rust
+            rust/src/emission_map.rs function extend 357
+      flatmaptext
+        implementations
+          rust
+            rust/src/emission_map.rs function flat_map_text 316
+      foreachcomment
+        implementations
+          rust
+            rust/src/emission_map.rs function for_each_comment 183
+      from
+        implementations
+          rust
+            rust/src/emission_map.rs trait-method from 256
+            rust/src/emission_map.rs trait-method from 273
+      fromiter
+        implementations
+          rust
+            rust/src/emission_map.rs trait-method from_iter 281
+      includesourceline
+        implementations
+          rust
+            rust/src/emission_map.rs function include_source_line 195
+      insert
+        implementations
+          rust
+            rust/src/emission_map.rs function insert 340
+      instructionorigins
+        implementations
+          rust
+            rust/src/emission_map.rs function instruction_origins 211
+      intoiter
+        implementations
+          rust
+            rust/src/emission_map.rs trait-method into_iter 304
+      lineorigins
+        implementations
+          rust
+            rust/src/emission_map.rs function line_origins 132
+      mappedcomments
+        implementations
+          javascript
+            js/src/translation/emission-map.js function mappedComments 58
+      mappedemitter
+        implementations
+          javascript
+            js/src/translation/emission-map.js function mappedEmitter 22
+      mappedline
+        implementations
+          javascript
+            js/src/translation/emission-map.js function mappedLine 53
+      mappedtext
+        implementations
+          javascript
+            js/src/translation/emission-map.js function mappedText 72
+      mapsourceline
+        implementations
+          rust
+            rust/src/emission_map.rs function map_source_line 149
+      maptext
+        implementations
+          rust
+            rust/src/emission_map.rs function map_text 327
+      merge
+        implementations
+          rust
+            rust/src/emission_map.rs function merge 453
+      mergelinemaps
+        implementations
+          javascript
+            js/src/translation/emission-map.js function mergeLineMaps 153
+      pop
+        implementations
+          rust
+            rust/src/emission_map.rs function pop 352
+      push
+        implementations
+          rust
+            rust/src/emission_map.rs function push 331
+      recordmapping
+        implementations
+          javascript
+            js/src/translation/emission-map.js function recordMapping 104
+          rust
+            rust/src/emission_map.rs function record_mapping 61
+      registerinstructions
+        implementations
+          rust
+            rust/src/emission_map.rs function register_instructions 228
+      registersourcelines
+        implementations
+          rust
+            rust/src/emission_map.rs function register_source_lines 115
+      render
+        implementations
+          rust
+            rust/src/emission_map.rs function render 375
+      renderending
+        implementations
+          rust
+            rust/src/emission_map.rs function render_ending 379
+      renderlines
+        implementations
+          javascript
+            js/src/translation/emission-map.js function renderLines 82
+      sourcerecords
+        implementations
+          rust
+            rust/src/emission_map.rs function source_records 53
+  'module:js/src/translation/equivalence.js'
+    kind module
+    files
+      javascript
+        js/src/translation/equivalence.js
+          sha256 0c6beb0c495db5529553769e016815b98379c137d275e89ecdde8769a883b60c
+          reexports
+      rust
+        rust/src/equivalence.rs
+          sha256 670529db98fb1e60ce408e15947c53c84ffdc17548a0c6a62658830538192b07
+          reexports
+    api
+      checkbinaryequivalence
+        implementations
+          rust
+            rust/src/equivalence.rs function check_binary_equivalence 227
+      checkequivalence
+        implementations
+          javascript
+            js/src/translation/equivalence.js function checkEquivalence 161
+          rust
+            rust/src/equivalence.rs function check_equivalence 190
+      effectof
+        implementations
+          javascript
+            js/src/translation/equivalence.js function effectOf 93
+          rust
+            rust/src/equivalence.rs function effect_of 104
+  'module:js/src/translation/fragments.js'
+    kind module
+    files
+      javascript
+        js/src/translation/fragments.js
+          sha256 a80e1ec4216811c40530ca86f98ae931c2079bb2d38e69d7c7c64f84435bc84c
+          reexports
+      rust
+        rust/src/fragments.rs
+          sha256 a2d419569841bab8c39f58c0f9c2d25a11eaff3e6e0e4c90d5e3f77e3ea0c702
+          reexports
+    api
+      asstr
+        implementations
+          rust
+            rust/src/fragments.rs function as_str 50
+      createfragmenttranslator
+        implementations
+          javascript
+            js/src/translation/fragments.js function createFragmentTranslator 431
+      fmt
+        implementations
+          rust
+            rust/src/fragments.rs trait-method fmt 61
+      fragmentkinds
+        implementations
+          javascript
+            js/src/translation/fragments.js VariableDeclarator fragmentKinds 28
+      parsefragment
+        implementations
+          rust
+            rust/src/fragments.rs function parse_fragment 499
+      translatefragment
+        implementations
+          rust
+            rust/src/fragments.rs function translate_fragment 770
+      writenotes
+        implementations
+          rust
+            rust/src/fragments.rs function write_notes 808
+      writesourcenotes
+        implementations
+          rust
+            rust/src/fragments.rs function write_source_notes 816
+  'module:js/src/translation/identifier-language.js'
+    kind module
+    files
+      javascript
+        js/src/translation/identifier-language.js
+          sha256 5ee1646103f1137c431c3669402e66e88793eb27af01172290be462358dd59af
+          reexports
+      rust
+        rust/src/identifier_language.rs
+          sha256 4fc79779fbd631d1fb866b9f53d399771eced8e9bc2719256ac9f5588151d4f3
+          reexports
+    api
+      identifierdictionary
+        implementations
+          javascript
+            js/src/translation/identifier-language.js function identifierDictionary 40
+          rust
+            rust/src/identifier_language.rs function identifier_dictionary 51
+      translateidentifiers
+        implementations
+          javascript
+            js/src/translation/identifier-language.js function translateIdentifiers 95
+          rust
+            rust/src/identifier_language.rs function translate_identifiers 141
+      translateprogramidentifiers
+        implementations
+          javascript
+            js/src/translation/identifier-language.js function translateProgramIdentifiers 62
+          rust
+            rust/src/identifier_language.rs function translate_program_identifiers 82
+  'module:js/src/translation/layout.js'
+    kind module
+    files
+      javascript
+        js/src/translation/layout.js
+          sha256 ccba7f691075f818913965052953682630c6084cfc44b095317ad8d4fcb07a77
+          reexports
+      rust
+        rust/src/layout.rs
+          sha256 9bfdf1ddafae8cabd97b6db6d67e915a58821e0a6b8bbfd97c9c087ff489b62a
+          reexports
+    api
+      aligncomments
+        implementations
+          javascript
+            js/src/translation/layout.js function alignComments 353
+      aligntokens
+        implementations
+          javascript
+            js/src/translation/layout.js function alignTokens 320
+          rust
+            rust/src/layout.rs function align_tokens 408
+      fromstr
+        implementations
+          rust
+            rust/src/layout.rs trait-method from_str 35
+      layoutsyntax
+        implementations
+          javascript
+            js/src/translation/layout.js function layoutSyntax 79
+      layouttokens
+        implementations
+          javascript
+            js/src/translation/layout.js function layoutTokens 176
+          rust
+            rust/src/layout.rs function layout_tokens 260
+      of
+        implementations
+          rust
+            rust/src/layout.rs function of 133
+      transferlayout
+        implementations
+          javascript
+            js/src/translation/layout.js function transferLayout 622
+          rust
+            rust/src/layout.rs function transfer_layout 796
+  'module:js/src/translation/nesting.js'
+    kind module
+    files
+      javascript
+        js/src/translation/nesting.js
+          sha256 032e9c76694df175232d68d67d9a45dd81c0f4581a9dbd93d04c36002882730a
+          reexports
+      rust
+        rust/src/nesting.rs
+          sha256 af70108e1c22b40f3f15e15ebae56338c8434f8fdd4363f7ec1b08524fac5b97
+          reexports
+    api
+      longestinlinetext
+        implementations
+          javascript
+            js/src/translation/nesting.js VariableDeclarator longestInlineText 32
+      nestgrammars
+        implementations
+          javascript
+            js/src/translation/nesting.js function nestGrammars 104
+          rust
+            rust/src/nesting.rs function nest_grammars 119
+      unnest
+        implementations
+          javascript
+            js/src/translation/nesting.js function unnest 175
+          rust
+            rust/src/nesting.rs function unnest 178
+  'module:js/src/translation/partial.js'
+    kind module
+    files
+      javascript
+        js/src/translation/partial.js
+          sha256 e9c956b256cdcd85d08ee8ef5f665a9ac331b39c5d316c804be60e3a5478ca83
+          reexports
+      rust
+        rust/src/partial.rs
+          sha256 73f1957823e12f2056b49a840c52cca95f6a3a2f33925396146e1c636225ba3d
+          reexports
+    api
+      asstr
+        implementations
+          rust
+            rust/src/partial.rs function as_str 56
+      coverage
+        implementations
+          rust
+            rust/src/partial.rs function coverage 477
+      createpartialtranslator
+        implementations
+          javascript
+            js/src/translation/partial.js function createPartialTranslator 423
+      parsepartial
+        implementations
+          rust
+            rust/src/partial.rs function parse_partial 322
+      recoveredreading
+        implementations
+          javascript
+            js/src/translation/partial.js function recoveredReading 284
+          rust
+            rust/src/partial.rs function recovered_reading 482
+      translatepartial
+        implementations
+          rust
+            rust/src/partial.rs function translate_partial 625
+  'module:js/src/translation/program.js'
+    kind module
+    files
+      javascript
+        js/src/translation/program.d.ts
+          sha256 ba9fb9725c06b78e019dab762e165474042318e42174eb5720e2c8bf4b8b6f11
+          reexports
+        js/src/translation/program.js
+          sha256 aff90ab736b70c53fd04f757fb9f32dc77199f7e211f4853585cf674d802f837
+          reexports
+      rust
+        rust/src/program.rs
+          sha256 ce3d3f3934140ae87a5b2584d13a89e76f19a1dee1f7f49d860a0f8563dc6e69
+          reexports
+    api
+      compileprogram
+        implementations
+          javascript
+            js/src/translation/program.d.ts TSTypeAliasDeclaration CompileProgram 3
+      createprogramtranslator
+        implementations
+          javascript
+            js/src/translation/program.d.ts function createProgramTranslator 13
+            js/src/translation/program.js function createProgramTranslator 58
+      translateprogram
+        implementations
+          rust
+            rust/src/program.rs function translate_program 25
+      translatesyntax
+        implementations
+          javascript
+            js/src/translation/program.js function translateSyntax 30
+          rust
+            rust/src/program.rs function translate_syntax 31
+  'module:js/src/translation/referents.js'
+    kind module
+    files
+      javascript
+        js/src/translation/referents.js
+          sha256 84ff7f22100b4f3d49f4e1aa435ede24fa7ac2375fa2b52036822a27cee8814d
+          reexports
+      rust
+        rust/src/referents.rs
+          sha256 6ffd242a74c279b4081fc804266ea5f1b8ff461cc643ab26038d697d0fa04bd5
+          reexports
+    api
+      rankinterpretations
+        implementations
+          javascript
+            js/src/translation/referents.js function rankInterpretations 50
+          rust
+            rust/src/referents.rs function rank_interpretations 134
+      readreferentinput
+        implementations
+          rust
+            rust/src/referents.rs function read_referent_input 51
+  'module:js/src/translation/region-map.js'
+    kind module
+    files
+      javascript
+        js/src/translation/region-map.js
+          sha256 57ba0b49ff8ba196575ae07426632f8e73b03f0167b8d2ca513b0b9f391ec0e5
+          reexports
+      rust
+        rust/src/region_map.rs
+          sha256 18e5f342ac615c7a88bcdbf369f17a0accc5356c1bc128a278826c9d942780c8
+          reexports
+    api
+      createregionmapper
+        implementations
+          javascript
+            js/src/translation/region-map.js function createRegionMapper 183
+      regionmap
+        implementations
+          rust
+            rust/src/region_map.rs function region_map 222
+  'module:js/src/translation/source-document.js'
+    kind module
+    files
+      javascript
+        js/src/translation/source-document.d.ts
+          sha256 739fd6fca175b4f2fdbc1ef600c81280325d73208c01573f839bbcd0943b0277
+          reexports
+        js/src/translation/source-document.js
+          sha256 3a8bf89fd4f360d553d993fbbdc8f510a78ab28f31cc37f46b062e7c799ebe74
+          reexports
+      rust
+        rust/src/source_document.rs
+          sha256 21be8a37c926d97a456be158447cb41f93fbe51b948ca01a7d1cad706a1f324f
+          reexports
+    api
+      createsourcesyntaxcodec
+        implementations
+          javascript
+            js/src/translation/source-document.d.ts function createSourceSyntaxCodec 27
+            js/src/translation/source-document.js function createSourceSyntaxCodec 95
+      fromlinksnotation
+        implementations
+          rust
+            rust/src/source_document.rs function from_links_notation 42
+      fromlino
+        implementations
+          javascript
+            js/src/translation/source-document.d.ts TSMethodSignature SyntaxNetworkClass.fromLino 24
+      fromsyntaxnotation
+        implementations
+          rust
+            rust/src/source_document.rs function from_syntax_notation 20
+      language
+        implementations
+          javascript
+            js/src/translation/source-document.d.ts TSPropertySignature SourceDocument.language 2
+      links
+        implementations
+          javascript
+            js/src/translation/source-document.d.ts TSMethodSignature SyntaxNetwork.links 10
+      parse
+        implementations
+          javascript
+            js/src/translation/source-document.d.ts TSMethodSignature SyntaxNetworkClass.parse 23
+      parsegrammars
+        implementations
+          javascript
+            js/src/translation/source-document.d.ts TSMethodSignature SyntaxNetwork.parseGrammars 13
+      parsesyntax
+        implementations
+          rust
+            rust/src/source_document.rs function parse_syntax 84
+      prototype
+        implementations
+          javascript
+            js/src/translation/source-document.d.ts TSPropertySignature SyntaxNetworkClass.prototype 22
+      readsourcedocument
+        implementations
+          javascript
+            js/src/translation/source-document.d.ts function readSourceDocument 6
+            js/src/translation/source-document.js function readSourceDocument 43
+      reconstructtext
+        implementations
+          javascript
+            js/src/translation/source-document.d.ts TSMethodSignature SyntaxNetwork.reconstructText 14
+      source
+        implementations
+          javascript
+            js/src/translation/source-document.d.ts TSPropertySignature SourceDocument.source 3
+      sourcedocument
+        implementations
+          javascript
+            js/src/translation/source-document.d.ts TSInterfaceDeclaration SourceDocument 1
+      splitsourcelines
+        implementations
+          javascript
+            js/src/translation/source-document.js function splitSourceLines 4
+      syntaxnetwork
+        implementations
+          javascript
+            js/src/translation/source-document.d.ts TSInterfaceDeclaration SyntaxNetwork 9
+          rust
+            rust/src/source_document.rs function syntax_network 15
+      syntaxnetworkclass
+        implementations
+          javascript
+            js/src/translation/source-document.d.ts TSInterfaceDeclaration SyntaxNetworkClass 19
+      tolinksnotation
+        implementations
+          rust
+            rust/src/source_document.rs function to_links_notation 30
+      tolino
+        implementations
+          javascript
+            js/src/translation/source-document.d.ts TSMethodSignature SyntaxNetwork.toLino 15
+      verifyfullmatch
+        implementations
+          javascript
+            js/src/translation/source-document.d.ts TSMethodSignature SyntaxNetwork.verifyFullMatch 16
+      writesourcedocument
+        implementations
+          javascript
+            js/src/translation/source-document.d.ts function writeSourceDocument 7
+            js/src/translation/source-document.js function writeSourceDocument 36
+  'module:js/src/translation/source-origins.js'
+    kind module
+    files
+      javascript
+        js/src/translation/source-origins.js
+          sha256 eebae25662313827981f6133673039ea2663552937dd5ace181874048821b2fd
+          reexports
+      rust
+        rust/src/source_origins.rs
+          sha256 cdc6362f7c753cc1aa8b77a6dd1ba19f89d865aa94e2e947b80ffd85f23c66d7
+          reexports
+    api
+      atline
+        implementations
+          rust
+            rust/src/source_origins.rs function at_line 176
+      attachcommentorigins
+        implementations
+          rust
+            rust/src/source_origins.rs function attach_comment_origins 27
+      attachcomments
+        implementations
+          javascript
+            js/src/translation/source-origins.js function attachComments 28
+          rust
+            rust/src/source_origins.rs function attach_comments 49
+      attachcommenttexts
+        implementations
+          rust
+            rust/src/source_origins.rs function attach_comment_texts 62
+      childrenmut
+        implementations
+          rust
+            rust/src/source_origins.rs function children_mut 220
+      combineorigins
+        implementations
+          javascript
+            js/src/translation/source-origins.js function combineOrigins 60
+          rust
+            rust/src/source_origins.rs function combine_origins 73
+      commentorigins
+        implementations
+          javascript
+            js/src/translation/source-origins.js function commentOrigins 13
+          rust
+            rust/src/source_origins.rs function comment_origins 19
+      expressionorigins
+        implementations
+          javascript
+            js/src/translation/source-origins.js function expressionOrigins 112
+          rust
+            rust/src/source_origins.rs function expression_origins 278
+      inherit
+        implementations
+          rust
+            rust/src/source_origins.rs function inherit 294
+      inheritorigin
+        implementations
+          javascript
+            js/src/translation/source-origins.js function inheritOrigin 46
+      line
+        implementations
+          rust
+            rust/src/source_origins.rs function line 150
+      maporigins
+        implementations
+          javascript
+            js/src/translation/source-origins.js function mapOrigins 57
+      new
+        implementations
+          rust
+            rust/src/source_origins.rs function new 115
+      pushcomment
+        implementations
+          javascript
+            js/src/translation/source-origins.js function pushComment 20
+      range
+        implementations
+          rust
+            rust/src/source_origins.rs function range 134
+      registerorigins
+        implementations
+          javascript
+            js/src/translation/source-origins.js function registerOrigins 165
+          rust
+            rust/src/source_origins.rs function register_origins 231
+      remaporigins
+        implementations
+          javascript
+            js/src/translation/source-origins.js function remapOrigins 227
+          rust
+            rust/src/source_origins.rs function remap_origins 301
+      sourcelocator
+        implementations
+          javascript
+            js/src/translation/source-origins.js function sourceLocator 131
+      sourceorigin
+        implementations
+          javascript
+            js/src/translation/source-origins.js function sourceOrigin 37
+      trackcomments
+        implementations
+          javascript
+            js/src/translation/source-origins.js function trackComments 15
+      withorigin
+        implementations
+          javascript
+            js/src/translation/source-origins.js function withOrigin 39
+  'module:js/src/translation/source-spans.js'
+    kind module
+    files
+      javascript
+        js/src/translation/source-spans.js
+          sha256 d6f8729283366b0ed50801055ac8391a9ce0a790836d4ee609a74d766809a528
+          reexports
+      rust
+        rust/src/source_spans.rs
+          sha256 c269a7a56e1b9d9590ea99a4c5abd10ff798b5b09383274acce90e9f1da889aa
+          reexports
+    api
+      byteoffsets
+        implementations
+          javascript
+            js/src/translation/source-spans.js function byteOffsets 2
+      lines
+        implementations
+          rust
+            rust/src/source_spans.rs function lines 48
+      merge
+        implementations
+          rust
+            rust/src/source_spans.rs function merge 5
+      mergespans
+        implementations
+          javascript
+            js/src/translation/source-spans.js function mergeSpans 16
+      remap
+        implementations
+          rust
+            rust/src/source_spans.rs function remap 65
+      remapspans
+        implementations
+          javascript
+            js/src/translation/source-spans.js function remapSpans 68
+      spanlines
+        implementations
+          javascript
+            js/src/translation/source-spans.js function spanLines 53
+      subtract
+        implementations
+          rust
+            rust/src/source_spans.rs function subtract 21
+      subtractspans
+        implementations
+          javascript
+            js/src/translation/source-spans.js function subtractSpans 32
+  'module:js/src/translation/source-syntax.js'
+    kind module
+    files
+      javascript
+        js/src/translation/source-syntax.js
+          sha256 5901e055c8bee513ce6011c4674a7104b101a1363d925b0d51af6d30d52c1e01
+          reexports
+      rust
+        rust/src/source_syntax.rs
+          sha256 6010b3f51f6d6393cc639a26e061ab86f795372fb5e426222a37ae3175677cc0
+          reexports
+    api
+      constructor
+        implementations
+          javascript
+            js/src/translation/source-syntax.js ClassMethod SyntaxError.constructor 7
+      sourcesyntax
+        implementations
+          javascript
+            js/src/translation/source-syntax.js function sourceSyntax 56
+          rust
+            rust/src/source_syntax.rs function source_syntax 70
+      sourcetree
+        implementations
+          javascript
+            js/src/translation/source-syntax.js function sourceTree 90
+          rust
+            rust/src/source_syntax.rs function source_tree 130
+      syntaxerror
+        implementations
+          javascript
+            js/src/translation/source-syntax.js ClassDeclaration SyntaxError 6
+  'module:js/src/translation/style.js'
+    kind module
+    files
+      javascript
+        js/src/translation/style.js
+          sha256 b845a2724d389bba6cb899aca15d7c3fe60450a2a8dc9cc5f42c5fc7dd969ac1
+          reexports
+      rust
+        rust/src/style.rs
+          sha256 bc163b0cc437b0dc90107323401a6edea1ba093efb77c631cbba775bb2c60c90
+          reexports
+    api
+      applystyle
+        implementations
+          javascript
+            js/src/translation/style.js function applyStyle 99
+          rust
+            rust/src/style.rs function apply_style 163
+      bracestyles
+        implementations
+          javascript
+            js/src/translation/style.js VariableDeclarator braceStyles 9
+      checkstyle
+        implementations
+          javascript
+            js/src/translation/style.js function checkStyle 34
+          rust
+            rust/src/style.rs function check_style 94
+      fromstr
+        implementations
+          rust
+            rust/src/style.rs trait-method from_str 26
+            rust/src/style.rs trait-method from_str 57
+      hasstyle
+        implementations
+          javascript
+            js/src/translation/style.js function hasStyle 12
+      isset
+        implementations
+          rust
+            rust/src/style.rs function is_set 81

@@ -8,6 +8,7 @@ use std::path::Path;
 use std::process::{Child, Command, Stdio};
 
 use serde_json::{Value, json};
+use universal_translator::formal::languages::SCALAR_LANGUAGE_IDS;
 use universal_translator::server::serve_configuration;
 
 const ROOT: &str = env!("CARGO_MANIFEST_DIR");
@@ -135,6 +136,10 @@ fn requests() -> Vec<Value> {
         json!({"source": SAMPLE, "from": "javascript", "to": "java", "braces": "next-line", "indent": 2}),
         json!({"source": SAMPLE, "from": "javascript", "to": "rust", "indent": "tab", "allOrNothing": true}),
         json!({"source": "let x = ;\nconsole.log(1);\n", "from": "javascript", "to": "python"}),
+        json!({"source": "Which CPU your machine has?", "from": "english", "to": "python", "questionApi": "model"}),
+        json!({"source": "What is account.name?", "from": "english", "to": "jsonpath"}),
+        json!({"source": "", "from": "english", "to": "python"}),
+        json!({"source": "Which CPU your machine has?", "from": "english", "to": "python", "allOrNothing": true}),
         json!({"source": "I see the world.", "from": "english", "to": "russian"}),
         json!({"source": "console.log(1);\n", "from": "javascript", "to": "russian"}),
         json!({"source": "Print 1.\n", "from": "english", "to": "python"}),
@@ -153,6 +158,7 @@ fn wrong_requests() -> Vec<Value> {
         json!({"source": "1", "from": "javascript", "to": "python", "mode": "fast"}),
         json!({"source": "1", "from": "javascript", "to": "python", "commentLanguage": 3}),
         json!({"source": "1", "from": "javascript", "to": "python", "layout": "wide"}),
+        json!({"source": "Which CPU your machine has?", "from": "english", "to": "python", "questionApi": "unknown"}),
         json!({"source": "1", "from": "javascript", "to": "python", "braces": "below"}),
         json!({"source": "1", "from": "javascript", "to": "python", "indent": 2.5}),
         json!({"source": "1", "from": "javascript", "to": "python", "indent": true}),
@@ -178,13 +184,18 @@ fn answers_the_languages_with_a_json_body() {
     let (status, body) = server.get("/languages");
     assert_eq!(status, 200);
     let answer = parsed(&body);
-    let ids: Vec<&str> = answer["languages"]
-        .as_array()
-        .expect("languages")
+    let languages = answer["languages"].as_array().expect("languages");
+    let ids: Vec<&str> = languages
         .iter()
         .filter_map(|language| language["id"].as_str())
         .collect();
     assert!(ids.contains(&"javascript") && ids.contains(&"python"));
+    let scalar_ids: Vec<&str> = languages
+        .iter()
+        .filter(|language| language["scalar"] == true)
+        .filter_map(|language| language["id"].as_str())
+        .collect();
+    assert_eq!(scalar_ids, SCALAR_LANGUAGE_IDS);
     assert!(
         answer["naturalLanguages"]
             .as_array()

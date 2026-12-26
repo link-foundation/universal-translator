@@ -116,7 +116,7 @@
 
 body {
   margin: 0;
-  min-width: 320px;
+  min-width: 0;
   min-height: 100vh;
   background: var(--page);
 }
@@ -134,11 +134,11 @@ textarea {
   grid-template-rows: auto 1fr auto;
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
-  gap: 20px;
+  gap: 12px;
   min-height: 100vh;
-  width: min(1240px, 100%);
+  width: 100%;
   margin: 0 auto;
-  padding: 32px;
+  padding: 16px 24px;
 }
 
 /* The translator takes the whole width; "How it works" follows below. */
@@ -151,7 +151,7 @@ textarea {
 .panel {
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  padding: 22px 24px;
+  padding: 14px 16px;
   background: color-mix(
     in srgb,
     var(--card) calc(var(--surface-opacity, var(--composer-opacity, 1)) * 100%),
@@ -178,11 +178,33 @@ textarea {
   margin-bottom: 12px;
 }
 
+.tabs,
+.shortcuts,
+.brand,
+.picker,
+.side-options,
+.field,
+.pane,
+.run-tools,
+.check,
+.sample-list > * {
+  min-inline-size: 0;
+}
+.tabs {
+  flex-wrap: wrap;
+}
+.tabs button {
+  line-height: 1.25;
+}
+.tabs svg {
+  width: 1.15em;
+  height: 1.15em;
+}
 .app-header {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto);
   align-items: center;
-  gap: 20px;
+  gap: 12px;
 }
 .brand {
   display: flex;
@@ -232,8 +254,9 @@ textarea {
   width: 100%;
   min-width: 0;
   field-sizing: content;
-  min-inline-size: 7.5rem;
-  max-inline-size: 13rem;
+  min-inline-size: min(7.5rem, 100%);
+  max-inline-size: 16rem;
+  text-overflow: ellipsis;
   padding: 0 10px;
   background: var(--card);
   border: 1px solid var(--line);
@@ -341,7 +364,7 @@ h4 {
 
 .field select,
 .field input,
-.field textarea,
+:is(.field, .painted-input) > textarea,
 .field pre,
 .code-editor,
 .vocabulary textarea {
@@ -356,6 +379,8 @@ h4 {
 .field select,
 .field input {
   min-height: var(--control-height);
+  min-width: 0;
+  text-overflow: ellipsis;
 }
 
 .field select:disabled {
@@ -370,9 +395,8 @@ h4 {
   overflow-wrap: anywhere;
 }
 
-/* Text panes: both panes of a row are as tall as the taller one; a pane
-   grows with its text up to --pane-max and scrolls beyond it. */
-.field textarea,
+/* Text panes outside the translator, including rules and vocabulary. */
+:is(.field, .painted-input) > textarea,
 .field pre,
 .code-editor {
   min-height: var(--pane-min);
@@ -387,7 +411,7 @@ h4 {
   overflow-wrap: anywhere;
 }
 
-.field textarea {
+:is(.field, .painted-input) > textarea {
   field-sizing: content;
   resize: none;
 }
@@ -403,7 +427,7 @@ h4 {
   padding: 4px 0;
 }
 
-[data-wrap='false'] .field textarea,
+[data-wrap='false'] :is(.field, .painted-input) > textarea,
 [data-wrap='false'] .field pre {
   white-space: pre;
   overflow-wrap: normal;
@@ -417,7 +441,7 @@ h4 {
 }
 
 .pane {
-  grid-template-rows: auto 1fr;
+  grid-template-rows: 1fr auto;
 }
 
 .pane > textarea,
@@ -535,7 +559,7 @@ button.link {
   align-items: center;
   gap: 8px;
   min-height: 40px;
-  margin-bottom: 20px;
+  margin-bottom: 12px;
 }
 
 /* One line whatever the task is called: the rest is cut with "…" (the
@@ -585,10 +609,6 @@ button.link {
 /* No browser margin, so a check box lines up with the labels above it. */
 .check input {
   margin: 0;
-}
-
-.code-grid.meta {
-  margin-top: 16px;
 }
 
 /* Under each language picker: the languages of its comments and of its
@@ -696,7 +716,7 @@ button.link {
 
 .standards {
   display: grid;
-  gap: 20px;
+  gap: 12px;
 }
 
 .standards-bar {
@@ -882,15 +902,16 @@ button.link {
     justify-self: stretch;
   }
   .tabs button {
-    flex: 1;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 3px;
     padding: 5px 2px;
     font-size: 0.9rem;
   }
-  .tabs svg {
-    display: none;
-  }
+
   .shortcut select,
   .field select {
+    font-size: max(1rem, 16px);
     padding-inline: 5px;
   }
   .shortcuts {
@@ -905,10 +926,17 @@ button.link {
     flex: 1 1 auto;
     padding: 4px;
   }
-  .sample-list > span {
+  .sample-list > span:first-child,
+  .sample-list > .example-note {
     flex-basis: 100%;
   }
 
+  .sample-list > span:has(input[type='file']) {
+    display: contents;
+  }
+  .sample-list > span:empty {
+    display: none;
+  }
   .app-shell .picker {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -918,9 +946,7 @@ button.link {
   .input-grid {
     gap: 10px;
   }
-  .app-shell .swap {
-    transform: rotate(90deg);
-  }
+
   .field select {
     text-overflow: ellipsis;
   }
@@ -934,7 +960,7 @@ button.link {
 }
 @media (max-width: 860px) {
   .app-shell {
-    padding: 16px;
+    padding: clamp(6px, 2vw, 16px);
   }
 
   .input-grid,
@@ -969,12 +995,13 @@ button.link {
     row-gap: 16px;
   }
 
-  .code-grid.linked > .pane {
+  .app-shell .code-grid.linked > .pane {
     margin: 0;
   }
 
   .swap {
     justify-self: center;
+    transform: rotate(90deg);
   }
 
   /* The checks keep their touch height, one under the other. */
@@ -1074,7 +1101,7 @@ button.link {
 }
 
 .rules-text .code-editor,
-.rules-text textarea {
+.rules-text > textarea {
   --pane-min: 10rem;
 }
 
@@ -1099,28 +1126,99 @@ button.link {
 }
 #settings-panel > input,
 #settings-panel > button {
-  margin: 4px 4px 4px 0;
+  margin-block: 4px;
 }
 #settings-panel .settings-control > * > [data-part='label'],
 #settings-panel .settings-row > output,
 #settings-panel .settings-toolbar select:has(option:only-child) {
   display: none;
 }
-#settings-panel .settings-row {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr);
+#settings-panel {
+  overscroll-behavior: contain;
+  padding: clamp(12px, 3vw, 20px);
 }
-#settings-panel .settings-row > button {
-  justify-self: end;
+#settings-panel .settings-control {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+#settings-panel :is(ui-slider, ui-select) {
+  flex: 1;
+  min-inline-size: 0;
+}
+#settings-panel ui-slider [data-part='track'] {
+  block-size: 44px;
+}
+#settings-panel ui-slider [data-part='thumb'] {
+  inset-block-start: calc(50% - var(--ui-control-thumb-size) / 2);
+}
+#settings-panel [data-part='listbox'] {
+  background: var(--card);
+  border-color: var(--line);
+}
+#settings-panel [role='option'] {
+  padding-block: 6px;
+  line-height: 1.3;
+}
+#settings-panel input[type='number'] {
+  inline-size: 5rem;
+}
+#settings-panel .settings-row {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) auto;
+  padding-block: 8px;
+  gap: 8px;
+}
+#settings-panel summary {
+  line-height: 44px;
+  padding-inline-end: 48px;
+}
+#settings-panel > h2 {
+  line-height: 44px;
+  margin: 0;
+  padding-inline-end: 48px;
+}
+#settings-panel .icon-action,
+.settings-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  --ui-icon-size: 1.2rem;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+}
+#settings-panel .icon-action {
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+}
+#settings-panel .icon-action:enabled:hover {
+  background: var(--code);
+}
+#settings-panel :is(summary, h2) + .icon-action {
+  display: flex;
+  margin-block: -44px 0;
+  margin-inline-start: auto;
+  position: relative;
 }
 @media (max-width: 700px) {
   #settings-panel .settings-row {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 2px;
   }
   #settings-panel .settings-row > button {
-    justify-self: start;
+    grid-area: 1 / 2;
+  }
+  #settings-panel .settings-control {
+    grid-column: 1 / -1;
+  }
+  #settings-panel .settings-changed {
+    display: inline;
+    margin-inline-start: 8px;
+  }
+  #settings-panel :is(input, textarea, select) {
+    font-size: max(16px, 1rem);
   }
 }
-
 .run-tools {
   display: flex;
   align-items: center;
@@ -1146,8 +1244,6 @@ button.link {
 }
 #execution-output {
   overflow: auto;
-  min-height: var(--pane-min);
-  max-height: var(--pane-max);
   border: 1px solid var(--line);
   border-radius: var(--control-radius);
   background: var(--code);
@@ -1175,4 +1271,130 @@ button.link {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   color: var(--error);
+}
+
+.docs pre {
+  padding: 1rem;
+  background: var(--code);
+  border-radius: var(--control-radius);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.docs a {
+  color: var(--color-primary);
+  text-underline-offset: 0.2em;
+}
+
+/* The viewport budget includes the tabs, selectors and execution toolbar. */
+.translator-panel {
+  --pane-height: var(--resized, max(250px, calc(50svh - 230px)));
+}
+.translator-panel .pane > :last-child,
+.painted-input > :is(pre, textarea) {
+  height: var(--pane-height);
+  min-height: 0;
+  max-height: none;
+  min-width: 0;
+}
+.pane > :first-child {
+  align-self: end;
+}
+.pane > .monaco {
+  contain: size;
+}
+/* A partially scrolled first line still accepts taps under the shadow. */
+.code-editor .monaco-editor .scroll-decoration {
+  pointer-events: none;
+}
+.painted-input {
+  position: relative;
+}
+.painted-input > :is(pre, textarea) {
+  display: block;
+  font: max(0.94rem, 16px)/1.5 var(--mono);
+  scrollbar-gutter: stable;
+  field-sizing: fixed;
+  tab-size: 4;
+  direction: ltr;
+}
+.painted-input > pre {
+  pointer-events: none;
+  user-select: none;
+}
+.painted-input > pre span {
+  font: inherit;
+}
+.painted-input > textarea {
+  position: absolute;
+  inset: 0;
+  background: transparent;
+  color: transparent;
+  caret-color: var(--ink);
+  -webkit-text-fill-color: transparent;
+}
+.painted-input textarea::selection {
+  background: color-mix(in srgb, var(--color-primary) 30%, transparent);
+}
+@media (forced-colors: active) {
+  .painted-input > textarea {
+    color: CanvasText;
+    background: Canvas;
+    -webkit-text-fill-color: CanvasText;
+  }
+}
+.pane-sizer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto;
+  min-height: 28px;
+  min-width: 56px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  cursor: row-resize;
+  touch-action: none;
+}
+@media (min-width: 861px) {
+  .code-grid,
+  .code-grid.linked {
+    grid-template-columns: minmax(0, calc(var(--split, 50%) - 20px)) minmax(
+        0,
+        1fr
+      );
+    column-gap: 40px;
+  }
+  .code-grid.linked {
+    grid-template-columns:
+      minmax(0, calc(var(--split, 50%) - 16px))
+      32px minmax(0, 1fr);
+    column-gap: 0;
+  }
+  .pane-sizer {
+    cursor: move;
+    margin-inline-start: calc(var(--split, 50%) - 28px);
+  }
+}
+@media (max-width: 860px) {
+  .translator-panel {
+    --pane-height: var(--resized, max(220px, calc(50svh - 52px)));
+  }
+}
+@media (max-width: 600px), (pointer: coarse) and (max-height: 600px) {
+  .translator-panel {
+    --pane-height: max(180px, calc(50svh - 52px));
+  }
+  .pane-sizer {
+    display: none;
+  }
+  .code-grid.meta {
+    margin-block-start: 16px;
+  }
+}
+
+.target-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  margin-block-end: 1.5rem;
 }

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'test-anywhere';
 
 import { createTranslator } from '../src/index.js';
-import { parseLinks } from '../src/meta/links.js';
+import { parseLinks, readRelations } from '../src/meta/links.js';
 import {
   coverageFile,
   coverageText,
@@ -22,9 +22,11 @@ const entries = Object.entries(programs).flatMap(([id, list]) =>
   list.map(({ section, program }) => ({ id, section, program }))
 );
 
-// "key: field: value" entries of the coverage file as plain objects.
+// "key field value" entries of the coverage file as plain objects.
 const coverage = () => {
-  const [document] = parseLinks(readFileSync(coverageFile, 'utf8'));
+  const [document] = readRelations(
+    parseLinks(readFileSync(coverageFile, 'utf8'))
+  );
   return document.values.map(({ id, values }) => ({
     id,
     ...Object.fromEntries(

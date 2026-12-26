@@ -17,6 +17,7 @@ export function LanguagePicker({
   value,
   entries,
   onChange,
+  locked,
   auto,
   t,
 }) {
@@ -33,11 +34,31 @@ export function LanguagePicker({
     h(
       'label',
       { className: 'field', htmlFor: `${id}-language` },
-      h('span', null, label),
+      h(
+        'span',
+        { className: locked ? 'target-label' : undefined },
+        label,
+        locked &&
+          h(
+            'svg',
+            {
+              width: '1.1em',
+              height: '1.1em',
+              viewBox: '0 0 24 24',
+              fill: 'none',
+              stroke: 'currentColor',
+              strokeWidth: 2,
+              'aria-hidden': true,
+            },
+            h('rect', { x: 5, y: 10, width: 14, height: 11, rx: 2 }),
+            h('path', { d: 'M8 10V7a4 4 0 0 1 8 0v3M12 14v3' })
+          )
+      ),
       h(
         'select',
         {
           id: `${id}-language`,
+          disabled: locked,
           value: detecting ? 'auto' : entry.id,
           onChange: (event) =>
             onChange(
@@ -73,7 +94,7 @@ export function LanguagePicker({
           id: `${id}-version`,
           title: entry?.versions.find((item) => item.id === value)?.label,
           value: entry ? value : '',
-          disabled: !entry || entry.versions.length < 2,
+          disabled: locked || !entry || entry.versions.length < 2,
           onChange: (event) => onChange(event.target.value),
         },
         entry

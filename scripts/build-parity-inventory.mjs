@@ -7,33 +7,25 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { format } from 'prettier';
+import { formatManifest, parseManifest } from '../bin/parity.js';
+import { isShard, shardInventory } from './parity/shards.mjs';
 import { fingerprint, inspectSync } from '../bin/sync.js';
 import { buildInventory, trees } from './parity/inventory.mjs';
 
 const root = new URL('../', import.meta.url);
 const modules = buildInventory(root);
-const outputs = new Map();
-const inventory = [];
-for (let start = 0; start < modules.length; start += 1000) {
-  const path = `data/parity/inventory-${start / 1000 + 1}.jsonl`;
-  const source = `${modules
-    .slice(start, start + 1000)
-    .map((entry) => JSON.stringify(entry))
-    .join('\n')}\n`;
-  outputs.set(path, source);
-  inventory.push({ path, sha256: fingerprint(source) });
-}
+const outputs = shardInventory(modules);
+const inventory = [...outputs].map(([path, source]) => ({
+  path,
+  sha256: fingerprint(source),
+}));
 const manifest = {
   version: 1,
   engines: ['javascript', 'rust'],
   trees,
   inventory,
 };
-outputs.set(
-  'parity.json',
-  await format(JSON.stringify(manifest), { parser: 'json' })
-);
+outputs.set('parity.lino', formatManifest(manifest));
 const check = process.argv.includes('--check');
 if (process.argv.slice(2).some((arg) => arg !== '--check')) {
   throw new Error('Usage: node scripts/build-parity-inventory.mjs [--check]');
@@ -54,12 +46,15 @@ for (const [path, source] of outputs) {
   }
 }
 const obsolete = readdirSync(new URL('data/parity/', root)).filter(
-  (name) => name.endsWith('.jsonl') && !outputs.has(`data/parity/${name}`)
+  (name) =>
+    (name.endsWith('.jsonl') || isShard(`data/parity/${name}`)) &&
+    !outputs.has(`data/parity/${name}`)
 );
 if (obsolete.length) {
   throw new Error(`Remove obsolete inventory shards: ${obsolete.join(', ')}`);
 }
-const report = inspectSync(fileURLToPath(root), manifest);
+const saved = parseManifest(readFileSync(new URL('parity.lino', root), 'utf8'));
+const report = inspectSync(fileURLToPath(root), saved);
 if (!report.clean) {
   throw new Error(JSON.stringify(report.drift));
 }

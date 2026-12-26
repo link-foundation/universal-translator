@@ -22,7 +22,7 @@
 //               is still found through its stem (мира -> мир)
 //   spaced      'no' when words are written without spaces between them
 
-import { parseLinks } from '../meta/links.js';
+import { parseLinks, readRelations } from '../meta/links.js';
 import { naturalSources } from './sources.js';
 
 const fold = (text) => text.toLocaleLowerCase();
@@ -43,7 +43,7 @@ let concepts;
 // the most frequent concept first.
 export function vocabularyConcepts() {
   if (!concepts) {
-    const [root] = parseLinks(naturalSources['vocabulary.lino']);
+    const [root] = readRelations(parseLinks(naturalSources['vocabulary.lino']));
     concepts = root.values.map(({ id, values }) => {
       const forms = {};
       let part;
@@ -81,7 +81,7 @@ function caseTables(fields, kind) {
 // The grammar of a base language (every field is optional).
 export function grammarOf(base) {
   if (!grammars) {
-    const [root] = parseLinks(naturalSources['grammar.lino']);
+    const [root] = readRelations(parseLinks(naturalSources['grammar.lino']));
     grammars = new Map(
       root.values.map(({ id, values }) => {
         const fields = Object.fromEntries(

@@ -1,410 +1,410 @@
 natural:
-  id: 'hausa'
-  label: 'Hausa'
-  native-label: 'Hausa'
-  family: 'Afro-Asiatic'
-  speakers: '80 million'
-  sentence-end: '.'
-  block-end: ':'
-  quotes: '“' '”'
-  list-separator: ','
-  list-and: 'da'
-  true: 'gaskiya'
-  false: 'ƙarya'
-  note:
-    sequence:
-      literal: 'Lura: '
-      capture: text
-  definitions:
-    terms:
+  id hausa
+  label Hausa
+  native-label Hausa
+  family Afro-Asiatic
+  speakers '80 million'
+  sentence-end .
+  block-end ':'
+  quotes “ ”
+  list-separator ,
+  list-and da
+  true gaskiya
+  false ƙarya
+  note
+    sequence
+      literal 'Lura: '
+      capture text
+  definitions
+    terms
       interrogative:
-        literal: 'Mene ne'
+        literal 'Mene ne'
       query-scope:
-        sequence:
-          literal: 'ga kowane '
-          capture: variable
-          literal: ' a cikin '
-          capture: source
+        sequence
+          literal 'ga kowane '
+          capture variable
+          literal ' a cikin '
+          capture source
       query-deferred:
-        literal: “jinkiri”
-    productions:
+        literal “jinkiri”
+    productions
       answer-type:
-        sequence:
-          literal: 'nau’in '
-          capture: subject
+        sequence
+          literal 'nau’in '
+          capture subject
       question-type:
-        sequence:
-          reference: interrogative
-          literal: ' '
-          reference: answer-type
+        sequence
+          reference interrogative
+          literal ' '
+          reference answer-type
       answer-documentation:
-        sequence:
-          literal: 'bayanin '
-          capture: subject
+        sequence
+          literal 'bayanin '
+          capture subject
       question-documentation:
-        sequence:
-          reference: interrogative
-          literal: ' '
-          reference: answer-documentation
+        sequence
+          reference interrogative
+          literal ' '
+          reference answer-documentation
       answer-source:
-        sequence:
-          literal: 'lambar asalin '
-          capture: subject
+        sequence
+          literal 'lambar asalin '
+          capture subject
       question-source:
-        sequence:
-          reference: interrogative
-          literal: ' '
-          reference: answer-source
+        sequence
+          reference interrogative
+          literal ' '
+          reference answer-source
       answer-details:
-        sequence:
-          literal: 'cikakken bayani game da '
-          capture: subject
+        sequence
+          literal 'cikakken bayani game da '
+          capture subject
       question-details:
-        sequence:
-          reference: interrogative
-          literal: ' '
-          reference: answer-details
+        sequence
+          reference interrogative
+          literal ' '
+          reference answer-details
       answer-query:
-        sequence:
-          literal: 'ƙimomin '
-          capture: projection
-          literal: ' '
-          reference: query-scope
-          literal: ' idan '
-          capture: condition
+        sequence
+          literal 'ƙimomin '
+          capture projection
+          literal ' '
+          reference query-scope
+          literal ' idan '
+          capture condition
       question-query:
-        sequence:
-          literal: 'Waɗanne '
-          reference: answer-query
+        sequence
+          literal 'Waɗanne '
+          reference answer-query
       answer-deferred-query:
-        sequence:
-          reference: query-deferred
-          literal: ' '
-          reference: answer-query
+        sequence
+          reference query-deferred
+          literal ' '
+          reference answer-query
       question-deferred-query:
-        sequence:
-          reference: query-deferred
-          literal: ' '
-          reference: question-query
+        sequence
+          reference query-deferred
+          literal ' '
+          reference question-query
       element:
-        sequence:
-          literal: 'abu '
-          capture: index
-          literal: ' a cikin '
-          capture: array
+        sequence
+          literal 'abu '
+          capture index
+          literal ' a cikin '
+          capture array
       set-element:
-        sequence:
-          literal: 'Canza '
-          reference: element
-            array: name
-          literal: ' zuwa '
-          capture: value
-  definitions:
-    productions:
+        sequence
+          literal 'Canza '
+          reference element
+            array name
+          literal ' zuwa '
+          capture value
+  definitions
+    productions
       documentation:
-        sequence:
-          literal: 'Bayani shi ne '
-          capture: value
+        sequence
+          literal 'Bayani shi ne '
+          capture value
       function:
-        sequence:
-          literal: 'Ayyana '
-          capture: name
-          literal: ' da '
-          capture: parameters
+        sequence
+          literal 'Ayyana '
+          capture name
+          literal ' da '
+          capture parameters
       function-without-parameters:
-        sequence:
-          literal: 'Ayyana '
-          capture: name
+        sequence
+          literal 'Ayyana '
+          capture name
       declare:
-        sequence:
-          literal: 'Ƙirƙiri '
-          capture: name
-          literal: ' mai ƙima '
-          capture: value
+        sequence
+          literal 'Ƙirƙiri '
+          capture name
+          literal ' mai ƙima '
+          capture value
       assign:
-        sequence:
-          literal: 'Canza '
-          capture: name
-          literal: ' zuwa '
-          capture: value
+        sequence
+          literal 'Canza '
+          capture name
+          literal ' zuwa '
+          capture value
       increase:
-        sequence:
-          literal: 'Ƙara '
-          capture: name
-          literal: ' da '
-          capture: value
+        sequence
+          literal 'Ƙara '
+          capture name
+          literal ' da '
+          capture value
       decrease:
-        sequence:
-          literal: 'Rage '
-          capture: name
-          literal: ' da '
-          capture: value
+        sequence
+          literal 'Rage '
+          capture name
+          literal ' da '
+          capture value
       print-line:
-        sequence:
-          literal: 'Rubuta '
-          capture: value
-          literal: ' kuma ka gama layi'
+        sequence
+          literal 'Rubuta '
+          capture value
+          literal ' kuma ka gama layi'
       print:
-        sequence:
-          literal: 'Rubuta '
-          capture: value
+        sequence
+          literal 'Rubuta '
+          capture value
       return-value:
-        sequence:
-          literal: 'Mayar da '
-          capture: value
+        sequence
+          literal 'Mayar da '
+          capture value
       return:
-        literal: 'Tsaya nan'
+        literal 'Tsaya nan'
       nothing:
-        literal: 'Kada ka yi komai'
+        literal 'Kada ka yi komai'
       evaluate:
-        sequence:
-          literal: 'Gudanar da '
-          capture: expression
+        sequence
+          literal 'Gudanar da '
+          capture expression
       if:
-        sequence:
-          literal: 'Idan '
-          capture: condition
-          literal: ', yi wannan'
+        sequence
+          literal 'Idan '
+          capture condition
+          literal ', yi wannan'
       else-if:
-        sequence:
-          literal: 'In ba haka ba, idan '
-          capture: condition
-          literal: ', yi wannan'
+        sequence
+          literal 'In ba haka ba, idan '
+          capture condition
+          literal ', yi wannan'
       else:
-        literal: 'In ba haka ba, yi wannan'
+        literal 'In ba haka ba, yi wannan'
       while:
-        sequence:
-          literal: 'Yayin da '
-          capture: condition
-          literal: ', maimaita wannan'
+        sequence
+          literal 'Yayin da '
+          capture condition
+          literal ', maimaita wannan'
       for:
-        sequence:
-          literal: 'Ga kowane '
-          capture: variable
-          literal: ' daga '
-          capture: start
-          literal: ' zuwa '
-          capture: last
-          literal: ', maimaita wannan'
+        sequence
+          literal 'Ga kowane '
+          capture variable
+          literal ' daga '
+          capture start
+          literal ' zuwa '
+          capture last
+          literal ', maimaita wannan'
       call:
-        sequence:
-          capture: callee
-          literal: ' na ('
-          capture: arguments
-          literal: ')'
+        sequence
+          capture callee
+          literal ' na ('
+          capture arguments
+          literal ')'
       call-without-arguments:
-        sequence:
-          capture: callee
-          literal: ' ba tare da hujja ba'
+        sequence
+          capture callee
+          literal ' ba tare da hujja ba'
       join:
-        sequence:
-          capture: left
-          literal: ' sannan '
-          capture: right
+        sequence
+          capture left
+          literal ' sannan '
+          capture right
       or:
-        sequence:
-          capture: left
-          literal: ' ko '
-          capture: right
+        sequence
+          capture left
+          literal ' ko '
+          capture right
       and:
-        sequence:
-          capture: left
-          literal: ' kuma '
-          capture: right
+        sequence
+          capture left
+          literal ' kuma '
+          capture right
       not:
-        sequence:
-          literal: 'akasin '
-          capture: operand
+        sequence
+          literal 'akasin '
+          capture operand
       negate:
-        sequence:
-          literal: 'korau na '
-          capture: operand
+        sequence
+          literal 'korau na '
+          capture operand
       equal:
-        choice:
-          sequence:
-            capture: left
-            literal: ' daidai yake da '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' = '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' == '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' daidai yake da '
+            capture right
+          sequence
+            capture left
+            literal ' = '
+            capture right
+          sequence
+            capture left
+            literal ' == '
+            capture right
       not-equal:
-        choice:
-          sequence:
-            capture: left
-            literal: ' bai yi daidai da '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' != '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' ≠ '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' <> '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' bai yi daidai da '
+            capture right
+          sequence
+            capture left
+            literal ' != '
+            capture right
+          sequence
+            capture left
+            literal ' ≠ '
+            capture right
+          sequence
+            capture left
+            literal ' <> '
+            capture right
       less:
-        choice:
-          sequence:
-            capture: left
-            literal: ' ya gaza '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' < '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' ya gaza '
+            capture right
+          sequence
+            capture left
+            literal ' < '
+            capture right
       less-or-equal:
-        choice:
-          sequence:
-            capture: left
-            literal: ' bai wuce '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' <= '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' ≤ '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' bai wuce '
+            capture right
+          sequence
+            capture left
+            literal ' <= '
+            capture right
+          sequence
+            capture left
+            literal ' ≤ '
+            capture right
       greater:
-        choice:
-          sequence:
-            capture: left
-            literal: ' ya wuce '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' > '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' ya wuce '
+            capture right
+          sequence
+            capture left
+            literal ' > '
+            capture right
       greater-or-equal:
-        choice:
-          sequence:
-            capture: left
-            literal: ' bai gaza '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' >= '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' ≥ '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' bai gaza '
+            capture right
+          sequence
+            capture left
+            literal ' >= '
+            capture right
+          sequence
+            capture left
+            literal ' ≥ '
+            capture right
       add:
-        choice:
-          sequence:
-            capture: left
-            literal: ' ƙari '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' + '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' ƙari '
+            capture right
+          sequence
+            capture left
+            literal ' + '
+            capture right
       subtract:
-        choice:
-          sequence:
-            capture: left
-            literal: ' ragi '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' - '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' ragi '
+            capture right
+          sequence
+            capture left
+            literal ' - '
+            capture right
       multiply:
-        choice:
-          sequence:
-            capture: left
-            literal: ' sau '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' * '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' sau '
+            capture right
+          sequence
+            capture left
+            literal ' * '
+            capture right
       divide:
-        choice:
-          sequence:
-            capture: left
-            literal: ' raba da '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' / '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' raba da '
+            capture right
+          sequence
+            capture left
+            literal ' / '
+            capture right
       remainder:
-        choice:
-          sequence:
-            capture: left
-            literal: ' modulo '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' % '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' modulo '
+            capture right
+          sequence
+            capture left
+            literal ' % '
+            capture right
       array:
-        sequence:
-          literal: 'jeri ('
-          capture: elements
-          literal: ')'
+        sequence
+          literal 'jeri ('
+          capture elements
+          literal ')'
       new-array:
-        sequence:
-          literal: 'jeri mai tsawon '
-          capture: length
-          literal: ' cike da '
-          capture: fill
+        sequence
+          literal 'jeri mai tsawon '
+          capture length
+          literal ' cike da '
+          capture fill
       length:
-        sequence:
-          literal: 'tsawon '
-          capture: array
-  words:
-    ackermann: 'ackermann'
-    bottles: 'kwalabe'
-    common: 'tarayya'
-    count: 'ƙidaya'
-    current: 'yanzu'
-    digits: 'lambobi'
-    disks: 'faifai'
-    divisor: 'rabo'
-    factorial: 'fakitoriyal'
-    female: 'mace'
-    fibonacci: 'fibonacci'
-    first: 'farko'
-    greatest: 'babba'
-    hailstone: 'ƙanƙara'
-    index: 'fihirisa'
-    is: 'shin'
-    leap: 'tsalle'
-    limit: 'iyaka'
-    male: 'namiji'
-    move: 'matsar'
-    multiple: 'ninki'
-    next: 'gaba'
-    number: 'lamba'
-    numbers: 'adadai'
-    of: 'na'
-    pass: 'zagaye'
-    perfect: 'cikakke'
-    position: 'matsayi'
-    previous: 'baya'
-    prime: 'tushe'
-    product: 'sakamako'
-    remainder: 'saura'
-    second: 'biyu'
-    source: 'asali'
-    spare: 'ajiya'
-    squares: "murabba'ai"
-    step: 'mataki'
-    steps: 'matakai'
-    sum: 'jimla'
-    swap: 'musanya'
-    target: 'manufa'
-    total: 'duka'
-    year: 'shekara'
+        sequence
+          literal 'tsawon '
+          capture array
+  words
+    ackermann ackermann
+    bottles kwalabe
+    common tarayya
+    count ƙidaya
+    current yanzu
+    digits lambobi
+    disks faifai
+    divisor rabo
+    factorial fakitoriyal
+    female mace
+    fibonacci fibonacci
+    first farko
+    greatest babba
+    hailstone ƙanƙara
+    index fihirisa
+    is shin
+    leap tsalle
+    limit iyaka
+    male namiji
+    move matsar
+    multiple ninki
+    next gaba
+    number lamba
+    numbers adadai
+    of na
+    pass zagaye
+    perfect cikakke
+    position matsayi
+    previous baya
+    prime tushe
+    product sakamako
+    remainder saura
+    second biyu
+    source asali
+    spare ajiya
+    squares "murabba'ai"
+    step mataki
+    steps matakai
+    sum jimla
+    swap musanya
+    target manufa
+    total duka
+    year shekara

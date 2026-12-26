@@ -1,9 +1,9 @@
+import { readModules } from '../../experiments/issue-57-session/module-links.mjs';
 import assert from 'node:assert/strict';
 import { describe, it } from 'test-anywhere';
 import { translateTextModule } from '../../experiments/issue-57-session/text-functions.mjs';
 import { readSource } from '../../experiments/issue-57-session/module-bindings.mjs';
 import { auditSource } from '../../experiments/issue-57-session/source-roundtrip.mjs';
-import { parseLinks } from '../src/meta/links.js';
 
 const js = 'js/src/translation/corpus-frequencies.js';
 const rust = 'rust/src/corpus_frequencies.rs';
@@ -21,7 +21,7 @@ describe('frequency modules with a checked data dependency', () => {
     assert.equal(result.output, port);
     assert.equal(back.output, source);
     assert.equal(result.meta, back.meta);
-    const [tree] = parseLinks(result.meta);
+    const [tree] = readModules(result.meta);
     assert.deepEqual(
       tree.values.map(({ id }) => id),
       ['frequency-tables', 'count-or-zero', 'positive-form-counts']

@@ -1,3 +1,4 @@
+import { checkDefinitions, parseLinks } from '../src/meta/links.js';
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'test-anywhere';
 
@@ -207,6 +208,32 @@ describe('standards of natural languages', () => {
 });
 
 describe('natural standards crafted in an editor', () => {
+  it('shares relation names across distinct productions', () => {
+    const entries = [
+      {
+        concept: 'template:print-line',
+        words: ['Display {value}', 'Present {value}'],
+      },
+      { concept: 'template:return-value', words: ['Yield {value}'] },
+    ];
+    const options = { id: 'english-display', base: 'english', entries };
+    const source = naturalStandardSource(options);
+    checkDefinitions(parseLinks(source));
+    registerNaturalLanguage(source);
+    try {
+      const vocabulary = naturalVocabulary(options.id);
+      for (const { concept, words } of entries) {
+        expect(
+          vocabulary.find((entry) => entry.concept === concept)?.words
+        ).toEqual(words);
+      }
+    } finally {
+      unregisterNaturalLanguage(options.id);
+    }
+    expect(() =>
+      naturalStandardSource({ ...options, entries: [...entries, entries[0]] })
+    ).toThrow('Duplicate production');
+  });
   it('writes only the changed entries over the closest language', () => {
     const entries = naturalVocabulary('english').map((entry) => {
       if (entry.concept === 'template:print-line') {
@@ -225,16 +252,16 @@ describe('natural standards crafted in an editor', () => {
     expect(source).toBe(
       [
         'natural:',
-        '  id: english-mine',
-        "  label: 'My English'",
-        '  extends: english',
-        "  true: 'yes'",
-        '  definitions:',
-        '    productions:',
+        '  id english-mine',
+        "  label 'My English'",
+        '  extends english',
+        "  true 'yes'",
+        '  definitions',
+        '    productions',
         '      print-line:',
-        '        sequence:',
-        "          literal: 'Show '",
-        '          capture: value',
+        '        sequence',
+        "          literal 'Show '",
+        '          capture value',
         '',
       ].join('\n')
     );

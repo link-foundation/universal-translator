@@ -1,5 +1,6 @@
 // The examples use the public vocabulary and sentence templates directly.
 // Never derive an independent input from an engine's generated translation.
+import controlledProfiles from './controlled-profiles.mjs';
 import { createHash } from 'node:crypto';
 import { juliaSource } from './julia.mjs';
 import { perlSource } from './perl.mjs';
@@ -8,10 +9,7 @@ import { rSource } from './r.mjs';
 import { rubySource } from './ruby.mjs';
 import { luaProfiles, luaSource } from './lua.mjs';
 import { ecmaSource, ecmaProfiles } from './ecmascript.mjs';
-import {
-  naturalLanguage,
-  naturalLanguageIds,
-} from '../../../js/src/natural/catalog.js';
+import { naturalLanguage } from '../../../js/src/natural/catalog.js';
 
 const headings = new Set([
   'function',
@@ -101,7 +99,9 @@ function renderer(id) {
       .join('');
 }
 
-const renderers = new Map(naturalLanguageIds().map((id) => [id, renderer(id)]));
+// controlled.jsonl digests cover these independent inputs in this order.
+// Keep new catalogue entries visible as missing until their fixtures are verified.
+const renderers = new Map(controlledProfiles.map((id) => [id, renderer(id)]));
 
 export const recipeProfiles = [
   ...renderers.keys(),

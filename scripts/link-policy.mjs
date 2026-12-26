@@ -1,0 +1,36 @@
+// Apply the upstream checker independently to each complete document.
+import { relative, sep } from 'node:path';
+import { checkDocument } from '../vendor/links-notation/CheckDocument.js';
+
+const rules = {
+  'duplicate-definition': 'error',
+  'prefer-indentation': 'error',
+  'numeric-id': 'error',
+  'percent-encoding': 'error',
+  'base64-encoding': 'error',
+  'hex-encoding': 'error',
+  'encoded-text': 'error',
+};
+
+export function checkLinkDocument(path, source) {
+  const file = relative(process.cwd(), path).split(sep).join('/');
+  const policy = { ...rules };
+  // The grammar codec consumes percent-encoded UTF-8 bytes. A quoted space
+  // is invalid there. The NASM Tree-sitter sources contain a literal %00.
+  if (source.startsWith('grammar-document:')) {
+    policy['percent-encoding'] = 'ignored';
+  }
+  // Preserve historical exports, including their original GitHub node IDs.
+  if (file.startsWith('docs/case-studies/')) {
+    policy['base64-encoding'] = 'ignored';
+    policy['prefer-indentation'] = 'ignored';
+  }
+  return checkDocument(source, { rules: policy }).filter(
+    ({ rule, id }) =>
+      !(
+        rule === 'percent-encoding' &&
+        id === '%00' &&
+        /^data\/grammars\/nasm\/(grammar|node-types)\.lino$/u.test(file)
+      )
+  );
+}

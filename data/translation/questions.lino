@@ -1,0 +1,728 @@
+questions:
+  definitions
+    Name
+      model-name:
+        slot model
+      field-name:
+        slot field
+      model-field: model-name (literal _) field-name
+      answer: (literal answer_) model-field
+      host-getter: (literal get_) model-field
+      agda-answer: (literal answer-) model-name (literal -) field-name
+      ada-answer: (literal Answer_) model-field
+      data:
+        literal data
+      api:
+        literal api
+      url:
+        literal url
+      response:
+        literal response
+    Blank
+      line:
+        break line
+    Token
+      indent:
+        literal '    '
+      empty-arguments:
+        literal '()'
+      end-statement:
+        literal ;
+      comma:
+        literal ', '
+      double-quote:
+        literal '"'
+      single-quote:
+        literal "'"
+    Text
+      model-key: double-quote model-name double-quote
+      field-key: double-quote field-name double-quote
+      quoted-model: single-quote model-name single-quote
+      quoted-field: single-quote field-name single-quote
+      proc-file:
+        literal /proc/cpuinfo
+      firmware-file:
+        literal /sys/class/dmi/id/bios_version
+      model-label:
+        literal 'model name'
+      gpu-command:
+        literal nvidia-smi
+      gpu-selection:
+        literal --query-gpu=name
+      gpu-format:
+        literal --format=csv,noheader
+      encoding: single-quote (literal utf8) single-quote
+    RecordFieldRead
+      selector: model-name (literal .) field-name
+      member: (literal .) selector
+      read-property: data member
+      api-member: api member
+      node-cpu-reference:
+        literal 'os.cpus('
+      python-os-reference:
+        literal 'platform.system('
+      python-version-reference:
+        literal 'platform.python_version('
+      runtime-version:
+        literal process.version
+      cpu-model: first-cpu
+        literal ?.model
+      response-status: response
+        literal .status
+      response-ok: response
+        literal .ok
+    Index
+      model-index: (literal [) model-key
+        literal ]
+      field-index: (literal [) field-key
+        literal ]
+      index-path: model-index field-index
+      read-index: data index-path
+      single-path: (literal [) quoted-model (literal ][) quoted-field
+        literal ]
+      php-index: (literal $) data single-path
+      perl-index: (literal $_[0]->{) quoted-model (literal }{) quoted-field
+        literal }
+      objc-index: data (literal [@) model-key (literal ][@) field-key
+        literal ]
+      r-index: data (literal [) model-index (literal ][) field-index
+        literal ]
+      first-cpu: cpu-list
+        literal [0]
+    Parameters
+      key-pair: model-key comma field-key
+      quoted-pair: quoted-model comma quoted-field
+      key-arguments: (literal '(') key-pair
+        literal ')'
+      quoted-arguments: (literal '(') quoted-pair
+        literal ')'
+      data-arguments: (literal '(') data
+        literal ')'
+      api-arguments: (literal '(') api
+        literal ')'
+      url-arguments: (literal '(') url
+        literal ')'
+      gpu-options: single-quote gpu-selection single-quote comma single-quote gpu-format single-quote
+      gpu-list: (literal [) gpu-options
+        literal ]
+    Call
+      lookup-call: (literal get) key-arguments
+      quoted-lookup: (literal get) quoted-arguments
+      curried-lookup: (literal 'get ') model-key (literal ' ') field-key
+      host-call: host-getter empty-arguments
+      getter-call: api-member empty-arguments
+      ruby-fetch: data (literal '.fetch(') model-key (literal ').fetch(') field-key
+        literal ')'
+      cpp-fetch: data (literal '.at(') model-key (literal ').at(') field-key
+        literal ')'
+      elixir-fetch: (literal 'get_in(') data comma (literal [) key-pair
+        literal '])'
+      java-call: (literal get.apply) key-arguments
+      ruby-each: (literal 'File.foreach(') single-quote proc-file single-quote
+        literal ')'
+      ruby-find: ruby-each (literal '.find { |line| line.start_with?(') single-quote model-label single-quote
+        literal ') }'
+      ruby-value: ruby-find (literal '.to_s.partition(') single-quote (literal ':') single-quote
+        literal ').last.strip'
+      rust-split: cpu-lines (literal '.and_then(|line| line.split_once(') single-quote (literal ':') single-quote
+        literal '))'
+      rust-value: rust-split (literal '.map_or(') double-quote double-quote comma (literal '|(_, name)| name') trim (literal ').to_owned') empty-arguments
+      cpu-list: (literal cpus) empty-arguments
+      cpu-file: (literal 'open(') single-quote proc-file single-quote
+        literal ')'
+      gpu-process: (literal 'execFileSync(') single-quote gpu-command single-quote comma gpu-list comma (literal '{ encoding: ') encoding
+        literal ' })'
+      gpu-pipe: (literal 'check_output([') single-quote gpu-command single-quote comma gpu-options (literal ]) comma
+        literal 'text=True)'
+      bios-read: (literal 'readFileSync(') single-quote firmware-file single-quote comma encoding
+        literal ')'
+      bios-path: (literal 'Path(') single-quote firmware-file single-quote
+        literal ')'
+      bios-text: bios-path (literal .read_text) empty-arguments
+      cpu-rust-file: (literal 'std::fs::read_to_string(') double-quote proc-file double-quote
+        literal ')?'
+      py-version: python-version-reference
+        literal ')'
+      py-system: python-os-reference
+        literal ')'
+      node-system: (literal type) empty-arguments
+      web-url: (literal 'urlopen(') url comma
+        literal 'timeout=10)'
+      json-read: (literal 'json.load(') response
+        literal ')'
+      http-fetch: (literal fetch) url-arguments
+      decode-json: response (literal .json) empty-arguments
+      trim: (literal .trim) empty-arguments
+      strip: (literal .strip) empty-arguments
+      tail-call: answer (literal ':') line indent (literal 'jmp ') host-getter
+      tail-branch: answer (literal ':') line indent (literal 'b ') host-getter
+      cil-call: (literal 'call string Model::') host-call
+      jvm-call: (literal 'invokestatic Model/') host-call jvm-string
+      llvm-call: (literal '%value = call ptr @') host-call
+    If
+      http-check: (literal 'if (!') response-ok (literal ') throw new Error(String(') response-status (literal '))') end-statement
+    Declaration
+      http-response: (literal 'const ') response (literal ' = await ') http-fetch end-statement
+    Query
+      matching-lines: (literal 'line in info if line.startswith(') single-quote model-label single-quote
+        literal ')'
+      cpu-lines: (literal info.lines) empty-arguments (literal '.find(|line| line.starts_with(') double-quote model-label double-quote
+        literal '))'
+      partition-model: (literal 'line.partition(') single-quote (literal ':') single-quote (literal ')[2]') strip
+      cpu-generator: (literal '(') partition-model (literal ' for ') matching-lines
+        literal ')'
+      link-projection: (literal '(($id: ') model-field
+        literal ' $value))'
+      jsonpath-queries: (literal $) member
+      yq-queries: member
+      xpath-queries: (literal /) model-name (literal /) field-name (literal /text) empty-arguments
+      graphql-queries: (literal 'query { ') model-name (literal ' { ') field-name
+        literal ' } }'
+      linq-queries: (literal 'from item in ') model-name (literal ' select item.') field-name
+      links-queries: (literal '(') link-projection (literal ' ') link-projection
+        literal ')'
+      sql-queries: (literal 'SELECT ') field-key (literal ' FROM ') model-key end-statement
+    Return
+      return-prefix:
+        literal 'return '
+      return-property: return-prefix read-property
+      return-getter: return-prefix getter-call
+      return-lookup: return-prefix lookup-call
+      return-index: return-prefix read-index
+      web-result: return-prefix (literal '(await ') decode-json (literal ')') member end-statement
+      python-web-result: return-prefix json-read single-path
+    Block
+      web-body: (literal {) line indent http-response line indent http-check line indent web-result line
+        literal }
+      getter-body: (literal '{ ') return-getter end-statement
+        literal ' }'
+      property-body: (literal '{ ') return-property end-statement
+        literal ' }'
+      call-body: (literal '{ ') return-lookup end-statement
+        literal ' }'
+      expression-body: (literal '{ ') lookup-call
+        literal ' }'
+      host-body: (literal '{ ') host-call
+        literal ' }'
+    Parameter
+      typed-record: data (literal ': { ') model-name (literal ': { ') field-name
+        literal ': string } }'
+      typed-api: api (literal ': { ') model-name (literal ': { ') field-name empty-arguments
+        literal ': string } }'
+      c-lookup: (literal 'const char *(*get)(const char *') comma
+        literal 'const char *)'
+      csharp-lookup: (literal System.Func<string) comma (literal string) comma
+        literal 'string> get'
+      java-lookup: (literal java.util.function.BiFunction<String) comma (literal String) comma
+        literal 'String> get'
+      go-map: data
+        literal ' map[string]map[string]string'
+      rust-lookup: (literal 'get: impl Fn(&str') comma
+        literal '&str) -> String'
+      dart-lookup: (literal 'String Function(String') comma
+        literal 'String) get'
+      scala-lookup: (literal 'get: (String') comma
+        literal 'String) => String'
+      nim-lookup: (literal 'get: proc(m') comma
+        literal 'f: string): string'
+      d-lookup: (literal 'string delegate(string') comma
+        literal 'string) get'
+      pascal-lookup: (literal 'type TLookup = function(m') comma (literal 'f: string): string') end-statement
+      fortran-lookup: (literal 'character(256)') comma
+        literal 'external :: get'
+      ada-lookup: (literal 'Lookup : access function (M') comma (literal 'F : String) ') return-prefix
+        literal String
+      vb-lookup: (literal 'getValue As System.Func(Of String') comma (literal String) comma
+        literal 'String)'
+      jvm-string: (literal Ljava/lang/String) end-statement
+      callable-type: (literal '(String') comma
+        literal 'String) -> String'
+      arrow-type:
+        literal 'String → String → String'
+    Import
+      foundation:
+        literal '#import <Foundation/Foundation.h>'
+      rocq-string: (literal 'From Stdlib Require Import String.') line
+        literal 'Open Scope string_scope.'
+      agda-string:
+        literal 'open import Agda.Builtin.String'
+      wat-import: (literal '(import ') double-quote (literal model) double-quote (literal ' ') double-quote host-getter double-quote
+        literal ' (func $get (result i32)))'
+      platform:
+        literal 'import platform'
+      cpu-module: (literal 'import { cpus } from ') single-quote (literal 'node:os') single-quote end-statement
+      os-module: (literal 'import { type } from ') single-quote (literal 'node:os') single-quote end-statement
+      files-module: (literal 'import { readFileSync } from ') single-quote (literal 'node:fs') single-quote end-statement
+      child-module: (literal 'import { execFileSync } from ') single-quote (literal 'node:child_process') single-quote end-statement
+      subprocess:
+        literal 'from subprocess import check_output'
+      pathlib:
+        literal 'from pathlib import Path'
+      json-module:
+        literal 'import json'
+      urllib:
+        literal 'from urllib.request import urlopen'
+    Production
+      js-head: (literal 'function ') answer
+      js-function: js-head empty-arguments (literal ' { ') return-prefix
+      js-model: js-head data-arguments
+      py-head: (literal 'def ') answer
+      py-function: py-head empty-arguments (literal ':') line indent
+      py-model: py-head data-arguments
+      rust-head: (literal 'fn ') answer
+      rust-function: rust-head empty-arguments
+      data-model: answer data-arguments
+      bare-function: answer empty-arguments
+        literal ' { '
+      native-end: end-statement
+        literal ' }'
+    Function
+      python-model: py-model (literal ':') line indent return-index
+      javascript-model: js-model (literal ' ') property-body
+      typescript-model: js-head (literal '(') typed-record (literal ') ') property-body
+      ruby-model: py-model line (literal '  ') ruby-fetch line
+        literal end
+      lua-model: js-model (literal ' ') return-property
+        literal ' end'
+      php-model: (literal <?php) line js-head (literal '($') data (literal ') { ') return-prefix php-index native-end
+      c-model: (literal 'const char *') answer (literal '(') c-lookup (literal ') {') line indent return-lookup end-statement line
+        literal }
+      objc-model: foundation line (literal 'id ') answer (literal '(NSDictionary *') data (literal ') { ') return-prefix objc-index native-end
+      cpp-model: (literal 'template<class Data> auto ') answer (literal '(const Data& ') data (literal ') { ') return-prefix cpp-fetch native-end
+      csharp-model: (literal 'static string ') answer (literal '(') csharp-lookup (literal ') => ') lookup-call end-statement
+      java-model: (literal 'static String ') answer (literal '(') java-lookup (literal ') { ') return-prefix java-call native-end
+      go-model: (literal 'func ') answer (literal '(') go-map (literal ') string { ') return-index
+        literal ' }'
+      rust-model: rust-head (literal '(') rust-lookup (literal ') -> String ') expression-body
+      kotlin-model: (literal 'fun ') answer (literal '(get: ') callable-type (literal ') = ') lookup-call
+      swift-model: (literal 'func ') answer (literal '(_ get: ') callable-type (literal ') -> String ') expression-body
+      perl-model: (literal 'sub ') answer (literal ' { ') return-prefix perl-index native-end
+      dart-model: (literal 'String ') answer (literal '(') dart-lookup (literal ') => ') quoted-lookup end-statement
+      scala-model: py-head (literal '(') scala-lookup (literal '): String = ') lookup-call
+      julia-model: data-model (literal ' = ') read-index
+      r-model: answer (literal ' <- function') data-arguments (literal ' ') r-index
+      groovy-model: py-model (literal ' { ') read-property
+        literal ' }'
+      nim-model: (literal 'proc ') answer (literal '(') nim-lookup (literal '): string = ') lookup-call
+      d-model: (literal 'string ') answer (literal '(') d-lookup (literal ') ') call-body
+      pascal-model: pascal-lookup line js-head (literal '(get: TLookup): string') end-statement line (literal begin) line (literal '  ') answer (literal ' := ') quoted-lookup end-statement line (literal end) end-statement
+      fortran-model: js-head (literal '(get) result(value)') line (literal '  ') fortran-lookup line (literal '  character(256) :: value') line (literal '  value = ') quoted-lookup line
+        literal 'end function'
+      ada-model: (literal 'function ') ada-answer (literal ' (') ada-lookup (literal ') ') return-prefix (literal 'String is') line (literal begin) line (literal '   ') return-prefix (literal 'Lookup ') key-arguments end-statement line (literal 'end ') ada-answer end-statement
+      vb-model: (literal 'Function ') answer (literal '(') vb-lookup (literal ') As String') line indent (literal 'Return getValue') key-arguments line
+        literal 'End Function'
+      bash-model: bare-function (literal 'printf ') single-quote (literal %s\n) single-quote (literal ' ') double-quote (literal ${) data (literal [) selector (literal ]}) double-quote native-end
+      matlab-model: (literal 'function value = ') data-model line indent (literal 'value = ') read-property end-statement line
+        literal end
+      zig-model: rust-head (literal '(get: anytype) []const u8 ') call-body
+      lean-model: py-head (literal ' (get : ') arrow-type (literal ') : String := ') curried-lookup
+      rocq-model: rocq-string line (literal 'Definition ') answer (literal ' (get : string -> string -> string) := ') curried-lookup
+        literal .
+      elixir-model: py-model comma (literal 'do: ') elixir-fetch
+      crystal-model: py-model line (literal '  ') read-index line
+        literal end
+      blood-model: rust-function (literal ' -> str ') host-body
+      kova-model: rust-function (literal ' String { ') return-prefix host-call
+        literal ' }'
+      rattle-model: rust-function (literal ' -> String ') host-body
+      agda-model: agda-string line agda-answer (literal ' : (') arrow-type (literal ') → String') line agda-answer (literal ' get = ') curried-lookup
+      nasm-model: (literal 'section .text') line (literal 'extern ') host-getter line (literal 'global ') answer line tail-call
+      gas-model: (literal .text) line (literal '.globl ') answer line tail-call
+      arm64-model: (literal .text) line (literal '.global ') answer line tail-branch
+      cil-model: (literal '.method public static string ') answer empty-arguments (literal ' cil managed {') line indent (literal '.maxstack 1') line indent cil-call line indent (literal ret) line
+        literal }
+      jvm-model: (literal '.method public static ') answer empty-arguments jvm-string line indent (literal '.limit stack 1') line indent (literal '.limit locals 0') line indent jvm-call line indent (literal areturn) line
+        literal '.end method'
+      llvm-model: (literal 'declare ptr @') host-call line (literal 'define ptr @') answer empty-arguments (literal ' {') line (literal '  ') llvm-call line (literal '  ret ptr %value') line
+        literal }
+      wat-model: (literal '(module') line (literal '  ') wat-import line (literal '  (func (export ') double-quote answer double-quote
+        literal ') (result i32) call $get))'
+      javascript-node-cpu: cpu-module line line js-function cpu-model native-end
+      python-linux-cpu: py-function (literal 'with ') cpu-file (literal ' as info:') line indent indent return-prefix (literal 'next(') cpu-generator comma single-quote single-quote
+        literal ')'
+      bash-linux-cpu: bare-function (literal 'sed -n ') single-quote (literal s/^) model-label (literal '[[:space:]]*:[[:space:]]*//p') single-quote (literal ' ') proc-file (literal ' | head -n 1') native-end
+      ruby-linux-cpu: py-head line (literal '  ') ruby-value line
+        literal end
+      rust-linux-cpu: rust-function (literal ' -> std::io::Result<String> {') line indent (literal 'let info = ') cpu-rust-file end-statement line indent (literal 'Ok(') rust-value (literal ')') line
+        literal }
+      python-nvidia-gpu: subprocess line line py-function return-prefix gpu-pipe strip
+      javascript-nvidia-gpu: child-module line line js-function gpu-process trim native-end
+      bash-nvidia-gpu: bare-function gpu-command (literal ' ') gpu-selection (literal ' ') gpu-format native-end
+      python-linux-bios: pathlib line line py-function return-prefix bios-text strip
+      javascript-linux-bios: files-module line line js-function bios-read trim native-end
+      bash-linux-bios: bare-function (literal 'cat ') firmware-file native-end
+      python-system-name: platform line line py-function return-prefix py-system
+      javascript-system-name: os-module line line js-function node-system native-end
+      python-runtime: platform line line py-function return-prefix py-version
+      javascript-runtime: js-function runtime-version native-end
+      javascript-web: (literal 'async ') js-head url-arguments (literal ' ') web-body
+      typescript-web: (literal 'async ') js-head (literal '(') url (literal ': string) ') web-body
+      python-web: json-module line urllib line line py-head url-arguments (literal ':') line indent (literal 'with ') web-url (literal ' as ') response (literal ':') line indent indent python-web-result
+      javascript-program: js-head api-arguments (literal ' ') getter-body
+      typescript-program: js-head (literal '(') typed-api (literal ') ') getter-body
+      python-program: py-head api-arguments (literal ':') line indent return-getter
+    Word
+      which:
+        literal 'Which '
+      what:
+        literal 'What '
+      model-modifier:
+        literal ' model'
+      your:
+        literal 'your '
+      my:
+        literal 'my '
+      this:
+        literal 'this '
+      the:
+        literal 'the '
+      machine:
+        literal machine
+      computer:
+        literal computer
+      does:
+        literal ' does '
+      has:
+        literal ' has?'
+      have:
+        literal ' have?'
+      space:
+        literal ' '
+      do-i:
+        literal ' do I'
+      do-you:
+        literal ' do you'
+      installed:
+        literal ' is installed?'
+      cpu-label:
+        literal CPU
+      gpu-label:
+        literal GPU
+      processor:
+        literal processor
+      graphics-card:
+        literal 'graphics card'
+      machine-owns:
+        literal ' your machine has?'
+      what-is:
+        literal 'What is '
+      function-subject:
+        literal 'A function '
+      answer-action:
+        literal 'which answers '
+      function-answer: function-subject answer-action
+        literal 'the question “'
+      no-arguments:
+        literal 'It takes no arguments'
+      accepts:
+        literal 'It accepts an '
+      returns:
+        literal ' and returns '
+      model-name-result: returns (literal 'the first ') model-label comma
+        literal 'or '
+    Sentence
+      arabic-description: (literal 'دالة تعيد قيمة ') selector
+        literal .
+      bengali-description: (literal 'একটি ফাংশন যা ') selector
+        literal ' এর মান ফেরত দেয়।'
+      chinese-description: (literal '返回 ') selector
+        literal ' 的值的函数。'
+      dutch-description: (literal 'Een functie die de waarde van ') selector
+        literal ' teruggeeft.'
+      english-description: function-answer what-is selector
+        literal ?”
+      french-description: (literal 'Une fonction qui renvoie la valeur de ') selector
+        literal .
+      german-description: (literal 'Eine Funktion') comma (literal 'die den Wert von ') selector
+        literal ' zurückgibt.'
+      gujarati-description: (literal 'એક ફંક્શન જે ') selector
+        literal ' નું મૂલ્ય પરત કરે છે.'
+      hausa-description: (literal 'Aiki da ke mayar da ƙimar ') selector
+        literal .
+      hebrew-description: (literal 'פונקציה שמחזירה את הערך של ') selector
+        literal .
+      hindi-description: (literal 'एक फ़ंक्शन जो ') selector
+        literal ' का मान लौटाता है।'
+      indonesian-description: (literal 'Fungsi yang mengembalikan nilai ') selector
+        literal .
+      italian-description: (literal 'Una funzione che restituisce il valore di ') selector
+        literal .
+      japanese-description: selector
+        literal ' の値を返す関数。'
+      korean-description: selector
+        literal ' 값을 반환하는 함수입니다.'
+      marathi-description: selector
+        literal ' चे मूल्य परत करणारे फंक्शन.'
+      persian-description: (literal 'تابعی که مقدار ') selector
+        literal ' را برمی‌گرداند.'
+      polish-description: (literal Funkcja) comma (literal 'która zwraca wartość ') selector
+        literal .
+      portuguese-description: (literal 'Uma função que retorna o valor de ') selector
+        literal .
+      punjabi-description: (literal 'ਇੱਕ ਫੰਕਸ਼ਨ ਜੋ ') selector
+        literal ' ਦਾ ਮੁੱਲ ਵਾਪਸ ਕਰਦਾ ਹੈ।'
+      russian-description: (literal Функция) comma (literal 'которая возвращает значение ') selector
+        literal .
+      spanish-description: (literal 'Una función que devuelve el valor de ') selector
+        literal .
+      swahili-description: (literal 'Chaguo la kukokotoa linalorudisha thamani ya ') selector
+        literal .
+      tagalog-description: (literal 'Isang function na nagbabalik ng halaga ng ') selector
+        literal .
+      tamil-description: selector
+        literal ' மதிப்பைத் திருப்பித் தரும் செயல்கூறு.'
+      telugu-description: selector
+        literal ' విలువను తిరిగి ఇచ్చే ఫంక్షన్.'
+      thai-description: (literal 'ฟังก์ชันที่คืนค่าของ ') selector
+      turkish-description: selector
+        literal ' değerini döndüren bir işlev.'
+      ukrainian-description: (literal Функція) comma (literal 'що повертає значення ') selector
+        literal .
+      urdu-description: (literal 'ایک فنکشن جو ') selector
+        literal ' کی قدر واپس کرتا ہے۔'
+      vietnamese-description: (literal 'Hàm trả về giá trị của ') selector
+        literal .
+      answer-summary: function-answer
+        slot title
+        literal '” '
+        slot details
+      model-details: (literal 'It reads ') selector (literal ' from the supplied model or lookup API') returns
+        literal 'the selected value.'
+      query-details: (literal 'It selects ') selector (literal ' from the supplied ') data
+        literal ' source using '
+        slot binding
+        literal .
+      node-cpu-details: no-arguments comma (literal 'asks Node') single-quote (literal 's OS module for the logical CPUs') model-name-result
+        literal 'undefined if the list is empty.'
+      linux-cpu-details: no-arguments comma (literal 'reads Linux processor information') model-name-result
+        literal 'an empty string when the field is absent.'
+      nvidia-gpu-details: no-arguments (literal ' and asks the NVIDIA driver utility ') gpu-command
+        literal ' for GPU names without CSV headers. It returns one name per line and requires a working NVIDIA installation.'
+      linux-bios-details: no-arguments returns
+        literal 'the firmware version exported by Linux through the DMI sysfs interface.'
+      system-name-details: no-arguments returns
+        literal 'the operating system name from the standard library.'
+      runtime-details: no-arguments (literal ' and reads the running interpreter') single-quote
+        literal 's version from its runtime API.'
+      web-details: accepts (literal endpoint) comma (literal 'requests its JSON representation') comma (literal 'checks the HTTP status') returns
+        literal 'the selected field.'
+      program-details: accepts
+        literal 'API object and calls its selected getter without arguments.'
+    Question
+      machine-cpu-title: which cpu-label machine-owns
+      machine-gpu-title: which gpu-label machine-owns
+      machine-bios-title: what-is
+        literal 'the BIOS version of your machine?'
+      machine-os-title: what-is
+        literal 'your operating system?'
+      program-version-title: what-is
+        literal 'the program version?'
+      selector-question: what-is selector
+        literal ?
+  queries
+    jsonpath jsonpath-queries
+    yq yq-queries
+    xpath xpath-queries
+    graphql graphql-queries
+    linq linq-queries
+    links links-queries
+    sql sql-queries
+  model
+    python python-model
+    javascript javascript-model
+    typescript typescript-model
+    ruby ruby-model
+    lua lua-model
+    php php-model
+    c c-model
+    objc objc-model
+    cpp cpp-model
+    csharp csharp-model
+    java java-model
+    go go-model
+    rust rust-model
+    kotlin kotlin-model
+    swift swift-model
+    perl perl-model
+    dart dart-model
+    scala scala-model
+    julia julia-model
+    r r-model
+    groovy groovy-model
+    nim nim-model
+    d d-model
+    pascal pascal-model
+    fortran fortran-model
+    ada ada-model
+    vb vb-model
+    bash bash-model
+    matlab matlab-model
+    zig zig-model
+    lean lean-model
+    rocq rocq-model
+    gml javascript-model
+    elixir elixir-model
+    crystal crystal-model
+    blood blood-model
+    kova kova-model
+    rattle rattle-model
+    agda agda-model
+    nasm nasm-model
+    gas gas-model
+    arm64 arm64-model
+    cil cil-model
+    jvm jvm-model
+    llvm llvm-model
+    wat wat-model
+  natural
+    arabic arabic-description
+    bengali bengali-description
+    chinese chinese-description
+    dutch dutch-description
+    english english-description
+    french french-description
+    german german-description
+    gujarati gujarati-description
+    hausa hausa-description
+    hebrew hebrew-description
+    hindi hindi-description
+    indonesian indonesian-description
+    italian italian-description
+    japanese japanese-description
+    korean korean-description
+    marathi marathi-description
+    persian persian-description
+    polish polish-description
+    portuguese portuguese-description
+    punjabi punjabi-description
+    russian russian-description
+    spanish spanish-description
+    swahili swahili-description
+    tagalog tagalog-description
+    tamil tamil-description
+    telugu telugu-description
+    thai thai-description
+    turkish turkish-description
+    ukrainian ukrainian-description
+    urdu urdu-description
+    vietnamese vietnamese-description
+  names
+    machine.cpu machine-cpu-title
+    machine.gpu machine-gpu-title
+    machine.bios machine-bios-title
+    machine.os machine-os-title
+    program.version program-version-title
+  phrases
+    prefix function-answer
+    question selector-question
+    summary answer-summary
+    model model-details
+    query query-details
+  aliases
+    json jsonpath
+    yaml yq
+    xml xpath
+    lino links
+  variants
+    interrogative:
+      syntax-choice which what
+    owner:
+      syntax-choice your my this the
+    device:
+      syntax-choice machine computer
+    owned-device:
+      syntax-sequence owner device
+    inversion:
+      syntax-sequence does owned-device have
+    possession:
+      syntax-sequence space owned-device has
+    person:
+      syntax-choice do-i do-you
+    personal:
+      syntax-sequence person have
+    suffix:
+      syntax-choice inversion possession personal installed
+    qualified:
+      syntax-sequence model-modifier suffix
+    ending:
+      syntax-choice suffix qualified
+    processor-label:
+      syntax-choice cpu-label processor
+    adapter-label:
+      syntax-choice gpu-label graphics-card
+    processor-question:
+      syntax-sequence interrogative processor-label ending
+    adapter-question:
+      syntax-sequence interrogative adapter-label ending
+  readings
+    machine.cpu processor-question
+    machine.gpu adapter-question
+  signals
+    machine.cpu node-cpu-reference proc-file
+    machine.gpu gpu-command
+    machine.os python-os-reference
+    machine.bios firmware-file
+    program.version runtime-version python-version-reference
+  interfaces
+    os node-cpu linux-cpu system-name
+    bios linux-bios
+    driver nvidia-gpu
+    program runtime
+  bindings
+    node-cpu:
+      path machine.cpu
+      description node-cpu-details
+      targets
+        javascript javascript-node-cpu
+        typescript javascript-node-cpu
+    linux-cpu:
+      path machine.cpu
+      description linux-cpu-details
+      targets
+        python python-linux-cpu
+        bash bash-linux-cpu
+        ruby ruby-linux-cpu
+        rust rust-linux-cpu
+    nvidia-gpu:
+      path machine.gpu
+      description nvidia-gpu-details
+      targets
+        python python-nvidia-gpu
+        javascript javascript-nvidia-gpu
+        typescript javascript-nvidia-gpu
+        bash bash-nvidia-gpu
+    linux-bios:
+      path machine.bios
+      description linux-bios-details
+      targets
+        python python-linux-bios
+        javascript javascript-linux-bios
+        typescript javascript-linux-bios
+        bash bash-linux-bios
+    system-name:
+      path machine.os
+      description system-name-details
+      targets
+        python python-system-name
+        javascript javascript-system-name
+        typescript javascript-system-name
+    runtime:
+      path program.version
+      description runtime-details
+      targets
+        python python-runtime
+        javascript javascript-runtime
+        typescript javascript-runtime
+  services
+    web
+      description web-details
+      targets
+        javascript javascript-web
+        typescript typescript-web
+        python python-web
+    program
+      description program-details
+      targets
+        javascript javascript-program
+        typescript typescript-program
+        python python-program

@@ -1,21 +1,22 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { Link, Parser, formatBinaryDocument } from 'links-notation';
+import { Link, formatBinaryDocument } from 'links-notation';
+import { parseLinks, readRelations, relation } from '../js/src/meta/links.js';
 
 function encode(value) {
   if (value === null) {
     return new Link('null');
   }
   if (Array.isArray(value)) {
-    return new Link('array', value.map(encode));
+    return relation('array', value.map(encode));
   }
   if (typeof value === 'object') {
-    return new Link(
+    return relation(
       'object',
-      Object.entries(value).map(([key, item]) => new Link(key, [encode(item)]))
+      Object.entries(value).map(([key, item]) => relation(key, [encode(item)]))
     );
   }
-  return new Link(typeof value, [new Link(String(value))]);
+  return relation(typeof value, [new Link(String(value))]);
 }
 
 function decode({ id, values }) {
@@ -40,7 +41,7 @@ function decode({ id, values }) {
 }
 
 function readSnapshot(source) {
-  const records = new Parser().parse(source, { syntax: false });
+  const records = readRelations(parseLinks(source));
   assert.equal(records.length, 1);
   const [record] = records;
   assert.equal(record.id, 'snapshot');

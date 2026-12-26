@@ -318,6 +318,7 @@ jobs:
         with:
           path: vendor/meta-language-grammar/src
           key: meta-grammar-v1-${{ hashFiles('vendor/meta-language-grammar/SOURCE.json') }}
+          restore-keys: meta-grammar-v1-
       - name: Install CLI comparison dependencies
         if: ${{ !startsWith(matrix.group, 'rosetta-') }}
         run: bash scripts/run-with-budget-warning.sh 90 "CLI comparison dependencies" npm ci --no-audit --no-fund
@@ -345,7 +346,7 @@ jobs:
             ${{ runner.temp }}/tools-archives/julia.tar.gz
             ${{ runner.temp }}/tools-archives/scala.tar.gz
             ${{ runner.temp }}/tools-archives/groovy.zip
-          key: cli-file-io-dart3.6.0-julia1.11.2-scala3.3.4-groovy4.0.24-linux-x64
+          key: cli-file-io-dart3.14.5-julia1.13.5-scala3.10.1-groovy5.1.5-linux-x64
       - name: Install Dart and Julia for native comparisons
         if: startsWith(matrix.group, 'file-io-')
         run: |
@@ -356,7 +357,7 @@ jobs:
         if: startsWith(matrix.group, 'file-io-')
         run: bash scripts/install-ilasm.sh
 
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/setup-dotnet@v6
         if: startsWith(matrix.group, 'file-io-') || startsWith(matrix.group, 'portable-')
         with:
           dotnet-version: '8.0.x'
@@ -369,5 +370,5 @@ jobs:
           OGM: ${{ runner.temp }}/opengml-bin/ogm
         run: |
           chmod +x target/debug/universal-translator
-          export PATH="$RUNNER_TEMP/tools/dart-sdk/bin:$RUNNER_TEMP/tools/julia-1.11.2/bin:$RUNNER_TEMP/rosetta-legacy/bin:$PATH"
+          export PATH="$RUNNER_TEMP/tools/dart-sdk/bin:$RUNNER_TEMP/tools/julia-1.13.5/bin:$RUNNER_TEMP/rosetta-legacy/bin:$PATH"
           bash scripts/run-with-budget-warning.sh "$CHECK_BUDGET" "CLI comparison ($CHECK_GROUP)" bash scripts/check-cross-language.sh "$CHECK_GROUP"

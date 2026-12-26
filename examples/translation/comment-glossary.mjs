@@ -11,13 +11,14 @@ import {
   linkFields,
   namedLinks,
   parseLinks,
+  readRelations,
   reference,
 } from '../../js/src/meta/links.js';
 import { fixture, translationData } from './fixtures.mjs';
 
 export function glossaryPhrases() {
   const [glossary] = namedLinks(
-    parseLinks(translationData('comment-glossary.lino')),
+    readRelations(parseLinks(translationData('comment-glossary.lino'))),
     'glossary'
   );
   return glossary

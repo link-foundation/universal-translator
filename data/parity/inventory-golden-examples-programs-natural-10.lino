@@ -1,0 +1,571 @@
+modules:
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.minimal-tamil.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.minimal-tamil.txt
+          sha256 462ba77b789047702b6a7153bf704b1632e6bc6caf7d23333766a6d0f61de696
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.minimal-telugu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.minimal-telugu.txt
+          sha256 8f364ffca656ec40be077e4e116be8d6d1ff708b56cd1636c97a8287906e3ce6
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.minimal-thai.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.minimal-thai.txt
+          sha256 c968e4518242d138124514fb8d3d7d1b9878cbac9eab29dff753ca59bfcedf81
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.minimal-turkish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.minimal-turkish.txt
+          sha256 af734e642d68908010bab593e5bf3e3f5223c2097e26c1e20dc42d07a34ceb9c
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.minimal-ukrainian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.minimal-ukrainian.txt
+          sha256 9cbb88a831dd0e0b4d26237623d6c8915ce6ca5b445af2af1c71408c7161eade
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.minimal-urdu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.minimal-urdu.txt
+          sha256 a50e74a57bb04e65b6296bce8c99d44a47a75842d962328dc0477bb44e517f24
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.minimal-vietnamese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.minimal-vietnamese.txt
+          sha256 cd1e808f270c6cb18c836ce33964cefb89d454d45a45f21820d72c5b8830e374
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.persian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.persian.txt
+          sha256 74975b825e283241177039b02568a5e31bad2b6d9e1f2a53bf3608e10b4cb6ff
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.polish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.polish.txt
+          sha256 515f69b7bbe643a3989a1e41aff7bf9728c94a2ff19a0aacb4a40625c1754417
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.portuguese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.portuguese.txt
+          sha256 330b8d0e2f81c16aa94e75d5c1d0acb9037b11a17a80cf75bdb44aebb11b2313
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.punjabi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.punjabi.txt
+          sha256 d595be3914216ca3a9f92b306e82b3bf6369d8394fe733c6be1b1e1119bc694d
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.russian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.russian.txt
+          sha256 2aea1f2464b05275cc27cd88d9f7b1519454ae91190f424dc8da84bc7bd73a48
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.spanish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.spanish.txt
+          sha256 f207657ec28e4bb303a3c3a9142257ee1aa9a962dc8456678418fc77ce669235
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.swahili.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.swahili.txt
+          sha256 9003c5ed6d06fc1df137ebbbb2d18b9cbeccfdf1d711ca54307a882deeb9ca84
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.tagalog.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.tagalog.txt
+          sha256 fd956a8ef93e6f4c4289f5f77c5901a73ea464aaf0938aa3f196b0c79a6a4bb8
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.tamil.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.tamil.txt
+          sha256 7ea0331220df12d43da9c0d157fe13cd469098753b86aa9f8a212b855ed72395
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.telugu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.telugu.txt
+          sha256 cb1d47b4c05280f9ccc3abd7c50d101cf5036567b38a4722b576b5fa3215a007
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.thai.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.thai.txt
+          sha256 1a4510f4737d0ad8e1ad744b78b956464a38ccc7cb7e402e49068d8c6893c95d
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.turkish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.turkish.txt
+          sha256 682ddb0958a2b0e219f5aa222a40208452c99fb6744ed917b048d413f6d7310b
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.ukrainian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.ukrainian.txt
+          sha256 03991847bfbd1de4b7519c47a4fc5184dd98246ee98060fbf5e9e85f0551d3fd
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.urdu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.urdu.txt
+          sha256 dbdb4c58d8608f815f591b8b0e819d74a622662d61d3abcc834f514adb1cd666
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.vietnamese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.vietnamese.txt
+          sha256 824a9e896e787ae5c474f08985ef9f1930716914c5affbb2148ef53f7d4c2a3e
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.arabic.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.arabic.txt
+          sha256 ebc094d83393979714fe5e3177d26270af929355e2effb7bc06907bb1ed31cb7
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.bengali.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.bengali.txt
+          sha256 809f4881dd2bd443e4ecb01f399001067fc2e641a1c09a081182fc4a559144cb
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.chinese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.chinese.txt
+          sha256 2a6f0a3756746f56bfc1f47acee83ab6fb941a8e754267eeac4620ee0e76ed9a
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.dutch-gellish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.dutch-gellish.txt
+          sha256 79241ff8deddc3c642c14bf8f7071705d48b54da8e477e30bf1d18e3baefda5f
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.dutch.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.dutch.txt
+          sha256 fc9e95be348510400d7c33b0a33001198ec27894855d1e9d3a1d494f284f3a91
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.english-ace.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.english-ace.txt
+          sha256 5f15abbe3584e47b6d9251976c9cb5df14bed7fb62f2d9182b72a365a22ba2ee
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.english-asd-ste100.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.english-asd-ste100.txt
+          sha256 bc9f1e486f82b19e0b58abac1f82ede0b9e39c4b33a8234eeee56d1a53e87b67
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.english-basic-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.english-basic-english.txt
+          sha256 2cc477d1aadfc2ebbe0ac316b0208d0f3668400fe2bffb8aa332d5fad6228416
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.english-british.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.english-british.txt
+          sha256 a23fa3409b126f63b55866f7216a0d2fe052d01b3974a7a6f60bdff04ba558a7
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.english-e-prime.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.english-e-prime.txt
+          sha256 5eb360012c59097bfdabe774c72dfd89b537350e75a7201626e206983252c500
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.english-gellish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.english-gellish.txt
+          sha256 d847617e50c68239b922eb39712ef63d4c0a72203de6de5e61435f99e91d0d90
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.english-globish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.english-globish.txt
+          sha256 66b21ff3c62ed7f11c298c24bf6a0c1f163b54b70195be350ed7eaa054f7028e
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.english-plain-language.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.english-plain-language.txt
+          sha256 2ec6ae2b672bd92593b35571952d1586ccb99af141c82fb8586db1734b4faa3d
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.english-sbvr.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.english-sbvr.txt
+          sha256 5d10b31d46c0797eceb1923202b8729610f5d402065b6e59ea98690d4cd81294
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.english-special-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.english-special-english.txt
+          sha256 a22dff65a2b67267dc58c0287eba2b33915d2c2180f9a160ae1db8e72c17764e
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.english.txt
+          sha256 5eb360012c59097bfdabe774c72dfd89b537350e75a7201626e206983252c500
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.french.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.french.txt
+          sha256 82d18e81fe1018dafea3be1ae1d85074e188c6044ef08fb8226053fcaaaaaeab
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.german.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.german.txt
+          sha256 b6ed4f51f4816a7a1e5b9c01ddc474c707fb1468040a60d8bee36726f79a2743
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.gujarati.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.gujarati.txt
+          sha256 5acfe6ad9d8ba37816644767e6b7e698b9ebe16204087009c9aefc992ef550f9
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.hausa.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.hausa.txt
+          sha256 76365a1e3a95ee9162af2efe74a5d4fa4adcdaafbf573871e0d7485d89404b13
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.hebrew.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.hebrew.txt
+          sha256 22473f9088b0089d92d4d1bf536ccf0c8a72aec8f822cdc24fff67dcd3eb5bde
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.hindi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.hindi.txt
+          sha256 2107836c6f55608c8aafaac4b477dd3ae3f40c39cfa058ecfb3bec02a123ff1f
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.indonesian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.indonesian.txt
+          sha256 874cd8f9e7da85a13762d670ced28943c71682c3bdfa4fa9c96bb1f86b703958
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.italian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.italian.txt
+          sha256 b86aaa0f4abdce6f20becec2f8d2be9d510ba1706bdaa59d3d8b57d99cdc71dc
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.japanese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.japanese.txt
+          sha256 cb1e2a7d640dea0f7e31841d8e353cadb4c4fd1e23a7a43c6ede3687d258629a
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.korean.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.korean.txt
+          sha256 5391ee8e219eb05d16809622202058f4ba1c772fa5a37155a586275b8c7e0b5b
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.marathi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.marathi.txt
+          sha256 3d4ddc39adfd911f6b85d3fb09cbd70efc089b97d172a1eff44bf1801152f6b4
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-arabic.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-arabic.txt
+          sha256 1cf22088d6654ab7dcf42e573c65c3ba54e3dcf3894b59f4478702c9873f739d
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-bengali.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-bengali.txt
+          sha256 29ffdedf82e9d562256d7515463f338133af2fe4716b78e742c46d831eecc80b
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-chinese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-chinese.txt
+          sha256 61fcd078512c3f93980be565b95186259c8fed5175e06d0c1def8c87e0a9fc27
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-dutch.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-dutch.txt
+          sha256 06a066ef8fe387172ce0f3ed88602678c9426f3ab08d21bcc5a0e9aedd2b8127
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-english.txt
+          sha256 08fcf9907377b088613b5e6cafaba250a0fbe667c6e92b1217b6194316ad0bf7
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-french.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-french.txt
+          sha256 024904293a33cb046a2aa3520451fe60ca36ce42b6741e6d0c9ec2656095f913
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-german.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-german.txt
+          sha256 edef87c357728715148e542283fd82c5482bcba683a4f09da56eff470de754d0
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-gujarati.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-gujarati.txt
+          sha256 f9762b4848266700a970497825ce66af8d093cce3fb12ba5505c80f0f7b78ce3
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-hausa.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-hausa.txt
+          sha256 ebb9251410be1573bc65938252c56871f80324539f857085c651b318ce0ed70b
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-hebrew.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-hebrew.txt
+          sha256 fbf145a836066c2e8a191f8814d35b60534391ef59a0155f3b652bbcff42622e
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-hindi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-hindi.txt
+          sha256 1a6bfa35b955c480c8cea7460fe2c8f89873de9130b6bc834f4c22bc99f8c8c2
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-indonesian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-indonesian.txt
+          sha256 54b513c51d4e4c47eb55192ca917ebb5330ac8f04105aff561c983f070c4d377
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-italian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-italian.txt
+          sha256 8793714da231dc1a27e5b118788594fb6eafb4429c954e093fbe08af6b3a4d22
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-japanese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-japanese.txt
+          sha256 b9ce598e92f543ff763f57f07cbdd17e0868a843bcbdac6ceb8cb87a6d35fced
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-korean.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-korean.txt
+          sha256 d5100d552e02f9f7fb917343814676e7c5bfff6d6ac48aa8fa64b8c39cac06a1
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-marathi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-marathi.txt
+          sha256 bca5037f8afe45a91de64b94ff30e154ba072da31d1e7f4ac8569f149af0476f
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-persian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-persian.txt
+          sha256 35a99111666b57eb7f7ccc46736a11730e13fda3bb053eccb7f287322f04c925
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-polish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-polish.txt
+          sha256 8e73332ded96fc2d9b97a112528676c8fe5dbb1577dcedc48c8f5249a9599082
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-portuguese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-portuguese.txt
+          sha256 6ddad3ad41130f568c15dc6e1a9c69f7bc010a890bcacbbef5b6f62b1478fb82
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-punjabi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-punjabi.txt
+          sha256 4e23cafead3b8018ba0b0a03dcf271ba4ff8ce1e4f05131a5584d4dca8ca5184
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-russian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-russian.txt
+          sha256 658f73d744a1e24316f44c1c5072c9a901b4a4fcd1e3ac0ac4fa066c780159a5
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-spanish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-spanish.txt
+          sha256 cb6a59f4148bfa9be4f61faaaf22e419b559f464f900a1bf4fa5723a11afbcc7
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-swahili.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-swahili.txt
+          sha256 f7f171902cff11b633147cba76b3de59fd5614bdc001c5f90fdb5bcf1bd8a6a5
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-tagalog.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-tagalog.txt
+          sha256 bbb337ae1a8add314277b9194af759c06990782729e3fe4255bbfa0576f44340
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-tamil.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-tamil.txt
+          sha256 d073ce9d9a2e31777c34327faf54ecf74e8c8cb73846ee583639b4406773c6a8
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-telugu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-telugu.txt
+          sha256 d03aa2f322394a18a4da0e46df51f842c31b1e88fda047eba60341cd67df5ca4
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-thai.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-thai.txt
+          sha256 9f779429a4eb1f0767aa27f89bd042cd1cf3462dc3aea8dcedad9529c9713f40
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-turkish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-turkish.txt
+          sha256 ff988708674907ac69ef33f871aa46dc394f9fac38eca2eef6e7fb05767f2a22
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-ukrainian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-ukrainian.txt
+          sha256 61f9ea42d3962d87e0c2e64fc8686c52452b669cd70462ac28674d9e2f9cda15
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-urdu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-urdu.txt
+          sha256 58101e7f980c79bee73be27c98acdf99c7eca3787bdf74a3ce8fe5a45702aa32
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-vietnamese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.minimal-vietnamese.txt
+          sha256 8ecaae3c0aec26a5c2e5373c54f00c13238a4c0688af5736868d138dca6387f8
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.persian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.persian.txt
+          sha256 ebfc4b94d9577719a1a5d353bda6a913a3058af72aba80c15fb16cb3f1453c77
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.polish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.polish.txt
+          sha256 194d8fc94aa2675e53ba1273add7f927b43bc6e28fc358f6f071a6947732a554
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.portuguese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.portuguese.txt
+          sha256 d3538452a33b129110c5c872d88289b01ca75b42a814ce899c7b2ae0eeb9cb90
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.punjabi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.punjabi.txt
+          sha256 99a2091f2b8ae35bc0a59889322de755766e48843efdc87f577ebcbcf57803a3
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.russian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.russian.txt
+          sha256 1a1dc352c9e6ca3b0de92950475ca620a3484d0a2f1717c68881df9b3c60a185
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.spanish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.spanish.txt
+          sha256 6c8f5e8e17c7d296430750281e27032447df5d4f8af4169b10127f71f33ff42b
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.swahili.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.swahili.txt
+          sha256 08a51d89d624271407e9e8371bac790f565efc31cbb37869528a31fa793f2064
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.tagalog.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.tagalog.txt
+          sha256 d48e54d419af6fa0cf03788eff94c3f849f672633ce127246b21451d1ad30c0c
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.tamil.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.tamil.txt
+          sha256 b92b428b39dbe64fbd09f7af50b3a03dabfcc4dd781d858ba7d781b475b01b2d
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.telugu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.telugu.txt
+          sha256 7fa4c6de58f78c9560a7c2e2f2794f7bbbd2cf91eeda2b529e432dfab8b4eba4
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.thai.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.thai.txt
+          sha256 bfff569833981ef836abd7b556b6408d444d83947a568b119e1a5500f364a557
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.turkish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.turkish.txt
+          sha256 69b1c09f51b2fa1a2ef963e714f47c93cc9e2b763ca10b7d1da63dfe8d98f060
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.ukrainian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.ukrainian.txt
+          sha256 9867d8f0db883759efe3eeb679968a74d011ba841033fa0e71a6e88a05d96266
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.urdu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.urdu.txt
+          sha256 d084ea091b6364c9959a224186ee67232cf7234280f00a26e760ca3f995d50e9
+  'golden:examples/programs/natural/towers-of-hanoi/towers-of-hanoi.vietnamese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/towers-of-hanoi/towers-of-hanoi.vietnamese.txt
+          sha256 c7d902e8f14d8b8eb16a8e8b044070b221c02b015b412f6af4bddba8725f5acc

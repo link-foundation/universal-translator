@@ -231,7 +231,7 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-loops ]]; th
 fi
 
 rosetta_controlled_profiles() {
-  bun --eval 'import { naturalLanguageIds } from "./js/src/natural/catalog.js"; console.log(naturalLanguageIds().join(","));'
+  bun --eval 'import profiles from "./examples/rosetta/priority/controlled-profiles.mjs"; console.log(profiles.join(","));'
 }
 
 check_rosetta_native() {

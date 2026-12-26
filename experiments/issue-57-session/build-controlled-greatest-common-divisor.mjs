@@ -1,8 +1,6 @@
+import controlledProfiles from '../../examples/rosetta/priority/controlled-profiles.mjs';
 import { readFile, writeFile } from 'node:fs/promises';
-import {
-  naturalLanguage,
-  naturalLanguageIds,
-} from '../../js/src/natural/catalog.js';
+import { naturalLanguage } from '../../js/src/natural/catalog.js';
 import { writeName } from '../../js/src/natural/writer.js';
 
 const contractPath = new URL(
@@ -72,7 +70,7 @@ async function sourceFor(id) {
 }
 
 const contract = JSON.parse(await readFile(contractPath, 'utf8'));
-const profiles = naturalLanguageIds();
+const profiles = controlledProfiles;
 const check = process.argv.includes('--check');
 for (const profile of profiles) {
   const source = await sourceFor(profile);

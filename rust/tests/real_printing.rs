@@ -49,6 +49,14 @@ fn samples() -> Vec<PathBuf> {
 }
 
 #[test]
+fn escapes_literal_opening_braces_after_backslashes_in_lean_interpolation() {
+    let source = include_str!("../../examples/printing/lean-braces.js");
+    let lean = write(source, "lean");
+    assert!(lean.contains(r#"s!"\{a} \\\{b} \\\\\{c} \"quoted\" {realText ratio}""#));
+    assert_eq!(read(&lean, "lean"), source);
+}
+
+#[test]
 fn writes_the_committed_translations_of_the_sample_programs() {
     let samples = samples();
     assert_eq!(samples.len(), 4);

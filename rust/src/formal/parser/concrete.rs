@@ -1,4 +1,5 @@
 mod constant_writes;
+mod python_recovery;
 
 use super::{Parsed, Parser};
 use crate::formal::{
@@ -99,8 +100,29 @@ pub(super) fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
         .copied()
         .collect::<Vec<_>>();
     let masked = objpak_reader::mask_definitions(source, &definitions);
-    let tokens = tokenize(&masked, syntax)?;
-    let normalized = crate::formal::rectangular_arrays::flatten(&tokens, syntax.id)?;
+    // Retry syntax errors only. Keep all library and array validations.
+    let retry = |error| {
+        if definitions.is_empty() {
+            crate::formal::c_pointers::read(source, syntax).ok_or(error)
+        } else {
+            Err(error)
+        }
+    };
+    let tokens = match tokenize(&masked, syntax) {
+        Ok(tokens) => tokens,
+        Err(error) => return retry(error),
+    };
+    let pointers = crate::formal::pointer_aliases::lower(&tokens, syntax.id);
+    let input = pointers
+        .as_ref()
+        .map_or(tokens.as_slice(), |(input, _)| input.as_slice());
+    let normalized = crate::formal::rectangular_arrays::flatten(input, syntax.id)?;
+    let normalized = if syntax.id == "python" {
+        python_recovery::recover(normalized)
+    } else {
+        normalized
+    };
+    let normalized = crate::formal::scalar::reader::normalize(normalized, syntax.id)?;
     let normalized = crate::formal::named_parameters::lower(normalized, syntax.id)?;
     let normalized = crate::formal::closure_lists::lower(normalized, syntax.id)?;
     let normalized = crate::formal::stateful_closures::thread_state(normalized, syntax.id)?;
@@ -114,7 +136,19 @@ pub(super) fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
             &runtime_operations.bindings,
         );
     }
-    let mut tree = parser.program()?;
+    let mut tree = match parser.program() {
+        Ok(tree) => tree,
+        Err(error) => return retry(error),
+    };
+    if syntax.id == "c"
+        && source.trim() == "continue;"
+        && let Some(unit) = crate::formal::c_pointers::read(source, syntax)
+    {
+        return Ok(unit);
+    }
+    if let Some((_, bindings)) = pointers {
+        tree.set("pointerBindings", bindings);
+    }
     parser.validate_results()?;
     parser.validate_rest_calls()?;
     parser.validate_d_references(&tree)?;

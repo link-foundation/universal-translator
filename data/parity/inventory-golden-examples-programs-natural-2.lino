@@ -1,0 +1,1495 @@
+modules:
+  'golden:examples/programs/natural/factorial/factorial.minimal-dutch.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.minimal-dutch.txt
+          sha256 5cce015b3b8fad5fc9b878bf8280be900403da8b4b0f07bbcb447fc97107523e
+  'golden:examples/programs/natural/factorial/factorial.minimal-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.minimal-english.txt
+          sha256 98e9530f18c80aa96e95de5fb5d0dd191db86737896a002c43942dc6003f7663
+  'golden:examples/programs/natural/factorial/factorial.minimal-french.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.minimal-french.txt
+          sha256 fa72e6a179a2d0ef9f366d9a8981ea0c30f3c555e86814d868b0caa2228a9884
+  'golden:examples/programs/natural/factorial/factorial.minimal-german.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.minimal-german.txt
+          sha256 8cca59192c3526ff4d0a36e5e9a85758689adba68540df594ea317302dd7fda3
+  'golden:examples/programs/natural/factorial/factorial.minimal-gujarati.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.minimal-gujarati.txt
+          sha256 9573444b9f0182e62f052322cc4acbc757b1c425f845b23a12cbe5fe6f91ad90
+  'golden:examples/programs/natural/factorial/factorial.minimal-hausa.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.minimal-hausa.txt
+          sha256 4ce2e953f8a3173af9fc45bf20bd4a3d370ce1974ea525dfe4a4e0fefdbc9a1a
+  'golden:examples/programs/natural/factorial/factorial.minimal-hebrew.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.minimal-hebrew.txt
+          sha256 53246e8dae5c59f2033b70c536557bd493039a92b1ef4479c4c9681a95df0ba3
+  'golden:examples/programs/natural/factorial/factorial.minimal-hindi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.minimal-hindi.txt
+          sha256 b13e8d220941dd87c0f7f7ca038c47d62ea29cbee28b4c2f81da24a5dc26a507
+  'golden:examples/programs/natural/factorial/factorial.minimal-indonesian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.minimal-indonesian.txt
+          sha256 36726e0bac2439a0ed20d5e2e765052b28ef41d14ce59f535b8c56ba50ce0fd7
+  'golden:examples/programs/natural/factorial/factorial.minimal-italian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.minimal-italian.txt
+          sha256 7661d49985e6101735e226de4798609b2359d0f9dafff486fcb9de93e4ba38f5
+  'golden:examples/programs/natural/factorial/factorial.minimal-japanese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.minimal-japanese.txt
+          sha256 692c21edb22fd38afeeef48a33c314af5ccc0e52cb5d2f9e281b7af4a6f082c9
+  'golden:examples/programs/natural/factorial/factorial.minimal-korean.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.minimal-korean.txt
+          sha256 8b630ebe097c21562903d0bd5c87ea7de1597c49f77ceb1bb702a0f1e5f95d7c
+  'golden:examples/programs/natural/factorial/factorial.minimal-marathi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.minimal-marathi.txt
+          sha256 cc473f7968ac7721e243b48f8826cc6a8f8e8535ef492ef6c6af67901445efbb
+  'golden:examples/programs/natural/factorial/factorial.minimal-persian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.minimal-persian.txt
+          sha256 07d4a9ccc68021cafae9dfe240041f8e7b9731c5269dbad2dd0a90c7719857ff
+  'golden:examples/programs/natural/factorial/factorial.minimal-polish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.minimal-polish.txt
+          sha256 3d2a4df9175eb79b4395f03eba0376b7a98a5b0bace0d18edf3253aec175beee
+  'golden:examples/programs/natural/factorial/factorial.minimal-portuguese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.minimal-portuguese.txt
+          sha256 be964f584be76a088ba8c462cb4b18cb91265775763cfd2bcf913d7fa4ce0349
+  'golden:examples/programs/natural/factorial/factorial.minimal-punjabi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.minimal-punjabi.txt
+          sha256 9c484c0a0fca7c43f228c60a9e4e4b4d62eb1c6455474761e7fc4a727610a62e
+  'golden:examples/programs/natural/factorial/factorial.minimal-russian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.minimal-russian.txt
+          sha256 4fd0273222ef0d73e1d2604ecd42f176c0fb01fd425f2e34c11e8547b9b119a2
+  'golden:examples/programs/natural/factorial/factorial.minimal-spanish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.minimal-spanish.txt
+          sha256 573e2e1a66e051023a741f49c829599c65774f304924e9396edf23d4763d8c84
+  'golden:examples/programs/natural/factorial/factorial.minimal-swahili.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.minimal-swahili.txt
+          sha256 44b081111f9e2db0e0b1c1c8e48e497ec4255281c70c6d9aa1075b11e2e1a32d
+  'golden:examples/programs/natural/factorial/factorial.minimal-tagalog.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.minimal-tagalog.txt
+          sha256 49916dc78dea0e6d19e41dc8487772b3b5768eaee7cb269c29271eea13a5b627
+  'golden:examples/programs/natural/factorial/factorial.minimal-tamil.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.minimal-tamil.txt
+          sha256 fd9eb0c7972d41c5da70bc967199371b6d1e90731cfc092b34d5384c0cabefd6
+  'golden:examples/programs/natural/factorial/factorial.minimal-telugu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.minimal-telugu.txt
+          sha256 70f2183e107c5770b281a306a11f5d7a73c848067d3584363ce602269e14322d
+  'golden:examples/programs/natural/factorial/factorial.minimal-thai.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.minimal-thai.txt
+          sha256 2a9f03adc6e8cc1aed81c30f91e4d757095f63755f6fd3cb4095e513646e7c3a
+  'golden:examples/programs/natural/factorial/factorial.minimal-turkish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.minimal-turkish.txt
+          sha256 0ca57142cd7373feeea1c6f6104707348156d8350871c05eb503229109fec943
+  'golden:examples/programs/natural/factorial/factorial.minimal-ukrainian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.minimal-ukrainian.txt
+          sha256 a1fa28a8451d27ca11d17c343426bdf7f98bdd16fb243166795ba6de5620f03c
+  'golden:examples/programs/natural/factorial/factorial.minimal-urdu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.minimal-urdu.txt
+          sha256 3ef27022c76ca81d28c69f5a3959d0f2a4353c15109a95c438830399e505f39c
+  'golden:examples/programs/natural/factorial/factorial.minimal-vietnamese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.minimal-vietnamese.txt
+          sha256 5e7887c04eab808cd5d0e468fa734842f5a010aa8750d427438e969475326264
+  'golden:examples/programs/natural/factorial/factorial.persian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.persian.txt
+          sha256 81a33c8eec640a7ad76159f28f7ba90411c8dd3c792af782c8318e43e1b47bed
+  'golden:examples/programs/natural/factorial/factorial.polish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.polish.txt
+          sha256 d0429a5db7f9dc1a49e8de424f9eca5b233315d4f1f444fdb9160616609716e4
+  'golden:examples/programs/natural/factorial/factorial.portuguese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.portuguese.txt
+          sha256 b8d252c6a988a27ff038831b193514a3a51b52f92985fb1a03bcd72869e7fc03
+  'golden:examples/programs/natural/factorial/factorial.punjabi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.punjabi.txt
+          sha256 2ca0fd2af405f1c404f931561ca1e8c50dac6af280e1e49fe7fd68e5ffa7e4cc
+  'golden:examples/programs/natural/factorial/factorial.russian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.russian.txt
+          sha256 9dcc2d75a3808a8089ffca48f6554495255e594c3b824b8a29051f4c1da7d202
+  'golden:examples/programs/natural/factorial/factorial.spanish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.spanish.txt
+          sha256 b424d285108708507825b03026cf1110b8e8174a02199cba40dff0383a49b4db
+  'golden:examples/programs/natural/factorial/factorial.swahili.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.swahili.txt
+          sha256 87eb72cd8e2b29edccbe19d0dc45848e14114753235b3607b323b55e26f4e50e
+  'golden:examples/programs/natural/factorial/factorial.tagalog.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.tagalog.txt
+          sha256 570857aacd2b548a0e69fd882c313106336992dce68e0a2803ad42f61362eb31
+  'golden:examples/programs/natural/factorial/factorial.tamil.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.tamil.txt
+          sha256 9c1cf493b352551a3dc8f92cebca3e4ac3c618a3aa21c16f836ea9720110e504
+  'golden:examples/programs/natural/factorial/factorial.telugu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.telugu.txt
+          sha256 2a1e8fc8b62cbaa2cacbd8e3ed54bde698ea0c81b44e4ff15ddc4fdaf28be749
+  'golden:examples/programs/natural/factorial/factorial.thai.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.thai.txt
+          sha256 40a0b0db2573ead8002fc2d9582749ecf14f6d46a64ac6c7ec60255dc05ab958
+  'golden:examples/programs/natural/factorial/factorial.turkish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.turkish.txt
+          sha256 2ede3857481d85e59877500c2e4a27e13103d50eeeac732aff70aab52e4c345e
+  'golden:examples/programs/natural/factorial/factorial.ukrainian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.ukrainian.txt
+          sha256 584132e517af080526766842d08d533af2b20100d0ef6914e529b41e08bb9afd
+  'golden:examples/programs/natural/factorial/factorial.urdu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.urdu.txt
+          sha256 0b87d938e3ccc86125dd3d52f756f6f1192dc3550e9862971ae6f939d1b497a6
+  'golden:examples/programs/natural/factorial/factorial.vietnamese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.vietnamese.txt
+          sha256 c428b6b1be8da048a50eb0049c679ff5e297b3a77005b84f24a024489edb3627
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.arabic.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.arabic.txt
+          sha256 e0bcc12ad0f41df3838b74973183da28b17a108db11f5d9c01e44aab33d2846b
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.bengali.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.bengali.txt
+          sha256 df963da101ece8ef5e2cef11d574bff042ecd23b7469dbb0d4a0249175767d48
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.chinese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.chinese.txt
+          sha256 55776250817abc52723389923386858a62b0530d8ac844a885f2708dda0f30e8
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.dutch-gellish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.dutch-gellish.txt
+          sha256 0b4f73e568aa9cc91dd6fa184115da8ed492c0434559a101a2b9cba3917e654f
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.dutch.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.dutch.txt
+          sha256 6a28fee3d65fa371a2e45dd848f2bb70513fb42864f712e8984866b95a84136b
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.english-ace.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.english-ace.txt
+          sha256 61ef8d88cde8418eb3cbb3169171d23c1cab6c5b5d710ae52aca5535164a8fa5
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.english-asd-ste100.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.english-asd-ste100.txt
+          sha256 24fe994bd12e95e01255c59add83376e4839ab2c432a53378c1d7f62ad0fafdd
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.english-basic-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.english-basic-english.txt
+          sha256 0360692b45608d022a3245033d154b4abd114e9d3c0b5d8bea9ee33bbc4a19a1
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.english-british.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.english-british.txt
+          sha256 d2bb8bf29ef5cac31de35c18730aca272675c3631abe6575cc2861a1318174a3
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.english-e-prime.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.english-e-prime.txt
+          sha256 d32a093d66e23082006175f1c5be7179159510c624fa81283108a27bc6600d88
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.english-gellish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.english-gellish.txt
+          sha256 c8eb1c0a8ebb30f115cdbc9312b6ba014539e509388a37940d5e1a15e59863cd
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.english-globish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.english-globish.txt
+          sha256 428d954e109a430b4ef4eb9cd4836d5444fb31a227bb3932c7be52977c5010c0
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.english-plain-language.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.english-plain-language.txt
+          sha256 39107c6f0a4c8b015acab51cde1ed38ff63e32ded675142700865137d8812953
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.english-sbvr.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.english-sbvr.txt
+          sha256 85da1b0a7aba9111cb657a52df01f26a22126173a812d989c1a938e123b7c68c
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.english-special-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.english-special-english.txt
+          sha256 fbcd026276b17a397035c7cfc7b666c7f3144a5690e04769843a606d3e5c80e6
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.english.txt
+          sha256 d32a093d66e23082006175f1c5be7179159510c624fa81283108a27bc6600d88
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.french.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.french.txt
+          sha256 1c981b0f9da4d2ddaefaa74e0cbb69f42beab9f0cf21c458ba92405cdce6203a
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.german.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.german.txt
+          sha256 e377217fe7704bda467cd6f846bfbf7dbaae96861695ead71a498df557d09de6
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.gujarati.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.gujarati.txt
+          sha256 2c36e3052b58f084a93e87c2dead58588c853cc05c6e67c1e2753ba16d8d498b
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.hausa.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.hausa.txt
+          sha256 6dbbac3fa22704063786fb0ec3032f494c6482962047b4890ad79472887a091b
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.hebrew.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.hebrew.txt
+          sha256 078865cb768631bf1f2fdaf074e92591644a9f89102d2c6056e584433d10da3f
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.hindi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.hindi.txt
+          sha256 15aa79d8754a85de45825ccd701e26f71d5f73b22caa62f6cc92ca91eb3981f1
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.indonesian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.indonesian.txt
+          sha256 9d0725495574b743fa7ce5033096759b8c28940f2320e0edf94423b22e0c7d99
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.italian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.italian.txt
+          sha256 8b57884fad962f1a1c8f89d64ef5bcfe348bececee1a337e28696ded2f48c302
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.japanese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.japanese.txt
+          sha256 0f4253b7a43f77b2599e6bc81d18b6c16449f8564654794db884d8a2046cf82a
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.korean.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.korean.txt
+          sha256 ac920575c8f46d70a11dc42f78b12c5270d662d6dcf7228e44513ff119c6b635
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.marathi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.marathi.txt
+          sha256 a7d048a46160713d0f0bb4cf3ca04f666ed59e51a60f240ac54f8eade4771db6
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-arabic.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-arabic.txt
+          sha256 5c306e085b75e994324e000a9512e3d74d6d5517c607acdce5e5c6e14bb45a20
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-bengali.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-bengali.txt
+          sha256 3400b44c1ae8cdf63417423e9b66a36dc5e0d485f70bbb2833f0c2a6f4f0d4e9
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-chinese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-chinese.txt
+          sha256 869635174d22de9159713063e667675073721e8e3d41dfc76ffe025a0b62cb9b
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-dutch.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-dutch.txt
+          sha256 7be24d39f539084ca8cd3689cc3b7ca8ce7c5c6a896cc18c25bc022f2d4ce2f7
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-english.txt
+          sha256 6d5095a3e096eaa434c4517b370835c9e52986602448a7ccb2a6a14903242b4d
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-french.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-french.txt
+          sha256 ee01594b5ec86d441562b0af32ee9912f89b214483df69e38b2bc8fae25723fe
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-german.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-german.txt
+          sha256 e1ff9eec6a9057a3923389d43be831e316025553d93e2156e0908aaf33a785d8
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-gujarati.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-gujarati.txt
+          sha256 6b4546e5c9877da3d6379b0781a5aacb85a5e750e24c71c6ed131dcb489a31be
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-hausa.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-hausa.txt
+          sha256 cb537a08da843078d8446f49a8dfa50113a42780f9482294d18bf5b444b217fc
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-hebrew.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-hebrew.txt
+          sha256 55c91ed9ecf9ad9ad56582eb6bb194408876e2ef14a4d5e85a54313a11f86e98
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-hindi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-hindi.txt
+          sha256 2f3a817218fa5857d04142762ca905905f14a911489c4687f00174606d3eaeb1
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-indonesian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-indonesian.txt
+          sha256 ededc605cbf71d9ce875ed35983138de7233a5404ce41680b0cca50f753a3e09
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-italian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-italian.txt
+          sha256 945861f0e6ee8b837f861a8d5172d532ae99ec32f3afe9a852a7f2c2821370a9
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-japanese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-japanese.txt
+          sha256 aa63afd9ba3df60d2e0d1bf6a6855ac76a2a1a72a63ef4039f19bbff52d7b7fe
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-korean.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-korean.txt
+          sha256 b655a0bf127ab44e7830333f2a2f36e284e756c64b1db995de5bb4b4839cc8b3
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-marathi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-marathi.txt
+          sha256 0e9e31b2056464b7fbd9330f9aef0ab88b01e490d7eea8c1fd605054fd52e69e
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-persian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-persian.txt
+          sha256 7b377f75b949d57456f35f5b08271a3dc2ee78c05e328eb93877269fc2d64251
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-polish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-polish.txt
+          sha256 bd2c89953b1e66f000193c03c83ad6cd2ddad380f957dd895db8fed33ba9292b
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-portuguese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-portuguese.txt
+          sha256 fffe40f85933bdab55bb6e1cc961865e85793737aa971a35b82fa87b3ed57b0d
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-punjabi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-punjabi.txt
+          sha256 eb9444153ea549d18aefd7fa8dd62b1733a3986c73137bd5c30de84cce7f91c0
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-russian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-russian.txt
+          sha256 365ce587eab0b0cd6ee960abd21189d806cb72af0f362445f8df08b56fc42505
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-spanish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-spanish.txt
+          sha256 d7679a2a5d6b00bc7fc0c04468fd953b90c069d0b0b73c917966b22387cae35f
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-swahili.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-swahili.txt
+          sha256 e5c8e75100508da45af2cf31a955aca5177831a4f4fdda93c3eba7d6f7769ead
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-tagalog.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-tagalog.txt
+          sha256 d032fa993825fc16fad5a6a99d281a81afc0a3214374756eaa81f643afb9cc84
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-tamil.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-tamil.txt
+          sha256 100f9a5c55d9755adeca2f1b7c098cd07e9123e66b10edc9c08b57542c5a3dee
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-telugu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-telugu.txt
+          sha256 d6eba650ccba8aa40963efa249a7c99c9ca99a0afb40479472c60b65235cbe0b
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-thai.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-thai.txt
+          sha256 6bcdce6d188b3bd74408f5cf6f38059ce7389833f0f18d167ff1e5e1b44468fa
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-turkish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-turkish.txt
+          sha256 70b7623c9e57a62988ba58874b72fec25e5f9883a97127741badf16813d51b6c
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-ukrainian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-ukrainian.txt
+          sha256 c51aedbc62cc1d0b6b43429f34263c675290ae6ea7da01c7b53054764c6364f3
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-urdu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-urdu.txt
+          sha256 aac251967ace2e91bf5d4d9152d4c6c2129f9f13abe08b5e83ce31333f248472
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-vietnamese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.minimal-vietnamese.txt
+          sha256 a24ad51ebe108cf941ae21f2db5391f48880c7fd7c857896c71c7b20862d5571
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.persian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.persian.txt
+          sha256 c83248e45207fb68511b5e5100ef16be16fbae8571e8442f3581ca6096fcff18
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.polish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.polish.txt
+          sha256 84479d36021888fedbe30026fe530a4a523bd4cc76f4cb7e517ee90f198f02d4
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.portuguese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.portuguese.txt
+          sha256 25a19a56782857e39a2166976c834aef2c12ab4e7b07d16a398229f61c0bd9ce
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.punjabi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.punjabi.txt
+          sha256 429c860b82ab22d9ce588c3bb86bd4f24e6229a7062fde86f1f63115afb1e833
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.russian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.russian.txt
+          sha256 994646b6a8e0889b1bc8fb25257b0a949e9d697beaaf45a222e1bd8657fe6e1e
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.spanish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.spanish.txt
+          sha256 f273c1f6f7fcaca3edbec91553322e8fe6286e2d01d0bf185a8640c94296b508
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.swahili.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.swahili.txt
+          sha256 07d0e14da2de359021f0cb00edd062db1e3d7983fe398cfa000bd5894e150f8e
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.tagalog.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.tagalog.txt
+          sha256 ac3672504d3761ebd474a851d400e8dabb811e2bbb95c08ce928182e2a3a81fe
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.tamil.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.tamil.txt
+          sha256 40de37800ab57812164f1f65ceba22c3d082b558fee99ccc53819abbb93dc050
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.telugu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.telugu.txt
+          sha256 e473e70602e2cfe3a8ab29fc8536f0405178b0ab21116a8debf35629b519ca02
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.thai.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.thai.txt
+          sha256 ec41f05d3706e129d82ae36ef0c54f8ae130cbb27c4e6b353a84f41792e40750
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.turkish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.turkish.txt
+          sha256 c3f0a7f409cd90e36f66c7adec99a74c6a0cb09a3f86a61d37988a0eed9a5018
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.ukrainian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.ukrainian.txt
+          sha256 096e627b5ad86993f19e3c2387ee3720f09834485c64fbc76719d628666e1a6a
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.urdu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.urdu.txt
+          sha256 2e012b0f1efd9d17ecd321d0701f953d3eaa11b979d7e8acd34d25b70cc3162e
+  'golden:examples/programs/natural/fibonacci-sequence/fibonacci-sequence.vietnamese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fibonacci-sequence/fibonacci-sequence.vietnamese.txt
+          sha256 eb76a552da4f96f3ffa3779e0796406eac9d8a856d07208250311c14b59beb50
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.arabic.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.arabic.txt
+          sha256 ca402ef971711f856a67c577cd78542482aa365d1241ecdf91f1130acd790d6a
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.bengali.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.bengali.txt
+          sha256 71e057a21639a38e16bb0827f1fc2c8776eefca3bfc8a69276ffbbbc29b25f2f
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.chinese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.chinese.txt
+          sha256 f3ab9c6ce304c0b301cb0f23ad5abaaf8d250fedfc71a47f88d2b34debeb0aad
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.dutch-gellish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.dutch-gellish.txt
+          sha256 c40e0e79457be53cdf57d020ccd329faddfe03a0538dfa480ed318f96c7c3cd5
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.dutch.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.dutch.txt
+          sha256 0cd4843566bae6fdb1540678083e44dcaae83945140755d219fb9980022f98f1
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.english-ace.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.english-ace.txt
+          sha256 7927aff07962295a8ef48bdc3d425db552cd8791fc7c9dce834f3d4afd2be824
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.english-asd-ste100.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.english-asd-ste100.txt
+          sha256 cce90d43846ac900ab91699088a7e03dfc4b2dc41f264852eff0ffefc5e38e91
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.english-basic-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.english-basic-english.txt
+          sha256 7b4ed869d6c7c147abb4f37f4133a34276fb0b5d2494e52cef1e68e5ae2d91c9
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.english-british.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.english-british.txt
+          sha256 bf8283758a3a8e5724042f47ccf86e14b336bb53591f9666c04d6599b1478b6f
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.english-e-prime.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.english-e-prime.txt
+          sha256 52d62516bb13ccf5a331fd036743126480e4036fb42fdc0ede41689dc94d26bc
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.english-gellish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.english-gellish.txt
+          sha256 b2890c970f6ed46dbe65b558323be03452f554408ee3c5596ac36a4a4ecca8de
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.english-globish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.english-globish.txt
+          sha256 97a948a4ccb4344a159f97013ce866a59c67d44b2d36d276a56a11848aa9b1b9
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.english-plain-language.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.english-plain-language.txt
+          sha256 c0960d387ba1da8bc11ffc3135b4b8fc34f90846b9bfe1e6d1c9caf61b38fdc8
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.english-sbvr.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.english-sbvr.txt
+          sha256 0de411d5a3396e335b21a50268f95c4ef83b0e118675981287aedf3e482b9173
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.english-special-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.english-special-english.txt
+          sha256 1af0f235ef7b9208cfdbcb1ddf33b8fe9ed58a990cc547e37781d3524f658324
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.english.txt
+          sha256 52d62516bb13ccf5a331fd036743126480e4036fb42fdc0ede41689dc94d26bc
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.french.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.french.txt
+          sha256 4a9e084b5967e3c81f85ae3f28f8ff17a8f075d426a370061cb383c568b9a048
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.german.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.german.txt
+          sha256 16bcce2966b88a83a028fd28cb4ddd8c390a2b6fe03eba0368e438fb955ddb7f
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.gujarati.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.gujarati.txt
+          sha256 e55e59f97bcb08a4e234e42cef831d1d78c5651461b2af6eca9b4c44fca0319b
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.hausa.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.hausa.txt
+          sha256 d085b60abc5f4da7323066ef4afb8f30be73d25aaaa2e1d5513eca034a40b651
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.hebrew.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.hebrew.txt
+          sha256 b994f1b8486c83d69e45f299ba1065d96a5dc984f2ebc247f815bbba5aa70528
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.hindi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.hindi.txt
+          sha256 dd6ff5e8761c1cc659d29558a54909d083af602ecc1b891676431f340daaab58
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.indonesian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.indonesian.txt
+          sha256 01d36453ded8743cae692c9c374ad9b1ffbeec8637e02ccf5c3de12ed88c6f6e
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.italian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.italian.txt
+          sha256 516242d652999cfbde9cc2b2b54e11d7ec29f08304d58d1633eab6e0ab3adf53
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.japanese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.japanese.txt
+          sha256 af9e7f87c0d0d0459d951622661617fbfdf8f0e5a6b227594880576d854e54e1
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.korean.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.korean.txt
+          sha256 cb2af9bdd4900bc6e47f3d79bb89df490909f45e50fe746ad51c7191569c004f
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.marathi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.marathi.txt
+          sha256 fab9917ea7275f753e001fa5f3cfe09b62698c2af9cc59f0f6120a93df3c5574
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.minimal-arabic.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.minimal-arabic.txt
+          sha256 3fd4d5444abb69034c6fb3d7977f099af4cd85a9b80b1f9131944a48696c5217
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.minimal-bengali.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.minimal-bengali.txt
+          sha256 88d496d995aff1f6e1c7629b7c9d0e2865bbdeb012b98bc360fa4b23410c6a40
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.minimal-chinese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.minimal-chinese.txt
+          sha256 2ec52ac3569a55b82b0a54b3fcfa52dd41a041cc86684afdaf2d024d49887c6e
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.minimal-dutch.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.minimal-dutch.txt
+          sha256 56a8d8548057564cf4c9aa60191cdac9a7827e5099105dfcf0b43473eac37344
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.minimal-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.minimal-english.txt
+          sha256 2b4e7d6bb4d36629e7ba7a3d494cdf6a9db4df3c0be816f1a303b567311b698c
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.minimal-french.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.minimal-french.txt
+          sha256 762a5524d862c84d58d36b1bec2a47907c5e7c392edfa594edf62da07a222fab
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.minimal-german.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.minimal-german.txt
+          sha256 9a207e083b42ea464cac50d21ea52730e8e44413dc4cac52ecd02d7902dba6a0
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.minimal-gujarati.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.minimal-gujarati.txt
+          sha256 537f90fb0a0869c5a8564a35c045d042c7805ce7bb2b3a7492edea1d2e8485e2
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.minimal-hausa.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.minimal-hausa.txt
+          sha256 5e1ef5f3f41f4b71a1741fe54d1129583da9bb7e2a8f2a7dfe8f373cecae95b4
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.minimal-hebrew.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.minimal-hebrew.txt
+          sha256 df0704be9ad6634c5e9a8b75df7788e253936d317891fe3ffa8d5f3a9405d36b
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.minimal-hindi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.minimal-hindi.txt
+          sha256 1bc690f200f931c5ac090dde27a6f436b4114fbd9355d0ea10dcd4a689357672
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.minimal-indonesian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.minimal-indonesian.txt
+          sha256 295bd753e94abe85760e1ff21781d87f51a0d9c059a0806a2309767260b58d33
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.minimal-italian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.minimal-italian.txt
+          sha256 f6704ed7c1ccd44708df531f61e15a435860d7b849709a94af731acdb567af16
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.minimal-japanese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.minimal-japanese.txt
+          sha256 f98da4b524ab7db48b6b59babfd367a51a3212a8283ba7465c89cf93b162bc80
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.minimal-korean.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.minimal-korean.txt
+          sha256 85ee67a6dfbe546efc42133b79d68d2fb309c8356c18ed5c5a2292f03048ddd4
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.minimal-marathi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.minimal-marathi.txt
+          sha256 847d1ed83cc3772305985ee5f233181bb7cb3122a3c92c4f08fff1243af76655
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.minimal-persian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.minimal-persian.txt
+          sha256 204b89e8f54c921de1ddc3c712d464531caa63b1186180c02ccd94a179efd2a6
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.minimal-polish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.minimal-polish.txt
+          sha256 77af49ccbc0965c63212d7e1ae0ed1e0530a8ecfe784aecd4bbaceeded8cab0a
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.minimal-portuguese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.minimal-portuguese.txt
+          sha256 6aacb89a690bb0dcb87e6d0673f6cfab36c65a223c173482c2193f0821cb540f
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.minimal-punjabi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.minimal-punjabi.txt
+          sha256 6ab36eee501edf8ddc48d368095cd29b8a595c71e99917051e268d4d18ca0b4b
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.minimal-russian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.minimal-russian.txt
+          sha256 ce1b54eb9db9e56b906b16485f1f8e17538fd159e4a5fe6d3452499c4870b65f
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.minimal-spanish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.minimal-spanish.txt
+          sha256 5250af20e492583db2d071a7427d5e234bb7e9fed1ee1ced28491852046c7903
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.minimal-swahili.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.minimal-swahili.txt
+          sha256 0a814bfa6167c88be73ff8a65a0ac7f920283081176581a76be7a7ef1bd6cd05
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.minimal-tagalog.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.minimal-tagalog.txt
+          sha256 de042667266e7c788e2af14d7c333c2c001e7c996bc265f278eb4fbbcee20504
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.minimal-tamil.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.minimal-tamil.txt
+          sha256 7537180d850a33f1a55cc71a29ef747ae18b065759928b55e5b0650aa7d34d75
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.minimal-telugu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.minimal-telugu.txt
+          sha256 45b386e17ee9a1ddef61515012d696d16de7e8962e5a3269c1cf0976175500a0
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.minimal-thai.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.minimal-thai.txt
+          sha256 51c4fc4ba67976181412331ce4d38f062daaeda76b8c1275c90abc85cb863dc9
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.minimal-turkish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.minimal-turkish.txt
+          sha256 2920cb025e2419028c7c3cf96fd3786054765ab42d049dc1bf49f4ac746eca78
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.minimal-ukrainian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.minimal-ukrainian.txt
+          sha256 e38e3571297d6b592fc2f16310fe0e52bb6a8f021fc91bcc40167954046a7893
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.minimal-urdu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.minimal-urdu.txt
+          sha256 35950cb644a965a4325654c724fcc09ace93c7ebd4ebf41d2e487520632c5f60
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.minimal-vietnamese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.minimal-vietnamese.txt
+          sha256 e9b583ff73f634b82b4ce46e74024964a1dd5591557d3cb5a258a71045ad909f
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.persian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.persian.txt
+          sha256 3ef116f423be100b5422209de4ab10a35d5897c1420a9275e99f752cdf9eec75
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.polish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.polish.txt
+          sha256 20b678d398db5bc1f397e53be106cd1e986b3217ceb08086307573e9a63348b3
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.portuguese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.portuguese.txt
+          sha256 7a71cbdc5bdc2c74529d1e71a00a5d9af6fd6336feede34a2b062478bb913231
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.punjabi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.punjabi.txt
+          sha256 880ea7672fc1a51380437017f6aab379a95cd9609a38fe195fce54c9e807520b
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.russian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.russian.txt
+          sha256 662d661eabd51c1eed148ced2675082a596607572c60314d58804ab28e775b5d
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.spanish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.spanish.txt
+          sha256 e7bebdb86606095c587362edb41b77f186cc4cc0eb8950aa3e4ae5e016fd7c40
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.swahili.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.swahili.txt
+          sha256 a775c2e002203261bf75c86b40121646f54e6901b10fa846760b8ff5257de79d
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.tagalog.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.tagalog.txt
+          sha256 60c4121be85262fa009653f1d7d1b594e84ff0861a7364fc8a2a1093eb73d68e
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.tamil.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.tamil.txt
+          sha256 58baee0a537aaf351c4b6d8cedaa0c48c06e95e57078361e440d84d07b68c17f
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.telugu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.telugu.txt
+          sha256 0abe133f9830766105d8589e1a1129ba9746d0bd14fb33cebc39bf8dd278efbc
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.thai.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.thai.txt
+          sha256 a291c55593e3b3d418c5ad6d5d749b0d6c512b8480c7f6f5917ce885fe97eb2a
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.turkish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.turkish.txt
+          sha256 7fa9a9e1057a6b4070db558808071e2fefffd842634b37569889b8afcec98c3f
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.ukrainian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.ukrainian.txt
+          sha256 47d9fc3e0f51ad85a889b1e3586850e2cb270e9e2075fe76aa0b5521fcd2765d
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.urdu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.urdu.txt
+          sha256 17a3729242ab576e1e54214698aaef6993418b3b7eb58c9fdf1429922b954d98
+  'golden:examples/programs/natural/fizz-buzz/fizz-buzz.vietnamese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/fizz-buzz/fizz-buzz.vietnamese.txt
+          sha256 f25c48a9b29418a7b00018bd3b7a2a7f412f1777c107899b1ff27cb65834ada9
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.arabic.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.arabic.txt
+          sha256 fd0765954db607118cdf511320812028e77828d4a963d5c304a0fc3153f6deee
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.bengali.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.bengali.txt
+          sha256 be01304733c6bc2184477f0a6b436b8b2c8e70f938d56ae500202ccad5015e38
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.chinese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.chinese.txt
+          sha256 3bcf8234184520982351aefcdc5d37f145a9ebb42f74b12d162baab11102945e
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.dutch-gellish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.dutch-gellish.txt
+          sha256 b8c7b0f82018b32d8d90c5dc33b1e450576f96e7121c6f868cf0d66376dc6460
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.dutch.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.dutch.txt
+          sha256 97a870a008927c09c635cbd9421792c5059d3e88d08c74842b21715c17423c29
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.english-ace.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.english-ace.txt
+          sha256 043f5ff32616e782635777e467e1739b6490822e7867ca10b8958b6097b8c32c
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.english-asd-ste100.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.english-asd-ste100.txt
+          sha256 8d9526c8fd95c78793d8d684cdbd1d54ca8fcf850a23e5b5dd2ceba6d5fd044b
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.english-basic-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.english-basic-english.txt
+          sha256 48da420466e8dbf110490d73123cf7d55c276a1d0cda4ba1daa8a295e03250ca
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.english-british.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.english-british.txt
+          sha256 a7e67e6ff6c6fd2bee50e25f7bd76fe5a4ecfb9b1b7f8addb96ecf822b6c2c3e
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.english-e-prime.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.english-e-prime.txt
+          sha256 1307fb1da6ab05750bf8e328ef34ca72e1cb00116acfc6541a3955b06f33cccd
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.english-gellish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.english-gellish.txt
+          sha256 20312d73944d4a8de5184030bc8be5d50c4a0e5c51889feb4b7226dcb482a0a9
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.english-globish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.english-globish.txt
+          sha256 c53eb54e57896a351125e9281f7ce494aebf9c27c998b489b3b65a74b164551b
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.english-plain-language.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.english-plain-language.txt
+          sha256 8dc33b66896333be40550632a0e2037b53bcfb0290e9e2ed1385ace55a1c9085
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.english-sbvr.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.english-sbvr.txt
+          sha256 40e90b0dd57786f3a7ccca2312d7d3d4180d241d0b2286a790f2b7316f17ca86
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.english-special-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.english-special-english.txt
+          sha256 d33cdaae14507898f296e0aec69ddbce3091311544500868e975490ae8def4b8
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.english.txt
+          sha256 1307fb1da6ab05750bf8e328ef34ca72e1cb00116acfc6541a3955b06f33cccd
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.french.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.french.txt
+          sha256 74adbe2b2c0ba9569a99fe0365837997dcedbb41597dffc8e1410f29204ad78d
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.german.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.german.txt
+          sha256 1376df19cdb8a0897382b0cea485d5d1b69b48d64e4833bc331a0b012041195c
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.gujarati.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.gujarati.txt
+          sha256 218668f9125bfa2f4c14d2afe38374892c4aaf75c1865cc0995941adaa73ef4a
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.hausa.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.hausa.txt
+          sha256 e7337592e74e18c61df8e05f39b39cef781d14cfde2638932c755edb3069c44e
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.hebrew.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.hebrew.txt
+          sha256 537864ff05001328c5d33ad8193a410402adf1c3f22b418530d0a8c01b44fa17
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.hindi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.hindi.txt
+          sha256 f57bca32047589782956eddb66dcb7024e3033a2838805c6ba91cb11b2235473
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.indonesian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.indonesian.txt
+          sha256 fbc2f40a4c9f16421d65c8d0d193446fa5e68d6c1ba6c25742e8a7454a422a52
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.italian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.italian.txt
+          sha256 72c1bdbfdee28397137213a90b3548f2c975e4a6fc1ae1ce57332354613adbd2
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.japanese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.japanese.txt
+          sha256 6363926c7d0e8fd49184c566a067f85fc024d88f447d44b42046069f13494a39
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.korean.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.korean.txt
+          sha256 03608c75f6fedd0b8ee0eb3808c7e9e1356dbaeee4b70de2292f15fd72897045
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.marathi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.marathi.txt
+          sha256 db2d651082360b6f2aba2a986baa30e00ee549131cf1212b8af5e86c455a4894
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-arabic.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-arabic.txt
+          sha256 d75b24d1737775d933fe6ec048467dae18b4a713185c992739b37b307313052f
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-bengali.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-bengali.txt
+          sha256 68662945d50e1118d5143f02110efc843330582709f5e5b6613816d077f9fb0d
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-chinese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-chinese.txt
+          sha256 98658fbb90ff9f3c65e70f3b1d403e1b3b71de92953b6f920b6fba4ca38c6e6b
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-dutch.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-dutch.txt
+          sha256 fd795e797df4d4d3593b14ffad67604fa869e9f64fc8650bb58a3828d72a4119
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-english.txt
+          sha256 d97b16bf6e3d6b58fc92f59043e28e51754f20456ffeb6aae6a8a84f4f40a553
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-french.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-french.txt
+          sha256 8fd4d8ed461ab1201ea6573b8fb048e6eb491c6f9f50d5f952a356e93dedd79f
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-german.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-german.txt
+          sha256 b566d0e1df96e440a150b358e0bfec5a79259e1153ebb18b3468856f7ef793b0
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-gujarati.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-gujarati.txt
+          sha256 75d3b807fb88f4c77fedb10a15f8281f218d6c2599e8b522ad26b1c413d26874
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-hausa.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-hausa.txt
+          sha256 147d91e401e8ea3cc564fb0f29a3bf3d27dfe83ac827ff22e4167b187cd1a662
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-hebrew.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-hebrew.txt
+          sha256 ec2b52180756147aef4cd3f514d3c288b0ece1c9bacd9bf58075823753fc76c2
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-hindi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-hindi.txt
+          sha256 c50ea104dd660bf2efb8fc55305b64a186649277de51fd12385b45ebc750d503
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-indonesian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-indonesian.txt
+          sha256 8187707100db8a2789a18b8dbb748ed0a6d0127d4b1e3f408e4db24e472bcff6
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-italian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-italian.txt
+          sha256 f347686ca4435cade6d4307a6b6ed035642e4591bc6c32b0c928d22cb342be56
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-japanese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-japanese.txt
+          sha256 68c20fedb5138ce8900bc0e2cde10f416038bfb2e5a21002f1ac5acaeb9b11cf
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-korean.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-korean.txt
+          sha256 b29d576ab5e1cc08647e8cc31ad6489ed3e161155b763e4bd66eac641ae7555c
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-marathi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-marathi.txt
+          sha256 ca179203fce193ece33c277263e5e86366f7509f78bd37ebf4c26efc509dda03
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-persian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-persian.txt
+          sha256 c382f0f56751fb2c9d351a89b777e55dab744a068e262f82006e257455e995d8
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-polish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-polish.txt
+          sha256 efc51f9b6b67fce5b8fca5e18cbc0f3f8066f5a3029969db31b906e548024b31
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-portuguese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-portuguese.txt
+          sha256 874fb19166298bc13ab2ec217e2fff795624a6c50fd6fd6b87dec3f2bf8d4cb2
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-punjabi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-punjabi.txt
+          sha256 cd5ead2decf5995b97281b1768453bf3fb0450c189d56cd32607ff867f078b75
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-russian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-russian.txt
+          sha256 4a23971bcc11e076637ce88b3d033ef46786f6c0262b367f5de8352de09caa8c
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-spanish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-spanish.txt
+          sha256 5cfb6406e8958c611325ffde00416fed58937e4a5ffaeea4cdcce54a630191f4
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-swahili.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-swahili.txt
+          sha256 a16a7ed3732973f87caf8dc8642b15e1cbfd1df28fab8682b025649d3b25cc13
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-tagalog.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-tagalog.txt
+          sha256 ed151a86f327ce0c240aed0bf4a2504b2f6c26579b9ca4fb80644906c667604c
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-tamil.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-tamil.txt
+          sha256 48799fcd3560121f12e9adfb1a5f2993f3eadb4a2c8b457093030b3aa0a930f3
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-telugu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-telugu.txt
+          sha256 4f1e26b20ebdc800b5bb93b6f972b55bdb2d90808a5b071799b560abbd8aeaf7
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-thai.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-thai.txt
+          sha256 57ac07ec15c772e5e2123a3a17709505a50b20899f3cd3a44a96a9c007bfc887
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-turkish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-turkish.txt
+          sha256 5a454ad4602312d17bf71500df041d888bac290067437fa919fcabef973f2522
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-ukrainian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-ukrainian.txt
+          sha256 6ddb3da59dd21cff8fb6e4ba8382a8a89c9f80513383d872a35d4f2f1caf2c99
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-urdu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-urdu.txt
+          sha256 58f6e56b079c0ed4824f8cd9c34065beb334d5ee47aaebdfc5cd0da67e09aec8
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-vietnamese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.minimal-vietnamese.txt
+          sha256 72b535a7184368d8d0155c5efbd57dd9bfdb80160d28e875c25cb847b919e4e4
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.persian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.persian.txt
+          sha256 b5edfe1db307e1a1bfc0710367f1171338d045c10cb03186fdd440fe5098a52c
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.polish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.polish.txt
+          sha256 383fc9c0644b642db0f1756bfd9990c70fa514ce4402686bfb69301585e42228

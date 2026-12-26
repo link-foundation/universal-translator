@@ -86,7 +86,9 @@ describe('universal React example app', () => {
       'examples/universal-app/e2e/file-protocol.e2e.mjs'
     );
   });
+});
 
+describe('production Vite configuration', () => {
   it('bundles skin data and fails the build on any warning', () => {
     const viteConfig = readText(viteConfigPath);
     // node:fs/promises is an empty module in the browser build, which broke
@@ -97,7 +99,9 @@ describe('universal React example app', () => {
     );
     expect(viteConfig).toContain('failOnWarnings()');
     expect(viteConfig).toContain('customLogger: logger');
-    expect(viteConfig).toContain('manualChunks: chunkFor');
+    expect(viteConfig).toContain('name: chunkFor');
+    expect(viteConfig).toContain('strictExecutionOrder: true');
+    expect(viteConfig).toContain('includeDependenciesRecursively: false');
     // Vite's chunk limit is raised above Monaco's editor core only;
     // limitChunkSizes keeps 500 kB for every other chunk.
     expect(viteConfig).toContain('limitChunkSizes()');
@@ -168,7 +172,7 @@ describe('universal React example app', () => {
     expect(workflow).toContain('preview-regen:');
     // Pinned by digest; the tag lives in the trailing comment.
     expect(workflow).toMatch(
-      /image: mcr\.microsoft\.com\/playwright@sha256:[0-9a-f]{64} # v1\.59\.1-noble/
+      /image: mcr\.microsoft\.com\/playwright@sha256:[0-9a-f]{64} # v1\.66\.1-noble/
     );
     expect(workflow).toContain('browser-commander');
     expect(workflow).not.toContain('npx playwright install');
@@ -244,13 +248,13 @@ describe('the language pickers of the example app', () => {
     const entries = languageEntries(createGrammarTranslator());
     const machine = entries.filter((entry) => entry.machine).map((it) => it.id);
     expect(machine).toEqual([
-      'nasm',
-      'gas',
       'arm64',
       'cil',
       'jvm',
       'llvm',
       'wat',
+      'gas',
+      'nasm',
     ]);
     expect(entries.find((it) => it.id === 'python').machine).toBe(undefined);
     const picker = readText(`${exampleRoot}/src/LanguagePicker.js`);

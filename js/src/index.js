@@ -48,6 +48,7 @@ export {
 export { decorateStages, stageNames } from './translation/decorators.js';
 export {
   grammarLanguageIds,
+  scalarLanguageIds,
   queryLanguageIds,
   languages,
 } from './formal/languages.js';
@@ -61,6 +62,7 @@ export {
 } from './formal/common-library.js';
 export { lowerProgram } from './formal/lowering.js';
 export { liftProgram } from './formal/lifting.js';
+export { materializeMeta } from './meta/source-layout.js';
 export { formatMeta } from './meta/notation.js';
 export {
   fieldSort,
@@ -189,3 +191,5 @@ export {
   editRules,
 } from './live/api.js';
 export { simplify } from './live/simplify.js';
+export { translateQuestion } from './questions/lookup.js';
+export { discoverQuestion } from './questions/discovery.js';

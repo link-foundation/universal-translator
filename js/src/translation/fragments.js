@@ -1,3 +1,4 @@
+import { retainLayout } from '../meta/source-layout.js';
 // Fragments: a whole program, one or more function definitions, or one or
 // more statements, read and written on their own.
 //
@@ -12,6 +13,7 @@
 // functions lie between two marker comments, and the text between the
 // markers is the fragment.
 
+import { lookupDialect } from '../questions/lookup.js';
 import { block, laterCalls, node, number, sameMeaning } from '../meta/tree.js';
 import { inferTypes } from '../meta/types.js';
 import { emitProgram } from '../formal/emitter.js';
@@ -229,10 +231,18 @@ function declarationLines(lines, emptyLines, declared) {
 const notComplete = (message) =>
   new Error(`The fragment is not complete: ${message}`);
 
+const nativeUnit = (meta) =>
+  ['CTranslationUnit', 'ReferenceFragment'].includes(
+    meta.main.statements[0]?.kind
+  );
 // What a whole program read from the source holds.
 function programKind(meta) {
+  if (nativeUnit(meta)) {
+    return 'program';
+  }
   const hasFunctions = meta.functions.length > 0;
   const hasDefinitions = meta.definitions?.length > 0;
+  const hasDeclarations = hasFunctions || hasDefinitions;
   const hasStatements = meta.main.statements.some(
     (statement) => statement.kind !== 'Comment'
   );
@@ -240,7 +250,8 @@ function programKind(meta) {
   // is empty.
   if (
     meta.mainComments !== undefined ||
-    ((hasFunctions || hasDefinitions) && hasStatements)
+    (meta.imports?.length && !hasStatements && !hasDeclarations) ||
+    (hasDeclarations && hasStatements)
   ) {
     return 'program';
   }
@@ -251,7 +262,7 @@ function programKind(meta) {
     return 'functions';
   }
   // Standalone comments are translatable even without executable code.
-  return meta.main.statements.length || meta.comments?.length
+  return meta.main.statements.length || meta.comments.length
     ? 'statements'
     : undefined;
 }
@@ -361,11 +372,13 @@ function writeBetweenMarkers(adapted, kind, to, emit) {
   }
   const helpers = textHelpersForFragment(source, to);
   if (kind === 'statements') {
-    const declarations = declarationLines(
-      lines.slice(0, start),
-      emptyLines(shape, to, emit),
-      [...declaredVariables(adapted.main).keys()]
-    );
+    const declarations = ['javascript', 'typescript'].includes(
+      languageSyntax(to).id
+    )
+      ? []
+      : declarationLines(lines.slice(0, start), emptyLines(shape, to, emit), [
+          ...declaredVariables(adapted.main).keys(),
+        ]);
     const parts = declarations.length
       ? [...dedent(declarations), '', ...dedent(inner)]
       : dedent(inner);
@@ -437,7 +450,11 @@ export function createFragmentTranslator({
     if (!source.trim()) {
       throw new Error('The fragment is empty');
     }
-    if (isNaturalLanguage(from) || machineTargetIds.includes(from)) {
+    if (
+      isNaturalLanguage(from) ||
+      lookupDialect(from) ||
+      machineTargetIds.includes(from)
+    ) {
       // Words are read sentence by sentence and need no wrapper; machine
       // code is read as whole programs only.
       const meta = toMeta(source, from);
@@ -481,7 +498,11 @@ export function createFragmentTranslator({
         if (result.fragment) {
           return {
             kind: kind === 'functions' ? kind : 'statements',
-            program: remapOrigins(result.fragment, source, wrapped.origins),
+            program: retainLayout(
+              remapOrigins(result.fragment, source, wrapped.origins),
+              source,
+              from
+            ),
           };
         }
         failure = { message: result.problem, line: 0 };
@@ -507,9 +528,14 @@ export function createFragmentTranslator({
   // Translate a fragment into the same kind of fragment in the target.
   function translateFragment(source, from, to, options = {}) {
     const { kind, program: meta } = parseFragment(source, from);
-    const adapted = adapt(meta, to, { ...options, from });
-    if (kind === 'program' || isNaturalLanguage(to)) {
-      return write(adapted, to, from);
+    return writeFragment(meta, to, { ...options, from }, kind);
+  }
+
+  function writeFragment(meta, to, options, kind = programKind(meta)) {
+    const { from } = options;
+    const adapted = adapt(meta, to, options);
+    if (!kind || kind === 'program' || isNaturalLanguage(to)) {
+      return write(adapted, to, from, options);
     }
     requireSupport(adapted, to, from);
     if (machineTargetIds.includes(to)) {
@@ -542,5 +568,5 @@ export function createFragmentTranslator({
     return writeBetweenMarkers(adapted, 'statements', to, emit);
   }
 
-  return { parseFragment, translateFragment, writeNotes };
+  return { parseFragment, translateFragment, writeFragment, writeNotes };
 }

@@ -1,9 +1,9 @@
+import { readModules } from '../../experiments/issue-57-session/module-links.mjs';
 import assert from 'node:assert/strict';
 import { describe, it } from 'test-anywhere';
 import { translateTextModule } from '../../experiments/issue-57-session/text-functions.mjs';
 import { readSource } from '../../experiments/issue-57-session/module-bindings.mjs';
 import { auditSource } from '../../experiments/issue-57-session/source-roundtrip.mjs';
-import { parseLinks } from '../src/meta/links.js';
 
 const js = 'js/src/meta/imprecision.js';
 const rs = 'rust/src/meta/imprecision.rs';
@@ -21,7 +21,7 @@ describe('postorder numeric annotations', () => {
     assert.equal(result.output, port);
     assert.equal(back.output, original);
     assert.equal(result.meta, back.meta);
-    const [tree] = parseLinks(result.meta);
+    const [tree] = readModules(result.meta);
     assert.deepEqual(
       tree.values.map(({ id }) => id),
       ['tree-rewrite-import', 'integer-precision', 'annotate-numbers']

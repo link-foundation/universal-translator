@@ -6,6 +6,41 @@ import seconds from './rosetta-priority-seconds.json' with { type: 'json' };
 export const auditDate = '2026-12-18';
 export const priorityLanguages = ['python', 'javascript', 'rust', 'go'];
 
+function listedEditions(languages, naturalLanguages) {
+  return new Set([
+    ...languages.flatMap(({ id, versions = [] }) => [
+      id,
+      ...versions.map(
+        ({ version, default: isDefault }) =>
+          `${id}@${version}${isDefault ? ' (default)' : ''}`
+      ),
+    ]),
+    ...naturalLanguages.map(({ id }) => id),
+  ]);
+}
+
+export function checkTargetEditions(
+  languageListing,
+  naturalListing,
+  { languages, naturalLanguages }
+) {
+  const javascript = listedEditions(languageListing, naturalListing);
+  const rust = listedEditions(languages, naturalLanguages);
+  const differences = [];
+  for (const [actual, expected, name] of [
+    [rust, javascript, 'Rust'],
+    [javascript, rust, 'JavaScript'],
+  ]) {
+    const missing = [...expected].filter((id) => !actual.has(id));
+    if (missing.length) {
+      differences.push(`missing in ${name}: ${missing.join(', ')}`);
+    }
+  }
+  if (differences.length) {
+    throw new Error(`Rosetta Code target mismatch (${differences.join('; ')})`);
+  }
+}
+
 // These are observations from published-examples.mjs, never conformance results.
 // Prefer a paired output match to weaker evidence from another example.
 const stages = new Map([

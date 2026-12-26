@@ -1,8 +1,6 @@
+import controlledProfiles from '../../examples/rosetta/priority/controlled-profiles.mjs';
 import { readFile, writeFile } from 'node:fs/promises';
-import {
-  naturalLanguage,
-  naturalLanguageIds,
-} from '../../js/src/natural/catalog.js';
+import { naturalLanguage } from '../../js/src/natural/catalog.js';
 import { writeName } from '../../js/src/natural/writer.js';
 
 function profileWording(profile) {
@@ -62,7 +60,7 @@ function breakSource(profile) {
 async function syncContract(page, title, sourceFor, check) {
   const path = new URL(`../../examples/rosetta/${page}.json`, import.meta.url);
   const contract = JSON.parse(await readFile(path, 'utf8'));
-  const profiles = naturalLanguageIds();
+  const profiles = controlledProfiles;
   for (const id of profiles) {
     const source = sourceFor(naturalLanguage(id));
     if (check && contract.sources[id] !== source) {

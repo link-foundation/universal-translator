@@ -12,6 +12,7 @@ import {
   formatRules,
   readRules,
 } from '../../js/src/index.js';
+import { checkDefinitions, parseLinks } from '../src/meta/links.js';
 import { runCli } from '../../bin/universal-translator.js';
 
 const exampleFile = new URL(
@@ -60,8 +61,9 @@ describe('rules as Links Notation', () => {
   });
 
   it('groups repeated rules and nests their fields under the stage', () => {
+    checkDefinitions(parseLinks(example));
     for (const line of example.split('\n').filter(Boolean)) {
-      expect(/^\s*[\w-]+:( |$)/.test(line)).toBe(true);
+      expect(/^(?:[\w-]+:| +[\w-]+(?: |$))/.test(line)).toBe(true);
     }
     expect(example).not.toContain('{"');
   });
@@ -73,7 +75,7 @@ describe('rules as Links Notation', () => {
     };
     const text = formatRules(rules);
     expect(text).toBe(
-      "source:\n  rule:\n    find: 'it''s (x)'\n    replace: 'a b'\nnames:\n  rule:\n    find: x\n    replace: y\n"
+      "source:\n  rule\n    find 'it''s (x)'\n    replace 'a b'\nnames:\n  rule\n    find x\n    replace y\n"
     );
     expect(readRules(text)).toEqual(rules);
     expect(
@@ -89,6 +91,23 @@ describe('rules as Links Notation', () => {
     });
     expect(formatRules({})).toBe('');
     expect(readRules('')).toEqual({});
+  });
+
+  it('reads legacy named rules and reuses a template key across languages', () => {
+    expect(readRules('names:\n  rule:\n    find: a\n    replace: b\n')).toEqual(
+      {
+        names: [{ find: 'a', replace: 'b' }],
+      }
+    );
+    const rules = {
+      templates: {
+        english: { 'print-line': ['Print {value}'] },
+        french: { 'print-line': ['Dire {value}'] },
+      },
+    };
+    const text = formatRules(rules);
+    checkDefinitions(parseLinks(text));
+    expect(readRules(text)).toEqual(rules);
   });
 
   it('still reads rules written as JSON', () => {

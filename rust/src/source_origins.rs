@@ -11,7 +11,7 @@ pub(crate) struct SourceOrigin {
     pub(crate) source: Arc<str>,
     pub(crate) lines: Vec<usize>,
     pub(crate) spans: Vec<Span>,
-    covered: Vec<Span>,
+    pub(crate) covered: Vec<Span>,
     range: Option<(usize, usize)>,
     comments: BTreeMap<String, Vec<Option<Arc<SourceOrigin>>>>,
 }

@@ -23,7 +23,7 @@ const { expectedNaturalTexts } =
   await import('../../examples/programs/write-natural.mjs');
 const texts = expectedNaturalTexts();
 
-// The 30 most spoken languages the issue asks for, each in a small
+// The 30 most spoken languages and Hebrew, each in a small
 // controlled version, and the controlled language standards it names.
 const languages = [
   'english',
@@ -53,6 +53,7 @@ const languages = [
   'polish',
   'ukrainian',
   'hausa',
+  'hebrew',
   'gujarati',
   'punjabi',
   'dutch',
@@ -74,6 +75,7 @@ const profiles = {
   'minimal-german': 'Minimal German',
   'minimal-gujarati': 'Minimal Gujarati',
   'minimal-hausa': 'Minimal Hausa',
+  'minimal-hebrew': 'Minimal Hebrew',
   'minimal-hindi': 'Minimal Hindi',
   'minimal-indonesian': 'Minimal Indonesian',
   'minimal-italian': 'Minimal Italian',
@@ -104,7 +106,7 @@ const profiles = {
 describe('controlled natural languages', () => {
   it('describes at least 30 natural languages and every named standard', () => {
     const ids = naturalLanguageIds();
-    expect(languages.length).toBe(30);
+    expect(languages.length).toBe(31);
     for (const id of [...languages, ...Object.keys(profiles)]) {
       expect(ids).toContain(id);
     }
@@ -416,4 +418,16 @@ it('groups nested subscripts in both index word orders', () => {
   checkNaturalMeaning(
     'const heads = [0]; const documents = [3]; console.log(documents[heads[0]]);'
   );
+});
+
+it('reads independent Hebrew greetings and preserves quoted text', () => {
+  for (const [id, source] of [
+    ['hebrew', 'הדפס «שלום» ואז עבור לשורה חדשה.'],
+    ['minimal-hebrew', 'אמור «שלום» בשורה אחת.'],
+  ]) {
+    expect(translator.translate(source, id, 'python')).toBe('print("שלום")\n');
+    expect(translator.translate('print("שלום")', 'python', id)).toBe(
+      `${source}\n`
+    );
+  }
 });

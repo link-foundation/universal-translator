@@ -1,6 +1,23 @@
 import { spawn, spawnSync } from 'node:child_process';
 
+// Concurrent HotSpot launches can print hsperfdata lock warnings on stdout.
+// Keep the counters private so exact stream comparisons remain meaningful.
+const privateCounters = '-XX:+PerfDisableSharedMem';
+
 export const run = (command, args, { observeStderr, ...options } = {}) => {
+  if (command === 'java') {
+    args = [privateCounters, ...args];
+  } else if (command === 'scala' || command === 'groovy') {
+    // The single-file Scala launcher can fork another JVM. Only use
+    // JAVA_TOOL_OPTIONS there, as its startup notice would affect stderr
+    // fixtures (which use java directly or Groovy's own option variable).
+    const key = command === 'scala' ? 'JAVA_TOOL_OPTIONS' : 'JAVA_OPTS';
+    const env = options.env ?? process.env;
+    options.env = {
+      ...env,
+      [key]: [env[key], privateCounters].filter(Boolean).join(' '),
+    };
+  }
   const started = Date.now();
   const result = spawnSync(command, args, {
     encoding: 'utf8',

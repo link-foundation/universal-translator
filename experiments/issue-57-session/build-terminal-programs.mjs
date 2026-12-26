@@ -4,7 +4,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { binaries } from './fixture-binaries.mjs';
 import greeting from '../../examples/rosetta/19.json' with { type: 'json' };
 import { readCatalog } from '../../scripts/rosetta-catalog.mjs';
-import { caseProblems } from '../../scripts/check-rosetta.mjs';
+import { probeProblems } from '../../scripts/check-rosetta.mjs';
 
 // The independently written Hello world/Text programs supply the native
 // output statements. No translator output participates in fixture generation.
@@ -354,7 +354,7 @@ for (const [pageid, revision, message] of tasks) {
     runs: [{ stdout: `${message}\n` }],
     binaries: await binaries(sources),
   };
-  assert.deepEqual(caseProblems(contract, task), []);
+  assert.deepEqual(probeProblems(contract, task), []);
   const path = new URL(
     `../../examples/rosetta/${pageid}.json`,
     import.meta.url

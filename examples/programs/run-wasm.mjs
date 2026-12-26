@@ -113,7 +113,7 @@ function hostOperations(exports, write, args, decoder) {
     text_scalar_length(value) {
       const input = text(value);
       let count = 0;
-      for (let offset = 0; offset < input.length; ) {
+      for (let offset = 0; offset < input.length;) {
         offset += input.codePointAt(offset) > 0xffff ? 2 : 1;
         count += 1;
       }

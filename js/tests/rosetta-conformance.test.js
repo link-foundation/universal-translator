@@ -1,3 +1,4 @@
+import controlledProfiles from '../../examples/rosetta/priority/controlled-profiles.mjs';
 import assert, { rejects } from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import {
@@ -22,13 +23,15 @@ import {
   exampleDiagnosis,
   exampleDiagnoses,
 } from '../../scripts/rosetta-coverage.mjs';
-import { checkText, naturalLanguageIds } from '../src/index.js';
+import { checkText } from '../src/index.js';
 import {
   assertBehavior,
   caseProblems,
   coverageOnly,
   inventoryProblems,
   inventoryReport,
+  probeProblems,
+  probeTargets,
   verificationReport,
   fixtureObserver,
   javascriptEngine,
@@ -111,10 +114,10 @@ it('preserves both spellings of Å and a supplementary character', () => {
   }
 });
 
-it('preserves the independent greeting and empty program in every controlled profile', () => {
+it('preserves the independent greeting and empty program in every pinned controlled profile', () => {
   const engine = javascriptEngine();
   for (const test of [greeting, empty]) {
-    for (const profile of naturalLanguageIds()) {
+    for (const profile of controlledProfiles) {
       const source = test.sources[profile];
       expect(typeof source).toBe('string');
       expect(checkText(source, profile)).toEqual([]);
@@ -498,7 +501,9 @@ describe('Rosetta Code Scala argument handling', () => {
       tool('scalac', 'touch "$2/Main.class"');
       tool(
         'java',
-        `[ "$1" = -cp ] && [ "$3" = Main ] || exit 1
+        `[ "$1" = -XX:+PerfDisableSharedMem ] || exit 1
+shift
+[ "$1" = -cp ] && [ "$3" = Main ] || exit 1
 [ -f "\${2%%:*}/Main.class" ] || exit 1
 shift 3
 printf '%s\\n' "$@"`
@@ -809,6 +814,17 @@ it('counts a task once even when several conformance checks fail', () => {
   expect(rows).toEqual(['failed (2 errors) 1 One', 'passed 2 Two']);
 });
 
+// A synthetic complete inventory row isolates the reporting behavior from
+// the language set covered by a particular pinned Rosetta Code contract.
+function completeInventoryFixture() {
+  return {
+    ...greeting,
+    sources: Object.fromEntries(
+      rosettaTargets.filter((id) => id !== 'javascript').map((id) => [id, ''])
+    ),
+  };
+}
+
 it('uses matching example audits for diagnosis without giving coverage credit', async () => {
   const task = { pageid: 1, title: 'Task', revision: 99 };
   const paired = { ...task, sha1: 'abc', examples: [{ stage: 'exact' }] };
@@ -834,7 +850,7 @@ it('uses matching example audits for diagnosis without giving coverage credit', 
       'no matching audit'
     );
   }
-  const contracts = new Map([[2, greeting]]);
+  const contracts = new Map([[2, completeInventoryFixture()]]);
   const tasks = [task, { ...task, pageid: 2, revision: greeting.revision }];
   const gaps = inventoryProblems(tasks, contracts);
   const { summary, rows } = inventoryReport(
@@ -855,6 +871,25 @@ it('uses matching example audits for diagnosis without giving coverage credit', 
   expect(observations.get(first.pageid)).toContain('no matching audit');
 });
 
+it('keeps the terminal audit pinned and counts new profiles in the inventory', () => {
+  for (const fixture of [art, unicode]) {
+    const task = { revision: fixture.revision };
+    const sources = { ...fixture.sources };
+    expect([...probeTargets].sort()).toEqual(
+      ['javascript', ...Object.keys(sources)].sort()
+    );
+    expect(probeProblems(fixture, task)).toEqual([]);
+    expect(caseProblems(fixture, task)).toEqual([
+      'missing independent source coverage (8/130 non-reference language identifiers)',
+    ]);
+    delete sources.french;
+    expect(probeProblems({ ...fixture, sources }, task)).toEqual([
+      'missing independent source coverage (1/122 non-reference language identifiers)',
+    ]);
+    expect(probeProblems({ ...fixture, binaries: {} }, task).length).toBe(2);
+  }
+});
+
 it('distinguishes missing coverage from broken Rosetta fixtures', () => {
   const page = { pageid: 1, revision: greeting.revision };
   const draft = { ...greeting, scope: 'priority', binaries: {} };
@@ -864,6 +899,16 @@ it('distinguishes missing coverage from broken Rosetta fixtures', () => {
   };
   expect(warnings()).toBe(true);
   expect(warnings(draft)).toBe(true);
+  expect(warnings(greeting)).toBe(true);
+  expect(caseProblems(greeting, page)).toEqual([
+    'missing independent source coverage (8/130 non-reference language identifiers)',
+  ]);
+  expect(
+    warnings({ ...greeting, sources: { ...greeting.sources, c: undefined } })
+  ).toBe(false);
+  const missingPinned = { ...greeting.sources };
+  delete missingPinned.french;
+  expect(warnings({ ...greeting, sources: missingPinned })).toBe(false);
   for (const broken of [
     { ...draft, revision: -1 },
     { ...draft, sources: {} },
@@ -877,7 +922,7 @@ it('distinguishes missing coverage from broken Rosetta fixtures', () => {
 });
 
 it('counts only current populated contracts in the inventory bar', () => {
-  const test = greeting;
+  const test = completeInventoryFixture();
   const tasks = [1, 2, 3, 4].map((pageid) => ({
     revision: test.revision,
     pageid,

@@ -1155,6 +1155,35 @@ fn type_classes(
     current.set("definitions", definitions);
 }
 
+// An isolated function has no callers to provide argument types.
+fn infer_indexed_parameters(program: &Node, signatures: &mut Signatures) {
+    for function in program.nodes("functions") {
+        let Some(signature) = signatures.get_mut(function.str("name").unwrap_or_default()) else {
+            continue;
+        };
+        if signature.parameters.iter().all(Option::is_some) {
+            continue;
+        }
+        let parameters = function.nodes("parameters");
+        if let Some(body) = function.node("body") {
+            walk(body, |item| {
+                if item.is("IndexAssignment")
+                    && let Some(index) = parameters
+                        .iter()
+                        .position(|p| p.str("name") == item.str("name"))
+                    && signature.parameters[index].is_none()
+                {
+                    let element = item.node("value").and_then(|v| v.str("type"));
+                    signature.parameters[index] = Some(match element {
+                        Some(t @ ("text" | "real")) => format!("array<{t}>"),
+                        _ => "array".into(),
+                    });
+                }
+            });
+        }
+    }
+}
+
 /// Annotate expressions, declarations, parameters and function results with
 /// meta types.
 pub fn infer_types(mut program: Node) -> Node {
@@ -1296,6 +1325,7 @@ pub fn infer_types(mut program: Node) -> Node {
                 }
             }
         }
+        infer_indexed_parameters(&current, &mut signatures);
         // Field inference also reads expressions from the preceding typed body.
         let promoted = reals
             .iter()

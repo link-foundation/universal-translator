@@ -21,8 +21,8 @@ node examples/universal-app/e2e/translate.e2e.mjs http://127.0.0.1:4173/ web-dem
 
 ## Navigation and appearance
 
-Use the arrow keys, Home and End to switch between Translate, Simplify, Rules
-and Standards while a tab has focus. The header offers skin, color scheme and
+Use the arrow keys, Home and End to switch between Translate, Rules, Simplify,
+Standards and Docs while a tab has focus. The header offers skin, color scheme and
 interface language on every tab. Settings also includes contrast, motion,
 text size, editor and wrapping. Preferences persist in the browser.
 The footer shows the build version and links to its GitHub release.
@@ -35,10 +35,20 @@ detected left language is used when translating back from the right, with
 JavaScript as the initial default. Select JavaScript in the heading
 `// Leap year in JavaScript` to highlight Perl in `# Leap year in Perl`.
 
-Both panes are [Monaco](https://microsoft.github.io/monaco-editor/) editors
-by default. The settings also offer a plain text editor. Every language can
-fold its regions: brackets, indented blocks and runs of comments, so this
-works even for languages Monaco has no grammar for.
+Phones start with native textareas. Wider screens start with
+[Monaco](https://microsoft.github.io/monaco-editor/). Change Text editor in
+Settings on either device. Monaco uses its textarea input path and a narrower
+gutter on touch screens. Its [upstream FAQ](https://github.com/microsoft/monaco-editor#faq)
+lists mobile browsers as unsupported, so the native option remains available
+for keyboards and touch gestures that behave differently. Both editors use
+the same highlighting rules. Monaco can fold brackets, indented blocks and
+runs of comments even without a language-specific grammar.
+
+Word wrap starts on. Turn off Wrap long lines below the editors to scroll
+sideways within a pane. On tablets and desktops drag the handle between rows
+vertically to set pane heights. In two columns, drag sideways to set the
+split. With the handle focused, use the arrow keys to resize and Home to
+reset. Double-clicking also resets the panes.
 
 The editors are linked through the `lineMap` of the translation, which says
 which source lines became which target lines:
@@ -158,3 +168,29 @@ submission requires the normal Google Play signing and service account setup.
 Set the repository variable `EXAMPLE_APP_ENABLE_ANDROID_BUILD=true` to
 enable the Android CI build. The hosted desktop job packages the Ubuntu
 app. Use the local Xcode steps above to build the iOS app.
+
+## Dedicated language pages
+
+Open **Docs** to browse the target pages. For example, share
+[Translate to Blood](https://link-foundation.github.io/universal-translator/to/blood/),
+[Translate to Kova](https://link-foundation.github.io/universal-translator/to/kova/)
+or [Translate to Rust](https://link-foundation.github.io/universal-translator/to/rust/).
+The right language stays fixed when you edit either side or choose an example.
+Follow the app name to return to the unlocked translator.
+
+The web build generates one directory per picker entry under `dist/to/`
+with a canonical URL, social metadata and JSON-LD. Before JavaScript loads,
+the page shows the same source, translation, typed meta language and expected
+output. Programming languages and machine targets use local artwork and a
+matching accent across the header, controls and workspace. Natural languages
+use their own name from the language catalog alongside a two-letter mark and
+a stable accent independent of regional flags.
+`dist/sitemap.xml` lists the pages. GitHub Pages derives the public base URL
+from the repository. Set `VITE_SITE_URL` to an absolute URL ending in a slash
+to override it on another host. Language marks ship locally with
+[source notices](public/brands/NOTICE.txt). The
+[artwork refresh script](../../experiments/issue-81/fetch-brands.py) lists the
+upstream URL for each file, including the official Blood and Kova favicons.
+JVM bytecode shares the Java mark. After adding a target, run
+`node --test js/tests/universal-app-targets.test.js` from the repository root
+to check the generated pages, asset coverage and metadata.

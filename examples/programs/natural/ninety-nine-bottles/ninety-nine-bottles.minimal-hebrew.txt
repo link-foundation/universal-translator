@@ -1,0 +1,7 @@
+הערה: 99 bottles of beer in JavaScript
+
+יש בקבוקים והוא 99.
+כאשר בקבוקים יותר מן 0 עשה זאת פעמים רבות:
+  אמור בקבוקים ואז « bottles of beer on the wall, » ואז בקבוקים ואז « bottles of beer.» בשורה אחת.
+  אמור «Take one down and pass it around, » ואז בקבוקים פחות 1 ואז « bottles of beer on the wall.» בשורה אחת.
+  אחרי זה בקבוקים הוא בקבוקים פחות 1.

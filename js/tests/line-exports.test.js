@@ -1,9 +1,9 @@
+import { readModules } from '../../experiments/issue-57-session/module-links.mjs';
 import assert from 'node:assert/strict';
 import { describe, it } from 'test-anywhere';
 import { translateTextModule } from '../../experiments/issue-57-session/text-functions.mjs';
 import { readSource } from '../../experiments/issue-57-session/module-bindings.mjs';
 import { auditSource } from '../../experiments/issue-57-session/source-roundtrip.mjs';
-import { parseLinks } from '../src/meta/links.js';
 import { createGrammarTranslator } from '../src/translator.js';
 
 const path = 'js/src/formal/machine-wasm-abi.js';
@@ -14,7 +14,7 @@ const reverse = (text) => translateTextModule(text, 'rust', 'lines.rs');
 describe('selection, length-prefixed lines and conditional prefix removal', () => {
   it('recovers the public functions and their private dependency in both directions', () => {
     const { meta, output } = forward(source);
-    const [tree] = parseLinks(meta);
+    const [tree] = readModules(meta);
     assert.deepEqual(
       tree.values.map(({ id }) => id),
       [
@@ -24,8 +24,8 @@ describe('selection, length-prefixed lines and conditional prefix removal', () =
         'strip-matched-prefix',
       ]
     );
-    assert.match(meta, /select: text-signature/u);
-    assert.match(meta, /build: wasm-text-signature-lines/u);
+    assert.match(meta, /select text-signature/u);
+    assert.match(meta, /build wasm-text-signature-lines/u);
     assert.match(output, /\nfn text_signature\(/u);
     const returned = reverse(output);
     assert.equal(returned.meta, meta);

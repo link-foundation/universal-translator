@@ -1,8 +1,17 @@
-import { parseLinks } from './links.js';
+import { parseLinks, readRelations } from './links.js';
 import { ontologySources } from './ontology-sources.js';
 import { reaches } from './ontology.js';
 
-const [document] = parseLinks(ontologySources['natural-syntax.lino']);
+const [document, ...rest] = readRelations(
+  parseLinks(ontologySources['natural-syntax.lino'])
+);
+if (
+  document?.id !== 'natural-syntax' ||
+  rest.length ||
+  !document.values.length
+) {
+  throw new Error('Expected a single natural-syntax document');
+}
 const sections = new Map(document.values.map(({ id, values }) => [id, values]));
 const derivations = new Map(
   sections.get('derivations').map(({ id, values }) => [id, values[0]])

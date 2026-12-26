@@ -1,8 +1,15 @@
 import { createElement as h, useEffect, useState } from 'react';
 import { CodeEditor } from './CodeEditor.js';
 import { runExecution } from './execution.js';
-import { linoLexicon } from './highlight.js';
+import { languageSyntax } from '../../../js/src/formal/languages.js';
+import { linoLexicon, sourceLexicon } from './highlight.js';
 import { debug } from './debug.js';
+
+const codeLexicons = {
+  meta: linoLexicon,
+  javascript: sourceLexicon(languageSyntax('javascript')),
+  wasm: sourceLexicon(languageSyntax('wat')),
+};
 
 // Run both independently. Keep the last complete pair while the next runs,
 // so switching views or typing never clears the previous output.
@@ -141,7 +148,7 @@ export function OutputPanel({ result, editor, state, update, t }) {
         engine: editor.engine,
         wrap: editor.wrap,
         value: shown ?? '',
-        lexicon: backend === 'meta' ? linoLexicon : undefined,
+        lexicon: codeLexicons[backend],
       })
     ),
     h(

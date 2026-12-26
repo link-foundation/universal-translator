@@ -410,13 +410,24 @@ fn statements(meta: &Node) -> Vec<Node> {
 
 /// What a whole program read from the source holds.
 fn program_kind(meta: &Node) -> Option<FragmentKind> {
+    if statements(meta)
+        .first()
+        .is_some_and(|s| matches!(s.kind.as_str(), "CTranslationUnit" | "ReferenceFragment"))
+    {
+        return Some(FragmentKind::Program);
+    }
     let has_functions = !meta.nodes("functions").is_empty();
     let has_definitions = !meta.nodes("definitions").is_empty();
     let body = statements(meta);
     let has_statements = body.iter().any(|statement| !statement.is("Comment"));
     // A main function or procedure makes the source a program even when it
     // is empty.
-    if meta.get("mainComments").is_some() || ((has_functions || has_definitions) && has_statements)
+    if meta.get("mainComments").is_some()
+        || (!meta.texts("imports").is_empty()
+            && !has_statements
+            && !has_functions
+            && !has_definitions)
+        || ((has_functions || has_definitions) && has_statements)
     {
         Some(FragmentKind::Program)
     } else if has_definitions {
@@ -493,7 +504,10 @@ pub fn parse_fragment(
     if source.trim().is_empty() {
         return Err(GrammarError::new("The fragment is empty"));
     }
-    if natural::is_natural_language(from) || is_machine_target(from) {
+    if natural::is_natural_language(from)
+        || crate::questions::dialect(from)
+        || is_machine_target(from)
+    {
         // Words are read sentence by sentence and need no wrapper; machine
         // code is read as whole programs only.
         let meta = translator.to_meta(source, from)?;
@@ -560,7 +574,7 @@ pub fn parse_fragment(
                         } else {
                             FragmentKind::Statements
                         },
-                        program: fragment,
+                        program: crate::meta::source_layout::fragment(fragment, source, from),
                     });
                 }
                 Err(problem) => Failure {
@@ -707,7 +721,11 @@ fn write_between_markers(
             helpers.push(String::new());
         }
     }
-    let above = if kind == FragmentKind::Statements {
+    let above = if kind == FragmentKind::Statements
+        && matches!(to.split('@').next(), Some("javascript" | "typescript"))
+    {
+        Vec::new()
+    } else if kind == FragmentKind::Statements {
         let declared: Vec<String> = adapted
             .node("main")
             .map(|main| {
@@ -773,7 +791,7 @@ fn portable_fragment(
     } = parse_fragment(translator, source, from)?;
     let adapted = translator.adapt(&meta, to, Some(from), options)?;
     if kind == FragmentKind::Program || natural::is_natural_language(to) {
-        return translator.write_from(&adapted, to, Some(from));
+        return translator.write_with(&adapted, to, Some(from), options);
     }
     translator.require_support(&adapted, to, Some(from))?;
     if is_machine_target(to) {

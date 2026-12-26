@@ -1,144 +1,144 @@
 natural:
-  id: minimal-arabic
-  label: 'Minimal Arabic (NSM semantic primes)'
-  extends: arabic
-  profile: minimal-english
-  source: 'https://en.wikipedia.org/wiki/Natural_semantic_metalanguage'
-  definitions:
-    productions:
+  id minimal-arabic
+  label 'Minimal Arabic (NSM semantic primes)'
+  extends arabic
+  profile minimal-english
+  source 'https://en.wikipedia.org/wiki/Natural_semantic_metalanguage'
+  definitions
+    productions
       element:
-        sequence:
-          literal: 'الجزء '
-          capture: index
-          literal: ' من '
-          capture: array
+        sequence
+          literal 'الجزء '
+          capture index
+          literal ' من '
+          capture array
       set-element:
-        sequence:
-          literal: 'بعد هذا '
-          reference: element
-            array: name
-          literal: ' هو '
-          capture: value
-  definitions:
-    productions:
+        sequence
+          literal 'بعد هذا '
+          reference element
+            array name
+          literal ' هو '
+          capture value
+  definitions
+    productions
       function:
-        sequence:
-          literal: 'هكذا يفعل شخص '
-          capture: name
-          literal: ' مع '
-          capture: parameters
+        sequence
+          literal 'هكذا يفعل شخص '
+          capture name
+          literal ' مع '
+          capture parameters
       function-without-parameters:
-        sequence:
-          literal: 'هكذا يفعل شخص '
-          capture: name
+        sequence
+          literal 'هكذا يفعل شخص '
+          capture name
       declare:
-        sequence:
-          literal: 'يوجد '
-          capture: name
-          literal: ' وهو '
-          capture: value
+        sequence
+          literal 'يوجد '
+          capture name
+          literal ' وهو '
+          capture value
       assign:
-        sequence:
-          literal: 'بعد هذا '
-          capture: name
-          literal: ' هو '
-          capture: value
+        sequence
+          literal 'بعد هذا '
+          capture name
+          literal ' هو '
+          capture value
       print-line:
-        sequence:
-          literal: 'قل '
-          capture: value
-          literal: ' في سطر واحد'
+        sequence
+          literal 'قل '
+          capture value
+          literal ' في سطر واحد'
       print:
-        sequence:
-          literal: 'قل '
-          capture: value
+        sequence
+          literal 'قل '
+          capture value
       return-value:
-        sequence:
-          literal: 'الجواب هو '
-          capture: value
+        sequence
+          literal 'الجواب هو '
+          capture value
       return:
-        literal: 'توقف هنا'
+        literal 'توقف هنا'
       nothing:
-        literal: 'لا تفعل شيئا'
+        literal 'لا تفعل شيئا'
       evaluate:
-        sequence:
-          literal: 'افعل '
-          capture: expression
+        sequence
+          literal 'افعل '
+          capture expression
       if:
-        sequence:
-          literal: 'إذا '
-          capture: condition
-          literal: ' فافعل هذا'
+        sequence
+          literal 'إذا '
+          capture condition
+          literal ' فافعل هذا'
       else-if:
-        sequence:
-          literal: 'وإلا إذا '
-          capture: condition
-          literal: ' فافعل هذا'
+        sequence
+          literal 'وإلا إذا '
+          capture condition
+          literal ' فافعل هذا'
       else:
-        literal: 'وإلا فافعل هذا'
+        literal 'وإلا فافعل هذا'
       while:
-        sequence:
-          literal: 'عندما '
-          capture: condition
-          literal: ' افعل هذا مرات كثيرة'
+        sequence
+          literal 'عندما '
+          capture condition
+          literal ' افعل هذا مرات كثيرة'
       for:
-        sequence:
-          literal: 'لكل '
-          capture: variable
-          literal: ' من '
-          capture: start
-          literal: ' إلى '
-          capture: last
-          literal: ' افعل هذا'
+        sequence
+          literal 'لكل '
+          capture variable
+          literal ' من '
+          capture start
+          literal ' إلى '
+          capture last
+          literal ' افعل هذا'
       join:
-        sequence:
-          capture: left
-          literal: ' ثم '
-          capture: right
+        sequence
+          capture left
+          literal ' ثم '
+          capture right
       equal:
-        sequence:
-          capture: left
-          literal: ' هو نفس '
-          capture: right
+        sequence
+          capture left
+          literal ' هو نفس '
+          capture right
       not-equal:
-        sequence:
-          capture: left
-          literal: ' ليس نفس '
-          capture: right
+        sequence
+          capture left
+          literal ' ليس نفس '
+          capture right
       less:
-        sequence:
-          capture: left
-          literal: ' أقل من '
-          capture: right
+        sequence
+          capture left
+          literal ' أقل من '
+          capture right
       less-or-equal:
-        sequence:
-          capture: left
-          literal: ' ليس أكثر من '
-          capture: right
+        sequence
+          capture left
+          literal ' ليس أكثر من '
+          capture right
       greater:
-        sequence:
-          capture: left
-          literal: ' أكثر من '
-          capture: right
+        sequence
+          capture left
+          literal ' أكثر من '
+          capture right
       greater-or-equal:
-        sequence:
-          capture: left
-          literal: ' ليس أقل من '
-          capture: right
+        sequence
+          capture left
+          literal ' ليس أقل من '
+          capture right
       array:
-        sequence:
-          literal: 'هذه الأشياء ('
-          capture: elements
-          literal: ')'
+        sequence
+          literal 'هذه الأشياء ('
+          capture elements
+          literal ')'
       new-array:
-        sequence:
-          capture: length
-          literal: ' أشياء مثل '
-          capture: fill
+        sequence
+          capture length
+          literal ' أشياء مثل '
+          capture fill
       length:
-        sequence:
-          literal: 'كم جزءا في '
-          capture: array
-  rules:
-    primes: arabic
-    extra-words: مع وهو في سطر الجواب توقف وإلا مرات لكل إلى ثم كم جزءا أو و زائد ناقص مضروبا مقسوما على بمقياس سالب خطأ
+        sequence
+          literal 'كم جزءا في '
+          capture array
+  rules
+    primes arabic
+    extra-words مع وهو في سطر الجواب توقف وإلا مرات لكل إلى ثم كم جزءا أو و زائد ناقص مضروبا مقسوما على بمقياس سالب خطأ

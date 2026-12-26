@@ -18,6 +18,9 @@ include = [
     "/examples/natural-definitions/recursive-english.lino",
     "/examples/printing/real-binary64-edges.js",
     "/examples/printing/real-machine-operators.js",
+    "/examples/printing/lean-braces.js",
+    "/examples/rosetta/priority/controlled-profiles.lino",
+    "/examples/scalar/functions.lino",
     "/examples/rosetta/100-doors/**",
     "/examples/rosetta/1175.json",
     "/examples/rosetta/13317.json",
@@ -46,6 +49,8 @@ include = [
     "/examples/rosetta/loops-while/**",
     "/examples/rosetta/quarter-square/**",
     "/examples/rosetta/sum-of-squares/**",
+    "/experiments/issue-81/key-path.c",
+    "/experiments/issue-81/pointers.cpp",
     "/experiments/issue-57-session/JasminGuardedRange.j",
     "/experiments/issue-57-session/JasminReturnGuard.j",
     "/experiments/issue-57-session/JasminUnicode.j",
@@ -112,16 +117,16 @@ name = "universal-translator"
 path = "rust/src/main.rs"
 
 [dependencies]
-syn = { version = "=2.0.119", default-features = false, features = ["full", "parsing", "printing", "visit"] }
-proc-macro2 = { version = "=1.0.107", default-features = false, features = ["span-locations"] }
+syn = { version = "=3.0.10", default-features = false, features = ["full", "parsing", "printing", "visit"] }
+proc-macro2 = { version = "=1.0.109", default-features = false, features = ["span-locations"] }
 quote = { version = "=1.0.47", default-features = false }
 
-meta-language = { version = "=1.1.0", default-features = false }
+meta-language = { version = "=3.2.1", default-features = false }
 relative-meta-logic = { version = "=0.21.0", default-features = false, features = ["core"] }
-regex = "1"
-serde = { version = "1", features = ["derive"] }
+regex = "1.13.2"
+serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
-links-notation = { version = "=0.31.8", default-features = false }
+links-notation = { version = "=0.34.0", default-features = false }
 
 # Grammar matching and concept normalization dominate debug test runtime.
 # Optimize those dependencies for both development and the inherited test
@@ -411,3 +416,27 @@ path = "rust/tests/wasm_real_arithmetic.rs"
 [[test]]
 name = "wasm_shared_memory"
 path = "rust/tests/wasm_shared_memory.rs"
+
+[[test]]
+name = "argument_passing"
+path = "rust/tests/argument_passing.rs"
+
+[[test]]
+name = "context_fragments"
+path = "rust/tests/context_fragments.rs"
+
+[[test]]
+name = "lookup_questions"
+path = "rust/tests/lookup_questions.rs"
+
+[[test]]
+name = "pointer_examples"
+path = "rust/tests/pointer_examples.rs"
+
+[[test]]
+name = "scalar_languages"
+path = "rust/tests/scalar_languages.rs"
+
+[[test]]
+name = "source_layout"
+path = "rust/tests/source_layout.rs"

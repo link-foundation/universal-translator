@@ -1,388 +1,388 @@
 production-mapping:
-  language: rust
+  language rust
   abstract_type:
-    surface: rust
+    surface rust
   arguments:
-    surface: rust
+    surface rust
   array_expression:
-    means: ArrayLiteral
+    means ArrayLiteral
   array_type:
-    means: ArrayType
+    means ArrayType
   assignment_expression:
-    means: AssignmentExpression
+    means AssignmentExpression
   associated_type:
-    surface: rust
+    surface rust
   async_block:
-    surface: rust
+    surface rust
   attribute:
-    surface: rust
+    surface rust
   attribute_item:
-    surface: rust
+    surface rust
   await_expression:
-    surface: rust
+    surface rust
   base_field_initializer:
-    surface: rust
+    surface rust
   binary_expression:
-    means: Binary
+    means Binary
   block:
-    means: Block
+    means Block
   block_comment:
-    means: Comment
+    means Comment
   boolean_literal:
-    means: Boolean
+    means Boolean
   bounded_type:
-    surface: rust
+    surface rust
   bracketed_type:
-    surface: rust
+    surface rust
   break_expression:
-    surface: rust
+    surface rust
   call_expression:
-    means: Call
+    means Call
   captured_pattern:
-    surface: rust
+    surface rust
   char_literal:
-    surface: rust
+    surface rust
   closure_expression:
-    means: Lambda
+    means Lambda
   closure_parameters:
-    means: Parameters
+    means Parameters
   comment:
-    surface: rust
+    surface rust
   compound_assignment_expr:
-    means: AssignmentExpression
+    means AssignmentExpression
   const_block:
-    surface: rust
+    surface rust
   const_item:
-    means: Declaration
+    means Declaration
   const_parameter:
-    surface: rust
+    surface rust
   continue_expression:
-    surface: rust
+    surface rust
   crate:
-    surface: rust
+    surface rust
   declaration_list:
-    surface: rust
+    surface rust
   delim_token_tree:
-    surface: rust
+    surface rust
   dynamic_type:
-    surface: rust
+    surface rust
   else_clause:
-    surface: rust
+    surface rust
   empty_statement:
-    means: Skip
+    means Skip
   enum_item:
-    surface: rust
+    surface rust
   enum_variant:
-    surface: rust
+    surface rust
   enum_variant_list:
-    surface: rust
+    surface rust
   escape_sequence:
-    surface: rust
+    surface rust
   expression_statement:
-    means: Evaluate
+    means Evaluate
   extern_crate_declaration:
-    means: Import
+    means Import
   extern_modifier:
-    surface: rust
+    surface rust
   field_declaration:
-    means: RecordField
+    means RecordField
   field_declaration_list:
-    surface: rust
+    surface rust
   field_expression:
-    means: RecordFieldRead
+    means RecordFieldRead
   field_initializer:
-    surface: rust
+    surface rust
   field_initializer_list:
-    surface: rust
+    surface rust
   field_pattern:
-    surface: rust
+    surface rust
   float_literal:
-    means: Number
+    means Number
   for_expression:
-    means: ForEach
+    means ForEach
   for_lifetimes:
-    surface: rust
+    surface rust
   foreign_mod_item:
-    surface: rust
+    surface rust
   fragment_specifier:
-    surface: rust
+    surface rust
   function_item:
-    means: Function
+    means Function
   function_modifiers:
-    surface: rust
+    surface rust
   function_signature_item:
-    surface: rust
+    surface rust
   function_type:
-    surface: rust
+    surface rust
   gen_block:
-    surface: rust
+    surface rust
   generic_function:
-    surface: rust
+    surface rust
   generic_pattern:
-    surface: rust
+    surface rust
   generic_type:
-    surface: rust
+    surface rust
   generic_type_with_turbofish:
-    surface: rust
+    surface rust
   higher_ranked_trait_bound:
-    surface: rust
+    surface rust
   identifier:
-    means: Name
+    means Name
   if_expression:
-    means: If
+    means If
   impl_item:
-    surface: rust
+    surface rust
   index_expression:
-    means: Index
+    means Index
   inner_attribute_item:
-    surface: rust
+    surface rust
   integer_literal:
-    means: Number
+    means Number
   label:
-    surface: rust
+    surface rust
   last_match_arm:
-    surface: rust
+    surface rust
   let_condition:
-    surface: rust
+    surface rust
   let_declaration:
-    means: Declaration
+    means Declaration
   lifetime:
-    surface: rust
+    surface rust
   lifetime_parameter:
-    surface: rust
+    surface rust
   line_comment:
-    means: Comment
+    means Comment
   loop_expression:
-    surface: rust
+    surface rust
   macro_definition:
-    surface: rust
+    surface rust
   macro_invocation:
-    surface: rust
+    surface rust
   macro_rule:
-    surface: rust
+    surface rust
   match_arm:
-    surface: rust
+    surface rust
   match_block:
-    surface: rust
+    surface rust
   match_expression:
-    surface: rust
+    surface rust
   match_pattern:
-    surface: rust
+    surface rust
   metavariable:
-    surface: rust
+    surface rust
   mod_item:
-    surface: rust
+    surface rust
   mut_pattern:
-    surface: rust
+    surface rust
   mutable_specifier:
-    surface: rust
+    surface rust
   negative_literal:
-    surface: rust
+    surface rust
   never_type:
-    surface: rust
+    surface rust
   or_pattern:
-    surface: rust
+    surface rust
   ordered_field_declaration_list:
-    surface: rust
+    surface rust
   parameter:
-    means: Parameter
+    means Parameter
   parameters:
-    means: Parameters
+    means Parameters
   parenthesized_expression:
-    surface: rust
+    surface rust
   pointer_type:
-    surface: rust
+    surface rust
   qualified_type:
-    surface: rust
+    surface rust
   range_expression:
-    surface: rust
+    surface rust
   range_pattern:
-    surface: rust
+    surface rust
   raw_string_literal:
-    means: Text
+    means Text
   raw_string_literal_content:
-    surface: rust
+    surface rust
   ref_pattern:
-    surface: rust
+    surface rust
   reference_expression:
-    surface: rust
+    surface rust
   reference_pattern:
-    surface: rust
+    surface rust
   reference_type:
-    surface: rust
+    surface rust
   remaining_field_pattern:
-    surface: rust
+    surface rust
   removed_trait_bound:
-    surface: rust
+    surface rust
   return_expression:
-    means: Return
+    means Return
   scoped_identifier:
-    surface: rust
+    surface rust
   scoped_type_identifier:
-    surface: rust
+    surface rust
   scoped_type_identifier_in_expression_position:
-    surface: rust
+    surface rust
   scoped_use_list:
-    surface: rust
+    surface rust
   self:
-    surface: rust
+    surface rust
   self_parameter:
-    means: Parameter
+    means Parameter
   shebang:
-    surface: rust
+    surface rust
   shorthand_field_initializer:
-    surface: rust
+    surface rust
   slice_pattern:
-    surface: rust
+    surface rust
   source_file:
-    means: SourceProgram
+    means SourceProgram
   static_item:
-    means: Declaration
+    means Declaration
   string_close:
-    surface: rust
+    surface rust
   string_content:
-    surface: rust
+    surface rust
   string_literal:
-    means: Text
+    means Text
   struct_expression:
-    means: RecordConstruction
+    means RecordConstruction
   struct_item:
-    means: RecordDefinition
+    means RecordDefinition
   struct_pattern:
-    surface: rust
+    surface rust
   super:
-    surface: rust
+    surface rust
   token_binding_pattern:
-    surface: rust
+    surface rust
   token_repetition:
-    surface: rust
+    surface rust
   token_repetition_pattern:
-    surface: rust
+    surface rust
   token_tree:
-    surface: rust
+    surface rust
   token_tree_pattern:
-    surface: rust
+    surface rust
   trait_bounds:
-    surface: rust
+    surface rust
   trait_item:
-    surface: rust
+    surface rust
   try_block:
-    surface: rust
+    surface rust
   try_expression:
-    surface: rust
+    surface rust
   tuple_expression:
-    surface: rust
+    surface rust
   tuple_pattern:
-    surface: rust
+    surface rust
   tuple_struct_pattern:
-    surface: rust
+    surface rust
   tuple_type:
-    surface: rust
+    surface rust
   type_arguments:
-    surface: rust
+    surface rust
   type_binding:
-    surface: rust
+    surface rust
   type_cast_expression:
-    surface: rust
+    surface rust
   type_item:
-    surface: rust
+    surface rust
   type_parameter:
-    surface: rust
+    surface rust
   type_parameters:
-    surface: rust
+    surface rust
   unary_expression:
-    means: Unary
+    means Unary
   union_item:
-    surface: rust
+    surface rust
   unit_expression:
-    surface: rust
+    surface rust
   unit_type:
-    surface: rust
+    surface rust
   unsafe_block:
-    surface: rust
+    surface rust
   use_as_clause:
-    surface: rust
+    surface rust
   use_bounds:
-    surface: rust
+    surface rust
   use_declaration:
-    means: Import
+    means Import
   use_list:
-    surface: rust
+    surface rust
   use_wildcard:
-    surface: rust
+    surface rust
   variadic_parameter:
-    surface: rust
+    surface rust
   visibility_modifier:
-    surface: rust
+    surface rust
   where_clause:
-    surface: rust
+    surface rust
   where_predicate:
-    surface: rust
+    surface rust
   while_expression:
-    means: While
+    means While
   yield_expression:
-    surface: rust
+    surface rust
   _block_comment_content:
-    surface: rust
+    surface rust
   _block_doc_comment_marker:
-    surface: rust
+    surface rust
   _condition:
-    surface: rust
+    surface rust
   _declaration_statement:
-    surface: rust
+    surface rust
   _delim_tokens:
-    surface: rust
+    surface rust
   _error_sentinel:
-    surface: rust
+    surface rust
   _expression:
-    surface: rust
+    surface rust
   _expression_ending_with_block:
-    surface: rust
+    surface rust
   _expression_except_range:
-    surface: rust
+    surface rust
   _field_identifier:
-    surface: rust
+    surface rust
   _inner_block_doc_comment_marker:
-    surface: rust
+    surface rust
   _inner_line_doc_comment_marker:
-    surface: rust
+    surface rust
   _let_chain:
-    surface: rust
+    surface rust
   _line_doc_comment_marker:
-    surface: rust
+    surface rust
   _line_doc_content:
-    surface: rust
+    surface rust
   _literal:
-    surface: rust
+    surface rust
   _literal_pattern:
-    surface: rust
+    surface rust
   _non_delim_token:
-    surface: rust
+    surface rust
   _non_special_token:
-    surface: rust
+    surface rust
   _outer_block_doc_comment_marker:
-    surface: rust
+    surface rust
   _outer_line_doc_comment_marker:
-    surface: rust
+    surface rust
   _path:
-    surface: rust
+    surface rust
   _pattern:
-    surface: rust
+    surface rust
   _raw_string_literal_end:
-    surface: rust
+    surface rust
   _raw_string_literal_start:
-    surface: rust
+    surface rust
   _reserved_identifier:
-    surface: rust
+    surface rust
   _statement:
-    surface: rust
+    surface rust
   _token_pattern:
-    surface: rust
+    surface rust
   _tokens:
-    surface: rust
+    surface rust
   _type:
-    surface: rust
+    surface rust
   _type_identifier:
-    surface: rust
+    surface rust
   _use_clause:
-    surface: rust
+    surface rust

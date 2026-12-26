@@ -7,6 +7,7 @@ import {
   useState,
 } from 'react';
 import { createGrammarTranslator as createTranslator } from '../../../js/src/translator.js';
+import { PaneSizer } from './PaneSizer.js';
 import { OutputPanel } from './OutputPanel.js';
 import { SimplifyPanel } from './SimplifyPanel.js';
 import { useTranslation } from './use-translation.js';
@@ -23,8 +24,11 @@ import catalogText from './locales/app.lino?raw';
 import { createInterfaceText, interfaceLocale } from './i18n.js';
 import { defaultChoices, languageEntries } from './languages.js';
 import { exampleKinds, randomExample } from './examples.js';
+import { ImageInput } from './ImageInput.js';
 import { LanguagePicker } from './LanguagePicker.js';
 import { RulesEditor, ruleCount, toRules, toRows } from './RulesEditor.js';
+import { targetPage, targetSample } from './targets.js';
+import { Docs } from './Docs.js';
 import { AppHeader } from './AppHeader.js';
 import { version } from '../../../package.json';
 import { StandardsView } from './StandardsView.js';
@@ -173,7 +177,7 @@ function Untranslated({ errors, coverage, t }) {
   );
 }
 
-function Examples({ onExample, t }) {
+function Examples({ onExample, onText, t }) {
   const random = useRef();
   const [note, setNote] = useState('');
   const show = (kind) => {
@@ -208,6 +212,7 @@ function Examples({ onExample, t }) {
         t(`examples.${kind}`)
       )
     ),
+    h(ImageInput, { onText, t }),
     // Always there, on one line: a long task name does not push the
     // pickers down.
     h(
@@ -309,6 +314,7 @@ function Pickers({
   detected,
   onFrom,
   onSwap,
+  locked,
   onTo,
   below,
   t,
@@ -334,19 +340,22 @@ function Pickers({
           : t('picker.auto'),
       t,
     }),
-    h(
-      'button',
-      {
-        type: 'button',
-        className: 'swap',
-        onClick: onSwap,
-        'aria-label': t('picker.swap'),
-        title: t('picker.swap'),
-      },
-      '⇄'
-    ),
+    locked
+      ? h('span', { className: 'side-gap' })
+      : h(
+          'button',
+          {
+            type: 'button',
+            className: 'swap',
+            onClick: onSwap,
+            'aria-label': t('picker.swap'),
+            title: t('picker.swap'),
+          },
+          '⇄'
+        ),
     h(LanguagePicker, {
       id: 'target',
+      locked,
       label: t('picker.to'),
       value: to,
       entries,
@@ -411,6 +420,7 @@ function Editors({ source, result, edit, lexicons, editor, t }) {
 }
 
 function Translate({
+  target,
   entries,
   state,
   update,
@@ -461,6 +471,7 @@ function Translate({
   const onExample = (kind, random) => {
     const example = randomExample(translator, {
       programs,
+      target: target?.id,
       languages: defaultChoices(entries, browserLanguages()),
       kind,
       random,
@@ -470,6 +481,7 @@ function Translate({
         from: example.from,
         to: example.to,
         input: example.source,
+        fragment: example.fragment,
         reverse: false,
       });
     }
@@ -481,8 +493,9 @@ function Translate({
   return h(
     'div',
     { className: 'translator-panel', 'aria-busy': result.pending },
-    h(Examples, { onExample, t }),
+    h(Examples, { onExample, onText: (input) => edit(input, false), t }),
     h(Pickers, {
+      locked: Boolean(target),
       entries,
       from,
       to,
@@ -509,6 +522,7 @@ function Translate({
       editor,
       t,
     }),
+    h(PaneSizer, { label: t('docs.resize') }),
     result.error &&
       h(
         'p',
@@ -543,10 +557,33 @@ const initialState = {
   indent: '',
 };
 
+function useTargetState(target) {
+  const [state, setState] = useState(() =>
+    target
+      ? {
+          ...initialState,
+          to: target.id,
+          input: targetSample,
+          fragment: !target.machine,
+        }
+      : initialState
+  );
+  const update = useCallback(
+    (changes) =>
+      setState((current) => ({
+        ...current,
+        ...changes,
+        ...(target ? { to: target.id } : {}),
+      })),
+    [target]
+  );
+
+  return { state, update };
+}
+
 export function App({ initialSettings }) {
   const [settings, setSettings] = useState(initialSettings);
   const [tab, setTab] = useState('translate');
-  const [state, setState] = useState(initialState);
   const [revision, setRevision] = useState(0);
   const locale = interfaceLocale(settings.locale, browserLanguages());
   const text = useMemo(
@@ -557,6 +594,11 @@ export function App({ initialSettings }) {
   const schema = useMemo(() => settingsSchema(t), [t]);
   // Saved standards are new versions: the pickers list them after saving.
   const entries = useMemo(() => languageEntries(translator), [revision]);
+  const target = useMemo(
+    () => targetPage(entries, globalThis.location.pathname),
+    [entries]
+  );
+  const { state, update } = useTargetState(target);
   const rules = useRules(entries);
   const result = useTranslation(state, rules.rules, revision);
   const reportUrl = useMemo(() => {
@@ -578,16 +620,13 @@ export function App({ initialSettings }) {
     engine: settings.editor ?? 'monaco',
     wrap: settings.wrap ?? true,
   };
-  const update = useCallback(
-    (changes) => setState((current) => ({ ...current, ...changes })),
-    []
-  );
-
   useEffect(() => {
     document.documentElement.lang = text.locale;
     document.documentElement.dir = text.direction;
-    document.title = t('app.title');
-  }, [text, t]);
+    document.title = target
+      ? `${t('docs.target', { language: target.label })} · ${t('app.title')}`
+      : t('app.title');
+  }, [text, t, target]);
 
   const changeSettings = (values) => {
     debug('settings', values);
@@ -603,6 +642,7 @@ export function App({ initialSettings }) {
           className: 'workspace',
         },
         h(Translate, {
+          target,
           entries,
           state,
           update,
@@ -650,12 +690,25 @@ export function App({ initialSettings }) {
           },
         })
       ),
+    docs: () => h(Docs, { repositoryUrl, entries, target, t }),
   };
 
   return h(
     'main',
-    { className: 'app-shell' },
-    h(AppHeader, { tab, setTab, schema, settings, text, changeSettings }),
+    {
+      className: 'app-shell',
+      'data-target': target?.id,
+      style: target ? { '--brand': target.color } : undefined,
+    },
+    h(AppHeader, {
+      target,
+      tab,
+      setTab,
+      schema,
+      settings,
+      text,
+      changeSettings,
+    }),
     Object.entries(panels).map(([id, render]) =>
       h(
         'div',

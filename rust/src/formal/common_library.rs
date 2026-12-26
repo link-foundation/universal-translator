@@ -6,6 +6,7 @@
 //! reverse, so a program that calls the library can be translated to any
 //! language.
 //!
+mod rust_maps;
 use std::collections::HashSet;
 
 use super::languages::{Role, language_syntax};
@@ -367,7 +368,11 @@ pub fn recognize_common_library(program: Node, language: &str) -> Node {
             && program
                 .node("main")
                 .is_some_and(|main| main.nodes("statements").into_iter().any(is_library_load)));
+    let native_map = (id == "rust").then(|| rust_maps::reader(&program));
     let recognized = rewrite(program, |current| {
+        if let Some(collection) = native_map.as_ref().and_then(|read| read(&current)) {
+            return collection;
+        }
         if id == "ada"
             && current.is("Name")
             && let Some(name) = current.str("name").filter(|name| {
@@ -531,7 +536,16 @@ pub fn spell_common_library(program: Node, settings: &Settings) -> Node {
     } else {
         library_prefix(&settings.to)
     };
+    let js = matches!(settings.to.as_str(), "javascript" | "typescript");
+    let mut modules = if js && settings.from == "rust" {
+        rust_maps::module_imports(&program)
+    } else {
+        Vec::new()
+    };
     let operation = |node: &Node| -> Option<String> {
+        if js && node.flag("native") == Some(true) && node.is("CollectionCall") {
+            return None;
+        }
         let neutral = if let Some(io) = crate::meta::io::OPERATIONS.get(&node.kind) {
             if settings.to == "rocq" {
                 return None;
@@ -562,7 +576,11 @@ pub fn spell_common_library(program: Node, settings: &Settings) -> Node {
         }
     });
     if used.is_empty() && !uses_library {
-        return program;
+        return if modules.is_empty() {
+            program
+        } else {
+            program.with("libraryImports", modules)
+        };
     }
     let mut initialized = HashSet::new();
     if settings.to == "rust" {
@@ -606,5 +624,6 @@ pub fn spell_common_library(program: Node, settings: &Settings) -> Node {
     } else {
         library_imports(&settings.to, &used)
     };
-    spelled.with("libraryImports", imports)
+    modules.extend(imports);
+    spelled.with("libraryImports", modules)
 }

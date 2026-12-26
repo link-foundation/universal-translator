@@ -5,7 +5,7 @@
 # docker run --rm -i universal-translator live - < edit.json
 # docker run --rm -i universal-translator execute python - < app.py
 # docker run --rm -i universal-translator simplify graphql - < query.graphql
-FROM node:22-alpine
+FROM node:26-alpine
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force

@@ -42,9 +42,11 @@ const versionLabel = (version) =>
     .join(' · ');
 
 function naturalEntry(id) {
+  const language = naturalLanguage(id);
   return {
     id,
-    label: naturalLanguage(id).label,
+    label: language.label,
+    nativeLabel: language['native-label'],
     group: 'natural',
     versions: naturalLanguageVersions(id).map((version) => ({
       id: version.id,
@@ -54,14 +56,14 @@ function naturalEntry(id) {
   };
 }
 
+const byLabel = (left, right) => left.label.localeCompare(right.label, 'en');
+
 // [{ id, label, group, machine?, versions: [{ id, label, kind }] }]
 // Machine code targets are programming entries with machine: true.
 export function languageEntries(translator) {
   return [
-    ...translator.languages().map(programmingEntry),
-    ...baseNaturalLanguageIds()
-      .map(naturalEntry)
-      .sort((left, right) => left.label.localeCompare(right.label)),
+    ...translator.languages().map(programmingEntry).sort(byLabel),
+    ...baseNaturalLanguageIds().map(naturalEntry).sort(byLabel),
   ];
 }
 

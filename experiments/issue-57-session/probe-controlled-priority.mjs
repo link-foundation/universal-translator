@@ -1,3 +1,4 @@
+import controlledProfiles from '../../examples/rosetta/priority/controlled-profiles.mjs';
 import { createInterface } from 'node:readline';
 import { readFile } from 'node:fs/promises';
 import { sentences } from '../../examples/rosetta/priority/controlled.mjs';
@@ -6,13 +7,12 @@ import {
   verifySource,
   verifyPair,
 } from '../../scripts/check-rosetta.mjs';
-import { naturalLanguageIds } from '../../js/src/natural/catalog.js';
 import { observeProgram } from '../../examples/programs/verify-native.mjs';
 
 const engine = javascriptEngine();
 const [selection = 'english', mode = 'source'] = process.argv.slice(2);
 const profiles =
-  selection === 'all' ? naturalLanguageIds() : selection.split(',');
+  selection === 'all' ? controlledProfiles : selection.split(',');
 let passed = 0;
 let failed = 0;
 for await (const line of createInterface({ input: process.stdin })) {

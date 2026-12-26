@@ -1,0 +1,1495 @@
+modules:
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.portuguese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.portuguese.txt
+          sha256 d45e48603b956a24007e650594b1ad72c42fa0c24033470451cce994f564ec69
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.punjabi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.punjabi.txt
+          sha256 598421d0cc1cf3fffc990b52c98da79502b94d0b55b11233f18c7599f515170c
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.russian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.russian.txt
+          sha256 2aac3f80d6f6f903a15d802f3767bc41a07a6cd1caa020943144386020861644
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.spanish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.spanish.txt
+          sha256 d7f5ae87418e2e05cecd5a168cda3d8ea245938e40c384a8e6a1753382a59e18
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.swahili.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.swahili.txt
+          sha256 775499fc875288e30922b3f4b639efb4612fa480ce2d37e8e20793a0dcf15631
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.tagalog.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.tagalog.txt
+          sha256 fe2995a3e4f4bb575ed7ac221e797f6bd2c5bb31b7a10eb2965d8eec39fcbcff
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.tamil.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.tamil.txt
+          sha256 193f64e3f40ff20a1209c1ad83118a0345fc8ff651c50b892b6ef80dca0a2587
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.telugu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.telugu.txt
+          sha256 56ce386381e2d455e2aca6b2c618c08ab72563461f590f39c1fdaa3ddfe9bc8e
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.thai.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.thai.txt
+          sha256 f2091028326521726ac98be2f667b5f1bce47f396d70e88269294270d97bc8a6
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.turkish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.turkish.txt
+          sha256 970fbf49a356e81877a8d9d96301e8b2886366c878e54a6a9656c825777fa5a2
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.ukrainian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.ukrainian.txt
+          sha256 25dad59ba2e2ba7a545ec3e5419c3d4e092af6878bea34865a6751d3a8318cda
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.urdu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.urdu.txt
+          sha256 16bba3f916e328b8de3a6d7637dca817d092859ddbf711bf02112206f078e4fa
+  'golden:examples/programs/natural/greatest-common-divisor/greatest-common-divisor.vietnamese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-common-divisor/greatest-common-divisor.vietnamese.txt
+          sha256 30f0637f4ba338b75509e9d91952d2202a6ae2caa64ac4404a9b5887345cb5c6
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.arabic.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.arabic.txt
+          sha256 8e8e94f325ad3983751ef4f09783ddb157c095acc2e6f2ae6d776c661481da5f
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.bengali.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.bengali.txt
+          sha256 22db0d6556ba4d14391b5d7626991519a169a1d40ea984d9d1397182a12fb3ed
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.chinese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.chinese.txt
+          sha256 988e45386283e7f4f4259920419bf8a9a7972b372f77218c4df9b889f54af524
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.dutch-gellish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.dutch-gellish.txt
+          sha256 809bfa17696cdf0f5622d5cb24448ed5eb769da73fdd306dec779106590210e8
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.dutch.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.dutch.txt
+          sha256 75a1d5e0ae146bf4efd3eda290b129823f1bb3be0d53bb92a401c057aa3f7b6f
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.english-ace.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.english-ace.txt
+          sha256 7791b6c4d8357b5c3f5dd964dda7709d966a23dcad2e41caea8f911a5b2caac5
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.english-asd-ste100.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.english-asd-ste100.txt
+          sha256 fb9bc9835bce73a67d6842c455e6cbc25ca32dc28b1cfe3ff885b9414e282c13
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.english-basic-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.english-basic-english.txt
+          sha256 00be802b37d6cd9a1b667ecb05952f8f954d6f68b60dd6abfd3572f993ee57e5
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.english-british.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.english-british.txt
+          sha256 be43f680a9b4c9708f211ef8b01ffa2074b1af2c1703c184f562f5bb48361aab
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.english-e-prime.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.english-e-prime.txt
+          sha256 22e475130a491be21c36a5a45614119983b06dfd1f5b67724b551f14d2a10c91
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.english-gellish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.english-gellish.txt
+          sha256 d34e5d8aa11a01ba8d3f9159b527e48e601fdbe14be3798ac50a882c66b4f9af
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.english-globish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.english-globish.txt
+          sha256 57fb88425888cad7a0c96e01757ff9b3b63b42c66fa1265557fd874dd6e6b702
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.english-plain-language.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.english-plain-language.txt
+          sha256 ce8a94d074c1d479fca8a177e5d30164231df12f937ffb02d78b2ad29936b339
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.english-sbvr.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.english-sbvr.txt
+          sha256 4d623c9bf8f5a1cfee86da8cad995a0b17579335935e239cfe927ec29fc6deea
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.english-special-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.english-special-english.txt
+          sha256 0cc60d60f2a155f9b87670478acd8999734a931506d9e25e65d4b02682c057fd
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.english.txt
+          sha256 22e475130a491be21c36a5a45614119983b06dfd1f5b67724b551f14d2a10c91
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.french.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.french.txt
+          sha256 df7a2db6641e54e519e2b6bfa6ae826828a82070bde2cd5dfb5600883ae93b5b
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.german.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.german.txt
+          sha256 6fdccbf7cbfdc4ba8ea7d0b9673cb48e927bb2273c94fb2219cf28c4867dbb1b
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.gujarati.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.gujarati.txt
+          sha256 6818c67dd2eca6453b11595deb786ca6d5439782a6bfa7581807b44d863f670f
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.hausa.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.hausa.txt
+          sha256 5dc165f6fe4a700673129baefd5cc534de694c3f6273227b75e71c60eb2e8768
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.hebrew.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.hebrew.txt
+          sha256 5209ca01623c47c4059102160b1b16049cd4658a0d772516146f2308ce3b0278
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.hindi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.hindi.txt
+          sha256 708d3eb5a90f81875ebde4eb234cb46c26b99da8f5fc72457ba81a29dbf6b889
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.indonesian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.indonesian.txt
+          sha256 a175b2de273a3ff34bb75d9a2ee3ef74274454e182d941be79adc13f2d526ca3
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.italian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.italian.txt
+          sha256 721f53305ff8f1731c3dd0233875b1a5089f645485c7e5aeea14414adfcdb316
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.japanese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.japanese.txt
+          sha256 3a17fcd022e60e404a04f1c67ba0a1dad7dc1c8712c7a03801b8a1b3394076d5
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.korean.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.korean.txt
+          sha256 08ed53d79d4fbb69c60e73c07c609bd44c39ea54d4e2de6bb1f92a8eef7f41c5
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.marathi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.marathi.txt
+          sha256 b9d39bb1179fb498d06a18398519dc33c820523f95a5e3ea27a73caf690bac62
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-arabic.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-arabic.txt
+          sha256 81e47a39fba73bbce6d5f8677795016fe73102c36859d56335173e8617aec6ed
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-bengali.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-bengali.txt
+          sha256 edcb7bddd14d0c2b8f048661b91735cedaf8926e9b9ba7eda4c626a5c02dfd51
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-chinese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-chinese.txt
+          sha256 6ce27873b8d3e23ee40dbac9f3e1d1869b0b316f59909d26a4438aebf9b1ee83
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-dutch.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-dutch.txt
+          sha256 39eab207a86017a51da0bbe73bdb25da86bdeb129a26088413955a9580dcafe3
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-english.txt
+          sha256 8c9453663d7632d883a1a0358f8179f663ca0c91ff9991bb0d097bfbd64e20fb
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-french.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-french.txt
+          sha256 111618294df4fc622f4b07afa4c66dc3f46bcf64c05da4131b6f2a7c34c8bddc
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-german.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-german.txt
+          sha256 05eec6b7fc9fb5e8a85717f32a2a64224d529d18d10849084133de6cfcfaf51b
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-gujarati.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-gujarati.txt
+          sha256 fffba84ed1aa882896998a57d1f97f996d3c33784c00c6116177dcb3e41d3b51
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-hausa.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-hausa.txt
+          sha256 49f49f4f961130d1ca0a7a38e6acda92df005fe87489b98f3fa208f33d207751
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-hebrew.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-hebrew.txt
+          sha256 f1d43f324b3eeb9c55ece04ef46863dd0f61266355dd529a04e9fcbcd9dd148a
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-hindi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-hindi.txt
+          sha256 fd06814d94df1b9eba4236a3b708e7cc6dcf901315ca7365c71694352a10d447
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-indonesian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-indonesian.txt
+          sha256 b6234c14e2d582fa1eb0543d5218da87ca2cec062eda61220745b074bae6fc29
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-italian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-italian.txt
+          sha256 3de4710b50ab149ea3b3e1afae37aebcff46e923ef5a17b1cb093a6f258a2731
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-japanese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-japanese.txt
+          sha256 8a4c722ebadf0eae6982461b242c2f00a760b480793472df926b0f3d84f8abd9
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-korean.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-korean.txt
+          sha256 2e6ea5ee19a150a02a9c9bd873adffa5f448966e552de98930294a973d0c1894
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-marathi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-marathi.txt
+          sha256 49e0039dc62c740c2601de44630d4ed4c3e00015d3d291143f6279c2e291881e
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-persian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-persian.txt
+          sha256 ead83231694ebe1860e782ec91192a891eb7a9df07c1d565c714776669ef53a9
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-polish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-polish.txt
+          sha256 d2e9798bdc13d86fdafc7a34d25741243270481052ed43eb1a9d0cb54af0d323
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-portuguese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-portuguese.txt
+          sha256 474c849b3f699b91a87b85a1216d9884572e6b44ebc0dfb341b93412eedb1fe0
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-punjabi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-punjabi.txt
+          sha256 d5f510360c2c2c29581830c9322172c1500d4814fbd3dce80cfd3477e975e535
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-russian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-russian.txt
+          sha256 8d9fba791c6dcb3e063a3172aba99c2848a25ffa3bdaa429f12d86608f319ff6
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-spanish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-spanish.txt
+          sha256 6ee79b2eb5781b79b651188f1efaf03fa2951b7f76d2c97d593aec05bc6685af
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-swahili.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-swahili.txt
+          sha256 f14d269387604de776b72cac68767d4ba93a4076f97c54946a56953065927d16
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-tagalog.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-tagalog.txt
+          sha256 d42d78578dbc7e48b984df4c923f10f9c7d6059956f6582de19c695a93b0c471
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-tamil.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-tamil.txt
+          sha256 33bca00625a0b56a3b8458814cd01c454b1c03b2cb2bd20666ed798327a497f0
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-telugu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-telugu.txt
+          sha256 a2776aace65f2405344a090e7b2c60311282b2eda978112a8b6d123e6985aa63
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-thai.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-thai.txt
+          sha256 95fddd8f0dda70edde35f8731cddb3f0248e8c8d59141fa34eca74f156530f97
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-turkish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-turkish.txt
+          sha256 8a885eeee4a9c30b29510873896ebc2966f5cb994474a14197c50fd936bae906
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-ukrainian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-ukrainian.txt
+          sha256 a3f5ec47ac15a25c8d8ba10a0e8db7c194685a62111ca97342ba1587f6b80b12
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-urdu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-urdu.txt
+          sha256 72b9e2138ff9f63ddf88d6ef27de7b1bb86773c7c78e7d961ff0e595ccbcbc58
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-vietnamese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.minimal-vietnamese.txt
+          sha256 3c4ff0e04922c1833d8f93279966afc949ead49b7662c62d50bf6263803c850d
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.persian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.persian.txt
+          sha256 08ff99e9083b136b19a67d8a6910118396359b8680ecf97d6a2ee232426197db
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.polish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.polish.txt
+          sha256 b07d8c513808de621c0c3521d80f1d2f2268236137e9b80a6b1b4022f3fae253
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.portuguese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.portuguese.txt
+          sha256 f23cb7c920f4e01c80705963dad4087ca2329abead569438045596db0765f84c
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.punjabi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.punjabi.txt
+          sha256 04d858a3ab01acce0c3b9446066ff87f48639211c81d1226d9a54043105f8718
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.russian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.russian.txt
+          sha256 66ad3cc85e0f999ed330e22c7950c626fefacfaf8f0e3a12a6e7b5f83c64ff42
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.spanish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.spanish.txt
+          sha256 34638f5a7ea295fbd5f41099714f39200eac8bd2c60b869ed79f4ee74ca195cd
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.swahili.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.swahili.txt
+          sha256 d08e23fb1f09247ffbd06f9a09a6bb0693071682d23e76c0a0e584e4a38bd697
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.tagalog.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.tagalog.txt
+          sha256 48fde3980131151c80443f1b1a2a3fb293ccc3dd63d87291491f1a4e706cc705
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.tamil.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.tamil.txt
+          sha256 70f08022cbb2d6221e524eaffe690458eb5c8d6eb7f67287cecc4e846d9d3904
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.telugu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.telugu.txt
+          sha256 ac7d17eedd1b114755aacfe663d8b74f2077f263b9e08d0b4541d2df724e6846
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.thai.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.thai.txt
+          sha256 45ca9c3fab165af05b1878f649330289a629bfeb256cee1c0f6b648662b0a17b
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.turkish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.turkish.txt
+          sha256 42929f679329bbdecf2c3e76eec4db3f32c16888571be007263cdbac87323d5e
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.ukrainian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.ukrainian.txt
+          sha256 1e6b9b595ab4d0bed955bc5e6ad8e097d7faa5058107095d13bc52c0909e5fda
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.urdu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.urdu.txt
+          sha256 43f25b2e1647d3b990d9fc0a1a1258c7f4c29e61aeb2734d5d663443d87490f2
+  'golden:examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.vietnamese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/greatest-element-of-a-list/greatest-element-of-a-list.vietnamese.txt
+          sha256 798e66a6cd50d3c005d97b2ea477e9a8c6385bc2c3777387a45657c1a39cf8d8
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.arabic.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.arabic.txt
+          sha256 5315e1cc7a4ab42e433fef0d23f10e4c56a9e5275c35c8953566b774a521318f
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.bengali.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.bengali.txt
+          sha256 073db23aeb7f27f0ff72dc4c7258134978d553fe0f570995da74ef6b0b511ce9
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.chinese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.chinese.txt
+          sha256 7392989a862be705709aca1d12ebcb548c2bf352a86ff36ba654b792fa4a5b15
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.dutch-gellish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.dutch-gellish.txt
+          sha256 86578878c43d6d2cd1b42faa0b892be9052f4ad77cd6245616f4d701c24ba602
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.dutch.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.dutch.txt
+          sha256 f1af0ac4d058da56e58630656bda249c6f0bffb31cda483c2f1807d7d3fbb5ca
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.english-ace.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.english-ace.txt
+          sha256 3ac417016c2dc2fad76b7352d2b870c479237d2bb7f81dbc0226a3155db42534
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.english-asd-ste100.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.english-asd-ste100.txt
+          sha256 34e8f7d588002c5703864036edd80192ff36a6762952655e12f2b2dd6670d954
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.english-basic-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.english-basic-english.txt
+          sha256 3c312b2f65ff2c0133d40c543fc66769afd5658ac2bdc8276fb0d4bb1af46db6
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.english-british.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.english-british.txt
+          sha256 aec6768ba28599da9778e702f84aba4c2d749b71556a7e2c87ffdf2100cf0505
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.english-e-prime.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.english-e-prime.txt
+          sha256 2d2c21706dac03a84bfa1ef9dd9709fe737b4a17a07d1001f5679221608bd20c
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.english-gellish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.english-gellish.txt
+          sha256 e1c5667c251f47d84ce0598941d5b0ec4136438a188c097c89585ec40a378653
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.english-globish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.english-globish.txt
+          sha256 b07707a947a87c2d12ac121a481977f91151bf6e60620c84981c67ed9c02df6c
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.english-plain-language.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.english-plain-language.txt
+          sha256 0f1a326e2c51c3d3f4e0030c7dccce91a2a31bfa833559aa5933bb5dff96dfe9
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.english-sbvr.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.english-sbvr.txt
+          sha256 de65a1a407943739ab62ebe948aa65ad0f3a5a0c855363faefd8f08210bed680
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.english-special-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.english-special-english.txt
+          sha256 9b43cd3cd5ca2035c91349b5c3363e7f4415a6edcdcea5dbbbeb2ffff2aabdbc
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.english.txt
+          sha256 2d2c21706dac03a84bfa1ef9dd9709fe737b4a17a07d1001f5679221608bd20c
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.french.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.french.txt
+          sha256 1817066aaba3e8eaf4d4e8f70988eb1dbb14dc7d892f8e33b3d101b5843b61dd
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.german.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.german.txt
+          sha256 358c1d166c5dbca2906dadaab93cb9b17fc29264b9abf81a1208f291d9fe7075
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.gujarati.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.gujarati.txt
+          sha256 57b176825bc8fed4526ce76b0993e8bf631681359c4fb5604ae0260eee409a48
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.hausa.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.hausa.txt
+          sha256 523b2eac21ce7b9cd0700150e395504de693b92ae6debe693bcfa032dc99b825
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.hebrew.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.hebrew.txt
+          sha256 e7e1f6fd86ef0e8fd5cd15042737cb9be715f5f34cf7738edd2a4a37fbbfa005
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.hindi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.hindi.txt
+          sha256 7f708a2a9c93b4f9464378d7090a036d7e97b0314bf5cfa0ae8cf62c7a41baa2
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.indonesian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.indonesian.txt
+          sha256 aff55ce9701bd0d31de10a380f8ce11ad7cd3a345d7a3408f5bdd786460df9b1
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.italian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.italian.txt
+          sha256 d8c5823522800cb0f5aa9c9bcca7d194993a5c601d7f22836f6d8d8bb82fa5c6
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.japanese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.japanese.txt
+          sha256 c0194f7171a1135146154cd028ca21ac5a96a6ff417016d09bfa41fff9d43e3d
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.korean.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.korean.txt
+          sha256 923861555d6aafb3eb1faa669c198e07cf08aa24873d4e784ba86a1d5f64c07e
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.marathi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.marathi.txt
+          sha256 e3ba5a6577767e50454ae376ba5433f0cdbad0a5ce9e8d63648102f782619743
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-arabic.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-arabic.txt
+          sha256 7a1a044010cd288cdea94874c7b9fee83687d29cfd7b0b002b18554d5ad31653
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-bengali.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-bengali.txt
+          sha256 0c616bc98af886c150f20743b9771cc6866be5e77f64fa163f83571b2946ee82
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-chinese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-chinese.txt
+          sha256 d62f8c7a3acd27592802da3d40daeea149b8c8312c6ee92d271d2236a1cc988c
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-dutch.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-dutch.txt
+          sha256 7ac9745bf739f9dc141c4b3f81086dc1b83445b2422a797f5eff8002e5c3db19
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-english.txt
+          sha256 fd552a97da558db6093d75001fbf0276a5f1c3c81354d34e1331144acc4ab089
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-french.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-french.txt
+          sha256 1ae1dc178e62511557bd473ede087c88bcc30e5833445341851aa63464b58812
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-german.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-german.txt
+          sha256 7f919b5bf0cd7508aa3d7f5a356ff673b82e58e74609d4e0987a1938edbeb285
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-gujarati.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-gujarati.txt
+          sha256 4fe2f72efa2218b4d488e27021738c28e34e77fee8cc766fefc207de28be500e
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-hausa.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-hausa.txt
+          sha256 caf5ac60ebbae9a9973d2ee185cceb893f3905dcdac821311de670d007eac125
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-hebrew.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-hebrew.txt
+          sha256 140f5a84830774f4c94ba1c6b59c3133da9fe1a4daa752616f3b40bedfd37e85
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-hindi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-hindi.txt
+          sha256 d82cfd7b3d4f8d445e773753c3a6ba0aa82005458f8a3e3a7c341d668895938d
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-indonesian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-indonesian.txt
+          sha256 22df9239b7c0fb683cfe40e5f1c67ac3f33811ff2ffa441ca23efe8f16527a3f
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-italian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-italian.txt
+          sha256 0c103f52b65478e82361c339272d48ec7396083d227858e7928482c18b2f4d14
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-japanese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-japanese.txt
+          sha256 477c7882413272e456396c861f90517ca3f71d8a691e93b0782a01bd35c98be8
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-korean.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-korean.txt
+          sha256 d0e045bfaa003540360e1a5b4ff8a096892a4ae5b971957fab15ffeb4b8ebc79
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-marathi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-marathi.txt
+          sha256 4ee4364a8088312801c78c3c8e2198bb344c427478904aee84ad55b3b616a9d3
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-persian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-persian.txt
+          sha256 fc99ac5076fe444063f7d2dfef6aae2d7a6487541be60a4013a3312ba5b5804b
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-polish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-polish.txt
+          sha256 d587646a1f014919bab3fdb59369bf86f1ec8db8d36d6e595c1840e7136bbf2b
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-portuguese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-portuguese.txt
+          sha256 5ee1271b1344415391bdefe9ab0b30b53ae533c6f979d63e9e00da6f9e9365d9
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-punjabi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-punjabi.txt
+          sha256 37c2b6556d7e8af201662f01650dc060f6554bafa523c48ecfaa8c7694aa9d5f
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-russian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-russian.txt
+          sha256 e978855e8596afceb2ecd660a0b8337ab1be322d06f3a1e9d8bda72ea7474f59
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-spanish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-spanish.txt
+          sha256 a578ce64c3c0ff938f5e22c67cdc3913782ce1d079ca7cec03ba5392519fb31f
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-swahili.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-swahili.txt
+          sha256 87d08519ae38d31f12d06a105c32b7892cfd418d8fde5586adbfc680324850bc
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-tagalog.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-tagalog.txt
+          sha256 9a33ccce43e492b3be71e0d1ef497058ee5e11881122b93e3abd1dadf5c4ef30
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-tamil.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-tamil.txt
+          sha256 06bc838ad76b304bac528f8f137bc03ef3aeaacfe6288075ceb393a7fb1d6973
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-telugu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-telugu.txt
+          sha256 6f3ae4a660e96bb7f198ea74ba05acc38dcbaed0f13f417c5fb4d8e1c10c505f
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-thai.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-thai.txt
+          sha256 613a13897431e20a8566f6f133456ca77b627965bfe0c73e87667e2f7a8d3200
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-turkish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-turkish.txt
+          sha256 0f6e1bb64db6280b5ef0117a27604a864b0f5d5ff82ec3c2e2a3d2f7ccdd0f0a
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-ukrainian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-ukrainian.txt
+          sha256 d363737b338436a8ae9808f7b3fc11df4bc6d806e6aa25f67ee64a48751e7a7f
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-urdu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-urdu.txt
+          sha256 5c21069ebe0f9da3dd35cb2d3093b3e432c7257c6389e7f4d71a2c0075338ead
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-vietnamese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.minimal-vietnamese.txt
+          sha256 518c6f6ada256807f2e4beb1fe05160c56e0dcb6544e0dc5ae1f4a468c6757d7
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.persian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.persian.txt
+          sha256 0aed8faa607e0b581fe7a1f5a80179666685f794e673fe96477c32b94abdc6c1
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.polish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.polish.txt
+          sha256 92cf61845b1a849793b4ca14e7606e29908dc4c7656ef1b98c026b1663ae4189
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.portuguese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.portuguese.txt
+          sha256 e95333bfda37835a1902972305dac618dab6a22c176926e1e493b725fc89e02d
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.punjabi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.punjabi.txt
+          sha256 e5f812ad8b22a288a5a2d699e8664ead7e9fbe121e38717da3290c06423d9ed7
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.russian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.russian.txt
+          sha256 d8e47c4d7ac2e828cad120a62274a45748e81645a2a9d20de5882ad195a48212
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.spanish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.spanish.txt
+          sha256 1a33448a2699733bcda6fc9931029226fea3434a2de4830b5025083ac813fd9f
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.swahili.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.swahili.txt
+          sha256 0d6dd3301dea94307688287993056f40e1564df43ac94445ce16be27e8b65735
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.tagalog.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.tagalog.txt
+          sha256 beddb9a75200ae9049c35e8f9af1b58c254cacb658772da0138c22cf5b978d5f
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.tamil.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.tamil.txt
+          sha256 9893a07d3fe2a52bc70d9be4802735dccdd2a23734654e696254e5db08342fd7
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.telugu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.telugu.txt
+          sha256 616f9225f45d96d3aa6bfcc62cc596cdf41339baf86d0b0295b9aed19af26c64
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.thai.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.thai.txt
+          sha256 08b3890b2d6a9161a1e49fd6d5a69962ffa9c5b97a6adb180996ea20ae8730f8
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.turkish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.turkish.txt
+          sha256 23d90461846788c80c8c93c76450cfd9bbb557095afd59fbeb84dff894795e26
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.ukrainian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.ukrainian.txt
+          sha256 2640795471d5300ff8e4b2031ada59a0c2d549a9a7e70cff60d1d98073a6365c
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.urdu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.urdu.txt
+          sha256 22e41abee96ab4cbba52b8db141ef99d48aebee2269f9a96cb3ce7fe70fad7d3
+  'golden:examples/programs/natural/hailstone-sequence/hailstone-sequence.vietnamese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hailstone-sequence/hailstone-sequence.vietnamese.txt
+          sha256 5d353f32aa6a549536edc975ead5df32b05c0c76b6aea9afd073b89fecff8e42
+  'golden:examples/programs/natural/hello-world/hello-world.arabic.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.arabic.txt
+          sha256 74311a708f4e2bec1e33761f6b3ace57ef3afcb80733727996a1c5020b3a924b
+  'golden:examples/programs/natural/hello-world/hello-world.bengali.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.bengali.txt
+          sha256 e12a5cfe850d8160ddfed896d33e405ca98e0858a7396ad04c646468a57688d5
+  'golden:examples/programs/natural/hello-world/hello-world.chinese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.chinese.txt
+          sha256 9bea29f7dbbe5bbb85d431741ae49944cd743f539d1d00f9c5bb8a0dc49f05d2
+  'golden:examples/programs/natural/hello-world/hello-world.dutch-gellish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.dutch-gellish.txt
+          sha256 9ffa0a928a7c8c46095e2e2b632ae465b8bb62f2207b8d88f314ecf78cc44f85
+  'golden:examples/programs/natural/hello-world/hello-world.dutch.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.dutch.txt
+          sha256 58a00bdf6c41787044009b6d9a41c78a5577991f7e1f6762d1987c81a9838006
+  'golden:examples/programs/natural/hello-world/hello-world.english-ace.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.english-ace.txt
+          sha256 03dd851f875148347a28e4e9e21cbcd429afd8a3346cafe00eaf1a26809a473d
+  'golden:examples/programs/natural/hello-world/hello-world.english-asd-ste100.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.english-asd-ste100.txt
+          sha256 5f7593ce3ccbe91e6f14d6ef5c881cb1b960eec5853ab6a5a8c49725184763a1
+  'golden:examples/programs/natural/hello-world/hello-world.english-basic-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.english-basic-english.txt
+          sha256 964afac05bcf9e30c9ce269ddab168f9b864e231e1cb4b92ea6c1392914963b9
+  'golden:examples/programs/natural/hello-world/hello-world.english-british.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.english-british.txt
+          sha256 cd93678904568531194bbede7a6fe880d4b9730ec113e55f4a1132e2e622024e
+  'golden:examples/programs/natural/hello-world/hello-world.english-e-prime.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.english-e-prime.txt
+          sha256 a34567a9ba28c510c87d5d284a27f605ecbb6177f4898380bc6c5309e87fc8e0
+  'golden:examples/programs/natural/hello-world/hello-world.english-gellish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.english-gellish.txt
+          sha256 10b885334737cf9a1050a8fb3b79b5b7148ec278ef4e6f0c08487bbec987cc7f
+  'golden:examples/programs/natural/hello-world/hello-world.english-globish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.english-globish.txt
+          sha256 e1095d7cc4f6d661237156e9bc474ac56d6dfaf5b9e950a5a46847055d7637b8
+  'golden:examples/programs/natural/hello-world/hello-world.english-plain-language.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.english-plain-language.txt
+          sha256 8d058c4b9a2773b6640793c4846989388e20f49520a1c3ba51084f590df150dc
+  'golden:examples/programs/natural/hello-world/hello-world.english-sbvr.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.english-sbvr.txt
+          sha256 c743c55d2363e3647006fbfba2b308b1c41bde9e3b73f930a51cdd42e0a71171
+  'golden:examples/programs/natural/hello-world/hello-world.english-special-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.english-special-english.txt
+          sha256 4aa57e3decc7d4b4e2c80fab1bcf592250996074f1c2a589d06344d267b65aa7
+  'golden:examples/programs/natural/hello-world/hello-world.english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.english.txt
+          sha256 a34567a9ba28c510c87d5d284a27f605ecbb6177f4898380bc6c5309e87fc8e0
+  'golden:examples/programs/natural/hello-world/hello-world.french.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.french.txt
+          sha256 693ff41988689168df74dd1d42bd0f6ecc9cccc32b31cb1ddd38627515cb4960
+  'golden:examples/programs/natural/hello-world/hello-world.german.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.german.txt
+          sha256 cb8319a0e7e20e4117f430416b98d06ee72ec21c9f1a3db508c3e04e77d2b529
+  'golden:examples/programs/natural/hello-world/hello-world.gujarati.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.gujarati.txt
+          sha256 052bfeaf345a444bf3e3932432d505e947ed0f8bcaba1f0c4566c10468fd797a
+  'golden:examples/programs/natural/hello-world/hello-world.hausa.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.hausa.txt
+          sha256 d4f3e29588307e964da70012c689b637abc88ba00a6ce21443e847204926083c
+  'golden:examples/programs/natural/hello-world/hello-world.hebrew.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.hebrew.txt
+          sha256 e1858c1b1a902a5d614d65fba8ef14bece408be75cbaeefe79e62cc7a0ec3ff0
+  'golden:examples/programs/natural/hello-world/hello-world.hindi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.hindi.txt
+          sha256 81ee0da3029f7125c48202b441717cd90921c613707d0f597cc801f923f827c4
+  'golden:examples/programs/natural/hello-world/hello-world.indonesian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.indonesian.txt
+          sha256 705b32a5007f479cfade190ebedf25bbc0e4d5b98ab2c3d0168a8f31fb3903ab
+  'golden:examples/programs/natural/hello-world/hello-world.italian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.italian.txt
+          sha256 f741199b7bb948dd45f66c2e0d14c765d8fc152267e3693763eb7020998c149b
+  'golden:examples/programs/natural/hello-world/hello-world.japanese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.japanese.txt
+          sha256 75980eacbba7c901eb670cde667ee34642eed837c23ee0f5df775190a954a7d7
+  'golden:examples/programs/natural/hello-world/hello-world.korean.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.korean.txt
+          sha256 d06282a3631ebb91df8ce919d3ecd56fc3bbd4d3809c6943f01ffd3ae9a29c09
+  'golden:examples/programs/natural/hello-world/hello-world.marathi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.marathi.txt
+          sha256 46bcf79b5005bcff287b482d9c9fee30a6262824fde4c407ac994a51e1198d68
+  'golden:examples/programs/natural/hello-world/hello-world.minimal-arabic.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.minimal-arabic.txt
+          sha256 91c43ad2f030d9c406f86e6a7f3ba11241adba5b4601c81c99fcb634c02b1d84
+  'golden:examples/programs/natural/hello-world/hello-world.minimal-bengali.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.minimal-bengali.txt
+          sha256 f3f9cfda1c33ec374acc484da9f156c5a42344eae6fc5fdae25acb4bd5c4d9bd
+  'golden:examples/programs/natural/hello-world/hello-world.minimal-chinese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.minimal-chinese.txt
+          sha256 66d439f2c282f75ce404cd14e5ecef3e81e811fe7a63acc1133c38deab669a2c
+  'golden:examples/programs/natural/hello-world/hello-world.minimal-dutch.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.minimal-dutch.txt
+          sha256 f3812774c8cdcf4d19efd6f39cdfe9e28139374c4e750f60dd943c0e054c06bb
+  'golden:examples/programs/natural/hello-world/hello-world.minimal-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.minimal-english.txt
+          sha256 84a9baee7dacb743b381ebcd6d960f8addf5d3eb3f9407e611e4bf525e8638c0
+  'golden:examples/programs/natural/hello-world/hello-world.minimal-french.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.minimal-french.txt
+          sha256 0666c6fee4c39dceac045912f096047fcc86825cf09e31203c640b50179a8f8f
+  'golden:examples/programs/natural/hello-world/hello-world.minimal-german.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.minimal-german.txt
+          sha256 cb2dd38caece1780f92e778fc6c2763bec7527f275990e490afe0c04ac350160
+  'golden:examples/programs/natural/hello-world/hello-world.minimal-gujarati.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.minimal-gujarati.txt
+          sha256 c0315109a308b9736449bc012dc51702799dac0ed96a92a7e4405d56ee4cafdb
+  'golden:examples/programs/natural/hello-world/hello-world.minimal-hausa.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.minimal-hausa.txt
+          sha256 c10e6fe1bb121a6401f0ba5f1d39f01ae8b95101654983c7dee1235a49dd1a84
+  'golden:examples/programs/natural/hello-world/hello-world.minimal-hebrew.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.minimal-hebrew.txt
+          sha256 3e326c77afa50a910fcabe9bba92f07b5e8e76ed24f930aee9776b1204beae89
+  'golden:examples/programs/natural/hello-world/hello-world.minimal-hindi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.minimal-hindi.txt
+          sha256 eb8415707bbb95b450362cd612bf614d36e11b155215bfe1dbae3bad6179999d
+  'golden:examples/programs/natural/hello-world/hello-world.minimal-indonesian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.minimal-indonesian.txt
+          sha256 36c9b37d6c1805b8928c5ab4ebdb6853b8fd68b00fd445e8a7828cfcbda9eb2d
+  'golden:examples/programs/natural/hello-world/hello-world.minimal-italian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.minimal-italian.txt
+          sha256 7d961856898d86538481b193c4f1cf86f38e82cc3900a0edcbafb51f163b179f
+  'golden:examples/programs/natural/hello-world/hello-world.minimal-japanese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.minimal-japanese.txt
+          sha256 96f322400c412a29704203e9b9623dfba7d71366393b2f1a6ae760115d5b1e02
+  'golden:examples/programs/natural/hello-world/hello-world.minimal-korean.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.minimal-korean.txt
+          sha256 b6a828ac00472775dd571585488cc2ca19e3f159b869b2eef8ae6ecc4812fcc6
+  'golden:examples/programs/natural/hello-world/hello-world.minimal-marathi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.minimal-marathi.txt
+          sha256 db6a7804cc9470f78d6996e75b7b67215cbc65a36b265044bfcadeb03e4d0eaf
+  'golden:examples/programs/natural/hello-world/hello-world.minimal-persian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.minimal-persian.txt
+          sha256 c30d4aaab9962438998b16f35e8937b5ae8a08f12d26ec7e55122af9ed124873
+  'golden:examples/programs/natural/hello-world/hello-world.minimal-polish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.minimal-polish.txt
+          sha256 6beca13a0c9b52374f1184f820bbeb7fd6ddeb35777ee8bca8846511f386a847
+  'golden:examples/programs/natural/hello-world/hello-world.minimal-portuguese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.minimal-portuguese.txt
+          sha256 751131198685573028ca393fbadf029ed984813a42e9b65415b58464c9bffeb6
+  'golden:examples/programs/natural/hello-world/hello-world.minimal-punjabi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.minimal-punjabi.txt
+          sha256 ccda698792fce8e70cd986df3c1122731a7e138e6733988c856323da968a632d
+  'golden:examples/programs/natural/hello-world/hello-world.minimal-russian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.minimal-russian.txt
+          sha256 2ae97b111419f0ebb6a96af33b83fdf5df8c16b622254545d528e856c1357e1d
+  'golden:examples/programs/natural/hello-world/hello-world.minimal-spanish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.minimal-spanish.txt
+          sha256 0952d94625e8c89bedbffcb3efae2095bb3f1789a0f90c27c90a71696dd99caa
+  'golden:examples/programs/natural/hello-world/hello-world.minimal-swahili.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.minimal-swahili.txt
+          sha256 e56ccb12e73017b1877b8de408adab65938053783237155926403e82e01d777e
+  'golden:examples/programs/natural/hello-world/hello-world.minimal-tagalog.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.minimal-tagalog.txt
+          sha256 923dcd20e8f4293361d93e9b67eb782912cb44a46490aaaabb45fe69b9b97297
+  'golden:examples/programs/natural/hello-world/hello-world.minimal-tamil.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.minimal-tamil.txt
+          sha256 57373ea820f824ebac8529a7ca599b19d1d4c926140e0b897f6fe4462f56f678
+  'golden:examples/programs/natural/hello-world/hello-world.minimal-telugu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.minimal-telugu.txt
+          sha256 298c8d101e860223876ce4259efab02b2783bf507d8de6003ba7919d7dd0671b
+  'golden:examples/programs/natural/hello-world/hello-world.minimal-thai.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.minimal-thai.txt
+          sha256 0491d0d3d3111c23e265bab1486574451b5b9b0493d2b1ffc22a0e7b8ec5be97
+  'golden:examples/programs/natural/hello-world/hello-world.minimal-turkish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.minimal-turkish.txt
+          sha256 9eac2b082e2c07494d16b1c071ee3bcb82fd9ea9c96adffeeae11f2a527cc362
+  'golden:examples/programs/natural/hello-world/hello-world.minimal-ukrainian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.minimal-ukrainian.txt
+          sha256 e55ec824c0c176ca1a4e35efd910a5a5c0c85584864129666d6cd03d1fad6e2c
+  'golden:examples/programs/natural/hello-world/hello-world.minimal-urdu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.minimal-urdu.txt
+          sha256 eb6ce63a31eb59e68a42a0ac48e5f5b99e95ce0fa57c4aa61d6b5134677d1235
+  'golden:examples/programs/natural/hello-world/hello-world.minimal-vietnamese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.minimal-vietnamese.txt
+          sha256 547df2b961682ec75a7f63b120eb090ab8ca8b8fe9c809ac2a65181735de1072
+  'golden:examples/programs/natural/hello-world/hello-world.persian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.persian.txt
+          sha256 b0c3b11985d3287e2cc67b695f406b7f1a81f04dbeb0a0906d0eb9c3056192c5
+  'golden:examples/programs/natural/hello-world/hello-world.polish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.polish.txt
+          sha256 f8a1e90c2df37b87ca6e97c9ecf5552d54901928499da7c717d88b075ba24952
+  'golden:examples/programs/natural/hello-world/hello-world.portuguese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.portuguese.txt
+          sha256 a7dd4fd76215f62a2618b29fac99bcab3fd1dec2d4e361c4965d04b6b2981d55
+  'golden:examples/programs/natural/hello-world/hello-world.punjabi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.punjabi.txt
+          sha256 b105dd4d598fe602f630b440cf3af5fd383f1260c24f98a8bc720cf155675eb6
+  'golden:examples/programs/natural/hello-world/hello-world.russian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.russian.txt
+          sha256 594db161a4b8f0bb66b5cdfe27289a93707141a41d235e6d631a1738c4660320
+  'golden:examples/programs/natural/hello-world/hello-world.spanish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.spanish.txt
+          sha256 9bde51ab4426e3e095d315d200861204894e8dbc497357b823b1cd88a7bda085
+  'golden:examples/programs/natural/hello-world/hello-world.swahili.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.swahili.txt
+          sha256 871d9a9b7f8243d04512634b076fc64fb177e148c2767e9a528e82c175edb89c
+  'golden:examples/programs/natural/hello-world/hello-world.tagalog.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.tagalog.txt
+          sha256 81df7d8692f0a0a4888ab9f3c98735225befbbea1b9d5e1f0dcbd984f296d868
+  'golden:examples/programs/natural/hello-world/hello-world.tamil.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.tamil.txt
+          sha256 871520c23a4084170e5a17278eab1732c7623bbf7b2c3d0c4e56578f54fba793
+  'golden:examples/programs/natural/hello-world/hello-world.telugu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.telugu.txt
+          sha256 69368de0ac67074e5beb66dd77054bb65cafad2b0563115b9c502e7ae876ec35
+  'golden:examples/programs/natural/hello-world/hello-world.thai.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.thai.txt
+          sha256 3d4869622c4f5e8248ee2255687c38ec95477c22fe7af68dfea6c6e4f0d3d005
+  'golden:examples/programs/natural/hello-world/hello-world.turkish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.turkish.txt
+          sha256 4bfcf1791d2bac99d4b3f50d153e037a5fd26bb379e3d45defa256288dabf812
+  'golden:examples/programs/natural/hello-world/hello-world.ukrainian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.ukrainian.txt
+          sha256 223ec6694516dc9813674c927610c95276c2efff6abd6cfb6bb95295cd61fc8d
+  'golden:examples/programs/natural/hello-world/hello-world.urdu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.urdu.txt
+          sha256 ba157fbd278637b5fa5bd64f6080c4289abb34d001b769d4af61e102bf93c7d4
+  'golden:examples/programs/natural/hello-world/hello-world.vietnamese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/hello-world/hello-world.vietnamese.txt
+          sha256 fe2135adac2434574a71434806a8fc3de0c86ec55358c8d481342c3190b95c8a
+  'golden:examples/programs/natural/leap-year/leap-year.arabic.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.arabic.txt
+          sha256 4b88009d3c719930612123d3ea5cc2db9cdb83f5276e875c747f905d407b8b55
+  'golden:examples/programs/natural/leap-year/leap-year.bengali.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.bengali.txt
+          sha256 9659d07c89d11c231c0d334598ee29e339e215d0aaadf496b2b3713a8941b312
+  'golden:examples/programs/natural/leap-year/leap-year.chinese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.chinese.txt
+          sha256 77c28168d329fbc22624a5c5bdb0427f8932d5ad22b6454880a65ca2cd9b7391
+  'golden:examples/programs/natural/leap-year/leap-year.dutch-gellish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.dutch-gellish.txt
+          sha256 b621988dfb42c9760adc18a1b215ca0c95f9af75edd8c0912835d89316ea614c
+  'golden:examples/programs/natural/leap-year/leap-year.dutch.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.dutch.txt
+          sha256 9255660b4dcc22918dd3d2746a37f0485c40905349d7df4711cc3f54e5706cf4
+  'golden:examples/programs/natural/leap-year/leap-year.english-ace.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.english-ace.txt
+          sha256 74e3fa2695e1b6f2ee007b2699ad4d7595adad513e9817571a98fb9d9bcb29af
+  'golden:examples/programs/natural/leap-year/leap-year.english-asd-ste100.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.english-asd-ste100.txt
+          sha256 11da3ae4820c9967d9f7afb8d520872efc8742cb0dfaed380a7706412b3ef871
+  'golden:examples/programs/natural/leap-year/leap-year.english-basic-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.english-basic-english.txt
+          sha256 0567d8e9b4b5a190c2f5ebad6a6b03b2ad90498ffc79445ae14670a058614a44
+  'golden:examples/programs/natural/leap-year/leap-year.english-british.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.english-british.txt
+          sha256 6206d9a4901ad2f33b805d89b85beefdcfa9cdaea2be913a8d7ad48bd493aae5
+  'golden:examples/programs/natural/leap-year/leap-year.english-e-prime.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.english-e-prime.txt
+          sha256 42432d705cf4ac531e2b1a7557ebd6337398baa693ef4e79a51dc893df2ccc84
+  'golden:examples/programs/natural/leap-year/leap-year.english-gellish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.english-gellish.txt
+          sha256 c8d24dbf92754eb4dd027ceca3516b1d754c4110086e6a25d1e6da6e79b76344
+  'golden:examples/programs/natural/leap-year/leap-year.english-globish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.english-globish.txt
+          sha256 51729c6ecf4bdac636cfe5f4ff1f49b445be8dea6c9118342ff3b2eca1f125d7
+  'golden:examples/programs/natural/leap-year/leap-year.english-plain-language.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.english-plain-language.txt
+          sha256 8a5a36ac9507787c47d8055ddcf2461b617e5d76b7e7289510d83f35f7857532
+  'golden:examples/programs/natural/leap-year/leap-year.english-sbvr.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.english-sbvr.txt
+          sha256 7bb9b5a3735bce63fe7b709ad7cc4a7a9724042112471a3fed6a64c1dee3257d
+  'golden:examples/programs/natural/leap-year/leap-year.english-special-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.english-special-english.txt
+          sha256 8208f713ddc13eb6af7b7239cd0a9ccda95d2f46558e840f8b9b0bf74fa08700
+  'golden:examples/programs/natural/leap-year/leap-year.english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.english.txt
+          sha256 5b97e885f3727e6e87a0e339e4152b0be4978b0b4a261f7994e71d8f93a7edc6
+  'golden:examples/programs/natural/leap-year/leap-year.french.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/leap-year/leap-year.french.txt
+          sha256 acff3bbecc2f0d6cfceeeb338edfd8ac960d9b1b06f6790c10c3cb2c73a8e384

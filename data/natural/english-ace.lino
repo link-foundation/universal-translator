@@ -1,179 +1,179 @@
 natural:
-  id: english-ace
-  label: 'English (Attempto Controlled English)'
-  extends: english
-  profile: ace
-  source: 'http://attempto.ifi.uzh.ch/site/'
-  definitions:
-    productions:
+  id english-ace
+  label 'English (Attempto Controlled English)'
+  extends english
+  profile ace
+  source 'http://attempto.ifi.uzh.ch/site/'
+  definitions
+    productions
       set-element:
-        sequence:
-          literal: 'The value of '
-          reference: element
-            array: name
-          literal: ' becomes '
-          capture: value
-  definitions:
-    productions:
+        sequence
+          literal 'The value of '
+          reference element
+            array name
+          literal ' becomes '
+          capture value
+  definitions
+    productions
       function:
-        sequence:
-          literal: 'The procedure '
-          capture: name
-          literal: ' takes '
-          capture: parameters
+        sequence
+          literal 'The procedure '
+          capture name
+          literal ' takes '
+          capture parameters
       function-without-parameters:
-        sequence:
-          literal: 'The procedure '
-          capture: name
-          literal: ' takes nothing'
+        sequence
+          literal 'The procedure '
+          capture name
+          literal ' takes nothing'
       declare:
-        sequence:
-          literal: 'There is a variable '
-          capture: name
-          literal: ' whose value is '
-          capture: value
+        sequence
+          literal 'There is a variable '
+          capture name
+          literal ' whose value is '
+          capture value
       assign:
-        sequence:
-          literal: 'The value of '
-          capture: name
-          literal: ' becomes '
-          capture: value
+        sequence
+          literal 'The value of '
+          capture name
+          literal ' becomes '
+          capture value
       print-line:
-        sequence:
-          literal: 'The program writes a line that contains '
-          capture: value
+        sequence
+          literal 'The program writes a line that contains '
+          capture value
       print:
-        sequence:
-          literal: 'The program writes '
-          capture: value
+        sequence
+          literal 'The program writes '
+          capture value
       return-value:
-        sequence:
-          literal: 'The procedure returns '
-          capture: value
+        sequence
+          literal 'The procedure returns '
+          capture value
       return:
-        literal: 'The procedure stops'
+        literal 'The procedure stops'
       nothing:
-        literal: 'The program does nothing'
+        literal 'The program does nothing'
       evaluate:
-        sequence:
-          literal: 'The program runs '
-          capture: expression
+        sequence
+          literal 'The program runs '
+          capture expression
       if:
-        sequence:
-          literal: 'If '
-          capture: condition
-          literal: ' then the program does the following'
+        sequence
+          literal 'If '
+          capture condition
+          literal ' then the program does the following'
       else-if:
-        sequence:
-          literal: 'Else if '
-          capture: condition
-          literal: ' then the program does the following'
+        sequence
+          literal 'Else if '
+          capture condition
+          literal ' then the program does the following'
       else:
-        literal: 'Else the program does the following'
+        literal 'Else the program does the following'
       while:
-        sequence:
-          literal: 'While '
-          capture: condition
-          literal: ' the program repeats the following'
+        sequence
+          literal 'While '
+          capture condition
+          literal ' the program repeats the following'
       for:
-        sequence:
-          literal: 'For every '
-          capture: variable
-          literal: ' from '
-          capture: start
-          literal: ' to '
-          capture: last
-          literal: ' the program does the following'
+        sequence
+          literal 'For every '
+          capture variable
+          literal ' from '
+          capture start
+          literal ' to '
+          capture last
+          literal ' the program does the following'
       for-each:
-        sequence:
-          literal: 'For every '
-          capture: variable
-          literal: ' in '
-          capture: array
-          literal: ' the program does the following'
+        sequence
+          literal 'For every '
+          capture variable
+          literal ' in '
+          capture array
+          literal ' the program does the following'
       not:
-        sequence:
-          literal: 'it is false that '
-          capture: operand
+        sequence
+          literal 'it is false that '
+          capture operand
       equal:
-        choice:
-          sequence:
-            capture: left
-            literal: ' is equal to '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' = '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' == '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' is equal to '
+            capture right
+          sequence
+            capture left
+            literal ' = '
+            capture right
+          sequence
+            capture left
+            literal ' == '
+            capture right
       not-equal:
-        choice:
-          sequence:
-            capture: left
-            literal: ' is not equal to '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' != '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' ≠ '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' <> '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' is not equal to '
+            capture right
+          sequence
+            capture left
+            literal ' != '
+            capture right
+          sequence
+            capture left
+            literal ' ≠ '
+            capture right
+          sequence
+            capture left
+            literal ' <> '
+            capture right
       less:
-        choice:
-          sequence:
-            capture: left
-            literal: ' is less than '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' < '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' is less than '
+            capture right
+          sequence
+            capture left
+            literal ' < '
+            capture right
       less-or-equal:
-        choice:
-          sequence:
-            capture: left
-            literal: ' is less than or equal to '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' <= '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' ≤ '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' is less than or equal to '
+            capture right
+          sequence
+            capture left
+            literal ' <= '
+            capture right
+          sequence
+            capture left
+            literal ' ≤ '
+            capture right
       greater:
-        choice:
-          sequence:
-            capture: left
-            literal: ' is greater than '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' > '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' is greater than '
+            capture right
+          sequence
+            capture left
+            literal ' > '
+            capture right
       greater-or-equal:
-        choice:
-          sequence:
-            capture: left
-            literal: ' is greater than or equal to '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' >= '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' ≥ '
-            capture: right
-  rules:
-    sentence-starts: the there if else while for
+        choice
+          sequence
+            capture left
+            literal ' is greater than or equal to '
+            capture right
+          sequence
+            capture left
+            literal ' >= '
+            capture right
+          sequence
+            capture left
+            literal ' ≥ '
+            capture right
+  rules
+    sentence-starts the there if else while for

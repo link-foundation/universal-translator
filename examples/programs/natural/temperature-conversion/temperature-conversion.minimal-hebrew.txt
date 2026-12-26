@@ -1,0 +1,11 @@
+הערה: Convert temperatures between Celsius and Fahrenheit
+כך מישהו עושה to-fahrenheit עם celsius:
+  התשובה היא celsius כפול 9.0 חלקי 5.0 ועוד 32.0.
+
+כך מישהו עושה to-celsius עם fahrenheit:
+  התשובה היא (fahrenheit פחות 32.0) כפול 5.0 חלקי 9.0.
+
+אמור to-fahrenheit (37.5) בשורה אחת.
+אמור to-fahrenheit (-17.5) בשורה אחת.
+אמור to-celsius (99.5) בשורה אחת.
+אמור to-celsius (0.5) בשורה אחת.

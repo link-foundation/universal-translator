@@ -1,0 +1,9 @@
+הערה: Reverse the scalar values in a text
+
+יש input והוא «a😀é».
+יש reversed והוא «».
+יש characters והוא scalar-characters (input).
+לכל אינדקס מתוך 0 עד כמה חלקים בתוך characters פחות 1 עשה כך:
+  יש scalar והוא החלק אינדקס מתוך characters.
+  אחרי זה reversed הוא scalar ואז reversed.
+אמור reversed בשורה אחת.

@@ -1,0 +1,1495 @@
+modules:
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.hindi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.hindi.txt
+          sha256 c6b0770dbde7ebc7ea6ef3ce5c869f227401004bfb3042539bf28bec9332d8c7
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.indonesian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.indonesian.txt
+          sha256 1bce2444b5d7fb946f1224aa17383436baacd10f884a0eeebf19b38a65c8fe0c
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.italian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.italian.txt
+          sha256 0bf59b6ade6fb654975b842f6acebbc37026273aeb970483964f6043b62182f9
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.japanese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.japanese.txt
+          sha256 d514dade57871b62ea3e034a893260e55f7f5b8b1db61107080917d1bde21e78
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.korean.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.korean.txt
+          sha256 5d0047cf13a7fb0bb577c106cdec73106c1623af304cb50269af02c5737e2e5f
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.marathi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.marathi.txt
+          sha256 0043986bec7222124f5a26848d5ba4851812c81f024057ccdd4b8598a6b3843b
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-arabic.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-arabic.txt
+          sha256 f18d2c6f996f07263e0a397d90dd74587c7d8d8f3072cd2f93ab4f27a88c3324
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-bengali.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-bengali.txt
+          sha256 7da4a47c7b7d3acc60b5aa94c18b2652bbebdf98541c6a03fa64f9c62fae0306
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-chinese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-chinese.txt
+          sha256 cb40c3ce7064bdb97aa8e4021094a4f8c9f9def8745a52b3d1877bc7c25043be
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-dutch.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-dutch.txt
+          sha256 a300876e148e35763c396f1f3aa5ff458e98ee5c75b61b53d63dec3763d0a5ea
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-english.txt
+          sha256 7cdab8c5f793e66168d64230c58cc0906764ea4c739239fbe33836c671a3b762
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-french.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-french.txt
+          sha256 547d2b5a7d78310f194a90f5cebb375bfdb3d1ad5164a02a57f9b04a54726edc
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-german.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-german.txt
+          sha256 6d09f225ca12290fb9341a2f7ed3b96be25093ed09c10c5017ddab518da80acf
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-gujarati.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-gujarati.txt
+          sha256 24009757283323e71b1140be5ed79b5644fa7a8ad4cdec1b68044bd0c7ea212f
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-hausa.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-hausa.txt
+          sha256 2fe3397b141989b62120642c3064e9c08f72d84fe6874a7bfb1075059826b512
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-hebrew.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-hebrew.txt
+          sha256 f185ea717c868771ae19fbfcdfc84725d6c541b07a86c90acf2fed0ed27d973f
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-hindi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-hindi.txt
+          sha256 173402e398c12c4c1f7dda89766a9f49f0ea309bf2859150a58b5dd22df85de4
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-indonesian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-indonesian.txt
+          sha256 66041c7130144da3e0f4f0543009037b65acf46d9ea234a0d7e22f43d9a8fc90
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-italian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-italian.txt
+          sha256 9df500fa20c7b95cf59471f7c62a23e4f844c48b1da59bd30d0fec79e78a8b4c
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-japanese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-japanese.txt
+          sha256 bc5efdf6657a0fdcb9ef42eb0a3f4062eecd2c39b4e4001da6f62639bd8a0da4
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-korean.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-korean.txt
+          sha256 bfa4ae978e8a28ee2322c30246026e2431d231dfaabfc2ba7caa5449c20284d4
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-marathi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-marathi.txt
+          sha256 25772c6b2f9fcb3342b279e54eb867a3a657e46b7f4dbe1c611698e4a34255c9
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-persian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-persian.txt
+          sha256 e04fbaf382561437426aafccb90fbb6bbf5b63613bb136fcfcd97a5bf15e0695
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-polish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-polish.txt
+          sha256 20f9bc60eed78baf76914b62f55a7ebb15edfe99eb317f42bbae084d8422c169
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-portuguese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-portuguese.txt
+          sha256 397bdd94140a2e407b0eb4a245330d1d2a42b1d22f0c8c3bc993c69903da713f
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-punjabi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-punjabi.txt
+          sha256 07a29936d17416c7b5f992a2f397ad55bc3f1cbdb39f45076d0c4820ff77eb77
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-russian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-russian.txt
+          sha256 398c8f186cf36a9aeffe097d4f9e2cf098501f18079d1da7d2187640239de8e5
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-spanish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-spanish.txt
+          sha256 3eb5514b056b6e6abdd5d5a1cb464657a8b1d5f10139a3a50497ad83fbccf8e0
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-swahili.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-swahili.txt
+          sha256 ec62095e5c24d0e059036b2492ae324745207249a30e45870000577389b3dbdf
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-tagalog.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-tagalog.txt
+          sha256 0fc1749cc090a1db492cb50d90e956eafb3994b4b65b67f83d2d0870f195e087
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-tamil.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-tamil.txt
+          sha256 9a84df1e2033867b8feddcdfd02f4a1cef2310c1948009079aa3d0f11f66f437
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-telugu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-telugu.txt
+          sha256 5fd66d12de844fb3e488a90f88138caf988c4a2d0d61c42c3548dae11ce49100
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-thai.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-thai.txt
+          sha256 35808d86556cc3a10f431a7ebc91335151151a62e716aec6ad8782ebf1d32f5e
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-turkish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-turkish.txt
+          sha256 89c389a1f5f62b0aa71530a152afaa8c5f3d9ece0789f5ca2152433019273668
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-ukrainian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-ukrainian.txt
+          sha256 f04548a491c0645f0e522a93c687eab3afbace00d4b68ccd6b0b8d8b3cc28ec9
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-urdu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-urdu.txt
+          sha256 e20d460899036cc90348d6bf3479ac9f06667a28ae3e7f7a9f283b2646a38489
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-vietnamese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.minimal-vietnamese.txt
+          sha256 a409c47ff5dad5cee4f1038bbe00cf98af0c73541cc516d0413cc2270fdede76
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.persian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.persian.txt
+          sha256 6e37b63d01e35593cfd7222975631ef31ac9bef037552eee7c5226bd982029d1
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.polish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.polish.txt
+          sha256 6a39ca3de9ee3fa3893b0850b56047b418cb1acacf9d812c3e61e14d43619f7d
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.portuguese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.portuguese.txt
+          sha256 90ac7b8a261834921e2a3c364a4b120b0b0a6b0963cce9900560965489605f2a
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.punjabi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.punjabi.txt
+          sha256 568c676fb94bbf8dacaa9a16c4012e4f15a84f35ea9760a5ddc707a753b86e15
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.russian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.russian.txt
+          sha256 c9313a117b9eae230739517bbb2dda96d00d811e2c94639e570ef6bc0c3f261a
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.spanish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.spanish.txt
+          sha256 8179d8836117de131fac452bff41a3c0721d2dc28afafc5c7accba5ff4c9ee7f
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.swahili.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.swahili.txt
+          sha256 7f6711af95a015a6ec4406e47033707fec16fc72c51f9000f2d58c60136f50c6
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.tagalog.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.tagalog.txt
+          sha256 54c5ceb3b7cad2bfaa39d7a41bbd1b9c5df96cdd3e55622b7c2d2d32c468f51a
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.tamil.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.tamil.txt
+          sha256 c386318839a6ce575cc666af40b794adada58b88346659fadd044d0d2e9b0070
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.telugu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.telugu.txt
+          sha256 ec62e38b221e8154883d90a6287f23a0513fd611a5de9dd4c9471b311b5dc494
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.thai.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.thai.txt
+          sha256 2834511af93ffe80205d5058f050b7f30772b6ed08454906b8421f7ae7cb6a05
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.turkish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.turkish.txt
+          sha256 661ff465d7f7058998f73d4eb5bfa70157551def6523cf2818d0d9900d34d27c
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.ukrainian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.ukrainian.txt
+          sha256 df551486ae111daebae62e7f19d87ec06f96c6545d9949ab70572c6e784fcb09
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.urdu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.urdu.txt
+          sha256 0665225808ac8bd07f73e0bfc67410b784db374b05749ca0ec052f3d78378d11
+  'golden:examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.vietnamese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-digits-of-an-integer/sum-digits-of-an-integer.vietnamese.txt
+          sha256 9caf933bff7239bc4668baf8c3c89f290acaf051f61b57cf46ad3bc541b8c4e5
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.arabic.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.arabic.txt
+          sha256 057f2ae2ae23e371bc59cdcd04d4ba0e973800118c9066fcd18e31b11eedc9e8
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.bengali.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.bengali.txt
+          sha256 eaf956121f67359cbe38702be1f226351b3df402a196a6e30f51b51408d4d04b
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.chinese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.chinese.txt
+          sha256 22cce1d8a60a003037ec562cd16be6fa5667363f1f02b178ca6b4653f0f06f22
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.dutch-gellish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.dutch-gellish.txt
+          sha256 9afbfeb424edec77cfb1b4e047148da5ce5c2bda920eb3f1116c83e3422414c7
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.dutch.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.dutch.txt
+          sha256 16ae9db2e8ecbcecb0cc9db1a6362bfb81dcdb9c674930a74d264b10005fdb28
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.english-ace.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.english-ace.txt
+          sha256 6ed491884197d1792b5922f7bba583e2c5989a0e19a3bf40883c22a84e7d592c
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.english-asd-ste100.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.english-asd-ste100.txt
+          sha256 76ce808713afb1d752e41e1a58fe72665f2af731668252a017ebf90ffd8179b3
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.english-basic-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.english-basic-english.txt
+          sha256 37a69e72c62d6ca74c9c9ddfed0963cec1a464ee9cd13328e3ad3b920eb78677
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.english-british.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.english-british.txt
+          sha256 1c6313f7a595a13c3c6a7e29ccdd6943b439bb29d29b0c73cfafee38f4769fd7
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.english-e-prime.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.english-e-prime.txt
+          sha256 1c6313f7a595a13c3c6a7e29ccdd6943b439bb29d29b0c73cfafee38f4769fd7
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.english-gellish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.english-gellish.txt
+          sha256 6099724ab39d19e366e467c8ca2aa93eddf7059c754212575d78ad180b02fb06
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.english-globish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.english-globish.txt
+          sha256 790a7521c57a0bb180a02f8b9a3a105d2bf0d503ed8d5120ef2378d931eb2bba
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.english-plain-language.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.english-plain-language.txt
+          sha256 b0d2e7aa657fd0cda10ea20f02f5e69930b3ad8594c842d0a4c5c34750ce3d21
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.english-sbvr.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.english-sbvr.txt
+          sha256 58600a0cb21a4e862814043f558bda0952c452cf917500e9d78f8b6e0c32c100
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.english-special-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.english-special-english.txt
+          sha256 01c25bf8f760c38433c6fb1874384760d121f0f1ab26ec30064b3db74f7601f6
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.english.txt
+          sha256 1c6313f7a595a13c3c6a7e29ccdd6943b439bb29d29b0c73cfafee38f4769fd7
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.french.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.french.txt
+          sha256 cd1e8ef77faa8ce438e8d824459d852c3420b11fc2b71ee13a2fb7d71ba7a647
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.german.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.german.txt
+          sha256 6f0e82e0b0666432feb77213088895d15a09de106effb42373d78ee2b96f5ae9
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.gujarati.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.gujarati.txt
+          sha256 e07a2e077a2e32f8a4c9c44155dbf7549452bcb8f9b4330d2595c31c6c0e3f3f
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.hausa.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.hausa.txt
+          sha256 76b6df7601b21a069b093e267d28c16ee3803de7178d098dc741cb5aa11c21d2
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.hebrew.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.hebrew.txt
+          sha256 f7724d0def51708e4aab12e268df11965ed182f67d95be9f0b773758ecad4451
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.hindi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.hindi.txt
+          sha256 15fef01a90518a59f17b267d4fe1148ad2049e84822d1f6fa8edf7b9cfa56ebb
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.indonesian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.indonesian.txt
+          sha256 5fbe26d74adefb3e3a7ea7dc9cde999ae2f95edbb330028225d86e3809858e6b
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.italian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.italian.txt
+          sha256 b2480e0bbf73d02f94e5f0142d85366018e7654e30ae41602dcdaa3652a4ea9d
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.japanese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.japanese.txt
+          sha256 7784c1f865b803638ed00d59b1ced229382c81a3be66cc5a51c9f909d4cbb2cd
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.korean.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.korean.txt
+          sha256 cff97c7ec42030a1c0da878cb574e97bc06c623dbfe98eb1526fd676464f95a7
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.marathi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.marathi.txt
+          sha256 40e207c8d10cf0eefba78fa29cce74b440298058c2af0d4b92d7c5f0e9e08e9f
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-arabic.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-arabic.txt
+          sha256 bcbfe5f8e593d061b0b424d8edcf5d022c312047a40afbbd1c0347ef59a3e9ff
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-bengali.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-bengali.txt
+          sha256 b6f439e05936c72cb89d1d0114e2a605e129e90fa3798f2de9c40784e81344e2
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-chinese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-chinese.txt
+          sha256 f583e6c6fdfa26767318fcb39b6f8e5817cafa6c94ba409945a7c4aab265ac8a
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-dutch.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-dutch.txt
+          sha256 267c641e9c37e1e4bf42620e9380f5bc0fae00d402ac14f19bf4f30fca675cd1
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-english.txt
+          sha256 3a78e715e91a4ef10b275c50495cd9ae237df574a5306804d0ba86149b8d3603
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-french.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-french.txt
+          sha256 f1e031258e8dad206b88579db9b53afe67eb59d638058d959435c8d7dca911ed
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-german.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-german.txt
+          sha256 bffbe5fdfaaf784e220a4b7f6975933dc2266baf1d5b0c91e8e4c686f8e61bfb
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-gujarati.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-gujarati.txt
+          sha256 49e1e23400ec4005b567e04858400f559e09648416f881ef1d53959ceda6e6b6
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-hausa.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-hausa.txt
+          sha256 f2315cf95332fb6b0616295de40aa160578f41c477c76e8b456147b53234c902
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-hebrew.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-hebrew.txt
+          sha256 93de8aceee0632292338a0a7774029b2324578a44a644342fde063d1656924b0
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-hindi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-hindi.txt
+          sha256 9b55790b2d03106adfdaf08874645c86fc8588ffa10cc3146cade559b30f7e8b
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-indonesian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-indonesian.txt
+          sha256 456c6c4ed528d4c9ce04f2d17b6b84f34cfecb2635005a24c3578a90ae1eb7c8
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-italian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-italian.txt
+          sha256 3149dc421012edd9dd6698486f6a5636fa66aec564ba6fa8abfff77ca5e315a3
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-japanese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-japanese.txt
+          sha256 09ebd9bd921d79f0e42704e1878d6b13331c7836fdbb796cbe5c01021e78c0f6
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-korean.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-korean.txt
+          sha256 a94ea2fc2ad4f4f7f4d5676e66509fb0c6f63542ae704742c5343a91bea5d864
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-marathi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-marathi.txt
+          sha256 463caf37507c7015d02c860831c991dbc2bb1353852b9af0fb86b71c13315aee
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-persian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-persian.txt
+          sha256 53e084edb9f64b505b46baf684cc0587598d57f66a55ca7548d903e4a2887f04
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-polish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-polish.txt
+          sha256 faa318913ff4d0aad20506ce1182b6a4a72fcac1d0158146de5fb9a9dd23b200
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-portuguese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-portuguese.txt
+          sha256 071326420e79bf1dd6f7402b1664a0874b36e79cd5c9bc096c429cf7b4436a23
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-punjabi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-punjabi.txt
+          sha256 98f16ec71788ca81175c1a640e2bce41eb752e48a49f89d923b17b5a317adfe8
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-russian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-russian.txt
+          sha256 415b24b68a1270d260661a6315fcaadd19d02762ff197268a0f0cdcda801d1e6
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-spanish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-spanish.txt
+          sha256 43a882533fffb54949d2f16e4d8f890b4411fc31af323b9860c5038b8b6cd136
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-swahili.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-swahili.txt
+          sha256 4539cdfd9fec01547526e0268bccb5565b676fa881d5b323ed76b5b6f5c4ad67
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-tagalog.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-tagalog.txt
+          sha256 d8efe42118d2ade64b6fc2112e33c7f51d2f8f92b3bf22d7533f4ba945695373
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-tamil.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-tamil.txt
+          sha256 a25f350e3862857e32e2435aad983e4479d1f66f8f6896878b068703ea19aa34
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-telugu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-telugu.txt
+          sha256 4e74807bf6e98dc54801e37dcc3cb24ced788c78c9f39cd352c788d66a98cbb1
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-thai.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-thai.txt
+          sha256 879abdacb443d171574d7c6373005c65a420f803bf463aef55951d00651a079e
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-turkish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-turkish.txt
+          sha256 c66c454d02fce6f15e265a9d36ec2ac228afd98f5b78936a07393f0d0480283d
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-ukrainian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-ukrainian.txt
+          sha256 af4d39f4545f31c4a327e65252d490e2e1e8ae22e6942a61a4af26ec856f5e10
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-urdu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-urdu.txt
+          sha256 88b642309ff3f4948d04e05f49cf65924675cd4a979a3d8b444914deed7f5f50
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-vietnamese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.minimal-vietnamese.txt
+          sha256 ea65b51308aff8130f71bf47619bb114a6e036e6a39e30711598c3679eeb58bf
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.persian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.persian.txt
+          sha256 3d228ec0eb9ec88e4f628af8898ee114492024eb972dc942dc9cad63d2d71653
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.polish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.polish.txt
+          sha256 08c0176afedb321c951dabb71fecbd3fe018ee4d7859a7076988ed8d284ee77f
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.portuguese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.portuguese.txt
+          sha256 0e16599cb3119d488df275cd3fb7fc64e1e8391954337dfec34236b75ed5e747
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.punjabi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.punjabi.txt
+          sha256 ca0a3d7816cf4fda8396fa554984d5d77900106e1c4f26bb17d91194b5c54085
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.russian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.russian.txt
+          sha256 2b044a0e41a77c2a2197fec2a0964b805c7d90eef28a35a90335d65200e35ab9
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.spanish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.spanish.txt
+          sha256 13d5a8fc9598a12ce62f58e651dc91d54b3994f61c6b13cd9884a08d92bd0b24
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.swahili.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.swahili.txt
+          sha256 1451abbf0be9b32711468962e730cdcd7fe5c1a798a36df70677deb7da313743
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.tagalog.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.tagalog.txt
+          sha256 e54f9207d17b46f407e3be074f5146b0c2ef83f029a7a6b11da83262765f5e0a
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.tamil.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.tamil.txt
+          sha256 fa68616d042efba080a970294f999ab746bcd52df9fa20ae77f4eaa5ba7d9bdd
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.telugu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.telugu.txt
+          sha256 0cb8c6a55047d4177beec22acdb886ebe2f97c991219feeaec10204dc5af097a
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.thai.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.thai.txt
+          sha256 717fdcbf10501087e0e4c68d4d41c2a762ae1350066db14d8783f0901ec0cbe5
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.turkish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.turkish.txt
+          sha256 a90240ec7b423f93a358edf01405ff4b8efbf026309b3993a44fdcd7649ab9ea
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.ukrainian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.ukrainian.txt
+          sha256 5c71ca4150dc6735da95dbf655954e16df45ee1ee60637ce29c71c531966c5eb
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.urdu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.urdu.txt
+          sha256 3e290ed292b2c3e9d8fe9c446205bb46257086043b6f14f32fb60fba008d5766
+  'golden:examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.vietnamese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-multiples-of-3-and-5/sum-multiples-of-3-and-5.vietnamese.txt
+          sha256 94e5de8c019b0e009d5d2386780eb59c15fdc8c1c30efd72fa8ff8d409289bf8
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.arabic.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.arabic.txt
+          sha256 3ed2e1a714a8bfedbbd6868f41fc827e9d9fb9ac08ec2a9e11a8a4b965497bd8
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.bengali.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.bengali.txt
+          sha256 e062ee4b7c41719933fb977abc72b1111066e77bc63e3e9a0d4a940ab37a075d
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.chinese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.chinese.txt
+          sha256 27c90fb58919e3912cd0ed92ed04ed9f77cb44cb6684cd5caf77d7f79b8be871
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.dutch-gellish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.dutch-gellish.txt
+          sha256 0ae0b24ecfc9d286de18651d9d71055cd39ff1f55c1cbd1da944dec50ac6bcb3
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.dutch.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.dutch.txt
+          sha256 41bec75e9dbe1d626d1085abbc44f786921a9595b2051a5aa00be58f2ae0016c
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.english-ace.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.english-ace.txt
+          sha256 0c28d6d2685bcab50f49923bf257dab63e2030d1149da6c3bbd7626955a95a93
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.english-asd-ste100.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.english-asd-ste100.txt
+          sha256 d5043481ddefca1de143e1e7471e5c5f69b1567715be39d3283737f20b1295c7
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.english-basic-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.english-basic-english.txt
+          sha256 8a8b02aa1b4fc3ff47a0c16a9a0d31fe76dc0cfef9e430f48bef7e285aa21359
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.english-british.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.english-british.txt
+          sha256 86343b303ae3f0f232f37f385df44e4c00c238d48745bf793c33d9ff58c13ddf
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.english-e-prime.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.english-e-prime.txt
+          sha256 07a810aaf941e454b940c8c00f3181d892dabbb08ef4e8697c8bbca4bf401e1b
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.english-gellish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.english-gellish.txt
+          sha256 6b9a31e02d761f3c9b6c37ff8552fef82facb06010105d2c6891a0f4763ca594
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.english-globish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.english-globish.txt
+          sha256 1a050d0b6aa3a2d6c5e80060f6b09135fea15f658bb572df135a346e140ab15c
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.english-plain-language.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.english-plain-language.txt
+          sha256 27898dcefa31709bb125851eb2180244e95413e49a7ee7325b9007d4566041c7
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.english-sbvr.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.english-sbvr.txt
+          sha256 950945a913853f0deca59c2b1e84c5ac7bc3e78374e314d9356dc08e209a8518
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.english-special-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.english-special-english.txt
+          sha256 beef697aac01d06c41a3266e732b3b2569d38412f5a3c61e8a68f375977aff07
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.english.txt
+          sha256 07a810aaf941e454b940c8c00f3181d892dabbb08ef4e8697c8bbca4bf401e1b
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.french.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.french.txt
+          sha256 e4ec9f59a3923f2533234416ac6e011c4b9dde4298566e27b6929f8ed4fd25a1
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.german.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.german.txt
+          sha256 d5516d6c5ce94331d4590ac530ef0972de2092e33898cba4782f4ea36b11dca6
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.gujarati.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.gujarati.txt
+          sha256 631729ccccd50fcbebff2411f2552f45e581ae9dbf403898523f172210fd370d
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.hausa.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.hausa.txt
+          sha256 cd1eee4c66b2fdff68b0b82c47e7b211f17697b7521026d8b988a85d0878397f
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.hebrew.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.hebrew.txt
+          sha256 fd98fd338b8e7458fd911289992f90b5db9ea476b969616d9fd080ba2b0a3aad
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.hindi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.hindi.txt
+          sha256 23ecb6216cdf21482d4e41d4f479abf65821cbd056aa13b38ab6793b3bca06b3
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.indonesian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.indonesian.txt
+          sha256 a5e1da079cd108555e594bfaf79f37b8cd5e908423cf3615fb53711900260b62
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.italian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.italian.txt
+          sha256 ea44fc583e2f9897c26d414e00ba291db50a2df54a7979538f3251929b48ea0c
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.japanese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.japanese.txt
+          sha256 8f8298c70067de847e37eb84e0b3916867f4587fb246c7c2141b83ffab2b6813
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.korean.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.korean.txt
+          sha256 cbfe61ad4adce1f01988a9eb74af5a47ea738512cfae6f7af9fc5cd54def23bb
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.marathi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.marathi.txt
+          sha256 d13d60dccc0072bfd87194b0c3750341e4c5a775d77dc029cca15dcb2bdcbbb1
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.minimal-arabic.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.minimal-arabic.txt
+          sha256 1a40dab10e450e0f49e71d968a009113bcb56fcbf5970ec02d978ef50f21f0fb
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.minimal-bengali.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.minimal-bengali.txt
+          sha256 7802a0b632542429fc92ebbd4bd0fbf3b11357cf4c1e1e1ba805bffff782a661
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.minimal-chinese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.minimal-chinese.txt
+          sha256 1dda21a47e8419ba1d029ccccf6502f70ded7953d458532cda84c02a8fc56dda
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.minimal-dutch.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.minimal-dutch.txt
+          sha256 924542947b2e9f106ac6accba8f9a2afc7814cace1ede1c959375868e4271a25
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.minimal-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.minimal-english.txt
+          sha256 0b415e55ad8935cb246d2bd58265cb493921270b8046b2ef51d04cfb6ac9004f
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.minimal-french.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.minimal-french.txt
+          sha256 073587b80b00a0b7909f3aa72a1f8d52fb0785661c0deb213f8575cb81afeb58
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.minimal-german.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.minimal-german.txt
+          sha256 3249753f074aa86fd20f34d6304bd40cbaf971a142450ece668d91672f0e506c
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.minimal-gujarati.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.minimal-gujarati.txt
+          sha256 260068b8bab8c87b7785078c0a2eab3bc489f2c64045b7352a9aadae0b18caca
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.minimal-hausa.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.minimal-hausa.txt
+          sha256 aca3502afcf223a3adb3b63bd37df35e9e97bb45d36faac565214757949a2f57
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.minimal-hebrew.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.minimal-hebrew.txt
+          sha256 27f8643b285b3f2426da2b1a7c04ba5eb20ba8fbd49ff7850ec10c7e24457a4c
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.minimal-hindi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.minimal-hindi.txt
+          sha256 6702fdb4eb8ba670daca8b94414ec4381718171247017856e7af57266b21163e
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.minimal-indonesian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.minimal-indonesian.txt
+          sha256 ba181a9703d844748225cd90f3c204a7fdbe1d999180452c8a11bfaf2583b2df
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.minimal-italian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.minimal-italian.txt
+          sha256 915d9b8f042db363d8c99e0aa5eef3a445265c7bb78b10fb7787dcd5253ef545
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.minimal-japanese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.minimal-japanese.txt
+          sha256 5053966855d1d77da283562d15f70573f0e8b5e35e313a7ca65a1cade64ca362
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.minimal-korean.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.minimal-korean.txt
+          sha256 e209644bc23c20887968a58b289de47102707f4e8acde0d88372d37049ff6001
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.minimal-marathi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.minimal-marathi.txt
+          sha256 3b898a9f2cefe7195443c5808cb00fa8ed1f9d0c8859da67c51838ac08024d89
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.minimal-persian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.minimal-persian.txt
+          sha256 35eb3c5c283894b1f020c9250d5aa5003d63bff0dc4ad7c255ef6cc099f72c93
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.minimal-polish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.minimal-polish.txt
+          sha256 16b5c1e5d0627ed346671dfbffb3b675b2f54c43b88d372989c38b5752934e18
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.minimal-portuguese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.minimal-portuguese.txt
+          sha256 45264b01d4105ec758c029272e067355fd6933c36859751ca7361e4d6de2e274
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.minimal-punjabi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.minimal-punjabi.txt
+          sha256 f0cf8a768fdc3274dbe3819879d9132bea3872b91121d19ab4972f07403d32a7
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.minimal-russian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.minimal-russian.txt
+          sha256 25bdd7c5dedf45f1c67c7793edc3e4947cae71af06d5a50e80ebaf498217d9cb
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.minimal-spanish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.minimal-spanish.txt
+          sha256 45ca01082441dc3113d89819c07369e19931e4966d3bff8f019394e55467063e
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.minimal-swahili.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.minimal-swahili.txt
+          sha256 bbedcaa54d586b98feab80abfcdb1a952c8db36f9351348be3f0a69961ff699a
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.minimal-tagalog.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.minimal-tagalog.txt
+          sha256 ab530f0d69fa61d23cd6a93e31d93fd26fe079d13479bc9688cae40716c7152c
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.minimal-tamil.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.minimal-tamil.txt
+          sha256 980e027df6f871b5534f0f0cbfb064705acb1aa9e4210f6a8d13d1482a18e5e3
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.minimal-telugu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.minimal-telugu.txt
+          sha256 8f13aa01bca202b57f7f16035d3500fe14d257cd3e32021869ced27d0311a207
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.minimal-thai.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.minimal-thai.txt
+          sha256 0e5750dd2a104bc281f04e97e58ae9687b54c7ae93bb2e2522856b999b9349c7
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.minimal-turkish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.minimal-turkish.txt
+          sha256 d45d615a31b2a0f4552fedb98348e8a912903d1ec9b82656be1ffb96fc836a63
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.minimal-ukrainian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.minimal-ukrainian.txt
+          sha256 0b8664e87dd1779ea74b04e37466ac34daf15b7b08e2c1494c71bb4bbd2a9c8d
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.minimal-urdu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.minimal-urdu.txt
+          sha256 b26f7b739ed2bdac1674e885675c06462a5ef7a5f57b5510b74abbc54c3b44d6
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.minimal-vietnamese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.minimal-vietnamese.txt
+          sha256 fc894ef172151c2f20166c95d3aeb2219af2d37aabfb4fc68885c905d668c7b1
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.persian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.persian.txt
+          sha256 0586081c2c04ee3651e9f9eb87ca4f15aef34ce63963f055198508dbc821a55e
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.polish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.polish.txt
+          sha256 727820124b397b47c9672921804732a00438fd24330c380c2fb9e1b17c802f01
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.portuguese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.portuguese.txt
+          sha256 4a8bb8f714f2d96e31eb0208d43fdcd789cd33f349ee7b529fb67cf8e3ead8b2
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.punjabi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.punjabi.txt
+          sha256 ba8b8cb56caf11ab42829069ee5a1249311ecbb0670adb2195f331c317295452
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.russian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.russian.txt
+          sha256 2affc1aefc0a48837550f16cdb0503f0f0628e895c34d754b57f89ea4846ff24
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.spanish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.spanish.txt
+          sha256 75049badde00c5bb3c3d1c7974dae8f31e1da80e476b512c3992a561147c7877
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.swahili.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.swahili.txt
+          sha256 ae59fafeb5d852e6f78210747f2eb9a2cc5369f060cc6af177a57f268ab9717d
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.tagalog.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.tagalog.txt
+          sha256 cb7fc52065d54d972e4cb84ab45934eafff18b63ebae2810b83b5a4774086452
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.tamil.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.tamil.txt
+          sha256 bb22665ab20e94990e8e4aef490a951e813e7148c9c7741d52a9ebba9967d1f4
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.telugu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.telugu.txt
+          sha256 cae76d9d78e0da8838091d33236f7c0bac75d3731ff58bb99d36c41bffbb3ed5
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.thai.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.thai.txt
+          sha256 25fd05bf34ae28b54998c024789e1e0d021808047c201b9826b3883b08d7b7c2
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.turkish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.turkish.txt
+          sha256 8cd55b740972ba9063ccc5ff254047ce10c55d9880d0e9689904b9c70a834add
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.ukrainian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.ukrainian.txt
+          sha256 e5fb71201665849c5db0085cc2a64a5e6b18470522a680af5564f05878fc839c
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.urdu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.urdu.txt
+          sha256 e02a094017427cc78b305d122033796abdc0d6bc2b9444911660e10e748670b6
+  'golden:examples/programs/natural/sum-of-squares/sum-of-squares.vietnamese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/sum-of-squares/sum-of-squares.vietnamese.txt
+          sha256 224849e8186debeeb6e6e5dc3417641e6fdb141e52bf2755e209bd3289ed414e
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.arabic.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.arabic.txt
+          sha256 e40b80d38176f971d8da1fe41fa0633bef60600042b1ff8e3335f29410a22136
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.bengali.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.bengali.txt
+          sha256 e04d0d0e94ebf326b9c016645cf79d3ad92e4c03bf54bc2e9d0200b2d50b9eb1
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.chinese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.chinese.txt
+          sha256 63bb9f7a27636d815269a64aedc056d941874a13ae4d1f5c12404f14a05d9689
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.dutch-gellish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.dutch-gellish.txt
+          sha256 8e9089737fc8964745c146fee87d8b9c1310cdb0806be75b775eff2c98cb9bde
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.dutch.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.dutch.txt
+          sha256 ebb404ef7d250cd4205018c72b2b051183e9d915725309714142e728870800e8
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.english-ace.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.english-ace.txt
+          sha256 6fcda8384f1f633f680a72e61b9436ad15c095e9b13c27a3671aec3f6846b0f6
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.english-asd-ste100.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.english-asd-ste100.txt
+          sha256 9104b84d93f9600ffa21f18e9ce4e38f01fc02a5cb0a26bc8604a912f1ef3570
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.english-basic-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.english-basic-english.txt
+          sha256 8c238a94b3575fba1332a1a312f17c49d53972a0646657bc005a9aecfb8cfd34
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.english-british.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.english-british.txt
+          sha256 a0241b2d4e29d5a249da51b8524ffc4b672a6815ad1f086ea174ea72e5f632ca
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.english-e-prime.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.english-e-prime.txt
+          sha256 a0241b2d4e29d5a249da51b8524ffc4b672a6815ad1f086ea174ea72e5f632ca
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.english-gellish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.english-gellish.txt
+          sha256 ddafe94f532030550be5890c22e0d3ca0251ce7e7c89a066b781f7473c9a871d
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.english-globish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.english-globish.txt
+          sha256 9905de60d5f74d31b3f491f910a7fd968391407da082b7691bb38bfdf01c4f8f
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.english-plain-language.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.english-plain-language.txt
+          sha256 ca90a7632637d0cc2848edc2bbbf1a70bb137895f4a363ab76a6c9589e3cbd53
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.english-sbvr.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.english-sbvr.txt
+          sha256 535dd23d6475416cd80044f3b1d65023103e8110bb3cedfc527809b01b3efffb
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.english-special-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.english-special-english.txt
+          sha256 17b069222d506ffa7d0c84d90326c2ebf7f49012e7c3ad334e434baa45beed7d
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.english.txt
+          sha256 a0241b2d4e29d5a249da51b8524ffc4b672a6815ad1f086ea174ea72e5f632ca
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.french.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.french.txt
+          sha256 4ccccbdcb59283c6ad5ed5833c3f5d07d74285e7629dc6ff9a9951a542101bf4
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.german.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.german.txt
+          sha256 e558e8aaf8568c10e21ff94823066115692e22092a543581b61493aff37758f6
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.gujarati.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.gujarati.txt
+          sha256 b7b652680a4387037dce0c0704a46d97130e014d7da937d8cb65f86e8c7fb4d2
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.hausa.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.hausa.txt
+          sha256 3b183535221f0d1be73fb07b937d3de6d92415cafddcf0f2cb3a8593c09e13fb
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.hebrew.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.hebrew.txt
+          sha256 ee1b1e0c634508d9c772558b39223e6d942aa26c2d08cb8cd9eff6090f53a148
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.hindi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.hindi.txt
+          sha256 6aa9cec20507490824a62a63825f78d5e53944407cc74ecd61ac12abb1919eca
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.indonesian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.indonesian.txt
+          sha256 8db47ad0a93d9524a6d786882f83cb67bd77cf57ae554d8bf5832dae70c44825
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.italian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.italian.txt
+          sha256 5526452fb99ae87fdae33d9f657c43a4074d98b38abbfc0f9d1f432ea64a6c1f
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.japanese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.japanese.txt
+          sha256 15cd32f94086b833fce954e7518c0a2b81d4f3ccf41355b2e6719e7e66412bcc
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.korean.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.korean.txt
+          sha256 6d54000edb02fc35a3317500629361ad6c4fc269821860670320367ea40092d7
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.marathi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.marathi.txt
+          sha256 9a0c8a174583ec0463760c1ae76f7d7e8d2536bf6054ffeb1eeda1b71c7ff5b6
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.minimal-arabic.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.minimal-arabic.txt
+          sha256 85513cd5b1c36048f8a998e84fed685cec7c0e98d7a38686f42cf20fcfca3d2b
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.minimal-bengali.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.minimal-bengali.txt
+          sha256 30f33295043b60d96a49f8f9cd43c3ebf85efa5b4646ef049ca454f019ace018
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.minimal-chinese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.minimal-chinese.txt
+          sha256 5be9ba84deb9fc2d7128d69ba5f170bd586230b0f448f4cb70cbc984a86cbaa5
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.minimal-dutch.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.minimal-dutch.txt
+          sha256 60d8ffc279dae72c7cedf9f21a7ea5d953b21b4f093bb3d1336897d71edd5465
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.minimal-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.minimal-english.txt
+          sha256 7f0493a1d18d8aca5dca3d7552027300c27215ff29f7ae678d368291b051feab
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.minimal-french.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.minimal-french.txt
+          sha256 62c5cc78fb3ce249b31d230d97676f2c320a703af248711da6f412e22af6760c
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.minimal-german.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.minimal-german.txt
+          sha256 c64b8636aa2b81fc454045a24f95a2fde87e0d79bab4b991e705d0d63b08a618
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.minimal-gujarati.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.minimal-gujarati.txt
+          sha256 8706a5f79ca4a68731c632dc89ce467588376586ca3e62aa1e5ba72c45550d9d
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.minimal-hausa.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.minimal-hausa.txt
+          sha256 9edf354a9618eb9dad296e9d7bf7974a429f455e066671fc65c53fcbc59b085b
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.minimal-hebrew.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.minimal-hebrew.txt
+          sha256 da7afd39d50cf20a84734f501f5e5c154dda9e502b935824ce43c60cdbc78e6f
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.minimal-hindi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.minimal-hindi.txt
+          sha256 6a0399494fbc2064486484d1f5323248ef4369604b36ab3be8d452b6120beb41
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.minimal-indonesian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.minimal-indonesian.txt
+          sha256 d90098c2d2d66331d7c10a54e689947b27cbd10b70547215fe169816f337b823
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.minimal-italian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.minimal-italian.txt
+          sha256 f26083b179e143b93e4fb67bd03d11cc04f75b208d57692305ea2096df2acf73
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.minimal-japanese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.minimal-japanese.txt
+          sha256 328cd047663bfd34402313260545d0b07c9b5d4c748b5369b2f5b8536945109b
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.minimal-korean.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.minimal-korean.txt
+          sha256 8d7bb3be7d19a2cfc5c96d27f461bdbcf4d0ec1fbc317295d5144aed2bf4bf8e
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.minimal-marathi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.minimal-marathi.txt
+          sha256 709c6582d3baf55376920c8a4ee0e9c0a5262da32fe336001885c8911516fbf8
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.minimal-persian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.minimal-persian.txt
+          sha256 afab7af643379974fde45774ff490216b1512bf1f674862acc99d869f536aa88
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.minimal-polish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.minimal-polish.txt
+          sha256 9b3ecf2259896542de55823d39684989fd698e7a826acda46011e21b2ed7a568
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.minimal-portuguese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.minimal-portuguese.txt
+          sha256 0cf49415a0153d341107b5605c6dcbc035be409d1f1089ff3d59721d2be6bad2
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.minimal-punjabi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.minimal-punjabi.txt
+          sha256 1631afdfcee3607207c84ce4336be5618234f969c6eb8be1aa65384c115195be
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.minimal-russian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.minimal-russian.txt
+          sha256 41799c3e601178cd079b024769b7354b29cabf55694b57e0cf911f561651876c
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.minimal-spanish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.minimal-spanish.txt
+          sha256 a708432f1b624c1234b106fcf5fcddf9f66813d478ac1fc4a9241dceab2a7d5c
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.minimal-swahili.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.minimal-swahili.txt
+          sha256 216833f7c463015a05a8a1bd16a732a26c9c64a401012f8e798f8c307f7f8d77
+  'golden:examples/programs/natural/temperature-conversion/temperature-conversion.minimal-tagalog.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/temperature-conversion/temperature-conversion.minimal-tagalog.txt
+          sha256 405344e67dfd6193fe7873c8da71ac35d8ea45879cf7b524e39cdcbea4325a83

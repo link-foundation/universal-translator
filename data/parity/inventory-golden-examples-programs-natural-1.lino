@@ -1,0 +1,1495 @@
+modules:
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.arabic.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.arabic.txt
+          sha256 1195c2a757cd36f6be1a66a25245ee29c58bae1bcdcd94ca78fb72618de6c9ca
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.bengali.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.bengali.txt
+          sha256 dc6f7e96b0bdb5235c5e710a356ea105b69fdeb160220dff6df8f73b31a9e08f
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.chinese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.chinese.txt
+          sha256 c0b631cef5eb4c55481613526f3525cf963cdfed71b6f697fa5dc1977181d878
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.dutch-gellish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.dutch-gellish.txt
+          sha256 9ff1d12f24f081376e344b7e3bcf0a5107d848fc7c52c48c28cf4bd184c512c0
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.dutch.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.dutch.txt
+          sha256 a3e8e692624a26f5982b6470aefafb6a462386cbe4a3d5fa94f946f7b155d3e4
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.english-ace.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.english-ace.txt
+          sha256 0e18a40229d46ce1b8b270efa626b4f201d5dbc87a0ad2155a10988d6c5be901
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.english-asd-ste100.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.english-asd-ste100.txt
+          sha256 f9ee1ee1717d9cfd10c3db93d0dbd16eed64b5524c21432542c9a76c001b61ac
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.english-basic-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.english-basic-english.txt
+          sha256 1ef8217d2c5fe43d082fe27ff433d3a106bd57cafa7b523fe3409b0290fd56d5
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.english-british.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.english-british.txt
+          sha256 5f065795fb3a5dcecb828a24edd50e37b44b7b8ed8d93d77b72b2fb2cc06a0de
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.english-e-prime.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.english-e-prime.txt
+          sha256 4ad612c3fe4d6108fa7ae16cf537705060a22b6edf007233a37166eb88ce7161
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.english-gellish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.english-gellish.txt
+          sha256 ac645da4b6e0b705e5dadb35ef635f2cdfdf553f4621c8466e7c02a92e6a35a7
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.english-globish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.english-globish.txt
+          sha256 ccf422f71eb9c9a3016429f96be242b8c389a5e5dba4eef0dad00877decdcb9a
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.english-plain-language.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.english-plain-language.txt
+          sha256 4f911904d71010e64f824b5d8f8227ce25c0a60bf35c4027cb5c78fe1c11eeb7
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.english-sbvr.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.english-sbvr.txt
+          sha256 e08b24f85ed2e6d0ceea5edb5dccd4be491e5bb57a9c069509b4d755471d08c5
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.english-special-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.english-special-english.txt
+          sha256 f7177c5b9b3bb1e57c6cba729cac25744c94f2986e5f4e6f81e3ba0bd971fa6e
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.english.txt
+          sha256 4ad612c3fe4d6108fa7ae16cf537705060a22b6edf007233a37166eb88ce7161
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.french.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.french.txt
+          sha256 7a7a25cc9e8c7f593fa644ac43a9bb16e08d0a04dd587ad6708c63dcabf60925
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.german.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.german.txt
+          sha256 55c1bb6abf7cd2baafe9ef7ea4ea09b6698fabe75b9616f7205ce2a684941de1
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.gujarati.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.gujarati.txt
+          sha256 9d8696d6ef5b10ae7a6d4fd0b98e20629fd40d4186a3a1b472488bc50ad76b20
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.hausa.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.hausa.txt
+          sha256 afb4fa42de5a42a969021dac371ceb3c2c60237264f74fbebe97d0e8f6308348
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.hebrew.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.hebrew.txt
+          sha256 65e33fad630085b0676b446caf2ab8d09e5e4a84b7f4024aedb1b6b2a241ef3c
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.hindi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.hindi.txt
+          sha256 4c3b4a49b7afb0b2502fd613bfe1760199f15949a42d2cfeba6214b07e1ae8fa
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.indonesian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.indonesian.txt
+          sha256 c85f69b744e21347ef2c7cdb48c2d104cd967216ec9237abeb53218ca797d363
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.italian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.italian.txt
+          sha256 fde0fd23c1ca566486055c6048f90f1b918735086428f02e1b83e1c1e515582d
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.japanese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.japanese.txt
+          sha256 f60cfa9275e55a68ce0c252d72e66898e23e403d1e8f2f10610ae52ed9e2b16a
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.korean.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.korean.txt
+          sha256 3cd5d9a971fbd3b79662d70f447323da2d3333aad87ead73ec4d037c5d05311b
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.marathi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.marathi.txt
+          sha256 7ae7cb83b34099cf5e711133d6ad582026a7bd22410283cfe96246390ff1b5c1
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.minimal-arabic.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.minimal-arabic.txt
+          sha256 6659d0d43f119ff018dd62a59194170fb386064f64385c340ef495177a768b5e
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.minimal-bengali.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.minimal-bengali.txt
+          sha256 987d37dcbc74f62582159220362c31a06020f8173da4f9f648ae92513c86c648
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.minimal-chinese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.minimal-chinese.txt
+          sha256 a311574bd9a12c5c565dea103db4e042a9455f3a8289ad05dd0ca5bc9590832e
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.minimal-dutch.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.minimal-dutch.txt
+          sha256 0ff71d373b63d77c9222f03712b6bee9387bbb71e000b942bd7fdd688a67bab8
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.minimal-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.minimal-english.txt
+          sha256 ab36396d49fffa37789f7b8b31c9d2be9993ad64398be763ac385ea92f805e3b
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.minimal-french.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.minimal-french.txt
+          sha256 5e2c5f46f818d986c495d342b761c84bdb5634b7d13c9b617dc1b8d98583a5e1
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.minimal-german.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.minimal-german.txt
+          sha256 92196633c8cb56a608893efbf30a2c005120ee8624e91bd2c96dc8cb407d987f
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.minimal-gujarati.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.minimal-gujarati.txt
+          sha256 1f1c3e4b5ab12cede68de4b85662c3e1efe60f90f34643708ded25789a8ae929
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.minimal-hausa.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.minimal-hausa.txt
+          sha256 ea9d164364fe85af9c69c4c2ab0c3c5bf1e5ce890d017affb77c54bb7bb9f342
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.minimal-hebrew.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.minimal-hebrew.txt
+          sha256 365d13437de6db7e76b329dced57da4755b6e24ff7f35424ac603639f1257b47
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.minimal-hindi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.minimal-hindi.txt
+          sha256 1080920958443b5aeb787fb476d1bcdc560466c41eda3de14a9e45bcafc51ebb
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.minimal-indonesian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.minimal-indonesian.txt
+          sha256 c3c8009e53a11907d922426da82e4d7cc66d87e74951e39b428b5bd4e409bce9
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.minimal-italian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.minimal-italian.txt
+          sha256 2b296ecdf129c297a0e55c8fa1936e3b296c9f9b6f8b347df5695cbd6e99a0d0
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.minimal-japanese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.minimal-japanese.txt
+          sha256 7925d2310fee9bfda6310fc657945c111caf52e902793d2ef264e1dd7aa35b8b
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.minimal-korean.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.minimal-korean.txt
+          sha256 b735291261c9a1ab7727cba73dd8be61238c2a458faba3ff754a10757dbcf0ef
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.minimal-marathi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.minimal-marathi.txt
+          sha256 a0b87c49246d727fbd09de3cebdba75bc2b5c4b416a7bd043cb9c0df3bcce4df
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.minimal-persian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.minimal-persian.txt
+          sha256 9aba5a4e3a34304a260088235dbd2af05c741c36acf617b15e2dd619c3fc9b17
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.minimal-polish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.minimal-polish.txt
+          sha256 2f947b2a7e51d3da0b3697fde186e8c8d9a0b3610209eb01883022dbc0946b0b
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.minimal-portuguese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.minimal-portuguese.txt
+          sha256 9ab2dd0925b251600178d5406bb1762004c934ce3b0181791e7a8396e9c218c8
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.minimal-punjabi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.minimal-punjabi.txt
+          sha256 1ce8de403df933f4fbafe3606ad0c2c539658f8bb2a5e886df617e88fba8ffb7
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.minimal-russian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.minimal-russian.txt
+          sha256 45c4290495f10e1c349823719888053fb57e657ed4812d80d264c3ef68fd9ffe
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.minimal-spanish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.minimal-spanish.txt
+          sha256 9a6f60be500b34a74615b5a6e9103c94d56cb607534f1706a144d9d2c2644ed1
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.minimal-swahili.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.minimal-swahili.txt
+          sha256 f37d053ed955cfef92fee6981eedf03c9e79e407920210254f9cc3307daaf5f7
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.minimal-tagalog.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.minimal-tagalog.txt
+          sha256 2350013df0f73ae68ca3504089a8377e31bffe6a71495729af3f879c48df943e
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.minimal-tamil.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.minimal-tamil.txt
+          sha256 0cd40204dd33d779338873b7da66a80dd301556a666641bdffbfb0567be8074a
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.minimal-telugu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.minimal-telugu.txt
+          sha256 0dfe7c1c7f0012f717a202b1566a06141cbd647ba7e82dd55ae8234cae5e199a
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.minimal-thai.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.minimal-thai.txt
+          sha256 0b9b1da9d4a6c427c4e05daa7bd126f302ad2ce405c57bb7301573b7e9ce07e7
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.minimal-turkish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.minimal-turkish.txt
+          sha256 b799574f01d419475949f297efae1f579bde3e3a413c3c00fa41d31d388150fc
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.minimal-ukrainian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.minimal-ukrainian.txt
+          sha256 802ba7312d52c75aec0d0e56d17700ddcb11632c1bf9decb51d33d71d124948f
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.minimal-urdu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.minimal-urdu.txt
+          sha256 dc93d1b4616000183f04186a8670845ce5992246e6fa6f8e0befa34f031d7a3d
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.minimal-vietnamese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.minimal-vietnamese.txt
+          sha256 fd191df78989b4198c6aa0e75c872f9b1f43ef3de6bf815b9b635eac39e9c168
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.persian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.persian.txt
+          sha256 7bb02adc42b722a245c749bd920a8c40f2bde04d16b9efa894e998185e61b981
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.polish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.polish.txt
+          sha256 c8617b78e6153ad72b516c703e3e353a76c3122f9a7e7e0692a6e7f90a0c6859
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.portuguese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.portuguese.txt
+          sha256 580d2fa631d93ff9e7938992db714340db18119ee2e050e36e63233ad6f6ba6b
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.punjabi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.punjabi.txt
+          sha256 ec061d74c5d98ec572b926976260468c313d68dc88c35aedcaa1bac9b79c79e4
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.russian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.russian.txt
+          sha256 f40257476fa5a726e95926cf9bca108e9ab8acc86b4dd46b7c5e6961a0ed53d4
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.spanish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.spanish.txt
+          sha256 3b542c08ba3f665adab832180ab1843b5c7b57b80301b55cf831ab1ac9d6b194
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.swahili.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.swahili.txt
+          sha256 a69630270e4e3f0ac878df136b1667135e31c8e14bcbc3f2fd466f5455bd663b
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.tagalog.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.tagalog.txt
+          sha256 9acdf3ead9517f3906071ee6ceacc31bf987e3ae2afaf9679312351ae807ef25
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.tamil.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.tamil.txt
+          sha256 87efaa7fb31ec9deb8e93d7883b357b1a2f401ef3f8e00f4c7651ea0e8e68166
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.telugu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.telugu.txt
+          sha256 1893902ff141d8f06028d838478c02bc975206cc870db05ce8dfda2139ef46bd
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.thai.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.thai.txt
+          sha256 74c3659de5ccb9d277ee4a2f857f30b94f79c01ff1be0a43b1fe743f4fdd6d2c
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.turkish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.turkish.txt
+          sha256 0da26fb53e34cd398c4b79ace384128f90051cefdeb25dfdea2c64af8fba3aec
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.ukrainian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.ukrainian.txt
+          sha256 f579985c128bf9ff1496ab7d5523624984fcfd2482977370c84fdf3b5b8c9282
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.urdu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.urdu.txt
+          sha256 57b30cf33a4c548e87079d711f1203cd69e652fed2f5bc6eb5bc52fff4ef85df
+  'golden:examples/programs/natural/ackermann-function/ackermann-function.vietnamese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ackermann-function/ackermann-function.vietnamese.txt
+          sha256 cf65509079af78e11db851559f9fee204996276a9656aada8d6e0e64536c00bc
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.arabic.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.arabic.txt
+          sha256 099bec49b098675a4e0178cc9b3699d0316974528b67b1fa7bf6415c27e48815
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.bengali.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.bengali.txt
+          sha256 83d6d791bcc461132b38378e1a16e904a544f8f9fc5624ed154b1edf505f4b32
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.chinese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.chinese.txt
+          sha256 c8b1a639598f0d428b738520a4f64df558c68cdaa9f8746addb9a1ad66bc3801
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.dutch-gellish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.dutch-gellish.txt
+          sha256 02b434c4551ba3c8334c21f1f221281c1ea6b672f6327259ee201b2e28388b6d
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.dutch.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.dutch.txt
+          sha256 c5d7882801e9b2e14e18bfc719a5b95f1ad096fb64b351b6f71565574ffee381
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.english-ace.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.english-ace.txt
+          sha256 14baa8797b7c3fb011f9ffc224eb323d77f4d78cb7cbf6d8d235d10d3ddc2498
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.english-asd-ste100.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.english-asd-ste100.txt
+          sha256 f5d7c7f014b6e60153a7b8c51ab31711e2117de9555c799ce511a178855ad2fe
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.english-basic-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.english-basic-english.txt
+          sha256 9e246ae149f9f30bd649a1caa1df6beebbbe48c4e8ce01af2b6d9e5cabbf7cc7
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.english-british.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.english-british.txt
+          sha256 363d5bcac4705a8187ea018fbfb65f63b093f540b7ca13b8a98c37e9d2b26cf5
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.english-e-prime.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.english-e-prime.txt
+          sha256 363d5bcac4705a8187ea018fbfb65f63b093f540b7ca13b8a98c37e9d2b26cf5
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.english-gellish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.english-gellish.txt
+          sha256 40f080c1c4e75b80ba0118ed7d30de280817993ba224c7f6882f0b2073ce57bb
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.english-globish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.english-globish.txt
+          sha256 7205b56988316659f510d8a1feea5dc2d3ebc69e101f1c973d3ce0a6502fdc0c
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.english-plain-language.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.english-plain-language.txt
+          sha256 18774380b454b76fb729713b035944b06b2b6f0f80f813b45e51d2746c4a4887
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.english-sbvr.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.english-sbvr.txt
+          sha256 79cda97ab67a090beef6b3cf0a3c54f9b6e5ad3e71c91711b6a39cbf06005605
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.english-special-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.english-special-english.txt
+          sha256 37761601593b2d8206980b7a4174e1111d369503822dd36d98c3ff696b173f22
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.english.txt
+          sha256 363d5bcac4705a8187ea018fbfb65f63b093f540b7ca13b8a98c37e9d2b26cf5
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.french.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.french.txt
+          sha256 769368ab6587c2c17e926018824570e5e4c858d81d9630bc704baa29a57f2e7b
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.german.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.german.txt
+          sha256 da8d123718e7bc5d0a0e9afc78fe5f5100024fe2db7d5be977534dab97d3ccc5
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.gujarati.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.gujarati.txt
+          sha256 4879e4d257faedde0e149a104553f490e8d37e4e49d1d6299d515d86dcbfd876
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.hausa.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.hausa.txt
+          sha256 e85b0d25a47dd1ec3f7a113628d56a36d315c73b92b17e037ff966419bcbb972
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.hebrew.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.hebrew.txt
+          sha256 11f9e875d31b35ab2551c82fd6f8f0cf115e7b19534840a7916d674aa1d2dd0c
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.hindi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.hindi.txt
+          sha256 a351ef6ae955164c981d6cfa704ad2eafe17ab83b31610a83a5fbeb6cb1b8263
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.indonesian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.indonesian.txt
+          sha256 64480d51598b8d033945d4dafd401a2e7ec94025ff605133aa7336e3f5141753
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.italian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.italian.txt
+          sha256 f284584816bc294058dfc1902f1a32594c52e2c3c29c521caa97f1afe04a5aea
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.japanese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.japanese.txt
+          sha256 1b8a701f7b55bf9ad3887da8a7a49cf6055df029cde6db45ebbd8f01c0b94499
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.korean.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.korean.txt
+          sha256 85a61cfd5cb773bf3c7b3b35a18b283000b5a64372e1e2b6ef597c2e465ac6cb
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.marathi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.marathi.txt
+          sha256 7c30af04e372ae18f4565c9fcd103fbce12e8bcc7f4117f148ba5dadfb9f8eb8
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.minimal-arabic.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.minimal-arabic.txt
+          sha256 4e1d54b4d925efa654b2c095e2816325ea3aede4c2093f96285ff43bf923031e
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.minimal-bengali.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.minimal-bengali.txt
+          sha256 9c6ede4096ebe22fccadda9cd38cd3ec0ef63db07690ad44241b989fd7a96203
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.minimal-chinese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.minimal-chinese.txt
+          sha256 87f77976ac86e1a1ccab8f92bc3c5f5d20897b72a2a7a72f81ba6b5ff6e73114
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.minimal-dutch.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.minimal-dutch.txt
+          sha256 68bf3a41702d6ae796d4c51f6d814fbc42c89e80265cf5c13a7a2f996c88ea7d
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.minimal-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.minimal-english.txt
+          sha256 98c6169d06d8f1f0d81ca1aec2cd4704493c91849c998b930d7e8f644e3583e3
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.minimal-french.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.minimal-french.txt
+          sha256 de03f7632a5571a0a87be86c8e5a99840dafcd5b26df028319d06a6a4e2bd313
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.minimal-german.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.minimal-german.txt
+          sha256 8278a164fa133cb3ce79fb0ac0eb6757026339723e641de25ce39d59d625f037
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.minimal-gujarati.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.minimal-gujarati.txt
+          sha256 db8398d421a2b6276dd139ffbdb63db69c575e407bceaf247fc66c2f34c7daae
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.minimal-hausa.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.minimal-hausa.txt
+          sha256 e6ab12f2bf980a81efc45c2323c7ec30d58e28922878c3c6066f90d32674a625
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.minimal-hebrew.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.minimal-hebrew.txt
+          sha256 3780ff6e01edd3fb0ccea96657542b9b69af25c5396d0be36945aa1e5ba35fbf
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.minimal-hindi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.minimal-hindi.txt
+          sha256 1320e9e5dc0050204df4ba23299c8026851b00e285a21bde1f1fd15386a3f5ba
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.minimal-indonesian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.minimal-indonesian.txt
+          sha256 92a0d18ef11ea141c55f03683321634bca7cf480243ecae98936d35f98a9142a
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.minimal-italian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.minimal-italian.txt
+          sha256 f746293d0f10f257a8e84591ccc80760954bde4c47a6dca81f04de47eef8d96a
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.minimal-japanese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.minimal-japanese.txt
+          sha256 b78733f70b0c2f51be64295fc6561d1ba6a7886c8dcf9536f560ace86899129c
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.minimal-korean.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.minimal-korean.txt
+          sha256 d71a67e64b99e2350a3953fb6032741126be17d071c90b9b5c051cebbe1cd9ea
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.minimal-marathi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.minimal-marathi.txt
+          sha256 39d11258795950308bb0cabe4c05eb48df1ebde0a1cf47d3441a25f2dfcf6dd9
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.minimal-persian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.minimal-persian.txt
+          sha256 d0ddaf2f8b6d808660686362cea358b082f24413178ce0dfecb170e0b25cf0a3
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.minimal-polish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.minimal-polish.txt
+          sha256 60cbd4044b7e52c0d524c87c999fd7779c22d390b5e9b78300a7ac1bdb118d16
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.minimal-portuguese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.minimal-portuguese.txt
+          sha256 1d98397d60c19b1ad9089d5f94a78902aff7b710f77741ebde1bbd65d7c46e1f
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.minimal-punjabi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.minimal-punjabi.txt
+          sha256 7fff490b21e2bcb902628684f81a2c3dffd3737e85a35bdd84d145184c0df488
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.minimal-russian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.minimal-russian.txt
+          sha256 b1496fa75afc4f3d56bbf5f04c296781856045d223223483200fe01a1b5e83a9
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.minimal-spanish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.minimal-spanish.txt
+          sha256 347ff9e92725e2be4b7ce76ee4ca88de446b7c8bfcb19c3e768a11ca258d0265
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.minimal-swahili.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.minimal-swahili.txt
+          sha256 32e73adc433e46263ff386b5f6e05e1bf78962b7e4819210d876d983b41b07fc
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.minimal-tagalog.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.minimal-tagalog.txt
+          sha256 b2a3fe764bbde38ea71019c79e0478c5d09f2373882e408737efe3fd01e4a7d1
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.minimal-tamil.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.minimal-tamil.txt
+          sha256 d45114f2463dd0abaac4cb43e44153b6709a8857de2686342b030caa054ceb1a
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.minimal-telugu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.minimal-telugu.txt
+          sha256 c908be4047aeb344ea9c469d192ba7d57bc1896e5c61fc81be93c443ee11742a
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.minimal-thai.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.minimal-thai.txt
+          sha256 a28f2f6d8a416e472c38688914287257dfaa2154f52a02ad410829f1d40803a8
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.minimal-turkish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.minimal-turkish.txt
+          sha256 b86401e4d4e00c6663843d7632deb03d832410e3d2443e20eb2ae561ca0a35c8
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.minimal-ukrainian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.minimal-ukrainian.txt
+          sha256 7f9a79facec9c01d0339ff97207b39ad194a09f703e6025b27be8a8bb56adf36
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.minimal-urdu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.minimal-urdu.txt
+          sha256 ff6a255bb059fd9db0941e2dd453ec0fe3b4dcb3bb60e33a94ed7630078e9794
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.minimal-vietnamese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.minimal-vietnamese.txt
+          sha256 062c490fcb3a372f73d9267f30de91b50a40485ac9dbc71d8a9919bf43f6cd28
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.persian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.persian.txt
+          sha256 e46a8ade9af21cf4868ea3b9eab6039e68a17f32702fc2277fc567d3a5cad9b6
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.polish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.polish.txt
+          sha256 5e7e68d7b0522821f1d4f931dd7c4588733f4178f89f0be6479b3c226c631cc8
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.portuguese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.portuguese.txt
+          sha256 a08456846007d49015ba410bbc6fc7890378dae0e9a1159fa36309e6edee8b83
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.punjabi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.punjabi.txt
+          sha256 e46f36b542fd3058cbf4d5888ca736e5537966a2415a540363d8d04f922a4197
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.russian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.russian.txt
+          sha256 5c8c6e8cfe8a9266df345039b113baefd3af8cdd92d4c52d5f53dc1e1490c227
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.spanish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.spanish.txt
+          sha256 e73af1c1c350c3b9d183ea398392e5cf750efc115c5268d45e772c92fadc1067
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.swahili.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.swahili.txt
+          sha256 e33161d3e0713adc6e7ed1be9f455df25ddf7f472be95b568b582040f787ed8f
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.tagalog.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.tagalog.txt
+          sha256 55ddd2b01ac61ec0e6b0be9fb9224da5206b4c26e4de65202c427b6cee7c5a21
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.tamil.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.tamil.txt
+          sha256 81eb77c584559e0f228dc7b3b1ff638de2cc53d57a9a056610b63620506c61ec
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.telugu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.telugu.txt
+          sha256 22dde1de55182dfa9f2ca4705b73dfa4e6d0ba47d503a5513b799a4c8954a216
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.thai.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.thai.txt
+          sha256 1b355a1b2362ad026afed00c947d111d0d8d24456d3bd26b384578d4c9094d33
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.turkish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.turkish.txt
+          sha256 f1b346262073d1f6ebc6dcd4e978875a105f5deeca4f258250f583484b4704e6
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.ukrainian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.ukrainian.txt
+          sha256 083a52d38061e26e680a8c401d95c896e6c494171c7c86d74f1b0585d2bd8fd6
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.urdu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.urdu.txt
+          sha256 10dcc072956b123f090074132a18c160120cfdc3eaf9cee8bc603f04627a176f
+  'golden:examples/programs/natural/bubble-sort/bubble-sort.vietnamese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/bubble-sort/bubble-sort.vietnamese.txt
+          sha256 898a89c53938394cfe1d42e0943040642fa0450ce950ac60043d043ebe8ace0f
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.arabic.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.arabic.txt
+          sha256 8278188a8fe9e648d2d333d14306baeb71f13c9d844f0c6ed40a1cad47e46852
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.bengali.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.bengali.txt
+          sha256 aee56b0e87b972e2e876c7d92aebc419e19d557a6936f6aa481cb6d4bbfa1929
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.chinese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.chinese.txt
+          sha256 e64272e3c321c76d17dbfe125ef419c330c4cf01167a52653ec8d98157cef609
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.dutch-gellish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.dutch-gellish.txt
+          sha256 5264cd8ff07dca0385b15bd8eefd30b8b1f2b05717bf807f81abcb2774c3de39
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.dutch.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.dutch.txt
+          sha256 773c512a1fb22800d77ae60da1ce4697d30a951f26e403f6bddd860606d60247
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.english-ace.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.english-ace.txt
+          sha256 14310e1e9cc9ddd57342a97ba7cf28189652208d67b46f344a0b62ecf15165a0
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.english-asd-ste100.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.english-asd-ste100.txt
+          sha256 f298da010cee5245091f08dbc403f8fb95d60499127523fe6d5d4cd0b963fb38
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.english-basic-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.english-basic-english.txt
+          sha256 55817e4642d496817d09c98086fa8cd236f000e4107bc94cbf795cf0e5b9e53b
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.english-british.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.english-british.txt
+          sha256 269fc1b0c35c1c7413321f570d8b4a4a371019b204efbaddb67756060c080f02
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.english-e-prime.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.english-e-prime.txt
+          sha256 99e9d6dbaf39178eb8561ecc6232ac2035103801399f6c9c49194e1365ce5d70
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.english-gellish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.english-gellish.txt
+          sha256 e589a6f4753e252dcedb6914dcb5c8f55d7a553191861bf437a70a2b1e9c6778
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.english-globish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.english-globish.txt
+          sha256 365dca8a9bd35b9d1d4dea7002595fe65dc9fe4e5bc4e822ba40258de9fbbeb7
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.english-plain-language.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.english-plain-language.txt
+          sha256 5d50f2a901220b7ca3c526374e813b37f563933bf1a5962f971404d185b99cf6
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.english-sbvr.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.english-sbvr.txt
+          sha256 b2b534d0ecaeb424e7e173e6931c5f9014d220ff1c32054bcbc734ecd1942691
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.english-special-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.english-special-english.txt
+          sha256 9dd00c42723a5e179bb8cee5dc0ccb046ad53cf03f07adc75e9938ade85ab341
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.english.txt
+          sha256 99e9d6dbaf39178eb8561ecc6232ac2035103801399f6c9c49194e1365ce5d70
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.french.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.french.txt
+          sha256 889ad3e715a1c2249bce315582c5c1f64e013c519eb2ea92277f723a34becae4
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.german.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.german.txt
+          sha256 4603492f8216926d475611d0a8646ed293f0ec888513842fc3ab8e9e6eb7b88c
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.gujarati.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.gujarati.txt
+          sha256 296d58d3a1227fefed7145266b5d3d3ec17e8a92a176717c39ea0877fae6b9bf
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.hausa.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.hausa.txt
+          sha256 31773f89eb06d478a1ff87cf32cabfeea6db79ee8d677bd798988eeb15b69352
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.hebrew.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.hebrew.txt
+          sha256 b6124034f47cc5011ff88c05c2d581c6dd0b7fe64aa8bd0645c68a524ccefee2
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.hindi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.hindi.txt
+          sha256 3edab48502a0b4fb4749ffb4d1ffdee4690a24bf92af9947920e417448467402
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.indonesian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.indonesian.txt
+          sha256 981cc6747a44fabd89eba4f2e8de440ba3a5d308bea05d9d835b789d205610bd
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.italian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.italian.txt
+          sha256 6556f77be76c86603a6095a33a7f9deb721cb0c1badae5f39b4e6b2f3e614a66
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.japanese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.japanese.txt
+          sha256 bdd68367eb0f1f1e6d1095dc8edc978390d5820e595af689c225d5d4f3b33a39
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.korean.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.korean.txt
+          sha256 bc7045bfc3fb725d70a341f06c0be1ac021f3755231ffe798b3d12021da485d2
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.marathi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.marathi.txt
+          sha256 4250118ed8fb26535a819529db43ae48323773c2b723501b2ed5f901b28b4bff
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-arabic.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-arabic.txt
+          sha256 4557772dd5d4f95502da73c251b49e3f9055d3fd2e79993735ae049e9422ad9e
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-bengali.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-bengali.txt
+          sha256 ce0403e75b8e929accaf0f52a47a2e6d2ffedb49cc48a2123f5e3b3c66d09340
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-chinese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-chinese.txt
+          sha256 33f266299031171b7dbbb880f64fecf27ba32b3b5919eaffb9904a7a4fca1185
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-dutch.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-dutch.txt
+          sha256 3bc85c40c4b8c8657ef266fd8c38dda5787adbc2ec1e21b9f4d6edb6882ee9a4
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-english.txt
+          sha256 74042051e9a20191f210a3a15f2c0a971ab02d808e7911bc2a61802fd1c07e4d
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-french.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-french.txt
+          sha256 a95f61fe2a09d5d8fca06e965c93f047068efe419f916276ea63ca847a23bf43
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-german.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-german.txt
+          sha256 df603af254888f1b05fcfeecc6892727732b0a8852225a16e76f4d4bdf3ed7de
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-gujarati.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-gujarati.txt
+          sha256 20ba407d1c9f810082647a623b8629ed87d0180324d80c3b74c691d3685871b1
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-hausa.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-hausa.txt
+          sha256 1e81c21a4924965bc381b319a379f75643f6ce676e85ae7be3622a8ad1a357b8
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-hebrew.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-hebrew.txt
+          sha256 ba3100de9191277d846fee30593e173eada89826587bb44bfc510691fc4e6047
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-hindi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-hindi.txt
+          sha256 3176dacb21fe70bda8992cc66817a77634be9381f430128c899b6810a9aac9e7
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-indonesian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-indonesian.txt
+          sha256 4d6324a4aeb4a60f8101d3f14833ee0a1ed3f6ac91f46edc34ae772a72151639
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-italian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-italian.txt
+          sha256 b770df30c9d256f0903c6894fb8691032d5b34063fb7c03750542afd35ae99c8
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-japanese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-japanese.txt
+          sha256 06fe368cc817a74748ec28473de22f01bbfa729c613aa5b5abbf476b6b64eadd
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-korean.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-korean.txt
+          sha256 1c988ca45200a7f0dbd7b7e08331a26303325ebc45c6c617294f8afbb1d34104
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-marathi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-marathi.txt
+          sha256 962ff0433e6916730b1c825ccc8a6817e0c63d9fe577aaa4fc29c5cdc8b61d1c
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-persian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-persian.txt
+          sha256 aabcf0753be9a1d9da202475a1bc0fb9d18196f11ac016247de35eeff0e0306a
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-polish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-polish.txt
+          sha256 2b0d6dc18c9c698c6b8c0bf061f07ac15f3752bf1cbb4e8c0825132de509f184
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-portuguese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-portuguese.txt
+          sha256 56f5a79876be48f2e20efc82aeb6b7af99320e1354c99f168d22bf4f9615df84
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-punjabi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-punjabi.txt
+          sha256 58774842e5d05aa18c6a31228d569ef90bfd9065894847747b7612e1e19bba36
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-russian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-russian.txt
+          sha256 5ab08062bca922f4071fe5ade2d305bd405c34eb332931e27c9ec9f30b6c8a19
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-spanish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-spanish.txt
+          sha256 d955f263c1da98e841312f361f94a529dff0b50ce933c7e358a8a8b0adacd7f8
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-swahili.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-swahili.txt
+          sha256 be380e29b1a2796f1981d35caacfeba1943c5529a69880e99d7fd04443f8cbaa
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-tagalog.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-tagalog.txt
+          sha256 a11e3120f90376908f920235a1e38d20fd88e9687f288bb174bcbc234c9aa8b6
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-tamil.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-tamil.txt
+          sha256 00e150cf00b979330a26a45f8ae70ad4be72d9c6337e5d72ab6c35edecc988d6
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-telugu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-telugu.txt
+          sha256 716d48cadef8d797064322a6c47b6d823999bcb62091ce4b8b5b386147e5b10d
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-thai.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-thai.txt
+          sha256 9945f9faab5772030b8b153b70074db2382ca12e1215a525a2f4fae7f1dc1f30
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-turkish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-turkish.txt
+          sha256 c6d235c46b591b1c38896e84f99e7f6a1175e5617db6474ec54e8cfee7d06163
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-ukrainian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-ukrainian.txt
+          sha256 40cdfa37debc3158679b2813bffa4be4f32bcecf90f3618850a98abeb5ae1537
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-urdu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-urdu.txt
+          sha256 f014f0263abd913ec6949f39f7bbe5abeee6a222243d172ec1c40f5dee308bba
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-vietnamese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.minimal-vietnamese.txt
+          sha256 0fde613008193c266891c8f37059b2cba17259d326130400737283d555922387
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.persian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.persian.txt
+          sha256 117cf3c054e6a6cb2d7a4b2047483874d04d2c0cbfd57d70992893523736e515
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.polish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.polish.txt
+          sha256 c027eae0864cf70bb84e8306e83369fcd0fe6dd388849ffd541475af71363a37
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.portuguese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.portuguese.txt
+          sha256 c7aa46de17e0a7da94d510853afa9f181d7553a47a02f73e957b47977bb3ea67
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.punjabi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.punjabi.txt
+          sha256 3819dc6282949e080c8f7c0aaaefbc58e8ea2f0f8cfad25a6ef83feee710407f
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.russian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.russian.txt
+          sha256 8e7df8fec1a15b37da0e48d35ea9d45e8d0169d7aa900a21ce05e76a3c6b9d0e
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.spanish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.spanish.txt
+          sha256 cc3233a3f65766765334f8862b63ba480278a8e084517a40b190da83f6d366ae
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.swahili.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.swahili.txt
+          sha256 6841831af69c16769d3fe27fc3e81fd643c9ef93474f6ec2f314517ef49c5c5e
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.tagalog.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.tagalog.txt
+          sha256 41c768e524f35f1e1754a7b5222ab51af05068b631524eac76264fab866cb894
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.tamil.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.tamil.txt
+          sha256 8862dce6747a8c01eae6352fe715a0d28bf0f7dffb907a831e771c980095f1d9
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.telugu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.telugu.txt
+          sha256 6710c70756f1105d741ac02de88dec8bb9739451d3714e0d686105fd55809c03
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.thai.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.thai.txt
+          sha256 c1e4d653c81c2397dbe596a8cdca0eeb1c873e8a9763542e24b01dc7ba3ece66
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.turkish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.turkish.txt
+          sha256 defab51bf32bc26ceafc3413dc268ba55d8147edbb766dfe4cba4e0ff7a9f5d7
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.ukrainian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.ukrainian.txt
+          sha256 c90bb33be2b250fec55eb850ad69c6cd63412df6217cdb15f84a88dee59514e1
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.urdu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.urdu.txt
+          sha256 e335ebccdc870f25c2e8e09643a552fb2f0ebd543f61e0133eb069f629ca4544
+  'golden:examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.vietnamese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/count-occurrences-of-a-substring/count-occurrences-of-a-substring.vietnamese.txt
+          sha256 2d82a07d80ce64188a3aac9ab7419d738dac77b987bdf72ab3e0025547ce4526
+  'golden:examples/programs/natural/factorial/factorial.arabic.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.arabic.txt
+          sha256 c1ebc0888f465651ffec7996e8bceead28763eef1b11a9ac85a888872211c65b
+  'golden:examples/programs/natural/factorial/factorial.bengali.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.bengali.txt
+          sha256 6f8d4b4c89757f4208e83e74c186a1d14cddf9796c5dbf2485f455e58ed974af
+  'golden:examples/programs/natural/factorial/factorial.chinese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.chinese.txt
+          sha256 2d2d53d655ed721e97fda1eb118297d422e8f9adc079c67223ae706bedbc5163
+  'golden:examples/programs/natural/factorial/factorial.dutch-gellish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.dutch-gellish.txt
+          sha256 638e19b31133838346c74150801102e9efe921f4a0b753ec997848e17504d432
+  'golden:examples/programs/natural/factorial/factorial.dutch.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.dutch.txt
+          sha256 c028d391294a22aab408f2f6a114a564bfc46668f6cea72f2643cba847cff1fe
+  'golden:examples/programs/natural/factorial/factorial.english-ace.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.english-ace.txt
+          sha256 06256ef63ebd91a97d1c77d63e958455f846aeb49e57bc06b30adda9775e801a
+  'golden:examples/programs/natural/factorial/factorial.english-asd-ste100.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.english-asd-ste100.txt
+          sha256 acbd92e8f8be3e550e821d9886b8199a2235305f2a1032472a9d23dd8e3e5d63
+  'golden:examples/programs/natural/factorial/factorial.english-basic-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.english-basic-english.txt
+          sha256 be5f1d82bb4260c0998c317e8445793a96255fcc53ed201988bd9af5308ecf82
+  'golden:examples/programs/natural/factorial/factorial.english-british.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.english-british.txt
+          sha256 4999bf642fba8fd0814cfde19c8480df4c00acb3e8c54f36007079a2b0ef57cc
+  'golden:examples/programs/natural/factorial/factorial.english-e-prime.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.english-e-prime.txt
+          sha256 921c5b01ce2c9eba2195ac900dc5520c733d82812f4fb33721b4d8fedbc8a4a3
+  'golden:examples/programs/natural/factorial/factorial.english-gellish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.english-gellish.txt
+          sha256 f9fae9d72f2103a036f100dc2b56adead5d30cacdec6fe63f881c25fdae6664c
+  'golden:examples/programs/natural/factorial/factorial.english-globish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.english-globish.txt
+          sha256 a6ec47b275c56cd42ea2d528b6a8b4bcf0325a790d9c124dc84f2c72877f2445
+  'golden:examples/programs/natural/factorial/factorial.english-plain-language.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.english-plain-language.txt
+          sha256 1869009757020b6a33690c24bef8124966320c3db3b43198011e5f1abe271074
+  'golden:examples/programs/natural/factorial/factorial.english-sbvr.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.english-sbvr.txt
+          sha256 65e60cd9249e74148dd1295b4d330d551b53864fdd633338c8c47d434720816b
+  'golden:examples/programs/natural/factorial/factorial.english-special-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.english-special-english.txt
+          sha256 8515879044b4e690755fa5363320d5279d59d594050304ac353081a6066661c9
+  'golden:examples/programs/natural/factorial/factorial.english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.english.txt
+          sha256 921c5b01ce2c9eba2195ac900dc5520c733d82812f4fb33721b4d8fedbc8a4a3
+  'golden:examples/programs/natural/factorial/factorial.french.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.french.txt
+          sha256 a3432a33f880a3e7fd6e5e1c345f6ae4e002f2897c5847a1eeb49ea4185ec79d
+  'golden:examples/programs/natural/factorial/factorial.german.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.german.txt
+          sha256 4f38cbc36530d3b3f6ec2f0fcbb411dff448293e16f68f5c1e591c9425fbbae8
+  'golden:examples/programs/natural/factorial/factorial.gujarati.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.gujarati.txt
+          sha256 8f61ae925317074f7b78144cd4395d3c52ada0e511622a195bb79eeda68888c4
+  'golden:examples/programs/natural/factorial/factorial.hausa.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.hausa.txt
+          sha256 d9892327e7a598ae2fcc3fdb261500f5a5e30ed5504c163101cb0f2089fb48dc
+  'golden:examples/programs/natural/factorial/factorial.hebrew.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.hebrew.txt
+          sha256 ae78d53676b4d09c24c9e94d02ee1493ba587cb43d2cf4b8b6514ffff23eae7e
+  'golden:examples/programs/natural/factorial/factorial.hindi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.hindi.txt
+          sha256 150c5547783c5e42f765d98224b1d068138239a1590351e02d80e04277eab1b8
+  'golden:examples/programs/natural/factorial/factorial.indonesian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.indonesian.txt
+          sha256 0c3befd04c2b445f6571d8ee9ad7854a760b4868b1791c305e8b60f98c930872
+  'golden:examples/programs/natural/factorial/factorial.italian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.italian.txt
+          sha256 5dcf8702d8bb94e505e997dea94fb4a1106988ef028fbfa89e8ccc3f6a799d49
+  'golden:examples/programs/natural/factorial/factorial.japanese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.japanese.txt
+          sha256 08c9ac70b0e4fb3f3fa7771f0657244005eed3be1e1636f97b8ec54e2ec76cd9
+  'golden:examples/programs/natural/factorial/factorial.korean.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.korean.txt
+          sha256 f0e71ebcac5f9ccd8ca6db94fecb737b75a7f303e2b0174c627e1640bc136d72
+  'golden:examples/programs/natural/factorial/factorial.marathi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.marathi.txt
+          sha256 ba57f19755a5329838f36328ad2ae71403534e35ca1c221d0320c86cc1716b77
+  'golden:examples/programs/natural/factorial/factorial.minimal-arabic.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.minimal-arabic.txt
+          sha256 339af5a51381ed970dd1f7e1e6fe713a07737a820b4dc607e25acfcd3083aca6
+  'golden:examples/programs/natural/factorial/factorial.minimal-bengali.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.minimal-bengali.txt
+          sha256 3df4672b262ad40f52af5271813ef07fe489ca827390f3ce4cda7e2f278bc8b8
+  'golden:examples/programs/natural/factorial/factorial.minimal-chinese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/factorial/factorial.minimal-chinese.txt
+          sha256 90c1898239c4b206fa7431fa7f7f2ed59ef9b1d9ee49b04aed57513e147f1e88

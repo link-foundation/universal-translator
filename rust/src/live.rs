@@ -54,9 +54,9 @@ fn launch_error(error: std::io::Error) -> String {
 pub fn run_cli(arguments: &[String]) -> Result<ExitCode, String> {
     if !matches!(
         arguments.first().map(String::as_str),
-        Some("live" | "execute" | "simplify" | "rules" | "standards")
+        Some("discover" | "sync" | "live" | "execute" | "simplify" | "rules" | "standards")
     ) {
-        return Err("Expected live, execute, simplify, rules or standards".into());
+        return Err("Expected discover, sync, live, execute, simplify, rules or standards".into());
     }
     let status = companion(CLI)?
         .args(arguments)
@@ -70,7 +70,11 @@ pub fn run_cli(arguments: &[String]) -> Result<ExitCode, String> {
     ))
 }
 
-fn request(operation: &'static str, body: &str, allow_regex_rules: bool) -> Result<String, String> {
+pub(crate) fn request(
+    operation: &'static str,
+    body: &str,
+    allow_regex_rules: bool,
+) -> Result<String, String> {
     let mut command = companion(BRIDGE)?;
     command.arg(operation);
     if allow_regex_rules {
@@ -106,6 +110,12 @@ fn request(operation: &'static str, body: &str, allow_regex_rules: bool) -> Resu
         response.pop();
     }
     Ok(response)
+}
+
+/// Discover a lookup from trusted local JSON with model examples. A caller
+/// can explicitly supply publicSearch terms. Never forward HTTP requests here.
+pub fn discover_json(body: &str) -> Result<String, String> {
+    request("discover", body, false)
 }
 
 /// Translate an editor pair, map selections and optionally execute using Node.js.

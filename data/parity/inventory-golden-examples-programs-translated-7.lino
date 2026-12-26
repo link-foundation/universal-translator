@@ -1,0 +1,163 @@
+modules:
+  'golden:examples/programs/translated/write-entire-file/write-entire-file.dart'
+    kind golden
+    files
+      shared
+        examples/programs/translated/write-entire-file/write-entire-file.dart
+          sha256 42627ad1ebaf83bc3f53a96a9a09ec8b09922d4b8076275632dd86af7dc38672
+  'golden:examples/programs/translated/write-entire-file/write-entire-file.go'
+    kind golden
+    files
+      shared
+        examples/programs/translated/write-entire-file/write-entire-file.go
+          sha256 fd77a41bd8c11a4820aa43873d85c2c79083494b3e46fc787d349c14c9158a1b
+  'golden:examples/programs/translated/write-entire-file/write-entire-file.groovy'
+    kind golden
+    files
+      shared
+        examples/programs/translated/write-entire-file/write-entire-file.groovy
+          sha256 b16c669c1c638d9634de498c4b6d7af4618fc86a8198bffda75f91f777772561
+  'golden:examples/programs/translated/write-entire-file/write-entire-file.il'
+    kind golden
+    files
+      shared
+        examples/programs/translated/write-entire-file/write-entire-file.il
+          sha256 18e47f4c1bb78fa565f87b7055c9e7a9a41e53aa6d300a9a5028910a6b530613
+  'golden:examples/programs/translated/write-entire-file/write-entire-file.j'
+    kind golden
+    files
+      shared
+        examples/programs/translated/write-entire-file/write-entire-file.j
+          sha256 1004b6d5531d675dbf15da9c5754039fb471ef75bba4e2cd5839979380a29c24
+  'golden:examples/programs/translated/write-entire-file/write-entire-file.java'
+    kind golden
+    files
+      shared
+        examples/programs/translated/write-entire-file/write-entire-file.java
+          sha256 35d63d6c854c9fc8785e476dca97d5a025c7f8cc395ccc7dcaf9253b70a513c4
+  'golden:examples/programs/translated/write-entire-file/write-entire-file.jl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/write-entire-file/write-entire-file.jl
+          sha256 031edf5b04fd0e2860d74bfc978e73f5c89d0de803a24a1d50a7c96cea38b1d2
+  'golden:examples/programs/translated/write-entire-file/write-entire-file.js'
+    kind golden
+    files
+      shared
+        examples/programs/translated/write-entire-file/write-entire-file.js
+          sha256 45d83f8c307a38fbd9ee91edf6d49ae29206e806df996647661a135b27a34ced
+  'golden:examples/programs/translated/write-entire-file/write-entire-file.kt'
+    kind golden
+    files
+      shared
+        examples/programs/translated/write-entire-file/write-entire-file.kt
+          sha256 5b6f222aa6d56965cef210fe3b594d95d46e11c694b4e64be97ac333778af884
+  'golden:examples/programs/translated/write-entire-file/write-entire-file.lean'
+    kind golden
+    files
+      shared
+        examples/programs/translated/write-entire-file/write-entire-file.lean
+          sha256 19864b2b8b3cf37dd8f1561687880e6e6527cc70f75d7b7d4a745801622b1689
+  'golden:examples/programs/translated/write-entire-file/write-entire-file.ll'
+    kind golden
+    files
+      shared
+        examples/programs/translated/write-entire-file/write-entire-file.ll
+          sha256 03aafd2601f557fbea192b2b1a95d33281a3b771d00d42d560799e1d0706f174
+  'golden:examples/programs/translated/write-entire-file/write-entire-file.lua'
+    kind golden
+    files
+      shared
+        examples/programs/translated/write-entire-file/write-entire-file.lua
+          sha256 868b3fce3f3b462551cdf07ca0935f9ac4152b79d8aae0f699583e6a107d904e
+  'golden:examples/programs/translated/write-entire-file/write-entire-file.nim'
+    kind golden
+    files
+      shared
+        examples/programs/translated/write-entire-file/write-entire-file.nim
+          sha256 9e1602966ac7a665772eb0321fa8c3fb0a146ef26aa1727a59a00bd846bc7f77
+  'golden:examples/programs/translated/write-entire-file/write-entire-file.pas'
+    kind golden
+    files
+      shared
+        examples/programs/translated/write-entire-file/write-entire-file.pas
+          sha256 9e5aeae48198decf48b92e7ee16b520cc5aa8cf40f4f2a76f3553b5073466a29
+  'golden:examples/programs/translated/write-entire-file/write-entire-file.php'
+    kind golden
+    files
+      shared
+        examples/programs/translated/write-entire-file/write-entire-file.php
+          sha256 f3284ecb61af1c503a58e294e151d65c58a3f1c1bfb963331e23b0774ac9061d
+  'golden:examples/programs/translated/write-entire-file/write-entire-file.pl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/write-entire-file/write-entire-file.pl
+          sha256 e09c3fce20416231722d74313b8fdce86c581f2406a051a805c955e61f54f909
+  'golden:examples/programs/translated/write-entire-file/write-entire-file.py'
+    kind golden
+    files
+      shared
+        examples/programs/translated/write-entire-file/write-entire-file.py
+          sha256 38c0d6fde8e309ed30fd99cac88406e32a7af6f3d6686320dafbe514c3769124
+  'golden:examples/programs/translated/write-entire-file/write-entire-file.rb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/write-entire-file/write-entire-file.rb
+          sha256 656c19997221ca372aee9498fb2bcfb1e3b9c9483702547adc01c014f418b32b
+  'golden:examples/programs/translated/write-entire-file/write-entire-file.rs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/write-entire-file/write-entire-file.rs
+          sha256 56b13f7b36e88834fa096d2c261229cee81baaef9cd3f29f195205d1ed322df6
+  'golden:examples/programs/translated/write-entire-file/write-entire-file.s'
+    kind golden
+    files
+      shared
+        examples/programs/translated/write-entire-file/write-entire-file.s
+          sha256 c2c8f6cefcdae8bed6b94d0c944f6ccd4160a59efd8db7c1369c2cbb426950f4
+  'golden:examples/programs/translated/write-entire-file/write-entire-file.scala'
+    kind golden
+    files
+      shared
+        examples/programs/translated/write-entire-file/write-entire-file.scala
+          sha256 ca1e2629b8c74336183b049d2dc0d1fde95c7ec78f0975c8df99e800e9369a04
+  'golden:examples/programs/translated/write-entire-file/write-entire-file.swift'
+    kind golden
+    files
+      shared
+        examples/programs/translated/write-entire-file/write-entire-file.swift
+          sha256 74a555662f1a7317fa259f2f3b54c273d82b54881ba489be0c4d9d4e8a5096e5
+  'golden:examples/programs/translated/write-entire-file/write-entire-file.ts'
+    kind golden
+    files
+      shared
+        examples/programs/translated/write-entire-file/write-entire-file.ts
+          sha256 5e4eb575f45fc716f7256ed484ee1e2382d510811b6eac6d5005b2d52990b0fe
+  'golden:examples/programs/translated/write-entire-file/write-entire-file.v'
+    kind golden
+    files
+      shared
+        examples/programs/translated/write-entire-file/write-entire-file.v
+          sha256 c9870758c3319d40d40e5d229f13ccd13937f6f05a1c26e29d7ae18699859347
+  'golden:examples/programs/translated/write-entire-file/write-entire-file.vb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/write-entire-file/write-entire-file.vb
+          sha256 f0d08660841f1e1fb5460f81e2b6741a4ee85de01fd03e6468c1d102c11a7d0f
+  'golden:examples/programs/translated/write-entire-file/write-entire-file.wat'
+    kind golden
+    files
+      shared
+        examples/programs/translated/write-entire-file/write-entire-file.wat
+          sha256 8c6bfc2b3b6e284a9dd60863fa18c996f338d255a16fa7420a70b0a616616fd2
+  'golden:examples/programs/translated/write-entire-file/write-entire-file.zig'
+    kind golden
+    files
+      shared
+        examples/programs/translated/write-entire-file/write-entire-file.zig
+          sha256 2709d9fc37db3fb42bcd9d0285149c6ba70d78c0b3a11e4ba9eacfbc86679440

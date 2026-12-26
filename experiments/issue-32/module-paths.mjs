@@ -10,6 +10,16 @@ export const derivedModules = new Map([
 
 // Explicit pairings for ports that reorganized or combined source modules.
 const portPaths = new Map([
+  ['questions/lookup.js', ['questions.rs']],
+  ['questions/source.js', ['questions.rs']],
+  ['questions/discovery.js', ['live.rs']],
+  ['questions/search.js', ['live.rs']],
+  ['formal/argument-passing.js', ['formal/rules/argument_passing.rs']],
+  ['formal/dialects/scalar-reader.js', ['formal/scalar/reader.rs']],
+  ['formal/dialects/scalar-writer.js', ['formal/dialects/scalar.rs']],
+  ['formal/python-recovery.js', ['formal/parser/concrete/python_recovery.rs']],
+  ['formal/rust-maps.js', ['formal/common_library/rust_maps.rs']],
+  ['questions/identities.js', ['questions/catalog.rs']],
   ['meta/sql-integers.js', ['meta/sqlite_recurrence.rs']],
   [
     'formal/machine-reader-wasm-sections.js',
@@ -59,6 +69,7 @@ const portPaths = new Map([
     [
       'formal/languages.rs',
       'formal/more_languages.rs',
+      'formal/scalar.rs',
       'formal/query_languages.rs',
     ],
   ],
@@ -114,6 +125,10 @@ const portPaths = new Map([
   ],
   ['formal/vocabulary.js', ['formal/rules.rs']],
   ['formal/writer-support.js', ['formal/mod.rs', 'translator.rs']],
+  ['grammar/tree-sitter-data.js', ['grammar_workspace/tree_sitter.rs']],
+  ['grammar/tree-sitter-coverage.js', ['grammar_workspace/tree_sitter.rs']],
+  ['grammar/tree-sitter-syntax.js', ['grammar_workspace/tree_sitter.rs']],
+  ['grammar/tree-sitter-bridge.js', ['grammar_workspace/tree_sitter.rs']],
   ['grammar/concrete.js', ['grammar_workspace.rs']],
   ['grammar/engine.js', ['grammar_workspace.rs']],
   ['grammar/index.js', ['grammar_workspace.rs']],
@@ -127,7 +142,10 @@ const portPaths = new Map([
   ['index.js', ['lib.rs', 'natural/mod.rs']],
   ['meta/collection-phrases.js', ['natural/collection_templates.rs']],
   ['meta/natural-syntax.js', ['natural/schema.rs']],
-  ['meta/ontology-sources.js', ['meta/ontology.rs', 'natural/schema.rs']],
+  [
+    'meta/ontology-sources.js',
+    ['meta/ontology.rs', 'meta/definitions.rs', 'natural/schema.rs'],
+  ],
   ['natural/sources.js', ['natural/catalog.rs']],
   ['natural/sources-vocabulary.js', ['natural/catalog.rs']],
   ['meta/queries.js', ['meta/queries.rs', 'natural/query_templates.rs']],
@@ -159,6 +177,10 @@ export function rustPortPaths(path, rustFiles) {
   const derived = derivedModules.get(path);
   if (derived) {
     return [derived];
+  }
+  // Rust's sync command uses the same inspector and notation codec.
+  if (path === 'bin/sync.js' || path === 'bin/parity.js') {
+    return ['rust/src/live.rs'];
   }
   if (path === 'bin/universal-translator.js') {
     return ['rust/src/main.rs'];

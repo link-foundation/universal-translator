@@ -1,3 +1,4 @@
+import { readModules } from '../../experiments/issue-57-session/module-links.mjs';
 import * as facade from '../../js/src/common-library.mjs';
 import * as library from '../../common-library/common-library.mjs';
 import { translateTextModule } from '../../experiments/issue-57-session/text-functions.mjs';
@@ -5,7 +6,6 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'test-anywhere';
 import { auditSource } from '../../experiments/issue-57-session/source-roundtrip.mjs';
 import { readSource } from '../../experiments/issue-57-session/module-bindings.mjs';
-import { parseLinks } from '../src/meta/links.js';
 import { createGrammarTranslator } from '../src/translator.js';
 
 const translator = createGrammarTranslator();
@@ -20,23 +20,23 @@ describe('unverified forwarding requests', () => {
     const js = audit('js/src/common-library.mjs');
     const declaration = audit('js/src/common-library.d.mts');
     assert.equal(js.forwarding, declaration.forwarding);
-    assert.match(js.forwarding, /module-export: \*/u);
+    assert.match(js.forwarding, /module-export \*/u);
     const engine = audit('js/src/grammar/engine.js');
     assert.match(
       engine.forwarding,
-      /module-export: GRAMMAR_IMPORT_FORMATS grammarImportFormats/u
+      /module-export GRAMMAR_IMPORT_FORMATS grammarImportFormats/u
     );
     for (const path of [
       'js/src/grammar/index.js',
       'js/src/grammar/index.d.ts',
     ]) {
       const row = audit(path);
-      const links = parseLinks(row.forwarding);
+      const links = readModules(row.forwarding);
       assert.equal(links.length, 6);
       assert.equal(links[0].values[0].values[0].id, './engine.js');
       assert.match(
         row.forwarding,
-        /module-export: \*namespace\* grammarEngine/u
+        /module-export \*namespace\* grammarEngine/u
       );
     }
   });
@@ -45,7 +45,7 @@ describe('unverified forwarding requests', () => {
     const source =
       "export { x as y } from './a.js'; export * from './b.js'; export * from './b.js';";
     const requests = (input) => audit('entry.js', input).forwarding;
-    assert.equal(parseLinks(requests(source)).length, 3);
+    assert.equal(readModules(requests(source)).length, 3);
     assert.notEqual(requests(source), requests(source.replace('as y', 'as z')));
     assert.notEqual(
       requests(source),
@@ -68,7 +68,7 @@ describe('unverified forwarding requests', () => {
 describe('verified sibling reexports', () => {
   it('records the real runtime origins without treating stack and queue aliases as equivalent Rust exports', () => {
     const row = audit('js/src/common-library.mjs');
-    const [tree] = parseLinks(row.bindings);
+    const [tree] = readModules(row.bindings);
     const origins = tree.values.filter(({ id }) => id === 'module-reexport');
     assert.deepEqual(
       origins.map(({ values }) => values[0].id).sort(),
@@ -106,7 +106,7 @@ describe('verified sibling reexports', () => {
       const output = `pub(crate) use super::questions::${rs};\n`;
       const result = translateTextModule(source, 'javascript', owner);
       assert.equal(result.output, output);
-      assert.match(result.meta, /symbol: ASPECTS/u);
+      assert.match(result.meta, /symbol ASPECTS/u);
       const returned = translateTextModule(output, 'rust', target);
       assert.equal(returned.output, source);
       assert.equal(returned.meta, result.meta);
@@ -150,7 +150,7 @@ describe('verified sibling reexports', () => {
     const returned = reverse(rs);
     assert.equal(returned.output, js);
     assert.equal(result.meta, returned.meta);
-    assert.equal(parseLinks(result.meta)[0].values.length, 2);
+    assert.equal(readModules(result.meta)[0].values.length, 2);
   });
   it('rejects wrong aliases, stale values, extra names, side effects, repeated dependencies and ambiguous pairs', () => {
     for (const [changedPath, value] of [

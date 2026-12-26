@@ -1,0 +1,26 @@
+# Touch editing, space and controls
+
+The [24 December report](issue-80.json) contains three original mobile captures. The 85df image shows a collapsed size control and wrapped options, 356f shows editor geometry and 3b19 shows sideways displacement. Compare [all captures and renders](../../../../../../docs/screenshots/issue-81/).
+
+| Requirement | Diagnosis and implementation | Check |
+| --- | --- | --- |
+| Slider, readable menus, aligned labels, icons, padding and smaller actions throughout | In an isolated settings drawer a 378px container gave the selector 78px and a 74 × 168px option. A 33px slider track collapsed to zero when its duplicate label was hidden. Allocate remaining width to the shared controls. Keep the numeric input usable, the listbox within the viewport and compact actions accessible by name. | The browser test requires a track wider than 150px and an option wider than 250px and shorter than 80px at phone width. Compare controls and drawer renders. |
+| Mobile and tablet Monaco with plain input as phone default | The narrow layout prevented choosing the code editor. Keep native input by default and honor the explicit editor choice. Use touch focus and the same Meta token colors in the native layer. [Monaco's FAQ](https://github.com/microsoft/monaco-editor#faq) documents mobile limitations. | A touch-enabled Chromium viewport produced print(123) via the plain editor and print(678) after switching to Monaco. Check token classes, including number coloring, and coverage across language entries. Hardware keyboards and operating-system keyboards can differ. |
+| Equal panes, resize on tablet and desktop, wrap by default with opt-out | Independent panel dimensions and intrinsic minimum widths let content determine page size. Share pane dimensions and resizing, constrain editor scrolling and apply wrap to each editor. | Compare actual editor rectangles at 430 × 932, 768 × 1024 and 1440 × 1000. Check keyboard sizing, pointer controls and reset. The handle is hidden on phones. |
+| Prevent sideways page movement and report shared defects | Contain horizontal overflow at the page boundary and retain local editor scrolling. The panel geometry and editor integration belong to the app. The settings sizing problem reproduced in the component alone. | Check document width against viewport width. See the [upstream report](https://github.com/link-foundation/ui/issues/355) and [snapshot](upstream-ui-355.json) with schema, measurements, workaround and proposed CSS. |
+
+See [focused checks](verification.txt.gz) and examples/universal-app/e2e/responsive.e2e.mjs. The screenshots use browser emulation. No physical iOS device was used.
+
+## Pointer interception after scrolling
+
+The [ready-for-review run](https://github.com/link-foundation/universal-translator/actions/runs/51855462093/job/160317937015) timed out trying to click a partially visible line. At three pixels from the top of the scrolled editor the browser hit Monaco's decorative shadow. The cursor stayed at the bottom. With pointer events disabled on the decoration alone, the same click reached the text and moved the cursor to the top. Wheel scrolling then brought both panes to line 8. The browser test checks the decoration and linked scrolling.
+
+Compare the [before](../../../../../../docs/screenshots/issue-81/monaco-before.png) and [after](../../../../../../docs/screenshots/issue-81/monaco-after.png) captures from the CI artifact. The [Monaco report](https://github.com/microsoft/monaco-editor/issues/5682) includes a standalone reproduction and the scoped workaround. See the [archived report](upstream-monaco-editor-5682.json).
+
+### Checking linked text after a file paste
+
+The [ready build](https://github.com/link-foundation/universal-translator/actions/runs/51857349727/job/160324027408) timed out in mappedColours. Replaying mapping.java one key at a time let Monaco insert an indent on each newline and then type the file's existing indent again. The mapped print expression wrapped out of view. The browser test now pastes the original Java and Fortran fixtures in one edit, verifies exact source equality, scrolls to the tested lines and checks both panes' colors. Individual typing and touch tests remain. The full browser test passed against the downloaded web artifact. Compare [typing](../../../../../../docs/screenshots/issue-81/mapping-before.png) with [pasting](../../../../../../docs/screenshots/issue-81/mapping-after.png).
+
+## Localized shortcut labels
+
+The [preview job](https://github.com/link-foundation/universal-translator/actions/runs/51860814505) also exposed a truncated auto-detection label in Russian. At 1280 × 800 the desktop shortcut was limited to 208 pixels. It now takes 236 pixels in Chromium. A wider maximum lets the label fit and narrower viewports use an ellipsis. Compare [before](../../../../../../docs/screenshots/issue-81/shortcuts-before.png) with [after](../../../../../../docs/screenshots/issue-81/shortcuts-after.png). The responsive browser test exercises the Russian interface, checks the narrow-screen overflow rule and measures the label with the control's font at desktop width. The [regression log](shortcuts.txt.gz) compares the existing compiled app with the same app after applying just this CSS change.

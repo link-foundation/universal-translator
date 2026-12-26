@@ -191,7 +191,8 @@ fn writes_the_common_library_route_in_python_2() {
 #[test]
 fn lists_each_natural_language_once() {
     let ids = base_natural_language_ids();
-    assert_eq!(ids.len(), 30);
+    assert_eq!(ids.len(), 31);
+    assert!(ids.contains(&"hebrew"));
     assert!(ids.contains(&"english"));
     assert!(!ids.contains(&"english-british"));
     assert!(!ids.contains(&"minimal-english"));

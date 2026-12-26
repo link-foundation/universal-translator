@@ -1,8 +1,6 @@
+import controlledProfiles from '../../examples/rosetta/priority/controlled-profiles.mjs';
 import { readFile, writeFile } from 'node:fs/promises';
-import {
-  naturalLanguage,
-  naturalLanguageIds,
-} from '../../js/src/natural/catalog.js';
+import { naturalLanguage } from '../../js/src/natural/catalog.js';
 import { render } from './controlled-phrases.mjs';
 
 function factorial({ phrase, block, line, name }) {
@@ -216,7 +214,7 @@ function doors({ phrase, block, line, name }) {
 }
 
 const check = process.argv.includes('--check');
-const profiles = naturalLanguageIds();
+const profiles = controlledProfiles;
 for (const [page, program] of [
   [1331, factorial],
   [563, fizzBuzz],

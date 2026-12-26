@@ -1,6 +1,6 @@
+import controlledProfiles from '../../examples/rosetta/priority/controlled-profiles.mjs';
 import greeting from '../../examples/rosetta/19.json' with { type: 'json' };
 import empty from '../../examples/rosetta/96.json' with { type: 'json' };
-import { naturalLanguageIds } from '../../js/src/index.js';
 import {
   javascriptEngine,
   rustEngine,
@@ -9,7 +9,7 @@ import {
 } from '../../scripts/check-rosetta.mjs';
 
 const [, , rust] = process.argv;
-const profiles = naturalLanguageIds();
+const profiles = controlledProfiles;
 const engines = [javascriptEngine(), ...(rust ? [rustEngine(rust)] : [])];
 for (const engine of engines) {
   for (const [title, task] of [

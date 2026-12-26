@@ -1,3 +1,6 @@
+import { readPointerUnit } from './c-pointers.js';
+import { pointerAliases } from './pointer-aliases.js';
+import { recoverPythonTests } from './python-recovery.js';
 // Parsing and library contracts retain a separate lossless concrete record.
 import {
   validateConstantWrites,
@@ -48,25 +51,19 @@ export function parseSource(source, syntax, LanguageParser) {
   const binary64 = binary64Source(realLibrary.source, syntax);
   const rangeLibrary = rangeRuntimeSource(binary64.source, syntax);
   const library = objpakSource(rangeLibrary.source, syntax.id, syntax);
-  const tokens = tokenize(library.source, syntax);
-  const named = lowerNamedParameters(
-    flattenRectangles(tokens, syntax.id),
-    syntax.id
-  );
-  const { parser, locations } = concreteParser(
-    new LanguageParser(
-      threadState(lowerClosureLists(named, syntax.id), syntax.id),
-      syntax
-    ),
-    source
-  );
-  if (syntax.id === 'bash') {
-    parser.randomDrawBindings = new Set(
-      runtimeOperations.bindings.filter(isRandomRuntimeBinding)
-    );
+  const parsed = readSyntax({
+    source,
+    syntax,
+    library,
+    runtimeOperations,
+    closures,
+    LanguageParser,
+  });
+  if (parsed.unit) {
+    return parsed.unit;
   }
-  parser.closureHandles = closures.definitions.length > 0;
-  const tree = parser.program();
+  const { tree, tokens, pointers, parser, locations } = parsed;
+  attachBindings(tree, pointers);
   validateResults(parser);
   validateRestCalls(parser);
   validateDReferences(tree, parser);
@@ -165,4 +162,69 @@ export function parseSource(source, syntax, LanguageParser) {
       concreteSyntax(source, syntax.id, concreteTokens, tree, locations)
     ),
   };
+}
+
+function attachBindings(tree, pointers) {
+  if (pointers.bindings) {
+    tree.pointerBindings = pointers.bindings;
+  }
+}
+
+function readSyntax({
+  source,
+  syntax,
+  library,
+  runtimeOperations,
+  closures,
+  LanguageParser,
+}) {
+  // Only retry syntax failures. A rejected library contract must
+  // never turn into a successful reading of the same tokens.
+  let tokens;
+  try {
+    tokens = tokenize(library.source, syntax);
+  } catch (error) {
+    return retryPointer(source, library.source, syntax, error);
+  }
+  const pointers = pointerAliases(tokens, syntax.id);
+  const named = lowerNamedParameters(
+    flattenRectangles(
+      recoverPythonTests(pointers.tokens, syntax.id),
+      syntax.id
+    ),
+    syntax.id
+  );
+  const { parser, locations } = concreteParser(
+    new LanguageParser(
+      threadState(lowerClosureLists(named, syntax.id), syntax.id),
+      syntax
+    ),
+    source
+  );
+  if (syntax.id === 'bash') {
+    parser.randomDrawBindings = new Set(
+      runtimeOperations.bindings.filter(isRandomRuntimeBinding)
+    );
+  }
+  parser.closureHandles = closures.definitions.length > 0;
+  let tree;
+  try {
+    tree = parser.program();
+  } catch (error) {
+    return retryPointer(source, library.source, syntax, error);
+  }
+  if (syntax.id === 'c' && source.trim() === 'continue;') {
+    return { unit: readPointerUnit(source, syntax) };
+  }
+  return { tree, tokens, pointers, parser, locations };
+}
+
+function retryPointer(source, masked, syntax, error) {
+  if (source === masked) {
+    const unit = readPointerUnit(source, syntax);
+    if (unit) {
+      return { unit };
+    }
+  }
+  throw error;
 }

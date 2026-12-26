@@ -346,7 +346,7 @@ export function readFlowBlock(plan, types = new Map(), returns = false) {
   function read(start, end, depth = 0, declared = new Set(), targets) {
     requireFlow(depth <= 16);
     const items = [];
-    for (let i = start; i < end; ) {
+    for (let i = start; i < end;) {
       const { key, value, guard, next } = steps[i];
       if (guard) {
         const control = recoverControl(steps, i, end, items, (a, b, inner) =>

@@ -1,0 +1,1410 @@
+modules:
+  'module:js/src/formal/for-each.js'
+    kind module
+    files
+      javascript
+        js/src/formal/for-each.js
+          sha256 123aaa470aa88813752b552c90ba3b32df9da1420343fb2709a8417609369760
+          reexports
+            raiseForEach
+      rust
+        rust/src/formal/for_each.rs
+          sha256 f21ac5f6a334dfc3c2bf3e13da01b64d0f2949e8f22766e1be69641400b4c322
+          reexports
+    api
+      expandforeach
+        implementations
+          javascript
+            js/src/formal/for-each.js function expandForEach 12
+          rust
+            rust/src/formal/for_each.rs function expand_for_each 13
+  'module:js/src/formal/function-forms.js'
+    kind module
+    files
+      javascript
+        js/src/formal/function-forms.js
+          sha256 ff294846874592fdf101b9cb3bcb8a6ca18a2873d597f57eecdd0db3c9e288e9
+          reexports
+      rust
+        rust/src/formal/parser/arrows.rs
+          sha256 1148a74d05b4ba9b86b69ded58cccf76e62d5233dce56af415357acf78dbc0f7
+          reexports
+        rust/src/formal/parser/forms.rs
+          sha256 d2713fcdb927756eb913d538331d9cd0a8bb5d2622bee816c8a9c664216dede7
+          reexports
+    api
+      annotatedassignment
+        implementations
+          rust
+            rust/src/formal/parser/forms.rs function annotated_assignment 699
+      arrowfunctiondefinition
+        implementations
+          rust
+            rust/src/formal/parser/arrows.rs function arrow_function_definition 472
+      callabletype
+        implementations
+          rust
+            rust/src/formal/parser/arrows.rs function callable_type 400
+      closingparenthesis
+        implementations
+          rust
+            rust/src/formal/parser/arrows.rs function closing_parenthesis 421
+      conditionalreturn
+        implementations
+          rust
+            rust/src/formal/parser/forms.rs function conditional_return 265
+      conditionalvalue
+        implementations
+          javascript
+            js/src/formal/function-forms.js function conditionalValue 557
+          rust
+            rust/src/formal/parser/forms.rs function conditional_value 425
+      goliteralinitializer
+        implementations
+          rust
+            rust/src/formal/parser/forms.rs function go_literal_initializer 117
+      gospecificationend
+        implementations
+          javascript
+            js/src/formal/function-forms.js function goSpecificationEnd 704
+          rust
+            rust/src/formal/parser/forms.rs function go_specification_end 108
+      hasconditionalreturn
+        implementations
+          rust
+            rust/src/formal/parser/forms.rs function has_conditional_return 242
+      hinttype
+        implementations
+          javascript
+            js/src/formal/function-forms.js function hintType 31
+          rust
+            rust/src/formal/parser/forms.rs function hint_type 11
+      isannotatedassignment
+        implementations
+          rust
+            rust/src/formal/parser/forms.rs function is_annotated_assignment 690
+      isarrowfunctionstart
+        implementations
+          rust
+            rust/src/formal/parser/arrows.rs function is_arrow_function_start 444
+      isfromimport
+        implementations
+          javascript
+            js/src/formal/function-forms.js function isFromImport 586
+          rust
+            rust/src/formal/parser/forms.rs function is_from_import 185
+      isstaticmethodstart
+        implementations
+          rust
+            rust/src/formal/parser/arrows.rs function is_static_method_start 520
+      lambdablock
+        implementations
+          rust
+            rust/src/formal/parser/arrows.rs function lambda_block 334
+      lambdabody
+        implementations
+          rust
+            rust/src/formal/parser/arrows.rs function lambda_body 344
+      lambdaexpression
+        implementations
+          rust
+            rust/src/formal/parser/arrows.rs function lambda_expression 57
+      literalconstant
+        implementations
+          rust
+            rust/src/formal/parser/forms.rs function literal_constant 37
+      multipleassignment
+        implementations
+          rust
+            rust/src/formal/parser/forms.rs function multiple_assignment 550
+      readscallabletype
+        implementations
+          rust
+            rust/src/formal/parser/arrows.rs function reads_callable_type 392
+      returnboundary
+        implementations
+          rust
+            rust/src/formal/parser/forms.rs function return_boundary 234
+      scalarcallbacktype
+        implementations
+          rust
+            rust/src/formal/parser/arrows.rs function scalar_callback_type 552
+      scalarliteraltype
+        implementations
+          javascript
+            js/src/formal/function-forms.js function scalarLiteralType 763
+      startslistdeclaration
+        implementations
+          rust
+            rust/src/formal/parser/forms.rs function starts_list_declaration 505
+      staticmethoddefinition
+        implementations
+          rust
+            rust/src/formal/parser/arrows.rs function static_method_definition 531
+      typehint
+        implementations
+          rust
+            rust/src/formal/parser/forms.rs function type_hint 672
+      valueexpression
+        implementations
+          rust
+            rust/src/formal/parser/forms.rs function value_expression 392
+      withfunctionforms
+        implementations
+          javascript
+            js/src/formal/function-forms.js function withFunctionForms 58
+  'module:js/src/formal/function-parser.js'
+    kind module
+    files
+      javascript
+        js/src/formal/function-parser.js
+          sha256 594f1e28cec5dc5ceb71afdce5bdf6d67e8ef2dc8bc160c2d0a2abb44c0bf66e
+          reexports
+            arrowLanguages
+            modifiers
+        js/src/formal/parser.js
+          sha256 8685f2704a88d9ce10fcbe409401a860b19f18eda17ef23c769b861b1c30af0e
+          reexports
+        js/src/formal/source-parser.js
+          sha256 a5c2bfb7e7e261e10fb0663049bbd3cc8f1d9d8898c69374d3cc7d8605e15dd7
+          reexports
+      rust
+        rust/src/formal/parser/concrete.rs
+          sha256 1cb36c972eb6c8d2b504941e8c806c49450adaf4d649eed59d8fa142c83bd1ea
+          reexports
+        rust/src/formal/parser/mod.rs
+          sha256 446e6009c7c604b5d7530e2f6a161d6cf06336257765a024c7d83322ba68fdc6
+          reexports
+    api
+      accept
+        implementations
+          rust
+            rust/src/formal/parser/mod.rs function accept 285
+      afterparentheses
+        implementations
+          javascript
+            js/src/formal/function-parser.js ClassMethod FunctionParser.afterParentheses 233
+          rust
+            rust/src/formal/parser/mod.rs function after_parentheses 649
+      announcementlength
+        implementations
+          javascript
+            js/src/formal/function-parser.js ClassMethod FunctionParser.announcementLength 180
+      arrowfunctiondefinition
+        implementations
+          javascript
+            js/src/formal/function-parser.js ClassMethod FunctionParser.arrowFunctionDefinition 115
+      arrowlanguages
+        implementations
+          javascript
+            js/src/formal/function-parser.js VariableDeclarator arrowLanguages 6
+      assignment
+        implementations
+          rust
+            rust/src/formal/parser/mod.rs function assignment 1346
+      baseexpression
+        implementations
+          rust
+            rust/src/formal/parser/mod.rs function base_expression 1536
+      basefunctiondefinition
+        implementations
+          rust
+            rust/src/formal/parser/mod.rs function base_function_definition 680
+      baseitem
+        implementations
+          rust
+            rust/src/formal/parser/mod.rs function base_item 465
+      baseitems
+        implementations
+          rust
+            rust/src/formal/parser/mod.rs function base_items 406
+      basepostfix
+        implementations
+          rust
+            rust/src/formal/parser/mod.rs function base_postfix 1696
+      baseprogram
+        implementations
+          rust
+            rust/src/formal/parser/mod.rs function base_program 394
+      basestatement
+        implementations
+          rust
+            rust/src/formal/parser/mod.rs function base_statement 1009
+      basetypeexpression
+        implementations
+          rust
+            rust/src/formal/parser/mod.rs function base_type_expression 875
+      basewhilestatement
+        implementations
+          rust
+            rust/src/formal/parser/mod.rs function base_while_statement 1517
+      binary
+        implementations
+          rust
+            rust/src/formal/parser/mod.rs function binary 1552
+      binaryoperator
+        implementations
+          rust
+            rust/src/formal/parser/mod.rs function binary_operator 1541
+      blanklinesbefore
+        implementations
+          rust
+            rust/src/formal/parser/mod.rs function blank_lines_before 433
+      block
+        implementations
+          rust
+            rust/src/formal/parser/mod.rs function block 902
+      closekeywordblock
+        implementations
+          rust
+            rust/src/formal/parser/mod.rs function close_keyword_block 995
+      closingparenthesis
+        implementations
+          javascript
+            js/src/formal/function-parser.js ClassMethod FunctionParser.closingParenthesis 242
+      commandcall
+        implementations
+          rust
+            rust/src/formal/parser/mod.rs function command_call 1374
+      concreterule
+        implementations
+          rust
+            rust/src/formal/parser/concrete.rs function concrete_rule 40
+      condition
+        implementations
+          rust
+            rust/src/formal/parser/mod.rs function condition 1453
+      current
+        implementations
+          rust
+            rust/src/formal/parser/mod.rs function current 240
+      echostatement
+        implementations
+          rust
+            rust/src/formal/parser/mod.rs function echo_statement 1449
+      endstatement
+        implementations
+          rust
+            rust/src/formal/parser/mod.rs function end_statement 327
+      expect
+        implementations
+          rust
+            rust/src/formal/parser/mod.rs function expect 293
+      expectname
+        implementations
+          rust
+            rust/src/formal/parser/mod.rs function expect_name 304
+      expression
+        implementations
+          rust
+            rust/src/formal/parser/mod.rs function expression 1529
+      functiondefinition
+        implementations
+          rust
+            rust/src/formal/parser/mod.rs function function_definition 673
+      functionparser
+        implementations
+          javascript
+            js/src/formal/function-parser.js ClassDeclaration FunctionParser 33
+      hasclosurehandles
+        implementations
+          rust
+            rust/src/formal/parser/concrete.rs function has_closure_handles 17
+      headinglength
+        implementations
+          javascript
+            js/src/formal/function-parser.js ClassMethod FunctionParser.headingLength 194
+          rust
+            rust/src/formal/parser/mod.rs function heading_length 621
+      ifstatement
+        implementations
+          rust
+            rust/src/formal/parser/mod.rs function if_statement 1469
+      importstatement
+        implementations
+          rust
+            rust/src/formal/parser/mod.rs function import_statement 539
+      is
+        implementations
+          rust
+            rust/src/formal/parser/mod.rs function is 281
+      isarrowfunctionstart
+        implementations
+          javascript
+            js/src/formal/function-parser.js ClassMethod FunctionParser.isArrowFunctionStart 49
+      isat
+        implementations
+          rust
+            rust/src/formal/parser/mod.rs function is_at 270
+      isblockafterparentheses
+        implementations
+          javascript
+            js/src/formal/function-parser.js ClassMethod FunctionParser.isBlockAfterParentheses 226
+      isfunctionstart
+        implementations
+          javascript
+            js/src/formal/function-parser.js ClassMethod FunctionParser.isFunctionStart 34
+          rust
+            rust/src/formal/parser/mod.rs function is_function_start 568
+      isimportstart
+        implementations
+          rust
+            rust/src/formal/parser/mod.rs function is_import_start 205
+      iskeywordfunctionstart
+        implementations
+          javascript
+            js/src/formal/function-parser.js ClassMethod FunctionParser.isKeywordFunctionStart 147
+          rust
+            rust/src/formal/parser/mod.rs function is_keyword_function_start 581
+      ismodifier
+        implementations
+          rust
+            rust/src/formal/parser/mod.rs function is_modifier 362
+      isprefixfunctionstart
+        implementations
+          javascript
+            js/src/formal/function-parser.js ClassMethod FunctionParser.isPrefixFunctionStart 159
+          rust
+            rust/src/formal/parser/mod.rs function is_prefix_function_start 587
+      isstatementend
+        implementations
+          rust
+            rust/src/formal/parser/mod.rs function is_statement_end 1122
+      isstaticmethodstart
+        implementations
+          javascript
+            js/src/formal/function-parser.js ClassMethod FunctionParser.isStaticMethodStart 82
+      item
+        implementations
+          rust
+            rust/src/formal/parser/mod.rs function item 450
+      items
+        implementations
+          rust
+            rust/src/formal/parser/mod.rs function items 401
+      kind
+        implementations
+          rust
+            rust/src/formal/parser/mod.rs function kind 244
+      localannouncementlength
+        implementations
+          javascript
+            js/src/formal/function-parser.js ClassMethod FunctionParser.localAnnouncementLength 208
+      locaterule
+        implementations
+          rust
+            rust/src/formal/parser/concrete.rs function locate_rule 50
+      modifiercount
+        implementations
+          rust
+            rust/src/formal/parser/mod.rs function modifier_count 366
+      modifiers
+        implementations
+          javascript
+            js/src/formal/function-parser.js VariableDeclarator modifiers 7
+      new
+        implementations
+          rust
+            rust/src/formal/parser/mod.rs function new 111
+      next
+        implementations
+          rust
+            rust/src/formal/parser/mod.rs function next 253
+      nextvalue
+        implementations
+          rust
+            rust/src/formal/parser/mod.rs function next_value 265
+      numberliteral
+        implementations
+          rust
+            rust/src/formal/parser/mod.rs function number_literal 1860
+      parameterlist
+        implementations
+          rust
+            rust/src/formal/parser/mod.rs function parameter_list 792
+      parseprogram
+        implementations
+          javascript
+            js/src/formal/parser.js function parseProgram 112
+          rust
+            rust/src/formal/parser/concrete.rs function parse_program 71
+            rust/src/formal/parser/mod.rs function parse_program 71
+      parsesource
+        implementations
+          javascript
+            js/src/formal/source-parser.js function parseSource 41
+      peek
+        implementations
+          rust
+            rust/src/formal/parser/mod.rs function peek 235
+      postfix
+        implementations
+          rust
+            rust/src/formal/parser/mod.rs function postfix 1642
+      prefixheadlength
+        implementations
+          javascript
+            js/src/formal/function-parser.js ClassMethod FunctionParser.prefixHeadLength 170
+          rust
+            rust/src/formal/parser/mod.rs function prefix_head_length 641
+      prefixstep
+        implementations
+          rust
+            rust/src/formal/parser/mod.rs function prefix_step 1338
+      primary
+        implementations
+          rust
+            rust/src/formal/parser/mod.rs function primary 1784
+      program
+        implementations
+          rust
+            rust/src/formal/parser/mod.rs function program 378
+      returnstatement
+        implementations
+          rust
+            rust/src/formal/parser/mod.rs function return_statement 1088
+      shortdeclaration
+        implementations
+          rust
+            rust/src/formal/parser/mod.rs function short_declaration 1326
+      skipblanklinesbeforeelse
+        implementations
+          rust
+            rust/src/formal/parser/mod.rs function skip_blank_lines_before_else 1499
+      skipmodifiers
+        implementations
+          rust
+            rust/src/formal/parser/mod.rs function skip_modifiers 370
+      skipnewlines
+        implementations
+          rust
+            rust/src/formal/parser/mod.rs function skip_newlines 321
+      skipseparators
+        implementations
+          rust
+            rust/src/formal/parser/mod.rs function skip_separators 315
+      state
+        implementations
+          rust
+            rust/src/formal/parser/mod.rs function state 186
+      statement
+        implementations
+          rust
+            rust/src/formal/parser/mod.rs function statement 1004
+      staticmethoddefinition
+        implementations
+          javascript
+            js/src/formal/function-parser.js ClassMethod FunctionParser.staticMethodDefinition 98
+      tokennode
+        implementations
+          rust
+            rust/src/formal/parser/concrete.rs function token_node 21
+      typeexpression
+        implementations
+          rust
+            rust/src/formal/parser/mod.rs function type_expression 870
+      unpackedparameters
+        implementations
+          rust
+            rust/src/formal/parser/mod.rs function unpacked_parameters 1262
+      value
+        implementations
+          rust
+            rust/src/formal/parser/mod.rs function value 248
+      whilestatement
+        implementations
+          rust
+            rust/src/formal/parser/mod.rs function while_statement 1512
+      withsource
+        implementations
+          rust
+            rust/src/formal/parser/concrete.rs function with_source 35
+      wordsuntil
+        implementations
+          rust
+            rust/src/formal/parser/mod.rs function words_until 347
+  'module:js/src/formal/function-results.js'
+    kind module
+    files
+      javascript
+        js/src/formal/function-results.js
+          sha256 6b9e444e87d1fcb719f997199a66e87ff40222f5499ecfca4caedc7fa82c5d40
+          reexports
+      rust
+        rust/src/formal/parser/function_results.rs
+          sha256 6fa961ba29da2abf65aaa6ab842f0135f8a2168e53b8f697deb2869a68ac6405
+          reexports
+    api
+      beginresults
+        implementations
+          javascript
+            js/src/formal/function-results.js function beginResults 7
+          rust
+            rust/src/formal/parser/function_results.rs function begin_results 36
+      finishresults
+        implementations
+          javascript
+            js/src/formal/function-results.js function finishResults 79
+          rust
+            rust/src/formal/parser/function_results.rs function finish_results 92
+      resulttype
+        implementations
+          javascript
+            js/src/formal/function-results.js function resultType 21
+          rust
+            rust/src/formal/parser/function_results.rs function result_type 40
+      resultvalue
+        implementations
+          javascript
+            js/src/formal/function-results.js function resultValue 43
+          rust
+            rust/src/formal/parser/function_results.rs function result_value 63
+      unpackcall
+        implementations
+          javascript
+            js/src/formal/function-results.js function unpackCall 121
+          rust
+            rust/src/formal/parser/function_results.rs function unpack_call 149
+      validatedirectcalls
+        implementations
+          javascript
+            js/src/formal/function-results.js function validateDirectCalls 161
+          rust
+            rust/src/formal/parser/function_results.rs function validate_direct_calls 192
+      validateresults
+        implementations
+          javascript
+            js/src/formal/function-results.js function validateResults 149
+          rust
+            rust/src/formal/parser/function_results.rs function validate_results 178
+  'module:js/src/formal/function-scope.js'
+    kind module
+    files
+      javascript
+        js/src/formal/function-scope.js
+          sha256 6acd0daac741149a89a71e1f4906a28ea0f3800158fbd4fb92372ffa3c2a5322
+          reexports
+      rust
+        rust/src/formal/function_scope.rs
+          sha256 88175ff19596710d040cc27e22761bb284b5d829d9f3f3e13fe644e9c508f78e
+          reexports
+    api
+      adapt
+        implementations
+          rust
+            rust/src/formal/function_scope.rs function adapt 153
+      capturerangebounds
+        implementations
+          javascript
+            js/src/formal/function-scope.js function captureRangeBounds 269
+      counterbindings
+        implementations
+          javascript
+            js/src/formal/function-scope.js function counterBindings 159
+      declarebindings
+        implementations
+          rust
+            rust/src/formal/function_scope.rs function declare_bindings 513
+      declareonfirstassignment
+        implementations
+          javascript
+            js/src/formal/function-scope.js function declareOnFirstAssignment 286
+          rust
+            rust/src/formal/function_scope.rs function declare_on_first_assignment 509
+      functionscope
+        implementations
+          javascript
+            js/src/formal/function-scope.js function functionScope 140
+      lexicalreadback
+        implementations
+          javascript
+            js/src/formal/function-scope.js function lexicalReadBack 242
+          rust
+            rust/src/formal/function_scope.rs function lexical_read_back 290
+      lowerbranchlocals
+        implementations
+          javascript
+            js/src/formal/function-scope.js function lowerBranchLocals 117
+          rust
+            rust/src/formal/function_scope.rs function lower_branch_locals 122
+      new
+        implementations
+          rust
+            rust/src/formal/function_scope.rs function new 188
+      separate
+        implementations
+          rust
+            rust/src/formal/function_scope.rs function separate 226
+  'module:js/src/formal/gml-output.js'
+    kind module
+    files
+      javascript
+        js/src/formal/gml-output.js
+          sha256 56d646550d6742a294871a772e519697c71e04c933a4277c330927b4488b40b9
+          reexports
+      rust
+        rust/src/formal/gml_output.rs
+          sha256 ddf3a7361361e98ecfc71785b11a35862cd230403b8fe3870d43f7fef51c9ecc
+          reexports
+    api
+      lower
+        implementations
+          rust
+            rust/src/formal/gml_output.rs function lower 163
+      lowerbufferedgmllines
+        implementations
+          javascript
+            js/src/formal/gml-output.js function lowerBufferedGmlLines 124
+      raise
+        implementations
+          rust
+            rust/src/formal/gml_output.rs function raise 279
+      raisebufferedgmllines
+        implementations
+          javascript
+            js/src/formal/gml-output.js function raiseBufferedGmlLines 160
+  'module:js/src/formal/io.js'
+    kind module
+    files
+      javascript
+        js/src/formal/io.js
+          sha256 04a2ebf1fdeef24a2aa76245561498618f19b42c4e8cdecd3789694b63c5e993
+          reexports
+      rust
+        rust/src/formal/io.rs
+          sha256 746e2a07b12db456f250ab1100730b3d31b103ad77e31eaf00a94656bd139748
+          reexports
+    api
+      bashlibrary
+        implementations
+          javascript
+            js/src/formal/io.js VariableDeclarator bashLibrary 327
+      csharpfilebytesprefix
+        implementations
+          javascript
+            js/src/formal/io.js VariableDeclarator csharpFileBytesPrefix 68
+      csharpinputprefix
+        implementations
+          javascript
+            js/src/formal/io.js VariableDeclarator csharpInputPrefix 69
+      csharpioprefix
+        implementations
+          javascript
+            js/src/formal/io.js VariableDeclarator csharpIoPrefix 67
+      golinkedio
+        implementations
+          javascript
+            js/src/formal/io.js VariableDeclarator goLinkedIo 138
+      haslinkedio
+        implementations
+          javascript
+            js/src/formal/io.js function hasLinkedIo 102
+          rust
+            rust/src/formal/io.rs function has_linked_io 75
+      isiofunction
+        implementations
+          javascript
+            js/src/formal/io.js function isIoFunction 656
+          rust
+            rust/src/formal/io.rs function is_io_function 521
+      libraryarguments
+        implementations
+          javascript
+            js/src/formal/io.js function libraryArguments 299
+          rust
+            rust/src/formal/io.rs function library_arguments 267
+      linkedioname
+        implementations
+          javascript
+            js/src/formal/io.js function linkedIoName 116
+          rust
+            rust/src/formal/io.rs function linked_io_name 38
+      linkedionames
+        implementations
+          javascript
+            js/src/formal/io.js function linkedIoNames 132
+      lowersocketparameters
+        implementations
+          javascript
+            js/src/formal/io.js function lowerSocketParameters 906
+          rust
+            rust/src/formal/io.rs function lower_socket_parameters 1019
+      matlablibrary
+        implementations
+          javascript
+            js/src/formal/io.js VariableDeclarator matlabLibrary 328
+      pathfunctions
+        implementations
+          javascript
+            js/src/formal/io.js VariableDeclarator pathFunctions 60
+      pathoperation
+        implementations
+          rust
+            rust/src/formal/io.rs function path_operation 485
+      pathoperations
+        implementations
+          javascript
+            js/src/formal/io.js VariableDeclarator pathOperations 57
+      raiseargumentcalls
+        implementations
+          javascript
+            js/src/formal/io.js function raiseArgumentCalls 577
+          rust
+            rust/src/formal/io.rs function raise_argument_calls 346
+      recognize
+        implementations
+          rust
+            rust/src/formal/io.rs function recognize 738
+      recognizeio
+        implementations
+          javascript
+            js/src/formal/io.js function recognizeIo 732
+      supports
+        implementations
+          rust
+            rust/src/formal/io.rs function supports 15
+      supportsarguments
+        implementations
+          rust
+            rust/src/formal/io.rs function supports_arguments 240
+      supportscharacterinput
+        implementations
+          javascript
+            js/src/formal/io.js function supportsCharacterInput 140
+          rust
+            rust/src/formal/io.rs function supports_character_input 84
+      supportsfileappend
+        implementations
+          javascript
+            js/src/formal/io.js function supportsFileAppend 221
+          rust
+            rust/src/formal/io.rs function supports_file_append 161
+      supportsfilebytes
+        implementations
+          javascript
+            js/src/formal/io.js function supportsFileBytes 254
+          rust
+            rust/src/formal/io.rs function supports_file_bytes 192
+      supportsfilesystem
+        implementations
+          javascript
+            js/src/formal/io.js function supportsFilesystem 226
+          rust
+            rust/src/formal/io.rs function supports_filesystem 166
+      supportsio
+        implementations
+          javascript
+            js/src/formal/io.js function supportsIo 62
+      supportsprocessarguments
+        implementations
+          javascript
+            js/src/formal/io.js function supportsProcessArguments 290
+      supportsstandardinput
+        implementations
+          javascript
+            js/src/formal/io.js function supportsStandardInput 169
+          rust
+            rust/src/formal/io.rs function supports_standard_input 112
+      supportssystemlibrary
+        implementations
+          javascript
+            js/src/formal/io.js function supportsSystemLibrary 294
+          rust
+            rust/src/formal/io.rs function supports_system_library 262
+      supportstextfiles
+        implementations
+          javascript
+            js/src/formal/io.js function supportsTextFiles 197
+          rust
+            rust/src/formal/io.rs function supports_text_files 139
+      write
+        implementations
+          rust
+            rust/src/formal/io.rs function write 855
+      writeio
+        implementations
+          javascript
+            js/src/formal/io.js function writeIo 793
+  'module:js/src/formal/java-nio.js'
+    kind module
+    files
+      javascript
+        js/src/formal/java-nio.js
+          sha256 ccf1b8cc5ac87a184a4063d332c7392fe39144de72b115acaae4ea09fb746f39
+          reexports
+      rust
+        rust/src/formal/java_nio.rs
+          sha256 bd7c005809758425e789500b9c538d21af765c0ec338821e6477b2ec9bcae5fe
+          reexports
+    api
+      lower
+        implementations
+          rust
+            rust/src/formal/java_nio.rs function lower 149
+      lowerjavanio
+        implementations
+          javascript
+            js/src/formal/java-nio.js function lowerJavaNio 212
+      portablejavapath
+        implementations
+          javascript
+            js/src/formal/java-nio.js function portableJavaPath 15
+      portablepath
+        implementations
+          rust
+            rust/src/formal/java_nio.rs function portable_path 12
+  'module:js/src/formal/java-string-builders.js'
+    kind module
+    files
+      javascript
+        js/src/formal/java-string-builders.js
+          sha256 1e4d9f6fa9e174c15b23be1040d65a38897a8be9179b87c92c1ec3c7fa61c9fd
+          reexports
+      rust
+        rust/src/formal/java_string_builders.rs
+          sha256 d023abf02e1b3521adeff1a81b672e42ca8c1217b26eadc20949f69ddfdaae64
+          reexports
+    api
+      lower
+        implementations
+          rust
+            rust/src/formal/java_string_builders.rs function lower 209
+      lowerjavastringbuilders
+        implementations
+          javascript
+            js/src/formal/java-string-builders.js function lowerJavaStringBuilders 167
+  'module:js/src/formal/languages.js'
+    kind module
+    files
+      javascript
+        js/src/formal/languages.d.ts
+          sha256 76f65137e9a3da8e0a26a1da773c8e28f6297ce396fd4a2b9c0a0695deab3097
+          reexports
+        js/src/formal/languages.js
+          sha256 1ceac46c244b05406bf5f44ad70ccfb15786dae648a40431f4db4bf64c5e8170
+          reexports
+      rust
+        rust/src/formal/languages.rs
+          sha256 a6d9ce59a6413e4b642f35d222e5c89e5e76e6b0b53ebaabd03ddfac04462068
+          reexports
+        rust/src/formal/more_languages.rs
+          sha256 609433d71250b284f70f65ed4690164b25f91008fcc8c72662239414d9eacca8
+          reexports
+        rust/src/formal/query_languages.rs
+          sha256 8917cc26a2fea6ca98cc3629df24414fb28fc4d507a44516da4d303022b3991a
+          reexports
+        rust/src/formal/scalar.rs
+          sha256 7049e53cbb4d41934fff8e01c5e0037654d66c7b9b0d62950a74d8be8d817365
+          reexports
+    api
+      embeds
+        implementations
+          rust
+            rust/src/formal/languages.rs function embeds 127
+      grammarlanguageids
+        implementations
+          javascript
+            js/src/formal/languages.d.ts VariableDeclarator grammarLanguageIds 2
+            js/src/formal/languages.js VariableDeclarator grammarLanguageIds 984
+      istyped
+        implementations
+          rust
+            rust/src/formal/languages.rs function is_typed 332
+      languageids
+        implementations
+          rust
+            rust/src/formal/languages.rs function language_ids 1446
+      languages
+        implementations
+          javascript
+            js/src/formal/languages.d.ts VariableDeclarator languages 1
+            js/src/formal/languages.js VariableDeclarator languages 25
+      languagesyntax
+        implementations
+          javascript
+            js/src/formal/languages.js function languageSyntax 974
+          rust
+            rust/src/formal/languages.rs function language_syntax 1425
+      machinetargetids
+        implementations
+          rust
+            rust/src/formal/languages.rs function machine_target_ids 1410
+      namingconvention
+        implementations
+          javascript
+            js/src/formal/languages.js function namingConvention 967
+          rust
+            rust/src/formal/languages.rs function naming_convention 325
+      operator
+        implementations
+          rust
+            rust/src/formal/languages.rs function operator 309
+      querylanguageids
+        implementations
+          javascript
+            js/src/formal/languages.d.ts VariableDeclarator queryLanguageIds 4
+            js/src/formal/languages.js VariableDeclarator queryLanguageIds 987
+          rust
+            rust/src/formal/query_languages.rs function query_language_ids 31
+      same
+        implementations
+          rust
+            rust/src/formal/languages.rs function same 30
+      scalarlanguageids
+        implementations
+          javascript
+            js/src/formal/languages.d.ts VariableDeclarator scalarLanguageIds 3
+            js/src/formal/languages.js VariableDeclarator scalarLanguageIds 904
+      supportsmachinearrayparameters
+        implementations
+          rust
+            rust/src/formal/languages.rs function supports_machine_array_parameters 1414
+      syntax
+        implementations
+          rust
+            rust/src/formal/scalar.rs function syntax 9
+  'module:js/src/formal/lexer.js'
+    kind module
+    files
+      javascript
+        js/src/formal/lexer.js
+          sha256 fd93ce2914a165ca6da745c6a0e708fb5365854862353252eaa444e2e7e214af
+          reexports
+            SyntaxError
+      rust
+        rust/src/formal/lexer.rs
+          sha256 e3c93de066dbaf88f5cfad05abffb97bb8781449523b51620df3831a4cd8765b
+          reexports
+    api
+      bashdelimiterend
+        implementations
+          javascript
+            js/src/formal/lexer.js function bashDelimiterEnd 22
+          rust
+            rust/src/formal/lexer.rs function bash_delimiter_end 97
+      blockcommenttext
+        implementations
+          javascript
+            js/src/formal/lexer.js function blockCommentText 265
+          rust
+            rust/src/formal/lexer.rs function block_comment_text 435
+      commenttext
+        implementations
+          javascript
+            js/src/formal/lexer.js function commentText 259
+          rust
+            rust/src/formal/lexer.rs function comment_text 429
+      decodeescapes
+        implementations
+          javascript
+            js/src/formal/lexer.js function decodeEscapes 229
+          rust
+            rust/src/formal/lexer.rs function decode_escapes 278
+      decodeescapesfor
+        implementations
+          rust
+            rust/src/formal/lexer.rs function decode_escapes_for 322
+      rubydelimiterend
+        implementations
+          javascript
+            js/src/formal/lexer.js function rubyDelimiterEnd 17
+      shown
+        implementations
+          rust
+            rust/src/formal/lexer.rs function shown 90
+      sigiled
+        implementations
+          rust
+            rust/src/formal/lexer.rs function sigiled 82
+      tokenize
+        implementations
+          javascript
+            js/src/formal/lexer.js function tokenize 275
+          rust
+            rust/src/formal/lexer.rs function tokenize 477
+      withsymbols
+        implementations
+          rust
+            rust/src/formal/lexer.rs function with_symbols 460
+      word
+        implementations
+          rust
+            rust/src/formal/lexer.rs function word 38
+      zigtext
+        implementations
+          rust
+            rust/src/formal/lexer.rs function zig_text 283
+  'module:js/src/formal/lexer/hex-real.js'
+    kind module
+    files
+      javascript
+        js/src/formal/lexer/hex-real.js
+          sha256 1fdd7b1e6ec442e00e1ae510bdf743312fea20f1326d297ab5ad9e9a6a050af4
+          reexports
+      rust
+        rust/src/formal/lexer/hex_real.rs
+          sha256 66ecb28886049cea5ac9aefa4f76b50022513e1db1064255321839a7f7ab251b
+          reexports
+    api
+      gohexreal
+        implementations
+          javascript
+            js/src/formal/lexer/hex-real.js function goHexReal 36
+          rust
+            rust/src/formal/lexer/hex_real.rs function go_hex_real 70
+  'module:js/src/formal/lexer/interpolation.js'
+    kind module
+    files
+      javascript
+        js/src/formal/lexer/interpolation.js
+          sha256 e5558885444db70f9dec218d9f146230e5eb5438dea4d1d740dbde4d692e17e9
+          reexports
+        js/src/formal/parse-text-literal.js
+          sha256 8a21c40adbe6e9cb81775cacb0547736d39289776a0b53cf4d27f053ce83689c
+          reexports
+      rust
+        rust/src/formal/interpolation.rs
+          sha256 3398029c96eb2c98cfd66a76b18fc5cdc1ce2aed2e18d73ef32edaa5066cc8a3
+          reexports
+        rust/src/formal/parser/text_literals.rs
+          sha256 6f38627012ebcf8a3f50b101c570d92959fa50df15cbc2969e3a47eddf20378a
+          reexports
+    api
+      braceddelimiterend
+        implementations
+          javascript
+            js/src/formal/lexer/interpolation.js function bracedDelimiterEnd 122
+          rust
+            rust/src/formal/interpolation.rs function braced_delimiter_end 249
+      builtintemplate
+        implementations
+          javascript
+            js/src/formal/parse-text-literal.js function builtinTemplate 283
+      fieldtokens
+        implementations
+          rust
+            rust/src/formal/interpolation.rs function field_tokens 209
+      hasnestedquotes
+        implementations
+          javascript
+            js/src/formal/lexer/interpolation.js function hasNestedQuotes 16
+          rust
+            rust/src/formal/interpolation.rs function has_nested_quotes 231
+      nimtemplate
+        implementations
+          rust
+            rust/src/formal/parser/text_literals.rs function nim_template 10
+      parsetextliteral
+        implementations
+          javascript
+            js/src/formal/parse-text-literal.js function parseTextLiteral 5
+      rawtemplate
+        implementations
+          rust
+            rust/src/formal/parser/text_literals.rs function raw_template 47
+      splitinterpolation
+        implementations
+          rust
+            rust/src/formal/interpolation.rs function split_interpolation 48
+      textliteral
+        implementations
+          rust
+            rust/src/formal/parser/text_literals.rs function text_literal 76
+  'module:js/src/formal/lexer/python.js'
+    kind module
+    files
+      javascript
+        js/src/formal/lexer/python.js
+          sha256 8ac2f9572d83ecf95be80a236ee7669c10911b5f0d9e76fd63fea9f125cc57aa
+          reexports
+      rust
+        rust/src/formal/lexer/python.rs
+          sha256 62222f43fa763df19b5acd4093a1e4d25757bc239c91443ff45bb2a00b2ddfce
+          reexports
+    api
+      pythonliteral
+        implementations
+          javascript
+            js/src/formal/lexer/python.js function pythonLiteral 52
+          rust
+            rust/src/formal/lexer/python.rs function python_literal 7
+  'module:js/src/formal/library-members.js'
+    kind module
+    files
+      javascript
+        js/src/formal/library-members.js
+          sha256 07826d6efcf4d7d0c53c480bb7f9082c28fce6b9a4ea01b1aa9ec139b8d1981b
+          reexports
+        js/src/meta/library-members.js
+          sha256 24149bb94a703c2b2a2b97832a0c60675965ba22eedf38077e98c5ee3ae96505
+          reexports
+      rust
+        rust/src/meta/library_members.rs
+          sha256 28de99b4cba3c3a811853f99afdc5de1af042eeb569c533c559426c47ab9f322
+          reexports
+    api
+      absolutevalue
+        implementations
+          javascript
+            js/src/meta/library-members.js function absoluteValue 22
+          rust
+            rust/src/meta/library_members.rs function absolute_value 25
+      absolutevaluename
+        implementations
+          javascript
+            js/src/meta/library-members.js VariableDeclarator absoluteValueName 12
+      absolutevaluespelling
+        implementations
+          javascript
+            js/src/meta/library-members.js function absoluteValueSpelling 28
+          rust
+            rust/src/meta/library_members.rs function absolute_value_spelling 30
+      librarysource
+        implementations
+          javascript
+            js/src/meta/library-members.js function librarySource 131
+          rust
+            rust/src/meta/library_members.rs function library_source 122
+      overloadedlength
+        implementations
+          javascript
+            js/src/meta/library-members.js function overloadedLength 17
+          rust
+            rust/src/meta/library_members.rs function overloaded_length 19
+      preparelibrarywriter
+        implementations
+          javascript
+            js/src/formal/library-members.js function prepareLibraryWriter 4
+      resolveexpression
+        implementations
+          rust
+            rust/src/meta/library_members.rs function resolve_expression 944
+      resolvelibraryexpression
+        implementations
+          javascript
+            js/src/meta/library-members.js function resolveLibraryExpression 1211
+      writeabsolutevalue
+        implementations
+          javascript
+            js/src/formal/library-members.js function writeAbsoluteValue 10
+  'module:js/src/formal/lifting.js'
+    kind module
+    files
+      javascript
+        js/src/formal/lifting.js
+          sha256 90965245bfe56522129ad380633ebbc10ab572681fc3d62a8e6798edd5a11163
+          reexports
+            countingLoops
+      rust
+        rust/src/formal/lifting.rs
+          sha256 54088018c822a0a18ec82c998696c4d58179dca6cedde44496f41301ee181dfd
+          reexports
+    api
+      liftprogram
+        implementations
+          javascript
+            js/src/formal/lifting.js function liftProgram 1009
+          rust
+            rust/src/formal/lifting.rs function lift_program 1251
+  'module:js/src/formal/loop-control.js'
+    kind module
+    files
+      javascript
+        js/src/formal/loop-control.js
+          sha256 84e802c250bbd97700deb2d82f7fd570aca79e3f3715c483d180d413f113fc38
+          reexports
+      rust
+        rust/src/formal/loop_control.rs
+          sha256 61608509f6869c1689edf8f925be80b036107e5612d62ca64c7a8bc7aee815a0
+          reexports
+    api
+      action
+        implementations
+          rust
+            rust/src/formal/loop_control.rs function action 50
+      checkcontinuebeforeupdate
+        implementations
+          javascript
+            js/src/formal/loop-control.js function checkContinueBeforeUpdate 83
+          rust
+            rust/src/formal/loop_control.rs function check_continue_before_update 60
+      loopcontrolaction
+        implementations
+          javascript
+            js/src/formal/loop-control.js function loopControlAction 51
+      loopcontrolword
+        implementations
+          javascript
+            js/src/formal/loop-control.js function loopControlWord 44
+      readloopcontrol
+        implementations
+          javascript
+            js/src/formal/loop-control.js function readLoopControl 60
+      rejectswitchbreak
+        implementations
+          javascript
+            js/src/formal/loop-control.js function rejectSwitchBreak 108
+          rust
+            rust/src/formal/loop_control.rs function reject_switch_break 86
+      word
+        implementations
+          rust
+            rust/src/formal/loop_control.rs function word 5
+  'module:js/src/formal/loop-parser.js'
+    kind module
+    files
+      javascript
+        js/src/formal/loop-parser.js
+          sha256 5051553e727c7ec4d50fb347a32ed43c0342a1bed5b59932c34375dcc89ca2dc
+          reexports
+      rust
+        rust/src/formal/parser/loops.rs
+          sha256 a167e97762b68e8912cf16a0dc988d5b7bf325233e42de4434efc9e89965170a
+          reexports
+    api
+      assignmentsymbols
+        implementations
+          javascript
+            js/src/formal/loop-parser.js VariableDeclarator assignmentSymbols 367
+      controlbody
+        implementations
+          javascript
+            js/src/formal/loop-parser.js function controlBody 446
+          rust
+            rust/src/formal/parser/loops.rs function control_body 364
+      countingloop
+        implementations
+          javascript
+            js/src/formal/loop-parser.js function countingLoop 398
+          rust
+            rust/src/formal/parser/loops.rs function counting_loop 915
+      dowhilestatement
+        implementations
+          javascript
+            js/src/formal/loop-parser.js function doWhileStatement 522
+          rust
+            rust/src/formal/parser/loops.rs function do_while_statement 81
+      foreachstatement
+        implementations
+          rust
+            rust/src/formal/parser/loops.rs function foreach_statement 192
+      forstatement
+        implementations
+          rust
+            rust/src/formal/parser/loops.rs function for_statement 121
+      forupdate
+        implementations
+          rust
+            rust/src/formal/parser/loops.rs function for_update 483
+      isinfiniteloop
+        implementations
+          javascript
+            js/src/formal/loop-parser.js function isInfiniteLoop 438
+      numericfor
+        implementations
+          rust
+            rust/src/formal/parser/loops.rs function numeric_for 298
+      privatebindingname
+        implementations
+          javascript
+            js/src/formal/loop-parser.js function privateBindingName 477
+          rust
+            rust/src/formal/parser/loops.rs function private_binding_name 62
+      rangefor
+        implementations
+          rust
+            rust/src/formal/parser/loops.rs function range_for 323
+      rubyloop
+        implementations
+          rust
+            rust/src/formal/parser/loops.rs function ruby_loop 408
+      rubyloopmethod
+        implementations
+          javascript
+            js/src/formal/loop-parser.js function rubyLoopMethod 252
+          rust
+            rust/src/formal/parser/loops.rs function ruby_loop_method 393
+      stepoperator
+        implementations
+          rust
+            rust/src/formal/parser/loops.rs function step_operator 19
+      stepoperators
+        implementations
+          javascript
+            js/src/formal/loop-parser.js VariableDeclarator stepOperators 366
+      withloops
+        implementations
+          javascript
+            js/src/formal/loop-parser.js function withLoops 887
+  'module:js/src/formal/lowering.js'
+    kind module
+    files
+      javascript
+        js/src/formal/lowering.js
+          sha256 92ff30aeddf0e1ec85dadcd7eb7f282fee51f9b034b172ffa1520e29ff70afc8
+          reexports
+      rust
+        rust/src/formal/lowering.rs
+          sha256 7b32bc6d6b1c49c24b681687f57e850c3558c82ae4a434cb3b5ad9b8ffcb6ebb
+          reexports
+    api
+      isrelation
+        implementations
+          rust
+            rust/src/formal/lowering.rs function is_relation 134
+      lowerfortarget
+        implementations
+          rust
+            rust/src/formal/lowering.rs function lower_for_target 1003
+      lowerprogram
+        implementations
+          javascript
+            js/src/formal/lowering.js function lowerProgram 709
+          rust
+            rust/src/formal/lowering.rs function lower_program 999
+      requireplatformio
+        implementations
+          rust
+            rust/src/formal/lowering.rs function require_platform_io 104
+  'module:js/src/formal/machine-assembly.js'
+    kind module
+    files
+      javascript
+        js/src/formal/machine-assembly.js
+          sha256 c16e78d5989caa1d5e0f2b97c3778b8618be5c036551207c8e7d006c62512ae4
+          reexports
+      rust
+        rust/src/formal/machine_assembly.rs
+          sha256 9225ab579d5f37ecc94d1add1a2027874671d957335fe4f6e6e67a31b98130cc
+          reexports
+    api
+      gastext
+        implementations
+          javascript
+            js/src/formal/machine-assembly.js function gasText 28
+          rust
+            rust/src/formal/machine_assembly.rs function gas_text 20
+      jumplabel
+        implementations
+          javascript
+            js/src/formal/machine-assembly.js function jumpLabel 45
+          rust
+            rust/src/formal/machine_assembly.rs function jump_label 41
+      slotsymbol
+        implementations
+          javascript
+            js/src/formal/machine-assembly.js function slotSymbol 43
+          rust
+            rust/src/formal/machine_assembly.rs function slot_symbol 36
+      writearm64
+        implementations
+          javascript
+            js/src/formal/machine-assembly.js function writeArm64 486
+          rust
+            rust/src/formal/machine_assembly.rs function write_arm64 658
+      writegas
+        implementations
+          javascript
+            js/src/formal/machine-assembly.js function writeGas 265
+          rust
+            rust/src/formal/machine_assembly.rs function write_gas 348

@@ -2,10 +2,8 @@
 // independent, executable Python solution. Only simple integer expressions,
 // assignments, pre-tested loops, one-sided branches and printing are allowed.
 // No production translator or grammar is involved in these templates.
-import {
-  naturalLanguage,
-  naturalLanguageIds,
-} from '../../js/src/natural/catalog.js';
+import controlledProfiles from '../../examples/rosetta/priority/controlled-profiles.mjs';
+import { naturalLanguage } from '../../js/src/natural/catalog.js';
 import { fixtureLocals } from './integer-locals.mjs';
 import { machineSources } from './integer-machines.mjs';
 import { render } from './controlled-phrases.mjs';
@@ -518,7 +516,7 @@ export function independentSources(python, sqlTemporaries) {
       ? structured(program, id, languages[base])
       : sources[base];
   }
-  for (const id of naturalLanguageIds()) {
+  for (const id of controlledProfiles) {
     sources[id] = sentences(program, naturalLanguage(id));
   }
   return sources;

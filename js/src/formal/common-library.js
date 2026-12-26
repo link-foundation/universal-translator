@@ -5,6 +5,7 @@
 // spell a call. `recognizeCommonLibrary` does the reverse, so a program
 // that calls the library can be translated to any language.
 //
+import { rustMaps, moduleImports } from './rust-maps.js';
 import { languageSyntax, namingConvention } from './languages.js';
 import { nameWords, spellName } from './names.js';
 import { node, rewrite, walk } from '../meta/tree.js';
@@ -303,6 +304,11 @@ export function recognizeCommonLibrary(program, { from } = {}) {
     (id !== 'javascript' && program.main.statements.some(isLibraryLoad));
   const mayRead = (call) =>
     call?.kind === 'Call' && !ownFunctions.has(call.callee);
+  const nativeMap = id === 'rust' ? rustMaps(program) : undefined;
+  const readCollection = (current) =>
+    nativeMap?.(current) ||
+    ((imported || current.value?.native) &&
+      recognizeCollection(current, mayRead));
   const recognized = rewrite(program, (current) => {
     if (
       id === 'ada' &&
@@ -319,7 +325,7 @@ export function recognizeCommonLibrary(program, { from } = {}) {
         { arguments: [], sourceMember: current.name }
       );
     }
-    const collection = imported && recognizeCollection(current, mayRead);
+    const collection = readCollection(current);
     const io =
       (imported || id === 'csharp' || hasLinkedIo(id)) &&
       mayRead(current) &&
@@ -431,7 +437,11 @@ function libraryOperation(current, to, useCommon) {
 
 // Context rule: spell each library call for the target language and list
 // the lines that make the library available.
-export function spellCommonLibrary(program, { to, target }) {
+export function spellCommonLibrary(program, { to, target, from }) {
+  const modules =
+    from === 'rust' && ['javascript', 'typescript'].includes(to)
+      ? moduleImports(program.imports)
+      : [];
   const access =
     target === 'javascript@es5' ? es5Access : commonLibraryAccess[to];
   if (!access) {
@@ -462,6 +472,13 @@ export function spellCommonLibrary(program, { to, target }) {
     ) {
       return { ...current, emptyCollection: true };
     }
+    if (
+      current.kind === 'CollectionCall' &&
+      current.native &&
+      ['javascript', 'typescript'].includes(to)
+    ) {
+      return current;
+    }
     const operation = libraryOperation(current, to, useCommon);
     if (!operation) {
       return current;
@@ -473,11 +490,12 @@ export function spellCommonLibrary(program, { to, target }) {
       callee: libraryCallee(current.kind, to, access, spelling),
     };
   });
-  return used.size
-    ? { ...spelled, libraryImports: access.imports?.([...used]) ?? [] }
-    : useCommon
-      ? { ...program, libraryImports: access.imports?.([]) ?? [] }
-      : program;
+  if (!used.size && !useCommon && !modules.length) {
+    return program;
+  }
+  const library =
+    used.size || useCommon ? (access.imports?.([...used]) ?? []) : [];
+  return { ...spelled, libraryImports: [...modules, ...library] };
 }
 
 function libraryCallee(kind, target, access, spelling) {

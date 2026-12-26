@@ -1,11 +1,9 @@
 #!/usr/bin/env node
 // Independent algorithms, written in the profiles' sentence templates. This
 // builder never consumes the JS reference or invokes the translator.
+import controlledProfiles from '../../examples/rosetta/priority/controlled-profiles.mjs';
 import { readFile, writeFile } from 'node:fs/promises';
-import {
-  naturalLanguage,
-  naturalLanguageIds,
-} from '../../js/src/natural/catalog.js';
+import { naturalLanguage } from '../../js/src/natural/catalog.js';
 import { render } from './controlled-phrases.mjs';
 
 function sentences(profile) {
@@ -338,7 +336,7 @@ function quarterSquare({
 }
 
 const check = process.argv.includes('--check');
-const profiles = naturalLanguageIds();
+const profiles = controlledProfiles;
 for (const [page, program] of [
   [1173, foreach],
   [1175, postTest],

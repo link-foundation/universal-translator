@@ -1,296 +1,296 @@
 production-mapping:
-  language: javascript
+  language javascript
   arguments:
-    surface: javascript
+    surface javascript
   array:
-    means: ArrayLiteral
+    means ArrayLiteral
   array_pattern:
-    surface: javascript
+    surface javascript
   arrow_function:
-    means: Lambda
+    means Lambda
   assignment_expression:
-    means: AssignmentExpression
+    means AssignmentExpression
   assignment_pattern:
-    surface: javascript
+    surface javascript
   augmented_assignment_expression:
-    means: AssignmentExpression
+    means AssignmentExpression
   await_expression:
-    surface: javascript
+    surface javascript
   binary_expression:
-    means: Binary
+    means Binary
   break_statement:
-    surface: javascript
+    surface javascript
   call_expression:
-    means: Call
+    means Call
   catch_clause:
-    means: Catch
+    means Catch
   class:
-    means: Class
+    means Class
   class_body:
-    surface: javascript
+    surface javascript
   class_declaration:
-    means: Class
+    means Class
   class_heritage:
-    surface: javascript
+    surface javascript
   class_static_block:
-    surface: javascript
+    surface javascript
   comment:
-    means: Comment
+    means Comment
   computed_property_name:
-    surface: javascript
+    surface javascript
   continue_statement:
-    surface: javascript
+    surface javascript
   debugger_statement:
-    surface: javascript
+    surface javascript
   declaration:
-    surface: javascript
+    surface javascript
   decorator:
-    surface: javascript
+    surface javascript
   decorator_call_expression:
-    surface: javascript
+    surface javascript
   decorator_member_expression:
-    surface: javascript
+    surface javascript
   do_statement:
-    surface: javascript
+    surface javascript
   else_clause:
-    surface: javascript
+    surface javascript
   empty_statement:
-    means: Skip
+    means Skip
   escape_sequence:
-    surface: javascript
+    surface javascript
   export_clause:
-    surface: javascript
+    surface javascript
   export_specifier:
-    surface: javascript
+    surface javascript
   export_statement:
-    surface: javascript
+    surface javascript
   expression:
-    surface: javascript
+    surface javascript
   expression_statement:
-    means: Evaluate
+    means Evaluate
   false:
-    means: Boolean
+    means Boolean
   field_definition:
-    surface: javascript
+    surface javascript
   finally_clause:
-    surface: javascript
+    surface javascript
   for_in_statement:
-    surface: javascript
+    surface javascript
   for_statement:
-    surface: javascript
+    surface javascript
   formal_parameters:
-    means: Parameters
+    means Parameters
   function_declaration:
-    means: Function
+    means Function
   function_expression:
-    means: Lambda
+    means Lambda
   generator_function:
-    surface: javascript
+    surface javascript
   generator_function_declaration:
-    surface: javascript
+    surface javascript
   hash_bang_line:
-    surface: javascript
+    surface javascript
   html_character_reference:
-    surface: javascript
+    surface javascript
   html_comment:
-    means: Comment
+    means Comment
   identifier:
-    means: Name
+    means Name
   if_statement:
-    means: If
+    means If
   import:
-    surface: javascript
+    surface javascript
   import_attribute:
-    surface: javascript
+    surface javascript
   import_clause:
-    surface: javascript
+    surface javascript
   import_specifier:
-    surface: javascript
+    surface javascript
   import_statement:
-    means: Import
+    means Import
   jsx_attribute:
-    surface: javascript
+    surface javascript
   jsx_closing_element:
-    surface: javascript
+    surface javascript
   jsx_element:
-    surface: javascript
+    surface javascript
   jsx_expression:
-    surface: javascript
+    surface javascript
   jsx_identifier:
-    surface: javascript
+    surface javascript
   jsx_namespace_name:
-    surface: javascript
+    surface javascript
   jsx_opening_element:
-    surface: javascript
+    surface javascript
   jsx_self_closing_element:
-    surface: javascript
+    surface javascript
   jsx_text:
-    surface: javascript
+    surface javascript
   labeled_statement:
-    surface: javascript
+    surface javascript
   lexical_declaration:
-    surface: javascript
+    surface javascript
   member_expression:
-    surface: javascript
+    surface javascript
   meta_property:
-    surface: javascript
+    surface javascript
   method_definition:
-    surface: javascript
+    surface javascript
   named_imports:
-    surface: javascript
+    surface javascript
   namespace_export:
-    surface: javascript
+    surface javascript
   namespace_import:
-    surface: javascript
+    surface javascript
   nested_identifier:
-    surface: javascript
+    surface javascript
   new_expression:
-    surface: javascript
+    surface javascript
   null:
-    means: Null
+    means Null
   number:
-    means: Number
+    means Number
   object:
-    surface: javascript
+    surface javascript
   object_assignment_pattern:
-    surface: javascript
+    surface javascript
   object_pattern:
-    surface: javascript
+    surface javascript
   optional_chain:
-    surface: javascript
+    surface javascript
   pair:
-    surface: javascript
+    surface javascript
   pair_pattern:
-    surface: javascript
+    surface javascript
   parenthesized_expression:
-    surface: javascript
+    surface javascript
   pattern:
-    surface: javascript
+    surface javascript
   primary_expression:
-    surface: javascript
+    surface javascript
   private_property_identifier:
-    surface: javascript
+    surface javascript
   program:
-    means: SourceProgram
+    means SourceProgram
   regex:
-    surface: javascript
+    surface javascript
   regex_flags:
-    surface: javascript
+    surface javascript
   regex_pattern:
-    surface: javascript
+    surface javascript
   rest_pattern:
-    surface: javascript
+    surface javascript
   return_statement:
-    means: Return
+    means Return
   sequence_expression:
-    means: ExpressionSequence
+    means ExpressionSequence
   spread_element:
-    surface: javascript
+    surface javascript
   statement:
-    surface: javascript
+    surface javascript
   statement_block:
-    means: Block
+    means Block
   string:
-    means: Text
+    means Text
   subscript_expression:
-    means: Index
+    means Index
   super:
-    surface: javascript
+    surface javascript
   switch_body:
-    surface: javascript
+    surface javascript
   switch_case:
-    surface: javascript
+    surface javascript
   switch_default:
-    surface: javascript
+    surface javascript
   switch_statement:
-    surface: javascript
+    surface javascript
   template_string:
-    means: Interpolation
+    means Interpolation
   template_substitution:
-    surface: javascript
+    surface javascript
   ternary_expression:
-    surface: javascript
+    surface javascript
   this:
-    surface: javascript
+    surface javascript
   throw_statement:
-    means: Throw
+    means Throw
   true:
-    means: Boolean
+    means Boolean
   try_statement:
-    means: Try
+    means Try
   unary_expression:
-    means: Unary
+    means Unary
   undefined:
-    surface: javascript
+    surface javascript
   unescaped_double_jsx_string_fragment:
-    surface: javascript
+    surface javascript
   unescaped_double_string_fragment:
-    surface: javascript
+    surface javascript
   unescaped_single_jsx_string_fragment:
-    surface: javascript
+    surface javascript
   unescaped_single_string_fragment:
-    surface: javascript
+    surface javascript
   update_expression:
-    means: Update
+    means Update
   using_declaration:
-    surface: javascript
+    surface javascript
   variable_declaration:
-    surface: javascript
+    surface javascript
   variable_declarator:
-    means: Declaration
+    means Declaration
   while_statement:
-    means: While
+    means While
   with_statement:
-    surface: javascript
+    surface javascript
   yield_expression:
-    surface: javascript
+    surface javascript
   _augmented_assignment_lhs:
-    surface: javascript
+    surface javascript
   _automatic_semicolon:
-    surface: javascript
+    surface javascript
   _call_signature:
-    surface: javascript
+    surface javascript
   _destructuring_pattern:
-    surface: javascript
+    surface javascript
   _expressions:
-    surface: javascript
+    surface javascript
   _for_header:
-    surface: javascript
+    surface javascript
   _formal_parameter:
-    surface: javascript
+    surface javascript
   _from_clause:
-    surface: javascript
+    surface javascript
   _identifier:
-    surface: javascript
+    surface javascript
   _initializer:
-    surface: javascript
+    surface javascript
   _jsx_attribute:
-    surface: javascript
+    surface javascript
   _jsx_attribute_name:
-    surface: javascript
+    surface javascript
   _jsx_attribute_value:
-    surface: javascript
+    surface javascript
   _jsx_child:
-    surface: javascript
+    surface javascript
   _jsx_element:
-    surface: javascript
+    surface javascript
   _jsx_element_name:
-    surface: javascript
+    surface javascript
   _jsx_identifier:
-    surface: javascript
+    surface javascript
   _jsx_string:
-    surface: javascript
+    surface javascript
   _lhs_expression:
-    surface: javascript
+    surface javascript
   _module_export_name:
-    surface: javascript
+    surface javascript
   _property_name:
-    surface: javascript
+    surface javascript
   _reserved_identifier:
-    surface: javascript
+    surface javascript
   _semicolon:
-    surface: javascript
+    surface javascript
   _template_chars:
-    surface: javascript
+    surface javascript
   _ternary_qmark:
-    surface: javascript
+    surface javascript

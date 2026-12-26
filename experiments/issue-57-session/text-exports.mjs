@@ -1,13 +1,14 @@
 // Text constants and tables may refer to pure default text exports.
+import { readModules, formatModules } from './module-links.mjs';
 import {
   readImports,
   importLines,
   importLinks,
   translateImports,
 } from './text-imports.mjs';
-import { Link, formatNested } from 'links-notation';
+import { Link } from 'links-notation';
 import { neutralName, spellName } from '../../js/src/formal/names.js';
-import { parseLinks, reference, references } from '../../js/src/meta/links.js';
+import { reference, references } from '../../js/src/meta/links.js';
 import { reaches } from '../../js/src/meta/ontology.js';
 import { parseModule } from '../issue-32/source-obligations.mjs';
 
@@ -277,7 +278,7 @@ function describe(docs, bindings, header) {
       return undefined;
     }
     items.push(layout);
-    return formatNested([new Link('module', items)]);
+    return formatModules([new Link('module', items)]);
   }
   if (!bindings.size) {
     return undefined;
@@ -290,7 +291,7 @@ function describe(docs, bindings, header) {
       new Link(profile, [new Link(name), new Link('text', [new Link(value)])])
     );
   }
-  return formatNested([new Link('module', items)]);
+  return formatModules([new Link('module', items)]);
 }
 
 function emitTemplate(key, value) {
@@ -338,7 +339,7 @@ function emitTable(lines, [name, ...pairs], js, ordered) {
 
 function emit(meta, language) {
   const js = language === 'javascript';
-  const bindings = parseLinks(meta)[0].values;
+  const bindings = readModules(meta)[0].values;
   const docs =
     bindings[0]?.id === 'documentation' ? bindings.shift().values : [];
   const lines = references(docs).map((text) => (js ? '// ' : '//! ') + text);
@@ -378,7 +379,7 @@ export function translateTextExports(source, language, path, load) {
   if (read(output, other) !== meta) {
     return undefined;
   }
-  const items = parseLinks(meta)[0].values;
+  const items = readModules(meta)[0].values;
   const dependencies = translateImports(
     items,
     language,

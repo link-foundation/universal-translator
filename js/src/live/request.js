@@ -1,3 +1,4 @@
+import { isQuestionApi } from '../questions/lookup.js';
 import { readRules } from '../translation/rules-notation.js';
 import { checkStyle } from '../translation/style.js';
 
@@ -30,6 +31,13 @@ export function checkRules(given, allowRegexRules) {
     );
   }
   return rules;
+}
+
+export function questionOptions(body) {
+  if (body.questionApi !== undefined && !isQuestionApi(body.questionApi)) {
+    throw new Error('Unknown questionApi');
+  }
+  return body.questionApi ? { questionApi: body.questionApi } : {};
 }
 
 export function checkRequest(body, { allowRegexRules = false } = {}) {
@@ -71,6 +79,7 @@ export function checkRequest(body, { allowRegexRules = false } = {}) {
     rules,
     options: {
       mode: body.mode,
+      ...questionOptions(body),
       commonLibrary: body.commonLibrary === true,
       commentLanguage: body.commentLanguage,
       commentFrom: body.commentFrom,

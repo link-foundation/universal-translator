@@ -1,10 +1,10 @@
+import { readModules } from '../../experiments/issue-57-session/module-links.mjs';
 import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
 import { describe, it } from 'test-anywhere';
 import { translateTextModule } from '../../experiments/issue-57-session/text-functions.mjs';
 import { readSource } from '../../experiments/issue-57-session/module-bindings.mjs';
 import { auditSource } from '../../experiments/issue-57-session/source-roundtrip.mjs';
-import { parseLinks } from '../src/meta/links.js';
 
 const path = 'rust/src/natural/levels.rs';
 const source = readSource(path);
@@ -16,7 +16,7 @@ const run = (text) =>
 describe('closed, ordered lookup tables', () => {
   it('retains ordered declarations, visibility, comments and typed dependencies', () => {
     const { meta, output } = reverse(source);
-    const [{ values }] = parseLinks(meta);
+    const [{ values }] = readModules(meta);
     assert.deepEqual(
       values.slice(1).map((item) => item.values[1].id),
       [
@@ -34,7 +34,7 @@ describe('closed, ordered lookup tables', () => {
     );
     assert.match(
       meta,
-      /first-inverse-pair: operator-of-template key BINARY UNARY/u
+      /first-inverse-pair operator-of-template key BINARY UNARY/u
     );
     const back = forward(output);
     assert.equal(back.meta, meta);

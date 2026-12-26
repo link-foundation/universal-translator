@@ -2,21 +2,21 @@
 // (--rules), the server and the web demo read and write:
 //
 //   source:
-//     rule:
-//       find: colour
-//       replace: color
-//       language: english
+//     rule
+//       find colour
+//       replace color
+//       language english
 //   templates:
-//     english:
-//       print:
-//         sequence:
-//           literal: 'Say '
-//           capture: value
-//           literal: '.'
+//     english
+//       print
+//         sequence
+//           literal 'Say '
+//           capture value
+//           literal '.'
 //   names:
-//     rule:
-//       find: x
-//       replace: count
+//     rule
+//       find x
+//       replace count
 //
 // Each rule groups a dictionary of fields. Older files use a line of
 // (field value) links. The Rust twin is rust/src/custom_rules.rs.
@@ -24,7 +24,7 @@
 // Rules written as JSON (text that starts with "{") are still read, so
 // older rule files keep working.
 
-import { parseLinks } from '../meta/links.js';
+import { parseLinks, readRelations } from '../meta/links.js';
 import {
   compileDefinitions,
   formatDefinitions,
@@ -128,7 +128,8 @@ export function readRules(text = '') {
     return JSON.parse(source);
   }
   const rules = {};
-  for (const { id, values } of parseLinks(source)) {
+  for (const { id, values: children } of parseLinks(source)) {
+    const values = readRelations(children);
     if (!ruleStages.includes(id)) {
       throw new Error(
         `Unknown rule stage "${id ?? '(…)'}"; use ${ruleStages.map((stage) => `${stage}:`).join(', ')}`
@@ -157,8 +158,8 @@ function formatRule(rule, stage) {
     fields.push(['language', rule.language]);
   }
   return [
-    '  rule:',
-    ...fields.map(([field, value]) => `    ${field}: ${linoValue(value)}`),
+    '  rule',
+    ...fields.map(([field, value]) => `    ${field} ${linoValue(value)}`),
   ].join('\n');
 }
 
@@ -175,10 +176,10 @@ export function formatRules(rules = {}) {
       }
       lines.push('templates:');
       for (const [language, keys] of languages) {
-        lines.push(`  ${language}:`);
+        lines.push(`  ${language}`);
         for (const [key, texts] of Object.entries(keys)) {
-          lines.push(`    ${key}:`);
           const definition = formatDefinitions(texts, linoValue, '      ');
+          lines.push(definition ? `    ${key}` : `    (${key})`);
           if (definition) {
             lines.push(`      ${definition}`);
           }

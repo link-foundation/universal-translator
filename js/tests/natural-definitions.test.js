@@ -2,7 +2,11 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { naturalSources } from '../src/natural/sources.js';
-import { parseLinks } from '../src/meta/links.js';
+import {
+  parseLinks,
+  readRelations,
+  checkDefinitions,
+} from '../src/meta/links.js';
 import { productionSchema } from '../src/meta/natural-syntax.js';
 import { translate } from '../src/index.js';
 import {
@@ -160,7 +164,9 @@ it('keeps every shipped sentence as explicit definitions grounded in the ontolog
   };
   for (const [file, text] of Object.entries(naturalSources)) {
     assert.doesNotMatch(text, /^ *[\w-]+: +\([\w-]+:/mu, file);
-    const [root] = parseLinks(text);
+    const raw = parseLinks(text);
+    checkDefinitions(raw);
+    const [root] = readRelations(raw);
     if (root.id !== 'natural') {
       continue;
     }

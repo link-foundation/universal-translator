@@ -311,7 +311,7 @@ export function boundedGrowth(program, reading, { untyped = false } = {}) {
     }
     const { statements } = current;
     const result = [];
-    for (let i = 0; i < statements.length; ) {
+    for (let i = 0; i < statements.length;) {
       const match = reading
         ? raise(statements, i, untyped)
         : lower(statements, i, used);

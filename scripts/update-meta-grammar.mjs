@@ -5,7 +5,7 @@ import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { patchMetaLanguage } from '../vendor/meta-language-grammar/patches.mjs';
-import { HttpError, retryRead } from './github-api.mjs';
+import { HttpError, isTransient, retryRead } from './github-api.mjs';
 
 const defaultRoot = fileURLToPath(
   new URL('../vendor/meta-language-grammar/', import.meta.url)
@@ -59,17 +59,35 @@ async function fetchDependency(path, entry, options) {
   const { repository, revision, fetchSource, updating, trace } = options;
   const upstream = path === 'LICENSE' ? path : `js/${path}`;
   trace(`Downloading ${upstream} at ${revision}`);
-  const url = `https://raw.githubusercontent.com/link-foundation/meta-language/${revision}/${upstream}`;
-  const bytes = await retryRead(
-    async () => {
-      const response = await fetchSource(url);
-      if (!response.ok) {
-        throw HttpError.download(response, upstream);
-      }
-      return Buffer.from(await response.arrayBuffer());
-    },
-    { sleepFn: options.sleepFn, trace }
-  );
+  const download = (url) =>
+    retryRead(
+      async () => {
+        const response = await fetchSource(url);
+        if (!response.ok) {
+          throw HttpError.download(response, upstream);
+        }
+        return Buffer.from(await response.arrayBuffer());
+      },
+      { sleepFn: options.sleepFn, trace }
+    );
+  const primary = `https://raw.githubusercontent.com/link-foundation/meta-language/${revision}/${upstream}`;
+  const bytes = await download(primary).catch((error) => {
+    // A mirror can only supply bytes whose two digests we already know.
+    // Raw GitHub sometimes gives a bare 403 for public files on cold CI
+    // installs. Never retry explicit updates or rate limits on the CDN.
+    const unavailable = error.status === 403 && !error.retryAfter;
+    if (
+      updating ||
+      error.status === 429 ||
+      !(unavailable || isTransient(error))
+    ) {
+      throw error;
+    }
+    trace(`${error.message}, trying the pinned revision on jsDelivr`);
+    return download(
+      `https://cdn.jsdelivr.net/gh/link-foundation/meta-language@${revision}/${upstream}`
+    );
+  });
   if (bytes.length > 1024 * 1024) {
     throw new Error(`Review unexpectedly large upstream source: ${path}`);
   }

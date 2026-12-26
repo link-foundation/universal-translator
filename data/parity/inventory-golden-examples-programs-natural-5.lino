@@ -1,0 +1,1495 @@
+modules:
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.minimal-russian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.minimal-russian.txt
+          sha256 bae960c0f9fa8f04527e6a08351278e4e1eeeb924b60feb5afa422909500ecbe
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.minimal-spanish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.minimal-spanish.txt
+          sha256 855bbd7cec6773f411eeb2c47f331d352cc57e009d6a10ed66fa6099e1c6ddff
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.minimal-swahili.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.minimal-swahili.txt
+          sha256 ec0226a1451321a327ed087ded2ca5ce6b391b15a37ed5e5669202059ea42f19
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.minimal-tagalog.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.minimal-tagalog.txt
+          sha256 8e7e49abc44a2c4a520ec842587a22ba9c4bd0c3e9d0d8f2e5f0dc71ded4fb04
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.minimal-tamil.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.minimal-tamil.txt
+          sha256 fae0b845cb591a33e9f00350fcbb65caed14d718b00d850b85bdf2e1912570bf
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.minimal-telugu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.minimal-telugu.txt
+          sha256 6e4c73c5475270f302bb8f51f0ecaab126bf18b01f090c919c53683fa91cabf3
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.minimal-thai.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.minimal-thai.txt
+          sha256 f81ba10822a54082d515d3b23192edf2d926a11d30fbe934512e00edd4225f21
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.minimal-turkish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.minimal-turkish.txt
+          sha256 b04184d80c7d007b030a552f1201f4237331472dd90c856556d9723cf8d6b18a
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.minimal-ukrainian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.minimal-ukrainian.txt
+          sha256 31046ba751c1f588ef84b2429207bd7eaaf07e2de101639b484f1106ec9b4794
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.minimal-urdu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.minimal-urdu.txt
+          sha256 0bf6b140f23c7bab2612eee9c7d82039c3a7b8e4ff996ce2724269d4086a5116
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.minimal-vietnamese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.minimal-vietnamese.txt
+          sha256 470b8aed83d98f0b632d64bfcdcd158c109cd4d9b964fdd352d59c32e5dfa746
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.persian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.persian.txt
+          sha256 ffa81fda005bc012d437bac43fca5a458d2671d56dd2e109252e403cd85edf1f
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.polish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.polish.txt
+          sha256 1d4e32984ae7fb80bad7edec54f666610724ede8147ef4c5998ebb57af82b6e8
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.portuguese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.portuguese.txt
+          sha256 f1fd8edbc114dee8882263b59cd42f645261747a41599f62ef51cf4e5205e264
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.punjabi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.punjabi.txt
+          sha256 c5705372cafe740388713cfa26301a35aafef56839779f9a8cfeec7bf91aa6d8
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.russian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.russian.txt
+          sha256 f17d0713d0c29c2c18f4645849a9fde2353bc064132306838de50c5caba1985b
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.spanish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.spanish.txt
+          sha256 fa2bc0ba284fc20aa7c26da93ecf1c0c2c0abc657efda5b9cbad3dcbdbb64133
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.swahili.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.swahili.txt
+          sha256 8c44031c908589ccc58498447500e711d4ec0a684791f73129c1769988d3302d
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.tagalog.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.tagalog.txt
+          sha256 fef692f7a4fff54702773dfb4302e9c18323b620ff5029f196e6d16bed1d32f8
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.tamil.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.tamil.txt
+          sha256 cc355666cb726c2c827d3ec1ef8cd0e09470bf51f5febfa1d34df5868c754c75
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.telugu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.telugu.txt
+          sha256 fcafeeb3c129e153c9fd6807526319be31b4c2837eb0624eadc1c73e1cb8f644
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.thai.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.thai.txt
+          sha256 33d8b3be6063a8e42a7c02afb1ab8a28c9d1ae69e859679a31f0c6b17151640b
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.turkish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.turkish.txt
+          sha256 f369e78ff514cdbb6fe93122206a6621af8c358a79f3349de6c2d38d9a7ffde0
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.ukrainian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.ukrainian.txt
+          sha256 96c33a23f6b256ecc45536cff450ea12c3ee33f4b410c01e476e95d95a5d4e60
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.urdu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.urdu.txt
+          sha256 8992ba5f41be60044b04bdfcad2533a43fa34f595ed7ec617237037cfdebaada
+  'golden:examples/programs/natural/loops-foreach/loops-foreach.vietnamese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/loops-foreach/loops-foreach.vietnamese.txt
+          sha256 8c378c07699e8d980922af3113c405fa52e12de183209a0b36a6bc619edfb1e5
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.arabic.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.arabic.txt
+          sha256 9cf7646c049f51b3ed8ff1f1a806d3a620b4fee9c7d9e1af988ac17a7f7be5ba
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.bengali.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.bengali.txt
+          sha256 79113633344de15068e08ebe81886256ac148dc611799711d042614ad81bacb3
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.chinese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.chinese.txt
+          sha256 cb14c53d2f348702eabdc74fabcfcc2e7e083efb0f0e31d91a18b6d2886d1ec2
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.dutch-gellish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.dutch-gellish.txt
+          sha256 66e6f0b24e9ce70900f051fcc5f0dc5913868364f2059d23923d061fc6c64001
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.dutch.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.dutch.txt
+          sha256 37f16123e3aa857fba9f4f6cbf95cd12087a07faadae5a4874cd201ff2ee7948
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.english-ace.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.english-ace.txt
+          sha256 87bf31d3c533ba7a24c9594df3fd134eb4b43c0eba04318994eac1d16acb3bf0
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.english-asd-ste100.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.english-asd-ste100.txt
+          sha256 c022eb406e2fcb126cddff0e97e07559fc03d684eb8dfcc5ba9c4f2915b5e59f
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.english-basic-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.english-basic-english.txt
+          sha256 9f0ddb107ee69d3caf6b407a4ec93ba0cbb07896b3c00179bde76ce3f6d8060d
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.english-british.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.english-british.txt
+          sha256 01471bf4a25efb383b700e31f7c8e1f896aaaf4c618aafbde0be181ccc16dd5f
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.english-e-prime.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.english-e-prime.txt
+          sha256 67f9534a2fe8fbd04cbd9affdac0a6d032329faa255cdc5659ba38490ca67f95
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.english-gellish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.english-gellish.txt
+          sha256 8387b22bd3c95e29bbf823a467fa7cfa866b2061a466f45ea523158b68cdd8d6
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.english-globish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.english-globish.txt
+          sha256 74fb8948eff65b5effc8be4815181a84c11363e2f7069818a63c754e7c812f72
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.english-plain-language.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.english-plain-language.txt
+          sha256 80508ae3c7dfd4231375c6c1543dda4d5ab8a1e9860a5d9c9bb5cdb07b4d078a
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.english-sbvr.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.english-sbvr.txt
+          sha256 fb0deb73f456022fe828d5ce0826c18ac44c27f5caf661760aa2700de51690aa
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.english-special-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.english-special-english.txt
+          sha256 6a49dd8ba42cef030a51ac64e670d9e89e3cdd0837b246d2aa1f19e12080b73c
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.english.txt
+          sha256 67f9534a2fe8fbd04cbd9affdac0a6d032329faa255cdc5659ba38490ca67f95
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.french.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.french.txt
+          sha256 9abb877997e09b013d0848a09919c05d34ddb5e447a3051b9cd6804cdf9978d5
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.german.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.german.txt
+          sha256 dd29e6c6f0187d16e79580840b06ba027793a9eb029e19b7268bd4c4e9251e10
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.gujarati.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.gujarati.txt
+          sha256 50c92552b1c09a46de75c83dc93ab2401d1bb6b920baf179716971b275c6c498
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.hausa.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.hausa.txt
+          sha256 5dfc0f893cb5349683910360344eba31b9f77256006a4d884042fcf12c78b288
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.hebrew.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.hebrew.txt
+          sha256 cbd5255db3884021919cb6fab6563971c66a79e6c6be34c6d795102b81a40010
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.hindi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.hindi.txt
+          sha256 0442ce7c69b70fee96581477e190a5b4adcfe8cc2f3d9e092602fd11248063d7
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.indonesian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.indonesian.txt
+          sha256 d7a8dc920c667e7e1fe5cc618cf943f184f6ceafd2f3663173adffda9978457a
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.italian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.italian.txt
+          sha256 58ca994eeee32fa3d3db1804e44cd17f962c0b4408ad0c27c41f7d4d21e564c4
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.japanese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.japanese.txt
+          sha256 6678f8cb7d0d67f2dad0a66dc1e2b2832a0e3554e9a1e720427dc4b85cee0feb
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.korean.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.korean.txt
+          sha256 9e0765241330c58ab6ab14b63584aa6ef19844527e09e139b7b752d3ff0a059b
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.marathi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.marathi.txt
+          sha256 db4ef660cfae34a905dca12496438d011424eab6f1de2bdc9f87e332853961e6
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.minimal-arabic.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.minimal-arabic.txt
+          sha256 8db10feaa7ff061ec7266266c7691443e5430bf60685df34b7f1ddfdb1bc9027
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.minimal-bengali.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.minimal-bengali.txt
+          sha256 51fc32e287f82a2602be66f23c9c5eee01d30aa28b8f9469b96f266edd643299
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.minimal-chinese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.minimal-chinese.txt
+          sha256 797dd5f1be4f809ffec4e4dfd8b76afeeea570f2a53489270e75f29b31c37951
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.minimal-dutch.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.minimal-dutch.txt
+          sha256 388ebe78645391a531f9de9c9773f7b5ca7a96a24d29192775046e8005516fee
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.minimal-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.minimal-english.txt
+          sha256 856165eb0ea1615aeaf8a58c04cd1daa37af9c2bcb2afab983c4612bbd16c911
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.minimal-french.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.minimal-french.txt
+          sha256 42d4a6a9b16b287f5203ce9aada9f1310fefaac44564c376700b145963d660ee
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.minimal-german.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.minimal-german.txt
+          sha256 b3237b344bf6cc12f11498c08813a31431c3e93296b86d4755227b312f20d8e3
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.minimal-gujarati.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.minimal-gujarati.txt
+          sha256 d4869390f679ea7edaf825909b64518fc84d5b1beb56d8de8912f780c7b2f16a
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.minimal-hausa.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.minimal-hausa.txt
+          sha256 3c42fcbc1f0252ee410c1959291b5c208315d79d4289461a2fbddbfc0aa210be
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.minimal-hebrew.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.minimal-hebrew.txt
+          sha256 f7fe405eeabb6fdfcda5ed60bb2a812850a1ca470ba469fa97af686d05694fb9
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.minimal-hindi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.minimal-hindi.txt
+          sha256 76fd78700b7e8f4cdb22459181b5fdf5373106e1cc7149eb5b5248fd2ed87270
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.minimal-indonesian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.minimal-indonesian.txt
+          sha256 4e8beeb0bcb9357f5957340d4046bd1f4da9f438d7663c0ec52a52445782be32
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.minimal-italian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.minimal-italian.txt
+          sha256 76d2eec49819fcbe2605365febb53653e3a062ab41a172632fc7fa8d6e7a00a9
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.minimal-japanese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.minimal-japanese.txt
+          sha256 1bfa9618e22a3c2870841bc8217f6ac009ecb3139012df1abeeec065cf3b617b
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.minimal-korean.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.minimal-korean.txt
+          sha256 ee88aceba56500673804e7a3fec357484bd687787c79912635d222897cf1d04c
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.minimal-marathi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.minimal-marathi.txt
+          sha256 1d15ae9cbcff2f9eeed671ec797fa8fbd8943b232a907c1d414dda875ee37e2d
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.minimal-persian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.minimal-persian.txt
+          sha256 747504eb5460a2d5ef9c84f617db2ddfb1a0899a5865f6e5b1d6fa5d581d97b6
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.minimal-polish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.minimal-polish.txt
+          sha256 e8ce8dc1a960f052700de438d536a07dfdfb240b40ffa9eb1cc7d173e668bcbe
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.minimal-portuguese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.minimal-portuguese.txt
+          sha256 924a969378b83657fb082d208dbe525134b0c4ea8078c4b68fe40955da93c3fc
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.minimal-punjabi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.minimal-punjabi.txt
+          sha256 856b8988ae22545d77314af237c62c6146f8863477b5bc992eb1cb81af2f5de5
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.minimal-russian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.minimal-russian.txt
+          sha256 f793495d6c72c795b489ab0350dbacfd5eef2a06ff5995a0375f812d08aceaaf
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.minimal-spanish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.minimal-spanish.txt
+          sha256 9a7540978e98a0c9a8b7f76b9172d3a9827ff9dc58523fc6d155d0ffe8b1ea9d
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.minimal-swahili.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.minimal-swahili.txt
+          sha256 2228c0d6aea33fde8d54e4bee5a2c92bf0ba54666cfe5411ffe6e336df987899
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.minimal-tagalog.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.minimal-tagalog.txt
+          sha256 f7f54972d34593a5cb058b1e931d42e9be59d4744b3aeaf3e87369cedd38a76d
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.minimal-tamil.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.minimal-tamil.txt
+          sha256 7191ce1954bebb83c5084c0124e5b35f4f1d282cc4ef77922e7f933d9c81161d
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.minimal-telugu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.minimal-telugu.txt
+          sha256 4dd4e8fb6ddb0965b8a5c7a61e3eef5c08240fecdf80e4a0d9da840b99741739
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.minimal-thai.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.minimal-thai.txt
+          sha256 ac88af96d6c268a412dfbbdcc775738cd5773463c90deb785adf8fab0826dc38
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.minimal-turkish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.minimal-turkish.txt
+          sha256 3488456a05b5f7789a9f7bdeb4f8b1ce88941149454de221718ddbfa8b69b794
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.minimal-ukrainian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.minimal-ukrainian.txt
+          sha256 35d73fa9f5aab364af931798f85fbcd268fa3220f0cc5d978e97224e14ceb918
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.minimal-urdu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.minimal-urdu.txt
+          sha256 103a27874c0a321254923e6a6c58891405553a56370838020e99f28cb169a80e
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.minimal-vietnamese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.minimal-vietnamese.txt
+          sha256 63e3593fd9cb743c1a0ff01da4e3e945df0fc1d89187fbfb7e65968b83e31a70
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.persian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.persian.txt
+          sha256 3ab09fb46aa634aa1318d84b53b254dd4ba6408c2a42ee69eada4d4b86ac63fe
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.polish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.polish.txt
+          sha256 9bc0f35003365c63297d8e693dfb95cfad6dc6a1dbdbda00944c836f8b70b444
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.portuguese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.portuguese.txt
+          sha256 32c5d57436ee5d83dda0db170d3d8d8464ee39e8b918a54a3eb1a4b64f5ba4e0
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.punjabi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.punjabi.txt
+          sha256 d5313968a2b4de04ce70a0db8e96d42c36591dcda7dc9853fd97e71e513e1725
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.russian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.russian.txt
+          sha256 0ef3a384a9dc5dd52cb03db2f942e6f45988d1ea932d74c5fbecd5a7350edfe0
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.spanish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.spanish.txt
+          sha256 2aa9b69ef7c1cc57221d67433f2062a10cafd8daf80556cc386a1908a52a790e
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.swahili.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.swahili.txt
+          sha256 73d85ed315a9189b72eed949103f7380580fe18ef5b7481cc25bd2762c8e115f
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.tagalog.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.tagalog.txt
+          sha256 147980e0699ac0dbb8d5e4b79119679613f65c708b6c5289869a880d30a10767
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.tamil.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.tamil.txt
+          sha256 0242f28dc726c776b3d00a56669f26d9fbf76c55b1d2493adc05e3bd25ad6dc5
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.telugu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.telugu.txt
+          sha256 eab6cefc53260a8d5240e0ceb78f86e5ee5781b2fc93ca43e58e281f2fa9105c
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.thai.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.thai.txt
+          sha256 e173960c04a3931d1cea5524073c3df9ff93b58a74a87e2a07202e33a0ab838e
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.turkish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.turkish.txt
+          sha256 fa354532a2db008a7048e7b9dbf3aff351404f31b2a47d4b9d247f2300238d7c
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.ukrainian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.ukrainian.txt
+          sha256 fb6b16f70b7ea6ec74853d166a462aab02498453435b7d0c431e0bc2328293d1
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.urdu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.urdu.txt
+          sha256 ed42593a7644a798cab2c077f282945986f4d573a9537ab48b343a77f558f9a4
+  'golden:examples/programs/natural/mutual-recursion/mutual-recursion.vietnamese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/mutual-recursion/mutual-recursion.vietnamese.txt
+          sha256 f1f4abe233917df4123d167155a67314470bbf25f004dabcc622736063bb7e7e
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.arabic.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.arabic.txt
+          sha256 9bc856317e4c93ce79dc8825c056ae800610f3b6fb0be6e74155e90e16478708
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.bengali.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.bengali.txt
+          sha256 a811bd1141eb9f5ce4f0a645539bfe4a0d5c24f1524f006f1020a602341f1748
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.chinese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.chinese.txt
+          sha256 b5bd161f46e171c83971b7e813e26dc89ebfedde2b45b9e8acf29eca0a60df35
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.dutch-gellish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.dutch-gellish.txt
+          sha256 80cfa6eee1b61629f7197636a9d4ec21fab15785cd0af21f7f3873637cbff08f
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.dutch.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.dutch.txt
+          sha256 98979565742f6638d4ae02ea7931a743649b9f55ff401235d236f2fd625a7f77
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.english-ace.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.english-ace.txt
+          sha256 943fa669088399b722d58b2a4d36e2d5cde6f8cc405657a21f28f243cae251dc
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.english-asd-ste100.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.english-asd-ste100.txt
+          sha256 a7d3e6b7d82a150714408781fc47fcf0ba34bc863cb5e1ce12801e2cfa65389e
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.english-basic-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.english-basic-english.txt
+          sha256 21047c27713bc8d1f06e9c2120fe4e23e85b255196ce49bf08e1498ea62f5caf
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.english-british.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.english-british.txt
+          sha256 a8e23e03126eddba60136507de3eada43f712e11ef19e395e3765951619f39f1
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.english-e-prime.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.english-e-prime.txt
+          sha256 6636f7b9a964c2ff880aa46c361a6caa616b06c4706232fe121cd60a8d086c31
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.english-gellish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.english-gellish.txt
+          sha256 c26b21426c9b6482e7d58b82bcbf5c8491f5801984547939d47b10f81d92383b
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.english-globish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.english-globish.txt
+          sha256 3fdb627248d2e53c187142582e3932e42380fcd9aa82cb48013db5021c85b0e0
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.english-plain-language.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.english-plain-language.txt
+          sha256 16ae70b8b94f1606ef3c6fc4f4defb285fa98da60ea61b7cb75873f231aa248d
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.english-sbvr.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.english-sbvr.txt
+          sha256 d11bae9054ed08fedb28e21de8ccfa25a87095361cd171d75413b322fb620e31
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.english-special-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.english-special-english.txt
+          sha256 fba11a2e84f6be821e9134759a5d68c50e0a6d513bc0fe30e13b9c33a622092b
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.english.txt
+          sha256 6636f7b9a964c2ff880aa46c361a6caa616b06c4706232fe121cd60a8d086c31
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.french.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.french.txt
+          sha256 c3282afcfccf2a2f177808e630025c953b044d8cb8ca5950f6b0e3afebfd4ae7
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.german.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.german.txt
+          sha256 6f7450b52f2ee74728a9d2e24b80a15a4516cd3fb61b615974d00047c8950083
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.gujarati.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.gujarati.txt
+          sha256 c8f2e380bcac45b148c1a92798e8918bdc48b585dcd8665581622dd7e84a03d6
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.hausa.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.hausa.txt
+          sha256 ce1aa047fdba5086641f782de3d63e62bb596b3e0cd3a0c16a7d9291a5261346
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.hebrew.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.hebrew.txt
+          sha256 00f78eff16a203e367eeb8442eefdf483b3b841fd1f86adcfa5268628f48b7aa
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.hindi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.hindi.txt
+          sha256 276e0e88d711af483ecfbcb487f8e61273e3e6b381eff14c6a6b56e9650464fa
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.indonesian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.indonesian.txt
+          sha256 25f9a2ff2ac278b244ddce96466aeef03aecc3d61b45c1930f6c0042dae119ae
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.italian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.italian.txt
+          sha256 8b0575d80d118c6ab9c4492f5aa985e65b1b5f2facd82a9edd06b18ec10bcf7d
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.japanese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.japanese.txt
+          sha256 e3dd862488c0741ab3bbf84c96ffabe6a273073c88b2e9fa17b918170baec066
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.korean.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.korean.txt
+          sha256 24ed28d3235529205305a69eb2870f6f8949933c25aa7dadda98c11d01758d48
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.marathi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.marathi.txt
+          sha256 f3c1458849c268955dcde9d04a723d871e22219eb0a6ff0136c8ac478879befa
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-arabic.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-arabic.txt
+          sha256 92c7129536865b820dabe95072be58c3ed185347bc7b59a2e96bd5bd22c48a3c
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-bengali.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-bengali.txt
+          sha256 ffd6bbefcb312ed07fed9e799749f197042dd48978e4197337b0bc6ff36ddf1a
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-chinese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-chinese.txt
+          sha256 8ad5842d1d21685fa048c6ed4d16ad2cc762e941389ef52df4da286718be504d
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-dutch.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-dutch.txt
+          sha256 5ef6e7f502d82557c0b096c2ac6d134a55165ebda61b8a1afd8cd839a8fcf72c
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-english.txt
+          sha256 e3c5667eafb77710d4a93e87530cefd6a3bc129cb2d608424ea248d47e5a8d8c
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-french.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-french.txt
+          sha256 e960ac5135a8eba3d6b807f20093fcf625629cba4cff0125146ad87c3987fb33
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-german.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-german.txt
+          sha256 810ce760bd2f196d1f40fd9d8e7bcb9fb30991bcb602910264496e51ce5571d1
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-gujarati.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-gujarati.txt
+          sha256 2b0f6212ff2545ca3be1086c28e5380c1c0446512438ff8c322e90fcd5467da5
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-hausa.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-hausa.txt
+          sha256 9990c683f06e094a5ace583d98652163dff9b72c93624eabd918d22fefc1bf13
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-hebrew.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-hebrew.txt
+          sha256 01538634169f4d2105c1d476a169fb9cdbc6f635c2476c11f763a8d1ae01b220
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-hindi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-hindi.txt
+          sha256 7445e6945a2262bc223aecf6cb9300c7c77d2b8fae7d7fb89e9479c9c78f4482
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-indonesian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-indonesian.txt
+          sha256 a9fd8dd08d16eaf03c1aad2c28627439bd3b228ef4df5daccee5c886bfd66f53
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-italian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-italian.txt
+          sha256 de7c0f13e1dfa1ab6657ba7b1a5ae25750e47d234392053282ded91aa13123b4
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-japanese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-japanese.txt
+          sha256 9262a70753eeb91cd2875ab15edfbeb6cdd0f27c798f52a85bcb965404b394aa
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-korean.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-korean.txt
+          sha256 092f17b0abad4ae6889c58d91845deddd304ebfddb94c0aff7fd0111b190df92
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-marathi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-marathi.txt
+          sha256 6d714c704d202516f7b0f19db13cbda5f90616fd865db5433cee3065488b7b56
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-persian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-persian.txt
+          sha256 49d95adce5de338a10900349707b15047d4ddc88317fc86a29483dc44ca89f61
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-polish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-polish.txt
+          sha256 f5f1dfa35eb00b85ba1475259a2f829923ceccb4aa2cd8ada0512767b805d447
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-portuguese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-portuguese.txt
+          sha256 825c36590fad957a97fa7350b542cd25773139f25381bd2675d9094702d0286e
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-punjabi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-punjabi.txt
+          sha256 7c3fc82999e0ef3c5e8a28075415d0c6fc4d800e0d8507d4d076cb6847f50530
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-russian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-russian.txt
+          sha256 de634348a9bf295061ca6277684a127a0c72e46467ee3b9ce75f268a5617613d
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-spanish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-spanish.txt
+          sha256 b8cde26cbbc9e239b54897865a990a253670f067851b2b2485060eb0fc72b80a
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-swahili.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-swahili.txt
+          sha256 4f95a5b07bcce65f31748ae384e664c847d1cfe71155833d08965cfb12d4bfd3
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-tagalog.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-tagalog.txt
+          sha256 9a0f8633ac2fe557889fde69b01abb926fa719edc7e7b1160a484cf49b4b4de6
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-tamil.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-tamil.txt
+          sha256 3d4ab48dd5dbbbc7ada02caae0382d93ff44a1a5b6ba14051107163d8a216782
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-telugu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-telugu.txt
+          sha256 75b6e589986948f8095298f3004807c19d07fbfc9ad3fe115aaba4948db09a4f
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-thai.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-thai.txt
+          sha256 57578b0a2af96b0a53ae7043aef64ec8c2210d7b9744b93c0e9edf35ab9a57dc
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-turkish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-turkish.txt
+          sha256 fd6cb133a57db7298df4ae284470507196b1f582b5dd6c3bd35ccc3cf43f90a8
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-ukrainian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-ukrainian.txt
+          sha256 198be500456ac93454b082c36a8d463a7f52f37fd19a32ecbf5e832cb6c91fbd
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-urdu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-urdu.txt
+          sha256 c35c76af62f29fdbe602e0b3bb9328533709802eb9692dc3129ddcb9e2093c57
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-vietnamese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.minimal-vietnamese.txt
+          sha256 53e1536175d90da3fa3b8d2dc5f11a44461ecf8a2afa4911a3c45d8bd6b3e51b
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.persian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.persian.txt
+          sha256 6a41f464541ec8e72311dbd65d5b2a81252151885dc0ed6b9e3a533676d6ef09
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.polish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.polish.txt
+          sha256 e9375ed1a248845ccfd0289f8dc49fdc538e426aea86ee99d8e1fbedd25a3b12
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.portuguese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.portuguese.txt
+          sha256 c2b37b360e99324b1245eb5ccbd0e157d7eab591d0891e0acc99d45ae00388d3
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.punjabi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.punjabi.txt
+          sha256 da6170d3f9d251221237e5f90389903e856dbe7bd02acdb833281ce9fd5a1c7d
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.russian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.russian.txt
+          sha256 33ce3af61fb06b5cb325dd56cf9e3a828967dc01152d56c4f193a00544609838
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.spanish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.spanish.txt
+          sha256 7269bccd1e07d695a31e7783b3476da0e299df55d0d5dff24bc2fa3cbf240d4b
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.swahili.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.swahili.txt
+          sha256 42b0d9a677192b859e1ac29a2115f05b65bcd3e884171f88926bf96cb8db522f
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.tagalog.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.tagalog.txt
+          sha256 bf9cbf4cbda6c62802b5c1496693b75c1b0dcccb0a16a99f4ccc282b6fcd2457
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.tamil.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.tamil.txt
+          sha256 33917bff6a6d0227f1952192d0d5170ed03cd09c684476f25b3915c5ee92035a
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.telugu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.telugu.txt
+          sha256 cb28d719c35e172a96bf8ef1d43d4e1ad61f477e735bd98e45a4ef5535329335
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.thai.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.thai.txt
+          sha256 1b1321286f051fce5170386acba86f11e872ba652868d30947a7007ecd2168cd
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.turkish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.turkish.txt
+          sha256 ba14c6668f1c04e4361b3370d2f43f2ea51b52e363a2706662c2d4f8066f24ef
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.ukrainian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.ukrainian.txt
+          sha256 e93b9ab4eab1e1e52a0c03624b87b4d3a37ae30d903a33d3271f2f186b082934
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.urdu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.urdu.txt
+          sha256 aaf9e1b97f6cb0f85aeb599e9e9148363df99350c355d4d80567cb23a5b8a522
+  'golden:examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.vietnamese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/ninety-nine-bottles/ninety-nine-bottles.vietnamese.txt
+          sha256 ed78170613dc62052a0a9f8609b481c8199a6ceed1e44d5ad497e02c41ab8ea6
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.arabic.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.arabic.txt
+          sha256 850f4721cfb2cdb1ff0ecdd6e3345e16e4337dafbab1de502933245808a745f5
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.bengali.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.bengali.txt
+          sha256 e135c8359b260d1d6d9d3f125f8c25d0facc06651cda37e5816a054879578656
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.chinese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.chinese.txt
+          sha256 c96ad1b8b78f45392382747a303db5058878e20c6cc09b7824bdef7ddfc84046
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.dutch-gellish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.dutch-gellish.txt
+          sha256 22e37d188e3339d16a81902a927f25ffbb0a48ba1732f1d6602f4a57f6ca2e94
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.dutch.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.dutch.txt
+          sha256 b0b4cac6817cc38d54c7725b8f92e8c1d80586eaea3cf55faf45169ae613a35a
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.english-ace.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.english-ace.txt
+          sha256 6963e271d87e8c0ab56bd8a5288584770e12fb43177e2027c3e457b6dbf7f62b
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.english-asd-ste100.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.english-asd-ste100.txt
+          sha256 5b74dacdb8481d79376c2cd08ef7ba52780bbbca45e1a87629b7bf22708ab80a
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.english-basic-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.english-basic-english.txt
+          sha256 2a391a34cef61e1c7a0965ff01675432772d3a30dd00e0e287a376f1666a7287
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.english-british.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.english-british.txt
+          sha256 f3a05dc979921f28399d4e1bf7ba28d8f2c4dd09d204d430adef06127f5cb021
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.english-e-prime.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.english-e-prime.txt
+          sha256 9d1e9d2f4b4e0eeeaa922006c862e87cb42dae7524c1fc3fbb28a79a223a26a3
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.english-gellish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.english-gellish.txt
+          sha256 e92653bbad1b0ee343623e805e442a682252ba4c1f0d2c701f76d54a48e027c6
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.english-globish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.english-globish.txt
+          sha256 9438a11927e46014e693fbb91e390389eb732afdd91f76d983b0570beadf843e
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.english-plain-language.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.english-plain-language.txt
+          sha256 52a113ed58eb10b93ebdb00f831e28f7445221ce44865d99856df2a4fdb018da
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.english-sbvr.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.english-sbvr.txt
+          sha256 316cd0981d9b261c5e3aacffea60316bda970e07027f1c4c178dabcf63854415
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.english-special-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.english-special-english.txt
+          sha256 9b799fc6cb2e34fd219c1bf3ddadf936c2a0bbfb362d4a7b14286dc64adcaaba
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.english.txt
+          sha256 9d1e9d2f4b4e0eeeaa922006c862e87cb42dae7524c1fc3fbb28a79a223a26a3
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.french.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.french.txt
+          sha256 f0966b34e1eccca4f07d8fc368bd4bc6b2996692d20027c405e1a5c36f805e30
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.german.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.german.txt
+          sha256 6baa7277e0ffa7be693b8b0c8499c50c0f36243e90b9d8770a25393c9326a235
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.gujarati.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.gujarati.txt
+          sha256 363f83f5dfe7e385d943d403cd691c1e2d40062bf78030ab00c85092232b09b5
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.hausa.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.hausa.txt
+          sha256 24efdba6a467a5b50e89117791a54343ba7a8dd2cbb5bae8050f8689b79224d0
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.hebrew.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.hebrew.txt
+          sha256 cef58afca14592aea8e93a434b6da5c2c5b601043d3fcc88b4217668c380d739
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.hindi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.hindi.txt
+          sha256 ae05d0cb8ee5e1b955fa5715805967fa5dd1612db936abf059ce1947bd4c6130
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.indonesian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.indonesian.txt
+          sha256 0d7914b54ba3f96d29d015f34e5169e26820aabb06599bc165e9e5969dcaafe6
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.italian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.italian.txt
+          sha256 cc352ba6dff224428501b11c10fde36e2b48d542202c2de09057cf5445da7a93
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.japanese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.japanese.txt
+          sha256 d15d8fb21d8c03bfdf51e2dfdc42960cbb257e8230bbde2f7bdf9c9f8f35e650
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.korean.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.korean.txt
+          sha256 8dc849c8266903bfbfb7c91b89837d3b663a812bf91938b6459fb10ef0f80d3d
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.marathi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.marathi.txt
+          sha256 d6621bbedece6f1a3a5e1dbcb36945e0623a34c9f9a1f2f433700e4c8472c79b
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.minimal-arabic.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.minimal-arabic.txt
+          sha256 e3c486d070bfaa1f2fb3464239390d5b6c5106bfdb63d3ef36d48b2c59dcb8ec
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.minimal-bengali.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.minimal-bengali.txt
+          sha256 69632c56c15a9e5b1268eddabf9fd9bfd27c4313be76102949397f45231ad0dd
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.minimal-chinese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.minimal-chinese.txt
+          sha256 a42b42c83160d6b4a2b1c16b83f6807a564179d762c1ec90170970f059b998fa
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.minimal-dutch.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.minimal-dutch.txt
+          sha256 870d178700f6d7cc45572ddf1f08a376b6ca33645193a9393352b3ef881c56c2
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.minimal-english.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.minimal-english.txt
+          sha256 eb5292724549f7e45efdc3568206d2dfab05d5f92c51b1900431065e0f9549cd
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.minimal-french.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.minimal-french.txt
+          sha256 41101cd3fed07865cbec829396a46fb1decba4a9616c77bdd398336707e8587b
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.minimal-german.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.minimal-german.txt
+          sha256 e952321e50df1ae59b3b3887a6a73e8a9107ec007ac390a18e6ba4b8944b1709
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.minimal-gujarati.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.minimal-gujarati.txt
+          sha256 c6273690ea9ba32a1a7d81f09b257a4d9222bde17e3d86ba297d113bcf554576
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.minimal-hausa.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.minimal-hausa.txt
+          sha256 b9962137cdcb17df76fca7d9ee9a829069d6d83650a0567ead915c2d0aeb5dc0
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.minimal-hebrew.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.minimal-hebrew.txt
+          sha256 fffce7f5f0b20e622a37b01351658bd4971c6b6c52186a39683a287fc3915109
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.minimal-hindi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.minimal-hindi.txt
+          sha256 fbddaa70cd19b223b34ce747de8ac338050a09e83af1ab654e9beae066f7fdb0
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.minimal-indonesian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.minimal-indonesian.txt
+          sha256 2ad275ecab4dd742fb36b7b68488ec2c4ac2887f7702383e6f4f827503f40480
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.minimal-italian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.minimal-italian.txt
+          sha256 8780d94d687a83b53a29c35a6bfa64a4015ca35572b42ad1f4836d7d37a1ff4f
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.minimal-japanese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.minimal-japanese.txt
+          sha256 63fc95119a135a720fcd718fab4dca5033a3cd258c959281a4498ec0f699d921
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.minimal-korean.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.minimal-korean.txt
+          sha256 969c2913a2e23123460aaea02088f93a8ac87fec3769dda7c9a9d2d5dd9c5d73
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.minimal-marathi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.minimal-marathi.txt
+          sha256 4a5673907c5333b213ab9e5eabcd282f59a9523b3912d975847af45899716821
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.minimal-persian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.minimal-persian.txt
+          sha256 2528ff2effd0b74dbbb0fb90cb559b7119b7847a945befd1dd2dce4e6d6bc751
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.minimal-polish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.minimal-polish.txt
+          sha256 84e8638b259f8c6eb01b183ed8e9095f0cb184cf1c86787589996b7ba3d842c3
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.minimal-portuguese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.minimal-portuguese.txt
+          sha256 710d52133391a8a82746ccf999acb07eb1a8718cccb1c98fb0be0a31cb9120e0
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.minimal-punjabi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.minimal-punjabi.txt
+          sha256 45393674163864c27c6b7e69aeb546bb1aac0790e96c86dd8a667b3adcfc5efb
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.minimal-russian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.minimal-russian.txt
+          sha256 f8f78223363385a724443fc932fa25deb843200dede60578b8e8385effef92c3
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.minimal-spanish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.minimal-spanish.txt
+          sha256 4bac4740e5055a4b7b2603e77405e9fd08489a7e4186c05829ebe4e0d5f9c6b1
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.minimal-swahili.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.minimal-swahili.txt
+          sha256 b3ec92a30643361110bc0ef6722a9c95bd2aee10dcd4a9276294e7e5b8afb650
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.minimal-tagalog.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.minimal-tagalog.txt
+          sha256 806ce632de15a127334b168acaf6f4abb179e67508e2b4913c844c387178b320
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.minimal-tamil.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.minimal-tamil.txt
+          sha256 765f4fbb8e52079dfee229a05b9999dd9b421afa926724d5b574b797ddca0020
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.minimal-telugu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.minimal-telugu.txt
+          sha256 298923f8889d7326d61849e8950cc44830b51d7ac90e90fe11315b07d4ae1eac
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.minimal-thai.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.minimal-thai.txt
+          sha256 2c697a74c9f35ea8bbe283fa845879a6915f3252ec007a92256bfcfae67e0e64
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.minimal-turkish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.minimal-turkish.txt
+          sha256 86ce9d865f6539e58f5a742a15ae742ef9f98c0ed1b5bc2fe53b94fde745a8df
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.minimal-ukrainian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.minimal-ukrainian.txt
+          sha256 eb35ba6d0bd9b97b2277d6446aa641abe8cde381a5da8384826f23ec700fb078
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.minimal-urdu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.minimal-urdu.txt
+          sha256 e2b1e439de11d0dcac3c380fe46adfe21b06d5e20139bd8daff5507ab3ecf573
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.minimal-vietnamese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.minimal-vietnamese.txt
+          sha256 06312115950a2b2d132740618ef676a48aaed4f3c5f91efa0f59d272c76de615
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.persian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.persian.txt
+          sha256 88b3a116cd983981a07c539832afe861f43ceb08d5b4139f20a846ac64fe50b2
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.polish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.polish.txt
+          sha256 19971aea5e0ab5745a338a4f41dd7b58d5b2f7b757b48a43ee574be28c0f45c1
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.portuguese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.portuguese.txt
+          sha256 37bdda8257de89654b44f1ee5b3110153d38b756c1ed20e5d258122c8222cc50
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.punjabi.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.punjabi.txt
+          sha256 f4186166ba8da0645f1569bbbec813a175bbc843c3a0866865dd440348f40698
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.russian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.russian.txt
+          sha256 4619ec914b2594476d00b76b334ed9316a19caf67575f5db5b5434b13be943cb
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.spanish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.spanish.txt
+          sha256 c7f8520b6cfab0615d2b3c7354e21a7a4734b1da6535654e2a8a7bb0fa12c429
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.swahili.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.swahili.txt
+          sha256 d56f54a288351a91e004e7b80bd86cde4a1c079379f08a84a681706325f0adf1
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.tagalog.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.tagalog.txt
+          sha256 d22480bb460b91bedde59c78837661e95a044a337cbb124627324e72e0754f17
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.tamil.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.tamil.txt
+          sha256 1dc9d1379a89fa0d617d1f29e77a92668462cc81493d8359943f1855e5bde128
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.telugu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.telugu.txt
+          sha256 834a520b21093734699d54e3386ad47d7a3c278e1e07948b7846becff799199b
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.thai.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.thai.txt
+          sha256 c65fe0b57f5a5c26f67e9cf15e9bd8081b0d22e6e4e2bf33fadcb333c58a9db2
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.turkish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.turkish.txt
+          sha256 1017cdf117631218c369ca44997933b5ef51f00e11c5cc5978f2d89ce5a2bdc9
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.ukrainian.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.ukrainian.txt
+          sha256 00b63a66a7470417b3fcca68aec99412b9388bbb6cce0f1ad3aa511c742859fb
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.urdu.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.urdu.txt
+          sha256 331e1a0c53ae8d080b4d5bdd26579e716dc1222b50e9ee83a85a341c9b261f9f
+  'golden:examples/programs/natural/palindrome-detection/palindrome-detection.vietnamese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/palindrome-detection/palindrome-detection.vietnamese.txt
+          sha256 3a8f96e987dc5b20361bc8d1d23e16c115fa00777f54218eca4380a5d4696252
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.arabic.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.arabic.txt
+          sha256 c5954d53a360645f8391b1fc02f0065fe5309cfdaeb7e96d8fa9cf7b8bb1c730
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.bengali.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.bengali.txt
+          sha256 6fa033755b1e3f149a8036fec527662a7e644dd0f6f076dd1499ac4d63fb0217
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.chinese.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.chinese.txt
+          sha256 09b1bde623f8f9eb4e176cc5eeb427209b485a11fd93dc66d646e42a51895dc5
+  'golden:examples/programs/natural/perfect-numbers/perfect-numbers.dutch-gellish.txt'
+    kind golden
+    files
+      shared
+        examples/programs/natural/perfect-numbers/perfect-numbers.dutch-gellish.txt
+          sha256 fb44277004b932182ba87771060688b8242dcb85b4d4d98e3e6a8099cce09bb6

@@ -9,8 +9,8 @@ path = "lib.rs"
 crate-type = ["cdylib"]
 
 [dependencies]
-syn = { version = "=2.0.119", default-features = false, features = ["full", "parsing", "printing", "visit"] }
-proc-macro2 = { version = "=1.0.107", default-features = false, features = ["span-locations"] }
+syn = { version = "=3.0.10", default-features = false, features = ["full", "parsing", "printing", "visit"] }
+proc-macro2 = { version = "=1.0.109", default-features = false, features = ["span-locations"] }
 quote = { version = "=1.0.47", default-features = false }
 
 [profile.release]

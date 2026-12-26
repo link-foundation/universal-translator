@@ -1,3 +1,4 @@
+import { argumentPassing, borrowArguments } from './argument-passing.js';
 import { readCallbacks } from './callbacks.js';
 import { lowerCArrayResults, raiseCArrayResults } from './c-array-results.js';
 import perlFunctions from '../../../data/runtime/perl-functions.json' with { type: 'json' };
@@ -267,6 +268,16 @@ function cEntryParameters(entry) {
   return undefined;
 }
 
+function isScriptFunction(entry, from, id, program) {
+  return (
+    !entry ||
+    (from &&
+      id !== 'vb' &&
+      languageSyntax(from).entryPoint === 'top-level' &&
+      !program.main.statements.some(isPythonMainGuard))
+  );
+}
+
 // Collect functions, the entry point and file comments into a Program. The
 // body of `main` becomes the program's main block.
 export function findEntryPoint(source, { from } = {}) {
@@ -279,17 +290,42 @@ export function findEntryPoint(source, { from } = {}) {
     unqualifyClassCalls(collectItems(flattenClasses(items)), items),
     id
   );
+  if (source.pointerBindings) {
+    program.pointerBindings = source.pointerBindings;
+  }
   const own = from && languageSyntax(from).mainName;
   const entry = program.functions.find(
     (item) => entryNames.has(item.name) || item.name === own
   );
-  if (!entry) {
+  if (isScriptFunction(entry, from, id, program)) {
     return program;
   }
   const leftovers = program.main.statements.filter(
     (statement) =>
       !isCallTo(statement, entry.name) && !isPythonMainGuard(statement)
   );
+  // A Rust snippet may mix script statements with a main function.
+  // Keep the scopes distinct when both declare local bindings.
+  if (
+    id === 'rust' &&
+    leftovers.some(
+      (item) =>
+        item.kind === 'Declaration' &&
+        entry.body.statements.some(
+          (local) => local.kind === 'Declaration' && local.name === item.name
+        )
+    )
+  ) {
+    return {
+      ...program,
+      main: block([
+        ...leftovers,
+        node('Evaluate', {
+          expression: node('Call', { callee: entry.name, arguments: [] }),
+        }),
+      ]),
+    };
+  }
   const statements = [...leftovers, ...entry.body.statements];
   // `return 0;` at the end of C's main is the default exit status.
   if (isExitSuccess(statements.at(-1))) {
@@ -694,6 +730,16 @@ const phpBuiltins = new Set(phpFunctions);
 // slice operations even when the source has locals with those names.
 function escapedBinding(identifier, language, role) {
   const stem = identifier.replace(/_+$/u, '').toLowerCase();
+  // A script's ordinary main must not shadow the target's generated entry point.
+  if (
+    role === 'function' &&
+    stem === 'main' &&
+    ['main-function', 'class-method'].includes(
+      languageSyntax(language).entryPoint
+    )
+  ) {
+    return true;
+  }
   if (language === 'perl') {
     return (
       role === 'function' && perlBuiltins.has(identifier.replace(/_+$/u, ''))
@@ -965,6 +1011,7 @@ export const meaningRules = [
   raiseBufferedGmlLines,
   normalizeObjectiveCConditions,
   normalizeIntegerConditions,
+  argumentPassing,
 ];
 
 // ---------------------------------------------------------------------------
@@ -1062,6 +1109,7 @@ export function commentGlossary(phrases) {
 // `var first: Long = initialFirst`.
 export function copyReassignedParameters(program, { to }) {
   const { id, immutableParameters: immutable } = languageSyntax(to);
+  program = borrowArguments(program, id);
   if (!immutable) {
     return program;
   }
@@ -1071,7 +1119,13 @@ export function copyReassignedParameters(program, { to }) {
       const { assigned, stored } = mutations(item.body);
       if (['rust', 'swift', 'nim'].includes(id)) {
         for (const identifier of stored) {
-          assigned.add(identifier);
+          if (
+            !item.parameters.some(
+              (p) => p.name === identifier && p.passing === 'mutable-reference'
+            )
+          ) {
+            assigned.add(identifier);
+          }
         }
       }
       const source = (parameter) =>

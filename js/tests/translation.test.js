@@ -34,7 +34,7 @@ describe('public translation API', () => {
     expect(
       createTranslator()
         .languages()
-        .filter(({ machine, query }) => !machine && !query)
+        .filter(({ machine, query, scalar }) => !machine && !query && !scalar)
         .map(({ id }) => id)
     ).toEqual(grammarLanguageIds);
     expect(Object.keys(commonLibrary)).toEqual([

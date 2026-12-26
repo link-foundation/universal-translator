@@ -1,4 +1,15 @@
 import {
+  dictionaryMeta,
+  retainLayout,
+  materializeMeta,
+} from './meta/source-layout.js';
+import {
+  readLookup,
+  writeLookup,
+  lookupOf,
+  lookupDialect,
+} from './questions/lookup.js';
+import {
   recoverModule,
   supportsModule,
   withModuleFallback,
@@ -40,6 +51,7 @@ import {
 
 import {
   grammarLanguageIds,
+  scalarLanguageIds,
   queryLanguageIds,
   languageSyntax,
 } from './formal/languages.js';
@@ -242,6 +254,9 @@ function checkTarget(to, mode, commonLibrary) {
   if (commonLibrary && machineTargetIds.includes(to)) {
     throw new Error(`Machine targets have no common library (${to})`);
   }
+  if (commonLibrary && scalarLanguageIds.includes(splitVersion(to).id)) {
+    throw new Error(`Scalar targets have no common library (${to})`);
+  }
   if (commonLibrary && queryLanguageIds.includes(splitVersion(to).id)) {
     throw new Error(`Query languages have no common library (${to})`);
   }
@@ -249,7 +264,7 @@ function checkTarget(to, mode, commonLibrary) {
   if (natural && commonLibrary) {
     throw new Error(`Natural languages have no common library (${to})`);
   }
-  if (!natural) {
+  if (!natural && !lookupDialect(to)) {
     languageSyntax(to);
   }
 }
@@ -358,9 +373,11 @@ for (const [kind, { capability }] of Object.entries(runtimeOperations)) {
   );
 }
 
-// Machine code is read and written as whole programs only.
-const involvesMachineCode = (from, to) =>
+// Machine code and lookup dialects are read and written as whole programs only.
+const requiresWholeProgram = (from, to) =>
   machineTargetIds.includes(to) ||
+  lookupDialect(from) ||
+  lookupDialect(to) ||
   (!isNaturalLanguage(from) && languageSyntax(from).machine);
 
 // The result of partial translation for a text translated as a whole.
@@ -384,7 +401,7 @@ function completeResult(text, source) {
 const layouts = ['source', 'target'];
 
 const programming = (id) =>
-  !isNaturalLanguage(id) && !languageSyntax(id).machine;
+  !isNaturalLanguage(id) && !lookupDialect(id) && !languageSyntax(id).machine;
 
 // The declaration belongs before source-layout whitespace. Fragments can
 // also acquire non-ASCII text after they are extracted from their wrapper.
@@ -540,7 +557,7 @@ function partialTranslator(translate, fragments, partial, withoutTrace) {
       return completeResult(whole(source, from, to, options), source);
     } catch (error) {
       // Strict editor requests still need mappings for a successful read.
-      if (options.allOrNothing || involvesMachineCode(from, to)) {
+      if (options.allOrNothing || requiresWholeProgram(from, to)) {
         throw error;
       }
       return recoverModule(
@@ -562,7 +579,8 @@ function partialTranslator(translate, fragments, partial, withoutTrace) {
       readAll(source, from, to, options)
     );
     const placed = withLayout(result, source, from, to, options);
-    const syntax = isNaturalLanguage(to) ? {} : languageSyntax(to);
+    const syntax =
+      isNaturalLanguage(to) || lookupDialect(to) ? {} : languageSyntax(to);
     const semantic = emittedMap(
       emissions,
       source,
@@ -612,15 +630,18 @@ function completed(meta) {
 // The grammar languages with their versions, then the machine targets.
 function listLanguages() {
   return [
-    ...[...grammarLanguageIds, ...queryLanguageIds].map((id) => {
-      const versions = versionsOf(id);
-      return {
-        id,
-        label: languageSyntax(id).label,
-        ...(queryLanguageIds.includes(id) ? { query: true } : {}),
-        ...(versions.length ? { versions } : {}),
-      };
-    }),
+    ...[...grammarLanguageIds, ...scalarLanguageIds, ...queryLanguageIds].map(
+      (id) => {
+        const versions = versionsOf(id);
+        return {
+          id,
+          label: languageSyntax(id).label,
+          ...(scalarLanguageIds.includes(id) ? { scalar: true } : {}),
+          ...(queryLanguageIds.includes(id) ? { query: true } : {}),
+          ...(versions.length ? { versions } : {}),
+        };
+      }
+    ),
     ...machineTargetIds.map((id) => ({
       id,
       label: machineTargets[id].label,
@@ -724,7 +745,11 @@ function requireRouteSupport(transformed, to) {
   return transformed;
 }
 
-function writeTarget(stages, adapted, to, from) {
+function writeTarget(stages, adapted, to, from, api) {
+  const lookup = lookupOf(adapted);
+  if (lookup) {
+    return writeLookup(lookup, to, api);
+  }
   const natural = isNaturalLanguage(to);
   const machine = machineTargetIds.includes(to);
   requireSupport(adapted, to, from);
@@ -818,6 +843,11 @@ function capabilityMethods(toMeta, transform, adapt) {
   // refusals come first. A program is read once and asked about every
   // target.
   const unsupportedConceptsOfMeta = (meta, to, options = {}) => {
+    const lookup = lookupOf(meta);
+    if (lookup) {
+      writeLookup(lookup, to, options.questionApi);
+      return [];
+    }
     const { commonLibrary = false, ...rest } = options;
     const route =
       commonLibrary && !isNaturalLanguage(to)
@@ -845,6 +875,70 @@ function capabilityMethods(toMeta, transform, adapt) {
   return { unsupportedConcepts, unsupportedConceptsOfMeta };
 }
 
+function sourceReader({
+  understanding,
+  custom,
+  stages,
+  typeMachine,
+  parse,
+  trace,
+  meaning,
+  infer,
+}) {
+  return function readMeta(text, from) {
+    const source = custom.source(text, from);
+    const lookup = readLookup(source, from);
+    if (lookup) {
+      trace('parsed', concreteSourceTree(source, from, lookup));
+      trace(isNaturalLanguage(from) ? 'read' : 'understood', lookup);
+      trace('typed', lookup);
+      return { typed: lookup };
+    }
+    if (isNaturalLanguage(from)) {
+      // Sentence reading supplies semantic nodes alongside the concrete record.
+      const read = inferMutability(
+        stages.readNatural(source, from, custom.naturalLanguage(from))
+      );
+      trace('parsed', concreteSourceTree(source, from, read));
+      trace('read', read);
+      const typed = applyRules(infer(read), meaning, {});
+      trace('typed', typed);
+      return { typed };
+    }
+    const syntax = languageSyntax(from);
+    if (syntax.machine) {
+      // Instruction reading and lifting retain their concrete source record.
+      return {
+        typed: typeMachine(stages.readMachine(source, from), from, source),
+      };
+    }
+    const sourceTree = parse(source, syntax);
+    trace('parsed', sourceTree);
+    const meta = applyRules(sourceTree, understanding, { from });
+    trace('understood', meta);
+    const typed = typeFormal(infer, meaning, meta, from, true);
+    trace('typed', typed);
+    return { typed, syntax: source === text ? sourceTree.syntax : undefined };
+  };
+}
+
+function metaWriter({ infer, meaning, writeFragment, writeMeta }) {
+  // A meta program given from outside may be written in its general form
+  // (calls to the standard library) and leave out empty lists and types.
+  return function fromMeta(meta, to, options = {}) {
+    const from = options.from ?? to;
+    const typed = typeFormal(
+      infer,
+      meaning,
+      completed(dictionaryMeta(meta)),
+      from
+    );
+    return options.fragment
+      ? writeFragment(typed, to, options)
+      : writeMeta(typed, to, options);
+  };
+}
+
 function buildTranslator(settings, wrapReader = (read) => read) {
   const {
     understanding = understandingRules,
@@ -863,36 +957,21 @@ function buildTranslator(settings, wrapReader = (read) => read) {
   const metaLayers = [...layers, ...custom.layers];
 
   // The typed meta program of a text, with what its reading lost marked.
-  const toMeta = wrapReader((text, from) =>
-    markImprecision(readMeta(text, from))
-  );
+  const toMeta = wrapReader((text, from) => {
+    const { typed, syntax } = readMeta(text, from);
+    return retainLayout(markImprecision(typed), text, from, syntax);
+  });
 
-  function readMeta(text, from) {
-    const source = custom.source(text, from);
-    if (isNaturalLanguage(from)) {
-      // Sentence reading supplies semantic nodes alongside the concrete record.
-      const read = inferMutability(
-        stages.readNatural(source, from, custom.naturalLanguage(from))
-      );
-      trace('parsed', concreteSourceTree(source, from, read));
-      trace('read', read);
-      const typed = applyRules(infer(read), meaning, {});
-      trace('typed', typed);
-      return typed;
-    }
-    const syntax = languageSyntax(from);
-    if (syntax.machine) {
-      // Instruction reading and lifting retain their concrete source record.
-      return typeMachine(stages.readMachine(source, from), from, source);
-    }
-    const sourceTree = parse(source, syntax);
-    trace('parsed', sourceTree);
-    const meta = applyRules(sourceTree, understanding, { from });
-    trace('understood', meta);
-    const typed = typeFormal(infer, meaning, meta, from, true);
-    trace('typed', typed);
-    return typed;
-  }
+  const readMeta = sourceReader({
+    understanding,
+    custom,
+    stages,
+    typeMachine,
+    parse,
+    trace,
+    meaning,
+    infer,
+  });
 
   // The program after the custom layers and the meta layers: meta -> meta
   // transformations, which see the target independent program before the
@@ -908,6 +987,9 @@ function buildTranslator(settings, wrapReader = (read) => read) {
   // adapt to.
   function adapt(meta, to, options = {}) {
     const { commonLibrary = false } = options;
+    if (lookupDialect(to) && (!lookupOf(meta) || commonLibrary)) {
+      throw new Error(`Expected one lookup question for ${to}`);
+    }
     const settings = settingsOf(to, options);
     const natural = isNaturalLanguage(to);
     // The common library route is one more meta layer, run last; the
@@ -917,6 +999,9 @@ function buildTranslator(settings, wrapReader = (read) => read) {
       : transform(meta, settings);
     const transformed = inIdentifierLanguage(routed, options);
     trace('transformed', transformed);
+    if (lookupOf(transformed)) {
+      return transformed;
+    }
     const ordered = ['python', 'javascript', 'typescript'].includes(settings.to)
       ? raiseEvaluationOrder(transformed)
       : transformed;
@@ -942,19 +1027,14 @@ function buildTranslator(settings, wrapReader = (read) => read) {
   const translate = withModuleFallback(portable);
 
   // Write an adapted program in a language, a machine target or words.
-  const write = (adapted, to, from) =>
-    custom.output(writeTarget(stages, adapted, to, from), to);
+  const write = (adapted, to, from, options = {}) =>
+    custom.output(
+      writeTarget(stages, adapted, to, from, options.questionApi),
+      to
+    );
 
   function writeMeta(meta, to, options = {}) {
-    return write(adapt(meta, to, options), to, options.from);
-  }
-
-  // A meta program given from outside may be written in its general form
-  // (calls to the standard library) and leave out empty lists and types.
-  function fromMeta(meta, to, options = {}) {
-    const from = options.from ?? to;
-    const typed = typeFormal(infer, meaning, completed(meta), from);
-    return writeMeta(typed, to, options);
+    return write(adapt(meta, to, options), to, options.from, options);
   }
 
   const fragments = createFragmentTranslator({
@@ -963,6 +1043,12 @@ function buildTranslator(settings, wrapReader = (read) => read) {
     write,
     emit: (adapted, to) => custom.output(emit(adapted, to), to),
     requireSupport,
+  });
+  const fromMeta = metaWriter({
+    infer,
+    meaning,
+    writeFragment: fragments.writeFragment,
+    writeMeta,
   });
   fragments.translateFragment = withModuleFallback(fragments.translateFragment);
   const partial = createPartialTranslator({ ...fragments, translateProse });
@@ -976,7 +1062,10 @@ function buildTranslator(settings, wrapReader = (read) => read) {
   return {
     languages: listLanguages,
     naturalLanguages: listNaturalLanguages,
-    toMeta,
+    toMeta(text, from, options) {
+      const program = toMeta(text, from);
+      return options ? materializeMeta(program, options) : program;
+    },
     ...binaryMethods(typeMachine, writeMeta),
     fromMeta,
     translate: styledText(translate),

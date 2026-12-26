@@ -128,7 +128,11 @@ function hex(colour, doc) {
 let painted = '';
 
 export function applySkin(monaco, doc = globalThis.document) {
-  const style = globalThis.getComputedStyle(doc.documentElement);
+  // Locked pages scope the target palette to the translator. Read the same
+  // inherited values as the plain editor, including its syntax colours.
+  const style = globalThis.getComputedStyle(
+    doc.querySelector('.app-shell') ?? doc.documentElement
+  );
   const read = (name) => hex(style.getPropertyValue(name).trim(), doc);
   const dark = style.getPropertyValue('color-scheme').includes('dark')
     ? true

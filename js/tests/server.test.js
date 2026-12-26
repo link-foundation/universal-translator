@@ -171,6 +171,33 @@ describe('translation server', () => {
   });
 });
 
+it('returns empty maps for unmapped partial output and omits them in strict mode', async () => {
+  const question = {
+    source: 'Which CPU your machine has?',
+    from: 'english',
+    to: 'python',
+    questionApi: 'model',
+  };
+  await withServer(async (base) => {
+    for (const request of [
+      question,
+      { source: 'What is account.name?', from: 'english', to: 'jsonpath' },
+      { source: '', from: 'english', to: 'python' },
+    ]) {
+      const response = await post(base, request);
+      expect(response.status).toBe(200);
+      const body = await response.json();
+      expect(body.lineMap).toEqual([]);
+      expect(body.regionMap).toEqual([]);
+    }
+    const strict = await post(base, { ...question, allOrNothing: true });
+    expect(strict.status).toBe(200);
+    const body = await strict.json();
+    expect('lineMap' in body).toBe(false);
+    expect('regionMap' in body).toBe(false);
+  });
+});
+
 it('returns exact original and final byte regions over HTTP', async () => {
   await withServer(async (base) => {
     const source =

@@ -1,0 +1,409 @@
+natural:
+  id hebrew
+  label Hebrew
+  native-label עברית
+  family Afro-Asiatic
+  sentence-end .
+  block-end ':'
+  quotes « »
+  list-separator ,
+  list-and ו
+  true אמת
+  false שקר
+  note
+    sequence
+      literal 'הערה: '
+      capture text
+  definitions
+    terms
+      interrogative:
+        literal מהו
+      query-scope:
+        sequence
+          literal 'לכל '
+          capture variable
+          literal ' בתוך '
+          capture source
+      query-deferred:
+        literal «הדחויה»
+    productions
+      answer-type:
+        sequence
+          literal 'הסוג של '
+          capture subject
+      question-type:
+        sequence
+          reference interrogative
+          literal ' '
+          reference answer-type
+      answer-documentation:
+        sequence
+          literal 'התיעוד של '
+          capture subject
+      question-documentation:
+        sequence
+          reference interrogative
+          literal ' '
+          reference answer-documentation
+      answer-source:
+        sequence
+          literal 'קוד המקור של '
+          capture subject
+      question-source:
+        sequence
+          reference interrogative
+          literal ' '
+          reference answer-source
+      answer-details:
+        sequence
+          literal 'המידע המפורט על '
+          capture subject
+      question-details:
+        sequence
+          reference interrogative
+          literal ' '
+          reference answer-details
+      answer-query:
+        sequence
+          literal 'הערכים של '
+          capture projection
+          literal ' '
+          reference query-scope
+          literal ' כאשר '
+          capture condition
+      question-query:
+        sequence
+          literal 'מהם '
+          reference answer-query
+      answer-deferred-query:
+        sequence
+          reference query-deferred
+          literal ' '
+          reference answer-query
+      question-deferred-query:
+        sequence
+          reference query-deferred
+          literal ' '
+          reference question-query
+      element:
+        sequence
+          literal 'האיבר '
+          capture index
+          literal ' בתוך '
+          capture array
+      set-element:
+        sequence
+          literal 'שנה את '
+          reference element
+            array name
+          literal ' לערך '
+          capture value
+  definitions
+    productions
+      documentation:
+        sequence
+          literal 'התיעוד הוא '
+          capture value
+      function:
+        sequence
+          literal 'הגדר '
+          capture name
+          literal ' עם '
+          capture parameters
+      function-without-parameters:
+        sequence
+          literal 'הגדר '
+          capture name
+      declare:
+        sequence
+          literal 'צור '
+          capture name
+          literal ' עם הערך '
+          capture value
+      assign:
+        sequence
+          literal 'שנה את '
+          capture name
+          literal ' לערך '
+          capture value
+      increase:
+        sequence
+          literal 'הגדל '
+          capture name
+          literal ' בשיעור '
+          capture value
+      decrease:
+        sequence
+          literal 'הקטן '
+          capture name
+          literal ' בשיעור '
+          capture value
+      print-line:
+        sequence
+          literal 'הדפס '
+          capture value
+          literal ' ואז עבור לשורה חדשה'
+      print:
+        sequence
+          literal 'הדפס '
+          capture value
+      return-value:
+        sequence
+          literal 'החזר '
+          capture value
+      return:
+        literal 'עצור כאן'
+      nothing:
+        literal 'אל תעשה דבר'
+      evaluate:
+        sequence
+          literal 'בצע '
+          capture expression
+      if:
+        sequence
+          literal 'אם '
+          capture condition
+          literal ' אז עשה זאת'
+      else-if:
+        sequence
+          literal 'אחרת אם '
+          capture condition
+          literal ' אז עשה זאת'
+      else:
+        literal 'אחרת עשה זאת'
+      while:
+        sequence
+          literal 'כל עוד '
+          capture condition
+          literal ' חזור על כך'
+      for:
+        sequence
+          literal 'לכל '
+          capture variable
+          literal ' מן '
+          capture start
+          literal ' עד '
+          capture last
+          literal ' חזור על זה'
+      call:
+        sequence
+          capture callee
+          literal ' ('
+          capture arguments
+          literal ')'
+      call-without-arguments:
+        sequence
+          capture callee
+          literal ' ( )'
+      join:
+        sequence
+          capture left
+          literal ' ואחריו '
+          capture right
+      or:
+        sequence
+          capture left
+          literal ' או '
+          capture right
+      and:
+        sequence
+          capture left
+          literal ' ו '
+          capture right
+      not:
+        sequence
+          literal 'לא '
+          capture operand
+      negate:
+        sequence
+          literal 'שלילי '
+          capture operand
+      equal:
+        choice
+          sequence
+            capture left
+            literal ' שווה '
+            capture right
+          sequence
+            capture left
+            literal ' = '
+            capture right
+          sequence
+            capture left
+            literal ' == '
+            capture right
+      not-equal:
+        choice
+          sequence
+            capture left
+            literal ' אינו שווה '
+            capture right
+          sequence
+            capture left
+            literal ' != '
+            capture right
+          sequence
+            capture left
+            literal ' ≠ '
+            capture right
+          sequence
+            capture left
+            literal ' <> '
+            capture right
+      less:
+        choice
+          sequence
+            capture left
+            literal ' קטן מן '
+            capture right
+          sequence
+            capture left
+            literal ' < '
+            capture right
+      less-or-equal:
+        choice
+          sequence
+            capture left
+            literal ' אינו גדול מן '
+            capture right
+          sequence
+            capture left
+            literal ' <= '
+            capture right
+          sequence
+            capture left
+            literal ' ≤ '
+            capture right
+      greater:
+        choice
+          sequence
+            capture left
+            literal ' גדול מן '
+            capture right
+          sequence
+            capture left
+            literal ' > '
+            capture right
+      greater-or-equal:
+        choice
+          sequence
+            capture left
+            literal ' אינו קטן מן '
+            capture right
+          sequence
+            capture left
+            literal ' >= '
+            capture right
+          sequence
+            capture left
+            literal ' ≥ '
+            capture right
+      add:
+        choice
+          sequence
+            capture left
+            literal ' ועוד '
+            capture right
+          sequence
+            capture left
+            literal ' + '
+            capture right
+      subtract:
+        choice
+          sequence
+            capture left
+            literal ' פחות '
+            capture right
+          sequence
+            capture left
+            literal ' - '
+            capture right
+      multiply:
+        choice
+          sequence
+            capture left
+            literal ' כפול '
+            capture right
+          sequence
+            capture left
+            literal ' * '
+            capture right
+      divide:
+        choice
+          sequence
+            capture left
+            literal ' חלקי '
+            capture right
+          sequence
+            capture left
+            literal ' / '
+            capture right
+      remainder:
+        choice
+          sequence
+            capture left
+            literal ' מודולו '
+            capture right
+          sequence
+            capture left
+            literal ' % '
+            capture right
+      array:
+        sequence
+          literal 'הרשימה ('
+          capture elements
+          literal ')'
+      new-array:
+        sequence
+          literal 'רשימה באורך '
+          capture length
+          literal ' שכל איבריה '
+          capture fill
+      length:
+        sequence
+          literal 'האורך של '
+          capture array
+  words
+    ackermann אקרמן
+    bottles בקבוקים
+    common משותף
+    count ספירה
+    current נוכחי
+    digits ספרות
+    disks דיסקים
+    divisor מחלק
+    factorial עצרת
+    female נקבה
+    fibonacci פיבונאצי
+    first ראשון
+    greatest מרבי
+    hailstone ברד
+    index אינדקס
+    is האם
+    leap מעוברת
+    limit גבול
+    male זכר
+    move העבר
+    multiple כפולה
+    next הבא
+    number מספר
+    numbers מספרים
+    of מן
+    pass סיבוב
+    perfect מושלם
+    position מיקום
+    previous קודם
+    prime ראשוני
+    product מכפלה
+    remainder שארית
+    second שני
+    source מקור
+    spare חלופי
+    squares ריבועים
+    step צעד
+    steps צעדים
+    sum סכום
+    swap החלפה
+    target יעד
+    total כולל
+    year שנה

@@ -148,7 +148,10 @@ The upstream
 [parser network](https://github.com/link-foundation/meta-ontology/blob/43b5a374520c5df9876f1c25a8cf614cad7669a9/networks/grammar/parser.lino)
 and
 [bootstrap network](https://github.com/link-foundation/meta-ontology/blob/43b5a374520c5df9876f1c25a8cf614cad7669a9/networks/kernel/bootstrap.lino)
-were read and archived. They define grammar categories through expansion links
+were read and archived. The [verbatim bootstrap snapshot](data/upstream-bootstrap.lino.txt)
+keeps the upstream definitions unchanged, including repeated identifiers.
+Its text suffix distinguishes historical evidence from validated project networks.
+The networks define grammar categories through expansion links
 and recursively ground concepts, with compositional parsing/proof structure.
 The consumer implements those ideas with its existing typed semantic callbacks;
 it does not assert that the upstream trust kernel is executing this grammar.

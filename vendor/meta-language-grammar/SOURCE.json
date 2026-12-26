@@ -26,7 +26,7 @@
     },
     "src/grammar-merge.js": {
       "upstreamSha256": "699f07bef199913623818704c5fe2627b4efc7f31b95d44a748d73d08f27b751",
-      "sha256": "c7755c51c7afd7da579f6387f8ffa05220d2e8e3dd242645d9a58adc0fa622f8"
+      "sha256": "4ebb1bad1f519cf1c6622853a0e92ef897a4334c75ed4af7d554826e4ca25abe"
     },
     "src/grammar-rename.js": {
       "upstreamSha256": "b57d5d59d49d5b53f61fa0ba8bd2788047866e7a9cdc5d136c602f558d6a09d9",

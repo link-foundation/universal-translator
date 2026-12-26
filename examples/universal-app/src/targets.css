@@ -1,0 +1,170 @@
+/* Share the identity of a target across its HTML preview and live workspace.
+   Let the current UI theme supply the reading surfaces and text contrast. */
+.app-shell[data-target] {
+  --accent: color-mix(in srgb, var(--brand) 32%, var(--ink));
+  --color-primary: var(--accent);
+  --color-on-primary: var(--page);
+  --field: color-mix(in srgb, var(--brand) 5%, var(--card));
+  --hl-keyword: var(--accent);
+  background:
+    radial-gradient(
+      ellipse at top left,
+      color-mix(in srgb, var(--brand) 18%, transparent),
+      transparent 48rem
+    ),
+    color-mix(in srgb, var(--brand) 5%, var(--page));
+}
+
+[data-target] .app-header {
+  position: relative;
+  isolation: isolate;
+  padding: 14px 18px;
+  border-radius: var(--radius);
+  background:
+    radial-gradient(
+      ellipse at top right,
+      color-mix(in srgb, var(--brand) 48%, transparent),
+      transparent 65%
+    ),
+    linear-gradient(
+      110deg,
+      #101118,
+      color-mix(in srgb, var(--brand) 38%, #101118)
+    );
+  box-shadow: inset 0 -3px var(--brand);
+}
+[data-target] .app-header::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background-image: radial-gradient(#fff4 1px, transparent 1px);
+  background-size: 12px 12px;
+  mask-image: linear-gradient(100deg, transparent 18%, black);
+}
+[data-target] .brand {
+  color: white;
+}
+[data-target] .brand-mark {
+  display: grid;
+  width: clamp(52px, 5vw, 72px);
+  aspect-ratio: 1;
+  height: auto;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  padding: 6px;
+  background: white;
+  box-shadow:
+    0 0 0 2px var(--brand),
+    0 4px 16px #0004;
+  text-decoration: none;
+  color: color-mix(in srgb, var(--brand) 52%, black);
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+/* These marks are pale single-color paths with transparent backgrounds. */
+:is([data-target='ada'], [data-target='c'], [data-target='sql']) .brand-mark {
+  background: #161d2b;
+}
+[data-target] .endonym {
+  display: inline-block;
+  margin-inline-start: 0.75em;
+  padding-inline: 0.6em;
+  border: 1px solid #fff5;
+  border-radius: 1em;
+  letter-spacing: normal;
+}
+[data-target] .brand-mark img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  min-height: 0;
+  min-width: 0;
+}
+[data-target] h1 {
+  line-height: 1.1;
+  font-size: clamp(1.4rem, 2.6vw, 2.25rem);
+}
+[data-target] .eyebrow a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+[data-target] .eyebrow,
+[data-target] .shortcut {
+  color: white;
+}
+[data-target] .shortcuts {
+  padding: 6px 10px 10px;
+  border-radius: var(--control-radius);
+  background: #08091299;
+}
+[data-target] .tabs {
+  background: var(--card);
+}
+[data-target] .app-header :focus-visible {
+  outline: 2px solid white;
+  box-shadow: 0 0 0 5px black;
+}
+[data-target] .tabs button:focus-visible {
+  outline-color: var(--ink);
+  box-shadow: none;
+}
+[data-target] .translator-panel {
+  border-color: color-mix(in srgb, var(--brand) 40%, var(--line));
+  box-shadow: 0 6px 24px color-mix(in srgb, var(--brand) 9%, transparent);
+}
+[data-target] #target-language {
+  opacity: 1;
+  border-inline-start: 5px solid var(--brand);
+  background: var(--field);
+  appearance: none;
+  color: var(--accent);
+  -webkit-text-fill-color: currentColor;
+  font-weight: 700;
+}
+.target-label {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+}
+.target-label svg {
+  flex: none;
+  color: var(--accent);
+}
+[data-target] .preview {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-content: start;
+}
+.preview .panel {
+  min-width: 0;
+}
+.preview pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 860px) {
+  [data-target] .preview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 600px) {
+  [data-target] .app-header {
+    padding: 12px 8px;
+    gap: 10px;
+  }
+  [data-target] .brand-mark {
+    width: 44px;
+    padding: 4px;
+    font-size: 1rem;
+  }
+  [data-target] .shortcuts {
+    padding: 4px;
+  }
+}
+@media (forced-colors: active) {
+  [data-target] .tabs button[aria-selected='true'] {
+    border: 2px solid Highlight;
+  }
+}

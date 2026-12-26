@@ -1,0 +1,1498 @@
+modules:
+  'module:js/src/formal/dialects/index.js'
+    kind module
+    files
+      javascript
+        js/src/formal/dialects/index.js
+          sha256 dd070e6d3fea7d94164f69d85809b1501cb3cd55c800da8b261249a386cf3ccb
+          reexports
+      rust
+        rust/src/formal/dialects/mod.rs
+          sha256 c0abfe20f185d51b6f8f3a7a92cca5b327d6655fb5f602ede5aed1d1fe94df07
+          reexports
+    api
+      assignment
+        implementations
+          rust
+            rust/src/formal/dialects/mod.rs trait-method assignment 123
+      binary
+        implementations
+          rust
+            rust/src/formal/dialects/mod.rs trait-method binary 87
+      body
+        implementations
+          rust
+            rust/src/formal/dialects/mod.rs trait-method body 111
+      callargument
+        implementations
+          rust
+            rust/src/formal/dialects/mod.rs trait-method call_argument 83
+      condition
+        implementations
+          rust
+            rust/src/formal/dialects/mod.rs trait-method condition 107
+      countingloop
+        implementations
+          rust
+            rust/src/formal/dialects/mod.rs trait-method counting_loop 135
+      declaration
+        implementations
+          rust
+            rust/src/formal/dialects/mod.rs trait-method declaration 119
+      dialects
+        implementations
+          javascript
+            js/src/formal/dialects/index.js VariableDeclarator dialects 26
+      emitterdialect
+        implementations
+          rust
+            rust/src/formal/dialects/mod.rs function emitter_dialect 219
+      expression
+        implementations
+          rust
+            rust/src/formal/dialects/mod.rs trait-method expression 166
+      expressionin
+        implementations
+          rust
+            rust/src/formal/dialects/mod.rs trait-method expression_in 79
+      forwarddeclaration
+        implementations
+          rust
+            rust/src/formal/dialects/mod.rs trait-method forward_declaration 147
+      functiondefinition
+        implementations
+          rust
+            rust/src/formal/dialects/mod.rs trait-method function_definition 143
+            rust/src/formal/dialects/mod.rs trait-method function_definition 187
+      get
+        implementations
+          rust
+            rust/src/formal/dialects/mod.rs function get 56
+      getmut
+        implementations
+          rust
+            rust/src/formal/dialects/mod.rs function get_mut 48
+      ifstatement
+        implementations
+          rust
+            rust/src/formal/dialects/mod.rs trait-method if_statement 127
+      interpolation
+        implementations
+          rust
+            rust/src/formal/dialects/mod.rs trait-method interpolation 91
+      item
+        implementations
+          rust
+            rust/src/formal/dialects/mod.rs trait-method item 183
+      items
+        implementations
+          rust
+            rust/src/formal/dialects/mod.rs trait-method items 179
+      main
+        implementations
+          rust
+            rust/src/formal/dialects/mod.rs trait-method main 151
+      parserdialect
+        implementations
+          rust
+            rust/src/formal/dialects/mod.rs function parser_dialect 242
+      postfix
+        implementations
+          rust
+            rust/src/formal/dialects/mod.rs trait-method postfix 207
+      prelude
+        implementations
+          rust
+            rust/src/formal/dialects/mod.rs trait-method prelude 159
+      primary
+        implementations
+          rust
+            rust/src/formal/dialects/mod.rs trait-method primary 203
+      print
+        implementations
+          rust
+            rust/src/formal/dialects/mod.rs trait-method print 95
+      printerror
+        implementations
+          rust
+            rust/src/formal/dialects/mod.rs trait-method print_error 99
+      program
+        implementations
+          rust
+            rust/src/formal/dialects/mod.rs trait-method program 155
+            rust/src/formal/dialects/mod.rs trait-method program 175
+      quote
+        implementations
+          rust
+            rust/src/formal/dialects/mod.rs trait-method quote 71
+      returnstatement
+        implementations
+          rust
+            rust/src/formal/dialects/mod.rs trait-method return_statement 103
+      signature
+        implementations
+          rust
+            rust/src/formal/dialects/mod.rs trait-method signature 139
+      statement
+        implementations
+          rust
+            rust/src/formal/dialects/mod.rs trait-method statement 115
+            rust/src/formal/dialects/mod.rs trait-method statement 195
+      terminator
+        implementations
+          rust
+            rust/src/formal/dialects/mod.rs trait-method terminator 63
+      tokens
+        implementations
+          rust
+            rust/src/formal/dialects/mod.rs trait-method tokens 171
+      typeexpression
+        implementations
+          rust
+            rust/src/formal/dialects/mod.rs trait-method type_expression 191
+      unary
+        implementations
+          rust
+            rust/src/formal/dialects/mod.rs trait-method unary 75
+      variable
+        implementations
+          rust
+            rust/src/formal/dialects/mod.rs trait-method variable 67
+      whilestatement
+        implementations
+          rust
+            rust/src/formal/dialects/mod.rs trait-method while_statement 131
+            rust/src/formal/dialects/mod.rs trait-method while_statement 199
+  'module:js/src/formal/dialects/lean.js'
+    kind module
+    files
+      javascript
+        js/src/formal/dialects/lean.js
+          sha256 4fb3b1a240d0aeb38fbc7dee35de31b88ea1a79ff377f994b5882fd25e55f3f0
+          reexports
+      rust
+        rust/src/formal/dialects/lean.rs
+          sha256 ee13c7ff4e101152f0e5dee44f3a81323f88d0287b63195ad0b7487a5bcf6ec8
+          reexports
+    api
+      binary
+        implementations
+          rust
+            rust/src/formal/dialects/lean.rs trait-method binary 844
+      call
+        implementations
+          rust
+            rust/src/formal/dialects/lean.rs function call 712
+      expressionin
+        implementations
+          rust
+            rust/src/formal/dialects/lean.rs trait-method expression_in 771
+      functiondefinition
+        implementations
+          rust
+            rust/src/formal/dialects/lean.rs trait-method function_definition 996
+      interpolation
+        implementations
+          rust
+            rust/src/formal/dialects/lean.rs trait-method interpolation 869
+      item
+        implementations
+          rust
+            rust/src/formal/dialects/lean.rs trait-method item 553
+      lean
+        implementations
+          javascript
+            js/src/formal/dialects/lean.js VariableDeclarator lean 947
+      main
+        implementations
+          rust
+            rust/src/formal/dialects/lean.rs trait-method main 1029
+      primary
+        implementations
+          rust
+            rust/src/formal/dialects/lean.rs trait-method primary 619
+      program
+        implementations
+          rust
+            rust/src/formal/dialects/lean.rs trait-method program 1018
+      signature
+        implementations
+          rust
+            rust/src/formal/dialects/lean.rs trait-method signature 964
+      statement
+        implementations
+          rust
+            rust/src/formal/dialects/lean.rs trait-method statement 576
+            rust/src/formal/dialects/lean.rs trait-method statement 882
+  'module:js/src/formal/dialects/matlab.js'
+    kind module
+    files
+      javascript
+        js/src/formal/dialects/matlab.js
+          sha256 2ffe5a2724ecd464675d106237008b266ecce62d022cae55d8286fb438b9a6ab
+          reexports
+      rust
+        rust/src/formal/dialects/matlab.rs
+          sha256 0f4051d34d86f5b5ff34baf53369ac7f0fe52e83f20c30083ee2dd5b1203ed4d
+          reexports
+    api
+      binary
+        implementations
+          rust
+            rust/src/formal/dialects/matlab.rs trait-method binary 470
+      countingloop
+        implementations
+          rust
+            rust/src/formal/dialects/matlab.rs trait-method counting_loop 556
+      declaration
+        implementations
+          rust
+            rust/src/formal/dialects/matlab.rs trait-method declaration 520
+      functiondefinition
+        implementations
+          rust
+            rust/src/formal/dialects/matlab.rs trait-method function_definition 183
+            rust/src/formal/dialects/matlab.rs trait-method function_definition 574
+      ifstatement
+        implementations
+          rust
+            rust/src/formal/dialects/matlab.rs trait-method if_statement 529
+      interpolation
+        implementations
+          rust
+            rust/src/formal/dialects/matlab.rs trait-method interpolation 466
+      matlab
+        implementations
+          javascript
+            js/src/formal/dialects/matlab.js VariableDeclarator matlab 531
+      primary
+        implementations
+          rust
+            rust/src/formal/dialects/matlab.rs trait-method primary 259
+      print
+        implementations
+          rust
+            rust/src/formal/dialects/matlab.rs trait-method print 479
+      printerror
+        implementations
+          rust
+            rust/src/formal/dialects/matlab.rs trait-method print_error 494
+      program
+        implementations
+          rust
+            rust/src/formal/dialects/matlab.rs trait-method program 146
+            rust/src/formal/dialects/matlab.rs trait-method program 599
+      quote
+        implementations
+          rust
+            rust/src/formal/dialects/matlab.rs trait-method quote 457
+      returnstatement
+        implementations
+          rust
+            rust/src/formal/dialects/matlab.rs trait-method return_statement 512
+      statement
+        implementations
+          rust
+            rust/src/formal/dialects/matlab.rs trait-method statement 210
+      whilestatement
+        implementations
+          rust
+            rust/src/formal/dialects/matlab.rs trait-method while_statement 548
+  'module:js/src/formal/dialects/objc.js'
+    kind module
+    files
+      javascript
+        js/src/formal/dialects/objc.js
+          sha256 2fb17a0d70501cd10447a8783629b4c03ce0da4609e174861598b3cd2b0f5729
+          reexports
+      rust
+        rust/src/formal/dialects/objc.rs
+          sha256 c61286cbadb9094f15317f597a3bea9f57c9cdd0f942c0066d9e73c7d90c468e
+          reexports
+    api
+      body
+        implementations
+          rust
+            rust/src/formal/dialects/objc.rs trait-method body 130
+      declaration
+        implementations
+          rust
+            rust/src/formal/dialects/objc.rs trait-method declaration 156
+      expressionin
+        implementations
+          rust
+            rust/src/formal/dialects/objc.rs trait-method expression_in 153
+      main
+        implementations
+          rust
+            rust/src/formal/dialects/objc.rs trait-method main 159
+      objc
+        implementations
+          javascript
+            js/src/formal/dialects/objc.js VariableDeclarator objc 9
+      objcpostfix
+        implementations
+          rust
+            rust/src/formal/dialects/objc.rs function objc_postfix 108
+      objcprefix
+        implementations
+          rust
+            rust/src/formal/dialects/objc.rs function objc_prefix 80
+      objectivecruntimeheader
+        implementations
+          javascript
+            js/src/formal/dialects/objc.js VariableDeclarator objectiveCRuntimeHeader 6
+      primary
+        implementations
+          rust
+            rust/src/formal/dialects/objc.rs trait-method primary 16
+      program
+        implementations
+          rust
+            rust/src/formal/dialects/objc.rs trait-method program 73
+      statement
+        implementations
+          rust
+            rust/src/formal/dialects/objc.rs trait-method statement 136
+      whilestatement
+        implementations
+          rust
+            rust/src/formal/dialects/objc.rs trait-method while_statement 59
+  'module:js/src/formal/dialects/pascal.js'
+    kind module
+    files
+      javascript
+        js/src/formal/dialects/pascal.js
+          sha256 ec8731acaba15f2e916ea099f122f4b02b92aa87b7c758e3ae2f519f6c930efd
+          reexports
+      rust
+        rust/src/formal/dialects/pascal.rs
+          sha256 e129e9d5a545015b96b6bfbf38f070309dc885c4706cc0fcbf8ed72ec4ef6da9
+          reexports
+    api
+      binary
+        implementations
+          rust
+            rust/src/formal/dialects/pascal.rs trait-method binary 567
+      countingloop
+        implementations
+          rust
+            rust/src/formal/dialects/pascal.rs trait-method counting_loop 719
+      declaration
+        implementations
+          rust
+            rust/src/formal/dialects/pascal.rs trait-method declaration 685
+      forwarddeclaration
+        implementations
+          rust
+            rust/src/formal/dialects/pascal.rs trait-method forward_declaration 736
+      functiondefinition
+        implementations
+          rust
+            rust/src/formal/dialects/pascal.rs trait-method function_definition 728
+      ifstatement
+        implementations
+          rust
+            rust/src/formal/dialects/pascal.rs trait-method if_statement 694
+      interpolation
+        implementations
+          rust
+            rust/src/formal/dialects/pascal.rs trait-method interpolation 585
+      main
+        implementations
+          rust
+            rust/src/formal/dialects/pascal.rs trait-method main 740
+      pascal
+        implementations
+          javascript
+            js/src/formal/dialects/pascal.js VariableDeclarator pascal 730
+      prelude
+        implementations
+          rust
+            rust/src/formal/dialects/pascal.rs trait-method prelude 610
+      primary
+        implementations
+          rust
+            rust/src/formal/dialects/pascal.rs trait-method primary 57
+      print
+        implementations
+          rust
+            rust/src/formal/dialects/pascal.rs trait-method print 640
+      printerror
+        implementations
+          rust
+            rust/src/formal/dialects/pascal.rs trait-method print_error 660
+      program
+        implementations
+          rust
+            rust/src/formal/dialects/pascal.rs trait-method program 64
+      quote
+        implementations
+          rust
+            rust/src/formal/dialects/pascal.rs trait-method quote 556
+      returnstatement
+        implementations
+          rust
+            rust/src/formal/dialects/pascal.rs trait-method return_statement 678
+      statement
+        implementations
+          rust
+            rust/src/formal/dialects/pascal.rs trait-method statement 113
+      terminator
+        implementations
+          rust
+            rust/src/formal/dialects/pascal.rs trait-method terminator 552
+      whilestatement
+        implementations
+          rust
+            rust/src/formal/dialects/pascal.rs trait-method while_statement 713
+  'module:js/src/formal/dialects/rocq-actions.js'
+    kind module
+    files
+      javascript
+        js/src/formal/dialects/rocq-actions.js
+          sha256 8cc6a25b87afc7abfdc08a2dad8c1049f05187f7d19d45c43b56f5aa16b85790
+          reexports
+        js/src/formal/dialects/rocq-control.js
+          sha256 1ce2cf1592cae13b7852ed9435283889233b1837c2a7636097e0588c43230aa5
+          reexports
+            controlParser
+        js/src/formal/dialects/rocq.js
+          sha256 95ca0b4d4b03f6690ab4389fb91460276b106349cf7a8e608ed041057310ab2d
+          reexports
+      rust
+        rust/src/formal/dialects/rocq.rs
+          sha256 e55daa51d6e58b6995dd8bec0f1cd6ebf3745b75e8563c59a83fe716ad704ccd
+          reexports
+    api
+      actionscope
+        implementations
+          javascript
+            js/src/formal/dialects/rocq-actions.js function actionScope 21
+      binary
+        implementations
+          rust
+            rust/src/formal/dialects/rocq.rs trait-method binary 1684
+      call
+        implementations
+          rust
+            rust/src/formal/dialects/rocq.rs function call 1444
+      comparison
+        implementations
+          rust
+            rust/src/formal/dialects/rocq.rs function comparison 138
+      controlparser
+        implementations
+          javascript
+            js/src/formal/dialects/rocq-control.js function controlParser 5
+      expressionin
+        implementations
+          rust
+            rust/src/formal/dialects/rocq.rs trait-method expression_in 1574
+      functiondefinition
+        implementations
+          rust
+            rust/src/formal/dialects/rocq.rs trait-method function_definition 1852
+      hashostio
+        implementations
+          javascript
+            js/src/formal/dialects/rocq-actions.js function hasHostIo 94
+      hostfunctions
+        implementations
+          javascript
+            js/src/formal/dialects/rocq-actions.js function hostFunctions 105
+      interpolation
+        implementations
+          rust
+            rust/src/formal/dialects/rocq.rs trait-method interpolation 1728
+      ioemitter
+        implementations
+          javascript
+            js/src/formal/dialects/rocq-actions.js function ioEmitter 224
+      ioparser
+        implementations
+          javascript
+            js/src/formal/dialects/rocq-actions.js function ioParser 119
+      item
+        implementations
+          rust
+            rust/src/formal/dialects/rocq.rs trait-method item 890
+      main
+        implementations
+          rust
+            rust/src/formal/dialects/rocq.rs trait-method main 1959
+      notequal
+        implementations
+          rust
+            rust/src/formal/dialects/rocq.rs function not_equal 877
+      primary
+        implementations
+          rust
+            rust/src/formal/dialects/rocq.rs trait-method primary 997
+      program
+        implementations
+          rust
+            rust/src/formal/dialects/rocq.rs trait-method program 1890
+      quote
+        implementations
+          rust
+            rust/src/formal/dialects/rocq.rs trait-method quote 1570
+      rocq
+        implementations
+          javascript
+            js/src/formal/dialects/rocq.js VariableDeclarator rocq 1270
+      statement
+        implementations
+          rust
+            rust/src/formal/dialects/rocq.rs trait-method statement 935
+            rust/src/formal/dialects/rocq.rs trait-method statement 1742
+  'module:js/src/formal/dialects/ruby.js'
+    kind module
+    files
+      javascript
+        js/src/formal/dialects/ruby.js
+          sha256 a40676ed5b2494bad83f2778693c1e8afb486c7991ca95d63955aa0f5c06b622
+          reexports
+      rust
+        rust/src/formal/dialects/ruby.rs
+          sha256 edb653775cc4bc1bbc1e801351e77466a107d1b6b979e128cccf4bd18b66ab28
+          reexports
+    api
+      functiondefinition
+        implementations
+          rust
+            rust/src/formal/dialects/ruby.rs trait-method function_definition 13
+            rust/src/formal/dialects/ruby.rs trait-method function_definition 37
+      ruby
+        implementations
+          javascript
+            js/src/formal/dialects/ruby.js VariableDeclarator ruby 6
+  'module:js/src/formal/dialects/scala.js'
+    kind module
+    files
+      javascript
+        js/src/formal/dialects/scala.js
+          sha256 9a50afcfc2db478980abe073b4e9b2bf091d20d2b79a177243f056308661c4f0
+          reexports
+      rust
+        rust/src/formal/dialects/scala.rs
+          sha256 0299ebb318f5a37e455d676f9696e38b6d844535cd2c1e1fab65609b58a9ccbe
+          reexports
+    api
+      program
+        implementations
+          rust
+            rust/src/formal/dialects/scala.rs trait-method program 181
+      scala
+        implementations
+          javascript
+            js/src/formal/dialects/scala.js VariableDeclarator scala 158
+      statement
+        implementations
+          rust
+            rust/src/formal/dialects/scala.rs trait-method statement 72
+            rust/src/formal/dialects/scala.rs trait-method statement 195
+  'module:js/src/formal/dialects/scalar-reader.js'
+    kind module
+    files
+      javascript
+        js/src/formal/dialects/scalar-reader.js
+          sha256 c2b204d3a2ee2987ba573fa81e77c981969e5b8d47015f73efe74e419b55bb30
+          reexports
+      rust
+        rust/src/formal/scalar/reader.rs
+          sha256 23450fa6b0b5cd2f3bcd14b147c0c5c90250493d6ed16b3575472b6b7f244ae1
+          reexports
+    api
+      normalize
+        implementations
+          rust
+            rust/src/formal/scalar/reader.rs function normalize 224
+      scalarreader
+        implementations
+          javascript
+            js/src/formal/dialects/scalar-reader.js function scalarReader 302
+  'module:js/src/formal/dialects/scalar-writer.js'
+    kind module
+    files
+      javascript
+        js/src/formal/dialects/scalar-writer.js
+          sha256 4be5b7344d82a204b653faba88af8b77201841973ae093a9fb763bdbb9868343
+          reexports
+      rust
+        rust/src/formal/dialects/scalar.rs
+          sha256 c00cd9d78d10b085104a1627f95a14b4934a0a9cbb3a6e6e179acbc1dd78d96c
+          reexports
+    api
+      functiondefinition
+        implementations
+          rust
+            rust/src/formal/dialects/scalar.rs trait-method function_definition 9
+            rust/src/formal/dialects/scalar.rs trait-method function_definition 215
+      print
+        implementations
+          rust
+            rust/src/formal/dialects/scalar.rs trait-method print 150
+      program
+        implementations
+          rust
+            rust/src/formal/dialects/scalar.rs trait-method program 253
+      scalarwriter
+        implementations
+          javascript
+            js/src/formal/dialects/scalar-writer.js function scalarWriter 80
+      statement
+        implementations
+          rust
+            rust/src/formal/dialects/scalar.rs trait-method statement 181
+  'module:js/src/formal/dialects/shared.js'
+    kind module
+    files
+      javascript
+        js/src/formal/dialects/shared.js
+          sha256 e548af463fce4e992a13df21018d106a2e06f66a1624de1e11dde7e2618e2583
+          reexports
+      rust
+        rust/src/formal/dialects/shared.rs
+          sha256 1f5c84acbd87e87e946d5627a75b89fddb49089e483bc925151a579a6d3b76bd
+          reexports
+    api
+      blanknode
+        implementations
+          javascript
+            js/src/formal/dialects/shared.js function blankNode 71
+          rust
+            rust/src/formal/dialects/shared.rs function blank_node 75
+      called
+        implementations
+          rust
+            rust/src/formal/dialects/shared.rs function called 160
+      commentnode
+        implementations
+          javascript
+            js/src/formal/dialects/shared.js function commentNode 59
+          rust
+            rust/src/formal/dialects/shared.rs function comment_node 62
+      declaredvariables
+        implementations
+          javascript
+            js/src/formal/dialects/shared.js function declaredVariables 167
+          rust
+            rust/src/formal/dialects/shared.rs function declared_variables 194
+      defaultvalue
+        implementations
+          rust
+            rust/src/formal/dialects/shared.rs function default_value 221
+      defaultvalues
+        implementations
+          javascript
+            js/src/formal/dialects/shared.js VariableDeclarator defaultValues 183
+      eachstatement
+        implementations
+          javascript
+            js/src/formal/dialects/shared.js function eachStatement 151
+          rust
+            rust/src/formal/dialects/shared.rs function each_statement 173
+      gathercomments
+        implementations
+          rust
+            rust/src/formal/dialects/shared.rs function gather_comments 116
+      keywordparser
+        implementations
+          javascript
+            js/src/formal/dialects/shared.js function keywordParser 77
+      readcallbacktype
+        implementations
+          javascript
+            js/src/formal/dialects/shared.js function readCallbackType 12
+          rust
+            rust/src/formal/dialects/shared.rs function read_callback_type 10
+      skipline
+        implementations
+          rust
+            rust/src/formal/dialects/shared.rs function skip_line 153
+      skiplines
+        implementations
+          rust
+            rust/src/formal/dialects/shared.rs function skip_lines 83
+      skiplineskeeping
+        implementations
+          rust
+            rust/src/formal/dialects/shared.rs function skip_lines_keeping 91
+      statementsuntil
+        implementations
+          rust
+            rust/src/formal/dialects/shared.rs function statements_until 100
+      typeof
+        implementations
+          rust
+            rust/src/formal/dialects/shared.rs function type_of 129
+  'module:js/src/formal/dialects/sql.js'
+    kind module
+    files
+      javascript
+        js/src/formal/dialects/sql.js
+          sha256 99930b64c1cb96a06cadbfc355abfde5368f0dc4e47fcd77bbac17e063c111fb
+          reexports
+      rust
+        rust/src/formal/dialects/sql.rs
+          sha256 0f23e9228ad150e3df050ad68f580c5f1cb974d47b368ccc77e179e304497cbc
+          reexports
+    api
+      expression
+        implementations
+          rust
+            rust/src/formal/dialects/sql.rs trait-method expression 506
+      expressionin
+        implementations
+          rust
+            rust/src/formal/dialects/sql.rs trait-method expression_in 701
+      item
+        implementations
+          rust
+            rust/src/formal/dialects/sql.rs trait-method item 510
+      primary
+        implementations
+          rust
+            rust/src/formal/dialects/sql.rs trait-method primary 619
+      print
+        implementations
+          rust
+            rust/src/formal/dialects/sql.rs trait-method print 657
+      printerror
+        implementations
+          rust
+            rust/src/formal/dialects/sql.rs trait-method print_error 677
+      program
+        implementations
+          rust
+            rust/src/formal/dialects/sql.rs trait-method program 431
+            rust/src/formal/dialects/sql.rs trait-method program 831
+      quote
+        implementations
+          rust
+            rust/src/formal/dialects/sql.rs trait-method quote 697
+      sql
+        implementations
+          javascript
+            js/src/formal/dialects/sql.js VariableDeclarator sql 848
+      unary
+        implementations
+          rust
+            rust/src/formal/dialects/sql.rs trait-method unary 686
+  'module:js/src/formal/dialects/vb.js'
+    kind module
+    files
+      javascript
+        js/src/formal/dialects/vb.js
+          sha256 e8d5c93ee8744b21400bca8ec66a03fcb78fe4c399b812a1bbd731a454750f38
+          reexports
+      rust
+        rust/src/formal/dialects/vb.rs
+          sha256 8ca68af88be926c4c519b04f748d7fba435195eefd3dd8d28558dc994222c430
+          reexports
+    api
+      binary
+        implementations
+          rust
+            rust/src/formal/dialects/vb.rs trait-method binary 523
+      countingloop
+        implementations
+          rust
+            rust/src/formal/dialects/vb.rs trait-method counting_loop 616
+      declaration
+        implementations
+          rust
+            rust/src/formal/dialects/vb.rs trait-method declaration 578
+      expressionin
+        implementations
+          rust
+            rust/src/formal/dialects/vb.rs trait-method expression_in 544
+      functiondefinition
+        implementations
+          rust
+            rust/src/formal/dialects/vb.rs trait-method function_definition 643
+      ifstatement
+        implementations
+          rust
+            rust/src/formal/dialects/vb.rs trait-method if_statement 589
+      interpolation
+        implementations
+          rust
+            rust/src/formal/dialects/vb.rs trait-method interpolation 504
+      primary
+        implementations
+          rust
+            rust/src/formal/dialects/vb.rs trait-method primary 101
+      print
+        implementations
+          rust
+            rust/src/formal/dialects/vb.rs trait-method print 554
+      program
+        implementations
+          rust
+            rust/src/formal/dialects/vb.rs trait-method program 160
+            rust/src/formal/dialects/vb.rs trait-method program 672
+      quote
+        implementations
+          rust
+            rust/src/formal/dialects/vb.rs trait-method quote 496
+      returnstatement
+        implementations
+          rust
+            rust/src/formal/dialects/vb.rs trait-method return_statement 571
+      statement
+        implementations
+          rust
+            rust/src/formal/dialects/vb.rs trait-method statement 205
+            rust/src/formal/dialects/vb.rs trait-method statement 628
+      terminator
+        implementations
+          rust
+            rust/src/formal/dialects/vb.rs trait-method terminator 491
+      vb
+        implementations
+          javascript
+            js/src/formal/dialects/vb.js VariableDeclarator vb 590
+      whilestatement
+        implementations
+          rust
+            rust/src/formal/dialects/vb.rs trait-method while_statement 608
+  'module:js/src/formal/dialects/zig.js'
+    kind module
+    files
+      javascript
+        js/src/formal/dialects/zig.js
+          sha256 e78824939ba744568b3d7d4fff053b2493491f5bbc92cbf98d3d9a7bd4d9d2e7
+          reexports
+      rust
+        rust/src/formal/dialects/zig.rs
+          sha256 f9a0a8fa057d856d856b42031b58c16d2f6bacb3040ca68d67ab967e6910bedb
+          reexports
+    api
+      assignment
+        implementations
+          rust
+            rust/src/formal/dialects/zig.rs trait-method assignment 1038
+      binary
+        implementations
+          rust
+            rust/src/formal/dialects/zig.rs trait-method binary 1070
+      body
+        implementations
+          rust
+            rust/src/formal/dialects/zig.rs trait-method body 937
+      callargument
+        implementations
+          rust
+            rust/src/formal/dialects/zig.rs trait-method call_argument 1126
+      condition
+        implementations
+          rust
+            rust/src/formal/dialects/zig.rs trait-method condition 945
+      countingloop
+        implementations
+          rust
+            rust/src/formal/dialects/zig.rs trait-method counting_loop 1047
+      declaration
+        implementations
+          rust
+            rust/src/formal/dialects/zig.rs trait-method declaration 1014
+      functiondefinition
+        implementations
+          rust
+            rust/src/formal/dialects/zig.rs trait-method function_definition 242
+            rust/src/formal/dialects/zig.rs trait-method function_definition 1147
+      interpolation
+        implementations
+          rust
+            rust/src/formal/dialects/zig.rs trait-method interpolation 1169
+      item
+        implementations
+          rust
+            rust/src/formal/dialects/zig.rs trait-method item 220
+      items
+        implementations
+          rust
+            rust/src/formal/dialects/zig.rs trait-method items 216
+      main
+        implementations
+          rust
+            rust/src/formal/dialects/zig.rs trait-method main 1229
+      postfix
+        implementations
+          rust
+            rust/src/formal/dialects/zig.rs trait-method postfix 361
+      prelude
+        implementations
+          rust
+            rust/src/formal/dialects/zig.rs trait-method prelude 1264
+      primary
+        implementations
+          rust
+            rust/src/formal/dialects/zig.rs trait-method primary 387
+      print
+        implementations
+          rust
+            rust/src/formal/dialects/zig.rs trait-method print 949
+      program
+        implementations
+          rust
+            rust/src/formal/dialects/zig.rs trait-method program 1192
+      returnstatement
+        implementations
+          rust
+            rust/src/formal/dialects/zig.rs trait-method return_statement 1079
+      signature
+        implementations
+          rust
+            rust/src/formal/dialects/zig.rs trait-method signature 1089
+      statement
+        implementations
+          rust
+            rust/src/formal/dialects/zig.rs trait-method statement 297
+            rust/src/formal/dialects/zig.rs trait-method statement 979
+      typeexpression
+        implementations
+          rust
+            rust/src/formal/dialects/zig.rs trait-method type_expression 259
+      whilestatement
+        implementations
+          rust
+            rust/src/formal/dialects/zig.rs trait-method while_statement 338
+      zig
+        implementations
+          javascript
+            js/src/formal/dialects/zig.js VariableDeclarator zig 1115
+  'module:js/src/formal/documentation.js'
+    kind module
+    files
+      javascript
+        js/src/formal/documentation.js
+          sha256 b2683fb17e691e6d752a58be01619fa1c07f6af17255a9b7b76a5fdf9e89de01
+          reexports
+      rust
+        rust/src/formal/documentation.rs
+          sha256 124499de004119744be267c16bbfcd50c301da47e8b0514efd0c55592a165b6e
+          reexports
+    api
+      cleandocumentation
+        implementations
+          javascript
+            js/src/formal/documentation.js function cleanDocumentation 5
+          rust
+            rust/src/formal/documentation.rs function clean_documentation 5
+      recognizedocumentation
+        implementations
+          javascript
+            js/src/formal/documentation.js function recognizeDocumentation 77
+          rust
+            rust/src/formal/documentation.rs function recognize_documentation 101
+      writeassignment
+        implementations
+          rust
+            rust/src/formal/documentation.rs function write_assignment 125
+      writedocumentationassignment
+        implementations
+          javascript
+            js/src/formal/documentation.js function writeDocumentationAssignment 105
+  'module:js/src/formal/emitter-syntax.js'
+    kind module
+    files
+      javascript
+        js/src/formal/emitter-syntax.js
+          sha256 fff9e3bf32664e5528e9fdd70e31b66412322c9573df51d16d59cb7fb88c69db
+          reexports
+            precedence
+            binaryPrecedence
+            operatorSpelling
+            comparisonParent
+            symbols
+            conditionParentheses
+            withoutTerminator
+            importsBeforeLibrary
+            importsAfterLibrary
+        js/src/formal/emitter.js
+          sha256 787d02514d8afd2e5515400410dbe82c3ac26fa8d98fbc80b396adc0fd341264
+          reexports
+            commentLines
+        js/src/formal/statement-spellings.js
+          sha256 44475a308ae07cb941c3cb60b2a5cc82752f5dac4cbd02dc81159700da8a2d81
+          reexports
+      rust
+        rust/src/formal/emitter.rs
+          sha256 082378c2faef2f8e7fe5a9975a8b68ace0d904e9458dbadf5db2a8879e91caba
+          reexports
+        rust/src/formal/prelude.rs
+          sha256 202df4769ef28e1f907196725f2cf5ebbbd635d5f2f475ada24928574f40571d
+          reexports
+        rust/src/formal/quotes.rs
+          sha256 f5033ed9c93007cb67275cccecc4d28e54e897c7b15a7a6e30cf2b7de9e6e0c8
+          reexports
+        rust/src/formal/text_writing.rs
+          sha256 2c14b91e27e398ddf1a12e85a1a700f78859368aa8b9c6e2bf7b174732b7984e
+          reexports
+    api
+      assignment
+        implementations
+          rust
+            rust/src/formal/emitter.rs function assignment 1102
+      baseassignment
+        implementations
+          rust
+            rust/src/formal/emitter.rs function base_assignment 1107
+      basebinary
+        implementations
+          rust
+            rust/src/formal/emitter.rs function base_binary 630
+      basebody
+        implementations
+          rust
+            rust/src/formal/emitter.rs function base_body 862
+      basecondition
+        implementations
+          rust
+            rust/src/formal/emitter.rs function base_condition 809
+      basecountingloop
+        implementations
+          rust
+            rust/src/formal/emitter.rs function base_counting_loop 1219
+      basedeclaration
+        implementations
+          rust
+            rust/src/formal/emitter.rs function base_declaration 971
+      baseexpressionin
+        implementations
+          rust
+            rust/src/formal/emitter.rs function base_expression_in 416
+      baseforwarddeclaration
+        implementations
+          rust
+            rust/src/formal/emitter.rs function base_forward_declaration 1642
+      basefunctiondefinition
+        implementations
+          rust
+            rust/src/formal/emitter.rs function base_function_definition 1575
+      baseifstatement
+        implementations
+          rust
+            rust/src/formal/emitter.rs function base_if_statement 1146
+      baseinterpolation
+        implementations
+          rust
+            rust/src/formal/text_writing.rs function base_interpolation 120
+      basemain
+        implementations
+          rust
+            rust/src/formal/emitter.rs function base_main 1662
+      baseprelude
+        implementations
+          rust
+            rust/src/formal/prelude.rs function base_prelude 46
+      baseprint
+        implementations
+          rust
+            rust/src/formal/text_writing.rs function base_print 278
+      baseprogram
+        implementations
+          rust
+            rust/src/formal/emitter.rs function base_program 1698
+      basequote
+        implementations
+          rust
+            rust/src/formal/quotes.rs function base_quote 51
+      basereturnstatement
+        implementations
+          rust
+            rust/src/formal/emitter.rs function base_return_statement 756
+      basesignature
+        implementations
+          rust
+            rust/src/formal/emitter.rs function base_signature 1415
+      basestatement
+        implementations
+          rust
+            rust/src/formal/emitter.rs function base_statement 882
+      baseterminator
+        implementations
+          rust
+            rust/src/formal/emitter.rs function base_terminator 286
+      baseunary
+        implementations
+          rust
+            rust/src/formal/emitter.rs function base_unary 377
+      basevariable
+        implementations
+          rust
+            rust/src/formal/emitter.rs function base_variable 313
+      basewhilestatement
+        implementations
+          rust
+            rust/src/formal/emitter.rs function base_while_statement 1196
+      binary
+        implementations
+          rust
+            rust/src/formal/emitter.rs function binary 625
+      binaryprecedence
+        implementations
+          javascript
+            js/src/formal/emitter-syntax.js function binaryPrecedence 25
+      blank
+        implementations
+          rust
+            rust/src/formal/emitter.rs function blank 796
+      body
+        implementations
+          rust
+            rust/src/formal/emitter.rs function body 857
+      closeblock
+        implementations
+          rust
+            rust/src/formal/emitter.rs function close_block 847
+      comment
+        implementations
+          rust
+            rust/src/formal/emitter.rs function comment 770
+      commentlines
+        implementations
+          javascript
+            js/src/formal/emitter-syntax.js function commentLines 137
+          rust
+            rust/src/formal/emitter.rs function comment_lines 191
+      comments
+        implementations
+          rust
+            rust/src/formal/emitter.rs function comments 1571
+      commentwith
+        implementations
+          rust
+            rust/src/formal/emitter.rs function comment_with 776
+      comparisonparent
+        implementations
+          javascript
+            js/src/formal/emitter-syntax.js function comparisonParent 44
+      compoundoperator
+        implementations
+          rust
+            rust/src/formal/emitter.rs function compound_operator 39
+      concatenation
+        implementations
+          rust
+            rust/src/formal/text_writing.rs function concatenation 66
+      condition
+        implementations
+          rust
+            rust/src/formal/emitter.rs function condition 804
+      conditionparentheses
+        implementations
+          javascript
+            js/src/formal/emitter-syntax.js VariableDeclarator conditionParentheses 71
+      countingloop
+        implementations
+          rust
+            rust/src/formal/emitter.rs function counting_loop 1214
+      currentstate
+        implementations
+          rust
+            rust/src/formal/emitter.rs function current_state 262
+      declaration
+        implementations
+          rust
+            rust/src/formal/emitter.rs function declaration 966
+      declarers
+        implementations
+          javascript
+            js/src/formal/statement-spellings.js VariableDeclarator declarers 172
+      elseifheader
+        implementations
+          rust
+            rust/src/formal/emitter.rs function else_if_header 1175
+      embedding
+        implementations
+          rust
+            rust/src/formal/emitter.rs function embedding 63
+      emitprogram
+        implementations
+          javascript
+            js/src/formal/emitter.js function emitProgram 1309
+          rust
+            rust/src/formal/emitter.rs function emit_program 1807
+      emitrusttextarrayconstant
+        implementations
+          javascript
+            js/src/formal/emitter.js function emitRustTextArrayConstant 1328
+      escape
+        implementations
+          rust
+            rust/src/formal/quotes.rs function escape 4
+      expression
+        implementations
+          rust
+            rust/src/formal/emitter.rs function expression 406
+      expressionin
+        implementations
+          rust
+            rust/src/formal/emitter.rs function expression_in 410
+      field
+        implementations
+          rust
+            rust/src/formal/emitter.rs function field 226
+      foreachloop
+        implementations
+          rust
+            rust/src/formal/emitter.rs function for_each_loop 1373
+      formatarguments
+        implementations
+          javascript
+            js/src/formal/statement-spellings.js function formatArguments 19
+          rust
+            rust/src/formal/text_writing.rs function format_arguments 234
+      forwarddeclaration
+        implementations
+          rust
+            rust/src/formal/emitter.rs function forward_declaration 1637
+      functiondefinition
+        implementations
+          rust
+            rust/src/formal/emitter.rs function function_definition 1557
+      id
+        implementations
+          rust
+            rust/src/formal/emitter.rs function id 268
+      ifstatement
+        implementations
+          rust
+            rust/src/formal/emitter.rs function if_statement 1141
+      importsafterlibrary
+        implementations
+          javascript
+            js/src/formal/emitter-syntax.js VariableDeclarator importsAfterLibrary 116
+      importsbeforelibrary
+        implementations
+          javascript
+            js/src/formal/emitter-syntax.js VariableDeclarator importsBeforeLibrary 106
+      interpolation
+        implementations
+          rust
+            rust/src/formal/text_writing.rs function interpolation 59
+      interpolationortext
+        implementations
+          rust
+            rust/src/formal/text_writing.rs function interpolation_or_text 480
+      joined
+        implementations
+          rust
+            rust/src/formal/text_writing.rs function joined 38
+      line
+        implementations
+          rust
+            rust/src/formal/emitter.rs function line 272
+      main
+        implementations
+          rust
+            rust/src/formal/emitter.rs function main 1657
+      mainheader
+        implementations
+          rust
+            rust/src/formal/emitter.rs function main_header 1618
+      mergetexts
+        implementations
+          javascript
+            js/src/formal/statement-spellings.js function mergeTexts 6
+          rust
+            rust/src/formal/emitter.rs function merge_texts 78
+      new
+        implementations
+          rust
+            rust/src/formal/emitter.rs function new 232
+      openblock
+        implementations
+          rust
+            rust/src/formal/emitter.rs function open_block 835
+      operatorspelling
+        implementations
+          javascript
+            js/src/formal/emitter-syntax.js function operatorSpelling 32
+      precedence
+        implementations
+          javascript
+            js/src/formal/emitter-syntax.js VariableDeclarator precedence 4
+          rust
+            rust/src/formal/emitter.rs function precedence 26
+      prelude
+        implementations
+          rust
+            rust/src/formal/prelude.rs function prelude 41
+      print
+        implementations
+          rust
+            rust/src/formal/text_writing.rs function print 273
+      printers
+        implementations
+          javascript
+            js/src/formal/statement-spellings.js VariableDeclarator printers 52
+      program
+        implementations
+          rust
+            rust/src/formal/emitter.rs function program 1693
+      quote
+        implementations
+          rust
+            rust/src/formal/quotes.rs function quote 46
+      render
+        implementations
+          rust
+            rust/src/formal/text_writing.rs function render 11
+      returnstatement
+        implementations
+          rust
+            rust/src/formal/emitter.rs function return_statement 751
+      signature
+        implementations
+          rust
+            rust/src/formal/emitter.rs function signature 1410
+      signatures
+        implementations
+          javascript
+            js/src/formal/statement-spellings.js VariableDeclarator signatures 213
+      spacedafter
+        implementations
+          rust
+            rust/src/formal/emitter.rs function spaced_after 1803
+      state
+        implementations
+          rust
+            rust/src/formal/emitter.rs function state 258
+      statement
+        implementations
+          rust
+            rust/src/formal/emitter.rs function statement 876
+      symbols
+        implementations
+          javascript
+            js/src/formal/emitter-syntax.js VariableDeclarator symbols 53
+      terminator
+        implementations
+          rust
+            rust/src/formal/emitter.rs function terminator 281
+      textexpression
+        implementations
+          rust
+            rust/src/formal/quotes.rs function text_expression 55
+      typename
+        implementations
+          rust
+            rust/src/formal/emitter.rs function type_name 320
+      unary
+        implementations
+          rust
+            rust/src/formal/emitter.rs function unary 372
+      variable
+        implementations
+          rust
+            rust/src/formal/emitter.rs function variable 308
+      whilestatement
+        implementations
+          rust
+            rust/src/formal/emitter.rs function while_statement 1191
+      withoutterminator
+        implementations
+          javascript
+            js/src/formal/emitter-syntax.js VariableDeclarator withoutTerminator 87
+  'module:js/src/formal/evaluation-parser.js'
+    kind module
+    files
+      javascript
+        js/src/formal/evaluation-parser.js
+          sha256 38f9056b23637dba97738398d9f482528c45c90783309dceb8aa08c7bcc31e3d
+          reexports
+      rust
+        rust/src/formal/parser/evaluation.rs
+          sha256 d643979fb8d947e3de4ce6c146f47baa665733d8e179d8e81ac55a76ac6cb6d4
+          reexports
+    api
+      assignmentexpression
+        implementations
+          rust
+            rust/src/formal/parser/evaluation.rs function assignment_expression 8
+      evaluationparenthesized
+        implementations
+          rust
+            rust/src/formal/parser/evaluation.rs function evaluation_parenthesized 17
+      withevaluationparser
+        implementations
+          javascript
+            js/src/formal/evaluation-parser.js function withEvaluationParser 4
+  'module:js/src/formal/exception-handlers.js'
+    kind module
+    files
+      javascript
+        js/src/formal/exception-handlers.js
+          sha256 4b54377abeb04b401cd043469f3324cd10b437e1e6ef5742cfad486405601798
+          reexports
+        js/src/formal/exceptions.js
+          sha256 fd386ba379b8ae1f0d6acf2724f357e3f9e797b802dd08f6fe5c38a607283a7a
+          reexports
+      rust
+        rust/src/formal/exceptions.rs
+          sha256 d49187263a748e8c4f7164d4bbbe644a1fe4adc3c5106ede4503d554f0617061
+          reexports
+    api
+      exceptionmain
+        implementations
+          rust
+            rust/src/formal/exceptions.rs function exception_main 270
+      exceptionmarker
+        implementations
+          javascript
+            js/src/formal/exception-handlers.js VariableDeclarator exceptionMarker 2
+      exceptionstatement
+        implementations
+          rust
+            rust/src/formal/exceptions.rs function exception_statement 58
+      freshexceptionname
+        implementations
+          rust
+            rust/src/formal/exceptions.rs function fresh_exception_name 44
+      prepareexceptions
+        implementations
+          rust
+            rust/src/formal/exceptions.rs function prepare_exceptions 35
+      withexceptionhandlers
+        implementations
+          javascript
+            js/src/formal/exception-handlers.js function withExceptionHandlers 4
+      withexceptions
+        implementations
+          javascript
+            js/src/formal/exceptions.js function withExceptions 27
+  'module:js/src/formal/exception-parser.js'
+    kind module
+    files
+      javascript
+        js/src/formal/exception-parser.js
+          sha256 25d24cb5317b819c1067f2603c84141bc9b43d29bf3ce4a25ca771b48c38056f
+          reexports
+      rust
+        rust/src/formal/parser/exceptions.rs
+          sha256 43d1db9fe2d85c026b453194a3447d25a5243cf2c5e44119667f93f181a6839b
+          reexports
+    api
+      exceptionstatement
+        implementations
+          rust
+            rust/src/formal/parser/exceptions.rs function exception_statement 82
+      isexceptionstart
+        implementations
+          rust
+            rust/src/formal/parser/exceptions.rs function is_exception_start 72
+      javathrowsend
+        implementations
+          javascript
+            js/src/formal/exception-parser.js function javaThrowsEnd 27
+          rust
+            rust/src/formal/parser/exceptions.rs function java_throws_end 46
+      withexceptionparser
+        implementations
+          javascript
+            js/src/formal/exception-parser.js function withExceptionParser 78

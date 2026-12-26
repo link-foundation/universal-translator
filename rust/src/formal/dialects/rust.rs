@@ -129,7 +129,12 @@ impl EmitterDialect for Rust {
     fn expression_in(&self, e: &mut Emitter, expression: &Node, parent: f64) -> Result<String> {
         if expression.is("RustBorrow") {
             let operand = e.expression_in(field(expression, "operand")?, 9.0)?;
-            return Ok(format!("&{operand}"));
+            let qualifier = if expression.flag("mutable") == Some(true) {
+                "mut "
+            } else {
+                ""
+            };
+            return Ok(format!("&{qualifier}{operand}"));
         }
         // A text parameter is a `&str`, so a built text is passed as `&text`:
         // to a function of the program, and to an operation of the common
@@ -151,6 +156,12 @@ impl EmitterDialect for Rust {
             .map(|(index, value)| {
                 if library || parameters.get(index) == Some(&true) {
                     borrowed(e, value)
+                } else if value.str("passing") == Some("mutable-reference") {
+                    Node::new("RustBorrow")
+                        .with("operand", value.clone())
+                        .with("mutable", true)
+                } else if value.str("passing") == Some("reborrow") {
+                    value.clone()
                 } else if value.is("Name")
                     && matches!(
                         value.str("type"),
@@ -217,6 +228,16 @@ impl EmitterDialect for Rust {
     }
 
     fn return_statement(&self, e: &mut Emitter, statement: &Node) -> Result<String> {
+        if let Some(value) = statement
+            .node("value")
+            .filter(|v| v.str("passing") == Some("clone"))
+        {
+            return e.base_return_statement(
+                &statement
+                    .clone()
+                    .with("value", call(".clone", vec![value.clone()])),
+            );
+        }
         let scope = e.state::<Texts>().scope.clone();
         let Some(value) = statement.node("value").filter(|_| returns_built(e, &scope)) else {
             return e.base_return_statement(statement);

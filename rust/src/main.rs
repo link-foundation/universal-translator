@@ -13,7 +13,9 @@ use universal_translator::{
 };
 
 const USAGE: &str = "Usage:
-  universal-translator translate <from> <to> [file|-] [--mode <mode>] [--trace] [--common-library] [--fragment] [--all-or-nothing] [--check-equivalence] [--rules <file.lino>] [--comment-language <natural>] [--comment-from <natural>] [--identifier-language <natural>] [--identifier-from <natural>] [--layout source|target] [--braces same-line|next-line] [--indent <n|tab>] [--candidates]
+  universal-translator translate <from> <to> [file|-] [--mode <mode>] [--trace] [--common-library] [--fragment] [--all-or-nothing] [--check-equivalence] [--rules <file.lino>] [--comment-language <natural>] [--comment-from <natural>] [--identifier-language <natural>] [--identifier-from <natural>] [--question-api <api>] [--layout source|target] [--braces same-line|next-line] [--indent <n|tab>] [--candidates]
+  universal-translator discover [file|-]
+  universal-translator sync [--root <repository>] [--manifest <file>] [--json]
   universal-translator live [file|-]
   universal-translator rules [file|-]
   universal-translator standards [file|-]
@@ -78,7 +80,9 @@ differ.
 coverage prints which parts of a text can be read as indented Links
 Notation; detect prints the most likely languages of a text, one per
 line. --json prints either as JSON.
-live reads a JSON editor request. live, execute, simplify, rules and standards require Node.js
+discover checks a trusted JSON question against model examples.
+sync reports drift against a parity inventory. live reads a JSON editor request.
+discover, sync, live, execute, simplify, rules and standards require Node.js
 and the JavaScript package (UNIVERSAL_TRANSLATOR_JS_ROOT).
 serve answers GET /languages and POST /translate, /live, /execute,
 /simplify, /rules and /standards as JSON. PORT, HOST or a .lenv file set the defaults
@@ -456,6 +460,7 @@ fn translate(from: &str, to: &str, arguments: &[&str]) -> Result<String, String>
     let mut comment_from = None;
     let mut identifier_language = None;
     let mut identifier_from = None;
+    let mut question_api = None;
     let mut layout = None;
     let mut style = universal_translator::Style::default();
     let mut arguments = arguments.iter().copied();
@@ -493,6 +498,9 @@ fn translate(from: &str, to: &str, arguments: &[&str]) -> Result<String, String>
             "--comment-language" => {
                 comment_language =
                     Some(value(argument, comment_language.is_some(), &mut arguments)?);
+            }
+            "--question-api" => {
+                question_api = Some(value(argument, question_api.is_some(), &mut arguments)?);
             }
             "--layout" => {
                 layout = Some(
@@ -543,6 +551,11 @@ fn translate(from: &str, to: &str, arguments: &[&str]) -> Result<String, String>
         style,
         ..Options::default()
     };
+    if let Some(api) = question_api {
+        options = options
+            .with_question_api(api)
+            .map_err(|error| error.to_string())?;
+    }
     // --comment-from only matters with --comment-language.
     if let Some(comment_language) = comment_language {
         options = options
@@ -773,7 +786,7 @@ fn main() -> std::process::ExitCode {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     if matches!(
         arguments.first().map(String::as_str),
-        Some("live" | "execute" | "simplify" | "rules" | "standards")
+        Some("discover" | "sync" | "live" | "execute" | "simplify" | "rules" | "standards")
     ) {
         return universal_translator::live::run_cli(&arguments).unwrap_or_else(|error| {
             eprintln!("{error}");

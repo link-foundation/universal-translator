@@ -1,0 +1,1495 @@
+modules:
+  'rule-set:data/collection-operations.json'
+    kind rule-set
+    files
+      shared
+        data/collection-operations.json
+          sha256 244b0cb5e7b7cb3b086d9158d06a4df0d3abe2ccd0bdc7285e98c8712439f0c7
+  'rule-set:data/definitions/operations.lino'
+    kind rule-set
+    files
+      shared
+        data/definitions/operations.lino
+          sha256 0d0e2cc025b85dca532f04cb7f491e10b3d92045397531db21f3b50e3f39db6f
+  'rule-set:data/definitions/wikidata-english.lino'
+    kind rule-set
+    files
+      shared
+        data/definitions/wikidata-english.lino
+          sha256 2f7047e7fa0e29001681f6d58062bb2c680f46a76fdcc4f95f4185f0b18475dc
+  'rule-set:data/grammar-case-folding.json'
+    kind rule-set
+    files
+      shared
+        data/grammar-case-folding.json
+          sha256 a876f6aa62043b73711a9808f2ab7b9c14bab52518c3d5342bc9cb74fee190e9
+  'rule-set:data/grammar-interchange.json'
+    kind rule-set
+    files
+      shared
+        data/grammar-interchange.json
+          sha256 8c531f68509bbc2bcf34417b28e74218d38f33b8c3bf2a7e0e1b995f500ca0a2
+  'rule-set:data/grammar-links.lino'
+    kind rule-set
+    files
+      shared
+        data/grammar-links.lino
+          sha256 d0fcafe4170c013ceaa58969615aa46418e230e249f3548ece28bd40405ad8f0
+  'rule-set:data/grammar-native-smoke.json'
+    kind rule-set
+    files
+      shared
+        data/grammar-native-smoke.json
+          sha256 b499370d0dea037eb8fa1531de2130a04bd0a354d8258a50e3832bee9ef1df0a
+  'rule-set:data/grammar-parser-generators.json'
+    kind rule-set
+    files
+      shared
+        data/grammar-parser-generators.json
+          sha256 ad8b2715f9989ee7b2f0348ccc4a45f598226265c28d5c778f168677f1e7ca91
+  'rule-set:data/grammar-substitutions.lino'
+    kind rule-set
+    files
+      shared
+        data/grammar-substitutions.lino
+          sha256 57f248c1be116aef476c0d9d12182303602a1cef7af6116037eb04e87503f146
+  'rule-set:data/grammars/bash/comments.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/bash/comments.lino
+          sha256 88386525c33a2c0139407185c3c94cb0aa289ebdb488a51c577e00ee30a15a69
+  'rule-set:data/grammars/bash/grammar.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/bash/grammar.lino
+          sha256 16c378b7dd8594053222b575dd009c39e16f13e3e8c3347e411b3f07cc9ac468
+  'rule-set:data/grammars/bash/node-types.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/bash/node-types.lino
+          sha256 781c4b858aaa3349633d53a0964cd988d958e686dcb72eb4eacf4f879b52fa3d
+  'rule-set:data/grammars/bash/scanner-samples.json'
+    kind rule-set
+    files
+      shared
+        data/grammars/bash/scanner-samples.json
+          sha256 d7632c65e229f217079a899c38f7d1c041f613592ede28da6a6fbbbb7ab714cf
+  'rule-set:data/grammars/bash/scanner.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/bash/scanner.lino
+          sha256 25d764a1ad94b8fb8d20f6fbdea8407a3c81375605f819ab6bdce5313db6468d
+  'rule-set:data/grammars/bash/substitutions.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/bash/substitutions.lino
+          sha256 9b6b0f410240bbfa3b475dbb46a40c90f82e54161db9034dbb1602c7eb10f7d3
+  'rule-set:data/grammars/catalog.json'
+    kind rule-set
+    files
+      shared
+        data/grammars/catalog.json
+          sha256 bfd885a7aecfbb2f9d323a54ee44b11616c18e61f4e3df01ebc338281a1203ec
+  'rule-set:data/grammars/cil/grammar.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/cil/grammar.lino
+          sha256 095b4fb1f5f8d2726fbb4e2171955bcf6c27c2cc8918382c6a11e200a175f7f7
+  'rule-set:data/grammars/cil/scanner.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/cil/scanner.lino
+          sha256 68da819ab6f91da0f6e3de4c44c92c2c9e34c5c0b23b91100792b6117c7c9665
+  'rule-set:data/grammars/cil/substitutions.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/cil/substitutions.lino
+          sha256 5d76c833f1cfec6a01523ec6c32605349a33c320bd96aa1ba1b3897c018328f4
+  'rule-set:data/grammars/cpp/grammar.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/cpp/grammar.lino
+          sha256 53705dc45f6de9cd6953a958b772c7a6daff15e7c7905df5507d26c68b85cbb2
+  'rule-set:data/grammars/cpp/raw-string-samples.json'
+    kind rule-set
+    files
+      shared
+        data/grammars/cpp/raw-string-samples.json
+          sha256 ba7c80fdd9a380350c6ab56fe4d9e3e1e99bbcfe653b53585a4e22baaeb67193
+  'rule-set:data/grammars/csharp/grammar.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/csharp/grammar.lino
+          sha256 ef55b3eff21b843bfec109d1b79f4044ef2329da7a17e3eb83229226a7e4d137
+  'rule-set:data/grammars/csharp/node-types.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/csharp/node-types.lino
+          sha256 135e5b656b26c484d76a8cc78d146f5e9da01f0d6ae0e347bdad4043be8c6ebc
+  'rule-set:data/grammars/csharp/scanner-samples.json'
+    kind rule-set
+    files
+      shared
+        data/grammars/csharp/scanner-samples.json
+          sha256 794788856a6bd936acda9211ac04bff97637673ee1836ef3615a6cfc4444bee8
+  'rule-set:data/grammars/csharp/scanner.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/csharp/scanner.lino
+          sha256 046797b6f2254cfdf8cf87c08ba3dfa49a2a517a7a2d573c71508a6977abe624
+  'rule-set:data/grammars/csharp/substitutions.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/csharp/substitutions.lino
+          sha256 593d314fd7809994ce6bbcd16dfc71a8d3af15081f7a17b57bc9cce85c7fcc30
+  'rule-set:data/grammars/d/comments.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/d/comments.lino
+          sha256 c9badd6b48082a730e627218605e94e435ee3dd18006ce78d4562c80ebb50138
+  'rule-set:data/grammars/d/grammar.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/d/grammar.lino
+          sha256 fcc4fd7757f5e39fad4b335ab5d2d5dc2a9d9d09b053203e086bbf2dc343ec48
+  'rule-set:data/grammars/d/node-types.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/d/node-types.lino
+          sha256 9d8179d8a3245f1726c8fe12a820c226d555e33808aa5a76f9fec29ce1c6e785
+  'rule-set:data/grammars/d/scanner-samples.json'
+    kind rule-set
+    files
+      shared
+        data/grammars/d/scanner-samples.json
+          sha256 da0450b0c0548e181d960aa286643defc7fa89d3b6b502b2aa049c15e3dc8202
+  'rule-set:data/grammars/d/scanner.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/d/scanner.lino
+          sha256 e9ad0c729c0c3fe475ee2f37a0a9ea2c6f18176c49af55810715e49eba6b7bd1
+  'rule-set:data/grammars/d/substitutions.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/d/substitutions.lino
+          sha256 496fadf35006c4953d566a503eca860fe08a4bf50f71a85f7982bcb2b16fa07f
+  'rule-set:data/grammars/dart/grammar.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/dart/grammar.lino
+          sha256 baf2ff0cf62836df987b49f44176912bd3123c173052cca1ac41509b8764256e
+  'rule-set:data/grammars/dart/string-samples.json'
+    kind rule-set
+    files
+      shared
+        data/grammars/dart/string-samples.json
+          sha256 9bcbee829579a8394a24fa7a13d32aedcd5882455644061a67b8a895863d7d3c
+  'rule-set:data/grammars/fortran/comments.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/fortran/comments.lino
+          sha256 aee9fa3f58cea56002cefc21245855330dddc8cd5632b2040d271356014f91c6
+  'rule-set:data/grammars/fortran/grammar.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/fortran/grammar.lino
+          sha256 54623c335f2e3fc20124d79202cd486f8ecf3337aa7e40801f2e0571b013d442
+  'rule-set:data/grammars/fortran/node-types.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/fortran/node-types.lino
+          sha256 9c2bd3e32671ac8687a1e04744bdb3426fd1519f0665854f0c63bd7327f15179
+  'rule-set:data/grammars/fortran/scanner-samples.json'
+    kind rule-set
+    files
+      shared
+        data/grammars/fortran/scanner-samples.json
+          sha256 99a421546b9eeb00eff7bbc9462efbfd57a39506277d6d5eed7247bd89d34c0f
+  'rule-set:data/grammars/fortran/scanner.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/fortran/scanner.lino
+          sha256 b68d3885359f1b56b6f698f4dddd4bd6f8e014380fe6ada614dd636a2e65ccb6
+  'rule-set:data/grammars/fortran/substitutions.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/fortran/substitutions.lino
+          sha256 9b694b79e43cfb58ea882c7b065a76f71575fd053cca4d5527fea3a042479be1
+  'rule-set:data/grammars/gml/grammar.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/gml/grammar.lino
+          sha256 6a2dfbf32b9bfd1279d62b95d2f786b4c1251355fd00284db61fa7f5f52b8736
+  'rule-set:data/grammars/gml/modern.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/gml/modern.lino
+          sha256 0826261e3a2892ee43580625e875866964ec23bed8a32932e76553ecb9e8451d
+  'rule-set:data/grammars/gml/substitutions.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/gml/substitutions.lino
+          sha256 a0d4aa11948be59d840b5610acd7c65136947e86e56e364b9efb884cad64c845
+  'rule-set:data/grammars/gml/syntax-samples.json'
+    kind rule-set
+    files
+      shared
+        data/grammars/gml/syntax-samples.json
+          sha256 4eb7fd6c58109cb4b2144fdc4dd4a98d420c414e99cb6f645aeadd6f75748070
+  'rule-set:data/grammars/gnu-asm/arm64.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/gnu-asm/arm64.lino
+          sha256 e181ff877cff3040a47747135e28f449f2b912a14cf8fe4ae5f426cd13fd673d
+  'rule-set:data/grammars/gnu-asm/gas.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/gnu-asm/gas.lino
+          sha256 84591f3cbeab964d39d67554a2dec43ed0cf3f1b563150334ec796f5ed88f531
+  'rule-set:data/grammars/gnu-asm/samples.json'
+    kind rule-set
+    files
+      shared
+        data/grammars/gnu-asm/samples.json
+          sha256 28fe457e1253cca5a626e3b3c800e460bc48f00a39fb9e560b1eb01d59787df6
+  'rule-set:data/grammars/go/grammar.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/go/grammar.lino
+          sha256 bba734efa5f24458408b616948f7a073fbf5ca56ac9939751dffbca987d373f9
+  'rule-set:data/grammars/go/reserved-word-samples.json'
+    kind rule-set
+    files
+      shared
+        data/grammars/go/reserved-word-samples.json
+          sha256 ac624074db11e33b7c87559f667bad7dbb6800a5329027f6d4593051e2202e88
+  'rule-set:data/grammars/javascript/coverage.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/javascript/coverage.lino
+          sha256 0dbae0fac0685873c01bcbc178cf63a7ec4249e752a9a45a971f4c62c8e53edb
+  'rule-set:data/grammars/javascript/grammar.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/javascript/grammar.lino
+          sha256 23266d2d41bcdee62f412a8357d38be12aaa262821309b861f5edca7c32a8f20
+  'rule-set:data/grammars/javascript/mapping.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/javascript/mapping.lino
+          sha256 2098c498380272c23524ed17271ac46ce73562a4be45de393451e40ac6d3715f
+  'rule-set:data/grammars/javascript/node-types.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/javascript/node-types.lino
+          sha256 ccfeacbbea25b13e6ae6bb46947506bbd298bc163a85e09dcc70840d2daa58b7
+  'rule-set:data/grammars/javascript/scanner-samples.json'
+    kind rule-set
+    files
+      shared
+        data/grammars/javascript/scanner-samples.json
+          sha256 e1178d8ab6b2c4c755f17f4b736bb5a22c05a375e6224a0396cbcc84efc5fa7a
+  'rule-set:data/grammars/julia/grammar.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/julia/grammar.lino
+          sha256 00bdf7e3af8cf2533fb5333d3cfbccaec0e362511c49d6e3ece25828c0e54e3a
+  'rule-set:data/grammars/julia/node-types.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/julia/node-types.lino
+          sha256 6a2abf3c76dd84587f64448fa2efbded8e65a97fc074f8e6e4396903635f8e90
+  'rule-set:data/grammars/julia/openers.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/julia/openers.lino
+          sha256 19d56672be7a50c55e1c58ed8ecf9a1ded1ff997e1eb91a0241e25fa74d07870
+  'rule-set:data/grammars/julia/scanner-samples.json'
+    kind rule-set
+    files
+      shared
+        data/grammars/julia/scanner-samples.json
+          sha256 1a09b309bb0d2d3831291d53526f429ba2bdd9dd0b5ccd64e552ec395a08cbe4
+  'rule-set:data/grammars/julia/scanner.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/julia/scanner.lino
+          sha256 3ee16111d3e417a88e37e6974c282eefa43773235429afda75556442538dd7d6
+  'rule-set:data/grammars/julia/substitutions.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/julia/substitutions.lino
+          sha256 680df3b644f4d160e319d93d1aa613e984a3eb221708c7f925a523869cbd20c2
+  'rule-set:data/grammars/jvm/end.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/jvm/end.lino
+          sha256 e941773a791b404430675fa1f4fdb045bf17138a80ce4afc6f023f6c3df46478
+  'rule-set:data/grammars/jvm/grammar.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/jvm/grammar.lino
+          sha256 85f47ed9ff4efcfb16dd63821911c1fee7e8c2dd223f85383c0056aa911a4f4b
+  'rule-set:data/grammars/jvm/scanner.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/jvm/scanner.lino
+          sha256 551e62efe29f7bc75a1dd10f4a3fe5e9f20798f4997e51d3ded8392dbf6dfe2c
+  'rule-set:data/grammars/jvm/substitutions.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/jvm/substitutions.lino
+          sha256 71bcfdb3259948ef3089737c8ae2357d4e8378d7fd21fb5ef4a59cb2cca211ea
+  'rule-set:data/grammars/kotlin/grammar.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/kotlin/grammar.lino
+          sha256 c4ee0de36c8d9f01f0fbc19e6ccd5296d603dc51815d4f1547cc4a7d42d510c4
+  'rule-set:data/grammars/kotlin/node-types.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/kotlin/node-types.lino
+          sha256 1904063e4c3afb1400e05aae7fa6efae1b6425599eab49d30248f3a1466e6e36
+  'rule-set:data/grammars/kotlin/scanner-samples.json'
+    kind rule-set
+    files
+      shared
+        data/grammars/kotlin/scanner-samples.json
+          sha256 ddab65db82ba69b4f16d688a7298f7154913f76d137778dcb0051c6efaf740d0
+  'rule-set:data/grammars/kotlin/scanner.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/kotlin/scanner.lino
+          sha256 d93e5e11b1a2062c58f64043cbd8b01d03b22ce4a4e3ff42f53a6f767992924a
+  'rule-set:data/grammars/kotlin/substitutions.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/kotlin/substitutions.lino
+          sha256 adca88859907368f8d3c8bb4668d1ce19f627ff9fb5e3f11be1313a7a0470c71
+  'rule-set:data/grammars/lua/bracket-samples.json'
+    kind rule-set
+    files
+      shared
+        data/grammars/lua/bracket-samples.json
+          sha256 dafed928f6fae1c414ec0157bf76cf9e7994f237e679f5c0b001bb01a056f962
+  'rule-set:data/grammars/lua/grammar.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/lua/grammar.lino
+          sha256 0acde984a99c0faf3c5efd5015e4db0444ee32610423c350a71bd53fc60f7a3d
+  'rule-set:data/grammars/matlab/grammar.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/matlab/grammar.lino
+          sha256 c879a04794ac1a7621599f1b35885bdae4aacbd9d338c6e62cc44243a180d3bb
+  'rule-set:data/grammars/matlab/layout.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/matlab/layout.lino
+          sha256 b766de770c7975c34130f43ece7dd502daceb61a37f0e2ed6d8ddf6a1b2103a2
+  'rule-set:data/grammars/matlab/node-types.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/matlab/node-types.lino
+          sha256 06020f43d45f8fe7dc7620b8a78529eab15306672a2f0131f9bd29bf2eccddda
+  'rule-set:data/grammars/matlab/scanner-samples.json'
+    kind rule-set
+    files
+      shared
+        data/grammars/matlab/scanner-samples.json
+          sha256 e810481f086730998c01ef66d5bb9a8f3814d9682136c23e25e9a00c888e1ed9
+  'rule-set:data/grammars/matlab/scanner.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/matlab/scanner.lino
+          sha256 b638a66d83914194bf953f777c27bb44c380aba8849333014a45736e2b63582b
+  'rule-set:data/grammars/matlab/substitutions.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/matlab/substitutions.lino
+          sha256 85f483ec20b8a3228723a7245ad7c505c92745ae03126e1180f3a5f70a6829f3
+  'rule-set:data/grammars/nasm/grammar.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/nasm/grammar.lino
+          sha256 2cd3a50470efb6433c29139b15bdf29d00124129093f53d3b0c071ce8b1b62fe
+  'rule-set:data/grammars/nasm/node-types.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/nasm/node-types.lino
+          sha256 a79ecb0ae52ecebb04818f3ea4995de514d24b49953c72ebb04a3039f38eb396
+  'rule-set:data/grammars/nasm/scanner-samples.json'
+    kind rule-set
+    files
+      shared
+        data/grammars/nasm/scanner-samples.json
+          sha256 7f221153ba10eeba851c77f4bb7b19e69e0e42658d6f85023c9a354b71ad97e6
+  'rule-set:data/grammars/native/sources.json'
+    kind rule-set
+    files
+      shared
+        data/grammars/native/sources.json
+          sha256 f82f2a8510b4add1f0a14ad53915bec14c729c6ed1fd68720871175b3c86a4b0
+  'rule-set:data/grammars/nim/grammar.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/nim/grammar.lino
+          sha256 dd262cbe6e5787efa9ce883079e43738ca3bda0d77bbf12bc2e682eb88df3d6d
+  'rule-set:data/grammars/nim/node-types.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/nim/node-types.lino
+          sha256 ab122716be1cdf88718de704ab80ff33d0103bb9962c951ede8574df0cf2943d
+  'rule-set:data/grammars/nim/scanner-samples.json'
+    kind rule-set
+    files
+      shared
+        data/grammars/nim/scanner-samples.json
+          sha256 711fede333045d187e4f8436ee11dd7ddd6341a8b96e43fb42e8f4fdf27705ed
+  'rule-set:data/grammars/nim/scanner.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/nim/scanner.lino
+          sha256 23f6437eeb25cfbf327830a1d279e19891e58c66925fb4ff7a04d1d72757223f
+  'rule-set:data/grammars/nim/substitutions.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/nim/substitutions.lino
+          sha256 c398146bdbd4ce5ed47f4e69a0c63c46ce470587236f4398ed264cd864aad4b1
+  'rule-set:data/grammars/perl/comments.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/perl/comments.lino
+          sha256 02ff9b9ef6178c85995072c4ea80cc30e995761cfc692405dcdc59a761eb7de4
+  'rule-set:data/grammars/perl/grammar.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/perl/grammar.lino
+          sha256 14023f827061890ddced2861ea8f1bf67230cc2da3371026c0c84d9c0962d0b2
+  'rule-set:data/grammars/perl/node-types.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/perl/node-types.lino
+          sha256 a36f59fac3c6529a3f1d2e08a6d114fda00e6c4557fd084d41abfb8d08f8028a
+  'rule-set:data/grammars/perl/scanner-samples.json'
+    kind rule-set
+    files
+      shared
+        data/grammars/perl/scanner-samples.json
+          sha256 c2a7d33f904f0fddc848e96541306e6940cc91aec2349359c15909a12ea6f11d
+  'rule-set:data/grammars/perl/scanner.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/perl/scanner.lino
+          sha256 7630e68fdc76e816aadc7c644d90645cfa72212bc2df4a50876b121ad1e67683
+  'rule-set:data/grammars/perl/substitutions.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/perl/substitutions.lino
+          sha256 4415b4d505092a6f5b9319cc2302d0990f477b4276bba62bc6b10ba3aa6a6903
+  'rule-set:data/grammars/php/grammar.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/php/grammar.lino
+          sha256 e3fc5d987d1fed18bb194f1ccd5400f021b0e0a51f9c3a1ed85b2d4ee0db0539
+  'rule-set:data/grammars/php/node-types.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/php/node-types.lino
+          sha256 d6c0ec097943ef9f4036ae8af309cfdd4a51895358c0423bf5267f738476489d
+  'rule-set:data/grammars/php/scanner-samples.json'
+    kind rule-set
+    files
+      shared
+        data/grammars/php/scanner-samples.json
+          sha256 3fc76a4bca3de66ac0788875c3659af3807c3111919f712c08474da55fc199da
+  'rule-set:data/grammars/php/scanner.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/php/scanner.lino
+          sha256 a5b3ec106a022ac554545f015d789d9965f66eb52aae2199b6e18f9ce1ad66ee
+  'rule-set:data/grammars/php/substitutions.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/php/substitutions.lino
+          sha256 f04331bcaf55c5410a3ce5ae79b469948b26407913e0f888522661fdd34f7d01
+  'rule-set:data/grammars/php/tags.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/php/tags.lino
+          sha256 7667dd42ce3b2b259d419c1bfee48b4ab493fb70e13f02ff19e90bc8232e70a4
+  'rule-set:data/grammars/python/coverage.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/python/coverage.lino
+          sha256 f5c6e20f8a4ce8f3c273180513c2859a6b04fd2c193915b96ffab16aa14cdd2a
+  'rule-set:data/grammars/python/grammar.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/python/grammar.lino
+          sha256 f47da13a30c10d63f3f1ce4eea9a6cefb1d52de0829c043da0823a7595f886bd
+  'rule-set:data/grammars/python/mapping.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/python/mapping.lino
+          sha256 3b6e25ca3ef2c1b390bcc1d920acb92f1079877050cec10fd2271f3c2884e6a6
+  'rule-set:data/grammars/python/node-types.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/python/node-types.lino
+          sha256 f6fb5e404112dc4a116dd143b1937bbb7c68c39e464994fe6b5aa6bf37198ead
+  'rule-set:data/grammars/python/scanner-samples.json'
+    kind rule-set
+    files
+      shared
+        data/grammars/python/scanner-samples.json
+          sha256 53826a1e9a47e587a78324cc3654eb1fc0e2ca614722e69cb93271e9967c622a
+  'rule-set:data/grammars/python/scanner.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/python/scanner.lino
+          sha256 aff96098157e8fd0d9796d416b4d8c3f2d9b28abc55a5d18823d91d5912c388b
+  'rule-set:data/grammars/python/substitutions.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/python/substitutions.lino
+          sha256 3c29d0781a3bcc05f563a5cb8a10cbc2195cf804ce9df99df84be6c475312769
+  'rule-set:data/grammars/r/grammar.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/r/grammar.lino
+          sha256 fa345c993739935c5e1c544d4ca3fc8d289252672a0867113feb017b18f388ef
+  'rule-set:data/grammars/r/node-types.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/r/node-types.lino
+          sha256 afa29d89ea5f7dddf7b150e7d51c16c54fc9e7cddf934ae0dcd1d253925f32b6
+  'rule-set:data/grammars/r/scanner-samples.json'
+    kind rule-set
+    files
+      shared
+        data/grammars/r/scanner-samples.json
+          sha256 aca4c9c7aa29ed061ef2da4879ff9b125efae77d1e9d6479571c2ba8abac14e5
+  'rule-set:data/grammars/r/scanner.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/r/scanner.lino
+          sha256 4c1e3db88a2202649e051805c755e70ac1cc0e3b42772dd6e9c7daabc037c268
+  'rule-set:data/grammars/r/substitutions.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/r/substitutions.lino
+          sha256 1e2d05d7311f2fd3c5663bcad6dc37ee434151707fb74dc368f9016fe0c5a127
+  'rule-set:data/grammars/rocq/prefix.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/rocq/prefix.lino
+          sha256 8c3678cf930fe3792e03dd71e8c7d8641271463bf8e1437f2d6024a3de1b4806
+  'rule-set:data/grammars/rocq/substitutions.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/rocq/substitutions.lino
+          sha256 a40c43ce1022aa0ac97fca62491069130df216f9201f73186f6b16c2ec5f27e0
+  'rule-set:data/grammars/ruby/comments.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/ruby/comments.lino
+          sha256 4172f2b90e8e7a010e081a52aa077bd2a801177b09bb63b31a7ecdee642ab7da
+  'rule-set:data/grammars/ruby/grammar.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/ruby/grammar.lino
+          sha256 db8724c5446cafd055ea4a1ae83558fbf0601d7b7189f035e36263d35f49b72b
+  'rule-set:data/grammars/ruby/node-types.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/ruby/node-types.lino
+          sha256 36d48e8bbc39122eaa9c5fe03c96c98a7a307a69a043243a33d9dda6bd4e183f
+  'rule-set:data/grammars/ruby/scanner-samples.json'
+    kind rule-set
+    files
+      shared
+        data/grammars/ruby/scanner-samples.json
+          sha256 38bdbf7bd798c39f122379a79e272f2a70e7235dc4acd49b0014bb0af2b1e905
+  'rule-set:data/grammars/ruby/scanner.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/ruby/scanner.lino
+          sha256 1c7a8c692312245c6b4e4b92b98b5b87a22270776aa19396491b6e4550b951f7
+  'rule-set:data/grammars/ruby/substitutions.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/ruby/substitutions.lino
+          sha256 40b19a7e7b9c5b452cbf1814e5eaea5b682444c5dab913b2ca0f4de607fc21a9
+  'rule-set:data/grammars/rust/coverage.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/rust/coverage.lino
+          sha256 80d51bb5ef3d4a82b819edf0e3ae7de0d44106f2cb0d7f4ebf1c5c4fd24855aa
+  'rule-set:data/grammars/rust/grammar.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/rust/grammar.lino
+          sha256 bb6275a358f9e61d9b2dba03994ad2fc95d4e1f563a9f218504e456313fb0a44
+  'rule-set:data/grammars/rust/mapping.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/rust/mapping.lino
+          sha256 4dacfd016b9ebe05fb0b12211165a0f212a5ed157311ea1cd451b445e41e6b0e
+  'rule-set:data/grammars/rust/node-types.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/rust/node-types.lino
+          sha256 6ce2cadf9e72a2764421df650f3e7a5154afdd7f37c88d46e3c6de4ee7f158d3
+  'rule-set:data/grammars/rust/scanner-samples.json'
+    kind rule-set
+    files
+      shared
+        data/grammars/rust/scanner-samples.json
+          sha256 cd1428599b37a81cf521abbd7c760076154dcc6351363ab3f5fc4e66e6e92f64
+  'rule-set:data/grammars/rust/scanner.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/rust/scanner.lino
+          sha256 c456e4f36d3243096b4d590f34c67802f523d116a2178065597d7d7efee1c135
+  'rule-set:data/grammars/rust/substitutions.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/rust/substitutions.lino
+          sha256 940a86877457e7b0c10a6f564102436fbb7a8011b327bd69487cfcc185b8d4ac
+  'rule-set:data/grammars/scala/comments.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/scala/comments.lino
+          sha256 1c31663e3b040dd8d22683dc995a2149d19085a024476fcdf55a59e64974a337
+  'rule-set:data/grammars/scala/grammar.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/scala/grammar.lino
+          sha256 444b2bcb6f58b747a82ec75e99f8b246a5605800e60db9f6d02b4513af59c63e
+  'rule-set:data/grammars/scala/node-types.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/scala/node-types.lino
+          sha256 3e282f3e72188964786e9876a97f5ff2129b728fd772d4347ae72f274ec2892d
+  'rule-set:data/grammars/scala/scanner-samples.json'
+    kind rule-set
+    files
+      shared
+        data/grammars/scala/scanner-samples.json
+          sha256 92f355ce4ac22e9df7889d42f2d9f11b8ce3fa9a81bbe0c1d9cd5061668a188c
+  'rule-set:data/grammars/scala/scanner.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/scala/scanner.lino
+          sha256 a1a28170a715796095eeec2310183784897b60d9da97d9c75abbbc6fee095200
+  'rule-set:data/grammars/scala/substitutions.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/scala/substitutions.lino
+          sha256 cfb03f00e8de97e09cb7c7a2c87418fd79904dd2f1eeb09564fffc5fdecb7cc7
+  'rule-set:data/grammars/sources.json'
+    kind rule-set
+    files
+      shared
+        data/grammars/sources.json
+          sha256 c5358447c945cbc7ec59a9d11fdbad2753608edfc137899324a4ce97bd52e9d9
+  'rule-set:data/grammars/sql/dollar-quote-samples.json'
+    kind rule-set
+    files
+      shared
+        data/grammars/sql/dollar-quote-samples.json
+          sha256 ae750dc775dcf800a36b39d5cd1f0676eb82971bb7ecc18dab407eac00475c45
+  'rule-set:data/grammars/sql/grammar.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/sql/grammar.lino
+          sha256 0c30b219dd81a8193bc04e3d15761db026fdc9b2678b7c1e778f25cf06900e32
+  'rule-set:data/grammars/swift/grammar.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/swift/grammar.lino
+          sha256 78aa9b9ab1de941f521be1850b36ef8cbb10c0bb84470fe27cb3483dc55eefcc
+  'rule-set:data/grammars/swift/node-types.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/swift/node-types.lino
+          sha256 0b42faacb56bd1bb23e1846fb25a6a6e1a9002d662c0d36754c25ed38ddc5f0c
+  'rule-set:data/grammars/swift/scanner-samples.json'
+    kind rule-set
+    files
+      shared
+        data/grammars/swift/scanner-samples.json
+          sha256 30b3349d746a1447179c10e90dee226d576eb218e039137753f4738c2d0e685f
+  'rule-set:data/grammars/swift/scanner.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/swift/scanner.lino
+          sha256 ed64ba6487a5776974ca6b35ea26a473e2417e3a1bf446b9a89a72ee05a715cc
+  'rule-set:data/grammars/swift/substitutions.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/swift/substitutions.lino
+          sha256 98b2ed670d21cea7b8bd712a099d41d3aa4b1cd45029e6e40e53364c2b84345e
+  'rule-set:data/grammars/vb/grammar.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/vb/grammar.lino
+          sha256 0c93c892d82acf5f9adf948b7d8001aff1cde6adf7d61afd4e8a87a08369d610
+  'rule-set:data/grammars/vb/node-types.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/vb/node-types.lino
+          sha256 3a595b1734c485d0316394d0a26ac85b40e15e934d6d656e0fb87a8d9c8dbd76
+  'rule-set:data/grammars/vb/scanner-samples.json'
+    kind rule-set
+    files
+      shared
+        data/grammars/vb/scanner-samples.json
+          sha256 9bb6f850c1e839799541bf951527ce579615f3833398d76629974b6c429a3897
+  'rule-set:data/grammars/vb/scanner.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/vb/scanner.lino
+          sha256 4b08874cc4114ed9039b1189b57da12d58ef9c17a2167ee248417ca0c4cf105f
+  'rule-set:data/grammars/vb/substitutions.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/vb/substitutions.lino
+          sha256 682848a48d706e527990ffb36e71f3605ed45150e250ed960097a29067dd1117
+  'rule-set:data/grammars/wat/comment-samples.json'
+    kind rule-set
+    files
+      shared
+        data/grammars/wat/comment-samples.json
+          sha256 9ee02bf927bc643841ce5d4f1ba45d72e45781f9fbeef60ccfa248cee29fc55b
+  'rule-set:data/grammars/wat/comments.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/wat/comments.lino
+          sha256 e81b2db30681224805bf3b0cfd95b2a0a6c2304674370393825e1fc7218135b9
+  'rule-set:data/grammars/wat/grammar.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/wat/grammar.lino
+          sha256 0b0f43198dfa777d6719265c7d8ef6bfe64854a7d43d104a6827131b559de5b2
+  'rule-set:data/grammars/wat/string-samples.json'
+    kind rule-set
+    files
+      shared
+        data/grammars/wat/string-samples.json
+          sha256 752fd3504cb38bdb6089d0271381e95f4df0cbfb1164061367a59e3b4577fc71
+  'rule-set:data/grammars/wat/strings.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/wat/strings.lino
+          sha256 69707d68bdbc7c00483f4d84ce2f2f9c1cbf090e1df4b87d38bf73f9536d9d60
+  'rule-set:data/grammars/wat/substitutions.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/wat/substitutions.lino
+          sha256 2dace6cace683f90eba799a0cab36dc128d1c9d2c61d4f4d751487a06f41ce43
+  'rule-set:data/grammars/wat/syntax-samples.json'
+    kind rule-set
+    files
+      shared
+        data/grammars/wat/syntax-samples.json
+          sha256 ebcd06e343d854d8c2dc3ff466c03b12fc35229f051701712d8d8a6bb01c5d4b
+  'rule-set:data/integer-arithmetic.json'
+    kind rule-set
+    files
+      shared
+        data/integer-arithmetic.json
+          sha256 c6859c5c90881db4fef92f1adf41a4ba175f39b4f9b41e29b5c12f903c35b7a1
+  'rule-set:data/io-operations.json'
+    kind rule-set
+    files
+      shared
+        data/io-operations.json
+          sha256 883fcee37a592344c77aba4ac866d57b3da5c8fdbd26b49103df16984b99069f
+  'rule-set:data/natural/arabic.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/arabic.lino
+          sha256 e185533d1e1d5214890ef7560c786651f89ccaf78820af38252385e471331870
+  'rule-set:data/natural/bengali.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/bengali.lino
+          sha256 7132c5bc4a77939c55ed836c2918033c9b8948bad62fe2d612b7e803dae01b15
+  'rule-set:data/natural/chinese.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/chinese.lino
+          sha256 d43a9784cb877587286d8dddcf035313dc8ac949345aed13b8f6992ff731719d
+  'rule-set:data/natural/dutch-gellish.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/dutch-gellish.lino
+          sha256 e349f0bdefd81e647acd9a689453614637d65c51f024389ac6c75e9bcf2c01b8
+  'rule-set:data/natural/dutch.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/dutch.lino
+          sha256 1417e9d08d44d6f2930b41242e84c408e10b3f574214e5efcd700f1b0a6562e5
+  'rule-set:data/natural/english-ace.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/english-ace.lino
+          sha256 f1eba6b355a703af18b853a4c63e5686bdf32ed4dc8bfa0b3d0ad1cbd71121c1
+  'rule-set:data/natural/english-asd-ste100.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/english-asd-ste100.lino
+          sha256 95e6456e79470b77a169afa271b613f491aa1251b3bb042541bb888a3f1c7b8e
+  'rule-set:data/natural/english-basic-english.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/english-basic-english.lino
+          sha256 f762b653ac84cff49132bd9cb36e303419bbd209f2042693669582ae06c03161
+  'rule-set:data/natural/english-british.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/english-british.lino
+          sha256 3faaae0949fe974b1745087e5d7118e0b015388ba87fc4484d134c466369bd59
+  'rule-set:data/natural/english-e-prime.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/english-e-prime.lino
+          sha256 337d18098e26ea61823fa09181833eadc5240a9e647142adcd581a5bdee92cb8
+  'rule-set:data/natural/english-gellish.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/english-gellish.lino
+          sha256 405a6d5b40e90aeb002ca0621b013e1818f4c67b4a226975ad1d1164e34b614c
+  'rule-set:data/natural/english-globish.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/english-globish.lino
+          sha256 bf9464008c001752aa1a0fe34713185a8caf96a1000919042bee147b58c43e4d
+  'rule-set:data/natural/english-plain-language.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/english-plain-language.lino
+          sha256 72f28f3cf19ad03d218409abda8903abf18a77574ffc2560efaefe129e11177e
+  'rule-set:data/natural/english-sbvr.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/english-sbvr.lino
+          sha256 c9ffde10e7711cee309340253a7dbbe5a10f8483ded33aa86f201dadc3eeed89
+  'rule-set:data/natural/english-special-english.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/english-special-english.lino
+          sha256 e2f7daf9caeb5408046e46019cbc80bfc7b0523f0d4a10a8b822cb07d474c90c
+  'rule-set:data/natural/english.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/english.lino
+          sha256 c5cc41b343e22bb9f688c7a3fae9e553a5044ad584598a3444bacd2bcbbdc90d
+  'rule-set:data/natural/french.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/french.lino
+          sha256 5e987e8a2550348a14c0a324f9dcca1b35f0431e243a6b9665e59761fc07f72a
+  'rule-set:data/natural/german.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/german.lino
+          sha256 c28cb3016b6150b4a2c8823473f0edc491697acefc82d97f956fa51dd2e494ca
+  'rule-set:data/natural/grammar.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/grammar.lino
+          sha256 cda8c891e31e3ba1adc1179127ebcdfa22ddd3ec0bfcbf66194b68a9dc7368c2
+  'rule-set:data/natural/gujarati.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/gujarati.lino
+          sha256 aac6d9d7094b784dfc6ebfe2a1dbc0ce56119cc2e001bd36e41f0729f1d8093a
+  'rule-set:data/natural/hausa.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/hausa.lino
+          sha256 03e9507f5c5d80a9cb46f2a775852aa2429ad90717f507a91e5c0464a8f5e4d6
+  'rule-set:data/natural/hebrew.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/hebrew.lino
+          sha256 4947c086a5d84d3c14fb776fb9d2b6a2e22768d97006bd9bea3c9ac285fc6812
+  'rule-set:data/natural/hindi.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/hindi.lino
+          sha256 4e5cf0b5986966b9e42d224a073c85bcb37b831d937b779c21b67dddd3435a5a
+  'rule-set:data/natural/indonesian.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/indonesian.lino
+          sha256 cd7d1ccf5840523e33cf1bfeea38786e801812bdc82654d07055b44715a32293
+  'rule-set:data/natural/italian.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/italian.lino
+          sha256 8c12fc76307e2b0a5c66ad7d967a1b2e3d0b25229c2f3d9ecca8b59c896e89a6
+  'rule-set:data/natural/japanese.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/japanese.lino
+          sha256 09773d90390ddf8a5953163d34c7c6355c6892d3fe0d9a78cf7bf68406931f43
+  'rule-set:data/natural/korean.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/korean.lino
+          sha256 77204340f6d27880391cd5b8147ae67f4c57383036c2e42832fa229a7c6f57c9
+  'rule-set:data/natural/marathi.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/marathi.lino
+          sha256 a3cd1c60e8f5599b5d6c14f9eb3f8a612e7f632135a22dc8ad6c0b15ad13b48b
+  'rule-set:data/natural/minimal-arabic.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/minimal-arabic.lino
+          sha256 a96a39ba74a53a53c54472397ab02cb4f07b6b1d1a402ed8f419fcdb6b4b60f1
+  'rule-set:data/natural/minimal-bengali.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/minimal-bengali.lino
+          sha256 7b0fd48bb61c3c10786b80dfbb9a4041c23e7e9b99128c62e73673ecf2de1751
+  'rule-set:data/natural/minimal-chinese.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/minimal-chinese.lino
+          sha256 354b4a50626186e41397f2258629ecfa66755ce557f2868c571c584222d6fd51
+  'rule-set:data/natural/minimal-dutch.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/minimal-dutch.lino
+          sha256 67733fb684f5d737543f8f916a2115f92c3329a43ad2880163a6e74413fc6e26
+  'rule-set:data/natural/minimal-english.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/minimal-english.lino
+          sha256 177df4e0cb671f103438ff80508f04fdd862a6bd44515711d23c88949c5a64d3
+  'rule-set:data/natural/minimal-french.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/minimal-french.lino
+          sha256 bec537f2bcbb067ec2ea98b3e6d3e72a6ed3aea6df36fdb8de169a4d4bd71b9c
+  'rule-set:data/natural/minimal-german.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/minimal-german.lino
+          sha256 cfe3b9b9553d14d33c09d7bee224c5a1d974fdef14b415a7058e28d184f3623e
+  'rule-set:data/natural/minimal-gujarati.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/minimal-gujarati.lino
+          sha256 96b6fcdef686b0c70441cdec953ba7bbaaa771360639661ed79cbbb4c28e259f
+  'rule-set:data/natural/minimal-hausa.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/minimal-hausa.lino
+          sha256 1da09349c6905ea8328a5d350972324cbc9309c25603326bdebdc4589d6f5a65
+  'rule-set:data/natural/minimal-hebrew.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/minimal-hebrew.lino
+          sha256 a4182914d551e75a31457cacc59e02ed3b37d01f29a5dd00a3dce16caf572277
+  'rule-set:data/natural/minimal-hindi.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/minimal-hindi.lino
+          sha256 e387bdf003bf40ac043749a6650377e75531bb884984598d8296a7822cd4871b
+  'rule-set:data/natural/minimal-indonesian.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/minimal-indonesian.lino
+          sha256 9f826b285ef2c2b256daa4ae207370fbb384289ee59e5a564ec10ab9a2556990
+  'rule-set:data/natural/minimal-italian.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/minimal-italian.lino
+          sha256 184fd1fa86d6e4261e6b72a55dd4a7bef708fc7d48f74897135e0de4d4dd057a
+  'rule-set:data/natural/minimal-japanese.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/minimal-japanese.lino
+          sha256 e0379299093b1c40128820391b0144561e17513c97d8c7931887f1080857a6fe
+  'rule-set:data/natural/minimal-korean.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/minimal-korean.lino
+          sha256 6393dc5e27ae82dc1dd9cd5afc468683da1871e44c10a7bbc25d481d141a4877
+  'rule-set:data/natural/minimal-marathi.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/minimal-marathi.lino
+          sha256 5eb28f24d134289e9a5ebe235ecd9ec5b53823e7a3fb8e4a133a203555d4c9dc
+  'rule-set:data/natural/minimal-persian.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/minimal-persian.lino
+          sha256 d314ea25258da8dce2959f1f3a276d4bc74b3b83aee2cf8f4317251bc510896a
+  'rule-set:data/natural/minimal-polish.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/minimal-polish.lino
+          sha256 86b558d25af738962884b86408544bf8dd10d4e25812e0dfa663a3169f2412f6
+  'rule-set:data/natural/minimal-portuguese.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/minimal-portuguese.lino
+          sha256 8158e3f1682e8f79e0aed848241238fd757dcaee8c6d9a21ac26dac1ee4fa611
+  'rule-set:data/natural/minimal-punjabi.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/minimal-punjabi.lino
+          sha256 9dd548d9ff8cb4a56e3892cf19f4afc139e36bc9089049cf3030cb5812fc9ff6
+  'rule-set:data/natural/minimal-russian.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/minimal-russian.lino
+          sha256 933ce64c8ad78a9aedf46344d45a366717931542bb22f9d7ca9ab0637d991222
+  'rule-set:data/natural/minimal-spanish.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/minimal-spanish.lino
+          sha256 e53aa2839bd316eef7557aec8570e8a27a9abb20a229cb4a4e1c8e6f0faf1697
+  'rule-set:data/natural/minimal-swahili.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/minimal-swahili.lino
+          sha256 3be6b93be5b3d2cd699b2a25c5fd58f0e31df43be72ce4490ea2fa549298af48
+  'rule-set:data/natural/minimal-tagalog.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/minimal-tagalog.lino
+          sha256 77d9d4d73730c857abf22848102b87268cce67a90e673fb9ee7faa6b2f50cdc2
+  'rule-set:data/natural/minimal-tamil.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/minimal-tamil.lino
+          sha256 08f3ce1937d91b293f32f43616129bcb596e8d9bcef03b63f27292f63a245777
+  'rule-set:data/natural/minimal-telugu.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/minimal-telugu.lino
+          sha256 0ae0aa0cdfe811ff00853b01e2eb40f5e19cd5ac4fefd6d64f026708fc8b55f3
+  'rule-set:data/natural/minimal-thai.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/minimal-thai.lino
+          sha256 2f9c81e56c9b57b551dfd98be92f7acd2d67a6677972c5c7e0a9a23a385714b3
+  'rule-set:data/natural/minimal-turkish.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/minimal-turkish.lino
+          sha256 5cbee2214252b77d95caf183a5e98fee1bea85f7781de71d32dff4fe8c86b7b0
+  'rule-set:data/natural/minimal-ukrainian.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/minimal-ukrainian.lino
+          sha256 a910bb7ad70510c535440f43f1b97eeb2b3b6c12df4e7d2f832240c82aa28d26
+  'rule-set:data/natural/minimal-urdu.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/minimal-urdu.lino
+          sha256 8130e178ed9b3d08b31d8d540f7cbc42f3094b7c856cea84232932b50cadae8c
+  'rule-set:data/natural/minimal-vietnamese.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/minimal-vietnamese.lino
+          sha256 efe1cd0253b6a42ed6c0a937d7540b0ca4f77e0bd1f3a5296206e7b160755a75
+  'rule-set:data/natural/persian.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/persian.lino
+          sha256 145f1b0519540aa335a9aff6c3e9ff35e474bb9b31623bf110c29ee832ee1b45
+  'rule-set:data/natural/polish.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/polish.lino
+          sha256 c8fc37224846a430f882edffc086dd29ceca527dad1df75f5c0bfbf93147d1f7
+  'rule-set:data/natural/portuguese.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/portuguese.lino
+          sha256 570183afaca87eab1a0a0df817f841f76df24a7c7b93cc1aca759ea45eaf0791
+  'rule-set:data/natural/punjabi.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/punjabi.lino
+          sha256 d994a88c35bac68e2675a33721c0da101fdef4b8b3c29123ca10b6276bc01d01
+  'rule-set:data/natural/russian.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/russian.lino
+          sha256 656da9d939f9944f28eed01fc76cc8e280653e55f1a5daa6ea8544c5372a1592
+  'rule-set:data/natural/semantic-primes.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/semantic-primes.lino
+          sha256 d00a755a2919992b62458906f84305077b1fcb55d7cee2dfd0e1805dbf7818d9
+  'rule-set:data/natural/spanish.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/spanish.lino
+          sha256 6e4657dc26f26bd55f77f1215bf4ce261fdb6d7700a821beb360509113b45449
+  'rule-set:data/natural/swahili.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/swahili.lino
+          sha256 742a087f77a7fab1ef4980b8d4a64a8a0e797aad246ee783478af493067be484
+  'rule-set:data/natural/tagalog.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/tagalog.lino
+          sha256 700f9d0102a188273ca24366de526efadd7696a6765b584d0b6d09b7c4a6e568
+  'rule-set:data/natural/tamil.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/tamil.lino
+          sha256 e961ec8f796123003715013ec7649180ac9f1e3ffb6d3b0bb5e8d36be3b4a2c3
+  'rule-set:data/natural/telugu.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/telugu.lino
+          sha256 488e71ee48f5ee3cbadef4e13416eb3a31ed92b9f20bdd0598bbd8ae5cd0e82d
+  'rule-set:data/natural/thai.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/thai.lino
+          sha256 dd9790e4da16237597a1c48dfa13cbfcafc7dffb012f3340de1d846d23bf2dc1
+  'rule-set:data/natural/turkish.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/turkish.lino
+          sha256 76a3d9bdc9b05660587165d1b94115eb5147fdbf9637be6fa03efe39ca1e60a4
+  'rule-set:data/natural/ukrainian.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/ukrainian.lino
+          sha256 0c1e4867b5c2d19ebfdedae5d3e89baf1cd58580a80a46db4a54f72649500b45
+  'rule-set:data/natural/urdu.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/urdu.lino
+          sha256 3105dd9bd648997f84b98136dd6655efe1dcb9c01216b9f0839f8e954f2a5927
+  'rule-set:data/natural/vietnamese.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/vietnamese.lino
+          sha256 3e7da2c3a463abd05373a7a41e3f11c584767b8897e62411903c9a2695ebd2fe
+  'rule-set:data/natural/vocabulary.lino'
+    kind rule-set
+    files
+      shared
+        data/natural/vocabulary.lino
+          sha256 ebb0d6d5325665a786cd1e1d358a163b0179f3f986fa2f2b65c0656edb51171b
+  'rule-set:data/ontology/concepts.lino'
+    kind rule-set
+    files
+      shared
+        data/ontology/concepts.lino
+          sha256 af630c923dd4a651a0f3dd30e0ce0ec73cbb1062a6a8c4fd937143f4c9c6419a
+  'rule-set:data/ontology/definitions.lino'
+    kind rule-set
+    files
+      shared
+        data/ontology/definitions.lino
+          sha256 ccf2463761a21861920c85cc50a41042915814db829e8c11dcfc17b29fb8f4f2
+  'rule-set:data/ontology/natural-syntax.lino'
+    kind rule-set
+    files
+      shared
+        data/ontology/natural-syntax.lino
+          sha256 c37b3fa4b932d72bda8610ed7862f86951a819f178a9d7d790cb7d27c2a8b7e4
+  'rule-set:data/real-reductions.json'
+    kind rule-set
+    files
+      shared
+        data/real-reductions.json
+          sha256 3a7bdad468c2de98c8b6dee08e1f295c14efb9a9b9e5215dde821e2e8a1b5082
+  'rule-set:data/runtime/c-array-append.json'
+    kind rule-set
+    files
+      shared
+        data/runtime/c-array-append.json
+          sha256 4750f7bd2c9e343d81c4f99bfb5977f77b832f2bb17536a8a9217aeb6c0b0aa8
+  'rule-set:data/runtime/c-array-grow.json'
+    kind rule-set
+    files
+      shared
+        data/runtime/c-array-grow.json
+          sha256 097c26d241b0df2a0a692dbe6dcafe8cace6d5c5ebfe6c1e52025c492f15a70c
+  'rule-set:data/runtime/c-array-replace.json'
+    kind rule-set
+    files
+      shared
+        data/runtime/c-array-replace.json
+          sha256 8b11877fe92c72a561506e501af6eefeb027f76c34dba499cff32afabaf91a80
+  'rule-set:data/runtime/c-array-results.json'
+    kind rule-set
+    files
+      shared
+        data/runtime/c-array-results.json
+          sha256 c62ff7368a5f1ebed2e3c5601219cc5a1f647af6fa39dd66832960a9ece8b90b
+  'rule-set:data/runtime/c-array.json'
+    kind rule-set
+    files
+      shared
+        data/runtime/c-array.json
+          sha256 9c3632d1ad67929527b63c43b2636d388f8b506f0b7acf23bd4e1f15f1383586
+  'rule-set:data/runtime/c-closures.json'
+    kind rule-set
+    files
+      shared
+        data/runtime/c-closures.json
+          sha256 14ddfdfc8bc9b4a87ce4bb4cbaec6070d57bc41d851161ee2b75b0d3386b1df6
+  'rule-set:data/runtime/cil-words.json'
+    kind rule-set
+    files
+      shared
+        data/runtime/cil-words.json
+          sha256 8f67bc7c7342d27e8791f798dcd83378bb88523a27033b89aaf75bd662b43db0
+  'rule-set:data/runtime/closure-lists.json'
+    kind rule-set
+    files
+      shared
+        data/runtime/closure-lists.json
+          sha256 fdb8aa8f009cd2b6324ba15a1d508380c12d9e4c49cd280b93ed3c242b95cf56
+  'rule-set:data/runtime/managed-real-printing.json'
+    kind rule-set
+    files
+      shared
+        data/runtime/managed-real-printing.json
+          sha256 b7f674f605fd9b9bec8832fd542b6c79b08aa120a3a83dc3fc338597fc47756a
+  'rule-set:data/runtime/named-parameters.json'
+    kind rule-set
+    files
+      shared
+        data/runtime/named-parameters.json
+          sha256 5563c354feab2989c8008bbdef5ca00e7bea5d2ab8aaa0559700fd85e3796c6c
+  'rule-set:data/runtime/native-real-printing.json'
+    kind rule-set
+    files
+      shared
+        data/runtime/native-real-printing.json
+          sha256 e50ef62a2a4c3bb48bf567ca392a9f881633d9b5b90dc1997f87d486e1d12e8f
+  'rule-set:data/runtime/perl-functions.json'
+    kind rule-set
+    files
+      shared
+        data/runtime/perl-functions.json
+          sha256 b23bedebf986d9e96adb2df65065a0cf8a6e9376b52c6ea4ff0ea6558bb00614
+  'rule-set:data/runtime/php-functions.json'
+    kind rule-set
+    files
+      shared
+        data/runtime/php-functions.json
+          sha256 354a5dcd5edd74821c93a0f7347d92622b389d5d80145349e1ccfb1f1fa5454f
+  'rule-set:data/runtime/real-printing.json'
+    kind rule-set
+    files
+      shared
+        data/runtime/real-printing.json
+          sha256 dbd1be0521a57bc328c91e8e1fc73f70b42c0318df24b7f14ea36d8f00f9db71
+  'rule-set:data/runtime/rectangular-arrays.json'
+    kind rule-set
+    files
+      shared
+        data/runtime/rectangular-arrays.json
+          sha256 97d8ab4258bda85a034aa86a073994784e321a090cccdb07bd3c77a58fd6a599
+  'rule-set:data/runtime/rocq-reals.json'
+    kind rule-set
+    files
+      shared
+        data/runtime/rocq-reals.json
+          sha256 1a001fbb122f6081a87d4f6fa074d7242d56a252d563e5dcb928282fbe7656f3

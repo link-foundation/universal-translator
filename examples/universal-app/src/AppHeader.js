@@ -8,6 +8,7 @@ const icons = {
     'M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10M7 4h4v4H7zM13 10h4v4h-4zM7 16h4v4H7z',
   simplify: 'M3 5h18l-7 8v5l-4 2v-7z',
   standards: 'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
+  docs: 'M6 3h8l5 5v13H6zM14 3v6h5M9 13h7M9 17h5',
 };
 
 function icon(name) {
@@ -31,6 +32,7 @@ function icon(name) {
 const tabs = Object.keys(icons);
 
 export function AppHeader({
+  target,
   tab,
   setTab,
   schema,
@@ -39,6 +41,9 @@ export function AppHeader({
   changeSettings,
 }) {
   const { t } = text;
+  const home =
+    (target?.root ?? './') +
+    (globalThis.location.protocol === 'file:' ? 'index.html' : '');
   const list = useRef(null);
   useEffect(() => {
     const node = list.current;
@@ -81,12 +86,36 @@ export function AppHeader({
     h(
       'div',
       { className: 'brand' },
-      h('span', { className: 'brand-mark' }, icon('translate')),
+      target
+        ? h(
+            'a',
+            {
+              className: 'brand-mark',
+              href: home,
+              title: t('app.title'),
+              'aria-label': t('app.title'),
+            },
+            target.image
+              ? h('img', { src: target.root + target.image, alt: '' })
+              : target.mark
+          )
+        : h('span', { className: 'brand-mark' }, icon('translate')),
       h(
         'div',
         null,
-        h('h1', { id: 'translator-title' }, t('app.title')),
-        h('p', { className: 'eyebrow' }, t('app.eyebrow'))
+        h(
+          'h1',
+          { id: 'translator-title' },
+          target ? t('docs.target', { language: target.label }) : t('app.title')
+        ),
+        h(
+          'p',
+          { className: 'eyebrow' },
+          target ? h('a', { href: home }, t('app.title')) : t('app.eyebrow'),
+          target?.nativeLabel && target.nativeLabel !== target.label
+            ? h('bdi', { className: 'endonym' }, target.nativeLabel)
+            : null
+        )
       )
     ),
     h(

@@ -19,21 +19,21 @@
 //!
 //! ```text
 //! source:
-//!   rule:
-//!     find: colour
-//!     replace: color
-//!     language: english
+//!   rule
+//!     find colour
+//!     replace color
+//!     language english
 //! templates:
-//!   english:
-//!     print:
-//!       sequence:
-//!         literal: 'Say '
-//!         capture: value
-//!         literal: '.'
+//!   english
+//!     print
+//!       sequence
+//!         literal 'Say '
+//!         capture value
+//!         literal '.'
 //! names:
-//!   rule:
-//!     find: x
-//!     replace: count
+//!   rule
+//!     find x
+//!     replace count
 //! ```
 //!
 //! The JavaScript twins are js/src/translation/custom-rules.js and
@@ -83,19 +83,19 @@ fn format_definition(text: &str, indent: &str) -> String {
             break;
         }
         if open > 0 {
-            pieces.push(format!("literal: {}", lino_value(&rest[..open])));
+            pieces.push(format!("literal {}", lino_value(&rest[..open])));
         }
-        pieces.push(format!("capture: {name}"));
+        pieces.push(format!("capture {name}"));
         rest = &rest[close + 1..];
     }
     if !rest.is_empty() || pieces.is_empty() {
-        pieces.push(format!("literal: {}", lino_value(rest)));
+        pieces.push(format!("literal {}", lino_value(rest)));
     }
     if pieces.len() == 1 {
         pieces.remove(0)
     } else {
         format!(
-            "sequence:\n{indent}  {}",
+            "sequence\n{indent}  {}",
             pieces.join(&format!("\n{indent}  "))
         )
     }
@@ -263,8 +263,9 @@ pub fn read_rules(text: &str) -> Result<Json, String> {
         if rules.contains_key(stage) {
             return Err(format!("The stage \"{stage}\" is given twice"));
         }
+        let values = crate::meta::links::read_relations(values.to_vec());
         let read = if stage == "templates" {
-            read_templates(values)?
+            read_templates(&values)?
         } else {
             Json::Array(
                 values
@@ -295,9 +296,9 @@ fn format_rule(rule: &Json, stage: &str) -> String {
     }
     let links: Vec<String> = fields
         .iter()
-        .map(|(field, value)| format!("    {field}: {}", lino_value(value)))
+        .map(|(field, value)| format!("    {field} {}", lino_value(value)))
         .collect();
-    format!("  rule:\n{}", links.join("\n"))
+    format!("  rule\n{}", links.join("\n"))
 }
 
 /// The rules as data -> Links Notation text (empty when there are no
@@ -318,14 +319,18 @@ pub fn format_rules(rules: &Json) -> String {
                 lines.push("templates:".to_owned());
             }
             for (language, keys) in languages {
-                lines.push(format!("  {language}:"));
+                lines.push(format!("  {language}"));
                 for (key, texts) in keys {
-                    lines.push(format!("    {key}:"));
                     let values = texts
                         .as_array()
                         .map_or_else(|| std::slice::from_ref(texts), Vec::as_slice);
+                    if values.is_empty() {
+                        lines.push(format!("    ({key})"));
+                        continue;
+                    }
+                    lines.push(format!("    {key}"));
                     let indent = if values.len() > 1 {
-                        lines.push("      choice:".into());
+                        lines.push("      choice".into());
                         "        "
                     } else {
                         "      "

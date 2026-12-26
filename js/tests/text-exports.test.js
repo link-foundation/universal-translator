@@ -1,3 +1,4 @@
+import { readModules } from '../../experiments/issue-57-session/module-links.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'test-anywhere';
@@ -6,7 +7,6 @@ import { translateModule } from '../../experiments/issue-32/translate-source.mjs
 import { parseModule } from '../../experiments/issue-32/source-obligations.mjs';
 import { auditSource } from '../../experiments/issue-57-session/source-roundtrip.mjs';
 import { createGrammarTranslator } from '../src/translator.js';
-import { parseLinks } from '../src/meta/links.js';
 import { objpakRuntime } from '../src/formal/objpak-runtime.js';
 import vocabulary from '../src/natural/sources-vocabulary.js';
 
@@ -24,7 +24,7 @@ describe('closed text modules through nested Links', () => {
     assert.ok(rs);
     const recovered = translateTextModule(rs, 'rust');
     assert.equal(recovered.output, js);
-    const module = parseLinks(recovered.meta)[0];
+    const module = readModules(recovered.meta)[0];
     const binding = module.values.at(-1);
     assert.equal(binding.id, 'static-text-export');
     assert.equal(binding.values[0].id, 'default');
@@ -102,7 +102,7 @@ describe('text tables through nested Links', () => {
     const recovered = translateTextModule(rs, 'rust');
     assert.equal(recovered.profile, 'text-table-export');
     assert.equal(recovered.output, js);
-    const table = parseLinks(recovered.meta)[0].values.at(-1);
+    const table = readModules(recovered.meta)[0].values.at(-1);
     assert.equal(table.id, 'text-table-export');
     assert.equal(table.values[0].id, 'ontology-sources');
     const { ontologySources } = await load(recovered.output);
@@ -147,7 +147,7 @@ describe('ordered template tables through nested Links', () => {
     const recovered = translateTextModule(forward.output, 'rust');
     assert.equal(recovered.meta, forward.meta);
     assert.equal(recovered.output, js);
-    const table = parseLinks(recovered.meta)[0].values.at(-1);
+    const table = readModules(recovered.meta)[0].values.at(-1);
     assert.equal(table.id, 'template-table-export');
     assert.deepEqual(
       table.values.slice(1).map((pair) => pair.values.map((field) => field.id)),

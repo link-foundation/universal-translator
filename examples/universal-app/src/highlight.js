@@ -81,6 +81,7 @@ export function sourceLexicon(syntax = {}, words = {}) {
   const functions = words.functions ?? new Set();
   return {
     kind: 'source',
+    immediatePrefix: syntax.id === 'gas' ? '$' : undefined,
     ...(natural ? naturalMarks(syntax) : formalMarks(syntax)),
     names,
     functions,
@@ -173,6 +174,13 @@ function wordType(word, lexicon) {
   return lexicon.names.has(key) ? 'variable' : 'keyword';
 }
 
+// ARM immediates include the prefix in the highlighted number.
+function numberLength(text, lexicon) {
+  const offset = text[0] === lexicon.immediatePrefix ? 1 : 0;
+  const match = text.slice(offset).match(numberPattern);
+  return match ? offset + match[0].length : 0;
+}
+
 function sourceLine(line, state, lexicon) {
   const tokens = [];
   let at = 0;
@@ -199,6 +207,7 @@ function sourceLine(line, state, lexicon) {
     const [open, close] = lexicon.blockComment ?? [];
     const quote = lexicon.quotes.find(([start]) => startsWith(line, at, start));
     const phrase = phraseAt(line, at, lexicon);
+    const digits = numberLength(rest, lexicon);
     if (startsWith(line, at, open)) {
       push('comment');
       const end = closeAt(line, at + open.length, close, { escapes: false });
@@ -231,9 +240,9 @@ function sourceLine(line, state, lexicon) {
       at += phrase.text.length;
     } else if (spacePattern.test(rest)) {
       at += rest.match(spacePattern)[0].length;
-    } else if (numberPattern.test(rest)) {
+    } else if (digits) {
       push('number');
-      at += rest.match(numberPattern)[0].length;
+      at += digits;
     } else if (wordPattern.test(rest)) {
       const [word] = rest.match(wordPattern);
       push(wordType(word, lexicon));

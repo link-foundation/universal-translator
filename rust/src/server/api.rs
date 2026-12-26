@@ -8,9 +8,8 @@
 use serde_json::Value;
 
 use crate::custom_rules::{CustomRules, read_rules, truthy};
-use crate::formal::languages::language_syntax;
 use crate::meta::format_number;
-use crate::natural::{is_natural_language, natural_language};
+use crate::natural::natural_language;
 use crate::style::{Braces, Indent, Style};
 use crate::translator::{Options, TextLayout, Translator, languages, natural_languages};
 use crate::{Mode, PartError};
@@ -44,6 +43,9 @@ fn listing(id: &str, label: &str) -> Vec<(&'static str, String)> {
 pub fn languages_json() -> String {
     let programming = languages().into_iter().map(|language| {
         let mut fields = listing(language.id, language.label);
+        if language.scalar {
+            fields.push(("scalar", "true".to_string()));
+        }
         if !language.versions.is_empty() {
             let versions = language.versions.iter().map(|version| {
                 object(&[
@@ -209,6 +211,11 @@ fn options_field(
         style: style_field(body)?,
         ..Options::default()
     };
+    if let Some(api) = body.get("questionApi") {
+        options = options
+            .with_question_api(api.as_str().ok_or("Unknown questionApi")?)
+            .map_err(|error| error.to_string())?;
+    }
     if let Some(to) = comments.0 {
         options = options
             .with_comment_language(to, comments.1)
@@ -269,15 +276,6 @@ fn error_list(errors: &[PartError]) -> String {
     )
 }
 
-/// Whether both languages are programming languages with a text syntax, the
-/// translations that come with a map of their lines.
-fn between_programming_languages(from: &str, to: &str) -> bool {
-    let text_syntax = |id: &str| {
-        !is_natural_language(id) && language_syntax(id).is_ok_and(|syntax| !syntax.machine)
-    };
-    text_syntax(from) && text_syntax(to)
-}
-
 /// 0-based pairs of a source line and a target line.
 fn line_map(lines: &[(usize, usize)]) -> String {
     list(
@@ -333,10 +331,8 @@ fn run_translation(base: &Translator, request: Request<'_>) -> Result<String, St
             ("complete", result.complete.to_string()),
             ("errors", error_list(&result.errors)),
             ("coverage", format_number(result.coverage)),
+            ("lineMap", line_map(&result.line_map)),
         ];
-        if !result.line_map.is_empty() || between_programming_languages(language, to) {
-            fields.push(("lineMap", line_map(&result.line_map)));
-        }
         fields.push((
             "regionMap",
             list(

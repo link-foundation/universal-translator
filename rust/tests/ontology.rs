@@ -1568,7 +1568,7 @@ fn machine_targets_round_trip_equality_of_host_io_text() {
 }
 
 #[test]
-fn reads_independent_rosetta_contracts_in_every_controlled_profile() {
+fn reads_independent_rosetta_contracts_in_every_pinned_controlled_profile() {
     let translator = Translator::new();
     for contract in [
         include_str!("../../examples/rosetta/19.json"),
@@ -1578,8 +1578,26 @@ fn reads_independent_rosetta_contracts_in_every_controlled_profile() {
         let expected = translator
             .to_meta(task["source"].as_str().unwrap(), "javascript")
             .unwrap();
-        for profile in universal_translator::natural::natural_language_ids() {
-            let source = task["sources"][profile].as_str().unwrap();
+        let order = links_notation::parse_lino_to_links(include_str!(
+            "../../examples/rosetta/priority/controlled-profiles.lino"
+        ))
+        .unwrap();
+        let [
+            links_notation::LiNo::Link {
+                id: Some(name),
+                values,
+            },
+        ] = order.as_slice()
+        else {
+            panic!("Expected an ordered list of profiles");
+        };
+        assert_eq!(name, "controlled-profiles");
+        assert_eq!(values.len(), 71);
+        for item in values {
+            let links_notation::LiNo::Ref(profile) = item else {
+                panic!("Expected a profile reference");
+            };
+            let source = task["sources"][profile.as_str()].as_str().unwrap();
             let meta = translator
                 .to_meta(source, profile)
                 .unwrap_or_else(|error| panic!("{profile}: {error}"));

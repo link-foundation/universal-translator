@@ -1,0 +1,144 @@
+natural:
+  id minimal-hebrew
+  label 'Minimal Hebrew (NSM semantic primes)'
+  extends hebrew
+  profile minimal-english
+  source 'https://en.wikipedia.org/wiki/Natural_semantic_metalanguage'
+  definitions
+    productions
+      element:
+        sequence
+          literal 'החלק '
+          capture index
+          literal ' מתוך '
+          capture array
+      set-element:
+        sequence
+          literal 'אחרי זה '
+          reference element
+            array name
+          literal ' הוא '
+          capture value
+  definitions
+    productions
+      function:
+        sequence
+          literal 'כך מישהו עושה '
+          capture name
+          literal ' עם '
+          capture parameters
+      function-without-parameters:
+        sequence
+          literal 'כך מישהו עושה '
+          capture name
+      declare:
+        sequence
+          literal 'יש '
+          capture name
+          literal ' והוא '
+          capture value
+      assign:
+        sequence
+          literal 'אחרי זה '
+          capture name
+          literal ' הוא '
+          capture value
+      print-line:
+        sequence
+          literal 'אמור '
+          capture value
+          literal ' בשורה אחת'
+      print:
+        sequence
+          literal 'אמור '
+          capture value
+      return-value:
+        sequence
+          literal 'התשובה היא '
+          capture value
+      return:
+        literal 'עצור כאן'
+      nothing:
+        literal 'אל תעשה דבר'
+      evaluate:
+        sequence
+          literal 'עשה '
+          capture expression
+      if:
+        sequence
+          literal 'אם '
+          capture condition
+          literal ' אז עשה זאת'
+      else-if:
+        sequence
+          literal 'אחרת אם '
+          capture condition
+          literal ' אז עשה זאת'
+      else:
+        literal 'אחרת עשה זאת'
+      while:
+        sequence
+          literal 'כאשר '
+          capture condition
+          literal ' עשה זאת פעמים רבות'
+      for:
+        sequence
+          literal 'לכל '
+          capture variable
+          literal ' מתוך '
+          capture start
+          literal ' עד '
+          capture last
+          literal ' עשה כך'
+      join:
+        sequence
+          capture left
+          literal ' ואז '
+          capture right
+      equal:
+        sequence
+          capture left
+          literal ' הוא כמו '
+          capture right
+      not-equal:
+        sequence
+          capture left
+          literal ' אינו כמו '
+          capture right
+      less:
+        sequence
+          capture left
+          literal ' פחות מן '
+          capture right
+      less-or-equal:
+        sequence
+          capture left
+          literal ' לא יותר מן '
+          capture right
+      greater:
+        sequence
+          capture left
+          literal ' יותר מן '
+          capture right
+      greater-or-equal:
+        sequence
+          capture left
+          literal ' לא פחות מן '
+          capture right
+      array:
+        sequence
+          literal 'הדברים האלה ('
+          capture elements
+          literal ')'
+      new-array:
+        sequence
+          capture length
+          literal ' דברים כמו '
+          capture fill
+      length:
+        sequence
+          literal 'כמה חלקים בתוך '
+          capture array
+  rules
+    primes hebrew
+    extra-words מתוך עם והוא בשורה התשובה היא עצור אל תעשה אז אחרת כאשר פעמים רבות לכל עד ואז אינו פחות מן הדברים כמה בתוך או ו ועוד כפול חלקי מודולו שלילי שקר

@@ -16,6 +16,7 @@ runs:
       with:
         path: vendor/meta-language-grammar/src
         key: meta-grammar-v1-${{ hashFiles('vendor/meta-language-grammar/SOURCE.json') }}
+        restore-keys: meta-grammar-v1-
     # A cold install materializes the pinned grammar from GitHub.
     - name: Install native test dependencies
       shell: bash
@@ -25,7 +26,7 @@ runs:
       with:
         bun-version: '1.x'
 
-    - uses: actions/setup-dotnet@v5
+    - uses: actions/setup-dotnet@v6
       with:
         dotnet-version: '8.0.x'
 
@@ -62,7 +63,7 @@ runs:
       uses: actions/cache@v6
       with:
         path: ${{ runner.temp }}/tools-archives
-        key: ${{ inputs.scope == 'jvm-dotnet' && 'native-tools-scala3.3.4-groovy4.0.24' || 'native-tools-dart3.6.0-julia1.11.2-scala3.3.4-groovy4.0.24-zig0.17.1' }}
+        key: ${{ inputs.scope == 'jvm-dotnet' && 'native-tools-scala3.10.1-groovy5.1.5' || 'native-tools-dart3.14.5-julia1.13.5-scala3.10.1-groovy5.1.5-zig0.17.1' }}
 
     - name: Install native archives
       env:
@@ -105,7 +106,7 @@ runs:
         path: |
           ~/.elan
           ~/.opam
-        key: native-provers-lean4.35.0-rocq9.3.0-stdlib9.2.0-ocaml-system-noble
+        key: native-provers-lean4.37.1-rocq9.3.1-stdlib9.2.0-ocaml-system-noble
 
     - name: Install Lean and Rocq
       if: inputs.scope == 'all'

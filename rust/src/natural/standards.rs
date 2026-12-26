@@ -453,6 +453,7 @@ pub fn wikidata_language_code(language: &str) -> Option<&'static str> {
         "german" => "de",
         "gujarati" => "gu",
         "hausa" => "ha",
+        "hebrew" => "he",
         "hindi" => "hi",
         "indonesian" => "id",
         "italian" => "it",

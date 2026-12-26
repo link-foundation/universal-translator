@@ -19,6 +19,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { previewEditorsReady } from '../preview-readiness.mjs';
+import { responsiveTranslation } from './responsive.e2e.mjs';
 
 async function loadChromium() {
   try {
@@ -255,7 +256,7 @@ async function editsRulesAsLinksNotation() {
   );
   assert.equal(
     saved,
-    'output:\n  rule:\n    find: console.log\n    replace: say\n',
+    'output:\n  rule\n    find console.log\n    replace say\n',
     'rules are kept as nested Links Notation'
   );
   assert.doesNotMatch(saved, /^[[{]/u, 'not JSON');
@@ -597,7 +598,8 @@ async function checksNavigationAndPreferences() {
   await page.locator('#tab-translate').focus();
   for (const [key, tab] of [
     ['ArrowRight', 'rules'],
-    ['End', 'standards'],
+    ['End', 'docs'],
+    ['ArrowLeft', 'standards'],
     ['Home', 'translate'],
   ]) {
     await page.keyboard.press(key);
@@ -952,6 +954,31 @@ async function linkedSublineRegions(tab) {
   }
 }
 
+// Type unindented snippets, but paste complete files as a single edit.
+// Typing their leading spaces after Monaco has auto-indented each line can
+// wrap the mapped expression out of the editor's visible range.
+async function pasteFile(tab, text) {
+  await tab.click('#source-text .view-lines');
+  await tab.keyboard.press('ControlOrMeta+A');
+  await tab.evaluate((value) => {
+    const clipboardData = new globalThis.DataTransfer();
+    clipboardData.setData('text/plain', value);
+    globalThis.document.activeElement.dispatchEvent(
+      new globalThis.ClipboardEvent('paste', {
+        clipboardData,
+        bubbles: true,
+        cancelable: true,
+      })
+    );
+  }, text);
+  await tab.waitForFunction(
+    (source) =>
+      globalThis.document.querySelector('#source-text').dataset.value ===
+      source,
+    text
+  );
+}
+
 async function linkedSemanticRegions(tab) {
   await tab.selectOption('#source-language', 'java');
   await tab.selectOption('#target-language', 'bash');
@@ -959,7 +986,8 @@ async function linkedSemanticRegions(tab) {
     new URL('../../translation/mapping.java', import.meta.url),
     'utf8'
   );
-  await typeInMonaco(tab, source);
+  await pasteFile(tab, source);
+  await tab.keyboard.press('ControlOrMeta+End');
   await tab.waitForSelector('#target-text[data-value*="echo"]');
   const colours = await mappedColours(tab, [
     ['print', '#source-text', 'System.out.println'],
@@ -977,13 +1005,14 @@ async function linkedCommentHeaders(tab) {
   await tab.selectOption('#target-language', 'python');
   await tab.selectOption('#comment-from', 'russian');
   await tab.selectOption('#comment-language', 'english');
-  await typeInMonaco(
+  await pasteFile(
     tab,
     readFileSync(
       new URL('../../translation/comment-headers.f90', import.meta.url),
       'utf8'
     )
   );
+  await tab.keyboard.press('ControlOrMeta+Home');
   await tab.waitForSelector('#target-text[data-value*="# sequence"]');
   const colours = await mappedColours(tab, [
     ['file', '#source-text', '! число'],
@@ -1148,6 +1177,13 @@ async function linkedScrolling(tab) {
         .map((it) => Number(it.textContent));
       return Math.min(...seen);
     });
+  const shadow = tab.locator('#source-text .scroll-decoration');
+  assert.equal(
+    await shadow.evaluate(
+      (node) => globalThis.getComputedStyle(node).pointerEvents
+    ),
+    'none'
+  );
   await tab.click('#source-text .view-line >> nth=0');
   await tab.keyboard.press('ControlOrMeta+Home');
   const box = await tab.locator('#source-text .monaco-editor').boundingBox();
@@ -1194,6 +1230,7 @@ try {
   await page.close();
   await tracesTheGutterOnlyInDebugMode();
   await linksTheEditors();
+  await responsiveTranslation(browser, url, errors);
   assert.deepEqual(errors, []);
   console.log(
     'The web demo translates between languages and versions, detects the source language, translates partially, applies rules (rows and Links Notation), keeps equal panes still, wraps lines, shows the meta language, examples, standards, settings with skins, the Monaco editor by default with linked editors (line colours, selection, folding, scrolling), the options below the editors and the comment and identifier languages on both sides'

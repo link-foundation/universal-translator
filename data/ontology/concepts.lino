@@ -1,2237 +1,3302 @@
 ontology:
   concept:
-    is: concept
-    gloss: 'the root term: everything the meta language names reaches concept by following is'
+    is concept
+    gloss 'the root term: everything the meta language names reaches concept by following is'
   syntax-expression:
-    is: concept
-    gloss: 'an executable grammar definition, with an explicit finite canonical derivation for writing'
+    is concept
+    gloss 'an executable grammar definition, with an explicit finite canonical derivation for writing'
   primary-expression:
-    is: sort
-    element: expression
-    gloss: 'an expression delimited as a primary phrase, with parentheses when composed with a looser operator'
+    is sort
+    element expression
+    gloss 'an expression delimited as a primary phrase, with parentheses when composed with a looser operator'
   syntax-literal:
-    is: syntax-expression
-    gloss: 'a lexical terminal: consume the tokens of the referenced text'
+    is syntax-expression
+    gloss 'a lexical terminal: consume the tokens of the referenced text'
   syntax-capture:
-    is: syntax-expression
-    gloss: 'a named span interpreted according to its production role and ontology sort'
+    is syntax-expression
+    gloss 'a named span interpreted according to its production role and ontology sort'
   syntax-reference:
-    is: syntax-expression
-    gloss: 'invoke a definition in its lexical scope, including recursive definitions, optionally renaming captures'
+    is syntax-expression
+    gloss 'invoke a definition in its lexical scope, including recursive definitions, optionally renaming captures'
   syntax-sequence:
-    is: syntax-expression
-    gloss: 'consume consecutive spans using each child definition in order'
+    is syntax-expression
+    gloss 'consume consecutive spans using each child definition in order'
   syntax-choice:
-    is: syntax-expression
-    gloss: 'accept any child definition, preserving order for canonical writing'
+    is syntax-expression
+    gloss 'accept any child definition, preserving order for canonical writing'
   relation:
-    is: concept
-    gloss: 'a key an entry of this file may carry; its values are terms of this file, except the prose of gloss'
+    is concept
+    gloss 'a key an entry of this file may carry; its values are terms of this file, except the prose of gloss'
   is:
-    is: relation
-    gloss: 'the parent term of an entry'
+    is relation
+    gloss 'the parent term of an entry'
   gloss:
-    is: relation
-    gloss: 'optional prose for readers; never load-bearing'
+    is relation
+    gloss 'optional prose for readers; never load-bearing'
   carries:
-    is: relation
-    gloss: 'the fields a node kind carries, each defined as a field'
+    is relation
+    gloss 'the fields a node kind carries, each defined as a field'
   field:
-    is: relation
-    gloss: 'a key of a node kind named in its carries list; its value is the sort the field holds'
+    is relation
+    gloss 'a key of a node kind named in its carries list; its value is the sort the field holds'
   signatureParameters:
-    is: relation
-    gloss: 'the ordered types accepted by a callable signature'
+    is relation
+    range all-types
+    gloss 'the ordered types accepted by a callable signature'
   operands:
-    is: relation
-    gloss: 'the sorts of the operands of an operator'
+    is relation
+    range all-types
+    gloss 'the sorts of the operands of an operator'
   yields:
-    is: relation
-    gloss: 'the type an operator or an expression produces'
+    is relation
+    range all-types
+    gloss 'the type an operator or an expression produces'
   element:
-    is: relation
-    gloss: 'the type of the elements of a container type'
+    is relation
+    range element-sorts
+    gloss 'the type of the elements of a container type'
   means:
-    is: relation
-    gloss: 'the terms a derived concept is recognized from'
+    is relation
+    range meaning-terms
+    gloss 'the terms a derived concept is recognized from'
   surface:
-    is: relation
-    gloss: 'the language whose surface syntax a node copies instead of a language-independent concept'
+    is relation
+    range all-languages
+    gloss 'the language whose surface syntax a node copies instead of a language-independent concept'
   with:
-    is: relation
-    gloss: 'a shape the node must have, or a field followed by the type it must yield, the node kind it must hold, or the shape it must have'
+    is relation
+    gloss 'a shape the node must have, or a field followed by the type it must yield, the node kind it must hold, or the shape it must have'
   without:
-    is: relation
-    gloss: 'a refinement of means: a field the node must leave empty'
+    is relation
+    gloss 'a refinement of means: a field the node must leave empty'
+  definition-operation:
+    is concept
+  terms:
+    is definition-operation
+    gloss 'the explicitly referenced concepts'
+  include:
+    is definition-operation
+    gloss 'members of each referenced concept set'
+  union:
+    is definition-operation
+    gloss 'members of any child expression'
+  children:
+    is definition-operation
+    gloss 'terms whose immediate parent belongs to the child expression'
+  binding-field:
+    is concept
+  form:
+    is binding-field
+  literal:
+    is binding-field
+  languages:
+    is binding-field
+  concept-set:
+    is concept
+  members:
+    is relation
+  range:
+    is relation
+  binding-form:
+    is concept
+  bind-call:
+    is binding-form
+  bind-common-call:
+    is binding-form
+  bind-format:
+    is binding-form
+  bind-method:
+    is binding-form
+  bind-property:
+    is binding-form
+  bind-stream:
+    is binding-form
+  bind-stream-first:
+    is binding-form
+  bind-stream-last:
+    is binding-form
+  bind-wrapper:
+    is binding-form
   binding:
-    is: relation
-    gloss: 'a source spelling: its form, the spelling, and optional language ids; common-call uses the normalized name of an imported common library member'
+    is relation
+    gloss 'a source spelling: its form, the spelling, and optional language ids; common-call uses the normalized name of an imported common library member'
   library-member:
-    is: concept
-    gloss: 'a standard library operation with a language-independent meaning and optional source bindings'
+    is concept
+    gloss 'a standard library operation with a language-independent meaning and optional source bindings'
   library-array-length:
-    is: library-member
-    means: Length
-    binding: call len python go nim
-    binding: call length julia r pascal
-    binding: call count php
-    binding: call numel matlab
-    binding: call scalar perl
-    binding: call array_length gml
-    binding: property length javascript typescript java dart scala d ruby
-    binding: property Length csharp vb
-    binding: property size ruby kotlin
-    binding: property count swift
-    binding: property len nim zig
-    binding: method length ruby
-    binding: method size ruby cpp groovy
-    binding: method len rust
-    binding: method __len__ python
+    is library-member
+    means Length
+    binding
+      form bind-call
+      literal len
+      languages python go nim
+    binding
+      form bind-call
+      literal length
+      languages julia r pascal
+    binding
+      form bind-call
+      literal count
+      languages php
+    binding
+      form bind-call
+      literal numel
+      languages matlab
+    binding
+      form bind-call
+      literal scalar
+      languages perl
+    binding
+      form bind-call
+      literal array_length
+      languages gml
+    binding
+      form bind-property
+      literal length
+      languages javascript typescript java dart scala d ruby
+    binding
+      form bind-property
+      literal Length
+      languages csharp vb
+    binding
+      form bind-property
+      literal size
+      languages ruby kotlin
+    binding
+      form bind-property
+      literal count
+      languages swift
+    binding
+      form bind-property
+      literal len
+      languages nim zig
+    binding
+      form bind-method
+      literal length
+      languages ruby
+    binding
+      form bind-method
+      literal size
+      languages ruby cpp groovy
+    binding
+      form bind-method
+      literal len
+      languages rust
+    binding
+      form bind-method
+      literal __len__
+      languages python
   library-scalar-length:
-    is: library-member
-    means: TextLength
-    binding: call len python
-    binding: call length julia
-    binding: call String.length lean
-    binding: call string_length gml
-    binding: property length ruby lean
-    binding: property size ruby
-    binding: method length ruby
-    binding: method size ruby
-    binding: method __len__ python
+    is library-member
+    means TextLength
+    binding
+      form bind-call
+      literal len
+      languages python
+    binding
+      form bind-call
+      literal length
+      languages julia
+    binding
+      form bind-call
+      literal String.length
+      languages lean
+    binding
+      form bind-call
+      literal string_length
+      languages gml
+    binding
+      form bind-property
+      literal length
+      languages ruby lean
+    binding
+      form bind-property
+      literal size
+      languages ruby
+    binding
+      form bind-method
+      literal length
+      languages ruby
+    binding
+      form bind-method
+      literal size
+      languages ruby
+    binding
+      form bind-method
+      literal __len__
+      languages python
   library-utf16-length:
-    is: library-member
-    means: TextUtf16Length
-    binding: property length javascript typescript kotlin dart scala
-    binding: property Length csharp vb
-    binding: method length java groovy
+    is library-member
+    means TextUtf16Length
+    binding
+      form bind-property
+      literal length
+      languages javascript typescript kotlin dart scala
+    binding
+      form bind-property
+      literal Length
+      languages csharp vb
+    binding
+      form bind-method
+      literal length
+      languages java groovy
   library-utf8-length:
-    is: library-member
-    means: TextUtf8Length
-    binding: method len rust
-    binding: method size cpp
-    binding: call len go nim
-    binding: call ncodeunits julia
-    binding: call strlen php
-    binding: call string.len lua
-    binding: call String.utf8ByteSize lean
-    binding: call string_byte_length gml
-    binding: property len zig
-    binding: property length d
-    binding: property utf8ByteSize lean
+    is library-member
+    means TextUtf8Length
+    binding
+      form bind-method
+      literal len
+      languages rust
+    binding
+      form bind-method
+      literal size
+      languages cpp
+    binding
+      form bind-call
+      literal len
+      languages go nim
+    binding
+      form bind-call
+      literal ncodeunits
+      languages julia
+    binding
+      form bind-call
+      literal strlen
+      languages php
+    binding
+      form bind-call
+      literal string.len
+      languages lua
+    binding
+      form bind-call
+      literal String.utf8ByteSize
+      languages lean
+    binding
+      form bind-call
+      literal string_byte_length
+      languages gml
+    binding
+      form bind-property
+      literal len
+      languages zig
+    binding
+      form bind-property
+      literal length
+      languages d
+    binding
+      form bind-property
+      literal utf8ByteSize
+      languages lean
   library-print-line:
-    is: library-member
-    means: Print
-    binding: call console.log javascript typescript
-    binding: call System.Console.WriteLine csharp vb
-    binding: call Console.WriteLine csharp vb
-    binding: call Console.Out.WriteLine csharp vb
-    binding: call System.out.println java
-    binding: call fmt.Println go
-    binding: call print
-    binding: call puts
-    binding: call println
-    binding: call println! rust
-    binding: stream 'std::cout' cpp
+    is library-member
+    means Print
+    binding
+      form bind-call
+      literal console.log
+      languages javascript typescript
+    binding
+      form bind-call
+      literal System.Console.WriteLine
+      languages csharp vb
+    binding
+      form bind-call
+      literal Console.WriteLine
+      languages csharp vb
+    binding
+      form bind-call
+      literal Console.Out.WriteLine
+      languages csharp vb
+    binding
+      form bind-call
+      literal System.out.println
+      languages java
+    binding
+      form bind-call
+      literal fmt.Println
+      languages go
+    binding
+      form bind-call
+      literal print
+    binding
+      form bind-call
+      literal puts
+    binding
+      form bind-call
+      literal println
+    binding
+      form bind-call
+      literal println!
+      languages rust
+    binding
+      form bind-stream
+      literal 'std::cout'
+      languages cpp
   library-print:
-    is: library-member
-    means: Print
-    binding: call System.Console.Write csharp vb
-    binding: call Console.Write csharp vb
-    binding: call System.out.print java
-    binding: call fmt.Print go
-    binding: call process.stdout.write javascript typescript
-    binding: call sys.stdout.write python
-    binding: call io.write lua
-    binding: format printf c objc php
-    binding: format fmt.Printf go
-    binding: format print! rust
+    is library-member
+    means Print
+    binding
+      form bind-call
+      literal System.Console.Write
+      languages csharp vb
+    binding
+      form bind-call
+      literal Console.Write
+      languages csharp vb
+    binding
+      form bind-call
+      literal System.out.print
+      languages java
+    binding
+      form bind-call
+      literal fmt.Print
+      languages go
+    binding
+      form bind-call
+      literal process.stdout.write
+      languages javascript typescript
+    binding
+      form bind-call
+      literal sys.stdout.write
+      languages python
+    binding
+      form bind-call
+      literal io.write
+      languages lua
+    binding
+      form bind-format
+      literal printf
+      languages c objc php
+    binding
+      form bind-format
+      literal fmt.Printf
+      languages go
+    binding
+      form bind-format
+      literal print!
+      languages rust
   library-print-error-line:
-    is: library-member
-    means: PrintError
-    binding: call console.error javascript typescript
-    binding: call System.err.println java kotlin groovy scala
-    binding: call System.Console.Error.WriteLine csharp vb
-    binding: call Console.Error.WriteLine csharp vb
-    binding: call stderr.writeln d dart
-    binding: call eprintln! rust
-    binding: stream-first 'fmt.Fprintln os.Stderr' go
-    binding: stream-first 'println stderr' julia
+    is library-member
+    means PrintError
+    binding
+      form bind-call
+      literal console.error
+      languages javascript typescript
+    binding
+      form bind-call
+      literal System.err.println
+      languages java kotlin groovy scala
+    binding
+      form bind-call
+      literal System.Console.Error.WriteLine
+      languages csharp vb
+    binding
+      form bind-call
+      literal Console.Error.WriteLine
+      languages csharp vb
+    binding
+      form bind-call
+      literal stderr.writeln
+      languages d dart
+    binding
+      form bind-call
+      literal eprintln!
+      languages rust
+    binding
+      form bind-stream-first
+      literal 'fmt.Fprintln os.Stderr'
+      languages go
+    binding
+      form bind-stream-first
+      literal 'println stderr'
+      languages julia
   library-print-error:
-    is: library-member
-    means: PrintError
-    binding: call process.stderr.write javascript typescript
-    binding: call sys.stderr.write python
-    binding: call System.err.print java kotlin groovy scala
-    binding: call System.Console.Error.Write csharp vb
-    binding: call Console.Error.Write csharp vb
-    binding: call stderr.write nim d dart
-    binding: call eprint! rust
-    binding: call STDERR.write ruby
-    binding: stream-first 'fmt.Fprint os.Stderr' go
-    binding: stream-first 'print stderr' julia
-    binding: stream-first 'io.stderr.write io.stderr' lua
-    binding: stream-first 'fwrite STDERR' php
-    binding: stream-last 'fputs stderr' c objc
-    binding: stream 'std::cerr' cpp
+    is library-member
+    means PrintError
+    binding
+      form bind-call
+      literal process.stderr.write
+      languages javascript typescript
+    binding
+      form bind-call
+      literal sys.stderr.write
+      languages python
+    binding
+      form bind-call
+      literal System.err.print
+      languages java kotlin groovy scala
+    binding
+      form bind-call
+      literal System.Console.Error.Write
+      languages csharp vb
+    binding
+      form bind-call
+      literal Console.Error.Write
+      languages csharp vb
+    binding
+      form bind-call
+      literal stderr.write
+      languages nim d dart
+    binding
+      form bind-call
+      literal eprint!
+      languages rust
+    binding
+      form bind-call
+      literal STDERR.write
+      languages ruby
+    binding
+      form bind-stream-first
+      literal 'fmt.Fprint os.Stderr'
+      languages go
+    binding
+      form bind-stream-first
+      literal 'print stderr'
+      languages julia
+    binding
+      form bind-stream-first
+      literal 'io.stderr.write io.stderr'
+      languages lua
+    binding
+      form bind-stream-first
+      literal 'fwrite STDERR'
+      languages php
+    binding
+      form bind-stream-last
+      literal 'fputs stderr'
+      languages c objc
+    binding
+      form bind-stream
+      literal 'std::cerr'
+      languages cpp
   library-array-append:
-    is: library-member
-    means: ArrayAppend
-    binding: method push javascript typescript ruby rust
-    binding: method append python swift
-    binding: call append go r
-    binding: call array_push php
-    binding: call table.insert lua
-    binding: call push! julia
-    binding: call push perl
-    binding: method push_back cpp
-    binding: method add nim dart
+    is library-member
+    means ArrayAppend
+    binding
+      form bind-method
+      literal push
+      languages javascript typescript ruby rust
+    binding
+      form bind-method
+      literal append
+      languages python swift
+    binding
+      form bind-call
+      literal append
+      languages go r
+    binding
+      form bind-call
+      literal array_push
+      languages php
+    binding
+      form bind-call
+      literal table.insert
+      languages lua
+    binding
+      form bind-call
+      literal push!
+      languages julia
+    binding
+      form bind-call
+      literal push
+      languages perl
+    binding
+      form bind-method
+      literal push_back
+      languages cpp
+    binding
+      form bind-method
+      literal add
+      languages nim dart
   library-format-text:
-    is: library-member
-    means: Interpolation
-    binding: format fmt.Sprintf go
-    binding: call fmt.Sprint go
+    is library-member
+    means Interpolation
+    binding
+      form bind-format
+      literal fmt.Sprintf
+      languages go
+    binding
+      form bind-call
+      literal fmt.Sprint
+      languages go
   library-array-construction:
-    is: library-member
-    means: NewArray ArrayLiteral
-    binding: call 'new Array' javascript typescript
-    binding: call Array javascript typescript scala
-    binding: call .fill javascript typescript
-    binding: call Array.new ruby
-    binding: call array php
-    binding: call array_fill php
-    binding: call make go
-    binding: call arrayOf kotlin
-    binding: call intArrayOf kotlin
-    binding: call doubleArrayOf kotlin
-    binding: call List.filled dart
-    binding: call fill julia
-    binding: call c r
-    binding: call rep r
-    binding: call newSeqWith nim
-    binding: call spread fortran
-    binding: call setlength pascal
-    binding: call repmat matlab
-    binding: call array_create gml
+    is library-member
+    means NewArray ArrayLiteral
+    binding
+      form bind-call
+      literal 'new Array'
+      languages javascript typescript
+    binding
+      form bind-call
+      literal Array
+      languages javascript typescript scala
+    binding
+      form bind-call
+      literal .fill
+      languages javascript typescript
+    binding
+      form bind-call
+      literal Array.new
+      languages ruby
+    binding
+      form bind-call
+      literal array
+      languages php
+    binding
+      form bind-call
+      literal array_fill
+      languages php
+    binding
+      form bind-call
+      literal make
+      languages go
+    binding
+      form bind-call
+      literal arrayOf
+      languages kotlin
+    binding
+      form bind-call
+      literal intArrayOf
+      languages kotlin
+    binding
+      form bind-call
+      literal doubleArrayOf
+      languages kotlin
+    binding
+      form bind-call
+      literal List.filled
+      languages dart
+    binding
+      form bind-call
+      literal fill
+      languages julia
+    binding
+      form bind-call
+      literal c
+      languages r
+    binding
+      form bind-call
+      literal rep
+      languages r
+    binding
+      form bind-call
+      literal newSeqWith
+      languages nim
+    binding
+      form bind-call
+      literal spread
+      languages fortran
+    binding
+      form bind-call
+      literal setlength
+      languages pascal
+    binding
+      form bind-call
+      literal repmat
+      languages matlab
+    binding
+      form bind-call
+      literal array_create
+      languages gml
   library-integer-division:
-    is: library-member
-    means: divide
-    binding: wrapper Math.trunc
-    binding: wrapper '~~'
-    binding: wrapper int
-    binding: call intdiv
-    binding: wrapper '(int) ' php
-    binding: wrapper fix matlab
-    binding: call div julia
-    binding: method intdiv groovy
-    binding: call '@divTrunc' zig
+    is library-member
+    means divide
+    binding
+      form bind-wrapper
+      literal Math.trunc
+    binding
+      form bind-wrapper
+      literal '~~'
+    binding
+      form bind-wrapper
+      literal int
+    binding
+      form bind-call
+      literal intdiv
+    binding
+      form bind-wrapper
+      literal '(int) '
+      languages php
+    binding
+      form bind-wrapper
+      literal fix
+      languages matlab
+    binding
+      form bind-call
+      literal div
+      languages julia
+    binding
+      form bind-method
+      literal intdiv
+      languages groovy
+    binding
+      form bind-call
+      literal '@divTrunc'
+      languages zig
   library-floor-division:
-    is: library-member
-    means: floorDivide
-    binding: wrapper Math.floor
-    binding: wrapper math.floor lua
-    binding: method div ruby
+    is library-member
+    means floorDivide
+    binding
+      form bind-wrapper
+      literal Math.floor
+    binding
+      form bind-wrapper
+      literal math.floor
+      languages lua
+    binding
+      form bind-method
+      literal div
+      languages ruby
   library-text-item:
-    is: library-member
-    means: TextItem
+    is library-member
+    means TextItem
   library-text-slice:
-    is: library-member
-    means: TextSlice
+    is library-member
+    means TextSlice
   library-text-characters:
-    is: library-member
-    means: TextCharacters
+    is library-member
+    means TextCharacters
   library-text-comparison:
-    is: library-member
-    means: TextCompare
+    is library-member
+    means TextCompare
   library-record-field:
-    is: library-member
-    means: RecordFieldRead RecordFieldWrite
-    gloss: 'a named value of a record; the record declaration defines the spelling and sort of each field'
+    is library-member
+    means RecordFieldRead RecordFieldWrite
+    gloss 'a named value of a record; the record declaration defines the spelling and sort of each field'
   library-documentation-write:
-    is: library-member
-    means: PropertyAssignment
-    binding: property __doc__ javascript typescript python
-    gloss: 'replace the runtime documentation associated with a value'
+    is library-member
+    means PropertyAssignment
+    binding
+      form bind-property
+      literal __doc__
+      languages javascript typescript python
+    gloss 'replace the runtime documentation associated with a value'
+  library-question-lookup:
+    is library-member
+    means Question
+    gloss 'read a property of the subject through the selected source API'
   library-question-documentation:
-    is: library-member
-    means: Question
-    binding: property __doc__ javascript typescript python
-    gloss: 'read the runtime documentation associated with a value'
+    is library-member
+    means Question
+    binding
+      form bind-property
+      literal __doc__
+      languages javascript typescript python
+    gloss 'read the runtime documentation associated with a value'
   library-question-type:
-    is: library-member
-    means: Question
-    binding: call type python
-    binding: call Object.getPrototypeOf javascript typescript
-    gloss: 'inspect the runtime type of a value'
+    is library-member
+    means Question
+    binding
+      form bind-call
+      literal type
+      languages python
+    binding
+      form bind-call
+      literal Object.getPrototypeOf
+      languages javascript typescript
+    gloss 'inspect the runtime type of a value'
   library-question-source:
-    is: library-member
-    means: Question
-    binding: call inspect.getsource python
-    binding: call Function.prototype.toString.call javascript typescript
-    gloss: 'inspect the source text of a value'
+    is library-member
+    means Question
+    binding
+      form bind-call
+      literal inspect.getsource
+      languages python
+    binding
+      form bind-call
+      literal Function.prototype.toString.call
+      languages javascript typescript
+    gloss 'inspect the source text of a value'
   library-read-character:
-    is: library-member
-    means: ReadCharacter
-    binding: common-call read-character
+    is library-member
+    means ReadCharacter
+    binding
+      form bind-common-call
+      literal read-character
   library-read-line:
-    is: library-member
-    means: ReadLine
-    binding: common-call read-line
+    is library-member
+    means ReadLine
+    binding
+      form bind-common-call
+      literal read-line
   library-read-file:
-    is: library-member
-    means: ReadFile
-    binding: common-call read-file
+    is library-member
+    means ReadFile
+    binding
+      form bind-common-call
+      literal read-file
   library-read-file-lines:
-    is: library-member
-    means: ReadFileLines
-    binding: common-call read-file-lines
+    is library-member
+    means ReadFileLines
+    binding
+      form bind-common-call
+      literal read-file-lines
   library-write-file:
-    is: library-member
-    means: WriteFile
-    binding: common-call write-file
+    is library-member
+    means WriteFile
+    binding
+      form bind-common-call
+      literal write-file
   library-append-file:
-    is: library-member
-    means: AppendFile
-    binding: common-call append-file
+    is library-member
+    means AppendFile
+    binding
+      form bind-common-call
+      literal append-file
   library-is-file:
-    is: library-member
-    means: IsFile
-    binding: common-call is-file
+    is library-member
+    means IsFile
+    binding
+      form bind-common-call
+      literal is-file
   library-is-directory:
-    is: library-member
-    means: IsDirectory
-    binding: common-call is-directory
+    is library-member
+    means IsDirectory
+    binding
+      form bind-common-call
+      literal is-directory
   library-is-symlink:
-    is: library-member
-    means: IsSymlink
-    binding: common-call is-symlink
+    is library-member
+    means IsSymlink
+    binding
+      form bind-common-call
+      literal is-symlink
   library-list-directory:
-    is: library-member
-    means: ListDirectory
-    binding: common-call list-directory
+    is library-member
+    means ListDirectory
+    binding
+      form bind-common-call
+      literal list-directory
   library-real-path:
-    is: library-member
-    means: RealPath
-    binding: common-call real-path
+    is library-member
+    means RealPath
+    binding
+      form bind-common-call
+      literal real-path
   library-file-size:
-    is: library-member
-    means: FileSize
-    binding: common-call file-size
+    is library-member
+    means FileSize
+    binding
+      form bind-common-call
+      literal file-size
   library-make-directory:
-    is: library-member
-    means: MakeDirectory
-    binding: common-call make-directory
+    is library-member
+    means MakeDirectory
+    binding
+      form bind-common-call
+      literal make-directory
   library-remove-file:
-    is: library-member
-    means: RemoveFile
-    binding: common-call remove-file
+    is library-member
+    means RemoveFile
+    binding
+      form bind-common-call
+      literal remove-file
   library-remove-directory:
-    is: library-member
-    means: RemoveDirectory
-    binding: common-call remove-directory
+    is library-member
+    means RemoveDirectory
+    binding
+      form bind-common-call
+      literal remove-directory
   library-rename-path:
-    is: library-member
-    means: RenamePath
-    binding: common-call rename-path
+    is library-member
+    means RenamePath
+    binding
+      form bind-common-call
+      literal rename-path
   library-try-truncate-file:
-    is: library-member
-    means: TryTruncateFile
-    binding: common-call try-truncate-file
+    is library-member
+    means TryTruncateFile
+    binding
+      form bind-common-call
+      literal try-truncate-file
   library-read-file-bytes:
-    is: library-member
-    means: ReadFileBytes
-    binding: common-call read-file-bytes
+    is library-member
+    means ReadFileBytes
+    binding
+      form bind-common-call
+      literal read-file-bytes
   library-write-file-bytes:
-    is: library-member
-    means: WriteFileBytes
-    binding: common-call write-file-bytes
+    is library-member
+    means WriteFileBytes
+    binding
+      form bind-common-call
+      literal write-file-bytes
   library-process-arguments:
-    is: library-member
-    means: ProcessArguments
-    binding: common-call process-arguments
+    is library-member
+    means ProcessArguments
+    binding
+      form bind-common-call
+      literal process-arguments
   library-thread-start:
-    is: library-member
-    means: ThreadStart
-    binding: common-call thread-start
+    is library-member
+    means ThreadStart
+    binding
+      form bind-common-call
+      literal thread-start
   library-thread-join:
-    is: library-member
-    means: ThreadJoin
-    binding: common-call thread-join
+    is library-member
+    means ThreadJoin
+    binding
+      form bind-common-call
+      literal thread-join
   library-tcp-listen:
-    is: library-member
-    means: TcpListen
-    binding: common-call tcp-listen
+    is library-member
+    means TcpListen
+    binding
+      form bind-common-call
+      literal tcp-listen
   library-tcp-local-port:
-    is: library-member
-    means: TcpLocalPort
-    binding: common-call tcp-local-port
+    is library-member
+    means TcpLocalPort
+    binding
+      form bind-common-call
+      literal tcp-local-port
   library-tcp-connect:
-    is: library-member
-    means: TcpConnect
-    binding: common-call tcp-connect
+    is library-member
+    means TcpConnect
+    binding
+      form bind-common-call
+      literal tcp-connect
   library-tcp-accept:
-    is: library-member
-    means: TcpAccept
-    binding: common-call tcp-accept
+    is library-member
+    means TcpAccept
+    binding
+      form bind-common-call
+      literal tcp-accept
   library-tcp-send:
-    is: library-member
-    means: TcpSend
-    binding: common-call tcp-send
+    is library-member
+    means TcpSend
+    binding
+      form bind-common-call
+      literal tcp-send
   library-tcp-receive:
-    is: library-member
-    means: TcpReceive
-    binding: common-call tcp-receive
+    is library-member
+    means TcpReceive
+    binding
+      form bind-common-call
+      literal tcp-receive
   library-tcp-close:
-    is: library-member
-    means: TcpClose
-    binding: common-call tcp-close
+    is library-member
+    means TcpClose
+    binding
+      form bind-common-call
+      literal tcp-close
   library-map-create:
-    is: library-member
-    means: CollectionCall
-    binding: common-call map-create
+    is library-member
+    means CollectionCall
+    binding
+      form bind-common-call
+      literal map-create
   library-map-set:
-    is: library-member
-    means: CollectionCall
-    binding: common-call map-set
+    is library-member
+    means CollectionCall
+    binding
+      form bind-common-call
+      literal map-set
   library-map-get:
-    is: library-member
-    means: CollectionCall
-    binding: common-call map-get
+    is library-member
+    means CollectionCall
+    binding
+      form bind-common-call
+      literal map-get
   library-map-has:
-    is: library-member
-    means: CollectionCall
-    binding: common-call map-has
+    is library-member
+    means CollectionCall
+    binding
+      form bind-common-call
+      literal map-has
   library-map-keys:
-    is: library-member
-    means: CollectionCall
-    binding: common-call map-keys
+    is library-member
+    means CollectionCall
+    binding
+      form bind-common-call
+      literal map-keys
   library-map-size:
-    is: library-member
-    means: CollectionCall
-    binding: common-call map-size
+    is library-member
+    means CollectionCall
+    binding
+      form bind-common-call
+      literal map-size
   library-stack-create:
-    is: library-member
-    means: CollectionCall
-    binding: common-call stack-create
+    is library-member
+    means CollectionCall
+    binding
+      form bind-common-call
+      literal stack-create
   library-stack-push:
-    is: library-member
-    means: CollectionCall
-    binding: common-call stack-push
+    is library-member
+    means CollectionCall
+    binding
+      form bind-common-call
+      literal stack-push
   library-stack-pop:
-    is: library-member
-    means: CollectionCall
-    binding: common-call stack-pop
+    is library-member
+    means CollectionCall
+    binding
+      form bind-common-call
+      literal stack-pop
   library-stack-peek:
-    is: library-member
-    means: CollectionCall
-    binding: common-call stack-peek
+    is library-member
+    means CollectionCall
+    binding
+      form bind-common-call
+      literal stack-peek
   library-stack-size:
-    is: library-member
-    means: CollectionCall
-    binding: common-call stack-size
+    is library-member
+    means CollectionCall
+    binding
+      form bind-common-call
+      literal stack-size
   library-queue-create:
-    is: library-member
-    means: CollectionCall
-    binding: common-call queue-create
+    is library-member
+    means CollectionCall
+    binding
+      form bind-common-call
+      literal queue-create
   library-queue-enqueue:
-    is: library-member
-    means: CollectionCall
-    binding: common-call queue-enqueue
+    is library-member
+    means CollectionCall
+    binding
+      form bind-common-call
+      literal queue-enqueue
   library-queue-dequeue:
-    is: library-member
-    means: CollectionCall
-    binding: common-call queue-dequeue
+    is library-member
+    means CollectionCall
+    binding
+      form bind-common-call
+      literal queue-dequeue
   library-queue-peek:
-    is: library-member
-    means: CollectionCall
-    binding: common-call queue-peek
+    is library-member
+    means CollectionCall
+    binding
+      form bind-common-call
+      literal queue-peek
   library-queue-size:
-    is: library-member
-    means: CollectionCall
-    binding: common-call queue-size
+    is library-member
+    means CollectionCall
+    binding
+      form bind-common-call
+      literal queue-size
   library-absolute-value:
-    is: library-member
-    means: AbsoluteValue
-    binding: call Math.abs javascript typescript java
-    binding: call abs python
-    binding: call System.Math.Abs csharp vb
-    binding: call Math.Abs csharp vb
-    binding: call 'i64::abs' rust
-    binding: call 'f64::abs' rust
-    binding: call 'i32::abs' rust
-    binding: call 'f32::abs' rust
-    binding: method abs ruby rust
-    binding: method __abs__ python
+    is library-member
+    means AbsoluteValue
+    binding
+      form bind-call
+      literal Math.abs
+      languages javascript typescript java
+    binding
+      form bind-call
+      literal abs
+      languages python
+    binding
+      form bind-call
+      literal System.Math.Abs
+      languages csharp vb
+    binding
+      form bind-call
+      literal Math.Abs
+      languages csharp vb
+    binding
+      form bind-call
+      literal 'i64::abs'
+      languages rust
+    binding
+      form bind-call
+      literal 'f64::abs'
+      languages rust
+    binding
+      form bind-call
+      literal 'i32::abs'
+      languages rust
+    binding
+      form bind-call
+      literal 'f32::abs'
+      languages rust
+    binding
+      form bind-method
+      literal abs
+      languages ruby rust
+    binding
+      form bind-method
+      literal __abs__
+      languages python
   shape:
-    is: concept
-    gloss: 'a property of a value or node'
+    is concept
+    gloss 'a property of a value or node'
   nonempty:
-    is: shape
+    is shape
   explicit-step:
-    is: shape
-    gloss: 'a list with at least one entry'
+    is shape
+    gloss 'a list with at least one entry'
   library-binding:
-    is: shape
-    gloss: 'the name of a resolved library member'
+    is shape
+    gloss 'the name of a resolved library member'
   contains-nul:
-    is: shape
-    gloss: 'text containing the Unicode scalar U+0000'
+    is shape
+    gloss 'text containing the Unicode scalar U+0000'
   dotted:
-    is: shape
-    gloss: 'a word that contains a period, such as std::puts or stack.push'
+    is shape
+    gloss 'a word that contains a period, such as std::puts or stack.push'
   member-of-declared:
-    is: dotted
-    gloss: 'a dotted word whose head names a declaration, a parameter or a loop variable of the program, such as stack.push where stack is a declared array'
+    is dotted
+    gloss 'a dotted word whose head names a declaration, a parameter or a loop variable of the program, such as stack.push where stack is a declared array'
+  beyond-scalar-functions:
+    is shape
+    gloss 'a program requiring more than scalar values, calls, bindings, returns and output'
+  beyond-natural-equations:
+    is shape
+    gloss 'a program requiring mutation, multiple statements in a function or operations outside natural-number equations'
   non-selection-program:
-    is: shape
-    gloss: 'a program with functions or whose nontrivia statements are neither all query evaluations nor all supported SQLite output lines'
+    is shape
+    gloss 'a program with functions or whose nontrivia statements are neither all query evaluations nor all supported SQLite output lines'
   deferred:
-    is: shape
-    gloss: 'a false eager flag'
+    is shape
+    gloss 'a false eager flag'
   invalid-c-entry-signature:
-    is: shape
-    gloss: 'a nonempty parameter list other than an integer count followed by a text vector'
+    is shape
+    gloss 'a nonempty parameter list other than an integer count followed by a text vector'
   has-numeric-array-parameter:
-    is: shape
-    gloss: 'a function parameter list that includes an integer or real array'
+    is shape
+    gloss 'a function parameter list that includes an integer or real array'
   has-numeric-array-parameter-length:
-    is: shape
-    gloss: 'a function that reads the element count of an integer or real array parameter'
+    is shape
+    gloss 'a function that reads the element count of an integer or real array parameter'
   duplicate-record-names:
-    is: shape
-    gloss: 'a list of record definitions with a repeated name'
+    is shape
+    gloss 'a list of record definitions with a repeated name'
   raw-record-references:
-    is: shape
-    gloss: 'a program that refers to a record by name without a record construction or field node'
+    is shape
+    gloss 'a program that refers to a record by name without a record construction or field node'
   short-row-projection:
-    is: shape
-    gloss: 'an array projection with fewer than two values'
+    is shape
+    gloss 'an array projection with fewer than two values'
   non-scalar-row-projection:
-    is: shape
-    gloss: 'an array projection containing a nested array or the full row'
+    is shape
+    gloss 'an array projection containing a nested array or the full row'
   scoped-using:
-    is: shape
-    gloss: 'a block with a C++ using declaration'
+    is shape
+    gloss 'a block with a C++ using declaration'
   enabled:
-    is: shape
-    gloss: 'a true flag'
+    is shape
+    gloss 'a true flag'
   file-scope-reference:
-    is: shape
-    gloss: 'a function refers to a declaration at file scope'
+    is shape
+    gloss 'a function refers to a declaration at file scope'
   sort:
-    is: concept
-    gloss: 'what a field of a node may hold'
+    is concept
+    gloss 'what a field of a node may hold'
   word:
-    is: sort
-    gloss: 'a plain name or text datum'
+    is sort
+    gloss 'a plain name or text datum'
   truth:
-    is: sort
-    gloss: 'a yes or no datum'
+    is sort
+    gloss 'a yes or no datum'
   count:
-    is: sort
-    gloss: 'a whole-number datum'
+    is sort
+    gloss 'a whole-number datum'
   node:
-    is: sort
-    gloss: 'any node'
+    is sort
+    gloss 'any node'
   expression:
-    is: node
-    yields: type
+    is node
+    yields type
   statement:
-    is: node
+    is node
   block:
-    is: statement
-    carries: statements
-    statements: statements
-    gloss: 'a node holding a run of statements'
+    is statement
+    carries statements
+    statements statements
+    gloss 'a node holding a run of statements'
   expressions:
-    is: sort
-    element: expression
+    is sort
+    element expression
   statements:
-    is: sort
-    element: statement
+    is sort
+    element statement
   nodes:
-    is: sort
-    element: node
+    is sort
+    element node
   words:
-    is: sort
-    element: word
+    is sort
+    element word
   parameters:
-    is: sort
-    element: Parameter
+    is sort
+    element Parameter
   types:
-    is: sort
-    element: type
+    is sort
+    element type
   type:
-    is: concept
-    gloss: 'what a value is; a sort as well, since fields such as type hold one'
+    is concept
+    gloss 'what a value is; a sort as well, since fields such as type hold one'
   any:
-    is: type
-    gloss: 'any type; used where an operator accepts every value'
+    is type
+    gloss 'any type; used where an operator accepts every value'
   integer:
-    is: type
-    gloss: 'a 64-bit signed whole number'
+    is type
+    gloss 'a 64-bit signed whole number'
   real:
-    is: type
-    gloss: 'a 64-bit binary floating-point number'
+    is type
+    gloss 'a 64-bit binary floating-point number'
   number:
-    is: type
-    gloss: 'integer or real'
+    is type
+    gloss 'integer or real'
   text:
-    is: type
-    gloss: 'a sequence of characters'
+    is type
+    gloss 'a sequence of characters'
   boolean:
-    is: type
+    is type
   nothing:
-    is: type
-    gloss: 'the type of a function that returns no value'
+    is type
+    gloss 'the type of a function that returns no value'
   array:
-    is: type
-    element: integer
-    gloss: 'a fixed-length, 0-based container of integers'
+    is type
+    element integer
+    gloss 'a fixed-length, 0-based container of integers'
   'array<text>':
-    is: array
-    element: text
+    is array
+    element text
   'array<real>':
-    is: array
-    element: real
+    is array
+    element real
   set:
-    is: type
-    element: text
+    is type
+    element text
   'set<text>':
-    is: set
-    element: text
+    is set
+    element text
   sequence:
-    is: type
-    element: object
-    gloss: 'a deferred query result'
+    is type
+    element object
+    gloss 'a deferred query result'
   object:
-    is: type
-    gloss: 'a value whose type the reading did not settle'
+    is type
+    gloss 'a value whose type the reading did not settle'
   class-instance:
-    is: type
-    gloss: 'an object with named fields and methods'
+    is type
+    gloss 'an object with named fields and methods'
   record-type:
-    is: type
-    gloss: 'a value built from named fields'
+    is type
+    gloss 'a value built from named fields'
   map:
-    is: type
-    gloss: 'an association from text keys to values of one sort'
+    is type
+    gloss 'an association from text keys to values of one sort'
   stack:
-    is: type
-    gloss: 'a collection that removes the most recently inserted value first'
+    is type
+    gloss 'a collection that removes the most recently inserted value first'
   queue:
-    is: type
-    gloss: 'a collection that removes the least recently inserted value first'
+    is type
+    gloss 'a collection that removes the least recently inserted value first'
   thread-handle:
-    is: type
-    gloss: 'a handle for a started thread that can be joined once'
+    is type
+    gloss 'a handle for a started thread that can be joined once'
   tcp-listener:
-    is: type
-    gloss: 'a listening TCP socket'
+    is type
+    gloss 'a listening TCP socket'
   tcp-stream:
-    is: type
-    gloss: 'a connected TCP socket'
+    is type
+    gloss 'a connected TCP socket'
   function:
-    is: type
-    signatureParameters: type
-    yields: type
-    gloss: 'a callable value with ordered parameter types and a result type, written function<parameters;result>'
+    is type
+    signatureParameters type
+    yields type
+    gloss 'a callable value with ordered parameter types and a result type, written function<parameters;result>'
+  natural-language:
+    is concept
+  arabic:
+    is natural-language
+  bengali:
+    is natural-language
+  chinese:
+    is natural-language
+  dutch:
+    is natural-language
+  english:
+    is natural-language
+  french:
+    is natural-language
+  german:
+    is natural-language
+  gujarati:
+    is natural-language
+  hausa:
+    is natural-language
+  hebrew:
+    is natural-language
+  hindi:
+    is natural-language
+  indonesian:
+    is natural-language
+  italian:
+    is natural-language
+  japanese:
+    is natural-language
+  korean:
+    is natural-language
+  marathi:
+    is natural-language
+  persian:
+    is natural-language
+  polish:
+    is natural-language
+  portuguese:
+    is natural-language
+  punjabi:
+    is natural-language
+  russian:
+    is natural-language
+  spanish:
+    is natural-language
+  swahili:
+    is natural-language
+  tagalog:
+    is natural-language
+  tamil:
+    is natural-language
+  telugu:
+    is natural-language
+  thai:
+    is natural-language
+  turkish:
+    is natural-language
+  ukrainian:
+    is natural-language
+  urdu:
+    is natural-language
+  vietnamese:
+    is natural-language
+  query-dialect:
+    is concept
+  graphql:
+    is query-dialect
+  jsonpath:
+    is query-dialect
+  links:
+    is query-dialect
+  linq:
+    is query-dialect
+  xpath:
+    is query-dialect
+  yq:
+    is query-dialect
+  query-alias:
+    is concept
+  json:
+    is query-alias
+  lino:
+    is query-alias
+  xml:
+    is query-alias
+  yaml:
+    is query-alias
+  question-interface:
+    is concept
+  bios:
+    is question-interface
+  driver:
+    is question-interface
+  os:
+    is question-interface
+  program:
+    is question-interface
+  web:
+    is question-interface
   language:
-    is: concept
-    gloss: 'a formal language the translator reads or writes'
+    is concept
+    gloss 'a formal language the translator reads or writes'
+  ada:
+    is language
+  agda:
+    is language
+  arm64:
+    is language
+  bash:
+    is language
+  blood:
+    is language
+  cil:
+    is language
+  crystal:
+    is language
+  csharp:
+    is language
+  d:
+    is language
+  dart:
+    is language
+  elixir:
+    is language
+  fortran:
+    is language
+  gas:
+    is language
+  gml:
+    is language
+  go:
+    is language
+  groovy:
+    is language
+  java:
+    is language
+  julia:
+    is language
+  jvm:
+    is language
+  kotlin:
+    is language
+  kova:
+    is language
+  llvm:
+    is language
+  lua:
+    is language
+  matlab:
+    is language
+  nasm:
+    is language
+  nim:
+    is language
+  pascal:
+    is language
+  perl:
+    is language
+  php:
+    is language
+  r:
+    is language
+  rattle:
+    is language
+  rocq:
+    is language
+  ruby:
+    is language
+  scala:
+    is language
+  swift:
+    is language
+  wat:
+    is language
+  zig:
+    is language
   javascript:
-    is: language
+    is language
   python:
-    is: language
+    is language
   rust:
-    is: language
+    is language
   cpp:
-    is: language
+    is language
   c:
-    is: language
+    is language
   sql:
-    is: language
+    is language
   objc:
-    is: language
+    is language
   lean:
-    is: language
+    is language
   vb:
-    is: language
+    is language
   operator:
-    is: concept
+    is concept
   binary-operator:
-    is: operator
+    is operator
   unary-operator:
-    is: operator
+    is operator
   add:
-    is: binary-operator
-    operands: number number
-    yields: number
+    is binary-operator
+    operands number number
+    yields number
   subtract:
-    is: binary-operator
-    operands: number number
-    yields: number
+    is binary-operator
+    operands number number
+    yields number
   multiply:
-    is: binary-operator
-    operands: number number
-    yields: number
+    is binary-operator
+    operands number number
+    yields number
   divide:
-    is: binary-operator
-    operands: integer integer
-    yields: integer
-    gloss: 'division that truncates toward zero'
+    is binary-operator
+    operands integer integer
+    yields integer
+    gloss 'division that truncates toward zero'
   floorDivide:
-    is: binary-operator
-    operands: integer integer
-    yields: integer
-    gloss: 'division that rounds toward negative infinity'
+    is binary-operator
+    operands integer integer
+    yields integer
+    gloss 'division that rounds toward negative infinity'
   realDivide:
-    is: binary-operator
-    operands: number number
-    yields: real
+    is binary-operator
+    operands number number
+    yields real
   remainder:
-    is: binary-operator
-    operands: number number
-    yields: number
-    gloss: 'the remainder after truncating the quotient, with the sign of the dividend'
+    is binary-operator
+    operands number number
+    yields number
+    gloss 'the remainder after truncating the quotient, with the sign of the dividend'
   modulo:
-    is: binary-operator
-    operands: integer integer
-    yields: integer
-    gloss: 'the remainder of floorDivide, with the sign of the divisor'
+    is binary-operator
+    operands integer integer
+    yields integer
+    gloss 'the remainder of floorDivide, with the sign of the divisor'
   power:
-    is: binary-operator
-    operands: number number
-    yields: number
+    is binary-operator
+    operands number number
+    yields number
   equal:
-    is: binary-operator
-    operands: any any
-    yields: boolean
+    is binary-operator
+    operands any any
+    yields boolean
   notEqual:
-    is: binary-operator
-    operands: any any
-    yields: boolean
+    is binary-operator
+    operands any any
+    yields boolean
   less:
-    is: binary-operator
-    operands: number number
-    yields: boolean
+    is binary-operator
+    operands number number
+    yields boolean
   lessOrEqual:
-    is: binary-operator
-    operands: number number
-    yields: boolean
+    is binary-operator
+    operands number number
+    yields boolean
   greater:
-    is: binary-operator
-    operands: number number
-    yields: boolean
+    is binary-operator
+    operands number number
+    yields boolean
   greaterOrEqual:
-    is: binary-operator
-    operands: number number
-    yields: boolean
+    is binary-operator
+    operands number number
+    yields boolean
   and:
-    is: binary-operator
-    operands: boolean boolean
-    yields: boolean
+    is binary-operator
+    operands boolean boolean
+    yields boolean
   or:
-    is: binary-operator
-    operands: boolean boolean
-    yields: boolean
+    is binary-operator
+    operands boolean boolean
+    yields boolean
   concatenate:
-    is: binary-operator
-    operands: text text
-    yields: text
+    is binary-operator
+    operands text text
+    yields text
   stream:
-    is: binary-operator
-    operands: any any
-    yields: any
-    surface: cpp
+    is binary-operator
+    operands any any
+    yields any
+    surface cpp
   rightShift:
-    is: binary-operator
-    operands: any any
-    yields: any
-    surface: cpp
-    gloss: 'the << of an output stream expression'
+    is binary-operator
+    operands any any
+    yields any
+    surface cpp
+    gloss 'the << of an output stream expression'
   negate:
-    is: unary-operator
-    operands: number
-    yields: number
+    is unary-operator
+    operands number
+    yields number
   not:
-    is: unary-operator
-    operands: boolean
-    yields: boolean
+    is unary-operator
+    operands boolean
+    yields boolean
   Program:
-    is: node
-    carries: comments imports definitions functions main mainComments mainParameters
-    comments: statements
-    imports: statements
-    definitions: nodes
-    functions: nodes
-    main: block
-    mainComments: statements
-    mainParameters: parameters
+    is node
+    carries comments imports definitions functions main mainComments mainParameters
+    comments statements
+    imports statements
+    definitions nodes
+    functions nodes
+    main block
+    mainComments statements
+    mainParameters parameters
   SourceProgram:
-    is: node
-    carries: language syntax items
-    language: word
-    syntax: word
-    items: nodes
-    gloss: 'a program kept with the syntax it was read in'
+    is node
+    carries language syntax items
+    language word
+    syntax word
+    items nodes
+    gloss 'a program kept with the syntax it was read in'
   Statements:
-    is: node
-    carries: statements
-    statements: statements
-    gloss: 'a run of statements read as a fragment'
+    is node
+    carries statements
+    statements statements
+    gloss 'a run of statements read as a fragment'
   Sequence:
-    is: node
-    carries: statements
-    statements: statements
+    is node
+    carries statements
+    statements statements
   Block:
-    is: block
+    is block
   Import:
-    is: statement
-    carries: text
-    text: word
+    is statement
+    carries text
+    text word
   Class:
-    is: node
-    carries: name form items
-    name: word
-    form: word
-    items: nodes
+    is node
+    carries name form items
+    name word
+    form word
+    items nodes
   Documentation:
-    is: node
-    carries: value
-    value: word
+    is node
+    carries value
+    value word
   Code:
-    is: node
-    carries: language program
-    language: word
-    program: node
+    is node
+    carries language program
+    language word
+    program node
   GrammarSource:
-    is: node
-    carries: id
-    id: word
+    is node
+    carries id
+    id word
   reading:
-    is: node
-    gloss: 'a record of how a text was read: concrete syntax, prose and tokens'
+    is node
+    gloss 'a record of how a text was read: concrete syntax, prose and tokens'
   ConcreteSyntax:
-    is: reading
+    is source-span
+    carries language unit children productions errors
+    language word
+    unit word
+    children nodes
+    productions nodes
+    errors nodes
   Prose:
-    is: reading
+    is reading
   Paragraph:
-    is: reading
+    is reading
   Sentence:
-    is: reading
+    is reading
   Word:
-    is: reading
+    is reading
   Token:
-    is: reading
+    is source-span
+    carries type text
+    type word
+    text text
+  Trivia:
+    is Token
   Production:
-    is: reading
+    is source-span
+    carries rule concept
+    rule word
+    concept word
   Error:
-    is: reading
+    is source-span
+    carries message
+    message text
   List:
-    is: reading
+    is reading
   Unit:
-    is: reading
+    is reading
   Always:
-    is: reading
+    is reading
   Function:
-    is: node
-    carries: name parameters returnType body comments
-    name: word
-    parameters: parameters
-    returnType: type
-    body: block
-    comments: statements
+    is node
+    carries name parameters returnType body comments
+    name word
+    parameters parameters
+    returnType type
+    body block
+    comments statements
   Parameter:
-    is: node
-    carries: name type
-    name: word
-    type: type
+    is node
+    carries name type
+    name word
+    type type
   Parameters:
-    is: node
-    carries: names
-    names: words
+    is node
+    carries names
+    names words
   RecordDefinition:
-    is: node
-    carries: name parameters fields comments constructorComments
-    name: word
-    parameters: words
-    fields: nodes
-    comments: statements
-    constructorComments: statements
+    is node
+    carries name parameters fields comments constructorComments
+    name word
+    parameters words
+    fields nodes
+    comments statements
+    constructorComments statements
   ClassDefinition:
-    is: RecordDefinition
-    carries: name parameters fields methods comments constructorComments hasConstructor
-    name: word
-    parameters: words
-    fields: nodes
-    methods: nodes
-    comments: statements
-    constructorComments: statements
-    hasConstructor: truth
-    gloss: 'a record with behavior shared by its instances'
+    is RecordDefinition
+    carries name parameters fields methods comments constructorComments hasConstructor
+    name word
+    parameters words
+    fields nodes
+    methods nodes
+    comments statements
+    constructorComments statements
+    hasConstructor truth
+    gloss 'a record with behavior shared by its instances'
   InstanceMethod:
-    is: node
-    carries: name parameters body comments
-    name: word
-    parameters: parameters
-    body: block
-    comments: statements
+    is node
+    carries name parameters body comments
+    name word
+    parameters parameters
+    body block
+    comments statements
   ObjectSelf:
-    is: expression
-    gloss: 'the current receiver of an instance method'
+    is expression
+    gloss 'the current receiver of an instance method'
   ObjectConstruction:
-    is: expression
-    carries: className arguments
-    className: word
-    arguments: expressions
+    is expression
+    carries className arguments
+    className word
+    arguments expressions
   ObjectFieldRead:
-    is: expression
-    carries: object property
-    object: expression
-    property: word
+    is expression
+    carries object property
+    object expression
+    property word
   ObjectFieldWrite:
-    is: statement
-    carries: object property value
-    object: expression
-    property: word
-    value: expression
+    is statement
+    carries object property value
+    object expression
+    property word
+    value expression
   MethodCall:
-    is: expression
-    carries: object property arguments
-    object: expression
-    property: word
-    arguments: expressions
-    gloss: 'invokes a method selected by the actual object at run time'
+    is expression
+    carries object property arguments
+    object expression
+    property word
+    arguments expressions
+    gloss 'invokes a method selected by the actual object at run time'
   RecordField:
-    is: node
-    carries: name parameter type
-    name: word
-    parameter: word
-    type: type
-    gloss: 'a named constructor field with a declared sort, or a sort parameterized by its constructor argument'
+    is node
+    carries name parameter type
+    name word
+    parameter word
+    type type
+    gloss 'a named constructor field with a declared sort, or a sort parameterized by its constructor argument'
   Method:
-    is: node
-    carries: name receiver
-    name: word
-    receiver: expression
+    is node
+    carries name receiver
+    name word
+    receiver expression
   Annotation:
-    is: statement
-    carries: expression
-    expression: expression
+    is statement
+    carries expression
+    expression expression
   Declaration:
-    is: statement
-    carries: name type value mutable cppTemplateType cppFileOrder
-    name: word
-    type: type
-    value: expression
-    mutable: truth
-    cppTemplateType: truth
-    cppFileOrder: count
+    is statement
+    carries name type value mutable cppTemplateType cppFileOrder
+    name word
+    type type
+    value expression
+    mutable truth
+    cppTemplateType truth
+    cppFileOrder count
   Assignment:
-    is: statement
-    carries: name operator value
-    name: word
-    operator: word
-    value: expression
+    is statement
+    carries name operator value
+    name word
+    operator word
+    value expression
   If:
-    is: statement
-    carries: condition then otherwise
-    condition: expression
-    then: block
-    otherwise: block
+    is statement
+    carries condition then otherwise
+    condition expression
+    then block
+    otherwise block
   While:
-    is: statement
-    carries: condition body update
-    condition: expression
-    body: block
-    update: statement
+    is statement
+    carries condition body update
+    condition expression
+    body block
+    update statement
   CountingLoop:
-    is: statement
-    carries: variable start end step body
-    variable: word
-    start: expression
-    end: expression
-    step: expression
-    body: block
-    gloss: 'the end is exclusive, and the optional step defaults to one'
+    is statement
+    carries variable start end step body
+    variable word
+    start expression
+    end expression
+    step expression
+    body block
+    gloss 'the end is exclusive, and the optional step defaults to one'
   ForEach:
-    is: statement
-    carries: variable array body type
-    variable: word
-    array: expression
-    body: block
-    type: type
+    is statement
+    carries variable array body type
+    variable word
+    array expression
+    body block
+    type type
   LoopControl:
-    is: statement
-    carries: action
-    action: word
-    gloss: 'break exits the nearest loop and continue begins its next iteration'
+    is statement
+    carries action
+    action word
+    gloss 'break exits the nearest loop and continue begins its next iteration'
   Return:
-    is: statement
-    carries: value implicit
-    value: expression
-    implicit: truth
+    is statement
+    carries value implicit
+    value expression
+    implicit truth
   Print:
-    is: statement
-    carries: value newline fromLibrary
-    value: expression
-    newline: truth
-    fromLibrary: truth
+    is statement
+    carries value newline fromLibrary
+    value expression
+    newline truth
+    fromLibrary truth
   PrintError:
-    is: statement
-    carries: value newline
-    value: expression
-    newline: truth
-    gloss: 'write text on the standard error stream with an optional line ending'
+    is statement
+    carries value newline
+    value expression
+    newline truth
+    gloss 'write text on the standard error stream with an optional line ending'
   Evaluate:
-    is: statement
-    carries: expression
-    expression: expression
+    is statement
+    carries expression
+    expression expression
   Throw:
-    is: statement
-    carries: value mode
-    value: expression
-    mode: word
+    is statement
+    carries value mode
+    value expression
+    mode word
   Try:
-    is: statement
-    carries: body handlers finalizer success
-    body: block
-    handlers: nodes
-    finalizer: block
-    success: block
+    is statement
+    carries body handlers finalizer success
+    body block
+    handlers nodes
+    finalizer block
+    success block
   Catch:
-    is: node
-    carries: name type body
-    name: word
-    type: type
-    body: block
+    is node
+    carries name type body
+    name word
+    type type
+    body block
   Comment:
-    is: statement
-    carries: text trailing block
-    text: word
-    trailing: word
-    block: truth
+    is statement
+    carries text trailing block
+    text word
+    trailing word
+    block truth
   Blank:
-    is: statement
-    carries: lines
-    lines: count
+    is statement
+    carries lines
+    lines count
   IndexAssignment:
-    is: statement
-    carries: name index value type
-    name: word
-    index: expression
-    value: expression
-    type: type
+    is statement
+    carries name index value type
+    name word
+    index expression
+    value expression
+    type type
   ArrayAppend:
-    is: statement
-    carries: array value
-    array: expression
-    value: expression
-    gloss: 'append one element to a growable array, discarding the native method result'
+    is statement
+    carries array value
+    array expression
+    value expression
+    gloss 'append one element to a growable array, discarding the native method result'
   PropertyAssignment:
-    is: statement
-    carries: object property value library
-    object: expression
-    property: word
-    value: expression
-    library: word
+    is statement
+    carries object property value library
+    object expression
+    property word
+    value expression
+    library word
   RecordFieldWrite:
-    is: statement
-    carries: object property value
-    object: expression
-    property: word
-    value: expression
+    is statement
+    carries object property value
+    object expression
+    property word
+    value expression
   SetInsert:
-    is: statement
-    carries: collection value
-    collection: expression
-    value: expression
+    is statement
+    carries collection value
+    collection expression
+    value expression
   Skip:
-    is: statement
+    is statement
   Update:
-    is: expression
-    carries: operand delta prefix
-    operand: expression
-    delta: count
-    prefix: truth
+    is expression
+    carries operand delta prefix
+    operand expression
+    delta count
+    prefix truth
   Number:
-    is: expression
-    carries: value type
-    value: count
-    type: number
+    is expression
+    carries value type
+    value count
+    type number
   Text:
-    is: expression
-    carries: value type
-    value: word
-    type: text
+    is expression
+    carries value type
+    value word
+    type text
   Boolean:
-    is: expression
-    carries: value
-    value: truth
+    is expression
+    carries value
+    value truth
   Null:
-    is: expression
-    yields: object
+    is expression
+    yields object
   Name:
-    is: expression
-    carries: name parts type
-    name: word
-    parts: words
-    type: type
+    is expression
+    carries name parts type
+    name word
+    parts words
+    type type
   Interpolation:
-    is: expression
-    carries: parts type
-    parts: expressions
-    type: text
+    is expression
+    carries parts type
+    parts expressions
+    type text
   Binary:
-    is: expression
-    carries: operator left right type
-    operator: binary-operator
-    left: expression
-    right: expression
-    type: type
+    is expression
+    carries operator left right type
+    operator binary-operator
+    left expression
+    right expression
+    type type
   Unary:
-    is: expression
-    carries: operator operand type
-    operator: unary-operator
-    operand: expression
-    type: type
+    is expression
+    carries operator operand type
+    operator unary-operator
+    operand expression
+    type type
   Call:
-    is: expression
-    carries: callee arguments library type
-    callee: word
-    arguments: expressions
-    library: word
-    type: type
+    is expression
+    carries callee arguments library type
+    callee word
+    arguments expressions
+    library word
+    type type
   FunctionReference:
-    is: expression
-    carries: name type
-    name: word
-    type: function
+    is expression
+    carries name type
+    name word
+    type function
   Invoke:
-    is: expression
-    carries: target arguments type
-    target: expression
-    arguments: expressions
-    type: type
+    is expression
+    carries target arguments type
+    target expression
+    arguments expressions
+    type type
   Lambda:
-    is: expression
-    carries: parameters body type captures captureTypes callableCaptures mutableCaptures parameterTypes returnType
-    parameters: words
-    body: expression
-    type: function
-    captures: words
-    captureTypes: types
-    callableCaptures: words
-    mutableCaptures: words
-    parameterTypes: types
-    returnType: type
-    yields: function
+    is expression
+    carries parameters body type captures captureTypes callableCaptures mutableCaptures parameterTypes returnType
+    parameters words
+    body expression
+    type function
+    captures words
+    captureTypes types
+    callableCaptures words
+    mutableCaptures words
+    parameterTypes types
+    returnType type
+    yields function
   BlockLambda:
-    is: Lambda
-    carries: body
-    body: block
+    is Lambda
+    carries body
+    body block
   ThreadStart:
-    is: expression
-    carries: arguments
-    arguments: expressions
-    gloss: 'starts a new thread that runs a named zero-argument integer function'
+    is expression
+    carries arguments
+    arguments expressions
+    gloss 'starts a new thread that runs a named zero-argument integer function'
   ThreadJoin:
-    is: expression
-    carries: arguments
-    arguments: expressions
-    gloss: 'waits for a thread to finish and yields its result'
+    is expression
+    carries arguments
+    arguments expressions
+    gloss 'waits for a thread to finish and yields its result'
   TcpListen:
-    is: expression
-    carries: arguments
-    arguments: expressions
-    gloss: 'binds a TCP listener to a host and port; zero selects an available port'
+    is expression
+    carries arguments
+    arguments expressions
+    gloss 'binds a TCP listener to a host and port; zero selects an available port'
   TcpLocalPort:
-    is: expression
-    carries: arguments
-    arguments: expressions
-    gloss: 'returns the actual local port of the listener'
+    is expression
+    carries arguments
+    arguments expressions
+    gloss 'returns the actual local port of the listener'
   TcpConnect:
-    is: expression
-    carries: arguments
-    arguments: expressions
-    gloss: 'opens a TCP connection to the given host and port'
+    is expression
+    carries arguments
+    arguments expressions
+    gloss 'opens a TCP connection to the given host and port'
   TcpAccept:
-    is: expression
-    carries: arguments
-    arguments: expressions
-    gloss: 'accepts the next TCP connection on a listener'
+    is expression
+    carries arguments
+    arguments expressions
+    gloss 'accepts the next TCP connection on a listener'
   TcpSend:
-    is: expression
-    carries: arguments
-    arguments: expressions
-    gloss: 'sends the entire UTF-8 encoding of a text'
+    is expression
+    carries arguments
+    arguments expressions
+    gloss 'sends the entire UTF-8 encoding of a text'
   TcpReceive:
-    is: expression
-    carries: arguments
-    arguments: expressions
-    gloss: 'reads exactly the requested number of bytes and decodes UTF-8'
+    is expression
+    carries arguments
+    arguments expressions
+    gloss 'reads exactly the requested number of bytes and decodes UTF-8'
   TcpClose:
-    is: expression
-    carries: arguments
-    arguments: expressions
-    gloss: 'closes a TCP stream or listener'
+    is expression
+    carries arguments
+    arguments expressions
+    gloss 'closes a TCP stream or listener'
   CollectionCall:
-    is: expression
-    carries: operation arguments type
-    operation: word
-    arguments: expressions
-    type: type
-    gloss: 'an operation of the common library on a map, stack or queue; map key snapshots are sorted by Unicode scalar value'
+    is expression
+    carries operation arguments type
+    operation word
+    arguments expressions
+    type type
+    gloss 'an operation of the common library on a map, stack or queue; map key snapshots are sorted by Unicode scalar value'
   ArrayLiteral:
-    is: expression
-    carries: elements type
-    elements: expressions
-    type: array
+    is expression
+    carries elements type
+    elements expressions
+    type array
   NewArray:
-    is: expression
-    carries: length fill type
-    length: expression
-    fill: expression
-    type: array
+    is expression
+    carries length fill type
+    length expression
+    fill expression
+    type array
   Index:
-    is: expression
-    carries: array index type
-    array: expression
-    index: expression
-    type: type
+    is expression
+    carries array index type
+    array expression
+    index expression
+    type type
   Length:
-    is: expression
-    carries: array type
-    array: expression
-    type: integer
+    is expression
+    carries array type
+    array expression
+    type integer
   AbsoluteValue:
-    is: expression
-    carries: arguments type
-    arguments: expressions
-    type: number
-    yields: number
-    gloss: 'the nonnegative magnitude of a number, with the same numeric sort'
+    is expression
+    carries arguments type
+    arguments expressions
+    type number
+    yields number
+    gloss 'the nonnegative magnitude of a number, with the same numeric sort'
   DecodeFloat64LE:
-    is: expression
-    carries: arguments type
-    arguments: expressions
-    type: real
-    yields: real
-    gloss: 'read a little-endian IEEE 754 binary64 value from eight consecutive bytes at a checked byte offset'
+    is expression
+    carries arguments type
+    arguments expressions
+    type real
+    yields real
+    gloss 'read a little-endian IEEE 754 binary64 value from eight consecutive bytes at a checked byte offset'
   EncodeFloat64LE:
-    is: expression
-    carries: arguments type
-    arguments: expressions
-    type: array
-    yields: array
-    gloss: 'encode a binary64 value as eight little-endian bytes, rejecting NaN when the host representation cannot preserve its payload'
+    is expression
+    carries arguments type
+    arguments expressions
+    type array
+    yields array
+    gloss 'encode a binary64 value as eight little-endian bytes, rejecting NaN when the host representation cannot preserve its payload'
   TextDecodeUtf8:
-    is: expression
-    carries: arguments type
-    arguments: expressions
-    type: text
-    yields: text
-    gloss: 'decode a bounded byte array slice as UTF-8, replacing malformed sequences and retaining a leading BOM'
+    is expression
+    carries arguments type
+    arguments expressions
+    type text
+    yields text
+    gloss 'decode a bounded byte array slice as UTF-8, replacing malformed sequences and retaining a leading BOM'
   ParseIntegerRadix:
-    is: expression
-    carries: arguments type
-    arguments: expressions
-    type: integer
-    yields: integer
-    gloss: 'read signed ASCII digits in base 2 through 36, or use base zero to detect binary, octal and hex prefixes before defaulting to decimal. Invalid or inexact inputs yield zero'
+    is expression
+    carries arguments type
+    arguments expressions
+    type integer
+    yields integer
+    gloss 'read signed ASCII digits in base 2 through 36, or use base zero to detect binary, octal and hex prefixes before defaulting to decimal. Invalid or inexact inputs yield zero'
   FormatIntegerRadix:
-    is: expression
-    carries: arguments type
-    arguments: expressions
-    type: text
-    yields: text
-    gloss: 'format a signed safe integer in base 2 through 36 with lowercase ASCII digits and no prefix. Invalid inputs yield empty text'
+    is expression
+    carries arguments type
+    arguments expressions
+    type text
+    yields text
+    gloss 'format a signed safe integer in base 2 through 36 with lowercase ASCII digits and no prefix. Invalid inputs yield empty text'
   TextUtf16Length:
-    is: expression
-    carries: arguments type
-    arguments: expressions
-    type: integer
-    yields: integer
-    gloss: 'the number of UTF-16 code units in a text'
+    is expression
+    carries arguments type
+    arguments expressions
+    type integer
+    yields integer
+    gloss 'the number of UTF-16 code units in a text'
   TextUtf8Length:
-    is: expression
-    carries: arguments type
-    arguments: expressions
-    type: integer
-    yields: integer
-    gloss: 'the number of bytes in the UTF-8 encoding of a text'
+    is expression
+    carries arguments type
+    arguments expressions
+    type integer
+    yields integer
+    gloss 'the number of bytes in the UTF-8 encoding of a text'
   TextUtf8Byte:
-    is: expression
-    carries: arguments type
-    arguments: expressions
-    type: integer
-    yields: integer
-    gloss: 'the unsigned UTF-8 byte at a zero-based integer position, or zero outside the encoding'
+    is expression
+    carries arguments type
+    arguments expressions
+    type integer
+    yields integer
+    gloss 'the unsigned UTF-8 byte at a zero-based integer position, or zero outside the encoding'
   RandomBelow:
-    is: expression
-    carries: arguments type
-    arguments: expressions
-    type: integer
-    yields: integer
-    gloss: 'a fresh host pseudo-random integer from zero up to but excluding a positive signed 32-bit literal bound'
+    is expression
+    carries arguments type
+    arguments expressions
+    type integer
+    yields integer
+    gloss 'a fresh host pseudo-random integer from zero up to but excluding a positive signed 32-bit literal bound'
   TextLength:
-    is: expression
-    carries: arguments type
-    arguments: expressions
-    type: integer
-    yields: integer
-    gloss: 'the number of Unicode scalar values in a text'
+    is expression
+    carries arguments type
+    arguments expressions
+    type integer
+    yields integer
+    gloss 'the number of Unicode scalar values in a text'
   TextItem:
-    is: expression
-    carries: arguments type
-    arguments: expressions
-    type: text
-    yields: text
-    gloss: 'one scalar at a zero-based position, or empty text outside the text'
+    is expression
+    carries arguments type
+    arguments expressions
+    type text
+    yields text
+    gloss 'one scalar at a zero-based position, or empty text outside the text'
   TextSlice:
-    is: expression
-    carries: arguments type
-    arguments: expressions
-    type: text
-    yields: text
-    gloss: 'a half-open scalar range; bounds clamp to the text and a reversed range is empty'
+    is expression
+    carries arguments type
+    arguments expressions
+    type text
+    yields text
+    gloss 'a half-open scalar range; bounds clamp to the text and a reversed range is empty'
   TextCharacters:
-    is: expression
-    carries: arguments type
-    arguments: expressions
-    type: 'array<text>'
-    yields: 'array<text>'
-    gloss: 'the scalars in the text, in order, as one-scalar texts'
+    is expression
+    carries arguments type
+    arguments expressions
+    type 'array<text>'
+    yields 'array<text>'
+    gloss 'the scalars in the text, in order, as one-scalar texts'
   TextCompare:
-    is: expression
-    carries: arguments type
-    arguments: expressions
-    type: integer
-    yields: integer
-    gloss: 'lexicographic scalar order, yielding -1, 0 or 1'
+    is expression
+    carries arguments type
+    arguments expressions
+    type integer
+    yields integer
+    gloss 'lexicographic scalar order, yielding -1, 0 or 1'
   Question:
-    is: expression
-    carries: aspect subject
-    aspect: word
-    subject: expression
+    is expression
+    carries aspect subject sourceMember
+    aspect word
+    subject expression
+    sourceMember word
   Query:
-    is: expression
-    carries: source variable condition projection eager
-    source: expression
-    variable: word
-    condition: expression
-    projection: expression
-    eager: truth
+    is expression
+    carries source variable condition projection eager
+    source expression
+    variable word
+    condition expression
+    projection expression
+    eager truth
   RecordConstruction:
-    is: expression
-    carries: record arguments
-    record: word
-    arguments: expressions
-    yields: record-type
+    is expression
+    carries record arguments
+    record word
+    arguments expressions
+    yields record-type
   RecordFieldRead:
-    is: expression
-    carries: object property type
-    object: expression
-    property: word
-    type: type
+    is expression
+    carries object property type
+    object expression
+    property word
+    type type
   AssignmentExpression:
-    is: expression
-    carries: name value type
-    name: word
-    value: expression
-    type: type
+    is expression
+    carries name value type
+    name word
+    value expression
+    type type
   ExpressionSequence:
-    is: expression
-    carries: steps value type
-    steps: statements
-    value: expression
-    type: type
+    is expression
+    carries steps value type
+    steps statements
+    value expression
+    type type
   ProcessArguments:
-    is: expression
-    carries: includeProgram
-    includeProgram: truth
-    yields: 'array<text>'
-    gloss: 'a snapshot of the command-line arguments in order, optionally preceded by the program name'
+    is expression
+    carries includeProgram
+    includeProgram truth
+    yields 'array<text>'
+    gloss 'a snapshot of the command-line arguments in order, optionally preceded by the program name'
   IOOperation:
-    is: expression
-    carries: arguments
-    arguments: expressions
+    is expression
+    carries arguments
+    arguments expressions
   ReadCharacter:
-    is: IOOperation
-    yields: text
-    gloss: 'read one Unicode scalar from UTF-8 standard input, including a line terminator, or empty text at EOF'
+    is IOOperation
+    yields text
+    gloss 'read one Unicode scalar from UTF-8 standard input, including a line terminator, or empty text at EOF'
   ReadLine:
-    is: IOOperation
-    yields: text
-    gloss: 'read one UTF-8 line from standard input without its LF or CRLF terminator; at EOF return empty text'
+    is IOOperation
+    yields text
+    gloss 'read one UTF-8 line from standard input without its LF or CRLF terminator; at EOF return empty text'
   ReadFile:
-    is: IOOperation
-    signatureParameters: text
-    yields: text
-    gloss: 'read the entire UTF-8 file at the given path, including any line terminators'
+    is IOOperation
+    signatureParameters text
+    yields text
+    gloss 'read the entire UTF-8 file at the given path, including any line terminators'
   ReadFileLines:
-    is: IOOperation
-    signatureParameters: text
-    yields: 'array<text>'
-    gloss: 'read the UTF-8 lines at the given path in order, without LF or CRLF terminators; a final terminator adds no extra line'
+    is IOOperation
+    signatureParameters text
+    yields 'array<text>'
+    gloss 'read the UTF-8 lines at the given path in order, without LF or CRLF terminators; a final terminator adds no extra line'
   WriteFile:
-    is: IOOperation
-    signatureParameters: text text
-    yields: nothing
-    gloss: 'create or replace the file at the first given path with the second given text encoded as UTF-8'
+    is IOOperation
+    signatureParameters text text
+    yields nothing
+    gloss 'create or replace the file at the first given path with the second given text encoded as UTF-8'
   AppendFile:
-    is: IOOperation
-    signatureParameters: text text
-    yields: nothing
-    gloss: 'open the file in append mode, creating it if absent, and write the given UTF-8 text without an extra terminator'
+    is IOOperation
+    signatureParameters text text
+    yields nothing
+    gloss 'open the file in append mode, creating it if absent, and write the given UTF-8 text without an extra terminator'
   IsFile:
-    is: IOOperation
-    signatureParameters: text
-    yields: boolean
-    gloss: 'whether the path refers to a regular file'
+    is IOOperation
+    signatureParameters text
+    yields boolean
+    gloss 'whether the path refers to a regular file'
   IsDirectory:
-    is: IOOperation
-    signatureParameters: text
-    yields: boolean
-    gloss: 'whether the path refers to a directory'
+    is IOOperation
+    signatureParameters text
+    yields boolean
+    gloss 'whether the path refers to a directory'
   IsSymlink:
-    is: IOOperation
-    signatureParameters: text
-    yields: boolean
-    gloss: 'whether the final path entry is a symbolic link, including a dangling link'
+    is IOOperation
+    signatureParameters text
+    yields boolean
+    gloss 'whether the final path entry is a symbolic link, including a dangling link'
   ListDirectory:
-    is: IOOperation
-    signatureParameters: text
-    yields: 'array<text>'
-    gloss: 'list direct entry names including hidden names in Unicode scalar order, excluding dot and dot dot'
+    is IOOperation
+    signatureParameters text
+    yields 'array<text>'
+    gloss 'list direct entry names including hidden names in Unicode scalar order, excluding dot and dot dot'
   RealPath:
-    is: IOOperation
-    signatureParameters: text
-    yields: text
-    gloss: 'resolve an existing path and all its symbolic links to an absolute path'
+    is IOOperation
+    signatureParameters text
+    yields text
+    gloss 'resolve an existing path and all its symbolic links to an absolute path'
   FileSize:
-    is: IOOperation
-    signatureParameters: text
-    yields: integer
-    gloss: 'return the size of the file at the given path in bytes'
+    is IOOperation
+    signatureParameters text
+    yields integer
+    gloss 'return the size of the file at the given path in bytes'
   MakeDirectory:
-    is: IOOperation
-    signatureParameters: text
-    yields: nothing
-    gloss: 'create one directory at the given path or succeed if it already names a directory'
+    is IOOperation
+    signatureParameters text
+    yields nothing
+    gloss 'create one directory at the given path or succeed if it already names a directory'
   RemoveFile:
-    is: IOOperation
-    signatureParameters: text
-    yields: nothing
-    gloss: 'remove a file entry at the given path without removing directories'
+    is IOOperation
+    signatureParameters text
+    yields nothing
+    gloss 'remove a file entry at the given path without removing directories'
   RemoveDirectory:
-    is: IOOperation
-    signatureParameters: text
-    yields: nothing
-    gloss: 'remove the empty directory at the given path'
+    is IOOperation
+    signatureParameters text
+    yields nothing
+    gloss 'remove the empty directory at the given path'
   RenamePath:
-    is: IOOperation
-    signatureParameters: text text
-    yields: nothing
-    gloss: 'move the file or directory at the given path to a new name on the same filesystem'
+    is IOOperation
+    signatureParameters text text
+    yields nothing
+    gloss 'move the file or directory at the given path to a new name on the same filesystem'
   TryTruncateFile:
-    is: IOOperation
-    signatureParameters: text integer
-    yields: boolean
-    gloss: 'shorten an existing file to the given byte count and report success, rejecting negative lengths and lengths at least the current size'
+    is IOOperation
+    signatureParameters text integer
+    yields boolean
+    gloss 'shorten an existing file to the given byte count and report success, rejecting negative lengths and lengths at least the current size'
   ReadFileBytes:
-    is: IOOperation
-    signatureParameters: text
-    yields: array
-    gloss: 'read every byte of the file at the given path, in order, as integers from zero through 255'
+    is IOOperation
+    signatureParameters text
+    yields array
+    gloss 'read every byte of the file at the given path, in order, as integers from zero through 255'
   WriteFileBytes:
-    is: IOOperation
-    signatureParameters: text array
-    yields: nothing
-    gloss: 'create or replace the file at the first given path with the byte values of the given array in order; each value must be an integer from zero through 255'
+    is IOOperation
+    signatureParameters text array
+    yields nothing
+    gloss 'create or replace the file at the first given path with the byte values of the given array in order; each value must be an integer from zero through 255'
   SetLiteral:
-    is: expression
-    carries: elements order
-    elements: expressions
-    order: word
-    yields: 'set<text>'
+    is expression
+    carries elements order
+    elements expressions
+    order word
+    yields 'set<text>'
   NamedArgument:
-    is: expression
-    carries: name value
-    name: word
-    value: expression
+    is expression
+    carries name value
+    name word
+    value expression
   ToReal:
-    is: expression
-    carries: operand type
-    operand: expression
-    type: real
+    is expression
+    carries operand type
+    operand expression
+    type real
   Grouped:
-    is: expression
-    carries: expression
-    expression: expression
-    surface: vb
+    is expression
+    carries expression
+    expression expression
+    surface vb
   SizeOf:
-    is: expression
-    carries: operand
-    operand: expression
-    surface: c
+    is expression
+    carries operand
+    operand expression
+    surface c
   Dereference:
-    is: expression
-    carries: operand
-    operand: expression
-    surface: c
+    is expression
+    carries operand
+    operand expression
+    surface c
   Message:
-    is: expression
-    carries: receiver selector arguments
-    receiver: expression
-    selector: word
-    arguments: expressions
-    surface: objc
+    is expression
+    carries receiver selector arguments
+    receiver expression
+    selector word
+    arguments expressions
+    surface objc
   ArrayType:
-    is: expression
-    surface: lean
+    is expression
+    surface lean
   Building:
-    is: expression
-    carries: literal at
-    literal: expression
-    at: count
-    gloss: 'an array literal under construction while machine code is lifted'
+    is expression
+    carries literal at
+    literal expression
+    at count
+    gloss 'an array literal under construction while machine code is lifted'
   Sub:
-    is: node
-    surface: vb
+    is node
+    surface vb
   CUnsignedCharCast:
-    is: expression
-    carries: operand
-    operand: expression
-    gloss: 'a C conversion to unsigned char whose operand may denote a UTF-8 byte in a text object'
+    is expression
+    carries operand
+    operand expression
+    gloss 'a C conversion to unsigned char whose operand may denote a UTF-8 byte in a text object'
   CppStringLiteral:
-    is: expression
-    carries: raw
-    raw: word
-    surface: cpp
+    is expression
+    carries raw
+    raw word
+    surface cpp
   CppCharacter:
-    is: expression
-    carries: raw
-    raw: word
-    surface: cpp
+    is expression
+    carries raw
+    raw word
+    surface cpp
   CppCharacterConcat:
-    is: expression
-    carries: type
-    type: text
-    surface: cpp
+    is expression
+    carries type
+    type text
+    surface cpp
   CppIntegralCast:
-    is: expression
-    carries: castType operand
-    castType: word
-    operand: expression
-    surface: cpp
+    is expression
+    carries castType operand
+    castType word
+    operand expression
+    surface cpp
   CppInitializerList:
-    is: expression
-    carries: direct elements
-    direct: truth
-    elements: expressions
-    surface: cpp
+    is expression
+    carries direct elements
+    direct truth
+    elements expressions
+    surface cpp
   CppDirectInitializer:
-    is: expression
-    carries: arguments
-    arguments: expressions
-    surface: cpp
+    is expression
+    carries arguments
+    arguments expressions
+    surface cpp
   CppTemplateCall:
-    is: expression
-    carries: callee arguments
-    callee: word
-    arguments: expressions
-    surface: cpp
+    is expression
+    carries callee arguments
+    callee word
+    arguments expressions
+    surface cpp
   SqlBinary:
-    is: expression
-    carries: left operator right
-    left: expression
-    operator: word
-    right: expression
-    surface: sql
+    is expression
+    carries left operator right
+    left expression
+    operator word
+    right expression
+    surface sql
   SqlUnary:
-    is: expression
-    carries: operand operator
-    operand: expression
-    operator: word
-    surface: sql
+    is expression
+    carries operand operator
+    operand expression
+    operator word
+    surface sql
   SqlBetween:
-    is: expression
-    carries: lower upper value
-    lower: expression
-    upper: expression
-    value: expression
-    surface: sql
+    is expression
+    carries lower upper value
+    lower expression
+    upper expression
+    value expression
+    surface sql
   SqlIn:
-    is: expression
-    carries: choices value
-    choices: expressions
-    value: expression
-    surface: sql
+    is expression
+    carries choices value
+    choices expressions
+    value expression
+    surface sql
   SqlTruth:
-    is: expression
-    carries: operand
-    operand: expression
-    surface: sql
+    is expression
+    carries operand
+    operand expression
+    surface sql
   SqlRelation:
-    is: expression
-    carries: parts
-    parts: words
-    surface: sql
+    is expression
+    carries parts
+    parts words
+    surface sql
   capability:
-    is: concept
-    gloss: 'a concept a program uses that a target may or may not be able to write; recognized from the terms under means'
+    is concept
+    gloss 'a concept a program uses that a target may or may not be able to write; recognized from the terms under means'
   real-number:
-    is: capability
-    means: real realDivide ToReal
+    is capability
+    means real realDivide ToReal
   real-printing:
-    is: capability
-    means: Print
-    with: value real
+    is capability
+    means Print
+    with value real
   real-array:
-    is: capability
-    means: 'array<real>'
+    is capability
+    means 'array<real>'
   text-value:
-    is: capability
-    means: text Text Interpolation concatenate
+    is capability
+    means text Text Interpolation concatenate
   text-variable:
-    is: capability
-    means: Declaration Parameter
-    with: type text
-    gloss: 'a variable or parameter that holds a text, rather than a text that is only printed'
+    is capability
+    means Declaration Parameter
+    with type text
+    gloss 'a variable or parameter that holds a text, rather than a text that is only printed'
   text-building:
-    is: capability
-    means: Declaration Assignment Return
-    with: value Interpolation
-    gloss: 'a text built at run time: an interpolation kept in a variable or returned, rather than printed'
+    is capability
+    means Declaration Assignment Return
+    with value Interpolation
+    gloss 'a text built at run time: an interpolation kept in a variable or returned, rather than printed'
   text-length:
-    is: capability
-    means: TextLength
+    is capability
+    means TextLength
   text-indexing:
-    is: capability
-    means: TextItem
+    is capability
+    means TextItem
   text-substring:
-    is: capability
-    means: TextSlice
+    is capability
+    means TextSlice
   text-character-iteration:
-    is: capability
-    means: TextCharacters
+    is capability
+    means TextCharacters
   text-comparison:
-    is: capability
-    means: TextCompare
+    is capability
+    means TextCompare
   text-embedded-nul:
-    is: capability
-    means: Text
-    with: value contains-nul
+    is capability
+    means Text
+    with value contains-nul
   function-value:
-    is: capability
-    means: function Lambda BlockLambda Invoke FunctionReference
-    gloss: 'a function used as a value, including a lambda, named function reference or indirect call'
+    is capability
+    means function Lambda BlockLambda Invoke FunctionReference
+    gloss 'a function used as a value, including a lambda, named function reference or indirect call'
   callable-expression:
-    is: capability
-    means: Lambda BlockLambda Invoke FunctionReference
-    gloss: 'an expression that produces or invokes a function value'
+    is capability
+    means Lambda BlockLambda Invoke FunctionReference
+    gloss 'an expression that produces or invokes a function value'
   mutable-closure:
-    is: capability
-    means: Lambda BlockLambda
-    with: mutableCaptures nonempty
-    gloss: 'a closure sharing a local binding that can be reassigned'
+    is capability
+    means Lambda BlockLambda
+    with mutableCaptures nonempty
+    gloss 'a closure sharing a local binding that can be reassigned'
   statement-closure:
-    is: capability
-    means: BlockLambda
-    gloss: 'a function value whose body contains statements'
+    is capability
+    means BlockLambda
+    gloss 'a function value whose body contains statements'
   record:
-    is: capability
-    means: record-type RecordDefinition RecordConstruction RecordFieldRead RecordFieldWrite
+    is capability
+    means record-type RecordDefinition RecordConstruction RecordFieldRead RecordFieldWrite
   duplicate-record-definition:
-    is: capability
-    means: Program
-    with: definitions duplicate-record-names
+    is capability
+    means Program
+    with definitions duplicate-record-names
   unresolved-record-reference:
-    is: capability
-    means: Program
-    with: raw-record-references
+    is capability
+    means Program
+    with raw-record-references
   object-methods:
-    is: capability
-    means: class-instance ClassDefinition InstanceMethod ObjectSelf ObjectConstruction ObjectFieldRead ObjectFieldWrite MethodCall
+    is capability
+    means class-instance ClassDefinition InstanceMethod ObjectSelf ObjectConstruction ObjectFieldRead ObjectFieldWrite MethodCall
   array-growth:
-    is: capability
-    means: ArrayAppend
+    is capability
+    means ArrayAppend
   numeric-array-parameter:
-    is: capability
-    means: Function
-    with: parameters has-numeric-array-parameter
+    is capability
+    means Function
+    with parameters has-numeric-array-parameter
   numeric-array-parameter-length:
-    is: capability
-    means: Function
-    with: has-numeric-array-parameter-length
+    is capability
+    means Function
+    with has-numeric-array-parameter-length
   common-collections:
-    is: capability
-    means: CollectionCall map stack queue
+    is capability
+    means CollectionCall map stack queue
   set-value:
-    is: capability
-    means: set SetLiteral SetInsert
+    is capability
+    means set SetLiteral SetInsert
   exception:
-    is: capability
-    means: Throw Try Catch
+    is capability
+    means Throw Try Catch
   process-arguments:
-    is: capability
-    means: ProcessArguments
+    is capability
+    means ProcessArguments
   threads:
-    is: capability
-    means: ThreadStart ThreadJoin thread-handle
+    is capability
+    means ThreadStart ThreadJoin thread-handle
   tcp-sockets:
-    is: capability
-    means: TcpListen TcpLocalPort TcpConnect TcpAccept TcpSend TcpReceive TcpClose tcp-listener tcp-stream
+    is capability
+    means TcpListen TcpLocalPort TcpConnect TcpAccept TcpSend TcpReceive TcpClose tcp-listener tcp-stream
   character-input:
-    is: capability
-    means: ReadCharacter
+    is capability
+    means ReadCharacter
   standard-input:
-    is: capability
-    means: ReadLine ReadCharacter
+    is capability
+    means ReadLine ReadCharacter
   file-io:
-    is: capability
-    means: ReadFile WriteFile
+    is capability
+    means ReadFile WriteFile
   file-append:
-    is: capability
-    means: AppendFile
+    is capability
+    means AppendFile
   filesystem:
-    is: capability
-    means: IsFile IsDirectory IsSymlink ListDirectory RealPath FileSize MakeDirectory RemoveFile RemoveDirectory RenamePath TryTruncateFile
+    is capability
+    means IsFile IsDirectory IsSymlink ListDirectory RealPath FileSize MakeDirectory RemoveFile RemoveDirectory RenamePath TryTruncateFile
   file-lines:
-    is: capability
-    means: ReadFileLines
+    is capability
+    means ReadFileLines
   file-bytes:
-    is: capability
-    means: ReadFileBytes WriteFileBytes
+    is capability
+    means ReadFileBytes WriteFileBytes
   query:
-    is: capability
-    means: Query
+    is capability
+    means Query
   stepped-range:
-    is: capability
-    means: CountingLoop
-    with: step explicit-step
+    is capability
+    means CountingLoop
+    with step explicit-step
   deferred-query:
-    is: capability
-    means: Query
-    with: eager deferred
+    is capability
+    means Query
+    with eager deferred
+  non-scalar-program:
+    is capability
+    means Program
+    with beyond-scalar-functions
+  non-equational-program:
+    is capability
+    means Program
+    with beyond-natural-equations
   non-query-program:
-    is: capability
-    means: Program
-    with: non-selection-program
+    is capability
+    means Program
+    with non-selection-program
   single-value-row-projection:
-    is: capability
-    means: Query
-    with: projection short-row-projection
+    is capability
+    means Query
+    with projection short-row-projection
   non-scalar-query-projection:
-    is: capability
-    means: Query
-    with: non-scalar-row-projection
+    is capability
+    means Query
+    with non-scalar-row-projection
   native-entry:
-    is: capability
-    means: Program
-    with: mainParameters nonempty
+    is capability
+    means Program
+    with mainParameters nonempty
   native-entry-signature:
-    is: capability
-    means: Program
-    with: mainParameters invalid-c-entry-signature
+    is capability
+    means Program
+    with mainParameters invalid-c-entry-signature
   native-c-expression:
-    is: capability
-    means: AssignmentExpression ExpressionSequence SizeOf
+    is capability
+    means AssignmentExpression ExpressionSequence SizeOf
   cpp-character-operation:
-    is: capability
-    means: CppStringLiteral CppCharacter CppCharacterConcat CppIntegralCast
+    is capability
+    means CppStringLiteral CppCharacter CppCharacterConcat CppIntegralCast
   cpp-direct-initialization:
-    is: capability
-    means: CppDirectInitializer
+    is capability
+    means CppDirectInitializer
   cpp-list-initialization:
-    is: capability
-    means: CppInitializerList
+    is capability
+    means CppInitializerList
   cpp-template-call:
-    is: capability
-    means: CppTemplateCall
+    is capability
+    means CppTemplateCall
   cpp-template-type:
-    is: capability
-    means: Declaration
-    with: cppTemplateType enabled
+    is capability
+    means Declaration
+    with cppTemplateType enabled
   cpp-shift-or-stream:
-    is: capability
-    means: stream rightShift
+    is capability
+    means stream rightShift
   cpp-scoped-using:
-    is: capability
-    means: Block
-    with: scoped-using
+    is capability
+    means Block
+    with scoped-using
   cpp-file-scope-state:
-    is: capability
-    means: Program
-    with: file-scope-reference
+    is capability
+    means Program
+    with file-scope-reference
   question:
-    is: capability
-    means: Question
+    is capability
+    means Question
   documentation-write:
-    is: capability
-    means: PropertyAssignment
-    with: library library-binding
+    is capability
+    means PropertyAssignment
+    with library library-binding
   text-decode-utf8:
-    is: capability
-    means: TextDecodeUtf8
+    is capability
+    means TextDecodeUtf8
   binary64-decode:
-    is: capability
-    means: DecodeFloat64LE
+    is capability
+    means DecodeFloat64LE
   binary64-encode:
-    is: capability
-    means: EncodeFloat64LE
+    is capability
+    means EncodeFloat64LE
   parse-integer-radix:
-    is: capability
-    means: ParseIntegerRadix
+    is capability
+    means ParseIntegerRadix
   format-integer-radix:
-    is: capability
-    means: FormatIntegerRadix
+    is capability
+    means FormatIntegerRadix
   text-utf16-length:
-    is: capability
-    means: TextUtf16Length
+    is capability
+    means TextUtf16Length
   text-utf8-length:
-    is: capability
-    means: TextUtf8Length
+    is capability
+    means TextUtf8Length
   text-utf8-byte:
-    is: capability
-    means: TextUtf8Byte
+    is capability
+    means TextUtf8Byte
   random-below:
-    is: capability
-    means: RandomBelow
+    is capability
+    means RandomBelow
   absolute-value:
-    is: capability
-    means: AbsoluteValue
+    is capability
+    means AbsoluteValue
   unknown-member:
-    is: capability
-    means: Name Call
-    with: name member-of-declared
-    with: callee member-of-declared
-    without: library
-    gloss: 'an unresolved member of a declared value or a recognized library namespace'
+    is capability
+    means Name Call
+    with name member-of-declared
+    with callee member-of-declared
+    without library
+    gloss 'an unresolved member of a declared value or a recognized library namespace'
   source-capability:
-    is: capability
-    gloss: 'a capability inventoried directly from source syntax before the formal reader'
+    is capability
+    gloss 'a capability inventoried directly from source syntax before the formal reader'
   EcmaModuleImport:
-    is: node
-    surface: javascript
-    gloss: 'a linkage to another module that evaluates it and can bind live names'
+    is node
+    surface javascript
+    gloss 'a linkage to another module that evaluates it and can bind live names'
   module-import:
-    is: source-capability
-    means: EcmaModuleImport
+    is source-capability
+    means EcmaModuleImport
   EcmaModuleExport:
-    is: node
-    surface: javascript
-    gloss: 'a binding made visible to importers of its defining module'
+    is node
+    surface javascript
+    gloss 'a binding made visible to importers of its defining module'
   module-export:
-    is: source-capability
-    means: EcmaModuleExport
+    is source-capability
+    means EcmaModuleExport
   EcmaModuleReexport:
-    is: node
-    surface: javascript
-    gloss: 'forwarding bindings defined in another module through the current module'
+    is node
+    surface javascript
+    gloss 'forwarding bindings defined in another module through the current module'
   module-reexport:
-    is: source-capability
-    means: EcmaModuleReexport
+    is source-capability
+    means EcmaModuleReexport
   EcmaModuleState:
-    is: node
-    surface: javascript
-    gloss: 'module-scope storage evaluated once and shared by importers'
+    is node
+    surface javascript
+    gloss 'module-scope storage evaluated once and shared by importers'
   module-state:
-    is: source-capability
-    means: EcmaModuleState
+    is source-capability
+    means EcmaModuleState
   EcmaModuleAssetImport:
-    is: node
-    surface: javascript
-    gloss: 'importing a data asset according to declared import attributes'
+    is node
+    surface javascript
+    gloss 'importing a data asset according to declared import attributes'
   module-asset-import:
-    is: source-capability
-    means: EcmaModuleAssetImport
+    is source-capability
+    means EcmaModuleAssetImport
   EcmaHostImport:
-    is: node
-    surface: javascript
-    gloss: 'loading a package or host-provided module by its specifier'
+    is node
+    surface javascript
+    gloss 'loading a package or host-provided module by its specifier'
   module-host-import:
-    is: source-capability
-    means: EcmaHostImport
+    is source-capability
+    means EcmaHostImport
   EcmaModuleMeta:
-    is: node
-    surface: javascript
-    gloss: 'a runtime metadata object belonging to the current module'
+    is node
+    surface javascript
+    gloss 'a runtime metadata object belonging to the current module'
   module-meta:
-    is: source-capability
-    means: EcmaModuleMeta
+    is source-capability
+    means EcmaModuleMeta
   EcmaBindingPattern:
-    is: node
-    surface: javascript
-    gloss: 'binding names or assignment targets from the members or elements of a value'
+    is node
+    surface javascript
+    gloss 'binding names or assignment targets from the members or elements of a value'
   binding-pattern:
-    is: source-capability
-    means: EcmaBindingPattern
+    is source-capability
+    means EcmaBindingPattern
   EcmaParameterInitializer:
-    is: node
-    surface: javascript
-    gloss: 'a binding initializer evaluated only when the argument or destructured value is undefined'
+    is node
+    surface javascript
+    gloss 'a binding initializer evaluated only when the argument or destructured value is undefined'
   parameter-initializer:
-    is: source-capability
-    means: EcmaParameterInitializer
+    is source-capability
+    means EcmaParameterInitializer
   EcmaVariadicArguments:
-    is: node
-    surface: javascript
-    gloss: 'expanding iterable arguments or collecting a variable number of them'
+    is node
+    surface javascript
+    gloss 'expanding iterable arguments or collecting a variable number of them'
   variadic-arguments:
-    is: source-capability
-    means: EcmaVariadicArguments
+    is source-capability
+    means EcmaVariadicArguments
   EcmaSpread:
-    is: node
-    surface: javascript
-    gloss: 'expanding iterable values or copying enumerable properties into an aggregate'
+    is node
+    surface javascript
+    gloss 'expanding iterable values or copying enumerable properties into an aggregate'
   spread:
-    is: source-capability
-    means: EcmaSpread
+    is source-capability
+    means EcmaSpread
   EcmaDynamicObject:
-    is: node
-    surface: javascript
-    gloss: 'a JavaScript object with runtime property keys, defaults and object identity'
+    is node
+    surface javascript
+    gloss 'a JavaScript object with runtime property keys, defaults and object identity'
   dynamic-object:
-    is: source-capability
-    means: EcmaDynamicObject
+    is source-capability
+    means EcmaDynamicObject
   EcmaDynamicProperty:
-    is: node
-    surface: javascript
-    gloss: 'a property access resolved at runtime by receiver and key'
+    is node
+    surface javascript
+    gloss 'a property access resolved at runtime by receiver and key'
   dynamic-property:
-    is: source-capability
-    means: EcmaDynamicProperty
+    is source-capability
+    means EcmaDynamicProperty
   EcmaPrototypeObject:
-    is: node
-    surface: javascript
-    gloss: 'an object or class relying on JavaScript receiver, construction or prototype semantics'
+    is node
+    surface javascript
+    gloss 'an object or class relying on JavaScript receiver, construction or prototype semantics'
   prototype-object:
-    is: source-capability
-    means: EcmaPrototypeObject
+    is source-capability
+    means EcmaPrototypeObject
   EcmaConditionalValue:
-    is: node
-    surface: javascript
-    gloss: 'a value produced by one branch according to JavaScript truthiness'
+    is node
+    surface javascript
+    gloss 'a value produced by one branch according to JavaScript truthiness'
   conditional-value:
-    is: source-capability
-    means: EcmaConditionalValue
+    is source-capability
+    means EcmaConditionalValue
   EcmaSequenceValue:
-    is: node
-    surface: javascript
-    gloss: 'a comma expression that evaluates operands in order and returns the last value'
+    is node
+    surface javascript
+    gloss 'a comma expression that evaluates operands in order and returns the last value'
   sequence-value:
-    is: source-capability
-    means: EcmaSequenceValue
+    is source-capability
+    means EcmaSequenceValue
   EcmaNullishValue:
-    is: node
-    surface: javascript
-    gloss: 'a value carrying JavaScript null or undefined and operations that distinguish them from falsiness'
+    is node
+    surface javascript
+    gloss 'a value carrying JavaScript null or undefined and operations that distinguish them from falsiness'
   nullish-value:
-    is: source-capability
-    means: EcmaNullishValue
+    is source-capability
+    means EcmaNullishValue
   EcmaOptionalChain:
-    is: node
-    surface: javascript
-    gloss: 'short-circuiting access or invocation when the receiver is null or undefined'
+    is node
+    surface javascript
+    gloss 'short-circuiting access or invocation when the receiver is null or undefined'
   optional-chain:
-    is: source-capability
-    means: EcmaOptionalChain
+    is source-capability
+    means EcmaOptionalChain
   EcmaAsyncFunction:
-    is: node
-    surface: javascript
-    gloss: 'a computation that resolves or rejects a promise and can suspend at await'
+    is node
+    surface javascript
+    gloss 'a computation that resolves or rejects a promise and can suspend at await'
   async-function:
-    is: source-capability
-    means: EcmaAsyncFunction
+    is source-capability
+    means EcmaAsyncFunction
   EcmaGeneratorFunction:
-    is: node
-    surface: javascript
-    gloss: 'a resumable iterator whose suspended body yields and can receive values'
+    is node
+    surface javascript
+    gloss 'a resumable iterator whose suspended body yields and can receive values'
   generator-function:
-    is: source-capability
-    means: EcmaGeneratorFunction
+    is source-capability
+    means EcmaGeneratorFunction
   EcmaRegExp:
-    is: node
-    surface: javascript
-    gloss: 'an ECMAScript regular expression including its flags and matching semantics'
+    is node
+    surface javascript
+    gloss 'an ECMAScript regular expression including its flags and matching semantics'
   regular-expression:
-    is: source-capability
-    means: EcmaRegExp
+    is source-capability
+    means EcmaRegExp
   EcmaBigInt:
-    is: node
-    surface: javascript
-    gloss: 'an arbitrary-precision integer distinct from JavaScript Number'
+    is node
+    surface javascript
+    gloss 'an arbitrary-precision integer distinct from JavaScript Number'
   arbitrary-integer:
-    is: source-capability
-    means: EcmaBigInt
+    is source-capability
+    means EcmaBigInt
   EcmaValueCoercion:
-    is: node
-    surface: javascript
-    gloss: 'a JavaScript operator whose meaning depends on coercion, truthiness or a runtime type test'
+    is node
+    surface javascript
+    gloss 'a JavaScript operator whose meaning depends on coercion, truthiness or a runtime type test'
   javascript-coercion:
-    is: source-capability
-    means: EcmaValueCoercion
+    is source-capability
+    means EcmaValueCoercion
   EcmaStrictEquality:
-    is: node
-    surface: javascript
-    gloss: 'strict equality using ECMAScript type tags, primitive values and object identity'
+    is node
+    surface javascript
+    gloss 'strict equality using ECMAScript type tags, primitive values and object identity'
   javascript-strict-equality:
-    is: source-capability
-    means: EcmaStrictEquality
+    is source-capability
+    means EcmaStrictEquality
   EcmaBitwiseNumber:
-    is: node
-    surface: javascript
-    gloss: 'an ECMAScript Number converted to a 32-bit operand for bitwise operations'
+    is node
+    surface javascript
+    gloss 'an ECMAScript Number converted to a 32-bit operand for bitwise operations'
   bitwise-number:
-    is: source-capability
-    means: EcmaBitwiseNumber
+    is source-capability
+    means EcmaBitwiseNumber
   EcmaSwitch:
-    is: node
-    surface: javascript
-    gloss: 'selection by strict equality with optional case fallthrough'
+    is node
+    surface javascript
+    gloss 'selection by strict equality with optional case fallthrough'
   switch-fallthrough:
-    is: source-capability
-    means: EcmaSwitch
+    is source-capability
+    means EcmaSwitch
   EcmaDoWhile:
-    is: node
-    surface: javascript
-    gloss: 'a loop whose continuation test follows its first body execution'
+    is node
+    surface javascript
+    gloss 'a loop whose continuation test follows its first body execution'
   do-while:
-    is: source-capability
-    means: EcmaDoWhile
+    is source-capability
+    means EcmaDoWhile
   EcmaRuntimeBinding:
-    is: node
-    surface: javascript
-    gloss: 'a call or reference to an intrinsic or host operation whose semantics depend on its library'
+    is node
+    surface javascript
+    gloss 'a call or reference to an intrinsic or host operation whose semantics depend on its library'
   standard-runtime-binding:
-    is: source-capability
-    means: EcmaRuntimeBinding
+    is source-capability
+    means EcmaRuntimeBinding
   EcmaKeyedCollection:
-    is: node
-    surface: javascript
-    gloss: 'a Map or Set that uses value identity and preserves insertion order'
+    is node
+    surface javascript
+    gloss 'a Map or Set that uses value identity and preserves insertion order'
   keyed-collection:
-    is: source-capability
-    means: EcmaKeyedCollection
+    is source-capability
+    means EcmaKeyedCollection
   EcmaWeakCollection:
-    is: node
-    surface: javascript
-    gloss: 'a keyed collection that does not retain keys on its own'
+    is node
+    surface javascript
+    gloss 'a keyed collection that does not retain keys on its own'
   weak-collection:
-    is: source-capability
-    means: EcmaWeakCollection
+    is source-capability
+    means EcmaWeakCollection
   EcmaJsonCodec:
-    is: node
-    surface: javascript
-    gloss: 'converting ECMAScript values to and from JSON text according to the host rules'
+    is node
+    surface javascript
+    gloss 'converting ECMAScript values to and from JSON text according to the host rules'
   json-codec:
-    is: source-capability
-    means: EcmaJsonCodec
+    is source-capability
+    means EcmaJsonCodec
   EcmaByteBuffer:
-    is: node
-    surface: javascript
-    gloss: 'a byte buffer or a byte view whose reads and writes can share backing storage'
+    is node
+    surface javascript
+    gloss 'a byte buffer or a byte view whose reads and writes can share backing storage'
   byte-buffer:
-    is: source-capability
-    means: EcmaByteBuffer
+    is source-capability
+    means EcmaByteBuffer
   typescript:
-    is: language
+    is language
   TypeScriptDeclaration:
-    is: node
-    surface: typescript
-    gloss: 'a compile-time TypeScript API contract without a JavaScript implementation'
+    is node
+    surface typescript
+    gloss 'a compile-time TypeScript API contract without a JavaScript implementation'
   typescript-declaration:
-    is: source-capability
-    means: TypeScriptDeclaration
+    is source-capability
+    means TypeScriptDeclaration
   declaration-module:
-    is: typescript-declaration
-    means: TypeScriptDeclaration TypeScriptStructuralType TypeScriptComposedType
-    gloss: 'a closed collection of type definitions, exported binding types and function signatures'
+    is typescript-declaration
+    means TypeScriptDeclaration TypeScriptStructuralType TypeScriptComposedType
+    gloss 'a closed collection of type definitions, exported binding types and function signatures'
   TypeScriptGeneric:
-    is: node
-    surface: typescript
-    gloss: 'a type-level parameter, argument or declaration based on such parameters'
+    is node
+    surface typescript
+    gloss 'a type-level parameter, argument or declaration based on such parameters'
   typescript-generic:
-    is: source-capability
-    means: TypeScriptGeneric
+    is source-capability
+    means TypeScriptGeneric
   TypeScriptStructuralType:
-    is: node
-    surface: typescript
-    gloss: 'a compile-time structural object, callable or indexed signature'
+    is node
+    surface typescript
+    gloss 'a compile-time structural object, callable or indexed signature'
   typescript-structural-type:
-    is: source-capability
-    means: TypeScriptStructuralType
+    is source-capability
+    means TypeScriptStructuralType
   TypeScriptComposedType:
-    is: node
-    surface: typescript
-    gloss: 'a type built from alternatives or intersecting structural constraints'
+    is node
+    surface typescript
+    gloss 'a type built from alternatives or intersecting structural constraints'
   typescript-composed-type:
-    is: source-capability
-    means: TypeScriptComposedType
+    is source-capability
+    means TypeScriptComposedType
   TypeScriptTypeProjection:
-    is: node
-    surface: typescript
-    gloss: 'a type computed from another type, value or module interface'
+    is node
+    surface typescript
+    gloss 'a type computed from another type, value or module interface'
   typescript-type-projection:
-    is: source-capability
-    means: TypeScriptTypeProjection
+    is source-capability
+    means TypeScriptTypeProjection
   EcmaStaticTextArrayExport:
-    is: node
-    surface: javascript
-    gloss: 'a module export whose value is an immutable array of text literals'
+    is node
+    surface javascript
+    gloss 'a module export whose value is an immutable array of text literals'
   record-key-export:
-    is: module-export
-    means: EcmaModuleExport RecordConstruction RecordField RecordKeys KeyMembership
-    gloss: 'an ordered literal record, a snapshot of its own keys and an exported membership predicate'
+    is module-export
+    means EcmaModuleExport RecordConstruction RecordField RecordKeys KeyMembership
+    gloss 'an ordered literal record, a snapshot of its own keys and an exported membership predicate'
   RecordKeys:
-    is: node
-    gloss: 'a list of the own keys of a record at the time of enumeration'
+    is node
+    gloss 'a list of the own keys of a record at the time of enumeration'
   KeyMembership:
-    is: node
-    gloss: 'a test for a text key in the current contents of a key list'
+    is node
+    gloss 'a test for a text key in the current contents of a key list'
   record-factory-export:
-    is: module-export
-    means: EcmaModuleExport Function Return RecordConstruction RecordField ArrayLiteral
-    gloss: 'an exported function creating a fresh ordered record from scalar values, text bindings and nested arrays or records'
+    is module-export
+    means EcmaModuleExport Function Return RecordConstruction RecordField ArrayLiteral
+    gloss 'an exported function creating a fresh ordered record from scalar values, text bindings and nested arrays or records'
   tree-rewrite-import:
-    is: module-import
-    means: EcmaModuleImport Function
-    gloss: 'a dependency on the children-first meta tree traversal and the binary64 safe integer limit'
+    is module-import
+    means EcmaModuleImport Function
+    gloss 'a dependency on the children-first meta tree traversal and the binary64 safe integer limit'
   integer-precision:
-    is: source-capability
-    means: Function Parameter Number RecordFieldRead If Return
-    gloss: 'classify nonintegral and unsafe binary64 values typed as integers, leaving exact decimal text alone'
+    is source-capability
+    means Function Parameter Number RecordFieldRead If Return
+    gloss 'classify nonintegral and unsafe binary64 values typed as integers, leaving exact decimal text alone'
   annotate-numbers:
-    is: module-export
-    means: EcmaModuleExport Function Parameter Number RecordFieldRead RecordConstruction If Return
-    gloss: 'visit children first, adding a classification to each number that lacks a text annotation'
+    is module-export
+    means EcmaModuleExport Function Parameter Number RecordFieldRead RecordConstruction If Return
+    gloss 'visit children first, adding a classification to each number that lacks a text annotation'
   frequency-tables:
-    is: module-asset-import
-    means: EcmaModuleAssetImport EcmaKeyedCollection RecordFieldRead
-    gloss: 'a checked JSON dependency containing unsigned counts and ordered groups of forms and counts'
+    is module-asset-import
+    means EcmaModuleAssetImport EcmaKeyedCollection RecordFieldRead
+    gloss 'a checked JSON dependency containing unsigned counts and ordered groups of forms and counts'
   count-or-zero:
-    is: module-export
-    means: EcmaModuleExport Function Parameter RecordFieldRead KeyMembership If Return
-    gloss: 'return the unsigned count of an own key or zero when absent'
+    is module-export
+    means EcmaModuleExport Function Parameter RecordFieldRead KeyMembership If Return
+    gloss 'return the unsigned count of an own key or zero when absent'
   positive-form-counts:
-    is: module-export
-    means: EcmaModuleExport Function Parameter RecordFieldRead KeyMembership If Return
-    gloss: 'select the first record with a matching form and return counts in caller order only if every requested key has a positive count'
+    is module-export
+    means EcmaModuleExport Function Parameter RecordFieldRead KeyMembership If Return
+    gloss 'select the first record with a matching form and return counts in caller order only if every requested key has a positive count'
   ordered-map-module:
-    is: module-export
-    means: EcmaModuleExport EcmaModuleAssetImport EcmaKeyedCollection RecordFieldRead
-    gloss: 'a module exporting an ordered map of shared records and maps computed when the dependency is loaded'
+    is module-export
+    means EcmaModuleExport EcmaModuleAssetImport EcmaKeyedCollection RecordFieldRead
+    gloss 'a module exporting an ordered map of shared records and maps computed when the dependency is loaded'
   ordered-map-entries:
-    is: keyed-collection
-    means: RecordKeys RecordFieldRead EcmaKeyedCollection
-    gloss: 'copy an ordered list of own keys and their current values into a fresh map without cloning records'
+    is keyed-collection
+    means RecordKeys RecordFieldRead EcmaKeyedCollection
+    gloss 'copy an ordered list of own keys and their current values into a fresh map without cloning records'
   filtered-field-snapshot:
-    is: keyed-collection
-    means: EcmaKeyedCollection RecordFieldRead If
-    gloss: 'visit records in order and set the projected key and value for each nonempty text value, retaining the first position of a repeated key'
+    is keyed-collection
+    means EcmaKeyedCollection RecordFieldRead If
+    gloss 'visit records in order and set the projected key and value for each nonempty text value, retaining the first position of a repeated key'
   inverse-snapshot:
-    is: keyed-collection
-    means: EcmaKeyedCollection
-    gloss: 'visit entries in order and use each value as the key in a fresh map, replacing the value at an existing key'
+    is keyed-collection
+    means EcmaKeyedCollection
+    gloss 'visit entries in order and use each value as the key in a fresh map, replacing the value at an existing key'
   text-asset-module:
-    is: module-export
-    means: EcmaModuleExport ArrayLiteral Text EcmaModuleReexport EcmaModuleAssetImport
-    gloss: 'a text constant joined from literal lines and a public alias of a JSON string asset'
+    is module-export
+    means EcmaModuleExport ArrayLiteral Text EcmaModuleReexport EcmaModuleAssetImport
+    gloss 'a text constant joined from literal lines and a public alias of a JSON string asset'
   static-text-export:
-    is: module-export
-    means: EcmaModuleExport Text
-    gloss: 'a module binding initialized with an immutable text literal'
+    is module-export
+    means EcmaModuleExport Text
+    gloss 'a module binding initialized with an immutable text literal'
   text-table-export:
-    is: module-export
-    means: EcmaModuleExport EcmaKeyedCollection Text
-    gloss: 'an exported table initialized with distinct ordered text keys and literal text values'
+    is module-export
+    means EcmaModuleExport EcmaKeyedCollection Text
+    gloss 'an exported table initialized with distinct ordered text keys and literal text values'
   template-table-export:
-    is: text-table-export
-    gloss: 'a text table preserving identifier keys in declaration order and template literals without interpolation'
+    is text-table-export
+    gloss 'a text table preserving identifier keys in declaration order and template literals without interpolation'
   static-text-array-export:
-    is: source-capability
-    means: EcmaStaticTextArrayExport
+    is source-capability
+    means EcmaStaticTextArrayExport
   text-function-export:
-    is: source-capability
-    means: Function Parameter text
-    gloss: 'a public function of one well-formed Unicode string'
+    is source-capability
+    means Function Parameter text
+    gloss 'a public function of one well-formed Unicode string'
   signed-minimum-export:
-    is: module-export
-    means: Number
-    gloss: 'a public constant equal to the smallest signed 64 bit integer'
+    is module-export
+    means Number
+    gloss 'a public constant equal to the smallest signed 64 bit integer'
   selected-positions:
-    is: source-capability
-    means: Function Parameter Index ArrayLiteral Return
-    gloss: 'a private selector returning zero for a matching result followed by the one based positions of matching slots within a count'
+    is source-capability
+    means Function Parameter Index ArrayLiteral Return
+    gloss 'a private selector returning zero for a matching result followed by the one based positions of matching slots within a count'
   length-prefixed-lines:
-    is: module-export
-    means: Function Parameter Call ArrayLiteral Interpolation Return
-    gloss: 'emit no lines for an empty selection or paired lines for the marker followed by the selection length and selected positions'
+    is module-export
+    means Function Parameter Call ArrayLiteral Interpolation Return
+    gloss 'emit no lines for an empty selection or paired lines for the marker followed by the selection length and selected positions'
   strip-matched-prefix:
-    is: module-export
-    means: Function Parameter Call Index Return
-    gloss: 'return a fresh suffix if all generated lines match the prefix or the original sequence unchanged on mismatch'
+    is module-export
+    means Function Parameter Call Index Return
+    gloss 'return a fresh suffix if all generated lines match the prefix or the original sequence unchanged on mismatch'
   suffix-search:
-    is: source-capability
-    means: Function Parameter Index RecordFieldRead Return
-    gloss: 'skip a nonempty trailing run by predicate and return the preceding record and run length only if a second predicate accepts the record'
+    is source-capability
+    means Function Parameter Index RecordFieldRead Return
+    gloss 'skip a nonempty trailing run by predicate and return the preceding record and run length only if a second predicate accepts the record'
   delimited-scan:
-    is: source-capability
-    means: Function Parameter While If Index Assignment Return
-    gloss: 'start after a nonempty delimiter, apply the first matching step or advance one element, return the end position and whether nesting reached zero'
+    is source-capability
+    means Function Parameter While If Index Assignment Return
+    gloss 'start after a nonempty delimiter, apply the first matching step or advance one element, return the end position and whether nesting reached zero'
   scan-step:
-    is: source-capability
-    means: If Assignment
+    is source-capability
+    means If Assignment
   toggle-quote:
-    is: scan-step
-    gloss: 'invert quoting and consume the quote character if quoting is enabled'
+    is scan-step
+    gloss 'invert quoting and consume the quote character if quoting is enabled'
   skip-quoted:
-    is: scan-step
-    gloss: 'consume one element inside a quote'
+    is scan-step
+    gloss 'consume one element inside a quote'
   enter-delimiter:
-    is: scan-step
-    gloss: 'consume an opening delimiter and increase depth if nesting is enabled'
+    is scan-step
+    gloss 'consume an opening delimiter and increase depth if nesting is enabled'
   leave-delimiter:
-    is: scan-step
-    gloss: 'consume a closing delimiter and decrease depth'
+    is scan-step
+    gloss 'consume a closing delimiter and decrease depth'
   prefix-text:
-    is: text-function-export
-    means: Interpolation
+    is text-function-export
+    means Interpolation
   static-alias-reexport:
-    is: module-reexport
-    means: EcmaModuleReexport EcmaStaticTextArrayExport
-    gloss: 'a renamed binding from a verified immutable text array module'
+    is module-reexport
+    means EcmaModuleReexport EcmaStaticTextArrayExport
+    gloss 'a renamed binding from a verified immutable text array module'
   static-named-reexport:
-    is: module-reexport
-    means: EcmaModuleReexport EcmaStaticTextArrayExport
-    gloss: 'a named binding from a verified immutable text array module'
+    is module-reexport
+    means EcmaModuleReexport EcmaStaticTextArrayExport
+    gloss 'a named binding from a verified immutable text array module'
   static-star-reexport:
-    is: module-reexport
-    means: EcmaModuleReexport EcmaStaticTextArrayExport
-    gloss: 'all bindings from a verified module exporting only a single immutable text array'
+    is module-reexport
+    means EcmaModuleReexport EcmaStaticTextArrayExport
+    gloss 'all bindings from a verified module exporting only a single immutable text array'
   split-once:
-    is: text-function-export
-    means: TextSlice TextItem
-    gloss: 'the prefix before the first matching character and the optional suffix after it, with the whole input as prefix if absent'
+    is text-function-export
+    means TextSlice TextItem
+    gloss 'the prefix before the first matching character and the optional suffix after it, with the whole input as prefix if absent'
   text-predicate-export:
-    is: text-function-export
-    means: Return boolean
+    is text-function-export
+    means Return boolean
   starts-with:
-    is: text-predicate-export
-    means: TextItem TextCompare
-    gloss: 'the first character exists and equals the given character'
+    is text-predicate-export
+    means TextItem TextCompare
+    gloss 'the first character exists and equals the given character'
   ends-with:
-    is: text-predicate-export
-    means: TextItem TextCompare
-    gloss: 'the last character exists and equals the given character'
+    is text-predicate-export
+    means TextItem TextCompare
+    gloss 'the last character exists and equals the given character'
   contains:
-    is: text-predicate-export
-    means: TextCharacters TextCompare
-    gloss: 'at least one character equals the given character'
+    is text-predicate-export
+    means TextCharacters TextCompare
+    gloss 'at least one character equals the given character'
   is-empty:
-    is: text-predicate-export
-    means: TextLength
-    gloss: 'the input has zero length'
+    is text-predicate-export
+    means TextLength
+    gloss 'the input has zero length'
+  bind-native-call:
+    is binding-form
+  c-string-operation:
+    is library-member
+  c-syntax:
+    is node
+    surface c
+    carries before
+    before word
+  c-atom:
+    is c-syntax
+    carries spelling
+    spelling word
+  c-group:
+    is c-syntax
+    carries parts tail
+    parts nodes
+    tail word
+  CTranslationUnit:
+    is c-group
+  CBlock:
+    is c-group
+  CIndex:
+    is c-group
+  CGroup:
+    is c-group
+  CStringOperation:
+    is c-syntax
+    carries operation
+    operation text
+  CField:
+    is c-atom
+  CNumber:
+    is c-atom
+  CCharacter:
+    is c-atom
+  CString:
+    is c-atom
+  CCallee:
+    is c-atom
+  CIdentifier:
+    is c-atom
+  CPunctuation:
+    is c-atom
+  CIndirectMember:
+    is c-atom
+  CConditional:
+    is c-atom
+  CIncrement:
+    is c-atom
+  CDecrement:
+    is c-atom
+  CIndirection:
+    is c-atom
+  CAddress:
+    is c-atom
+  CRecordTag:
+    is c-atom
+  CNullPointer:
+    is c-atom
+  CSizeType:
+    is c-atom
+  CBooleanType:
+    is c-atom
+  CBranch:
+    is c-atom
+  CIteration:
+    is c-atom
+  CResult:
+    is c-atom
+  CContinue:
+    is c-atom
+  find-character:
+    is c-string-operation
+    means CStringOperation
+    binding
+      form bind-native-call
+      literal strchr
+      languages c
+    binding
+      form bind-native-call
+      literal 'std::strchr'
+      languages cpp
+  byte-length:
+    is c-string-operation
+    means CStringOperation
+    binding
+      form bind-native-call
+      literal strlen
+      languages c
+    binding
+      form bind-native-call
+      literal 'std::strlen'
+      languages cpp
+  compare-prefix:
+    is c-string-operation
+    means CStringOperation
+    binding
+      form bind-native-call
+      literal strncmp
+      languages c
+    binding
+      form bind-native-call
+      literal 'std::strncmp'
+      languages cpp
+  compare:
+    is c-string-operation
+    means CStringOperation
+    binding
+      form bind-native-call
+      literal strcmp
+      languages c
+    binding
+      form bind-native-call
+      literal 'std::strcmp'
+      languages cpp
+  find-string:
+    is c-string-operation
+    means CStringOperation
+    binding
+      form bind-native-call
+      literal strstr
+      languages c
+    binding
+      form bind-native-call
+      literal 'std::strstr'
+      languages cpp
+  copy-bytes:
+    is c-string-operation
+    means CStringOperation
+    binding
+      form bind-native-call
+      literal memcpy
+      languages c
+    binding
+      form bind-native-call
+      literal 'std::memcpy'
+      languages cpp
+  fill-bytes:
+    is c-string-operation
+    means CStringOperation
+    binding
+      form bind-native-call
+      literal memset
+      languages c
+    binding
+      form bind-native-call
+      literal 'std::memset'
+      languages cpp
+  AddressBinding:
+    is node
+    carries identifier storage depth
+    identifier word
+    storage word
+    depth count
+  ReferenceRead:
+    is expression
+    carries identifier depth
+    identifier word
+    depth count
+  ReferenceOperator:
+    is node
+    carries operator
+    operator word
+  ReferenceFragment:
+    is statement
+    carries binding storage parts print
+    binding AddressBinding
+    storage word
+    parts nodes
+    print truth
+  source-span:
+    is reading
+    carries start end
+    start count
+    end count
+    gloss 'a half-open interval of UTF-8 bytes in the original source'
+  Layout:
+    is source-span
+    carries syntax references
+    syntax ConcreteSyntax
+    references layout-references
+  layout-references:
+    is sort
+    element LayoutReference
+  LayoutReference:
+    is source-span
+    carries field index
+    field word
+    index count
+  SourceItem:
+    is LayoutReference
+    carries value
+    value any
+  source-items:
+    is sort
+    element SourceItem
+  SequenceProgram:
+    is node
+    carries items
+    items source-items
+  Missing:
+    is reading
+    gloss 'a placeholder for an absent part of a partial parse'
+  Fragment:
+    is reading
+    carries parts
+    parts nodes
+  Untranslated:
+    is reading
+    carries line source
+    line count
+    source word
+  AdaArrayLength:
+    is expression
+    surface ada
+    carries value
+    value expression
+    yields integer
+  AdaTextImage:
+    is expression
+    surface ada
+    carries value
+    value expression
+    yields text
+  BuiltTextJoin:
+    is expression
+    carries parts
+    parts expressions
+    yields text
+  BuiltTextPart:
+    is expression
+    carries value
+    value expression
+    yields text
+  Binary64Operand:
+    is expression
+    carries operand type
+    operand expression
+    type real
+    yields real
+  Choice:
+    is expression
+    carries test then otherwise
+    test expression
+    then expression
+    otherwise expression
+  JavaCallbackInterface:
+    is node
+    surface java
+    carries type signature
+    type word
+    signature function
+  JavaCallback:
+    is JavaCallbackInterface
+    carries name owner
+    name word
+    owner word
+  JavaFactory:
+    is JavaCallbackInterface
+    carries name captures value
+    name word
+    captures parameters
+    value expression
+  RocqBoundValue:
+    is expression
+    surface rocq
+    carries name type
+    name word
+    type type
+  RustBorrow:
+    is expression
+    surface rust
+    carries operand mutable
+    operand expression
+    mutable truth
+  SqlCast:
+    is expression
+    surface sql
+    carries operand target
+    operand expression
+    target word
+  runtime-adapter:
+    is node
+    carries parameters
+    parameters count
+    gloss 'a typed runtime operation identified before lowering to a core node'
+  JoinText:
+    is runtime-adapter
+    signatureParameters text text
+    yields text
+  ShowInteger:
+    is runtime-adapter
+    signatureParameters integer
+    yields text
+  IntegerText:
+    is ShowInteger
+    signatureParameters integer
+    yields text
+  PrintInteger:
+    is runtime-adapter
+    signatureParameters integer
+    yields nothing

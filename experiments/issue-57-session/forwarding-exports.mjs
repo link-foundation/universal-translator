@@ -1,10 +1,10 @@
 // These links describe requests only. A matching list of public names does
 // not prove identity of the original bindings or equivalent initialization.
+import { readModules, formatModules } from './module-links.mjs';
 import { posix } from 'node:path';
 import { bindingLinks, linkModules, readSource } from './module-bindings.mjs';
 import { isDeepStrictEqual } from 'node:util';
-import { Link, formatNested } from 'links-notation';
-import { parseLinks } from '../../js/src/meta/links.js';
+import { Link } from 'links-notation';
 import { reaches } from '../../js/src/meta/ontology.js';
 
 const leaf = (name) => new Link(name);
@@ -63,8 +63,8 @@ export function forwardingRequests(program) {
     }
   }
   const links = program.body.map(request);
-  const document = formatNested(links);
-  if (!isDeepStrictEqual(parseLinks(document), links)) {
+  const document = formatModules(links);
+  if (!isDeepStrictEqual(readModules(document), links)) {
     throw new Error('Links failed to preserve forwarding requests');
   }
   return document;

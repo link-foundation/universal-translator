@@ -1,0 +1,7 @@
+הערה: Real array values retain their fractional part when stored and read.
+יש measurements והוא הדברים האלה (1.0, 2.5).
+אחרי זה החלק 0 מתוך measurements הוא החלק 0 מתוך measurements ועוד 2.75.
+אחרי זה החלק 1 מתוך measurements הוא החלק 1 מתוך measurements פחות 43.
+אמור כמה חלקים בתוך measurements בשורה אחת.
+אמור החלק 0 מתוך measurements בשורה אחת.
+אמור החלק 1 מתוך measurements בשורה אחת.

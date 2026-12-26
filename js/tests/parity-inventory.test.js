@@ -6,10 +6,11 @@ import {
   javascriptSymbols,
   rustSymbols,
 } from '../../scripts/parity/symbols.mjs';
+import { parseLinks } from '../src/meta/links.js';
 import { ontologySources } from '../src/meta/ontology-sources.js';
 import { naturalSources } from '../src/natural/sources.js';
 import { buildInventory } from '../../scripts/parity/inventory.mjs';
-import { readInventory } from '../../bin/sync.js';
+import { readInventory, readManifest } from '../../bin/sync.js';
 
 const root = new URL('../../', import.meta.url);
 
@@ -96,9 +97,7 @@ impl Parser { fn hidden(&self) {} pub fn visible(&self) {} }
 
 describe('parity between implementation files', () => {
   it('pairs TypeScript declarations with their implementation module and Rust methods', () => {
-    const manifest = JSON.parse(
-      readFileSync(new URL('parity.json', root), 'utf8')
-    );
+    const manifest = readManifest(fileURLToPath(root));
     const modules = readInventory(fileURLToPath(root), manifest);
     const translator = modules.find((module) =>
       module.files.javascript?.some(
@@ -126,9 +125,7 @@ describe('parity between implementation files', () => {
   });
 
   it('connects split ports without losing indirect siblings or unpaired files', () => {
-    const manifest = JSON.parse(
-      readFileSync(new URL('parity.json', root), 'utf8')
-    );
+    const manifest = readManifest(fileURLToPath(root));
     const modules = readInventory(fileURLToPath(root), manifest);
     const owners = new Map();
     for (const entry of modules.filter(({ kind }) => kind === 'module')) {
@@ -138,6 +135,43 @@ describe('parity between implementation files', () => {
     }
     for (const [source, ...ports] of [
       ['bin/universal-translator.js', 'rust/src/main.rs'],
+      ['bin/sync.js', 'bin/parity.js', 'rust/src/live.rs'],
+      [
+        'js/src/questions/discovery.js',
+        'js/src/questions/search.js',
+        'rust/src/live.rs',
+      ],
+      [
+        'js/src/questions/source.js',
+        'js/src/questions/lookup.js',
+        'rust/src/questions.rs',
+      ],
+      [
+        'js/src/formal/argument-passing.js',
+        'rust/src/formal/rules/argument_passing.rs',
+      ],
+      [
+        'js/src/formal/dialects/scalar-reader.js',
+        'rust/src/formal/scalar/reader.rs',
+      ],
+      [
+        'js/src/formal/dialects/scalar-writer.js',
+        'rust/src/formal/dialects/scalar.rs',
+      ],
+      [
+        'js/src/formal/python-recovery.js',
+        'rust/src/formal/parser/concrete/python_recovery.rs',
+      ],
+      [
+        'js/src/formal/rust-maps.js',
+        'rust/src/formal/common_library/rust_maps.rs',
+      ],
+      [
+        'js/src/grammar/tree-sitter-syntax.js',
+        'js/src/grammar/tree-sitter-coverage.js',
+        'js/src/grammar/tree-sitter-data.js',
+        'rust/src/grammar_workspace/tree_sitter.rs',
+      ],
       [
         'js/src/common-library.mjs',
         'common-library/common-library.d.mts',
@@ -211,12 +245,34 @@ describe('parity between implementation files', () => {
   });
 });
 
+// Inspect raw links before the compatibility reader interprets relation
+// heads. A named child would define its id globally for the whole shard.
+function checkHeads(links) {
+  for (const { id, values } of links) {
+    if (values.length) {
+      assert.equal(id, null, `Unexpected nested definition: ${id}`);
+      assert.ok(values[0].id && !values[0].values.length);
+      checkHeads(values.slice(1));
+    }
+  }
+}
+
 describe('regeneration of the parity inventory', () => {
   it('regenerates every declaration and shared file without stale entries', () => {
-    const manifest = JSON.parse(
-      readFileSync(new URL('parity.json', root), 'utf8')
-    );
+    const manifest = readManifest(fileURLToPath(root));
     const recorded = readInventory(fileURLToPath(root), manifest);
+    const [document] = parseLinks(
+      readFileSync(new URL('parity.lino', root), 'utf8')
+    );
+    assert.equal(document.id, 'parity');
+    checkHeads(document.values);
+    for (const { path } of manifest.inventory) {
+      assert.match(path, /\.lino$/u);
+      const source = readFileSync(new URL(path, root), 'utf8');
+      assert.ok(source.startsWith('modules:\n  '));
+      checkHeads(parseLinks(source)[0].values);
+      assert.ok(source.split('\n').length - 1 <= 1500);
+    }
     assert.deepEqual(buildInventory(root), recorded);
     const declarations = new Set();
     const owned = new Set();

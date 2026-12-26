@@ -1,469 +1,469 @@
 natural:
-  id: 'italian'
-  label: 'Italian'
-  native-label: 'Italiano'
-  family: 'Indo-European'
-  speakers: '65 million'
-  sentence-end: '.'
-  block-end: ':'
-  quotes: '«' '»'
-  list-separator: ','
-  list-and: 'e'
-  true: 'vero'
-  false: 'falso'
-  note:
-    sequence:
-      literal: 'Nota: '
-      capture: text
-  definitions:
-    terms:
+  id italian
+  label Italian
+  native-label Italiano
+  family Indo-European
+  speakers '65 million'
+  sentence-end .
+  block-end ':'
+  quotes « »
+  list-separator ,
+  list-and e
+  true vero
+  false falso
+  note
+    sequence
+      literal 'Nota: '
+      capture text
+  definitions
+    terms
       interrogative:
-        literal: 'Qual è'
+        literal 'Qual è'
       query-scope:
-        sequence:
-          literal: 'per ogni '
-          capture: variable
-          literal: ' in '
-          capture: source
+        sequence
+          literal 'per ogni '
+          capture variable
+          literal ' in '
+          capture source
       query-deferred:
-        literal: «differito»
-    productions:
+        literal «differito»
+    productions
       answer-type:
-        sequence:
-          literal: 'il tipo di '
-          capture: subject
+        sequence
+          literal 'il tipo di '
+          capture subject
       question-type:
-        sequence:
-          reference: interrogative
-          literal: ' '
-          reference: answer-type
+        sequence
+          reference interrogative
+          literal ' '
+          reference answer-type
       answer-documentation:
-        sequence:
-          literal: 'la documentazione di '
-          capture: subject
+        sequence
+          literal 'la documentazione di '
+          capture subject
       question-documentation:
-        sequence:
-          reference: interrogative
-          literal: ' '
-          reference: answer-documentation
+        sequence
+          reference interrogative
+          literal ' '
+          reference answer-documentation
       answer-source:
-        sequence:
-          literal: 'il codice sorgente di '
-          capture: subject
+        sequence
+          literal 'il codice sorgente di '
+          capture subject
       question-source:
-        sequence:
-          reference: interrogative
-          literal: ' '
-          reference: answer-source
+        sequence
+          reference interrogative
+          literal ' '
+          reference answer-source
       answer-details:
-        sequence:
-          literal: 'le informazioni dettagliate su '
-          capture: subject
+        sequence
+          literal 'le informazioni dettagliate su '
+          capture subject
       question-details:
-        sequence:
-          reference: interrogative
-          literal: ' '
-          reference: answer-details
+        sequence
+          reference interrogative
+          literal ' '
+          reference answer-details
       answer-query:
-        sequence:
-          literal: 'i valori di '
-          capture: projection
-          literal: ' '
-          reference: query-scope
-          literal: ' dove '
-          capture: condition
+        sequence
+          literal 'i valori di '
+          capture projection
+          literal ' '
+          reference query-scope
+          literal ' dove '
+          capture condition
       question-query:
-        sequence:
-          literal: 'Quali valori di '
-          capture: projection
-          literal: ' '
-          reference: query-scope
-          literal: ' soddisfano '
-          capture: condition
+        sequence
+          literal 'Quali valori di '
+          capture projection
+          literal ' '
+          reference query-scope
+          literal ' soddisfano '
+          capture condition
       answer-deferred-query:
-        sequence:
-          reference: query-deferred
-          literal: ' '
-          reference: answer-query
+        sequence
+          reference query-deferred
+          literal ' '
+          reference answer-query
       question-deferred-query:
-        sequence:
-          reference: query-deferred
-          literal: ' '
-          reference: question-query
+        sequence
+          reference query-deferred
+          literal ' '
+          reference question-query
       element:
-        sequence:
-          literal: "l'elemento "
-          capture: index
-          literal: ' di '
-          capture: array
+        sequence
+          literal "l'elemento "
+          capture index
+          literal ' di '
+          capture array
       set-element:
-        sequence:
-          literal: 'Cambia '
-          reference: element
-            array: name
-          literal: ' in '
-          capture: value
-  definitions:
-    productions:
+        sequence
+          literal 'Cambia '
+          reference element
+            array name
+          literal ' in '
+          capture value
+  definitions
+    productions
       documentation:
-        sequence:
-          literal: 'La documentazione è '
-          capture: value
+        sequence
+          literal 'La documentazione è '
+          capture value
       function:
-        sequence:
-          literal: 'Definisci '
-          capture: name
-          literal: ' usando '
-          capture: parameters
+        sequence
+          literal 'Definisci '
+          capture name
+          literal ' usando '
+          capture parameters
       function-without-parameters:
-        sequence:
-          literal: 'Definisci '
-          capture: name
+        sequence
+          literal 'Definisci '
+          capture name
       declare:
-        choice:
-          sequence:
-            literal: 'Crea '
-            capture: name
-            literal: ' con valore '
-            capture: value
-          sequence:
-            literal: 'Sia '
-            capture: name
-            literal: ' uguale a '
-            capture: value
+        choice
+          sequence
+            literal 'Crea '
+            capture name
+            literal ' con valore '
+            capture value
+          sequence
+            literal 'Sia '
+            capture name
+            literal ' uguale a '
+            capture value
       assign:
-        choice:
-          sequence:
-            literal: 'Cambia '
-            capture: name
-            literal: ' in '
-            capture: value
-          sequence:
-            literal: 'Imposta '
-            capture: name
-            literal: ' a '
-            capture: value
+        choice
+          sequence
+            literal 'Cambia '
+            capture name
+            literal ' in '
+            capture value
+          sequence
+            literal 'Imposta '
+            capture name
+            literal ' a '
+            capture value
       increase:
-        choice:
-          sequence:
-            literal: 'Aumenta '
-            capture: name
-            literal: ' di '
-            capture: value
-          sequence:
-            literal: 'Aggiungi '
-            capture: value
-            literal: ' a '
-            capture: name
+        choice
+          sequence
+            literal 'Aumenta '
+            capture name
+            literal ' di '
+            capture value
+          sequence
+            literal 'Aggiungi '
+            capture value
+            literal ' a '
+            capture name
       decrease:
-        choice:
-          sequence:
-            literal: 'Diminuisci '
-            capture: name
-            literal: ' di '
-            capture: value
-          sequence:
-            literal: 'Sottrai '
-            capture: value
-            literal: ' da '
-            capture: name
+        choice
+          sequence
+            literal 'Diminuisci '
+            capture name
+            literal ' di '
+            capture value
+          sequence
+            literal 'Sottrai '
+            capture value
+            literal ' da '
+            capture name
       print-line:
-        choice:
-          sequence:
-            literal: 'Scrivi '
-            capture: value
-            literal: ' e termina la riga'
-          sequence:
-            literal: 'Stampa '
-            capture: value
-          sequence:
-            literal: 'Mostra '
-            capture: value
+        choice
+          sequence
+            literal 'Scrivi '
+            capture value
+            literal ' e termina la riga'
+          sequence
+            literal 'Stampa '
+            capture value
+          sequence
+            literal 'Mostra '
+            capture value
       print:
-        sequence:
-          literal: 'Scrivi '
-          capture: value
+        sequence
+          literal 'Scrivi '
+          capture value
       return-value:
-        sequence:
-          literal: 'Restituisci '
-          capture: value
+        sequence
+          literal 'Restituisci '
+          capture value
       return:
-        literal: 'Fermati qui'
+        literal 'Fermati qui'
       nothing:
-        literal: 'Non fare niente'
+        literal 'Non fare niente'
       evaluate:
-        sequence:
-          literal: 'Esegui '
-          capture: expression
+        sequence
+          literal 'Esegui '
+          capture expression
       if:
-        choice:
-          sequence:
-            literal: 'Se '
-            capture: condition
-            literal: ', fai questo'
-          sequence:
-            literal: 'Se '
-            capture: condition
-            literal: ', allora'
+        choice
+          sequence
+            literal 'Se '
+            capture condition
+            literal ', fai questo'
+          sequence
+            literal 'Se '
+            capture condition
+            literal ', allora'
       else-if:
-        sequence:
-          literal: 'Altrimenti, se '
-          capture: condition
-          literal: ', fai questo'
+        sequence
+          literal 'Altrimenti, se '
+          capture condition
+          literal ', fai questo'
       else:
-        literal: 'Altrimenti, fai questo'
+        literal 'Altrimenti, fai questo'
       while:
-        sequence:
-          literal: 'Finché '
-          capture: condition
-          literal: ', ripeti questo'
+        sequence
+          literal 'Finché '
+          capture condition
+          literal ', ripeti questo'
       for:
-        sequence:
-          literal: 'Per ogni '
-          capture: variable
-          literal: ' da '
-          capture: start
-          literal: ' a '
-          capture: last
-          literal: ', ripeti questo'
+        sequence
+          literal 'Per ogni '
+          capture variable
+          literal ' da '
+          capture start
+          literal ' a '
+          capture last
+          literal ', ripeti questo'
       for-stepped:
-        sequence:
-          literal: 'Per ogni '
-          capture: variable
-          literal: ' da '
-          capture: start
-          literal: ' fino a '
-          capture: end
-          literal: ' escluso con passo '
-          capture: step
-          literal: ', ripeti questo'
+        sequence
+          literal 'Per ogni '
+          capture variable
+          literal ' da '
+          capture start
+          literal ' fino a '
+          capture end
+          literal ' escluso con passo '
+          capture step
+          literal ', ripeti questo'
       call:
-        sequence:
-          capture: callee
-          literal: ' di ('
-          capture: arguments
-          literal: ')'
+        sequence
+          capture callee
+          literal ' di ('
+          capture arguments
+          literal ')'
       call-without-arguments:
-        sequence:
-          capture: callee
-          literal: ' senza argomenti'
+        sequence
+          capture callee
+          literal ' senza argomenti'
       join:
-        sequence:
-          capture: left
-          literal: ' seguito da '
-          capture: right
+        sequence
+          capture left
+          literal ' seguito da '
+          capture right
       or:
-        sequence:
-          capture: left
-          literal: ' o '
-          capture: right
+        sequence
+          capture left
+          literal ' o '
+          capture right
       and:
-        sequence:
-          capture: left
-          literal: ' e '
-          capture: right
+        sequence
+          capture left
+          literal ' e '
+          capture right
       not:
-        sequence:
-          literal: 'non '
-          capture: operand
+        sequence
+          literal 'non '
+          capture operand
       negate:
-        sequence:
-          literal: "l'opposto di "
-          capture: operand
+        sequence
+          literal "l'opposto di "
+          capture operand
       equal:
-        choice:
-          sequence:
-            capture: left
-            literal: ' è uguale a '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' = '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' == '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' è uguale a '
+            capture right
+          sequence
+            capture left
+            literal ' = '
+            capture right
+          sequence
+            capture left
+            literal ' == '
+            capture right
       not-equal:
-        choice:
-          sequence:
-            capture: left
-            literal: ' è diverso da '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' != '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' ≠ '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' <> '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' è diverso da '
+            capture right
+          sequence
+            capture left
+            literal ' != '
+            capture right
+          sequence
+            capture left
+            literal ' ≠ '
+            capture right
+          sequence
+            capture left
+            literal ' <> '
+            capture right
       less:
-        choice:
-          sequence:
-            capture: left
-            literal: ' è minore di '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' < '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' è minore di '
+            capture right
+          sequence
+            capture left
+            literal ' < '
+            capture right
       less-or-equal:
-        choice:
-          sequence:
-            capture: left
-            literal: ' è al massimo '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' è minore o uguale a '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' <= '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' ≤ '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' è al massimo '
+            capture right
+          sequence
+            capture left
+            literal ' è minore o uguale a '
+            capture right
+          sequence
+            capture left
+            literal ' <= '
+            capture right
+          sequence
+            capture left
+            literal ' ≤ '
+            capture right
       greater:
-        choice:
-          sequence:
-            capture: left
-            literal: ' è maggiore di '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' > '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' è maggiore di '
+            capture right
+          sequence
+            capture left
+            literal ' > '
+            capture right
       greater-or-equal:
-        choice:
-          sequence:
-            capture: left
-            literal: ' è almeno '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' è maggiore o uguale a '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' >= '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' ≥ '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' è almeno '
+            capture right
+          sequence
+            capture left
+            literal ' è maggiore o uguale a '
+            capture right
+          sequence
+            capture left
+            literal ' >= '
+            capture right
+          sequence
+            capture left
+            literal ' ≥ '
+            capture right
       add:
-        choice:
-          sequence:
-            capture: left
-            literal: ' più '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' + '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' più '
+            capture right
+          sequence
+            capture left
+            literal ' + '
+            capture right
       subtract:
-        choice:
-          sequence:
-            capture: left
-            literal: ' meno '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' - '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' meno '
+            capture right
+          sequence
+            capture left
+            literal ' - '
+            capture right
       multiply:
-        choice:
-          sequence:
-            capture: left
-            literal: ' per '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' * '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' per '
+            capture right
+          sequence
+            capture left
+            literal ' * '
+            capture right
       divide:
-        choice:
-          sequence:
-            capture: left
-            literal: ' diviso '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' / '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' diviso '
+            capture right
+          sequence
+            capture left
+            literal ' / '
+            capture right
       remainder:
-        choice:
-          sequence:
-            capture: left
-            literal: ' modulo '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' % '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' modulo '
+            capture right
+          sequence
+            capture left
+            literal ' % '
+            capture right
       array:
-        sequence:
-          literal: 'la lista ('
-          capture: elements
-          literal: ')'
+        sequence
+          literal 'la lista ('
+          capture elements
+          literal ')'
       new-array:
-        sequence:
-          literal: 'una lista di '
-          capture: length
-          literal: ' copie di '
-          capture: fill
+        sequence
+          literal 'una lista di '
+          capture length
+          literal ' copie di '
+          capture fill
       length:
-        sequence:
-          literal: 'la lunghezza di '
-          capture: array
-  words:
-    ackermann: 'ackermann'
-    bottles: 'bottiglie'
-    common: 'comune'
-    count: 'conteggio'
-    current: 'corrente'
-    digits: 'cifre'
-    disks: 'dischi'
-    divisor: 'divisore'
-    factorial: 'fattoriale'
-    female: 'femminile'
-    fibonacci: 'fibonacci'
-    first: 'iniziale'
-    greatest: 'massimo'
-    hailstone: 'grandine'
-    index: 'indice'
-    is: 'è'
-    leap: 'bisestile'
-    limit: 'limite'
-    male: 'maschile'
-    move: 'sposta'
-    multiple: 'multiplo'
-    next: 'successivo'
-    number: 'numero'
-    numbers: 'numeri'
-    of: 'di'
-    pass: 'passata'
-    perfect: 'perfetto'
-    position: 'posizione'
-    previous: 'precedente'
-    prime: 'primo'
-    product: 'prodotto'
-    remainder: 'resto'
-    second: 'secondo'
-    source: 'sorgente'
-    spare: 'ausiliario'
-    squares: 'quadrati'
-    step: 'passo'
-    steps: 'passi'
-    sum: 'somma'
-    swap: 'scambio'
-    target: 'destinazione'
-    total: 'totale'
-    year: 'anno'
+        sequence
+          literal 'la lunghezza di '
+          capture array
+  words
+    ackermann ackermann
+    bottles bottiglie
+    common comune
+    count conteggio
+    current corrente
+    digits cifre
+    disks dischi
+    divisor divisore
+    factorial fattoriale
+    female femminile
+    fibonacci fibonacci
+    first iniziale
+    greatest massimo
+    hailstone grandine
+    index indice
+    is è
+    leap bisestile
+    limit limite
+    male maschile
+    move sposta
+    multiple multiplo
+    next successivo
+    number numero
+    numbers numeri
+    of di
+    pass passata
+    perfect perfetto
+    position posizione
+    previous precedente
+    prime primo
+    product prodotto
+    remainder resto
+    second secondo
+    source sorgente
+    spare ausiliario
+    squares quadrati
+    step passo
+    steps passi
+    sum somma
+    swap scambio
+    target destinazione
+    total totale
+    year anno

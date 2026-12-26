@@ -20,6 +20,7 @@ pub use crate::Mode;
 use crate::formal::{common_library, languages, rules};
 use crate::meta::{self, GrammarError, Node, Rule, Settings, Trace, Value, apply_rules, library};
 use crate::natural;
+use crate::questions::dialect as lookup_dialect;
 use std::sync::{Arc, LazyLock};
 
 use crate::comment_language::{self, CommentTranslator};
@@ -44,6 +45,8 @@ pub struct Options {
     pub mode: Mode,
     /// Print through the calls of the common library in `common-library/`.
     pub common_library: bool,
+    /// The required binding for a lookup question. See [`Options::with_question_api`].
+    pub question_api: Option<&'static str>,
     /// The natural language to translate the comments to. When the source
     /// and the target are the same programming language, only the comments
     /// change, in place. Set it with [`Options::with_comment_language`].
@@ -67,28 +70,7 @@ pub struct Options {
     pub style: Style,
 }
 
-/// The layout of a translation between programming languages.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum TextLayout {
-    /// The spaces, blank lines, indentation step and line ends of the
-    /// source, where the target has the same tokens (the default).
-    #[default]
-    Source,
-    /// The layout the emitter of the target writes.
-    Target,
-}
-
-impl std::str::FromStr for TextLayout {
-    type Err = String;
-
-    fn from_str(value: &str) -> Result<Self, Self::Err> {
-        match value {
-            "source" => Ok(Self::Source),
-            "target" => Ok(Self::Target),
-            _ => Err(format!(r#"Unsupported layout "{value}""#)),
-        }
-    }
-}
+pub use crate::layout::TextLayout;
 
 /// Give a partial translation between programming languages the layout of
 /// its source and the map of its lines.
@@ -99,7 +81,11 @@ fn with_layout(
     to: &str,
     options: Options,
 ) -> Result<PartialTranslation, GrammarError> {
-    if natural::is_natural_language(from) || natural::is_natural_language(to) {
+    if natural::is_natural_language(from)
+        || natural::is_natural_language(to)
+        || lookup_dialect(from)
+        || lookup_dialect(to)
+    {
         return Ok(result);
     }
     let (from_syntax, to_syntax) = (
@@ -192,7 +178,7 @@ fn python2_output(
 
 /// A whole translation written in the style asked for.
 fn styled(mut text: String, to: &str, style: Style) -> Result<String, GrammarError> {
-    if style.is_set() && !natural::is_natural_language(to) {
+    if style.is_set() && !natural::is_natural_language(to) && !lookup_dialect(to) {
         let syntax = languages::language_syntax(to)?;
         if !syntax.machine {
             text = apply_style(&text, &syntax, style)?.text;
@@ -463,8 +449,9 @@ impl Translator {
     /// Read a source text into a typed meta program, with what its reading
     /// lost marked.
     pub fn to_meta(&self, text: &str, from: &str) -> Result<Node, GrammarError> {
-        self.read_meta(text, from)
+        crate::emission_map::source_records(|| self.read_source(text, from))
             .map(crate::meta::imprecision::mark_imprecision)
+            .map(|tree| meta::source_layout::retain(tree, text, from))
     }
 
     /// Read the supported WebAssembly version 1 binary instructions.
@@ -486,10 +473,6 @@ impl Translator {
         };
         self.type_machine(machine, None, &settings)
             .map(crate::meta::imprecision::mark_imprecision)
-    }
-
-    fn read_meta(&self, text: &str, from: &str) -> Result<Node, GrammarError> {
-        crate::emission_map::source_records(|| self.read_source(text, from))
     }
 
     fn type_machine(
@@ -514,6 +497,11 @@ impl Translator {
 
     fn read_source(&self, text: &str, from: &str) -> Result<Node, GrammarError> {
         let source = &self.rules.source(text, from);
+        if let Some(lookup) =
+            crate::questions::read_source(source, from, |stage, tree| self.report(stage, tree))
+        {
+            return Ok(lookup);
+        }
         if natural::is_natural_language(from) {
             // Sentence reading supplies semantics alongside the concrete record.
             let language = match self.rules.natural_language(from) {
@@ -553,6 +541,9 @@ impl Translator {
         }
         let source_tree = (self.stages.parse)(source, &syntax)?;
         self.report("parsed", &source_tree);
+        let concrete = (source == text)
+            .then(|| source_tree.node("syntax").cloned())
+            .flatten();
         let meta = apply_rules(source_tree, &self.understanding, &settings);
         self.report("understood", &meta);
         let meta = meta.with("memberLanguage", from);
@@ -573,6 +564,8 @@ impl Translator {
             typed
         };
         self.report("typed", &typed);
+        let mut typed = typed;
+        typed.syntax = concrete.map(Arc::new);
         Ok(typed)
     }
 
@@ -602,13 +595,16 @@ impl Translator {
     ) -> Result<String, GrammarError> {
         let complete = self.complete_meta(meta, to, from);
         let adapted = self.adapt(&complete, to, from, options)?;
-        self.write_from(&adapted, to, from)
+        self.write_with(&adapted, to, from, options)
     }
 
     /// A meta program given from outside may be written in its general
     /// form (calls to the standard library), hold the readings of its
     /// nested texts and leave out empty lists and types.
     fn complete_meta(&self, meta: &Node, to: &str, from: Option<&str>) -> Node {
+        if meta.is("SequenceProgram") {
+            return self.complete_meta(&meta.to_dictionary(), to, from);
+        }
         let mut special =
             rules::infer_compound_mutability(library::specialize(crate::nesting::unnest(meta)));
         if special.is("Program") {
@@ -651,7 +647,7 @@ impl Translator {
                 "Natural languages have no common library ({to})"
             )));
         }
-        let syntax = if natural {
+        let syntax = if natural || lookup_dialect(to) {
             None
         } else {
             Some(languages::language_syntax(to)?)
@@ -660,6 +656,15 @@ impl Translator {
         if options.common_library && languages::language_syntax(to).is_ok_and(|s| s.id == "sql") {
             return Err(GrammarError::new(format!(
                 "Query targets have no common library ({to})"
+            )));
+        }
+        if options.common_library
+            && syntax
+                .as_ref()
+                .is_some_and(|s| languages::SCALAR_LANGUAGE_IDS.contains(&s.id))
+        {
+            return Err(GrammarError::new(format!(
+                "Scalar targets have no common library ({to})"
             )));
         }
         if options.common_library && machine {
@@ -711,6 +716,13 @@ impl Translator {
         options: Options,
     ) -> Result<Node, GrammarError> {
         let natural = natural::is_natural_language(to);
+        if lookup_dialect(to)
+            && (crate::questions::lookup(meta).is_none() || options.common_library)
+        {
+            return Err(GrammarError::new(format!(
+                "Expected one lookup question for {to}"
+            )));
+        }
         let settings = Self::settings_of(to, from, options)?;
         let mut transformed = self.transform(meta, &settings);
         // The common library route is one more meta layer, run last; the
@@ -722,6 +734,9 @@ impl Translator {
         }
         let transformed = self.in_identifier_language(transformed, options)?;
         self.report("transformed", &transformed);
+        if crate::questions::lookup(&transformed).is_some() {
+            return Ok(transformed);
+        }
         let transformed = if matches!(settings.to.as_str(), "python" | "javascript" | "typescript")
         {
             crate::meta::evaluation_order::raise(transformed)
@@ -806,6 +821,10 @@ impl Translator {
         from: Option<&str>,
         options: Options,
     ) -> Result<Vec<(String, String)>, GrammarError> {
+        if let Some(lookup) = crate::questions::lookup(meta) {
+            crate::questions::write(lookup, to, options.question_api)?;
+            return Ok(Vec::new());
+        }
         let route = if options.common_library && !natural::is_natural_language(to) {
             let settings = Self::settings_of(to, from, options)?;
             meta::ontology::unsupported_concepts(
@@ -871,6 +890,20 @@ impl Translator {
         to: &str,
         from: Option<&str>,
     ) -> Result<String, GrammarError> {
+        self.write_with(adapted, to, from, Options::default())
+    }
+
+    pub(crate) fn write_with(
+        &self,
+        adapted: &Node,
+        to: &str,
+        from: Option<&str>,
+        options: Options,
+    ) -> Result<String, GrammarError> {
+        if let Some(lookup) = crate::questions::lookup(adapted) {
+            let text = crate::questions::write(lookup, to, options.question_api)?;
+            return Ok(self.rules.output(&text, to));
+        }
         self.require_support(adapted, to, from)?;
         let written = if natural::is_natural_language(to) {
             (self.stages.write_natural)(adapted, to)?
@@ -911,7 +944,9 @@ impl Translator {
         fragment: bool,
     ) -> Result<PartialTranslation, GrammarError> {
         let (result, emissions) = crate::emission_map::capture(|| {
-            let machine = machine_target_ids().contains(&to)
+            let whole_only = machine_target_ids().contains(&to)
+                || lookup_dialect(from)
+                || lookup_dialect(to)
                 || (!natural::is_natural_language(from)
                     && languages::language_syntax(from)?.machine);
             let whole = if source.trim().is_empty() {
@@ -939,7 +974,7 @@ impl Translator {
                         prose: Vec::new(),
                     }
                 }
-                Err(error) if machine => return Err(error),
+                Err(error) if whole_only => return Err(error),
                 Err(_) => {
                     let parts = crate::partial::translate_partial(self, source, from, to, options)?;
                     if module_enabled(from, to, options) && !parts.complete {
@@ -1043,7 +1078,7 @@ impl Translator {
             meta::integer_arithmetic::normalize_machine_integer_zero(meta, split_version(to).0);
         let adapted = self.adapt(&meta, to, Some(from), options)?;
         styled(
-            self.write_from(&adapted, to, Some(from))?,
+            self.write_with(&adapted, to, Some(from), options)?,
             to,
             options.style,
         )
@@ -1073,7 +1108,7 @@ impl Translator {
         }
         let result = self.to_meta(source, from).and_then(|meta| {
             let adapted = self.adapt(&meta, to, Some(from), options)?;
-            self.write_from(&adapted, to, Some(from))
+            self.write_with(&adapted, to, Some(from), options)
         });
         module_fallback(result, source, from, to, options)
     }
@@ -1161,6 +1196,7 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
     static GROUPS: LazyLock<Vec<(&str, Vec<&str>)>> = LazyLock::new(|| {
         let all: Vec<_> = languages::language_ids()
             .into_iter()
+            .chain(languages::SCALAR_LANGUAGE_IDS)
             .chain(crate::formal::query_languages::query_language_ids())
             .chain(machine_target_ids())
             .chain(natural::natural_language_ids())
@@ -1397,6 +1433,8 @@ pub struct LanguageListing {
     pub machine: bool,
     /// Whether the language accepts relation queries rather than imperative programs.
     pub query: bool,
+    /// A target for scalar functions and output without a common library.
+    pub scalar: bool,
 }
 
 /// The programming languages with their labels and versions, then the
@@ -1404,6 +1442,7 @@ pub struct LanguageListing {
 pub fn languages() -> Vec<LanguageListing> {
     language_ids()
         .into_iter()
+        .chain(languages::SCALAR_LANGUAGE_IDS)
         .chain(crate::formal::query_languages::query_language_ids())
         .chain(machine_target_ids())
         .filter_map(|id| languages::language_syntax(id).ok())
@@ -1413,6 +1452,7 @@ pub fn languages() -> Vec<LanguageListing> {
             versions: versions_of(syntax.id),
             machine: syntax.machine,
             query: syntax.id == "sql",
+            scalar: languages::SCALAR_LANGUAGE_IDS.contains(&syntax.id),
         })
         .collect()
 }

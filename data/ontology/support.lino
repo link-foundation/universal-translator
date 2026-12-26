@@ -1,221 +1,230 @@
 support:
-  exception:
-    rust: 'The Rust writer has no lowering for thrown values, handlers or cleanup across calls'
-  module-import:
-    rust: 'The Rust writer has no ES module resolver or import binding map'
-  module-export:
-    rust: 'The Rust program writer drops export visibility and has no live-binding model'
-  module-reexport:
-    rust: 'The Rust writer has no mapping for exports forwarded through another module'
-  module-state:
-    rust: 'The Rust program writer puts top-level statements in main and does not preserve module storage and initialization'
-  module-asset-import:
-    rust: 'The Rust writer has no compile-time data embedding or asset binding policy'
-  module-host-import:
-    rust: 'The Rust writer has no resolved dependency and API mapping for this package or host module'
-  module-meta:
-    rust: 'The Rust writer has no mapping for module URL or host module metadata'
-  binding-pattern:
-    rust: 'The Rust writer lacks a general lowering for destructuring, missing members and rest bindings'
-  parameter-initializer:
-    rust: 'The Rust writer has no general default binding or argument evaluation lowering'
-  variadic-arguments:
-    rust: 'The Rust writer needs fixed arity or explicit sequence passing and iteration'
-  spread:
-    rust: 'The Rust writer has no general iterable or object spread lowering'
-  dynamic-object:
-    rust: 'The Rust writer needs a known record or collection type and has no general JavaScript object value'
-  dynamic-property:
-    rust: 'Rust field, collection and method access require a resolved receiver and a key or member mapping'
-  prototype-object:
-    rust: 'The Rust writer supports a constrained class and record model and needs resolved class and receiver semantics'
-  conditional-value:
-    rust: 'The Rust writer has no general JavaScript conditional expression and truthiness lowering'
-  sequence-value:
-    rust: 'The Rust writer needs ordered evaluation that preserves side effects and yields the final operand'
-  nullish-value:
-    rust: 'The Rust writer has no general JS null and undefined value model or nullish fallback lowering'
-  optional-chain:
-    rust: 'The Rust writer has no optional-chain lowering that preserves nullish tests and evaluation order'
-  async-function:
-    rust: 'The Rust writer has no promise, event-loop or async error lowering'
-  generator-function:
-    rust: 'The Rust writer has no generator state-machine lowering'
-  regular-expression:
-    rust: 'The Rust writer has no JavaScript-compatible regular expression mapping'
-  arbitrary-integer:
-    rust: 'The Rust writer has no arbitrary-precision integer runtime mapping'
-  javascript-coercion:
-    rust: 'The Rust writer requires known input types and does not implement ECMAScript coercion and runtime type tests'
-  javascript-strict-equality:
-    rust: 'The Rust writer needs known operand types or an equality operation with JavaScript type and identity rules'
-  bitwise-number:
-    rust: 'The Rust writer has no general JavaScript signed or unsigned 32-bit coercion and shift lowering'
-  switch-fallthrough:
-    rust: 'The Rust writer has no general switch fallthrough lowering'
-  do-while:
-    rust: 'The Rust writer has no general lowering for JavaScript post-test loops'
-  standard-runtime-binding:
-    rust: 'The Rust writer needs a resolved API binding and a target implementation for this JavaScript member'
-  keyed-collection:
-    rust: 'A Rust collection mapping needs key types, JavaScript equality and stable iteration order'
-  weak-collection:
-    rust: 'The Rust writer has no weak-key identity and lifetime mapping'
-  json-codec:
-    rust: 'The Rust writer needs a JSON value representation and a codec with matching conversions and error behavior'
-  byte-buffer:
-    rust: 'The Rust writer needs an ownership model for byte storage, views and encoding operations'
-  typescript-declaration:
-    rust: 'A TypeScript declaration needs a Rust API contract mapping rather than executable Rust output'
-  typescript-generic:
-    rust: 'The Rust writer has no general mapping for TypeScript type parameters and constraints'
-  typescript-structural-type:
-    rust: 'The Rust writer needs a declared nominal type, trait or callable contract'
-  typescript-composed-type:
-    rust: 'The Rust writer has no general choice of Rust representation for TypeScript unions and intersections'
-  typescript-type-projection:
-    rust: 'The Rust writer has no general lowering for TypeScript mapped, indexed or projected types'
-  non-query-program:
-    writer-sql: 'SQL requires top-level selection queries or printable text, literal text lengths, portable integer expressions, closed integer recurrences and bounded conditional ranges in a SQLite script'
-  query:
-    writer-query-es5: 'Query emission requires ECMAScript 2015 arrow functions'
-    writer-without-query: 'This target has no writer for selection queries'
-  stepped-range:
-    writer-without-stepped-range: 'This target needs a lowering for captured bounds and signed steps'
-  deferred-query:
-    writer-sql: 'SQL selection execution cannot preserve a deferred iterator'
-    writer-eager-query: 'Deferred query emission requires a lazy iterator'
-  single-value-row-projection:
-    writer-sql: 'SQL row projections require at least two values'
-  non-scalar-query-projection:
-    writer-sql: 'SQL row projection fields must be scalar'
-  record:
-    writer-record: 'This target has no writer for record declarations, construction and named fields'
-  duplicate-record-definition:
-    writer-record-definition: 'Duplicate record definitions'
-  unresolved-record-reference:
-    writer-record-definition: 'Record construction and references require instance translation'
-  native-entry:
-    writer-without-native-entry: 'C entry-point parameters require a target mapping'
-  native-entry-signature:
-    writer-c-entry: 'C entry point requires an integer count and a text vector'
-  native-c-expression:
-    writer-without-c-expressions: 'Native C expressions require a target mapping'
-  cpp-character-operation:
-    writer-without-cpp-expressions: 'C++ character and string expressions require a target mapping'
-  cpp-direct-initialization:
-    writer-without-cpp-expressions: 'C++ direct initialization requires a library mapping'
-  cpp-list-initialization:
-    writer-without-cpp-expressions: 'C++ initializer lists require a target mapping'
-  cpp-template-call:
-    writer-without-cpp-expressions: 'C++ template call requires a library mapping'
-  cpp-template-type:
-    writer-without-cpp-template-types: 'C++ template type requires a library mapping'
-  cpp-shift-or-stream:
-    writer-without-cpp-expressions: 'C++ shift or stream operator requires a mapping'
-  cpp-scoped-using:
-    writer-without-cpp-expressions: 'Block-scoped C++ using declarations require a target mapping'
-  cpp-file-scope-state:
-    writer-machine: 'The machine writers have no mapping for C++ file-scope state'
-  array-growth:
-    writer-array-growth: 'The target writer uses fixed-size arrays or has no growable-array lowering'
-  numeric-array-parameter:
-    writer-machine-without-array-parameters: 'The machine writer has no calling convention for numeric arrays'
-  common-collections:
-    writer-collections: 'The target has no common-library implementation of maps, stacks and queues'
-  character-input:
-    writer-character-input: 'The target has no runtime binding for reading a single character'
-  standard-input:
-    writer-standard-input: 'The target has no runtime binding for reading standard input'
-  file-io:
-    writer-io: 'The target has no runtime bindings for reading and writing UTF-8 files'
-  file-append:
-    writer-file-append: 'The target has no runtime binding for appending UTF-8 text to a file'
-  filesystem:
-    writer-filesystem: 'The target lacks the required filesystem operations'
-  file-lines:
-    writer-file-lines: 'The target has no runtime binding for reading a UTF-8 file as lines'
-  file-bytes:
-    writer-file-bytes: 'The target has no runtime bindings for reading and writing files as bytes'
-  process-arguments:
-    writer-process-arguments: 'The target has no writer for a text array of command-line arguments'
-  real-number:
-    bash: 'Bash arithmetic works with integers only'
-  real-printing:
-    common-library: 'The common library writes a text or an integer; it has no write for a real'
-  text-length:
-    writer-text-length: 'The writer has no Unicode scalar length lowering'
-  text-indexing:
-    writer-text-indexing: 'The writer has no scalar-to-text indexing lowering'
-  text-substring:
-    writer-text-substring: 'The writer has no Unicode scalar substring lowering'
-  text-character-iteration:
-    objc: 'The Objective-C writer has no array of owned one-scalar strings'
-    machine: 'The machine writers have no Unicode scalar iteration lowering'
-    writer-text-character-iteration: 'The writer has no sequence of one-scalar text values'
-  text-comparison:
-    writer-text-comparison: 'The writer has no Unicode scalar order comparison'
-  text-embedded-nul:
-    c: 'The C writer represents text as a NUL-terminated string'
-    objc: 'The Objective-C writer represents text as a NUL-terminated string'
-    r: 'R character vectors cannot contain embedded NUL'
-    bash: 'Bash variables cannot contain embedded NUL'
-  function-value:
-    machine: 'The machine writers have no indirect calls or closure environments'
-    c: 'Function pointers need an explicit environment record to carry lexical captures'
-    pascal: 'Pascal supports named scalar callbacks and immutable unary integer closures'
-    fortran: 'The writer has no procedure interface or escaping procedure environment'
-    ada: 'Ada supports named scalar callbacks and immutable unary integer closures'
-    objc: 'The ObjPak writer only lowers blocks used by known runtime messages'
-    bash: 'Shell function names do not retain a lexical environment'
-    zig: 'Zig supports named scalar callbacks and immutable unary integer closures'
-    gml: 'The writer has no function-value lowering for GameMaker runtime scopes'
-    sql: 'SQL queries have no portable callable values'
-  mutable-closure:
-    cpp: 'The writer captures by value to let closures outlive their defining scope'
-    rust: 'The writer captures owned values and does not lower shared mutable bindings to cells'
-    r: 'The writer has no enclosing-environment assignment lowering'
-    python: 'The writer has no nonlocal assignment lowering'
-    matlab: 'Anonymous function handles capture values when created'
-    java: 'The generated closure environment stores values in final parameters'
-    lean: 'The writer uses mutable do-block locals and does not create shared references for closures'
-    rocq: 'The writer represents assignment as a fresh binding in its output-effect model'
-  statement-closure:
-    writer-natural: 'The natural language writer requires a single expression for the body of a lambda'
-    python: 'A lambda only permits an expression and the writer does not lift a statement body into a nested def'
-    scala: 'The writer has no local return lowering for a statement lambda'
-    matlab: 'An anonymous function handle only permits an expression'
-    lean: 'The writer has no effect analysis for a statement lambda'
-    rocq: 'The writer has no action lowering for a statement lambda'
-  text-decode-utf8:
-    writer-text-decode-utf8: 'The writer has no UTF-8 byte slice decoder'
-  binary64-decode:
-    writer-binary64-decode: 'The writer has no little-endian binary64 byte decoder'
-  binary64-encode:
-    writer-binary64-encode: 'The writer has no little-endian binary64 byte encoder'
-  parse-integer-radix:
-    writer-parse-integer-radix: 'The writer has no integer parser with a variable radix'
-  format-integer-radix:
-    writer-format-integer-radix: 'The writer has no integer formatter with a variable radix'
-  text-utf16-length:
-    writer-text-utf16-length: 'The writer has no UTF-16 code unit length lowering for String.length'
-  text-utf8-length:
-    writer-text-utf8-length: 'The writer has no UTF-8 byte length lowering for text'
-  text-utf8-byte:
-    writer-text-utf8-byte: 'The writer has no UTF-8 byte access lowering for text'
-  random-below:
-    writer-random-below: 'The writer has no bounded pseudo-random integer operation'
-  absolute-value:
-    writer-absolute-value: 'The writer has no numeric absolute value binding for Math.abs'
-  documentation-write:
-    writer-documentation: 'The writer has no runtime documentation assignment binding'
-  question:
-    writer-question: 'The writer has no runtime introspection binding'
-  unknown-member:
-    all: 'A member nothing in the reading resolved would be copied verbatim into the target'
-  threads:
-    writer-system-library: 'This target has no common-library binding for starting and joining threads'
-  tcp-sockets:
-    writer-system-library: 'This target has no common-library binding for TCP listeners and streams'
-  object-methods:
-    writer-objects: 'This target has no writer for classes with instance fields and dynamically dispatched methods'
+  exception
+    rust 'The Rust writer has no lowering for thrown values, handlers or cleanup across calls'
+  module-import
+    rust 'The Rust writer has no ES module resolver or import binding map'
+  module-export
+    rust 'The Rust program writer drops export visibility and has no live-binding model'
+  module-reexport
+    rust 'The Rust writer has no mapping for exports forwarded through another module'
+  module-state
+    rust 'The Rust program writer puts top-level statements in main and does not preserve module storage and initialization'
+  module-asset-import
+    rust 'The Rust writer has no compile-time data embedding or asset binding policy'
+  module-host-import
+    rust 'The Rust writer has no resolved dependency and API mapping for this package or host module'
+  module-meta
+    rust 'The Rust writer has no mapping for module URL or host module metadata'
+  binding-pattern
+    rust 'The Rust writer lacks a general lowering for destructuring, missing members and rest bindings'
+  parameter-initializer
+    rust 'The Rust writer has no general default binding or argument evaluation lowering'
+  variadic-arguments
+    rust 'The Rust writer needs fixed arity or explicit sequence passing and iteration'
+  spread
+    rust 'The Rust writer has no general iterable or object spread lowering'
+  dynamic-object
+    rust 'The Rust writer needs a known record or collection type and has no general JavaScript object value'
+  dynamic-property
+    rust 'Rust field, collection and method access require a resolved receiver and a key or member mapping'
+  prototype-object
+    rust 'The Rust writer supports a constrained class and record model and needs resolved class and receiver semantics'
+  conditional-value
+    rust 'The Rust writer has no general JavaScript conditional expression and truthiness lowering'
+  sequence-value
+    rust 'The Rust writer needs ordered evaluation that preserves side effects and yields the final operand'
+  nullish-value
+    rust 'The Rust writer has no general JS null and undefined value model or nullish fallback lowering'
+  optional-chain
+    rust 'The Rust writer has no optional-chain lowering that preserves nullish tests and evaluation order'
+  async-function
+    rust 'The Rust writer has no promise, event-loop or async error lowering'
+  generator-function
+    rust 'The Rust writer has no generator state-machine lowering'
+  regular-expression
+    rust 'The Rust writer has no JavaScript-compatible regular expression mapping'
+  arbitrary-integer
+    rust 'The Rust writer has no arbitrary-precision integer runtime mapping'
+  javascript-coercion
+    rust 'The Rust writer requires known input types and does not implement ECMAScript coercion and runtime type tests'
+  javascript-strict-equality
+    rust 'The Rust writer needs known operand types or an equality operation with JavaScript type and identity rules'
+  bitwise-number
+    rust 'The Rust writer has no general JavaScript signed or unsigned 32-bit coercion and shift lowering'
+  switch-fallthrough
+    rust 'The Rust writer has no general switch fallthrough lowering'
+  do-while
+    rust 'The Rust writer has no general lowering for JavaScript post-test loops'
+  standard-runtime-binding
+    rust 'The Rust writer needs a resolved API binding and a target implementation for this JavaScript member'
+  keyed-collection
+    rust 'A Rust collection mapping needs key types, JavaScript equality and stable iteration order'
+  weak-collection
+    rust 'The Rust writer has no weak-key identity and lifetime mapping'
+  json-codec
+    rust 'The Rust writer needs a JSON value representation and a codec with matching conversions and error behavior'
+  byte-buffer
+    rust 'The Rust writer needs an ownership model for byte storage, views and encoding operations'
+  typescript-declaration
+    rust 'A TypeScript declaration needs a Rust API contract mapping rather than executable Rust output'
+  typescript-generic
+    rust 'The Rust writer has no general mapping for TypeScript type parameters and constraints'
+  typescript-structural-type
+    rust 'The Rust writer needs a declared nominal type, trait or callable contract'
+  typescript-composed-type
+    rust 'The Rust writer has no general choice of Rust representation for TypeScript unions and intersections'
+  typescript-type-projection
+    rust 'The Rust writer has no general lowering for TypeScript mapped, indexed or projected types'
+  non-equational-program
+    agda 'Agda requires pure equations, immutable bindings and natural-number addition or multiplication'
+  non-scalar-program
+    agda 'This dialect writes scalar functions, bindings, expressions and standard output'
+    blood 'This dialect writes scalar functions, bindings, expressions and standard output'
+    crystal 'This dialect writes scalar functions, bindings, expressions and standard output'
+    elixir 'This dialect writes scalar functions, bindings, expressions and standard output'
+    kova 'This dialect writes scalar functions, bindings, expressions and standard output'
+    rattle 'This dialect writes scalar functions, bindings, expressions and standard output'
+  non-query-program
+    writer-sql 'SQL requires top-level selection queries or printable text, literal text lengths, portable integer expressions, closed integer recurrences and bounded conditional ranges in a SQLite script'
+  query
+    writer-query-es5 'Query emission requires ECMAScript 2015 arrow functions'
+    writer-without-query 'This target has no writer for selection queries'
+  stepped-range
+    writer-without-stepped-range 'This target needs a lowering for captured bounds and signed steps'
+  deferred-query
+    writer-sql 'SQL selection execution cannot preserve a deferred iterator'
+    writer-eager-query 'Deferred query emission requires a lazy iterator'
+  single-value-row-projection
+    writer-sql 'SQL row projections require at least two values'
+  non-scalar-query-projection
+    writer-sql 'SQL row projection fields must be scalar'
+  record
+    writer-record 'This target has no writer for record declarations, construction and named fields'
+  duplicate-record-definition
+    writer-record-definition 'Duplicate record definitions'
+  unresolved-record-reference
+    writer-record-definition 'Record construction and references require instance translation'
+  native-entry
+    writer-without-native-entry 'C entry-point parameters require a target mapping'
+  native-entry-signature
+    writer-c-entry 'C entry point requires an integer count and a text vector'
+  native-c-expression
+    writer-without-c-expressions 'Native C expressions require a target mapping'
+  cpp-character-operation
+    writer-without-cpp-expressions 'C++ character and string expressions require a target mapping'
+  cpp-direct-initialization
+    writer-without-cpp-expressions 'C++ direct initialization requires a library mapping'
+  cpp-list-initialization
+    writer-without-cpp-expressions 'C++ initializer lists require a target mapping'
+  cpp-template-call
+    writer-without-cpp-expressions 'C++ template call requires a library mapping'
+  cpp-template-type
+    writer-without-cpp-template-types 'C++ template type requires a library mapping'
+  cpp-shift-or-stream
+    writer-without-cpp-expressions 'C++ shift or stream operator requires a mapping'
+  cpp-scoped-using
+    writer-without-cpp-expressions 'Block-scoped C++ using declarations require a target mapping'
+  cpp-file-scope-state
+    writer-machine 'The machine writers have no mapping for C++ file-scope state'
+  array-growth
+    writer-array-growth 'The target writer uses fixed-size arrays or has no growable-array lowering'
+  numeric-array-parameter
+    writer-machine-without-array-parameters 'The machine writer has no calling convention for numeric arrays'
+  common-collections
+    writer-collections 'The target has no common-library implementation of maps, stacks and queues'
+  character-input
+    writer-character-input 'The target has no runtime binding for reading a single character'
+  standard-input
+    writer-standard-input 'The target has no runtime binding for reading standard input'
+  file-io
+    writer-io 'The target has no runtime bindings for reading and writing UTF-8 files'
+  file-append
+    writer-file-append 'The target has no runtime binding for appending UTF-8 text to a file'
+  filesystem
+    writer-filesystem 'The target lacks the required filesystem operations'
+  file-lines
+    writer-file-lines 'The target has no runtime binding for reading a UTF-8 file as lines'
+  file-bytes
+    writer-file-bytes 'The target has no runtime bindings for reading and writing files as bytes'
+  process-arguments
+    writer-process-arguments 'The target has no writer for a text array of command-line arguments'
+  real-number
+    bash 'Bash arithmetic works with integers only'
+  real-printing
+    common-library 'The common library writes a text or an integer; it has no write for a real'
+  text-length
+    writer-text-length 'The writer has no Unicode scalar length lowering'
+  text-indexing
+    writer-text-indexing 'The writer has no scalar-to-text indexing lowering'
+  text-substring
+    writer-text-substring 'The writer has no Unicode scalar substring lowering'
+  text-character-iteration
+    objc 'The Objective-C writer has no array of owned one-scalar strings'
+    machine 'The machine writers have no Unicode scalar iteration lowering'
+    writer-text-character-iteration 'The writer has no sequence of one-scalar text values'
+  text-comparison
+    writer-text-comparison 'The writer has no Unicode scalar order comparison'
+  text-embedded-nul
+    c 'The C writer represents text as a NUL-terminated string'
+    objc 'The Objective-C writer represents text as a NUL-terminated string'
+    r 'R character vectors cannot contain embedded NUL'
+    bash 'Bash variables cannot contain embedded NUL'
+  function-value
+    machine 'The machine writers have no indirect calls or closure environments'
+    c 'Function pointers need an explicit environment record to carry lexical captures'
+    pascal 'Pascal supports named scalar callbacks and immutable unary integer closures'
+    fortran 'The writer has no procedure interface or escaping procedure environment'
+    ada 'Ada supports named scalar callbacks and immutable unary integer closures'
+    objc 'The ObjPak writer only lowers blocks used by known runtime messages'
+    bash 'Shell function names do not retain a lexical environment'
+    zig 'Zig supports named scalar callbacks and immutable unary integer closures'
+    gml 'The writer has no function-value lowering for GameMaker runtime scopes'
+    sql 'SQL queries have no portable callable values'
+  mutable-closure
+    cpp 'The writer captures by value to let closures outlive their defining scope'
+    rust 'The writer captures owned values and does not lower shared mutable bindings to cells'
+    r 'The writer has no enclosing-environment assignment lowering'
+    python 'The writer has no nonlocal assignment lowering'
+    matlab 'Anonymous function handles capture values when created'
+    java 'The generated closure environment stores values in final parameters'
+    lean 'The writer uses mutable do-block locals and does not create shared references for closures'
+    rocq 'The writer represents assignment as a fresh binding in its output-effect model'
+  statement-closure
+    writer-natural 'The natural language writer requires a single expression for the body of a lambda'
+    python 'A lambda only permits an expression and the writer does not lift a statement body into a nested def'
+    scala 'The writer has no local return lowering for a statement lambda'
+    matlab 'An anonymous function handle only permits an expression'
+    lean 'The writer has no effect analysis for a statement lambda'
+    rocq 'The writer has no action lowering for a statement lambda'
+  text-decode-utf8
+    writer-text-decode-utf8 'The writer has no UTF-8 byte slice decoder'
+  binary64-decode
+    writer-binary64-decode 'The writer has no little-endian binary64 byte decoder'
+  binary64-encode
+    writer-binary64-encode 'The writer has no little-endian binary64 byte encoder'
+  parse-integer-radix
+    writer-parse-integer-radix 'The writer has no integer parser with a variable radix'
+  format-integer-radix
+    writer-format-integer-radix 'The writer has no integer formatter with a variable radix'
+  text-utf16-length
+    writer-text-utf16-length 'The writer has no UTF-16 code unit length lowering for String.length'
+  text-utf8-length
+    writer-text-utf8-length 'The writer has no UTF-8 byte length lowering for text'
+  text-utf8-byte
+    writer-text-utf8-byte 'The writer has no UTF-8 byte access lowering for text'
+  random-below
+    writer-random-below 'The writer has no bounded pseudo-random integer operation'
+  absolute-value
+    writer-absolute-value 'The writer has no numeric absolute value binding for Math.abs'
+  documentation-write
+    writer-documentation 'The writer has no runtime documentation assignment binding'
+  question
+    writer-question 'The writer has no runtime introspection binding'
+  unknown-member
+    all 'A member nothing in the reading resolved would be copied verbatim into the target'
+  threads
+    writer-system-library 'This target has no common-library binding for starting and joining threads'
+  tcp-sockets
+    writer-system-library 'This target has no common-library binding for TCP listeners and streams'
+  object-methods
+    writer-objects 'This target has no writer for classes with instance fields and dynamically dispatched methods'

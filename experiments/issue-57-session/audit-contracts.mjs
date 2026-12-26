@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Exercise both translation directions and the JS behavior of every reviewed
-// textual fixture, even while the strict all-native job is blocked by gaps.
+// Exercise both translation directions and the JS behavior of the pinned
+// issue 57 profiles. The separate inventory reports all current targets.
 // Never use this script on downloaded or generated wiki programs.
 import { performance } from 'node:perf_hooks';
 import { readFile, readdir } from 'node:fs/promises';
@@ -10,10 +10,10 @@ import {
   prepareChecked,
   javascriptEngine,
   rustEngine,
-  rosettaTargets,
+  probeTargets,
   assertBehavior,
   verifySource,
-  caseProblems,
+  probeProblems,
 } from '../../scripts/check-rosetta.mjs';
 import { readCatalog } from '../../scripts/rosetta-catalog.mjs';
 
@@ -65,7 +65,7 @@ function checkTask(test, engine) {
     }
   }
   assertBehavior(observe, test.source, 'javascript', test.runs);
-  for (const id of rosettaTargets) {
+  for (const id of probeTargets) {
     check('roundTrip', id, () => {
       const output = checkedTranslation(engine, test.source, 'javascript', id);
       const back = checkedTranslation(engine, output, id, 'javascript');
@@ -110,20 +110,20 @@ for (const task of catalog) {
     continue;
   }
   const test = JSON.parse(await readFile(new URL(file, root)));
-  const missing = rosettaTargets.filter(
+  const missing = probeTargets.filter(
     (id) => id !== 'javascript' && !Object.hasOwn(test.sources, id)
   );
-  const problems = caseProblems(test, task);
+  const problems = probeProblems(test, task);
   if (task.revision !== test.revision) {
     throw new Error(`Stale task ${task.pageid}`);
   }
   const checks = engines.map((engine) =>
-    checkTask(test, prepareChecked(engine, test, rosettaTargets))
+    checkTask(test, prepareChecked(engine, test, probeTargets))
   );
   console.log(
     JSON.stringify({
       ...task,
-      targets: rosettaTargets.length,
+      targets: probeTargets.length,
       missing,
       problems,
       checks,

@@ -132,6 +132,7 @@ export default [
       '**/node_modules/**',
       // Pinned external grammar sources are verified by their digest gate.
       'vendor/meta-language-grammar/**',
+      'vendor/links-notation/**',
       'coverage/**',
       'dist/**',
       '**/dist/**',

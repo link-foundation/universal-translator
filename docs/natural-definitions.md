@@ -7,30 +7,36 @@ production to its semantic concept and lists the required capture sorts.
 An undefined reference, unknown meaning, missing capture, or unproductive
 cycle fails while the profile is compiled.
 
+A colon defines a document-wide identity. In the example, `request:`
+and `print-line:` are unique definitions. The repeated `sequence`,
+`literal`, `capture` and `reference` heads are references in anonymous
+links. A reference can appear anywhere the same operation is needed.
+The same rule applies to field names and language IDs in lexicons.
+
 Profiles still extend a shipped language. This complete profile accepts
 unbounded compositions within the parser's resource limits:
 
 ```links
 natural:
-  id: recursive-english
-  extends: english
-  definitions:
-    terms:
+  id recursive-english
+  extends english
+  definitions
+    terms
       request:
-        choice:
-          sequence:
-            literal: 'Write '
-            capture: value
-            literal: ' now'
-          sequence:
-            literal: 'please '
-            reference: request
-          sequence:
-            reference: request
-            literal: ' again'
-    productions:
+        choice
+          sequence
+            literal 'Write '
+            capture value
+            literal ' now'
+          sequence
+            literal 'please '
+            reference request
+          sequence
+            reference request
+            literal ' again'
+    productions
       print-line:
-        reference: request
+        reference request
 ```
 
 The reader accepts `please please Write 1 plus 2 now again again.` and
@@ -43,9 +49,9 @@ not expanded into a finite list before reading.
 semantic operations. A reference can rename captures explicitly.
 
 ```links
-reference: element
-  array: source
-  index: position
+reference element
+  array source
+  index position
 ```
 
 Inherited references retain the definition they originally named when a child shadows that name.

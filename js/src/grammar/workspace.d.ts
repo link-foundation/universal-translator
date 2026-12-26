@@ -49,8 +49,7 @@ export type GrammarTransform<Value, Context> = (
   context: Context
 ) => Value;
 type Hooks<Value, Context> =
-  | GrammarTransform<Value, Context>
-  | GrammarTransform<Value, Context>[];
+  GrammarTransform<Value, Context> | GrammarTransform<Value, Context>[];
 export interface GrammarContext extends GrammarSelection {
   provenance?: GrammarProvenance[];
   source?: string;

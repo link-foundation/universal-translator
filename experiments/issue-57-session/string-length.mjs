@@ -1,3 +1,4 @@
+import controlledProfiles from '../../examples/rosetta/priority/controlled-profiles.mjs';
 import task from '../../examples/rosetta/832.json' with { type: 'json' };
 import {
   assertBehavior,
@@ -7,10 +8,9 @@ import {
   verifySource,
 } from '../../scripts/check-rosetta.mjs';
 import { observeProgram } from '../../examples/programs/verify-native.mjs';
-import { naturalLanguageIds } from '../../js/src/index.js';
 
 const [binary, selection] = process.argv.slice(2);
-const naturalSources = new Set(naturalLanguageIds());
+const naturalSources = new Set(controlledProfiles);
 const defaultTargets = [
   'javascript',
   'javascript@es5',

@@ -1,160 +1,160 @@
 natural:
-  id: minimal-portuguese
-  label: 'Minimal Portuguese (NSM semantic primes)'
-  extends: portuguese
-  profile: minimal-english
-  source: 'https://en.wikipedia.org/wiki/Natural_semantic_metalanguage'
-  definitions:
-    productions:
+  id minimal-portuguese
+  label 'Minimal Portuguese (NSM semantic primes)'
+  extends portuguese
+  profile minimal-english
+  source 'https://en.wikipedia.org/wiki/Natural_semantic_metalanguage'
+  definitions
+    productions
       element:
-        sequence:
-          literal: 'a parte '
-          capture: index
-          literal: ' de '
-          capture: array
+        sequence
+          literal 'a parte '
+          capture index
+          literal ' de '
+          capture array
       set-element:
-        sequence:
-          literal: 'Depois disto, '
-          reference: element
-            array: name
-          literal: ' é '
-          capture: value
-  definitions:
-    productions:
+        sequence
+          literal 'Depois disto, '
+          reference element
+            array name
+          literal ' é '
+          capture value
+  definitions
+    productions
       function:
-        sequence:
-          literal: 'É assim que alguém faz '
-          capture: name
-          literal: ' com '
-          capture: parameters
+        sequence
+          literal 'É assim que alguém faz '
+          capture name
+          literal ' com '
+          capture parameters
       function-without-parameters:
-        sequence:
-          literal: 'É assim que alguém faz '
-          capture: name
+        sequence
+          literal 'É assim que alguém faz '
+          capture name
       declare:
-        sequence:
-          literal: 'Há '
-          capture: name
-          literal: ', é '
-          capture: value
+        sequence
+          literal 'Há '
+          capture name
+          literal ', é '
+          capture value
       assign:
-        sequence:
-          literal: 'Depois disto, '
-          capture: name
-          literal: ' é '
-          capture: value
+        sequence
+          literal 'Depois disto, '
+          capture name
+          literal ' é '
+          capture value
       print-line:
-        sequence:
-          literal: 'Dizer '
-          capture: value
-          literal: ' em uma linha'
+        sequence
+          literal 'Dizer '
+          capture value
+          literal ' em uma linha'
       print:
-        sequence:
-          literal: 'Dizer '
-          capture: value
+        sequence
+          literal 'Dizer '
+          capture value
       return-value:
-        sequence:
-          literal: 'A resposta é '
-          capture: value
+        sequence
+          literal 'A resposta é '
+          capture value
       return:
-        literal: 'Parar aqui'
+        literal 'Parar aqui'
       nothing:
-        literal: 'Não fazer nada'
+        literal 'Não fazer nada'
       evaluate:
-        sequence:
-          literal: 'Fazer '
-          capture: expression
+        sequence
+          literal 'Fazer '
+          capture expression
       if:
-        sequence:
-          literal: 'Se '
-          capture: condition
-          literal: ', fazer isto'
+        sequence
+          literal 'Se '
+          capture condition
+          literal ', fazer isto'
       else-if:
-        sequence:
-          literal: 'Se não, se '
-          capture: condition
-          literal: ', fazer isto'
+        sequence
+          literal 'Se não, se '
+          capture condition
+          literal ', fazer isto'
       else:
-        literal: 'Se não, fazer isto'
+        literal 'Se não, fazer isto'
       while:
-        sequence:
-          literal: 'Quando '
-          capture: condition
-          literal: ', fazer isto muitas vezes'
+        sequence
+          literal 'Quando '
+          capture condition
+          literal ', fazer isto muitas vezes'
       for:
-        sequence:
-          literal: 'Para todos os '
-          capture: variable
-          literal: ' de '
-          capture: start
-          literal: ' até '
-          capture: last
-          literal: ', fazer isto'
+        sequence
+          literal 'Para todos os '
+          capture variable
+          literal ' de '
+          capture start
+          literal ' até '
+          capture last
+          literal ', fazer isto'
       for-stepped:
-        sequence:
-          literal: 'Para todos os '
-          capture: variable
-          literal: ' de '
-          literal: '“range” ('
-          capture: start
-          literal: ') ('
-          capture: end
-          literal: ') ('
-          capture: step
-          literal: '), fazer isto'
+        sequence
+          literal 'Para todos os '
+          capture variable
+          literal ' de '
+          literal '“range” ('
+          capture start
+          literal ') ('
+          capture end
+          literal ') ('
+          capture step
+          literal '), fazer isto'
       call-without-arguments:
-        sequence:
-          capture: callee
-          literal: ' ( )'
+        sequence
+          capture callee
+          literal ' ( )'
       join:
-        sequence:
-          capture: left
-          literal: ' depois '
-          capture: right
+        sequence
+          capture left
+          literal ' depois '
+          capture right
       equal:
-        sequence:
-          capture: left
-          literal: ' é o mesmo que '
-          capture: right
+        sequence
+          capture left
+          literal ' é o mesmo que '
+          capture right
       not-equal:
-        sequence:
-          capture: left
-          literal: ' não é o mesmo que '
-          capture: right
+        sequence
+          capture left
+          literal ' não é o mesmo que '
+          capture right
       less:
-        sequence:
-          capture: left
-          literal: ' é menos que '
-          capture: right
+        sequence
+          capture left
+          literal ' é menos que '
+          capture right
       less-or-equal:
-        sequence:
-          capture: left
-          literal: ' não é mais que '
-          capture: right
+        sequence
+          capture left
+          literal ' não é mais que '
+          capture right
       greater:
-        sequence:
-          capture: left
-          literal: ' é mais que '
-          capture: right
+        sequence
+          capture left
+          literal ' é mais que '
+          capture right
       greater-or-equal:
-        sequence:
-          capture: left
-          literal: ' não é menos que '
-          capture: right
+        sequence
+          capture left
+          literal ' não é menos que '
+          capture right
       array:
-        sequence:
-          literal: 'estas coisas ('
-          capture: elements
-          literal: ')'
+        sequence
+          literal 'estas coisas ('
+          capture elements
+          literal ')'
       new-array:
-        sequence:
-          capture: length
-          literal: ' coisas como '
-          capture: fill
+        sequence
+          capture length
+          literal ' coisas como '
+          capture fill
       length:
-        sequence:
-          literal: 'quantas partes há em '
-          capture: array
-  rules:
-    primes: portuguese
-    extra-words: que com de em linha a resposta parar nada vezes para os até o oposto ou e menos dividido por módulo falso quantas
+        sequence
+          literal 'quantas partes há em '
+          capture array
+  rules
+    primes portuguese
+    extra-words que com de em linha a resposta parar nada vezes para os até o oposto ou e menos dividido por módulo falso quantas

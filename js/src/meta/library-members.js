@@ -1153,7 +1153,8 @@ function resolveScalarCall(current, language, version, imports, typeOf) {
     return scalar ?? { ...current, unresolvedMember: callee };
   }
   if (hasSpelling(absMember, 'call', callee, language)) {
-    return numeric(type)
+    return numeric(type) ||
+      (args.length === 1 && value.kind === 'Name' && !type)
       ? withSpelling(absoluteValue(absoluteValueName, args), callee)
       : { ...current, unresolvedMember: callee };
   }

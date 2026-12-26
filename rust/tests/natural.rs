@@ -97,6 +97,7 @@ fn every_language_and_standard_is_described() {
         "polish",
         "ukrainian",
         "hausa",
+        "hebrew",
         "gujarati",
         "punjabi",
         "dutch",
@@ -123,6 +124,7 @@ fn every_language_and_standard_is_described() {
         ("minimal-german", "Minimal German"),
         ("minimal-gujarati", "Minimal Gujarati"),
         ("minimal-hausa", "Minimal Hausa"),
+        ("minimal-hebrew", "Minimal Hebrew"),
         ("minimal-hindi", "Minimal Hindi"),
         ("minimal-indonesian", "Minimal Indonesian"),
         ("minimal-italian", "Minimal Italian"),
@@ -428,4 +430,17 @@ fn function_references_nested_calls_and_captured_names() {
         .translate(source, "javascript", "english", Mode::default())
         .unwrap_err();
     assert!(err.to_string().contains("statement-closure"), "{err}");
+}
+
+#[test]
+fn reads_independent_hebrew_greetings() {
+    let translator = Translator::new();
+    let expected = translator.to_meta("print(\"שלום\")", "python").unwrap();
+    for (id, source) in [
+        ("hebrew", "הדפס «שלום» ואז עבור לשורה חדשה."),
+        ("minimal-hebrew", "אמור «שלום» בשורה אחת."),
+    ] {
+        let actual = translator.to_meta(source, id).unwrap();
+        assert_eq!(meaning_difference(&expected, &actual), None, "{id}");
+    }
 }

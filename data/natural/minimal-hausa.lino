@@ -1,147 +1,147 @@
 natural:
-  id: minimal-hausa
-  label: 'Minimal Hausa (NSM semantic primes)'
-  extends: hausa
-  profile: minimal-english
-  source: 'https://en.wikipedia.org/wiki/Natural_semantic_metalanguage'
-  definitions:
-    productions:
+  id minimal-hausa
+  label 'Minimal Hausa (NSM semantic primes)'
+  extends hausa
+  profile minimal-english
+  source 'https://en.wikipedia.org/wiki/Natural_semantic_metalanguage'
+  definitions
+    productions
       element:
-        sequence:
-          literal: 'sashe '
-          capture: index
-          literal: ' na '
-          capture: array
+        sequence
+          literal 'sashe '
+          capture index
+          literal ' na '
+          capture array
       set-element:
-        sequence:
-          literal: 'Bayan wannan, '
-          reference: element
-            array: name
-          literal: ' ya zama '
-          capture: value
-  definitions:
-    productions:
+        sequence
+          literal 'Bayan wannan, '
+          reference element
+            array name
+          literal ' ya zama '
+          capture value
+  definitions
+    productions
       function:
-        sequence:
-          literal: 'Haka wani yake yin '
-          capture: name
-          literal: ' da '
-          capture: parameters
+        sequence
+          literal 'Haka wani yake yin '
+          capture name
+          literal ' da '
+          capture parameters
       function-without-parameters:
-        sequence:
-          literal: 'Haka wani yake yin '
-          capture: name
+        sequence
+          literal 'Haka wani yake yin '
+          capture name
       declare:
-        sequence:
-          literal: 'Akwai '
-          capture: name
-          literal: ', shi ne '
-          capture: value
+        sequence
+          literal 'Akwai '
+          capture name
+          literal ', shi ne '
+          capture value
       assign:
-        sequence:
-          literal: 'Bayan wannan, '
-          capture: name
-          literal: ' ya zama '
-          capture: value
+        sequence
+          literal 'Bayan wannan, '
+          capture name
+          literal ' ya zama '
+          capture value
       print-line:
-        sequence:
-          literal: 'Faɗi '
-          capture: value
-          literal: ' a layi ɗaya'
+        sequence
+          literal 'Faɗi '
+          capture value
+          literal ' a layi ɗaya'
       print:
-        sequence:
-          literal: 'Faɗi '
-          capture: value
+        sequence
+          literal 'Faɗi '
+          capture value
       return-value:
-        sequence:
-          literal: 'Amsar ita ce '
-          capture: value
+        sequence
+          literal 'Amsar ita ce '
+          capture value
       return:
-        literal: 'Tsaya nan'
+        literal 'Tsaya nan'
       nothing:
-        literal: 'Kada ka yi komai'
+        literal 'Kada ka yi komai'
       evaluate:
-        sequence:
-          literal: 'Yi '
-          capture: expression
+        sequence
+          literal 'Yi '
+          capture expression
       if:
-        sequence:
-          literal: 'Idan '
-          capture: condition
-          literal: ', yi wannan'
+        sequence
+          literal 'Idan '
+          capture condition
+          literal ', yi wannan'
       else-if:
-        sequence:
-          literal: 'In ba haka ba, idan '
-          capture: condition
-          literal: ', yi wannan'
+        sequence
+          literal 'In ba haka ba, idan '
+          capture condition
+          literal ', yi wannan'
       else:
-        literal: 'In ba haka ba, yi wannan'
+        literal 'In ba haka ba, yi wannan'
       while:
-        sequence:
-          literal: 'Lokacin da '
-          capture: condition
-          literal: ', yi wannan sau da yawa'
+        sequence
+          literal 'Lokacin da '
+          capture condition
+          literal ', yi wannan sau da yawa'
       for:
-        sequence:
-          literal: 'Ga kowane '
-          capture: variable
-          literal: ' daga '
-          capture: start
-          literal: ' zuwa '
-          capture: last
-          literal: ', yi wannan'
+        sequence
+          literal 'Ga kowane '
+          capture variable
+          literal ' daga '
+          capture start
+          literal ' zuwa '
+          capture last
+          literal ', yi wannan'
       call-without-arguments:
-        sequence:
-          capture: callee
-          literal: ' ( )'
+        sequence
+          capture callee
+          literal ' ( )'
       not:
-        sequence:
-          literal: 'ba '
-          capture: operand
-          literal: ' ba'
+        sequence
+          literal 'ba '
+          capture operand
+          literal ' ba'
       not-equal:
-        sequence:
-          capture: left
-          literal: ' bai yi daidai da '
-          capture: right
-          literal: ' ba'
+        sequence
+          capture left
+          literal ' bai yi daidai da '
+          capture right
+          literal ' ba'
       less:
-        sequence:
-          capture: left
-          literal: ' ya gaza '
-          capture: right
+        sequence
+          capture left
+          literal ' ya gaza '
+          capture right
       less-or-equal:
-        sequence:
-          capture: left
-          literal: ' bai fi '
-          capture: right
-          literal: ' ba'
+        sequence
+          capture left
+          literal ' bai fi '
+          capture right
+          literal ' ba'
       greater:
-        sequence:
-          capture: left
-          literal: ' ya fi '
-          capture: right
+        sequence
+          capture left
+          literal ' ya fi '
+          capture right
       greater-or-equal:
-        sequence:
-          capture: left
-          literal: ' bai gaza '
-          capture: right
-          literal: ' ba'
+        sequence
+          capture left
+          literal ' bai gaza '
+          capture right
+          literal ' ba'
       array:
-        sequence:
-          literal: 'waɗannan abubuwa ('
-          capture: elements
-          literal: ')'
+        sequence
+          literal 'waɗannan abubuwa ('
+          capture elements
+          literal ')'
       new-array:
-        sequence:
-          literal: 'abubuwa '
-          capture: length
-          literal: ' kamar '
-          capture: fill
+        sequence
+          literal 'abubuwa '
+          capture length
+          literal ' kamar '
+          capture fill
       length:
-        sequence:
-          literal: 'yawan sassan '
-          capture: array
-  rules:
-    primes: hausa
-    extra-words: da shi ya a layi amsar ita tsaya kada sau ga daga zuwa sannan ko kuma bai gaza korau ƙari ragi raba modulo ƙarya
+        sequence
+          literal 'yawan sassan '
+          capture array
+  rules
+    primes hausa
+    extra-words da shi ya a layi amsar ita tsaya kada sau ga daga zuwa sannan ko kuma bai gaza korau ƙari ragi raba modulo ƙarya

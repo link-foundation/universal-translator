@@ -5,6 +5,7 @@
 //! independent meta program; "meaning" rules run after type inference;
 //! "context" rules adapt the program to its target (for example comments).
 
+mod argument_passing;
 use crate::meta::ontology::library_spellings;
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, LazyLock};
@@ -158,6 +159,7 @@ pub fn meaning_rules() -> Vec<Rule> {
                 program
             }
         }),
+        rule("argumentPassing", argument_passing::infer),
     ]
 }
 
@@ -408,6 +410,9 @@ fn entry_point(source: Node, language: Option<&str>) -> Node {
     }
     let program = unqualify_class_calls(collect_items(flatten_classes(items.clone())), &items);
     let mut program = super::parser::callbacks::read_callbacks(program, language);
+    if let Some(bindings) = source.get("pointerBindings") {
+        program.set("pointerBindings", bindings.clone());
+    }
     let mut functions = program.node_list("functions");
     let Some(index) = functions
         .iter()
@@ -415,6 +420,17 @@ fn entry_point(source: Node, language: Option<&str>) -> Node {
     else {
         return program;
     };
+    if language
+        .and_then(|id| language_syntax(id).ok())
+        .is_some_and(|s| s.id != "vb" && s.entry_point == super::languages::EntryPoint::TopLevel)
+        && !program.node("main").is_some_and(|main| {
+            main.nodes("statements")
+                .into_iter()
+                .any(is_python_main_guard)
+        })
+    {
+        return program;
+    }
     let entry = functions.remove(index);
     let entry_name = entry.str("name").unwrap_or_default();
     let main = program
@@ -426,6 +442,26 @@ fn entry_point(source: Node, language: Option<&str>) -> Node {
         .into_iter()
         .filter(|statement| !is_call_to(statement, entry_name) && !is_python_main_guard(statement))
         .collect();
+    if language == Some("rust")
+        && let Some(body) = entry.node("body")
+        && statements.iter().any(|s| {
+            s.is("Declaration")
+                && body
+                    .nodes("statements")
+                    .iter()
+                    .any(|local| local.is("Declaration") && local.str("name") == s.str("name"))
+        })
+    {
+        statements.push(
+            Node::new("Evaluate").with(
+                "expression",
+                Node::new("Call")
+                    .with("callee", entry_name)
+                    .with("arguments", Vec::<Node>::new()),
+            ),
+        );
+        return program.with("main", block(statements));
+    }
     if let Some(body) = entry.node("body") {
         statements.extend(body.node_list("statements"));
     }
@@ -1265,6 +1301,14 @@ static PHP_BUILTINS: LazyLock<HashSet<&'static str>> = LazyLock::new(|| {
 // slice operations even when the source has locals with those names.
 fn escaped_binding(name: &str, language: &str, role: Role) -> bool {
     let stem = name.trim_end_matches('_');
+    // A script's ordinary main must not shadow the target's generated entry point.
+    if role == Role::Function
+        && stem.eq_ignore_ascii_case("main")
+        && language_syntax(language)
+            .is_ok_and(|syntax| syntax.entry_point != super::languages::EntryPoint::TopLevel)
+    {
+        return true;
+    }
     match language {
         "rust" | "javascript" | "typescript" => is_reserved(stem, language),
         "perl" => role == Role::Function && PERL_BUILTINS.contains(stem),
@@ -1604,6 +1648,7 @@ pub fn copy_reassigned_parameters(mut program: Node, settings: &Settings) -> Nod
     let Ok(syntax) = language_syntax(&settings.to) else {
         return program;
     };
+    program = argument_passing::borrow(program, syntax.id);
     let immutable = syntax.immutable_parameters;
     if immutable == ImmutableParameters::No {
         return program;
@@ -1616,7 +1661,12 @@ pub fn copy_reassigned_parameters(mut program: Node, settings: &Settings) -> Nod
             let body = item.node("body").cloned().unwrap_or_else(|| block(vec![]));
             let (mut assigned, stored) = mutations(&body);
             if matches!(syntax.id, "rust" | "swift" | "nim") {
-                assigned.extend(stored);
+                assigned.extend(stored.into_iter().filter(|name| {
+                    !item.nodes("parameters").iter().any(|p| {
+                        p.str("name") == Some(name.as_str())
+                            && p.str("passing") == Some("mutable-reference")
+                    })
+                }));
             }
             let source = |name: &str| {
                 if renamed && assigned.contains(name) {

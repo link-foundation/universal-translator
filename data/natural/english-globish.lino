@@ -1,208 +1,208 @@
 natural:
-  id: english-globish
-  label: 'English (Globish)'
-  extends: english
-  profile: globish
-  source: 'https://en.wikipedia.org/wiki/Globish_(Nerri%C3%A8re)'
-  definitions:
-    productions:
+  id english-globish
+  label 'English (Globish)'
+  extends english
+  profile globish
+  source 'https://en.wikipedia.org/wiki/Globish_(Nerri%C3%A8re)'
+  definitions
+    productions
       element:
-        sequence:
-          literal: 'part '
-          capture: index
-          literal: ' of '
-          capture: array
+        sequence
+          literal 'part '
+          capture index
+          literal ' of '
+          capture array
       set-element:
-        sequence:
-          literal: 'Now let '
-          reference: element
-            array: name
-          literal: ' be '
-          capture: value
-  definitions:
-    productions:
+        sequence
+          literal 'Now let '
+          reference element
+            array name
+          literal ' be '
+          capture value
+  definitions
+    productions
       equal:
-        choice:
-          sequence:
-            capture: left
-            literal: ' equals '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' = '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' == '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' equals '
+            capture right
+          sequence
+            capture left
+            literal ' = '
+            capture right
+          sequence
+            capture left
+            literal ' == '
+            capture right
       function:
-        sequence:
-          literal: 'To get '
-          capture: name
-          literal: ' from '
-          capture: parameters
-          literal: ', do this'
+        sequence
+          literal 'To get '
+          capture name
+          literal ' from '
+          capture parameters
+          literal ', do this'
       function-without-parameters:
-        sequence:
-          literal: 'To get '
-          capture: name
-          literal: ', do this'
+        sequence
+          literal 'To get '
+          capture name
+          literal ', do this'
       declare:
-        sequence:
-          literal: 'Let '
-          capture: name
-          literal: ' be '
-          capture: value
+        sequence
+          literal 'Let '
+          capture name
+          literal ' be '
+          capture value
       assign:
-        sequence:
-          literal: 'Now let '
-          capture: name
-          literal: ' be '
-          capture: value
+        sequence
+          literal 'Now let '
+          capture name
+          literal ' be '
+          capture value
       print-line:
-        sequence:
-          literal: 'Say '
-          capture: value
-          literal: ' on a line'
+        sequence
+          literal 'Say '
+          capture value
+          literal ' on a line'
       print:
-        sequence:
-          literal: 'Say '
-          capture: value
+        sequence
+          literal 'Say '
+          capture value
       return-value:
-        sequence:
-          literal: 'Return '
-          capture: value
+        sequence
+          literal 'Return '
+          capture value
       return:
-        literal: Stop
+        literal Stop
       evaluate:
-        sequence:
-          literal: 'Do '
-          capture: expression
+        sequence
+          literal 'Do '
+          capture expression
       if:
-        sequence:
-          literal: 'If '
-          capture: condition
-          literal: ', do this'
+        sequence
+          literal 'If '
+          capture condition
+          literal ', do this'
       else-if:
-        sequence:
-          literal: 'If not, and if '
-          capture: condition
-          literal: ', do this'
+        sequence
+          literal 'If not, and if '
+          capture condition
+          literal ', do this'
       else:
-        literal: 'If not, do this'
+        literal 'If not, do this'
       while:
-        sequence:
-          literal: 'While '
-          capture: condition
-          literal: ', do this again'
+        sequence
+          literal 'While '
+          capture condition
+          literal ', do this again'
       for:
-        sequence:
-          literal: 'For each '
-          capture: variable
-          literal: ' from '
-          capture: start
-          literal: ' to '
-          capture: last
-          literal: ', do this'
+        sequence
+          literal 'For each '
+          capture variable
+          literal ' from '
+          capture start
+          literal ' to '
+          capture last
+          literal ', do this'
       for-stepped:
-        sequence:
-          literal: 'For each '
-          capture: variable
-          literal: ' from '
-          literal: '“range” ('
-          capture: start
-          literal: ') ('
-          capture: end
-          literal: ') ('
-          capture: step
-          literal: '), do this'
+        sequence
+          literal 'For each '
+          capture variable
+          literal ' from '
+          literal '“range” ('
+          capture start
+          literal ') ('
+          capture end
+          literal ') ('
+          capture step
+          literal '), do this'
       for-each:
-        sequence:
-          literal: 'For each '
-          capture: variable
-          literal: ' in '
-          capture: array
-          literal: ', do this'
+        sequence
+          literal 'For each '
+          capture variable
+          literal ' in '
+          capture array
+          literal ', do this'
       join:
-        sequence:
-          capture: left
-          literal: ' then '
-          capture: right
+        sequence
+          capture left
+          literal ' then '
+          capture right
       negate:
-        sequence:
-          literal: 'the opposite of '
-          capture: operand
+        sequence
+          literal 'the opposite of '
+          capture operand
       not-equal:
-        choice:
-          sequence:
-            capture: left
-            literal: ' is not '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' != '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' ≠ '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' <> '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' is not '
+            capture right
+          sequence
+            capture left
+            literal ' != '
+            capture right
+          sequence
+            capture left
+            literal ' ≠ '
+            capture right
+          sequence
+            capture left
+            literal ' <> '
+            capture right
       less:
-        choice:
-          sequence:
-            capture: left
-            literal: ' is less than '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' < '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' is less than '
+            capture right
+          sequence
+            capture left
+            literal ' < '
+            capture right
       less-or-equal:
-        choice:
-          sequence:
-            capture: left
-            literal: ' is not more than '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' <= '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' ≤ '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' is not more than '
+            capture right
+          sequence
+            capture left
+            literal ' <= '
+            capture right
+          sequence
+            capture left
+            literal ' ≤ '
+            capture right
       greater:
-        choice:
-          sequence:
-            capture: left
-            literal: ' is more than '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' > '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' is more than '
+            capture right
+          sequence
+            capture left
+            literal ' > '
+            capture right
       greater-or-equal:
-        choice:
-          sequence:
-            capture: left
-            literal: ' is not less than '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' >= '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' ≥ '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' is not less than '
+            capture right
+          sequence
+            capture left
+            literal ' >= '
+            capture right
+          sequence
+            capture left
+            literal ' ≥ '
+            capture right
       length:
-        sequence:
-          literal: 'the size of '
-          capture: array
-  rules:
-    max-sentence-words: 20
-    vocabulary: to get from do this let be now say on a line return stop nothing if not and while again for each then of in or the opposite equals is less than more true false list copies part size
-    extra-words: plus minus times divided by modulo
+        sequence
+          literal 'the size of '
+          capture array
+  rules
+    max-sentence-words 20
+    vocabulary to get from do this let be now say on a line return stop nothing if not and while again for each then of in or the opposite equals is less than more true false list copies part size
+    extra-words plus minus times divided by modulo

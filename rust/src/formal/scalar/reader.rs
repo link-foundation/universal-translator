@@ -1,0 +1,318 @@
+//! Lower only the parsing view. The concrete tree owns the unmodified tokens.
+use crate::formal::lexer::{Token, TokenType};
+use crate::formal::parser::Parsed;
+use crate::meta::GrammarError;
+use std::collections::{HashMap, HashSet};
+
+fn code(t: &Token) -> bool {
+    matches!(t.kind, TokenType::Symbol | TokenType::Name)
+}
+fn at(ts: &[Token], i: usize, words: &[&str]) -> bool {
+    words
+        .iter()
+        .enumerate()
+        .all(|(j, w)| ts.get(i + j).is_some_and(|t| code(t) && t.value == *w))
+}
+fn changed(t: &Token, value: &str, kind: TokenType) -> Token {
+    Token {
+        kind,
+        value: value.to_owned(),
+        ..t.clone()
+    }
+}
+fn symbol(t: &Token, value: &str) -> Token {
+    changed(t, value, TokenType::Symbol)
+}
+fn word(t: &Token, value: &str) -> Token {
+    changed(t, value, TokenType::Name)
+}
+fn close(ts: &[Token], start: usize, left: &str, right: &str) -> Parsed<usize> {
+    let mut depth = 0;
+    for (i, t) in ts.iter().enumerate().skip(start) {
+        if code(t) && t.value == left {
+            depth += 1;
+        }
+        if code(t) && t.value == right {
+            depth -= 1;
+            if depth == 0 {
+                return Ok(i);
+            }
+        }
+    }
+    Err(GrammarError::syntax(
+        format!("Expected \"{right}\""),
+        ts[start].line,
+    ))
+}
+
+fn application(ts: &[Token], arities: &HashMap<String, usize>, out: &mut Vec<Token>) -> Parsed<()> {
+    nested_application(ts, arities, out, 0)
+}
+fn nested_application(
+    ts: &[Token],
+    arities: &HashMap<String, usize>,
+    out: &mut Vec<Token>,
+    depth: usize,
+) -> Parsed<()> {
+    if depth > 64 {
+        return Err(GrammarError::syntax(
+            "Too many nested applications",
+            ts.first().map_or(1, |t| t.line),
+        ));
+    }
+    let mut i = 0;
+    while i < ts.len() {
+        let t = &ts[i];
+        if let Some(&arity) = arities.get(&t.value).filter(|_| code(t)) {
+            if t.value != "show" && t.value != "showBool" {
+                out.push(t.clone());
+            }
+            out.push(symbol(t, "("));
+            for n in 0..arity {
+                i += 1;
+                let Some(arg) = ts.get(i) else {
+                    return Err(GrammarError::syntax("Missing application argument", t.line));
+                };
+                if n > 0 {
+                    out.push(symbol(arg, ","));
+                }
+                if at(ts, i, &["("]) {
+                    let end = close(ts, i, "(", ")")?;
+                    nested_application(&ts[i + 1..end], arities, out, depth + 1)?;
+                    i = end;
+                } else if arities.contains_key(&arg.value) && code(arg) {
+                    nested_application(&ts[i..], arities, out, depth + 1)?;
+                    i = ts.len();
+                } else {
+                    out.push(arg.clone());
+                }
+            }
+            out.push(symbol(&ts[i.min(ts.len() - 1)], ")"));
+        } else {
+            out.push(t.clone());
+        }
+        i += 1;
+    }
+    Ok(())
+}
+
+fn agda(ts: &[Token]) -> Parsed<Vec<Token>> {
+    let mut arities = HashMap::from([
+        ("show".to_owned(), 1),
+        ("showBool".to_owned(), 1),
+        ("putStrLn".to_owned(), 1),
+        ("putStr".to_owned(), 1),
+    ]);
+    let mut out = Vec::new();
+    let mut start = 0;
+    for (i, t) in ts.iter().enumerate() {
+        if !matches!(
+            t.kind,
+            TokenType::Newline | TokenType::End | TokenType::Comment
+        ) {
+            continue;
+        }
+        let line = &ts[start..i];
+        start = i + 1;
+        if t.kind == TokenType::Comment && t.value.trim() == "# OPTIONS --guardedness #" {
+            continue;
+        }
+        if let Some(head) = line.first()
+            && !matches!(head.value.as_str(), "module" | "open" | "import")
+            && !at(line, 1, &[":"])
+        {
+            if at(line, 0, &["main", "="]) {
+                let mut begin = 2;
+                if at(line, begin, &["run"]) {
+                    begin += 1;
+                }
+                if at(line, begin, &["do"]) {
+                    begin += 1;
+                }
+                application(&line[begin..], &arities, &mut out)?;
+            } else if at(line, 0, &["let"]) && at(line, 2, &["="]) {
+                out.extend_from_slice(&line[..3]);
+                application(&line[3..], &arities, &mut out)?;
+            } else if let Some(eq) = line
+                .iter()
+                .position(|x| code(x) && x.value == "=")
+                .filter(|n| *n > 0)
+            {
+                arities.insert(head.value.clone(), eq - 1);
+                out.extend([word(head, "fn"), head.clone(), symbol(head, "(")]);
+                for (n, arg) in line[1..eq].iter().enumerate() {
+                    if n > 0 {
+                        out.push(symbol(arg, ","));
+                    }
+                    out.push(arg.clone());
+                }
+                let op = &line[eq];
+                out.extend([symbol(op, ")"), symbol(op, "{"), word(op, "return")]);
+                application(&line[eq + 1..], &arities, &mut out)?;
+                out.push(symbol(&line[line.len() - 1], "}"));
+            } else {
+                application(line, &arities, &mut out)?;
+            }
+        }
+        out.push(t.clone());
+    }
+    Ok(out)
+}
+
+fn elixir(ts: &[Token]) -> Vec<Token> {
+    let mut out = Vec::new();
+    let mut after = Vec::new();
+    let mut module = None;
+    let mut end = None;
+    let mut i = 0;
+    while i < ts.len() {
+        let t = &ts[i];
+        if at(ts, i, &["defmodule"]) && at(ts, i + 2, &["do"]) {
+            module = Some(ts[i + 1].value.as_str());
+            end = ts.iter().rposition(|x| code(x) && x.value == "end");
+            i += 3;
+            continue;
+        }
+        if Some(i) == end {
+            i += 1;
+            continue;
+        }
+        if let Some(name) = module
+            && at(ts, i, &[name, "."])
+        {
+            i += 2;
+            continue;
+        }
+        if at(ts, i, &["IO", "."])
+            && ts
+                .get(i + 2)
+                .is_some_and(|x| matches!(x.value.as_str(), "puts" | "write"))
+        {
+            out.push(word(t, &format!("IO.{}", ts[i + 2].value)));
+            i += 3;
+            if !at(ts, i, &["("]) {
+                out.push(symbol(t, "("));
+                after.push(")");
+            }
+            continue;
+        }
+        if at(ts, i, &[",", "do", ":"]) {
+            out.extend([word(t, "do"), symbol(t, ";")]);
+            after.push("end");
+            i += 3;
+            continue;
+        }
+        if matches!(
+            t.kind,
+            TokenType::Newline | TokenType::Comment | TokenType::End
+        ) {
+            while let Some(value) = after.pop() {
+                let anchor = out.last().unwrap_or(t);
+                out.push(if value == "end" {
+                    word(anchor, value)
+                } else {
+                    symbol(anchor, value)
+                });
+            }
+        }
+        out.push(t.clone());
+        i += 1;
+    }
+    out
+}
+
+pub(in crate::formal) fn normalize(mut tokens: Vec<Token>, id: &str) -> Parsed<Vec<Token>> {
+    match id {
+        "agda" => return agda(&tokens),
+        "elixir" => return Ok(elixir(&tokens)),
+        "crystal" => {
+            for i in 1..tokens.len() {
+                if at(&tokens, i - 1, &[":"])
+                    && matches!(
+                        tokens[i].value.as_str(),
+                        "Int8" | "Int16" | "Int32" | "Int64"
+                    )
+                {
+                    tokens[i].value = "int".to_owned();
+                }
+            }
+            return Ok(tokens);
+        }
+        "kova" | "blood" => {}
+        _ => return Ok(tokens),
+    }
+    let ts = &tokens;
+    let mut skip = HashSet::new();
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < ts.len() {
+        let t = &ts[i];
+        if skip.contains(&i) || at(ts, i, &["pub", "fn"]) {
+            i += 1;
+            continue;
+        }
+        if (id == "blood" && at(ts, i, &["namespace"])) || (id == "kova" && at(ts, i, &["import"]))
+        {
+            i += 1;
+            while ts.get(i).is_some_and(code) {
+                i += 1;
+            }
+            continue;
+        }
+        if id == "blood" && (at(ts, i, &["fails", "{"]) || at(ts, i, &["provide", "{"])) {
+            let end = close(ts, i + 1, "{", "}")?;
+            if t.value == "provide" && at(ts, end + 1, &["{"]) {
+                skip.insert(close(ts, end + 1, "{", "}")?);
+                i = end + 2;
+            } else {
+                i = end + 1;
+            }
+            continue;
+        }
+        if id == "blood"
+            && at(
+                ts,
+                i,
+                &["std", ".", "sys", ".", "Stdio", ".", "write_out", "("],
+            )
+        {
+            out.push(word(t, "std.sys.Stdio.write_out"));
+            let end = close(ts, i + 7, "(", ")")?;
+            if at(ts, end + 1, &["?"]) {
+                skip.insert(end + 1);
+            }
+            i += 7;
+            continue;
+        }
+        if id == "kova" {
+            if at(ts, i, &["fn", "main", "("]) {
+                let end = close(ts, i + 2, "(", ")")?;
+                out.extend_from_slice(&ts[i..i + 3]);
+                out.push(ts[end].clone());
+                i = end + 1;
+                if at(ts, i, &["!", "std", "::", "IoError"]) {
+                    i += 4;
+                }
+                continue;
+            }
+            if at(ts, i, &["try", "stdout", "::", "print", "("]) {
+                let end = close(ts, i + 4, "(", ")")?;
+                out.push(word(t, "stdout::print"));
+                if at(ts, end - 2, &[","]) && ts[end - 1].kind == TokenType::Name {
+                    skip.insert(end - 2);
+                    skip.insert(end - 1);
+                }
+                i += 4;
+                continue;
+            }
+            if at(ts, i, &[")"]) && at(ts, i + 2, &["{"]) && ts[i + 1].kind == TokenType::Name {
+                out.extend([t.clone(), symbol(t, "->")]);
+                i += 1;
+                continue;
+            }
+        }
+        out.push(t.clone());
+        i += 1;
+    }
+    Ok(out)
+}

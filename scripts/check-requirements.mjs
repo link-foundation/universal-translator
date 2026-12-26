@@ -11,7 +11,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseLinks } from '../js/src/meta/links.js';
+import { parseLinks, readRelations } from '../js/src/meta/links.js';
 import { referencePrograms } from '../examples/programs/verify-native.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -19,9 +19,9 @@ const caseStudies = ['issue-1', 'issue-6', 'issue-8', 'issue-14'].map((issue) =>
   join(root, 'docs/case-studies', issue)
 );
 
-// Read "name: field: values" entries into plain objects.
+// Read "name field values" entries into plain objects.
 export function readEntries(file) {
-  const [document] = parseLinks(readFileSync(file, 'utf8'));
+  const [document] = readRelations(parseLinks(readFileSync(file, 'utf8')));
   return document.values.map(({ id, values }) => ({
     id,
     ...Object.fromEntries(

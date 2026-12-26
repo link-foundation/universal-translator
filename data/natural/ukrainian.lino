@@ -1,498 +1,498 @@
 natural:
-  id: 'ukrainian'
-  label: 'Ukrainian'
-  native-label: 'Українська'
-  family: 'Indo-European'
-  speakers: '40 million'
-  sentence-end: '.'
-  block-end: ':'
-  quotes: '«' '»'
-  list-separator: ','
-  list-and: 'і'
-  true: 'істина'
-  false: 'хиба'
-  note:
-    sequence:
-      literal: 'Примітка: '
-      capture: text
-  definitions:
-    terms:
+  id ukrainian
+  label Ukrainian
+  native-label Українська
+  family Indo-European
+  speakers '40 million'
+  sentence-end .
+  block-end ':'
+  quotes « »
+  list-separator ,
+  list-and і
+  true істина
+  false хиба
+  note
+    sequence
+      literal 'Примітка: '
+      capture text
+  definitions
+    terms
       interrogative:
-        literal: 'Що таке'
+        literal 'Що таке'
       query-scope:
-        sequence:
-          literal: 'для кожного '
-          capture: variable
-          literal: ' у '
-          capture: source
+        sequence
+          literal 'для кожного '
+          capture variable
+          literal ' у '
+          capture source
       query-deferred:
-        literal: «відкладено»
-    productions:
+        literal «відкладено»
+    productions
       answer-type:
-        sequence:
-          literal: 'тип сутності '
-          capture: subject
+        sequence
+          literal 'тип сутності '
+          capture subject
       question-type:
-        sequence:
-          reference: interrogative
-          literal: ' '
-          reference: answer-type
+        sequence
+          reference interrogative
+          literal ' '
+          reference answer-type
       answer-documentation:
-        sequence:
-          literal: 'документація сутності '
-          capture: subject
+        sequence
+          literal 'документація сутності '
+          capture subject
       question-documentation:
-        sequence:
-          reference: interrogative
-          literal: ' '
-          reference: answer-documentation
+        sequence
+          reference interrogative
+          literal ' '
+          reference answer-documentation
       answer-source:
-        sequence:
-          literal: 'вихідний код сутності '
-          capture: subject
+        sequence
+          literal 'вихідний код сутності '
+          capture subject
       question-source:
-        sequence:
-          reference: interrogative
-          literal: ' '
-          reference: answer-source
+        sequence
+          reference interrogative
+          literal ' '
+          reference answer-source
       answer-details:
-        sequence:
-          literal: 'докладна інформація про сутність '
-          capture: subject
+        sequence
+          literal 'докладна інформація про сутність '
+          capture subject
       question-details:
-        sequence:
-          reference: interrogative
-          literal: ' '
-          reference: answer-details
+        sequence
+          reference interrogative
+          literal ' '
+          reference answer-details
       answer-query:
-        sequence:
-          literal: 'значення '
-          capture: projection
-          literal: ' '
-          reference: query-scope
-          literal: ' за умови '
-          capture: condition
+        sequence
+          literal 'значення '
+          capture projection
+          literal ' '
+          reference query-scope
+          literal ' за умови '
+          capture condition
       question-query:
-        sequence:
-          literal: 'Які значення '
-          capture: projection
-          literal: ' '
-          reference: query-scope
-          literal: ' задовольняють '
-          capture: condition
+        sequence
+          literal 'Які значення '
+          capture projection
+          literal ' '
+          reference query-scope
+          literal ' задовольняють '
+          capture condition
       answer-deferred-query:
-        sequence:
-          reference: query-deferred
-          literal: ' '
-          reference: answer-query
+        sequence
+          reference query-deferred
+          literal ' '
+          reference answer-query
       question-deferred-query:
-        sequence:
-          reference: query-deferred
-          literal: ' '
-          reference: question-query
+        sequence
+          reference query-deferred
+          literal ' '
+          reference question-query
       element:
-        sequence:
-          literal: 'елемент '
-          capture: index
-          literal: ' списку '
-          capture: array
+        sequence
+          literal 'елемент '
+          capture index
+          literal ' списку '
+          capture array
       set-element:
-        sequence:
-          literal: 'Змінити '
-          reference: element
-            array: name
-          literal: ' на '
-          capture: value
-  definitions:
-    productions:
+        sequence
+          literal 'Змінити '
+          reference element
+            array name
+          literal ' на '
+          capture value
+  definitions
+    productions
       documentation:
-        sequence:
-          literal: 'Документація є '
-          capture: value
+        sequence
+          literal 'Документація є '
+          capture value
       function:
-        sequence:
-          literal: 'Визначити '
-          capture: name
-          literal: ' через '
-          capture: parameters
+        sequence
+          literal 'Визначити '
+          capture name
+          literal ' через '
+          capture parameters
       function-without-parameters:
-        sequence:
-          literal: 'Визначити '
-          capture: name
+        sequence
+          literal 'Визначити '
+          capture name
       declare:
-        choice:
-          sequence:
-            literal: 'Створити '
-            capture: name
-            literal: ' зі значенням '
-            capture: value
-          sequence:
-            literal: 'Нехай '
-            capture: name
-            literal: ' дорівнює '
-            capture: value
-          sequence:
-            literal: 'Нехай '
-            capture: name
-            literal: ' буде '
-            capture: value
+        choice
+          sequence
+            literal 'Створити '
+            capture name
+            literal ' зі значенням '
+            capture value
+          sequence
+            literal 'Нехай '
+            capture name
+            literal ' дорівнює '
+            capture value
+          sequence
+            literal 'Нехай '
+            capture name
+            literal ' буде '
+            capture value
       assign:
-        choice:
-          sequence:
-            literal: 'Змінити '
-            capture: name
-            literal: ' на '
-            capture: value
-          sequence:
-            literal: 'Встановити '
-            capture: name
-            literal: ' в '
-            capture: value
-          sequence:
-            literal: 'Присвоїти '
-            capture: name
-            literal: ' значення '
-            capture: value
+        choice
+          sequence
+            literal 'Змінити '
+            capture name
+            literal ' на '
+            capture value
+          sequence
+            literal 'Встановити '
+            capture name
+            literal ' в '
+            capture value
+          sequence
+            literal 'Присвоїти '
+            capture name
+            literal ' значення '
+            capture value
       increase:
-        choice:
-          sequence:
-            literal: 'Збільшити '
-            capture: name
-            literal: ' на '
-            capture: value
-          sequence:
-            literal: 'Додати '
-            capture: value
-            literal: ' до '
-            capture: name
+        choice
+          sequence
+            literal 'Збільшити '
+            capture name
+            literal ' на '
+            capture value
+          sequence
+            literal 'Додати '
+            capture value
+            literal ' до '
+            capture name
       decrease:
-        choice:
-          sequence:
-            literal: 'Зменшити '
-            capture: name
-            literal: ' на '
-            capture: value
-          sequence:
-            literal: 'Відняти '
-            capture: value
-            literal: ' від '
-            capture: name
+        choice
+          sequence
+            literal 'Зменшити '
+            capture name
+            literal ' на '
+            capture value
+          sequence
+            literal 'Відняти '
+            capture value
+            literal ' від '
+            capture name
       print-line:
-        choice:
-          sequence:
-            literal: 'Написати '
-            capture: value
-            literal: ' і завершити рядок'
-          sequence:
-            literal: 'Надрукувати '
-            capture: value
-          sequence:
-            literal: 'Вивести '
-            capture: value
-          sequence:
-            literal: 'Показати '
-            capture: value
+        choice
+          sequence
+            literal 'Написати '
+            capture value
+            literal ' і завершити рядок'
+          sequence
+            literal 'Надрукувати '
+            capture value
+          sequence
+            literal 'Вивести '
+            capture value
+          sequence
+            literal 'Показати '
+            capture value
       print:
-        sequence:
-          literal: 'Написати '
-          capture: value
+        sequence
+          literal 'Написати '
+          capture value
       return-value:
-        sequence:
-          literal: 'Повернути '
-          capture: value
+        sequence
+          literal 'Повернути '
+          capture value
       return:
-        literal: 'Зупинитися тут'
+        literal 'Зупинитися тут'
       nothing:
-        literal: 'Нічого не робити'
+        literal 'Нічого не робити'
       evaluate:
-        sequence:
-          literal: 'Виконати '
-          capture: expression
+        sequence
+          literal 'Виконати '
+          capture expression
       if:
-        choice:
-          sequence:
-            literal: 'Якщо '
-            capture: condition
-            literal: ', зробити це'
-          sequence:
-            literal: 'Якщо '
-            capture: condition
-            literal: ', то'
-          sequence:
-            literal: 'Якщо '
-            capture: condition
+        choice
+          sequence
+            literal 'Якщо '
+            capture condition
+            literal ', зробити це'
+          sequence
+            literal 'Якщо '
+            capture condition
+            literal ', то'
+          sequence
+            literal 'Якщо '
+            capture condition
       else-if:
-        sequence:
-          literal: 'Інакше, якщо '
-          capture: condition
-          literal: ', зробити це'
+        sequence
+          literal 'Інакше, якщо '
+          capture condition
+          literal ', зробити це'
       else:
-        literal: 'Інакше зробити це'
+        literal 'Інакше зробити це'
       while:
-        sequence:
-          literal: 'Поки '
-          capture: condition
-          literal: ', повторювати це'
+        sequence
+          literal 'Поки '
+          capture condition
+          literal ', повторювати це'
       for:
-        sequence:
-          literal: 'Для кожного '
-          capture: variable
-          literal: ' від '
-          capture: start
-          literal: ' до '
-          capture: last
-          literal: ' повторювати це'
+        sequence
+          literal 'Для кожного '
+          capture variable
+          literal ' від '
+          capture start
+          literal ' до '
+          capture last
+          literal ' повторювати це'
       call:
-        sequence:
-          capture: callee
-          literal: ' від ('
-          capture: arguments
-          literal: ')'
+        sequence
+          capture callee
+          literal ' від ('
+          capture arguments
+          literal ')'
       call-without-arguments:
-        sequence:
-          capture: callee
-          literal: ' без аргументів'
+        sequence
+          capture callee
+          literal ' без аргументів'
       join:
-        sequence:
-          capture: left
-          literal: ' потім '
-          capture: right
+        sequence
+          capture left
+          literal ' потім '
+          capture right
       or:
-        sequence:
-          capture: left
-          literal: ' або '
-          capture: right
+        sequence
+          capture left
+          literal ' або '
+          capture right
       and:
-        sequence:
-          capture: left
-          literal: ' і '
-          capture: right
+        sequence
+          capture left
+          literal ' і '
+          capture right
       not:
-        sequence:
-          literal: 'не '
-          capture: operand
+        sequence
+          literal 'не '
+          capture operand
       negate:
-        sequence:
-          literal: 'протилежне '
-          capture: operand
+        sequence
+          literal 'протилежне '
+          capture operand
       equal:
-        choice:
-          sequence:
-            capture: left
-            literal: ' дорівнює '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' = '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' == '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' дорівнює '
+            capture right
+          sequence
+            capture left
+            literal ' = '
+            capture right
+          sequence
+            capture left
+            literal ' == '
+            capture right
       not-equal:
-        choice:
-          sequence:
-            capture: left
-            literal: ' не дорівнює '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' != '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' ≠ '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' <> '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' не дорівнює '
+            capture right
+          sequence
+            capture left
+            literal ' != '
+            capture right
+          sequence
+            capture left
+            literal ' ≠ '
+            capture right
+          sequence
+            capture left
+            literal ' <> '
+            capture right
       less:
-        choice:
-          sequence:
-            capture: left
-            literal: ' менше за '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' менше '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' менше ніж '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' < '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' менше за '
+            capture right
+          sequence
+            capture left
+            literal ' менше '
+            capture right
+          sequence
+            capture left
+            literal ' менше ніж '
+            capture right
+          sequence
+            capture left
+            literal ' < '
+            capture right
       less-or-equal:
-        choice:
-          sequence:
-            capture: left
-            literal: ' не більше за '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' менше або дорівнює '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' менше чи дорівнює '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' <= '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' ≤ '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' не більше за '
+            capture right
+          sequence
+            capture left
+            literal ' менше або дорівнює '
+            capture right
+          sequence
+            capture left
+            literal ' менше чи дорівнює '
+            capture right
+          sequence
+            capture left
+            literal ' <= '
+            capture right
+          sequence
+            capture left
+            literal ' ≤ '
+            capture right
       greater:
-        choice:
-          sequence:
-            capture: left
-            literal: ' більше за '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' більше '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' більше ніж '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' > '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' більше за '
+            capture right
+          sequence
+            capture left
+            literal ' більше '
+            capture right
+          sequence
+            capture left
+            literal ' більше ніж '
+            capture right
+          sequence
+            capture left
+            literal ' > '
+            capture right
       greater-or-equal:
-        choice:
-          sequence:
-            capture: left
-            literal: ' не менше за '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' більше або дорівнює '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' більше чи дорівнює '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' >= '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' ≥ '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' не менше за '
+            capture right
+          sequence
+            capture left
+            literal ' більше або дорівнює '
+            capture right
+          sequence
+            capture left
+            literal ' більше чи дорівнює '
+            capture right
+          sequence
+            capture left
+            literal ' >= '
+            capture right
+          sequence
+            capture left
+            literal ' ≥ '
+            capture right
       add:
-        choice:
-          sequence:
-            capture: left
-            literal: ' плюс '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' + '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' плюс '
+            capture right
+          sequence
+            capture left
+            literal ' + '
+            capture right
       subtract:
-        choice:
-          sequence:
-            capture: left
-            literal: ' мінус '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' - '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' мінус '
+            capture right
+          sequence
+            capture left
+            literal ' - '
+            capture right
       multiply:
-        choice:
-          sequence:
-            capture: left
-            literal: ' помножити на '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' * '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' помножити на '
+            capture right
+          sequence
+            capture left
+            literal ' * '
+            capture right
       divide:
-        choice:
-          sequence:
-            capture: left
-            literal: ' поділити на '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' / '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' поділити на '
+            capture right
+          sequence
+            capture left
+            literal ' / '
+            capture right
       remainder:
-        choice:
-          sequence:
-            capture: left
-            literal: ' за модулем '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' % '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' за модулем '
+            capture right
+          sequence
+            capture left
+            literal ' % '
+            capture right
       array:
-        sequence:
-          literal: 'список ('
-          capture: elements
-          literal: ')'
+        sequence
+          literal 'список ('
+          capture elements
+          literal ')'
       new-array:
-        sequence:
-          literal: 'список довжини '
-          capture: length
-          literal: ' зі значеннями '
-          capture: fill
+        sequence
+          literal 'список довжини '
+          capture length
+          literal ' зі значеннями '
+          capture fill
       length:
-        sequence:
-          literal: 'довжина '
-          capture: array
-  words:
-    ackermann: 'аккерман'
-    bottles: 'пляшки'
-    common: 'спільний'
-    count: 'кількість'
-    current: 'поточний'
-    digits: 'цифри'
-    disks: 'диски'
-    divisor: 'дільник'
-    factorial: 'факторіал'
-    female: 'жіноча'
-    fibonacci: 'фібоначчі'
-    first: 'перший'
-    greatest: 'найбільший'
-    hailstone: 'градина'
-    index: 'індекс'
-    is: 'є'
-    leap: 'високосний'
-    limit: 'межа'
-    male: 'чоловіча'
-    move: 'перемістити'
-    multiple: 'кратне'
-    next: 'наступний'
-    number: 'число'
-    numbers: 'числа'
-    of: 'з'
-    pass: 'прохід'
-    perfect: 'досконале'
-    position: 'позиція'
-    previous: 'попередній'
-    prime: 'просте'
-    product: 'добуток'
-    remainder: 'остача'
-    second: 'другий'
-    source: 'джерело'
-    spare: 'запасний'
-    squares: 'квадрати'
-    step: 'крок'
-    steps: 'кроки'
-    sum: 'сума'
-    swap: 'обмін'
-    target: 'ціль'
-    total: 'підсумок'
-    year: 'рік'
+        sequence
+          literal 'довжина '
+          capture array
+  words
+    ackermann аккерман
+    bottles пляшки
+    common спільний
+    count кількість
+    current поточний
+    digits цифри
+    disks диски
+    divisor дільник
+    factorial факторіал
+    female жіноча
+    fibonacci фібоначчі
+    first перший
+    greatest найбільший
+    hailstone градина
+    index індекс
+    is є
+    leap високосний
+    limit межа
+    male чоловіча
+    move перемістити
+    multiple кратне
+    next наступний
+    number число
+    numbers числа
+    of з
+    pass прохід
+    perfect досконале
+    position позиція
+    previous попередній
+    prime просте
+    product добуток
+    remainder остача
+    second другий
+    source джерело
+    spare запасний
+    squares квадрати
+    step крок
+    steps кроки
+    sum сума
+    swap обмін
+    target ціль
+    total підсумок
+    year рік

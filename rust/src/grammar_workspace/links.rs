@@ -52,7 +52,7 @@ pub fn parse_grammar_links(source: &str) -> Result<Grammar, GrammarImportError> 
 pub fn render_grammar_links(grammar: &Grammar) -> Result<String, GrammarImportError> {
     let root = LiNo::Link {
         id: Some(ROOT.to_owned()),
-        values: read(&interchange::render_grammar_links(grammar))?,
+        values: read(&interchange::render_flat_grammar_links(grammar))?,
     };
     Ok(format!("{}\n", format_nested(&[root])))
 }

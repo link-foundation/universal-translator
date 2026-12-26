@@ -1,0 +1,9 @@
+הערה: Repeat a text a given number of times
+כך מישהו עושה repeat עם text ו ספירה:
+  יש result והוא «».
+  לכל אינדקס מתוך 0 עד ספירה פחות 1 עשה כך:
+    אחרי זה result הוא result ואז text.
+  התשובה היא result.
+
+אמור repeat («ha», 5) בשורה אחת.
+אמור repeat («*», 3) בשורה אחת.

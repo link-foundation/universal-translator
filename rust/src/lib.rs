@@ -21,6 +21,7 @@ pub mod natural;
 pub mod nesting;
 mod partial;
 mod program;
+pub mod questions;
 mod referents;
 mod region_map;
 mod rust_python;

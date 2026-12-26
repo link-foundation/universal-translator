@@ -595,7 +595,7 @@ export function meaningKeys(text, language) {
   const parts = pieces(text);
   const questions = questionsOf(parts);
   const keys = [];
-  for (let index = 1; index < parts.length; ) {
+  for (let index = 1; index < parts.length;) {
     const found = reader.words(parts, index, questions[index]);
     const end = found?.end ?? index;
     keys.push(

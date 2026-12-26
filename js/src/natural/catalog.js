@@ -7,7 +7,7 @@
 // these tables, so a sentence the writer produces is exactly a sentence the
 // reader accepts.
 
-import { parseLinks } from '../meta/links.js';
+import { parseLinks, readRelations } from '../meta/links.js';
 import { tokenize } from './tokens.js';
 import { naturalSources } from './sources.js';
 import { derivedQueryTemplates, queryKeys } from '../meta/queries.js';
@@ -116,7 +116,7 @@ const plain = (values) => values.map(({ id }) => id);
 
 // Read one .lino description into a plain object.
 function readDescription(source) {
-  const [root] = parseLinks(source);
+  const [root] = readRelations(parseLinks(source));
   if (root?.id !== 'natural') {
     throw new Error('A natural language description starts with "natural:"');
   }

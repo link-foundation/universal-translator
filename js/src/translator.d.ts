@@ -3,6 +3,8 @@ import type { ConcreteSyntax } from './translation/concrete-syntax.js';
 export type TranslationMode = 'context-dependent' | 'literal' | 'same-effect';
 
 export interface TranslationOptions {
+  /** Select a system or data-model binding for a lookup question. */
+  questionApi?: import('./questions/lookup.js').QuestionApi;
   mode?: TranslationMode;
   /** Print through the operations of `common-library/` instead of the
    * target's own output statements. */
@@ -106,10 +108,7 @@ export interface GrammarTranslatorOptions extends Partial<Stages> {
 /** What a fragment holds: a whole program, function definitions only, or
  * statements only. */
 export type FragmentKind =
-  | 'program'
-  | 'functions'
-  | 'definitions'
-  | 'statements';
+  'program' | 'functions' | 'definitions' | 'statements';
 
 export interface Fragment {
   kind: FragmentKind;
@@ -183,11 +182,20 @@ export interface GrammarTranslator {
     machine?: boolean;
     /** A relational query target, with separate imperative-language coverage. */
     query?: boolean;
+    /** Scalar expressions, functions and output without a common library. */
+    scalar?: boolean;
     versions?: { version: string; label: string; default: boolean }[];
   }[];
   /** Controlled natural languages and profiles (base is the language a profile extends). */
   naturalLanguages(): { id: string; label: string; base?: string }[];
-  toMeta(source: string, from: string): unknown;
+  toMeta(
+    source: string,
+    from: string,
+    options?: {
+      representation?: 'dictionary' | 'sequence';
+      syntax?: 'cst' | 'ast';
+    }
+  ): unknown;
   /** Read the supported WebAssembly version 1 binary instructions. */
   toMetaWasm(source: Uint8Array): unknown;
   /** Read the supported straight-line JVM class file instructions. */
@@ -205,7 +213,7 @@ export interface GrammarTranslator {
   fromMeta(
     meta: unknown,
     to: string,
-    options?: TranslationOptions & { from?: string }
+    options?: TranslationOptions & { from?: string; fragment?: boolean }
   ): string;
   translate(
     source: string,

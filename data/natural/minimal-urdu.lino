@@ -1,153 +1,153 @@
 natural:
-  id: minimal-urdu
-  label: 'Minimal Urdu (NSM semantic primes)'
-  extends: urdu
-  profile: minimal-english
-  source: 'https://en.wikipedia.org/wiki/Natural_semantic_metalanguage'
-  definitions:
-    productions:
+  id minimal-urdu
+  label 'Minimal Urdu (NSM semantic primes)'
+  extends urdu
+  profile minimal-english
+  source 'https://en.wikipedia.org/wiki/Natural_semantic_metalanguage'
+  definitions
+    productions
       element:
-        sequence:
-          capture: array
-          literal: ' کا حصہ '
-          capture: index
+        sequence
+          capture array
+          literal ' کا حصہ '
+          capture index
       set-element:
-        sequence:
-          literal: 'اس کے بعد '
-          reference: element
-            array: name
-          literal: ' اب '
-          capture: value
-          literal: ' ہے'
-  definitions:
-    productions:
+        sequence
+          literal 'اس کے بعد '
+          reference element
+            array name
+          literal ' اب '
+          capture value
+          literal ' ہے'
+  definitions
+    productions
       function:
-        sequence:
-          literal: 'کوئی '
-          capture: parameters
-          literal: ' کے ساتھ '
-          capture: name
-          literal: ' ایسے کرتا ہے'
+        sequence
+          literal 'کوئی '
+          capture parameters
+          literal ' کے ساتھ '
+          capture name
+          literal ' ایسے کرتا ہے'
       function-without-parameters:
-        sequence:
-          literal: 'کوئی '
-          capture: name
-          literal: ' ایسے کرتا ہے'
+        sequence
+          literal 'کوئی '
+          capture name
+          literal ' ایسے کرتا ہے'
       declare:
-        sequence:
-          literal: 'ایک '
-          capture: name
-          literal: ' ہے، یہ ہے '
-          capture: value
+        sequence
+          literal 'ایک '
+          capture name
+          literal ' ہے، یہ ہے '
+          capture value
       assign:
-        sequence:
-          literal: 'اس کے بعد '
-          capture: name
-          literal: ' اب '
-          capture: value
-          literal: ' ہے'
+        sequence
+          literal 'اس کے بعد '
+          capture name
+          literal ' اب '
+          capture value
+          literal ' ہے'
       print-line:
-        sequence:
-          capture: value
-          literal: ' ایک سطر میں کہیں'
+        sequence
+          capture value
+          literal ' ایک سطر میں کہیں'
       print:
-        sequence:
-          capture: value
-          literal: ' کہیں'
+        sequence
+          capture value
+          literal ' کہیں'
       return-value:
-        sequence:
-          literal: 'جواب ہے '
-          capture: value
+        sequence
+          literal 'جواب ہے '
+          capture value
       return:
-        literal: 'یہاں رکیں'
+        literal 'یہاں رکیں'
       nothing:
-        literal: 'کچھ نہ کریں'
+        literal 'کچھ نہ کریں'
       evaluate:
-        sequence:
-          capture: expression
-          literal: ' کریں'
+        sequence
+          capture expression
+          literal ' کریں'
       if:
-        sequence:
-          literal: 'اگر '
-          capture: condition
-          literal: ' تو یہ کریں'
+        sequence
+          literal 'اگر '
+          capture condition
+          literal ' تو یہ کریں'
       else-if:
-        sequence:
-          literal: 'اگر ایسا نہیں ہے تو اگر '
-          capture: condition
-          literal: ' تو یہ کریں'
+        sequence
+          literal 'اگر ایسا نہیں ہے تو اگر '
+          capture condition
+          literal ' تو یہ کریں'
       else:
-        literal: 'اگر ایسا نہیں ہے تو یہ کریں'
+        literal 'اگر ایسا نہیں ہے تو یہ کریں'
       while:
-        sequence:
-          literal: 'جب '
-          capture: condition
-          literal: ' تب یہ بہت بار کریں'
+        sequence
+          literal 'جب '
+          capture condition
+          literal ' تب یہ بہت بار کریں'
       for:
-        sequence:
-          literal: 'ہر '
-          capture: variable
-          literal: ' کے لیے '
-          capture: start
-          literal: ' سے '
-          capture: last
-          literal: ' تک یہ کریں'
+        sequence
+          literal 'ہر '
+          capture variable
+          literal ' کے لیے '
+          capture start
+          literal ' سے '
+          capture last
+          literal ' تک یہ کریں'
       join:
-        sequence:
-          capture: left
-          literal: ' پھر '
-          capture: right
+        sequence
+          capture left
+          literal ' پھر '
+          capture right
       equal:
-        sequence:
-          capture: left
-          literal: ' وہی ہے جو '
-          capture: right
-          literal: ' ہے'
+        sequence
+          capture left
+          literal ' وہی ہے جو '
+          capture right
+          literal ' ہے'
       not-equal:
-        sequence:
-          capture: left
-          literal: ' وہی نہیں ہے جو '
-          capture: right
-          literal: ' ہے'
+        sequence
+          capture left
+          literal ' وہی نہیں ہے جو '
+          capture right
+          literal ' ہے'
       less:
-        sequence:
-          capture: left
-          literal: ' '
-          capture: right
-          literal: ' سے کم ہے'
+        sequence
+          capture left
+          literal ' '
+          capture right
+          literal ' سے کم ہے'
       less-or-equal:
-        sequence:
-          capture: left
-          literal: ' '
-          capture: right
-          literal: ' سے زیادہ نہیں ہے'
+        sequence
+          capture left
+          literal ' '
+          capture right
+          literal ' سے زیادہ نہیں ہے'
       greater:
-        sequence:
-          capture: left
-          literal: ' '
-          capture: right
-          literal: ' سے زیادہ ہے'
+        sequence
+          capture left
+          literal ' '
+          capture right
+          literal ' سے زیادہ ہے'
       greater-or-equal:
-        sequence:
-          capture: left
-          literal: ' '
-          capture: right
-          literal: ' سے کم نہیں ہے'
+        sequence
+          capture left
+          literal ' '
+          capture right
+          literal ' سے کم نہیں ہے'
       array:
-        sequence:
-          literal: 'یہ چیزیں ('
-          capture: elements
-          literal: ')'
+        sequence
+          literal 'یہ چیزیں ('
+          capture elements
+          literal ')'
       new-array:
-        sequence:
-          capture: length
-          literal: ' چیزیں '
-          capture: fill
-          literal: ' جیسی'
+        sequence
+          capture length
+          literal ' چیزیں '
+          capture fill
+          literal ' جیسی'
       length:
-        sequence:
-          capture: array
-          literal: ' میں کتنے حصے ہیں'
-  rules:
-    primes: urdu
-    extra-words: کے ساتھ جو میں سطر جواب رکیں تو بار تب لیے سے تک پھر کا کتنے یا اور جمع تفریق ضرب تقسیم ماڈیولو منفی جھوٹ
+        sequence
+          capture array
+          literal ' میں کتنے حصے ہیں'
+  rules
+    primes urdu
+    extra-words کے ساتھ جو میں سطر جواب رکیں تو بار تب لیے سے تک پھر کا کتنے یا اور جمع تفریق ضرب تقسیم ماڈیولو منفی جھوٹ

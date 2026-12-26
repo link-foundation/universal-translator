@@ -1,0 +1,1482 @@
+modules:
+  'module:js/src/meta/callables.js'
+    kind module
+    files
+      javascript
+        js/src/meta/callables.js
+          sha256 8ef593140295ec23b5e757ddee0e8a2f70cd825f1809e28c6d45653d7d5a4360
+          reexports
+      rust
+        rust/src/meta/callables.rs
+          sha256 1f01422230da36e06b2d79e218b1b46de7d044a0ffe9ff14a0f2053b37b1052f
+          reexports
+    api
+      conditionalbody
+        implementations
+          javascript
+            js/src/meta/callables.js function conditionalBody 731
+          rust
+            rust/src/meta/callables.rs function conditional_body 981
+      conditionalinvocation
+        implementations
+          javascript
+            js/src/meta/callables.js function conditionalInvocation 741
+          rust
+            rust/src/meta/callables.rs function conditional_invocation 990
+      functionsignature
+        implementations
+          javascript
+            js/src/meta/callables.js function functionSignature 10
+          rust
+            rust/src/meta/callables.rs function function_signature 10
+      functiontype
+        implementations
+          javascript
+            js/src/meta/callables.js function functionType 6
+          rust
+            rust/src/meta/callables.rs function function_type 6
+      infercallables
+        implementations
+          javascript
+            js/src/meta/callables.js function inferCallables 652
+          rust
+            rust/src/meta/callables.rs function infer_callables 910
+      lexicalarrows
+        implementations
+          javascript
+            js/src/meta/callables.js function lexicalArrows 39
+          rust
+            rust/src/meta/callables.rs function lexical_arrows 78
+      onlyconditionalclosures
+        implementations
+          javascript
+            js/src/meta/callables.js function onlyConditionalClosures 747
+          rust
+            rust/src/meta/callables.rs function only_conditional_closures 997
+      onlyconditionalvalues
+        implementations
+          javascript
+            js/src/meta/callables.js function onlyConditionalValues 762
+          rust
+            rust/src/meta/callables.rs function only_conditional_values 1011
+      onlyfunctionarguments
+        implementations
+          javascript
+            js/src/meta/callables.js function onlyFunctionArguments 788
+          rust
+            rust/src/meta/callables.rs function only_function_arguments 1040
+  'module:js/src/meta/collection-phrases.js'
+    kind module
+    files
+      javascript
+        js/src/meta/collection-phrases.js
+          sha256 df7011c6a5c63b8f3587ddead275c0bfa30029e741c569a5cee7254511c71a6b
+          reexports
+      rust
+        rust/src/natural/collection_templates.rs
+          sha256 c1ecae39a086c8ccc2c89af775a80ec4f2373ad59959d8bfed0e5e1f68fa31ec
+          reexports
+    api
+      collectionkeys
+        implementations
+          javascript
+            js/src/meta/collection-phrases.js VariableDeclarator collectionKeys 10
+      collectionnode
+        implementations
+          javascript
+            js/src/meta/collection-phrases.js function collectionNode 83
+      collectionphrase
+        implementations
+          javascript
+            js/src/meta/collection-phrases.js function collectionPhrase 141
+      collectiontemplates
+        implementations
+          javascript
+            js/src/meta/collection-phrases.js function collectionTemplates 52
+      derive
+        implementations
+          rust
+            rust/src/natural/collection_templates.rs function derive 31
+      keys
+        implementations
+          rust
+            rust/src/natural/collection_templates.rs function keys 26
+      phrase
+        implementations
+          rust
+            rust/src/natural/collection_templates.rs function phrase 74
+  'module:js/src/meta/collections.js'
+    kind module
+    files
+      javascript
+        js/src/meta/collections.js
+          sha256 7d2b73bee492482633570d2f0456f9b5ca438b0f57e656c393c0ccc0c4d0d6a1
+          reexports
+      rust
+        rust/src/meta/collections.rs
+          sha256 39f70e223ab412985106fdceb6d53bd048159ca3f7baf95a229676188ea3dd6f
+          reexports
+    api
+      bindtype
+        implementations
+          javascript
+            js/src/meta/collections.js function bindType 14
+      collectionoperations
+        implementations
+          javascript
+            js/src/meta/collections.js VariableDeclarator collectionOperations 3
+      collectionresult
+        implementations
+          javascript
+            js/src/meta/collections.js function collectionResult 26
+      learncollectionelement
+        implementations
+          javascript
+            js/src/meta/collections.js function learnCollectionElement 33
+      receivername
+        implementations
+          rust
+            rust/src/meta/collections.rs function receiver_name 23
+  'module:js/src/meta/counted-line-output.js'
+    kind module
+    files
+      javascript
+        js/src/meta/counted-line-output.js
+          sha256 7ef4711eb4e833d835d2bb6033dbb7853c3d0107ef0465415a004801bbd203eb
+          reexports
+      rust
+        rust/src/meta/counted_line_output.rs
+          sha256 7f1bc8d69b1a197f39add770aed478692109d2d1cc89784416e0b2055108db9c
+          reexports
+    api
+      bound
+        implementations
+          rust
+            rust/src/meta/counted_line_output.rs function bound 17
+      interpolationparts
+        implementations
+          rust
+            rust/src/meta/counted_line_output.rs function interpolation_parts 97
+      isbound
+        implementations
+          javascript
+            js/src/meta/counted-line-output.js function isBound 4
+      iscomplete
+        implementations
+          rust
+            rust/src/meta/counted_line_output.rs function is_complete 82
+      iscompletelinerange
+        implementations
+          javascript
+            js/src/meta/counted-line-output.js function isCompleteLineRange 75
+      iscontinue
+        implementations
+          javascript
+            js/src/meta/counted-line-output.js function isContinue 15
+          rust
+            rust/src/meta/counted_line_output.rs function is_continue 27
+      islinetext
+        implementations
+          javascript
+            js/src/meta/counted-line-output.js function isLineText 9
+      isname
+        implementations
+          javascript
+            js/src/meta/counted-line-output.js function isName 2
+          rust
+            rust/src/meta/counted_line_output.rs function is_name 4
+      isprint
+        implementations
+          javascript
+            js/src/meta/counted-line-output.js function isPrint 12
+          rust
+            rust/src/meta/counted_line_output.rs function is_print 23
+      linetext
+        implementations
+          rust
+            rust/src/meta/counted_line_output.rs function line_text 8
+      partsof
+        implementations
+          javascript
+            js/src/meta/counted-line-output.js function partsOf 18
+      periodiclinelayout
+        implementations
+          javascript
+            js/src/meta/counted-line-output.js function periodicLineLayout 58
+          rust
+            rust/src/meta/counted_line_output.rs function periodic_line_layout 65
+      restartbranch
+        implementations
+          javascript
+            js/src/meta/counted-line-output.js function restartBranch 24
+          rust
+            rust/src/meta/counted_line_output.rs function restart_branch 31
+      restartoutput
+        implementations
+          javascript
+            js/src/meta/counted-line-output.js function restartOutput 88
+          rust
+            rust/src/meta/counted_line_output.rs function restart_output 112
+  'module:js/src/meta/counting-loops.js'
+    kind module
+    files
+      javascript
+        js/src/meta/counting-loops.js
+          sha256 1fff7d05b597d6effb514f178338253e1a5dc7ec05b4914850b194e5fb0302c0
+          reexports
+      rust
+        rust/src/meta/counting_loops.rs
+          sha256 2c880c3211ddd48b5aeb382993c5696a10e5ee7f69e8d4eea0df0fb9db5f4b30
+          reexports
+    api
+      capturerangebounds
+        implementations
+          javascript
+            js/src/meta/counting-loops.js function captureRangeBounds 152
+          rust
+            rust/src/meta/counting_loops.rs function capture_range_bounds 210
+      countingloops
+        implementations
+          javascript
+            js/src/meta/counting-loops.js function countingLoops 89
+          rust
+            rust/src/meta/counting_loops.rs function counting_loops 109
+      raisecountingloops
+        implementations
+          javascript
+            js/src/meta/counting-loops.js function raiseCountingLoops 127
+          rust
+            rust/src/meta/counting_loops.rs function raise_counting_loops 155
+  'module:js/src/meta/definitions.js'
+    kind module
+    files
+      javascript
+        js/src/meta/definitions.js
+          sha256 c87d9554e440c93d499315a492523a8d5c4fa7fa038635c8f832195814932e28
+          reexports
+        js/src/meta/natural-syntax.js
+          sha256 4f4b3be53cef7d2ded3684a88ba7a5fcf6c4f6d7405a6498cbf9345f4a504033
+          reexports
+        js/src/meta/ontology-sources.js
+          sha256 04d0807ff9c4e5cd09730df9c3528863976509f8291b88c4316f7722b2cc0113
+          reexports
+        js/src/meta/ontology.js
+          sha256 a9cda50c23ca051ffbffa5cea199bf56fc03036af2c2f33db354fe851b46ddc4
+          reexports
+      rust
+        rust/src/meta/definitions.rs
+          sha256 52b9e76c9999997e25ba44361c803c941f5974d8a14f5dd0fc088c8d055aa289
+          reexports
+        rust/src/meta/ontology.rs
+          sha256 da1bb8de01b1d3c3d8ff4cfd951f8fa1e43d458127bc9e92decca7666dd4f0fc
+          reexports
+        rust/src/natural/schema.rs
+          sha256 b614a219f5c6cb78407dd1676999b605a50c0ad721b2257e69aff035f80114eb
+          reexports
+    api
+      bindingvalues
+        implementations
+          javascript
+            js/src/meta/definitions.js function bindingValues 11
+          rust
+            rust/src/meta/definitions.rs function binding_values 23
+      capturesort
+        implementations
+          javascript
+            js/src/meta/natural-syntax.js function captureSort 109
+          rust
+            rust/src/natural/schema.rs function capture_sort 56
+      commonlibrarymember
+        implementations
+          javascript
+            js/src/meta/ontology.js function commonLibraryMember 372
+          rust
+            rust/src/meta/ontology.rs function common_library_member 384
+      definesupportgroup
+        implementations
+          javascript
+            js/src/meta/ontology.js function defineSupportGroup 870
+      definitionalgebra
+        implementations
+          javascript
+            js/src/meta/natural-syntax.js VariableDeclarator definitionAlgebra 77
+      derive
+        implementations
+          rust
+            rust/src/natural/schema.rs function derive 60
+      derivesyntax
+        implementations
+          javascript
+            js/src/meta/natural-syntax.js function deriveSyntax 22
+      document
+        implementations
+          rust
+            rust/src/meta/definitions.rs function document 9
+      evaluations
+        implementations
+          rust
+            rust/src/natural/schema.rs function evaluations 25
+      fieldsof
+        implementations
+          javascript
+            js/src/meta/ontology.js function fieldsOf 153
+          rust
+            rust/src/meta/ontology.rs function fields_of 172
+      fieldsort
+        implementations
+          javascript
+            js/src/meta/ontology.js function fieldSort 135
+          rust
+            rust/src/meta/ontology.rs function field_sort 188
+      first
+        implementations
+          rust
+            rust/src/meta/ontology.rs function first 42
+      get
+        implementations
+          rust
+            rust/src/meta/ontology.rs function get 131
+      has
+        implementations
+          rust
+            rust/src/meta/ontology.rs function has 135
+      hasproduction
+        implementations
+          rust
+            rust/src/natural/schema.rs function has_production 213
+      issupportgroup
+        implementations
+          rust
+            rust/src/meta/ontology.rs function is_support_group 1029
+      libraryspellings
+        implementations
+          javascript
+            js/src/meta/ontology.js function librarySpellings 360
+          rust
+            rust/src/meta/ontology.rs function library_spellings 359
+      ontology
+        implementations
+          javascript
+            js/src/meta/ontology.js function ontology 77
+          rust
+            rust/src/meta/ontology.rs function ontology 114
+      ontologysources
+        implementations
+          javascript
+            js/src/meta/ontology-sources.js VariableDeclarator ontologySources 4
+      parentof
+        implementations
+          javascript
+            js/src/meta/ontology.js function parentOf 111
+          rust
+            rust/src/meta/ontology.rs function parent_of 144
+      productionschema
+        implementations
+          javascript
+            js/src/meta/natural-syntax.js VariableDeclarator productionSchema 80
+      reaches
+        implementations
+          javascript
+            js/src/meta/ontology.js function reaches 114
+          rust
+            rust/src/meta/ontology.rs function reaches 149
+      requireconceptsupport
+        implementations
+          javascript
+            js/src/meta/ontology.js function requireConceptSupport 996
+          rust
+            rust/src/meta/ontology.rs function require_concept_support 1165
+      resolve
+        implementations
+          rust
+            rust/src/meta/definitions.rs function resolve 123
+      resolvedefinitions
+        implementations
+          javascript
+            js/src/meta/definitions.js function resolveDefinitions 64
+      supportdeclarations
+        implementations
+          javascript
+            js/src/meta/ontology.js function supportDeclarations 853
+          rust
+            rust/src/meta/ontology.rs function support_declarations 1005
+      supportways
+        implementations
+          javascript
+            js/src/meta/ontology.js VariableDeclarator supportWays 879
+      technical
+        implementations
+          rust
+            rust/src/natural/schema.rs function technical 123
+      technicalsyntax
+        implementations
+          javascript
+            js/src/meta/natural-syntax.js function technicalSyntax 63
+      terms
+        implementations
+          rust
+            rust/src/meta/ontology.rs function terms 139
+      termsof
+        implementations
+          javascript
+            js/src/meta/ontology.js function termsOf 700
+          rust
+            rust/src/meta/ontology.rs function terms_of 927
+      termsunder
+        implementations
+          javascript
+            js/src/meta/ontology.js function termsUnder 129
+          rust
+            rust/src/meta/ontology.rs function terms_under 165
+      unsupportedconcepts
+        implementations
+          javascript
+            js/src/meta/ontology.js function unsupportedConcepts 964
+          rust
+            rust/src/meta/ontology.rs function unsupported_concepts 1087
+      unsupportedreason
+        implementations
+          javascript
+            js/src/meta/ontology.js function unsupportedReason 891
+          rust
+            rust/src/meta/ontology.rs function unsupported_reason 1064
+      validate
+        implementations
+          rust
+            rust/src/meta/ontology.rs function validate 206
+      validateontology
+        implementations
+          javascript
+            js/src/meta/ontology.js function validateOntology 171
+      validateproduction
+        implementations
+          javascript
+            js/src/meta/natural-syntax.js function validateProduction 124
+          rust
+            rust/src/natural/schema.rs function validate_production 191
+      validatesupport
+        implementations
+          javascript
+            js/src/meta/ontology.js function validateSupport 1007
+          rust
+            rust/src/meta/ontology.rs function validate_support 1179
+      values
+        implementations
+          rust
+            rust/src/meta/ontology.rs function values 33
+  'module:js/src/meta/evaluation-order.js'
+    kind module
+    files
+      javascript
+        js/src/meta/evaluation-order.js
+          sha256 d854f59c73698f76e0090572f2f6ef089afb87ece832597fb4c06435e1262326
+          reexports
+      rust
+        rust/src/meta/evaluation_order.rs
+          sha256 b53559d78431b149c75ead7f4d732744b46e100180d623142bb6057d145c1e2e
+          reexports
+    api
+      lower
+        implementations
+          rust
+            rust/src/meta/evaluation_order.rs function lower 160
+      lowerevaluationorder
+        implementations
+          javascript
+            js/src/meta/evaluation-order.js function lowerEvaluationOrder 69
+      raise
+        implementations
+          rust
+            rust/src/meta/evaluation_order.rs function raise 298
+      raisearrays
+        implementations
+          rust
+            rust/src/meta/evaluation_order.rs function raise_arrays 301
+      raiseevaluationorder
+        implementations
+          javascript
+            js/src/meta/evaluation-order.js function raiseEvaluationOrder 170
+  'module:js/src/meta/for-each.js'
+    kind module
+    files
+      javascript
+        js/src/meta/for-each.js
+          sha256 bc5ba0f4240540239dd7d0921e1b718a1235b49da096e0b954b74094d0064a4f
+          reexports
+      rust
+        rust/src/meta/for_each.rs
+          sha256 15e6fc5dd8c4a6d7b17d67608fdb6d6e36ff84980747b13cd64ce87070dfaa9c
+          reexports
+    api
+      freshname
+        implementations
+          javascript
+            js/src/meta/for-each.js function freshName 28
+          rust
+            rust/src/meta/for_each.rs function fresh_name 32
+      isplain
+        implementations
+          javascript
+            js/src/meta/for-each.js function isPlain 66
+          rust
+            rust/src/meta/for_each.rs function is_plain 68
+      lowerforeach
+        implementations
+          javascript
+            js/src/meta/for-each.js function lowerForEach 91
+          rust
+            rust/src/meta/for_each.rs function lower_for_each 154
+      raiseforeach
+        implementations
+          javascript
+            js/src/meta/for-each.js function raiseForEach 183
+          rust
+            rust/src/meta/for_each.rs function raise_for_each 226
+      usednames
+        implementations
+          javascript
+            js/src/meta/for-each.js function usedNames 15
+          rust
+            rust/src/meta/for_each.rs function used_names 18
+  'module:js/src/meta/imprecision.js'
+    kind module
+    files
+      javascript
+        js/src/meta/imprecision.js
+          sha256 bb096d0a19ebaa28b34ce827677d519361b8283b359f5a5634e4779f03ed432a
+          reexports
+      rust
+        rust/src/meta/imprecision.rs
+          sha256 73f92a661f79d78b2f17963d8e775f03d3febfc0adbd07f14ae50da84916fd20
+          reexports
+    api
+      markimprecision
+        implementations
+          javascript
+            js/src/meta/imprecision.js function markImprecision 24
+          rust
+            rust/src/meta/imprecision.rs function mark_imprecision 25
+  'module:js/src/meta/integer-arithmetic.js'
+    kind module
+    files
+      javascript
+        js/src/meta/integer-arithmetic.js
+          sha256 cc2a079420ea8f3b61b39b6c055c1260ceaec473ac5646ef59aff42de6acde95
+          reexports
+      rust
+        rust/src/meta/integer_arithmetic.rs
+          sha256 d20bdfc61fbf6370ae8cf5dd2da22da2ebb6fa68fd327d3e2a69ed42685b9cf5
+          reexports
+    api
+      floordivision
+        implementations
+          javascript
+            js/src/meta/integer-arithmetic.js function floorDivision 18
+          rust
+            rust/src/meta/integer_arithmetic.rs function floor_division 39
+      floormodulo
+        implementations
+          javascript
+            js/src/meta/integer-arithmetic.js function floorModulo 19
+          rust
+            rust/src/meta/integer_arithmetic.rs function floor_modulo 42
+      lower
+        implementations
+          rust
+            rust/src/meta/integer_arithmetic.rs function lower 187
+      lowerintegerarithmetic
+        implementations
+          javascript
+            js/src/meta/integer-arithmetic.js function lowerIntegerArithmetic 88
+      normalizemachineintegerzero
+        implementations
+          javascript
+            js/src/meta/integer-arithmetic.js function normalizeMachineIntegerZero 61
+          rust
+            rust/src/meta/integer_arithmetic.rs function normalize_machine_integer_zero 99
+      normalizesourceintegerzero
+        implementations
+          javascript
+            js/src/meta/integer-arithmetic.js function normalizeSourceIntegerZero 67
+          rust
+            rust/src/meta/integer_arithmetic.rs function normalize_source_integer_zero 107
+      raise
+        implementations
+          rust
+            rust/src/meta/integer_arithmetic.rs function raise 227
+      raiseintegerarithmetic
+        implementations
+          javascript
+            js/src/meta/integer-arithmetic.js function raiseIntegerArithmetic 155
+  'module:js/src/meta/io.js'
+    kind module
+    files
+      javascript
+        js/src/meta/io.js
+          sha256 06c162f7b2988b09ef973655b59ebd0d793a435430da9b4fc612edb6ad95f6c4
+          reexports
+      rust
+        rust/src/meta/io.rs
+          sha256 e943a587d2237a17aafe370056dae55f92054f315a11cf664179f9310a532323
+          reexports
+    api
+      iooperations
+        implementations
+          javascript
+            js/src/meta/io.js VariableDeclarator ioOperations 3
+      metatype
+        implementations
+          rust
+            rust/src/meta/io.rs function meta_type 35
+      result
+        implementations
+          rust
+            rust/src/meta/io.rs function result 25
+      rusttype
+        implementations
+          rust
+            rust/src/meta/io.rs function rust_type 29
+      systemmetatypes
+        implementations
+          javascript
+            js/src/meta/io.js VariableDeclarator systemMetaTypes 10
+      systemrusttypes
+        implementations
+          javascript
+            js/src/meta/io.js VariableDeclarator systemRustTypes 5
+  'module:js/src/meta/language-id.js'
+    kind module
+    files
+      javascript
+        js/src/meta/language-id.js
+          sha256 87652cd5ce11454f804f6276e3c47141c0fda7db136840e4eabaa17bfb3dfc56
+          reexports
+      rust
+        rust/src/meta/language_id.rs
+          sha256 266ec807c71dc5e5f4651fa7490abcdd882da794d61a97306bb37ba2f0523ac9
+          reexports
+    api
+      splitversion
+        implementations
+          javascript
+            js/src/meta/language-id.js function splitVersion 2
+          rust
+            rust/src/meta/language_id.rs function split_version 2
+  'module:js/src/meta/library.js'
+    kind module
+    files
+      javascript
+        js/src/meta/library.js
+          sha256 caaba5550a581530e1e1ef2612bd7eff5b17ab89035fcf6b77e1f5327ba5c4ec
+          reexports
+      rust
+        rust/src/meta/library.rs
+          sha256 48ab6f44f1e177e7c9251200bf5b90192f4b1d9aee29f8166c87dde58205a5b6
+          reexports
+    api
+      generalize
+        implementations
+          javascript
+            js/src/meta/library.js function generalize 117
+          rust
+            rust/src/meta/library.rs function generalize 143
+      specialize
+        implementations
+          javascript
+            js/src/meta/library.js function specialize 120
+          rust
+            rust/src/meta/library.rs function specialize 148
+      standardlibrary
+        implementations
+          javascript
+            js/src/meta/library.js VariableDeclarator standardLibrary 21
+      standardprocedures
+        implementations
+          javascript
+            js/src/meta/library.js VariableDeclarator standardProcedures 24
+  'module:js/src/meta/links.js'
+    kind module
+    files
+      javascript
+        js/src/meta/links.js
+          sha256 d3a87bf0c9aa7175f7b7b42855040fc5159a9acd2a474bb5f290fd22cb817954
+          reexports
+      rust
+        rust/src/meta/links.rs
+          sha256 caf9ce71ff3fc1bbc4d9eae1b20614e64c928e08c416769d21b656b3e0e5f265
+          reexports
+    api
+      checkdefinitions
+        implementations
+          javascript
+            js/src/meta/links.js function checkDefinitions 26
+      children
+        implementations
+          rust
+            rust/src/meta/links.rs function children 65
+      elements
+        implementations
+          rust
+            rust/src/meta/links.rs function elements 84
+      fields
+        implementations
+          rust
+            rust/src/meta/links.rs function fields 73
+      formatrecord
+        implementations
+          javascript
+            js/src/meta/links.js function formatRecord 84
+      labelof
+        implementations
+          rust
+            rust/src/meta/links.rs function label_of 31
+      linkfields
+        implementations
+          javascript
+            js/src/meta/links.js function linkFields 48
+      named
+        implementations
+          rust
+            rust/src/meta/links.rs function named 55
+      namedlinks
+        implementations
+          javascript
+            js/src/meta/links.js function namedLinks 75
+      parselinks
+        implementations
+          javascript
+            js/src/meta/links.js function parseLinks 3
+      parseroot
+        implementations
+          rust
+            rust/src/meta/links.rs function parse_root 47
+      readrelations
+        implementations
+          javascript
+            js/src/meta/links.js function readRelations 10
+          rust
+            rust/src/meta/links.rs function read_relations 9
+      reference
+        implementations
+          javascript
+            js/src/meta/links.js function reference 68
+          rust
+            rust/src/meta/links.rs function reference 101
+      references
+        implementations
+          javascript
+            js/src/meta/links.js function references 59
+          rust
+            rust/src/meta/links.rs function references 91
+      relation
+        implementations
+          javascript
+            js/src/meta/links.js function relation 20
+      value
+        implementations
+          rust
+            rust/src/meta/links.rs function value 108
+      valuesof
+        implementations
+          rust
+            rust/src/meta/links.rs function values_of 39
+  'module:js/src/meta/loop-control.js'
+    kind module
+    files
+      javascript
+        js/src/meta/loop-control.js
+          sha256 1341327a8c2553126aeeb31bdf4f94722ce27d7619103ea41966bd2b1d02e6d3
+          reexports
+      rust
+        rust/src/meta/loop_control.rs
+          sha256 b338d4eed442b92c9b34c99a1422dbf7c8da94b4e2eedbd716001f3415ec9976
+          reexports
+    api
+      currentloopcontinue
+        implementations
+          javascript
+            js/src/meta/loop-control.js function currentLoopContinue 129
+          rust
+            rust/src/meta/loop_control.rs function current_loop_continue 134
+      currentloopcontrol
+        implementations
+          javascript
+            js/src/meta/loop-control.js function currentLoopControl 105
+          rust
+            rust/src/meta/loop_control.rs function current_loop_control 122
+      loopcontrolerror
+        implementations
+          javascript
+            js/src/meta/loop-control.js function loopControlError 90
+          rust
+            rust/src/meta/loop_control.rs function loop_control_error 77
+      lowerconditionalrestarts
+        implementations
+          javascript
+            js/src/meta/loop-control.js function lowerConditionalRestarts 263
+          rust
+            rust/src/meta/loop_control.rs function lower_conditional_restarts 271
+      stableloopbound
+        implementations
+          javascript
+            js/src/meta/loop-control.js function stableLoopBound 16
+          rust
+            rust/src/meta/loop_control.rs function stable_loop_bound 6
+      updatebeforecontinue
+        implementations
+          javascript
+            js/src/meta/loop-control.js function updateBeforeContinue 134
+          rust
+            rust/src/meta/loop_control.rs function update_before_continue 139
+      usesconditionalrestart
+        implementations
+          javascript
+            js/src/meta/loop-control.js function usesConditionalRestart 151
+          rust
+            rust/src/meta/loop_control.rs function uses_conditional_restart 164
+      validate
+        implementations
+          rust
+            rust/src/meta/loop_control.rs function validate 97
+      validateloopcontrol
+        implementations
+          javascript
+            js/src/meta/loop-control.js function validateLoopControl 94
+  'module:js/src/meta/names.js'
+    kind module
+    files
+      javascript
+        js/src/meta/names.js
+          sha256 32c1bb37e93c2898e918431c7315024d79803a1e71ac6769f91b1c154b64db6b
+          reexports
+      rust
+        rust/src/meta/names.rs
+          sha256 4f9e855572db9074bf9839be97e1d1ef9ec620c3b591777e08aee25d1791967d
+          reexports
+    api
+      asciilowercase
+        implementations
+          javascript
+            js/src/meta/names.js function asciiLowercase 5
+      declarednames
+        implementations
+          javascript
+            js/src/meta/names.js function declaredNames 25
+          rust
+            rust/src/meta/names.rs function declared_names 37
+      namewords
+        implementations
+          javascript
+            js/src/meta/names.js function nameWords 11
+          rust
+            rust/src/meta/names.rs function name_words 14
+      neutralname
+        implementations
+          javascript
+            js/src/meta/names.js function neutralName 20
+          rust
+            rust/src/meta/names.rs function neutral_name 32
+  'module:js/src/meta/notation.js'
+    kind module
+    files
+      javascript
+        js/src/meta/notation.js
+          sha256 04c47b0f5e73261d7694e6d73f19090d1a0498340801ab796859c078cfec04d2
+          reexports
+      rust
+        rust/src/meta/notation.rs
+          sha256 09264941a041023cc47d9e43dbef447fef0cec6f97a4f27cdd42d3299509494b
+          reexports
+    api
+      formatmeta
+        implementations
+          javascript
+            js/src/meta/notation.js function formatMeta 202
+          rust
+            rust/src/meta/notation.rs function format_meta 248
+      formatnestedmeta
+        implementations
+          rust
+            rust/src/meta/notation.rs function format_nested_meta 253
+  'module:js/src/meta/queries.js'
+    kind module
+    files
+      javascript
+        js/src/meta/queries.js
+          sha256 f9fb6985909f3621c309202e5087125fdd04b635d221256ecd6b50c8555adcea
+          reexports
+      rust
+        rust/src/meta/queries.rs
+          sha256 46c1c929d5d3fb68210fabc0eaaf8d19dec87822ea52aeed09b0b4e263e88fd2
+          reexports
+        rust/src/natural/query_templates.rs
+          sha256 14303f51a280eb0c7397e058dd0ba08d595e59a7fb1ee70a74e5a27d0a048642
+          reexports
+    api
+      derive
+        implementations
+          rust
+            rust/src/natural/query_templates.rs function derive 5
+      derivedquerytemplates
+        implementations
+          javascript
+            js/src/meta/queries.js function derivedQueryTemplates 45
+      key
+        implementations
+          rust
+            rust/src/meta/queries.rs function key 51
+      query
+        implementations
+          rust
+            rust/src/meta/queries.rs function query 55
+      querykey
+        implementations
+          javascript
+            js/src/meta/queries.js function queryKey 35
+      querykeys
+        implementations
+          javascript
+            js/src/meta/queries.js VariableDeclarator queryKeys 29
+      querynode
+        implementations
+          javascript
+            js/src/meta/queries.js function queryNode 37
+      rewritefree
+        implementations
+          javascript
+            js/src/meta/queries.js function rewriteFree 7
+          rust
+            rust/src/meta/queries.rs function rewrite_free 5
+      rowmembers
+        implementations
+          rust
+            rust/src/meta/queries.rs function row_members 74
+  'module:js/src/meta/question-aspects.js'
+    kind module
+    files
+      javascript
+        js/src/meta/question-aspects.js
+          sha256 3da43894a561b4a301bf18ad58da10a38fbf4a620b6265159ace28c0dc73864d
+          reexports
+      rust
+        rust/src/meta/questions.rs
+          sha256 9c9459f3a50b96188b80c3c7b60f9ff0e7351becbf4aecaf4fe45769749a0a04
+          reexports
+    api
+      aspects
+        implementations
+          javascript
+            js/src/meta/question-aspects.js VariableDeclarator ASPECTS 2
+  'module:js/src/meta/questions.js'
+    kind module
+    files
+      javascript
+        js/src/meta/questions.js
+          sha256 484751f440bdb9c57dd9baff386f68629bf3407a52134a0473ec2acceb4e4710
+          reexports
+            questionAspects
+      rust
+        rust/src/meta/question_keys.rs
+          sha256 0c910db6e4ddbe52e4785493fe7c5c148b431dd0975497d96e784ee0d50013bc
+          reexports
+    api
+      answerkey
+        implementations
+          javascript
+            js/src/meta/questions.js function answerKey 6
+          rust
+            rust/src/meta/question_keys.rs function answer_key 8
+      questionkey
+        implementations
+          javascript
+            js/src/meta/questions.js function questionKey 4
+          rust
+            rust/src/meta/question_keys.rs function question_key 4
+  'module:js/src/meta/real-reductions.js'
+    kind module
+    files
+      javascript
+        js/src/meta/real-reductions.js
+          sha256 ef29b903fe40af1a7cc52c2480c91717771c2b716574fbc32fa5b00216689224
+          reexports
+      rust
+        rust/src/meta/real_reductions.rs
+          sha256 3f45513aec127d2337f3dd82915de756ca08440e11c79debdb3ee767033e9bfa
+          reexports
+    api
+      lift
+        implementations
+          rust
+            rust/src/meta/real_reductions.rs function lift 169
+      liftreduction
+        implementations
+          javascript
+            js/src/meta/real-reductions.js function liftReduction 163
+      normalizereduction
+        implementations
+          javascript
+            js/src/meta/real-reductions.js function normalizeReduction 197
+      plan
+        implementations
+          rust
+            rust/src/meta/real_reductions.rs function plan 135
+      planreduction
+        implementations
+          javascript
+            js/src/meta/real-reductions.js function planReduction 131
+      valid
+        implementations
+          rust
+            rust/src/meta/real_reductions.rs function valid 87
+      validvectors
+        implementations
+          javascript
+            js/src/meta/real-reductions.js function validVectors 65
+  'module:js/src/meta/runtime-operations.js'
+    kind module
+    files
+      javascript
+        js/src/meta/runtime-operations.js
+          sha256 fa8c57beb7614c254cb2a8cd9c9a5b6d10b8ff8545c62d3bfc83dc4e1a721c7f
+          reexports
+      rust
+        rust/src/meta/runtime_operations.rs
+          sha256 0ad65950dc441be042cb2dc669b588447e8e67e1250d315a2ea889cfbf27127c
+          reexports
+    api
+      expression
+        implementations
+          rust
+            rust/src/meta/runtime_operations.rs function expression 144
+      israndombound
+        implementations
+          javascript
+            js/src/meta/runtime-operations.js function isRandomBound 123
+          rust
+            rust/src/meta/runtime_operations.rs function is_random_bound 135
+      naturalruntimeoperation
+        implementations
+          javascript
+            js/src/meta/runtime-operations.js function naturalRuntimeOperation 130
+      operation
+        implementations
+          rust
+            rust/src/meta/runtime_operations.rs function operation 127
+      runtimeoperation
+        implementations
+          javascript
+            js/src/meta/runtime-operations.js function runtimeOperation 115
+      runtimeoperations
+        implementations
+          javascript
+            js/src/meta/runtime-operations.js VariableDeclarator runtimeOperations 13
+      usesnativebytetext
+        implementations
+          javascript
+            js/src/meta/runtime-operations.js function usesNativeByteText 133
+          rust
+            rust/src/meta/runtime_operations.rs function uses_native_byte_text 131
+  'module:js/src/meta/source-layout.js'
+    kind module
+    files
+      javascript
+        js/src/meta/source-layout.js
+          sha256 81ae0f373dc40144f4ac47549fda240223e467180a445048a0dbb5615fe09d16
+          reexports
+      rust
+        rust/src/meta/source_layout.rs
+          sha256 598250aae7fb031bb84b3a230d70e0aca85105b2677a0dace22a5913945699a5
+          reexports
+    api
+      concrete
+        implementations
+          rust
+            rust/src/meta/source_layout.rs function concrete 134
+      dictionarymeta
+        implementations
+          javascript
+            js/src/meta/source-layout.js function dictionaryMeta 217
+      fragment
+        implementations
+          rust
+            rust/src/meta/source_layout.rs function fragment 20
+      layout
+        implementations
+          rust
+            rust/src/meta/source_layout.rs function layout 139
+      materializemeta
+        implementations
+          javascript
+            js/src/meta/source-layout.js function materializeMeta 183
+      retain
+        implementations
+          rust
+            rust/src/meta/source_layout.rs function retain 8
+      retainlayout
+        implementations
+          javascript
+            js/src/meta/source-layout.js function retainLayout 106
+      toast
+        implementations
+          rust
+            rust/src/meta/source_layout.rs function to_ast 153
+      todictionary
+        implementations
+          rust
+            rust/src/meta/source_layout.rs function to_dictionary 194
+      tosequence
+        implementations
+          rust
+            rust/src/meta/source_layout.rs function to_sequence 160
+  'module:js/src/meta/sql-integers.js'
+    kind module
+    files
+      javascript
+        js/src/meta/sql-integers.js
+          sha256 77001ca570a6590cbdfa11e18e545db6e47c6a7c7a839990718f5d2272eeaa5c
+          reexports
+            transitionLimit
+            instructionLimit
+            recursiveCallLimit
+            binary
+            temporary
+            recurrenceName
+            portableInteger
+        js/src/meta/sql-recurrence.js
+          sha256 6b4346a260cfd19aa00a8540c518f79ba25d6ef33f40d8430db82f5384f7e23d
+          reexports
+            branchLimit
+            stateBinding
+            operatorComplement
+            integerExpression
+            condition
+            evaluateInteger
+            evaluateCondition
+            validateTransitions
+            choice
+      rust
+        rust/src/meta/sqlite_recurrence.rs
+          sha256 c63037bbc48815ecfe0e37f223fab2b6fb38bbe215838d05be91f040ffa9640b
+          reexports
+    api
+      binary
+        implementations
+          javascript
+            js/src/meta/sql-integers.js function binary 25
+      boundedcountedoutput
+        implementations
+          javascript
+            js/src/meta/sql-recurrence.js function boundedCountedOutput 856
+      boundedperiodicoutput
+        implementations
+          javascript
+            js/src/meta/sql-recurrence.js function boundedPeriodicOutput 1093
+      branchlimit
+        implementations
+          javascript
+            js/src/meta/sql-integers.js VariableDeclarator branchLimit 23
+      choice
+        implementations
+          javascript
+            js/src/meta/sql-integers.js function choice 215
+          rust
+            rust/src/meta/sqlite_recurrence.rs function choice 80
+      closedmain
+        implementations
+          javascript
+            js/src/meta/sql-recurrence.js function closedMain 256
+          rust
+            rust/src/meta/sqlite_recurrence.rs function closed_main 1049
+      condition
+        implementations
+          javascript
+            js/src/meta/sql-integers.js function condition 126
+          rust
+            rust/src/meta/sqlite_recurrence.rs function condition 196
+      evaluatecondition
+        implementations
+          javascript
+            js/src/meta/sql-integers.js function evaluateCondition 174
+          rust
+            rust/src/meta/sqlite_recurrence.rs function evaluate_condition 259
+      evaluateinteger
+        implementations
+          javascript
+            js/src/meta/sql-integers.js function evaluateInteger 140
+          rust
+            rust/src/meta/sqlite_recurrence.rs function evaluate_integer 226
+      executable
+        implementations
+          javascript
+            js/src/meta/sql-recurrence.js function executable 716
+      executablestatements
+        implementations
+          rust
+            rust/src/meta/sqlite_recurrence.rs function executable_statements 1410
+      instructionlimit
+        implementations
+          javascript
+            js/src/meta/sql-integers.js VariableDeclarator instructionLimit 20
+      integercallinputs
+        implementations
+          javascript
+            js/src/meta/sql-recurrence.js function integerCallInputs 269
+          rust
+            rust/src/meta/sqlite_recurrence.rs function integer_call_inputs 574
+      integerexpression
+        implementations
+          javascript
+            js/src/meta/sql-integers.js function integerExpression 80
+          rust
+            rust/src/meta/sqlite_recurrence.rs function integer_expression 111
+      integerliteral
+        implementations
+          rust
+            rust/src/meta/sqlite_recurrence.rs function integer_literal 91
+      isbounded
+        implementations
+          rust
+            rust/src/meta/sqlite_recurrence.rs function is_bounded 48
+            rust/src/meta/sqlite_recurrence.rs function is_bounded 62
+      liftperiodicoutput
+        implementations
+          javascript
+            js/src/meta/sql-recurrence.js function liftPeriodicOutput 1118
+          rust
+            rust/src/meta/sqlite_recurrence.rs function lift_periodic_output 1375
+      liftprojection
+        implementations
+          javascript
+            js/src/meta/sql-recurrence.js function liftProjection 1016
+          rust
+            rust/src/meta/sqlite_recurrence.rs function lift_projection 1280
+      liftrecursion
+        implementations
+          javascript
+            js/src/meta/sql-recurrence.js function liftRecursion 53
+          rust
+            rust/src/meta/sqlite_recurrence.rs function lift_recursion 339
+      normalize
+        implementations
+          rust
+            rust/src/meta/sqlite_recurrence.rs function normalize 1455
+      normalizesqliterecurrence
+        implementations
+          javascript
+            js/src/meta/sql-recurrence.js function normalizeSqliteRecurrence 1146
+      operatorcomplement
+        implementations
+          javascript
+            js/src/meta/sql-integers.js function operatorComplement 31
+          rust
+            rust/src/meta/sqlite_recurrence.rs function operator_complement 99
+      plancountedoutput
+        implementations
+          rust
+            rust/src/meta/sqlite_recurrence.rs function plan_counted_output 1319
+      planperiodicoutput
+        implementations
+          rust
+            rust/src/meta/sqlite_recurrence.rs function plan_periodic_output 1363
+      planprojection
+        implementations
+          rust
+            rust/src/meta/sqlite_recurrence.rs function plan_projection 1300
+      plans
+        implementations
+          rust
+            rust/src/meta/sqlite_recurrence.rs function plans 1417
+      plansqlitecountedoutput
+        implementations
+          javascript
+            js/src/meta/sql-recurrence.js function planSqliteCountedOutput 1054
+      plansqliteperiodicoutput
+        implementations
+          javascript
+            js/src/meta/sql-recurrence.js function planSqlitePeriodicOutput 1104
+      plansqliteprojection
+        implementations
+          javascript
+            js/src/meta/sql-recurrence.js function planSqliteProjection 1025
+      plansqliterecurrences
+        implementations
+          javascript
+            js/src/meta/sql-recurrence.js function planSqliteRecurrences 824
+      portableinteger
+        implementations
+          javascript
+            js/src/meta/sql-integers.js function portableInteger 33
+      readprojection
+        implementations
+          javascript
+            js/src/meta/sql-recurrence.js function readProjection 938
+          rust
+            rust/src/meta/sqlite_recurrence.rs function read_projection 1192
+      recurrencename
+        implementations
+          javascript
+            js/src/meta/sql-integers.js VariableDeclarator recurrenceName 29
+      recursivecalllimit
+        implementations
+          javascript
+            js/src/meta/sql-integers.js VariableDeclarator recursiveCallLimit 22
+      sqlbinding
+        implementations
+          javascript
+            js/src/meta/sql-recurrence.js function sqlBinding 853
+          rust
+            rust/src/meta/sqlite_recurrence.rs function sql_binding 1451
+      statebinding
+        implementations
+          javascript
+            js/src/meta/sql-integers.js function stateBinding 27
+          rust
+            rust/src/meta/sqlite_recurrence.rs function state_binding 74
+      temporary
+        implementations
+          javascript
+            js/src/meta/sql-integers.js function temporary 28
+      transitionlimit
+        implementations
+          javascript
+            js/src/meta/sql-integers.js VariableDeclarator transitionLimit 19
+      validateprojection
+        implementations
+          javascript
+            js/src/meta/sql-recurrence.js function validateProjection 958
+          rust
+            rust/src/meta/sqlite_recurrence.rs function validate_projection 1253
+      validatetransitions
+        implementations
+          javascript
+            js/src/meta/sql-integers.js function validateTransitions 179
+          rust
+            rust/src/meta/sqlite_recurrence.rs function validate_transitions 273
+  'module:js/src/meta/sql-values.js'
+    kind module
+    files
+      javascript
+        js/src/meta/sql-values.js
+          sha256 f792ead3a0d0a39a34332cf83e2907445fd3eb4aea460e5f12288d28d6d655fa
+          reexports
+      rust
+        rust/src/meta/sql_values.rs
+          sha256 670eb27d9ac851bb325d33bb2897e11ccd4fb9f38e8ce1d01859a6add097f05c
+          reexports
+    api
+      binary
+        implementations
+          rust
+            rust/src/meta/sql_values.rs function binary 6
+      isoutput
+        implementations
+          rust
+            rust/src/meta/sql_values.rs function is_output 132
+      isselection
+        implementations
+          rust
+            rust/src/meta/sql_values.rs function is_selection 65
+      issqloutput
+        implementations
+          javascript
+            js/src/meta/sql-values.js function isSqlOutput 145
+      issqlselection
+        implementations
+          javascript
+            js/src/meta/sql-values.js function isSqlSelection 68
+      issqltext
+        implementations
+          javascript
+            js/src/meta/sql-values.js function isSqlText 80
+      loweroutput
+        implementations
+          rust
+            rust/src/meta/sql_values.rs function lower_output 227
+      lowersqloutput
+        implementations
+          javascript
+            js/src/meta/sql-values.js function lowerSqlOutput 227
+      printedinteger
+        implementations
+          rust
+            rust/src/meta/sql_values.rs function printed_integer 124
+      printedlength
+        implementations
+          rust
+            rust/src/meta/sql_values.rs function printed_length 82
+      printedliteral
+        implementations
+          rust
+            rust/src/meta/sql_values.rs function printed_literal 41
+      sqlbinaryoperators
+        implementations
+          javascript
+            js/src/meta/sql-values.js VariableDeclarator sqlBinaryOperators 5
+      sqlitewritesunescaped
+        implementations
+          javascript
+            js/src/meta/sql-values.js function sqliteWritesUnescaped 33
+      sqlprintedinteger
+        implementations
+          javascript
+            js/src/meta/sql-values.js function sqlPrintedInteger 137
+      sqlprintedlength
+        implementations
+          javascript
+            js/src/meta/sql-values.js function sqlPrintedLength 88
+      sqlprintedliteral
+        implementations
+          javascript
+            js/src/meta/sql-values.js function sqlPrintedLiteral 46
+      sqlunaryoperators
+        implementations
+          javascript
+            js/src/meta/sql-values.js VariableDeclarator sqlUnaryOperators 23
+      textvalue
+        implementations
+          rust
+            rust/src/meta/sql_values.rs function text_value 78
+      unary
+        implementations
+          rust
+            rust/src/meta/sql_values.rs function unary 27
+      writesunescaped
+        implementations
+          rust
+            rust/src/meta/sql_values.rs function writes_unescaped 35
+  'module:js/src/meta/sqlite-draw-loop.js'
+    kind module
+    files
+      javascript
+        js/src/meta/sqlite-draw-loop.js
+          sha256 2b41c3b67e1618621dabcfbb10f04ed1700ae6fd4aa496e20c06c4261e4610ca
+          reexports
+      rust
+        rust/src/meta/sqlite_draw_loop.rs
+          sha256 eac0bd9d4fd2911334d4a6a2a113b749197560951b80a661d498c586d9150414
+          reexports
+    api
+      canstopdrawloop
+        implementations
+          javascript
+            js/src/meta/sqlite-draw-loop.js function canStopDrawLoop 14
+      lift
+        implementations
+          rust
+            rust/src/meta/sqlite_draw_loop.rs function lift 74
+      liftdrawloop
+        implementations
+          javascript
+            js/src/meta/sqlite-draw-loop.js function liftDrawLoop 90
+      plan
+        implementations
+          rust
+            rust/src/meta/sqlite_draw_loop.rs function plan 42
+      plandrawloop
+        implementations
+          javascript
+            js/src/meta/sqlite-draw-loop.js function planDrawLoop 63
+      stopvalue
+        implementations
+          rust
+            rust/src/meta/sqlite_draw_loop.rs function stop_value 13

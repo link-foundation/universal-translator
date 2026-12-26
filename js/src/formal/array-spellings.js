@@ -515,6 +515,12 @@ export const withArrays = (Base) =>
     }
 
     callArgument(value) {
+      if (
+        this.id === 'swift' &&
+        ['mutable-reference', 'reborrow'].includes(value.passing)
+      ) {
+        return `&${this.expression(value)}`;
+      }
       // A bare braced initializer is only valid in a declaration.
       if (
         ['java', 'csharp'].includes(this.id) &&

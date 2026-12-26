@@ -1431,7 +1431,20 @@ impl Emitter {
         let typed = |emitter: &mut Self, render: &dyn Fn(&str, &str) -> String| {
             parameters
                 .iter()
-                .map(|(id, kind)| render(id, &emitter.type_name(kind)))
+                .zip(item.nodes("parameters"))
+                .map(|((id, kind), parameter)| {
+                    let mut written = emitter.type_name(kind);
+                    if parameter.str("passing") == Some("mutable-reference") {
+                        match emitter.id() {
+                            "rust" => written = format!("&mut {written}"),
+                            "cpp" => written.push('&'),
+                            "swift" => written = format!("inout {written}"),
+                            "nim" => written = format!("var {written}"),
+                            _ => {}
+                        }
+                    }
+                    render(id, &written)
+                })
                 .collect::<Vec<_>>()
                 .join(", ")
         };
@@ -1460,7 +1473,18 @@ impl Emitter {
             "lua" => format!("local function {name}({names})"),
             "php" => format!(
                 "function {name}({})",
-                typed(self, &|id, _| format!("${id}"))
+                item.nodes("parameters")
+                    .iter()
+                    .map(|p| {
+                        let prefix = if p.str("passing") == Some("mutable-reference") {
+                            "&"
+                        } else {
+                            ""
+                        };
+                        format!("{prefix}${}", p.str("name").unwrap_or_default())
+                    })
+                    .collect::<Vec<_>>()
+                    .join(", ")
             ),
             "go" => {
                 let list = typed(self, &|id, kind| format!("{id} {kind}"));
@@ -1478,6 +1502,9 @@ impl Emitter {
                 let legacy = self.syntax.version == Some("1");
                 let list = typed(self, &|id, kind| {
                     if legacy {
+                        if let Some(value) = kind.strip_prefix("inout ") {
+                            return format!("inout {id}: {value}");
+                        }
                         return format!("{id}: {kind}");
                     }
                     let escaping = if kind.starts_with('(') {
@@ -1779,6 +1806,9 @@ pub fn spaced_after<N: std::borrow::Borrow<Node>>(functions: &[N], index: usize)
 
 pub fn emit_program(program: &Node, language: &str) -> Result<String> {
     let syntax = language_syntax(language)?;
+    if let Some(result) = super::c_pointers::write(program, syntax.id) {
+        return result;
+    }
     if syntax.id == "sql"
         || matches!(syntax.id, "c" | "objc")
         || !program.nodes("definitions").is_empty()

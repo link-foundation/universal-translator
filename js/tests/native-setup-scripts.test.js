@@ -11,6 +11,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
+import { run } from '../../examples/programs/native-process.mjs';
 import { itUnless, noPosixShell, notLinux, sandboxed } from './helpers/skip.js';
 
 // The install and smoke-test steps run scripts, so a shellcheck job and these
@@ -40,6 +41,36 @@ function writeStub(file, body) {
   writeFileSync(file, `#!/usr/bin/env bash\n${body}\n`);
   chmodSync(file, 0o755);
 }
+
+itUnless(sandboxed, noPosixShell)(
+  'isolates parallel JVMs without filtering program output or changing legacy launches',
+  () => {
+    const root = mkdtempSync(join(tmpdir(), 'native-jvm-'));
+    try {
+      const env = {
+        ...process.env,
+        PATH: `${root}:${process.env.PATH}`,
+        JAVA_TOOL_OPTIONS: '-Xmx64m',
+        JAVA_OPTS: '-Xms16m',
+      };
+      const flag = '-XX:+PerfDisableSharedMem';
+      for (const tool of ['java', 'scala', 'groovy', 'java-1.4']) {
+        writeStub(
+          join(root, tool),
+          'echo "$*|$JAVA_TOOL_OPTIONS|$JAVA_OPTS"\necho "[warning] program output"'
+        );
+      }
+      const launch = (tool) => run(tool, ['Main'], { env });
+      const output = '\n[warning] program output\n';
+      expect(launch('scala')).toBe(`Main|-Xmx64m ${flag}|-Xms16m${output}`);
+      expect(launch('java')).toBe(`${flag} Main|-Xmx64m|-Xms16m${output}`);
+      expect(launch('groovy')).toBe(`Main|-Xmx64m|-Xms16m ${flag}${output}`);
+      expect(launch('java-1.4')).toBe(`Main|-Xmx64m|-Xms16m${output}`);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }
+);
 
 // Runs a script with stub commands placed first on the PATH; `home` stubs
 // are written below the temporary HOME.
@@ -171,7 +202,7 @@ describe('native runtime archives', () => {
       expect(result.status).toBe(0);
       expect(result.calls).toContain('dartsdk-linux-x64-release.zip');
       expect(result.calls).toContain('unzip -qo');
-      expect(result.calls).toContain('julia-1.11.2-linux-x86_64.tar.gz');
+      expect(result.calls).toContain('julia-1.13.5-linux-x86_64.tar.gz');
       expect(result.calls).toContain('tar -xzf');
       expect(result.calls.match(/^curl /gm)?.length).toBe(2);
       expect(result.githubPath).toBe('');
@@ -190,9 +221,9 @@ describe('native runtime archives', () => {
       expect(result.status).toBe(0);
       expect(result.calls.match(/^curl /gm)?.length).toBe(4);
       expect(result.githubPath).toContain('/dart-sdk/bin');
-      expect(result.githubPath).toContain('/julia-1.11.2/bin');
-      expect(result.githubPath).toContain('/scala3-3.3.4/bin');
-      expect(result.githubPath).toContain('/groovy-4.0.24/bin');
+      expect(result.githubPath).toContain('/julia-1.13.5/bin');
+      expect(result.githubPath).toContain('/scala3-3.10.1/bin');
+      expect(result.githubPath).toContain('/groovy-5.1.5/bin');
       expect(result.githubEnv).toContain('GROOVY_HOME=');
     }
   );
@@ -226,11 +257,11 @@ describe('native runtime archives', () => {
       );
       expect(result.status).toBe(0);
       expect(result.calls.match(/^curl /gm)?.length).toBe(2);
-      expect(result.calls).toContain('scala3-3.3.4.tar.gz');
-      expect(result.calls).toContain('groovy-binary-4.0.24.zip');
+      expect(result.calls).toContain('scala3-3.10.1.tar.gz');
+      expect(result.calls).toContain('groovy-binary-5.1.5.zip');
       expect(result.githubPath.trim().split('\n')).toEqual([
-        `${result.root}/tools/scala3-3.3.4/bin`,
-        `${result.root}/tools/groovy-4.0.24/bin`,
+        `${result.root}/tools/scala3-3.10.1/bin`,
+        `${result.root}/tools/groovy-5.1.5/bin`,
       ]);
       expect(result.githubEnv).toContain('GROOVY_HOME=');
     }

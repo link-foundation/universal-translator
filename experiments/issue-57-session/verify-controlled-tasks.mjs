@@ -1,6 +1,6 @@
 #!/usr/bin/env node
+import controlledProfiles from '../../examples/rosetta/priority/controlled-profiles.mjs';
 import { readFile } from 'node:fs/promises';
-import { naturalLanguageIds } from '../../js/src/natural/catalog.js';
 import { observeProgram } from '../../examples/programs/verify-native.mjs';
 import {
   javascriptEngine,
@@ -14,7 +14,7 @@ const engines = [javascriptEngine()];
 if (binary && binary !== '-') {
   engines.push(rustEngine(binary));
 }
-const profiles = naturalLanguageIds();
+const profiles = controlledProfiles;
 const catalog = await readCatalog();
 for (const page of pages.length
   ? pages.map(Number)

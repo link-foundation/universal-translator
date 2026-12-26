@@ -1,0 +1,182 @@
+// A write through an array index can escape the function. Propagate that
+// effect through forwarding calls, including mutually recursive functions.
+import { mapOrigins } from '../translation/source-origins.js';
+import { rewrite, walk } from '../meta/tree.js';
+
+const shared = new Set([
+  'javascript',
+  'typescript',
+  'python',
+  'ruby',
+  'java',
+  'csharp',
+  'go',
+  'kotlin',
+  'scala',
+  'dart',
+  'groovy',
+  'lua',
+  'julia',
+  'zig',
+  'wat',
+  'c',
+  'objc',
+  'd',
+  'vb',
+  'gml',
+]);
+
+function effects(body, signatures) {
+  const names = new Set();
+  walk(body, (item) => {
+    if (item.kind === 'IndexAssignment') {
+      names.add(item.name);
+    }
+    if (item.kind === 'ArrayAppend' && item.array.kind === 'Name') {
+      names.add(item.array.name);
+    }
+    if (item.kind === 'Call') {
+      signatures.get(item.callee)?.forEach((parameter, index) => {
+        const value = item.arguments[index];
+        if (
+          parameter.passing === 'mutable-reference' &&
+          value?.kind === 'Name'
+        ) {
+          names.add(value.name);
+        }
+      });
+    }
+  });
+  return names;
+}
+
+export function argumentPassing(program, { from } = {}) {
+  if (!program.functions?.length || !shared.has(from?.split('@')[0])) {
+    return program;
+  }
+  const signatures = new Map();
+  // A direct replacement (v = f(v)) already returns the changed
+  // binding. Keep ownership when no other call needs a shared value.
+  const replaced = new Map();
+  walk(program, (item) => {
+    if (
+      item.kind === 'Assignment' &&
+      item.operator === '=' &&
+      item.value.kind === 'Call'
+    ) {
+      replaced.set(item.value, item.name);
+    }
+  });
+  const calls = new Map();
+  walk(program, (item) => {
+    if (item.kind === 'Call') {
+      const actual = calls.get(item.callee) ?? new Set();
+      item.arguments.forEach((value, i) => {
+        if (value.kind === 'Name' && value.name !== replaced.get(item)) {
+          actual.add(i);
+        }
+      });
+      calls.set(item.callee, actual);
+    }
+  });
+  let changed;
+  do {
+    changed = false;
+    for (const fn of program.functions) {
+      const written = effects(fn.body, signatures);
+      const parameters = signatures.get(fn.name) ?? fn.parameters;
+      signatures.set(
+        fn.name,
+        parameters.map((p, index) => {
+          if (
+            p.passing ||
+            !p.type?.startsWith('array') ||
+            !written.has(p.name) ||
+            (calls.has(fn.name) && !calls.get(fn.name).has(index))
+          ) {
+            return p;
+          }
+          changed = true;
+          return { ...p, passing: 'mutable-reference' };
+        })
+      );
+    }
+  } while (changed);
+  return {
+    ...program,
+    functions: mapOrigins(program.functions, (fn) => ({
+      ...fn,
+      parameters: signatures.get(fn.name),
+    })),
+  };
+}
+
+export function borrowArguments(program, to) {
+  if (!['rust', 'cpp', 'swift', 'nim'].includes(to)) {
+    return program;
+  }
+  const signatures = new Map(
+    program.functions.map((fn) => [fn.name, fn.parameters])
+  );
+  if (
+    ![...signatures.values()].some((ps) =>
+      ps.some((p) => p.passing === 'mutable-reference')
+    )
+  ) {
+    return program;
+  }
+  function scope(body, parameters = []) {
+    const written = effects(body, signatures);
+    const borrowed = new Set(
+      parameters
+        .filter((p) => p.passing === 'mutable-reference')
+        .map((p) => p.name)
+    );
+    return rewrite(body, (item) => {
+      if (
+        to === 'rust' &&
+        item.kind === 'Return' &&
+        item.value?.kind === 'Name' &&
+        borrowed.has(item.value.name)
+      ) {
+        return {
+          ...item,
+          value: { ...item.value, passing: 'clone' },
+        };
+      }
+      if (item.kind === 'Declaration' && written.has(item.name)) {
+        return { ...item, elementsAssigned: true };
+      }
+      if (
+        item.kind !== 'Call' ||
+        !signatures.has(item.callee) ||
+        !['rust', 'swift'].includes(to)
+      ) {
+        return item;
+      }
+      const params = signatures.get(item.callee);
+      return {
+        ...item,
+        arguments: item.arguments.map((value, i) => {
+          if (params[i]?.passing !== 'mutable-reference') {
+            return value;
+          }
+          return {
+            ...value,
+            passing: borrowed.has(value.name)
+              ? 'reborrow'
+              : 'mutable-reference',
+          };
+        }),
+      };
+    });
+  }
+  return {
+    ...program,
+    main: scope(program.main),
+    functions: mapOrigins(program.functions, (fn) => ({
+      ...fn,
+      body: scope(fn.body, fn.parameters),
+    })),
+  };
+}

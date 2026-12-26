@@ -1,8 +1,8 @@
 // Resolve type-only edges without evaluating the imported modules. A package
 // class is an opaque associated type, never a substitute implementation.
+import { readModules } from './module-links.mjs';
 import { posix } from 'node:path';
 import { portableRecordName } from '../../js/src/formal/record-model.js';
-import { parseLinks } from '../../js/src/meta/links.js';
 import { parseModule } from '../issue-32/source-obligations.mjs';
 
 function check(value) {
@@ -50,7 +50,7 @@ function checkLocal(path, spec, name, resolve) {
   const dependency = resolve(target);
   check(
     dependency &&
-      parseLinks(dependency.meta)[0].values.some(
+      readModules(dependency.meta)[0].values.some(
         (item) =>
           ['Interface', 'MapAlias'].includes(item.id) &&
           item.values[0].id === name

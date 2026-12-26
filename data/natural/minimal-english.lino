@@ -1,224 +1,224 @@
 natural:
-  id: minimal-english
-  label: 'Minimal English (NSM semantic primes)'
-  extends: english
-  profile: minimal-english
-  source: 'https://en.wikipedia.org/wiki/Natural_semantic_metalanguage'
-  true: true
-  false: untrue
-  definitions:
-    productions:
+  id minimal-english
+  label 'Minimal English (NSM semantic primes)'
+  extends english
+  profile minimal-english
+  source 'https://en.wikipedia.org/wiki/Natural_semantic_metalanguage'
+  true true
+  false untrue
+  definitions
+    productions
       element:
-        sequence:
-          literal: 'part '
-          capture: index
-          literal: ' of '
-          capture: array
+        sequence
+          literal 'part '
+          capture index
+          literal ' of '
+          capture array
       set-element:
-        sequence:
-          literal: 'After this, '
-          reference: element
-            array: name
-          literal: ' is '
-          capture: value
-  definitions:
-    productions:
+        sequence
+          literal 'After this, '
+          reference element
+            array name
+          literal ' is '
+          capture value
+  definitions
+    productions
       function:
-        sequence:
-          literal: 'This is how someone does '
-          capture: name
-          literal: ' with '
-          capture: parameters
+        sequence
+          literal 'This is how someone does '
+          capture name
+          literal ' with '
+          capture parameters
       function-without-parameters:
-        sequence:
-          literal: 'This is how someone does '
-          capture: name
+        sequence
+          literal 'This is how someone does '
+          capture name
       declare:
-        sequence:
-          literal: 'There is '
-          capture: name
-          literal: ', it is '
-          capture: value
+        sequence
+          literal 'There is '
+          capture name
+          literal ', it is '
+          capture value
       assign:
-        sequence:
-          literal: 'After this, '
-          capture: name
-          literal: ' is '
-          capture: value
+        sequence
+          literal 'After this, '
+          capture name
+          literal ' is '
+          capture value
       print-line:
-        sequence:
-          literal: 'Say '
-          capture: value
-          literal: ' on one line'
+        sequence
+          literal 'Say '
+          capture value
+          literal ' on one line'
       print:
-        sequence:
-          literal: 'Say '
-          capture: value
+        sequence
+          literal 'Say '
+          capture value
       return-value:
-        sequence:
-          literal: 'The answer is '
-          capture: value
+        sequence
+          literal 'The answer is '
+          capture value
       return:
-        literal: 'Stop here'
+        literal 'Stop here'
       nothing:
-        literal: 'Do not do anything'
+        literal 'Do not do anything'
       evaluate:
-        sequence:
-          literal: 'Do '
-          capture: expression
+        sequence
+          literal 'Do '
+          capture expression
       if:
-        sequence:
-          literal: 'If '
-          capture: condition
-          literal: ', do this'
+        sequence
+          literal 'If '
+          capture condition
+          literal ', do this'
       else-if:
-        sequence:
-          literal: 'If not, if '
-          capture: condition
-          literal: ', do this'
+        sequence
+          literal 'If not, if '
+          capture condition
+          literal ', do this'
       else:
-        literal: 'If not, do this'
+        literal 'If not, do this'
       while:
-        sequence:
-          literal: 'When '
-          capture: condition
-          literal: ', do this many times'
+        sequence
+          literal 'When '
+          capture condition
+          literal ', do this many times'
       for:
-        sequence:
-          literal: 'For all '
-          capture: variable
-          literal: ' from '
-          capture: start
-          literal: ' to '
-          capture: last
-          literal: ', do this'
+        sequence
+          literal 'For all '
+          capture variable
+          literal ' from '
+          capture start
+          literal ' to '
+          capture last
+          literal ', do this'
       for-stepped:
-        sequence:
-          literal: 'For all '
-          capture: variable
-          literal: ' from '
-          literal: '“range” ('
-          capture: start
-          literal: ') ('
-          capture: end
-          literal: ') ('
-          capture: step
-          literal: '), do this'
+        sequence
+          literal 'For all '
+          capture variable
+          literal ' from '
+          literal '“range” ('
+          capture start
+          literal ') ('
+          capture end
+          literal ') ('
+          capture step
+          literal '), do this'
       for-each:
-        sequence:
-          literal: 'For all '
-          capture: variable
-          literal: ' inside '
-          capture: array
-          literal: ', do this'
+        sequence
+          literal 'For all '
+          capture variable
+          literal ' inside '
+          capture array
+          literal ', do this'
       call-without-arguments:
-        sequence:
-          capture: callee
-          literal: ' ( )'
+        sequence
+          capture callee
+          literal ' ( )'
       join:
-        sequence:
-          capture: left
-          literal: ' then '
-          capture: right
+        sequence
+          capture left
+          literal ' then '
+          capture right
       negate:
-        sequence:
-          literal: 'the opposite of '
-          capture: operand
+        sequence
+          literal 'the opposite of '
+          capture operand
       equal:
-        choice:
-          sequence:
-            capture: left
-            literal: ' is the same as '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' = '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' == '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' is the same as '
+            capture right
+          sequence
+            capture left
+            literal ' = '
+            capture right
+          sequence
+            capture left
+            literal ' == '
+            capture right
       not-equal:
-        choice:
-          sequence:
-            capture: left
-            literal: ' is not the same as '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' != '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' ≠ '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' <> '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' is not the same as '
+            capture right
+          sequence
+            capture left
+            literal ' != '
+            capture right
+          sequence
+            capture left
+            literal ' ≠ '
+            capture right
+          sequence
+            capture left
+            literal ' <> '
+            capture right
       less:
-        choice:
-          sequence:
-            capture: left
-            literal: ' is less than '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' < '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' is less than '
+            capture right
+          sequence
+            capture left
+            literal ' < '
+            capture right
       less-or-equal:
-        choice:
-          sequence:
-            capture: left
-            literal: ' is not more than '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' <= '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' ≤ '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' is not more than '
+            capture right
+          sequence
+            capture left
+            literal ' <= '
+            capture right
+          sequence
+            capture left
+            literal ' ≤ '
+            capture right
       greater:
-        choice:
-          sequence:
-            capture: left
-            literal: ' is more than '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' > '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' is more than '
+            capture right
+          sequence
+            capture left
+            literal ' > '
+            capture right
       greater-or-equal:
-        choice:
-          sequence:
-            capture: left
-            literal: ' is not less than '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' >= '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' ≥ '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' is not less than '
+            capture right
+          sequence
+            capture left
+            literal ' >= '
+            capture right
+          sequence
+            capture left
+            literal ' ≥ '
+            capture right
       array:
-        sequence:
-          literal: 'these things ('
-          capture: elements
-          literal: ')'
+        sequence
+          literal 'these things ('
+          capture elements
+          literal ')'
       new-array:
-        sequence:
-          capture: length
-          literal: ' things like '
-          capture: fill
+        sequence
+          capture length
+          literal ' things like '
+          capture fill
       length:
-        sequence:
-          literal: 'how many parts '
-          capture: array
-          literal: ' has'
-  rules:
-    primes: english
-    extra-words: it the on line answer stop with of from to then for or and plus minus times divided by modulo opposite untrue less than as anything things has
+        sequence
+          literal 'how many parts '
+          capture array
+          literal ' has'
+  rules
+    primes english
+    extra-words it the on line answer stop with of from to then for or and plus minus times divided by modulo opposite untrue less than as anything things has

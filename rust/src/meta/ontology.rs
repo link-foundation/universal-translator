@@ -12,7 +12,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::LazyLock;
 
-use super::links::{label_of, parse_root, values_of};
+use super::definitions;
+use super::links::{named, references, values_of};
 use super::sql_values::{is_output as is_sql_output, is_selection as is_sql_selection};
 use super::tree::{Node, Value, walk};
 
@@ -44,28 +45,26 @@ impl Entry {
 }
 
 fn entries_of(source: &str, root: &str) -> Result<Vec<Entry>, String> {
-    let document = parse_root(source)?;
-    if label_of(&document) != root {
-        return Err(format!("Expected a {root} document"));
+    let document = definitions::document(source, root)?;
+    let mut entries = Vec::new();
+    for entry in values_of(&document) {
+        let (id, links) = named(entry)?;
+        let mut keys = Vec::new();
+        for link in links {
+            let (key, children) = named(link)?;
+            let values = if root == "ontology" && key == "binding" && children.len() != 1 {
+                definitions::binding_values(children)?
+            } else {
+                references(children)?
+            };
+            keys.push((key.to_owned(), values));
+        }
+        entries.push(Entry {
+            id: id.to_owned(),
+            keys,
+        });
     }
-    Ok(values_of(&document)
-        .iter()
-        .map(|entry| Entry {
-            id: label_of(entry).to_owned(),
-            keys: values_of(entry)
-                .iter()
-                .map(|link| {
-                    (
-                        label_of(link).to_owned(),
-                        values_of(link)
-                            .iter()
-                            .map(|v| label_of(v).to_owned())
-                            .collect(),
-                    )
-                })
-                .collect(),
-        })
-        .collect())
+    Ok(entries)
 }
 
 /// The ontology: every term with its entry, in file order.
@@ -84,6 +83,28 @@ fn load() -> Result<Ontology, String> {
         order.push(entry.id.clone());
         entries.insert(entry.id.clone(), entry);
     }
+    let parents = entries
+        .iter()
+        .map(|(name, entry)| {
+            (
+                name.clone(),
+                entry.first("is").first().cloned().unwrap_or_default(),
+            )
+        })
+        .collect();
+    for (id, members) in definitions::resolve(definitions::SOURCE, &parents)? {
+        order.push(id.clone());
+        entries.insert(
+            id.clone(),
+            Entry {
+                id,
+                keys: vec![
+                    ("is".into(), vec!["concept-set".into()]),
+                    ("members".into(), members),
+                ],
+            },
+        );
+    }
     Ok(Ontology { order, entries })
 }
 
@@ -98,6 +119,15 @@ pub fn ontology() -> &'static Ontology {
 }
 
 impl Ontology {
+    fn member(&self, set: &str, value: &str) -> bool {
+        self.get(set).is_some_and(|entry| {
+            entry
+                .first("members")
+                .binary_search_by(|name| name.as_str().cmp(value))
+                .is_ok()
+        })
+    }
+
     pub fn get(&self, term: &str) -> Option<&Entry> {
         self.entries.get(term)
     }
@@ -175,7 +205,7 @@ impl Ontology {
     /// defined. The rules mirror validateOntology in the JavaScript twin.
     pub fn validate(&self) -> Vec<String> {
         let mut problems = Vec::new();
-        let field_roots = ["sort", "type", "operator", "node"];
+
         for term in self.terms() {
             let entry = &self.entries[term];
             let mut report = |text: String| problems.push(format!("{term}: {text}"));
@@ -184,20 +214,31 @@ impl Ontology {
                 report("needs exactly one is".into());
             } else if !self.has(&parents[0][0]) {
                 report(format!("parent {} is not defined", parents[0][0]));
-            } else if !self.reaches(term, "concept") {
+            } else if !self.reaches(term, "concept")
+                || (term == "concept" && parents[0][0] != "concept")
+            {
                 report("does not reach concept".into());
             }
             let node = self.reaches(term, "node");
             let inherited = self.fields_of(term);
             let relation = |key: &str| self.has(key) && self.reaches(key, "relation");
+            let mut seen = BTreeSet::new();
             for (key, values) in &entry.keys {
+                if values.is_empty() {
+                    report(format!("empty {key}"));
+                }
+                let repeats = matches!(key.as_str(), "with" | "without")
+                    || (key == "binding" && values.len() > 1);
+                if !seen.insert(key) && !repeats {
+                    report(format!("duplicate {key}"));
+                }
                 if key == "gloss" {
                     if values.len() != 1 {
                         report("gloss holds one quoted text".into());
                     }
                     continue;
                 }
-                let field = node && inherited.contains(key) && !relation(key);
+                let field = node && inherited.contains(key);
                 if !field && !relation(key) {
                     report(format!(
                         "key {key} is neither a relation nor a carried field"
@@ -207,25 +248,19 @@ impl Ontology {
                 if field && values.len() != 1 {
                     report(format!("field {key} holds exactly one sort"));
                 }
-                if key == "binding" {
+                if key == "binding" && !field {
                     if !self.reaches(term, "library-member")
                         || values.len() < 2
-                        || !matches!(
-                            values[0].as_str(),
-                            "call"
-                                | "common-call"
-                                | "method"
-                                | "property"
-                                | "format"
-                                | "stream"
-                                | "stream-first"
-                                | "stream-last"
-                                | "wrapper"
-                        )
+                        || !self.member("binding-forms", &format!("bind-{}", values[0]))
                     {
                         report(
                             "binding needs a source form and spelling on a library member".into(),
                         );
+                    }
+                    for language in values.iter().skip(2) {
+                        if !self.member("binding-languages", language) {
+                            report(format!("binding language {language} is not defined"));
+                        }
                     }
                     continue;
                 }
@@ -235,7 +270,7 @@ impl Ontology {
                 for value in values {
                     if !self.has(value) {
                         report(format!("value of {key} {value} is not defined"));
-                    } else if field && !field_roots.iter().any(|root| self.reaches(value, root)) {
+                    } else if field && !self.member("field-sorts", value) {
                         report(format!("field {key} holds {value}, which is not a sort"));
                     }
                 }
@@ -253,21 +288,24 @@ impl Ontology {
     }
 
     fn check_relations(&self, entry: &Entry, report: &mut impl FnMut(String)) {
-        let expectations: [(&str, &[&str]); 6] = [
-            ("operands", &["type"]),
-            ("signatureParameters", &["type"]),
-            ("yields", &["type"]),
-            ("element", &["type", "node", "sort"]),
-            ("surface", &["language"]),
-            ("means", &["node", "type", "operator"]),
-        ];
-        for (key, roots) in expectations {
-            for values in entry.values(key) {
+        for (key, values) in &entry.keys {
+            if let Some(range) = self
+                .get(key)
+                .and_then(|relation| relation.first("range").first())
+            {
                 for value in values {
-                    if self.has(value) && !roots.iter().any(|root| self.reaches(value, root)) {
-                        report(format!("{key} {value} is not {}", roots.join(" or ")));
+                    if !self.member(range, value) {
+                        report(format!("{key} {value} is outside {range}"));
                     }
                 }
+            }
+        }
+        for range in entry.values("range") {
+            if range.len() != 1
+                || !self.reaches(&range[0], "concept-set")
+                || !self.reaches(&entry.id, "relation")
+            {
+                report("range requires one defined concept set on a relation".into());
             }
         }
         let nodes: Vec<&String> = entry
@@ -388,6 +426,11 @@ fn add_member_terms(node: &Node, present: &mut BTreeSet<String>) {
                 (false, false) => "library-print",
             };
             present.insert(term.to_owned());
+        }
+        "CStringOperation" => {
+            if let Some(operation) = node.str("operation") {
+                present.insert(operation.to_owned());
+            }
         }
         "CollectionCall" => {
             if let Some(operation) = node.str("operation") {
@@ -581,9 +624,57 @@ fn has_numeric_array_parameter_length(function: &Node) -> bool {
     found
 }
 
+fn beyond_scalar(node: &Node) -> bool {
+    let terms = ontology();
+    if !terms.member("scalar-nodes", &node.kind) {
+        return true;
+    }
+    if terms.member("value-statements", &node.kind) {
+        return node.node("value").is_none();
+    }
+    if node.is("Function") {
+        return !terms.member(
+            "scalar-result-types",
+            node.str("returnType").unwrap_or_default(),
+        ) || node
+            .nodes("parameters")
+            .iter()
+            .any(|p| !terms.member("scalar-input-types", p.str("type").unwrap_or_default()));
+    }
+    node.str("type") == Some("real")
+}
+fn beyond_equations(node: &Node) -> bool {
+    if ontology().member("non-equational-nodes", &node.kind) {
+        return true;
+    }
+    match node.kind.as_str() {
+        "Declaration" => node.flag("mutable") == Some(true),
+        "Number" => node.number("value").is_some_and(|x| x < 0.0),
+        "Binary" => !ontology().member(
+            "natural-equation-operators",
+            node.str("operator").unwrap_or_default(),
+        ),
+        "Function" => node.node("body").is_none_or(|body| {
+            let mut statements = body
+                .nodes("statements")
+                .into_iter()
+                .filter(|s| !ontology().member("trivia", &s.kind));
+            statements.next().is_none_or(|s| !s.is("Return")) || statements.next().is_some()
+        }),
+        _ => false,
+    }
+}
+fn contains_node(program: &Node, test: fn(&Node) -> bool) -> bool {
+    let mut found = false;
+    walk(program, |node| found = found || test(node));
+    found
+}
+
 fn has_node_shape(shape: &str, node: &Node) -> bool {
     match shape {
         "has-numeric-array-parameter-length" => has_numeric_array_parameter_length(node),
+        "beyond-scalar-functions" => contains_node(node, beyond_scalar),
+        "beyond-natural-equations" => contains_node(node, beyond_equations),
         "non-selection-program" => {
             !node.nodes("functions").is_empty()
                 || node.node("main").is_some_and(|main| {
@@ -1131,5 +1222,26 @@ mod tests {
         // A member of an undeclared value (a library call) is kept as written.
         let library = Node::new("Program").with("main", vec![member]);
         assert!(!terms_of(&library).contains("unknown-member"));
+    }
+}
+
+#[cfg(test)]
+mod validation_tests {
+    #[test]
+    fn source_bindings_require_a_registered_language() {
+        let mut ontology = super::load().unwrap();
+        let entry = ontology.entries.get_mut("library-array-length").unwrap();
+        entry.keys.push((
+            "binding".into(),
+            ["call", "len", "pythno", "integer"]
+                .map(String::from)
+                .to_vec(),
+        ));
+        let problems = ontology.validate();
+        for id in ["pythno", "integer"] {
+            assert!(problems.contains(&format!(
+                "library-array-length: binding language {id} is not defined"
+            )));
+        }
     }
 }

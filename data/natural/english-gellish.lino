@@ -1,186 +1,186 @@
 natural:
-  id: english-gellish
-  label: 'English (Gellish Formal English)'
-  extends: english
-  profile: gellish
-  source: 'https://en.wikipedia.org/wiki/Gellish'
-  definitions:
-    productions:
+  id english-gellish
+  label 'English (Gellish Formal English)'
+  extends english
+  profile gellish
+  source 'https://en.wikipedia.org/wiki/Gellish'
+  definitions
+    productions
       set-element:
-        sequence:
-          reference: element
-            array: name
-          literal: ' has as new value '
-          capture: value
-  definitions:
-    productions:
+        sequence
+          reference element
+            array name
+          literal ' has as new value '
+          capture value
+  definitions
+    productions
       function:
-        sequence:
-          capture: name
-          literal: ' is defined as a procedure with input '
-          capture: parameters
+        sequence
+          capture name
+          literal ' is defined as a procedure with input '
+          capture parameters
       function-without-parameters:
-        sequence:
-          capture: name
-          literal: ' is defined as a procedure without input'
+        sequence
+          capture name
+          literal ' is defined as a procedure without input'
       declare:
-        sequence:
-          capture: name
-          literal: ' is classified as a variable with initial value '
-          capture: value
+        sequence
+          capture name
+          literal ' is classified as a variable with initial value '
+          capture value
       assign:
-        sequence:
-          capture: name
-          literal: ' has as new value '
-          capture: value
+        sequence
+          capture name
+          literal ' has as new value '
+          capture value
       print-line:
-        sequence:
-          literal: 'the output has as next line '
-          capture: value
+        sequence
+          literal 'the output has as next line '
+          capture value
       print:
-        sequence:
-          literal: 'the output has as next part '
-          capture: value
+        sequence
+          literal 'the output has as next part '
+          capture value
       return-value:
-        sequence:
-          literal: 'the procedure has as result '
-          capture: value
+        sequence
+          literal 'the procedure has as result '
+          capture value
       return:
-        literal: 'the procedure is ended'
+        literal 'the procedure is ended'
       nothing:
-        literal: 'no action is performed'
+        literal 'no action is performed'
       evaluate:
-        sequence:
-          literal: 'the action '
-          capture: expression
-          literal: ' is performed'
+        sequence
+          literal 'the action '
+          capture expression
+          literal ' is performed'
       if:
-        sequence:
-          literal: 'if '
-          capture: condition
-          literal: ' then the following is performed'
+        sequence
+          literal 'if '
+          capture condition
+          literal ' then the following is performed'
       else-if:
-        sequence:
-          literal: 'else if '
-          capture: condition
-          literal: ' then the following is performed'
+        sequence
+          literal 'else if '
+          capture condition
+          literal ' then the following is performed'
       else:
-        literal: 'else the following is performed'
+        literal 'else the following is performed'
       while:
-        sequence:
-          literal: 'while '
-          capture: condition
-          literal: ' the following is repeated'
+        sequence
+          literal 'while '
+          capture condition
+          literal ' the following is repeated'
       for:
-        sequence:
-          literal: 'for each '
-          capture: variable
-          literal: ' from '
-          capture: start
-          literal: ' to '
-          capture: last
-          literal: ' the following is repeated'
+        sequence
+          literal 'for each '
+          capture variable
+          literal ' from '
+          capture start
+          literal ' to '
+          capture last
+          literal ' the following is repeated'
       for-each:
-        sequence:
-          literal: 'for each '
-          capture: variable
-          literal: ' in '
-          capture: array
-          literal: ' the following is repeated'
+        sequence
+          literal 'for each '
+          capture variable
+          literal ' in '
+          capture array
+          literal ' the following is repeated'
       call:
-        sequence:
-          capture: callee
-          literal: ' applied to ('
-          capture: arguments
-          literal: ')'
+        sequence
+          capture callee
+          literal ' applied to ('
+          capture arguments
+          literal ')'
       call-without-arguments:
-        sequence:
-          capture: callee
-          literal: ' applied to nothing'
+        sequence
+          capture callee
+          literal ' applied to nothing'
       join:
-        sequence:
-          capture: left
-          literal: ' concatenated with '
-          capture: right
+        sequence
+          capture left
+          literal ' concatenated with '
+          capture right
       equal:
-        choice:
-          sequence:
-            capture: left
-            literal: ' is equal to '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' = '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' == '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' is equal to '
+            capture right
+          sequence
+            capture left
+            literal ' = '
+            capture right
+          sequence
+            capture left
+            literal ' == '
+            capture right
       not-equal:
-        choice:
-          sequence:
-            capture: left
-            literal: ' is not equal to '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' != '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' ≠ '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' <> '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' is not equal to '
+            capture right
+          sequence
+            capture left
+            literal ' != '
+            capture right
+          sequence
+            capture left
+            literal ' ≠ '
+            capture right
+          sequence
+            capture left
+            literal ' <> '
+            capture right
       less:
-        choice:
-          sequence:
-            capture: left
-            literal: ' is less than '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' < '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' is less than '
+            capture right
+          sequence
+            capture left
+            literal ' < '
+            capture right
       less-or-equal:
-        choice:
-          sequence:
-            capture: left
-            literal: ' is at most '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' <= '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' ≤ '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' is at most '
+            capture right
+          sequence
+            capture left
+            literal ' <= '
+            capture right
+          sequence
+            capture left
+            literal ' ≤ '
+            capture right
       greater:
-        choice:
-          sequence:
-            capture: left
-            literal: ' is greater than '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' > '
-            capture: right
+        choice
+          sequence
+            capture left
+            literal ' is greater than '
+            capture right
+          sequence
+            capture left
+            literal ' > '
+            capture right
       greater-or-equal:
-        choice:
-          sequence:
-            capture: left
-            literal: ' is at least '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' >= '
-            capture: right
-          sequence:
-            capture: left
-            literal: ' ≥ '
-            capture: right
-  rules:
-    relations: 'is defined as' 'is classified as' 'has as new value' 'has as next line' 'has as next part' 'has as result' 'applied to' 'concatenated with' 'is equal to'
+        choice
+          sequence
+            capture left
+            literal ' is at least '
+            capture right
+          sequence
+            capture left
+            literal ' >= '
+            capture right
+          sequence
+            capture left
+            literal ' ≥ '
+            capture right
+  rules
+    relations 'is defined as' 'is classified as' 'has as new value' 'has as next line' 'has as next part' 'has as result' 'applied to' 'concatenated with' 'is equal to'

@@ -1,0 +1,6 @@
+הערה: Extract a range by scalar position
+
+צור input עם הערך «a😀éz».
+הדפס scalar-slice (input, 1, 4) ואז עבור לשורה חדשה.
+הדפס scalar-slice (input, -2, 2) ואז עבור לשורה חדשה.
+הדפס scalar-slice (input, 4, 2) ואז עבור לשורה חדשה.

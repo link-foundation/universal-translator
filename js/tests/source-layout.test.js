@@ -1,0 +1,82 @@
+import { expect, it } from 'test-anywhere';
+import {
+  createTranslator,
+  formatMeta,
+  materializeMeta,
+  reconstructConcrete,
+} from '../src/index.js';
+
+const t = createTranslator();
+const source =
+  '// π\r\nconst x = 1;\r\nfunction plus(a) { return a + 1; }\r\nconsole.log(plus(x));\r\n';
+
+it('retains the CST with nested byte ranges outside semantic traversal', () => {
+  const meta = t.toMeta(source, 'javascript');
+  expect(reconstructConcrete(meta.layout.syntax)).toBe(source);
+  expect(meta.layout.end).toBe(
+    new globalThis.TextEncoder().encode(source).length
+  );
+  expect(Object.keys(meta).includes('layout')).toBe(false);
+  const fn = meta.functions[0];
+  const ret = fn.body.statements[0];
+  for (const item of [fn, fn.body, ret, ret.value]) {
+    expect(item.layout.references.length > 0).toBe(true);
+  }
+  const { start, end } = ret.value.layout;
+  expect(
+    new globalThis.TextDecoder().decode(
+      new globalThis.TextEncoder().encode(source).slice(start, end)
+    )
+  ).toBe('a + 1');
+  expect(formatMeta(meta, { layout: true })).toContain('concrete-syntax');
+  expect(formatMeta(meta)).not.toContain('concrete-syntax');
+});
+it('serializes grouped or ordered nodes and reads either back for translation', () => {
+  const meta = t.toMeta(source, 'javascript');
+  for (const representation of ['dictionary', 'sequence']) {
+    const data = JSON.parse(
+      JSON.stringify(t.toMeta(source, 'javascript', { representation }))
+    );
+    expect(reconstructConcrete(data.layout.syntax)).toBe(source);
+    if (representation === 'sequence') {
+      expect(data.items.map((item) => item.value.kind)).toEqual([
+        'Comment',
+        'Declaration',
+        'Function',
+        'Print',
+      ]);
+      expect(data.functions).toBeUndefined();
+    } else {
+      expect(data.functions[0].layout.references[0].field).toBe('body');
+    }
+    expect(t.fromMeta(data, 'python')).toBe(t.fromMeta(meta, 'python'));
+    const ast = materializeMeta(meta, { syntax: 'ast', representation });
+    expect(JSON.stringify(ast)).not.toContain('"layout"');
+    expect(t.fromMeta(ast, 'python')).toBe(t.fromMeta(meta, 'python'));
+  }
+});
+it('retains only original source for fragments and line-oriented readings', () => {
+  for (const [text, from] of [
+    ['  return n + 1;\n', 'c'],
+    ['Which CPU your machine has?', 'english'],
+    ['# comment\nprint(1)\n', 'python'],
+  ]) {
+    const { program } = t.parseFragment(text, from);
+    expect(reconstructConcrete(program.layout.syntax)).toBe(text);
+  }
+});
+
+it('interleaves Rust imports between a script binding and a function', () => {
+  const mixed =
+    'let mut map = HashMap::new();\nmod helper;\nuse crate::helper::greet;\nfn main () { let mut map=HashMap::new(); map.insert("key","value"); }';
+  const seq = t.toMeta(mixed, 'rust', { representation: 'sequence' });
+  expect(seq.items.map((item) => item.field).slice(0, 4)).toEqual([
+    'main.statements',
+    'imports',
+    'imports',
+    'functions',
+  ]);
+  expect(t.fromMeta(seq, 'javascript', { from: 'rust' })).toContain(
+    'map.set("key", "value")'
+  );
+});

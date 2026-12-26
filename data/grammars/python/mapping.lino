@@ -1,314 +1,314 @@
 production-mapping:
-  language: python
+  language python
   aliased_import:
-    surface: python
+    surface python
   argument_list:
-    surface: python
+    surface python
   as_pattern:
-    surface: python
+    surface python
   assert_statement:
-    surface: python
+    surface python
   assignment:
-    means: Assignment
+    means Assignment
   attribute:
-    surface: python
+    surface python
   augmented_assignment:
-    means: Assignment
+    means Assignment
   await:
-    surface: python
+    surface python
   binary_operator:
-    means: Binary
+    means Binary
   block:
-    means: Block
+    means Block
   boolean_operator:
-    means: Binary
+    means Binary
   break_statement:
-    surface: python
+    surface python
   call:
-    means: Call
+    means Call
   case_clause:
-    surface: python
+    surface python
   case_pattern:
-    surface: python
+    surface python
   chevron:
-    surface: python
+    surface python
   class_definition:
-    means: Class
+    means Class
   class_pattern:
-    surface: python
+    surface python
   comment:
-    means: Comment
+    means Comment
   comparison_operator:
-    means: Binary
+    means Binary
   complex_pattern:
-    surface: python
+    surface python
   concatenated_string:
-    surface: python
+    surface python
   conditional_expression:
-    surface: python
+    surface python
   constrained_type:
-    surface: python
+    surface python
   continue_statement:
-    surface: python
+    surface python
   decorated_definition:
-    surface: python
+    surface python
   decorator:
-    surface: python
+    surface python
   default_parameter:
-    means: Parameter
+    means Parameter
   delete_statement:
-    surface: python
+    surface python
   dict_pattern:
-    surface: python
+    surface python
   dictionary:
-    surface: python
+    surface python
   dictionary_comprehension:
-    surface: python
+    surface python
   dictionary_splat:
-    surface: python
+    surface python
   dictionary_splat_pattern:
-    surface: python
+    surface python
   dotted_name:
-    surface: python
+    surface python
   elif_clause:
-    surface: python
+    surface python
   ellipsis:
-    surface: python
+    surface python
   else_clause:
-    surface: python
+    surface python
   escape_interpolation:
-    surface: python
+    surface python
   escape_sequence:
-    surface: python
+    surface python
   except_clause:
-    means: Catch
+    means Catch
   exec_statement:
-    surface: python
+    surface python
   expression:
-    surface: python
+    surface python
   expression_list:
-    surface: python
+    surface python
   expression_statement:
-    means: Evaluate
+    means Evaluate
   false:
-    means: Boolean
+    means Boolean
   finally_clause:
-    surface: python
+    surface python
   float:
-    means: Number
+    means Number
   for_in_clause:
-    surface: python
+    surface python
   for_statement:
-    means: ForEach
+    means ForEach
   format_specifier:
-    surface: python
+    surface python
   function_definition:
-    means: Function
+    means Function
   future_import_statement:
-    means: Import
+    means Import
   generator_expression:
-    surface: python
+    surface python
   generic_type:
-    surface: python
+    surface python
   global_statement:
-    surface: python
+    surface python
   identifier:
-    means: Name
+    means Name
   if_clause:
-    surface: python
+    surface python
   if_statement:
-    means: If
+    means If
   import_from_statement:
-    means: Import
+    means Import
   import_prefix:
-    surface: python
+    surface python
   import_statement:
-    means: Import
+    means Import
   integer:
-    means: Number
+    means Number
   interpolation:
-    surface: python
+    surface python
   keyword_argument:
-    means: NamedArgument
+    means NamedArgument
   keyword_identifier:
-    surface: python
+    surface python
   keyword_pattern:
-    surface: python
+    surface python
   keyword_separator:
-    surface: python
+    surface python
   lambda:
-    means: Lambda
+    means Lambda
   lambda_parameters:
-    means: Parameters
+    means Parameters
   lambda_within_for_in_clause:
-    means: Lambda
+    means Lambda
   line_continuation:
-    surface: python
+    surface python
   list:
-    means: ArrayLiteral
+    means ArrayLiteral
   list_comprehension:
-    surface: python
+    surface python
   list_pattern:
-    surface: python
+    surface python
   list_splat:
-    surface: python
+    surface python
   list_splat_pattern:
-    surface: python
+    surface python
   match_statement:
-    surface: python
+    surface python
   member_type:
-    surface: python
+    surface python
   module:
-    means: SourceProgram
+    means SourceProgram
   named_expression:
-    means: AssignmentExpression
+    means AssignmentExpression
   none:
-    means: Null
+    means Null
   nonlocal_statement:
-    surface: python
+    surface python
   not_operator:
-    means: Unary
+    means Unary
   pair:
-    surface: python
+    surface python
   parameter:
-    surface: python
+    surface python
   parameters:
-    means: Parameters
+    means Parameters
   parenthesized_expression:
-    surface: python
+    surface python
   parenthesized_list_splat:
-    surface: python
+    surface python
   pass_statement:
-    means: Skip
+    means Skip
   pattern:
-    surface: python
+    surface python
   pattern_list:
-    surface: python
+    surface python
   positional_separator:
-    surface: python
+    surface python
   primary_expression:
-    surface: python
+    surface python
   print_statement:
-    means: Print
+    means Print
   raise_statement:
-    means: Throw
+    means Throw
   relative_import:
-    surface: python
+    surface python
   return_statement:
-    means: Return
+    means Return
   set:
-    means: SetLiteral
+    means SetLiteral
   set_comprehension:
-    surface: python
+    surface python
   slice:
-    surface: python
+    surface python
   splat_pattern:
-    surface: python
+    surface python
   splat_type:
-    surface: python
+    surface python
   string:
-    surface: python
+    surface python
   string_content:
-    surface: python
+    surface python
   string_end:
-    surface: python
+    surface python
   string_start:
-    surface: python
+    surface python
   subscript:
-    means: Index
+    means Index
   true:
-    means: Boolean
+    means Boolean
   try_statement:
-    means: Try
+    means Try
   tuple:
-    surface: python
+    surface python
   tuple_pattern:
-    surface: python
+    surface python
   type:
-    surface: python
+    surface python
   type_alias_statement:
-    surface: python
+    surface python
   type_conversion:
-    surface: python
+    surface python
   type_parameter:
-    surface: python
+    surface python
   typed_default_parameter:
-    means: Parameter
+    means Parameter
   typed_parameter:
-    means: Parameter
+    means Parameter
   unary_operator:
-    means: Unary
+    means Unary
   union_pattern:
-    surface: python
+    surface python
   union_type:
-    surface: python
+    surface python
   while_statement:
-    means: While
+    means While
   wildcard_import:
-    surface: python
+    surface python
   with_clause:
-    surface: python
+    surface python
   with_item:
-    surface: python
+    surface python
   with_statement:
-    surface: python
+    surface python
   yield:
-    surface: python
+    surface python
   _as_pattern:
-    surface: python
+    surface python
   _collection_elements:
-    surface: python
+    surface python
   _compound_statement:
-    surface: python
+    surface python
   _comprehension_clauses:
-    surface: python
+    surface python
   _dedent:
-    surface: python
+    surface python
   _expression_within_for_in_clause:
-    surface: python
+    surface python
   _expressions:
-    surface: python
+    surface python
   _f_expression:
-    surface: python
+    surface python
   _import_list:
-    surface: python
+    surface python
   _indent:
-    surface: python
+    surface python
   _is_not:
-    surface: python
+    surface python
   _key_value_pattern:
-    surface: python
+    surface python
   _left_hand_side:
-    surface: python
+    surface python
   _list_pattern:
-    surface: python
+    surface python
   _match_block:
-    surface: python
+    surface python
   _named_expression_lhs:
-    surface: python
+    surface python
   _newline:
-    surface: python
+    surface python
   _not_escape_sequence:
-    surface: python
+    surface python
   _not_in:
-    surface: python
+    surface python
   _parameters:
-    surface: python
+    surface python
   _patterns:
-    surface: python
+    surface python
   _right_hand_side:
-    surface: python
+    surface python
   _simple_pattern:
-    surface: python
+    surface python
   _simple_statement:
-    surface: python
+    surface python
   _simple_statements:
-    surface: python
+    surface python
   _statement:
-    surface: python
+    surface python
   _string_content:
-    surface: python
+    surface python
   _suite:
-    surface: python
+    surface python
   _tuple_pattern:
-    surface: python
+    surface python

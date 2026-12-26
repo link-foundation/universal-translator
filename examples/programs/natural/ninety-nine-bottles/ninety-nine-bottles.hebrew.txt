@@ -1,0 +1,7 @@
+הערה: 99 bottles of beer in JavaScript
+
+צור בקבוקים עם הערך 99.
+כל עוד בקבוקים גדול מן 0 חזור על כך:
+  הדפס בקבוקים ואחריו « bottles of beer on the wall, » ואחריו בקבוקים ואחריו « bottles of beer.» ואז עבור לשורה חדשה.
+  הדפס «Take one down and pass it around, » ואחריו בקבוקים פחות 1 ואחריו « bottles of beer on the wall.» ואז עבור לשורה חדשה.
+  שנה את בקבוקים לערך בקבוקים פחות 1.

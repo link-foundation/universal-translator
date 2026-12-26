@@ -20,6 +20,7 @@ pub(super) mod rocq;
 mod ruby;
 pub(crate) mod rust;
 mod scala;
+mod scalar;
 pub(crate) mod shared;
 mod sql;
 mod vb;
@@ -217,6 +218,7 @@ impl ParserDialect for Plain {}
 /// The emitter steps of a language.
 pub(crate) fn emitter_dialect(language: &str) -> &'static dyn EmitterDialect {
     match language {
+        "agda" | "elixir" | "kova" | "blood" => &scalar::Scalar,
         "ada" => &ada::Ada,
         "bash" => &bash::Bash,
         "fortran" => &fortran::Fortran,
@@ -226,8 +228,8 @@ pub(crate) fn emitter_dialect(language: &str) -> &'static dyn EmitterDialect {
         "objc" => &objc::ObjectiveC,
         "pascal" => &pascal::Pascal,
         "rocq" => &rocq::Rocq,
-        "ruby" => &ruby::Ruby,
-        "rust" => &rust::Rust,
+        "ruby" | "crystal" => &ruby::Ruby,
+        "rust" | "rattle" => &rust::Rust,
         "scala" => &scala::Scala,
         "sql" => &sql::Sql,
         "vb" => &vb::VisualBasic,
@@ -249,8 +251,9 @@ pub(crate) fn parser_dialect(language: &str) -> &'static dyn ParserDialect {
         "objc" => &objc::ObjectiveC,
         "pascal" => &pascal::Pascal,
         "rocq" => &rocq::Rocq,
-        "ruby" => &ruby::Ruby,
+        "ruby" | "crystal" => &ruby::Ruby,
         "rust" => &rust::Rust,
+        "blood" | "elixir" | "rattle" => &scalar::Scalar,
         "scala" => &scala::Scala,
         "sql" => &sql::Sql,
         "vb" => &vb::VisualBasic,

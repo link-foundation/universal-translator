@@ -1,0 +1,81 @@
+definitions:
+  all-types:
+    union
+      terms type
+      children
+        include all-types
+  all-nodes:
+    union
+      terms node
+      children
+        include all-nodes
+  all-operators:
+    union
+      terms operator
+      children
+        include all-operators
+  all-sorts:
+    union
+      terms sort
+      children
+        include all-sorts
+  all-languages:
+    union
+      terms language
+      children
+        include all-languages
+  binding-languages:
+    children
+      include all-languages
+  question-queries:
+    union
+      terms sql
+      children
+        terms query-dialect
+  question-aliases:
+    children
+      terms query-alias
+  question-natural:
+    children
+      terms natural-language
+  question-interfaces:
+    terms bios driver os program
+  question-services:
+    terms program web
+  binding-forms:
+    children
+      terms binding-form
+  element-sorts:
+    include all-types all-nodes all-sorts
+  field-sorts:
+    include element-sorts all-operators
+  meaning-terms:
+    include all-types all-nodes all-operators
+  scalar-input-types:
+    terms integer text boolean
+  scalar-result-types:
+    union
+      include scalar-input-types
+      terms nothing
+  scalar-literals:
+    terms Number Text Boolean
+  scalar-expressions:
+    union
+      include scalar-literals
+      terms Name Call Binary Unary Interpolation
+  value-statements:
+    terms Declaration Assignment Return
+  trivia:
+    terms Comment Blank
+  scalar-statements:
+    union
+      include value-statements trivia
+      terms Print Evaluate
+  scalar-nodes:
+    union
+      include scalar-expressions scalar-statements
+      terms Program Block Function Parameter
+  natural-equation-operators:
+    terms add multiply
+  non-equational-nodes:
+    terms Assignment Unary Interpolation

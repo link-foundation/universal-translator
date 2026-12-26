@@ -42,7 +42,7 @@ function bundleThemeFiles() {
 
 // A build warning used to scroll past in every CI log (the empty
 // node:fs/promises above, then the chunk size). Record every warning, Vite's
-// own and Rollup's, and fail the build after the bundle is written, so the
+// own and Rolldown's, and fail the build after the bundle is written, so the
 // log still shows all of them. VITE_ALLOW_WARNINGS=true keeps them warnings.
 const logger = createLogger();
 const warnings = [];
@@ -89,7 +89,7 @@ function limitChunkSizes() {
 }
 
 // The data in the portable sources.js table is also available to Vite
-// as separate raw modules. This lets Rollup split the indented catalogue
+// as separate raw modules. This lets Rolldown split the indented catalogue
 // without changing the table or requiring filesystem access in the browser.
 function naturalSources() {
   return {
@@ -132,12 +132,32 @@ function resolveBasePath() {
   return repository ? `/${repository}/` : './';
 }
 
+// Defer loading the translation catalog until the main bundle is written.
+// Worker builds never generate HTML. The static pages also work from disk.
+function landingPages() {
+  return {
+    name: 'translator-landing-pages',
+    apply: 'build',
+    async writeBundle({ dir }) {
+      const repository =
+        process.env.GITHUB_REPOSITORY ?? 'link-foundation/universal-translator';
+      const [owner, project] = repository.split('/');
+      const origin =
+        process.env.VITE_SITE_URL ?? `https://${owner}.github.io/${project}/`;
+      const generator = new URL('./landing-pages.js', import.meta.url);
+      const { writePages } = await import(generator.href);
+      await writePages(dir, origin);
+    },
+  };
+}
+
 export default defineConfig({
   base: resolveBasePath(),
   worker: { format: 'es', plugins: () => [browserWabt(), naturalSources()] },
   customLogger: logger,
   plugins: [
     react(),
+    landingPages(),
     naturalSources(),
     bundleThemeFiles(),
     limitChunkSizes(),
@@ -149,8 +169,20 @@ export default defineConfig({
     // rest.
     chunkSizeWarningLimit: 2048,
     emptyOutDir: true,
-    rollupOptions: {
-      output: { manualChunks: chunkFor },
+    rolldownOptions: {
+      output: {
+        // Independent groups can import each other during initialization.
+        strictExecutionOrder: true,
+        codeSplitting: {
+          groups: [
+            {
+              name: chunkFor,
+              debugName: 'translator modules',
+              includeDependenciesRecursively: false,
+            },
+          ],
+        },
+      },
     },
   },
   // The ui packages read their data (themes, catalogs) next to their

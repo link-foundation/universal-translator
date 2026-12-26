@@ -1,0 +1,7 @@
+הערה: Find an absolute value and count the elements of an array and a string.
+צור signed-value עם הערך -4.
+צור items עם הערך הרשימה (1, 2, 3).
+צור text עם הערך «a😀».
+הדפס absolute-value (signed-value) ואז עבור לשורה חדשה.
+הדפס האורך של items ואז עבור לשורה חדשה.
+הדפס utf16-length (text) ואז עבור לשורה חדשה.

@@ -187,6 +187,7 @@ jobs:
         with: &grammar-cache
           path: vendor/meta-language-grammar/src
           key: meta-grammar-v1-${{ hashFiles('vendor/meta-language-grammar/SOURCE.json') }}
+          restore-keys: meta-grammar-v1-
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
       - name: Check for changesets
@@ -241,7 +242,7 @@ jobs:
         run: npm run check:duplication
       - name: Check for secrets
         # The recommended rules are bundled with secretlint 14.
-        run: npx --yes -p secretlint@14.1.0 secretlint "**/*"
+        run: npx --yes -p secretlint@15.3.0 secretlint "**/*"
 
   test:
     name: Test (bun)
@@ -1240,7 +1241,7 @@ jobs:
           npx prettier --write ".changeset/*.md"
           echo "Formatted changeset files"
       - name: Create Pull Request
-        uses: peter-evans/create-pull-request@5f6978faf089d4d20b00c7766989d076bb2fc7f1 # v8.1.1
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
         with:
           # Use the automation actor so PR workflows run (issue #192).
           token: ${{ secrets.RELEASE_PR_TOKEN }}

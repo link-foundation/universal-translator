@@ -1,3 +1,4 @@
+import { writePointerUnit } from './c-pointers.js';
 import { writeLookup } from './sqlite-lookup.js';
 import { writeReduction } from './real-reductions.js';
 import { prepareStorage } from './c-array-lengths.js';
@@ -187,9 +188,11 @@ class BaseEmitter {
   }
 
   escape(value, { format } = {}) {
+    // In Lean interpolations a literal opening brace, quote and backslash
+    // each need one prefix. Escape them together before inserting controls.
+    const quoted = format === 'escaped-braces' ? /[\\{"]/g : /[\\"]/g;
     let result = value
-      .replace(/\\/g, '\\\\')
-      .replace(/"/g, '\\"')
+      .replace(quoted, '\\$&')
       .replace(/\n/g, '\\n')
       .replace(/\t/g, '\\t')
       .replace(/\r/g, '\\r');
@@ -197,9 +200,6 @@ class BaseEmitter {
     // Characters that would start an embedded variable, such as $ in PHP.
     for (const sigil of this.syntax.escapeSigils ?? []) {
       result = result.replaceAll(sigil, `\\${sigil}`);
-    }
-    if (this.id === 'ruby') {
-      result = result.replace(/#\{/g, '\\#{');
     }
     if (format === 'percent') {
       result = result.replace(/%/g, '%%');
@@ -209,9 +209,6 @@ class BaseEmitter {
     }
     if (format === 'braces') {
       result = result.replace(/\{/g, '{{').replace(/\}/g, '}}');
-    }
-    if (format === 'escaped-braces') {
-      result = result.replace(/\{/g, '\\{');
     }
     return result;
   }
@@ -956,12 +953,33 @@ class BaseEmitter {
   // ---- functions and program ----
   signature(item) {
     const write = signatures[this.id] ?? signatures.typedPrefix;
-    const parameterType = ({ type, cppType }) =>
-      this.type(this.id === 'cpp' ? (cppType ?? type) : type);
+    const parameterType = ({ type, cppType, passing }) => {
+      const written = this.type(this.id === 'cpp' ? (cppType ?? type) : type);
+      if (passing === 'mutable-reference') {
+        if (this.id === 'rust') {
+          return `&mut ${written}`;
+        }
+        if (this.id === 'swift') {
+          return `inout ${written}`;
+        }
+        if (this.id === 'nim') {
+          return `var ${written}`;
+        }
+        if (this.id === 'cpp') {
+          return `${written}&`;
+        }
+      }
+      return written;
+    };
     const typed = (render) =>
       item.parameters
         .map((parameter) =>
-          render(parameter.name, parameterType(parameter), parameter.type)
+          render(
+            parameter.name,
+            parameterType(parameter),
+            parameter.type,
+            parameter.passing
+          )
         )
         .join(', ');
     const names = item.parameters.map((parameter) => parameter.name).join(', ');
@@ -1293,7 +1311,9 @@ export function emitProgram(program, languageId) {
   const syntax = languageSyntax(languageId);
   requireProgramWriterSupport(program, languageId, syntax);
   const reduction =
-    writeReduction(program, languageId) ?? writeLookup(program, languageId);
+    writePointerUnit(program, syntax.id) ??
+    writeReduction(program, languageId) ??
+    writeLookup(program, languageId);
   if (reduction) {
     return reduction;
   }

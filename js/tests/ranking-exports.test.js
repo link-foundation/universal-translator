@@ -1,10 +1,10 @@
+import { readModules } from '../../experiments/issue-57-session/module-links.mjs';
 import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
 import { describe, it } from 'test-anywhere';
 import { translateTextModule } from '../../experiments/issue-57-session/text-functions.mjs';
 import { readSource } from '../../experiments/issue-57-session/module-bindings.mjs';
 import { auditSource } from '../../experiments/issue-57-session/source-roundtrip.mjs';
-import { parseLinks } from '../src/meta/links.js';
 
 const path = 'js/src/translation/referents.js';
 const source = readSource(path);
@@ -16,7 +16,7 @@ const run = (text) =>
 describe('closed record ranking modules', () => {
   it('roundtrips all helpers through nested frequency, confidence, ordering and selection operations', () => {
     const { meta, output } = forward(source);
-    const [{ values }] = parseLinks(meta);
+    const [{ values }] = readModules(meta);
     assert.deepEqual(
       values.map(({ id }) => id),
       [
@@ -26,9 +26,9 @@ describe('closed record ranking modules', () => {
         'rank-by-prefix',
       ]
     );
-    assert.match(meta, /observation: frequency sourceEvidence/u);
-    assert.match(meta, /descending: lower/u);
-    assert.match(meta, /tie: ascending/u);
+    assert.match(meta, /observation frequency sourceEvidence/u);
+    assert.match(meta, /descending lower/u);
+    assert.match(meta, /tie ascending/u);
     assert.match(output, /pub fn rank_interpretations\(/u);
     const back = reverse(output);
     assert.equal(back.meta, meta);
@@ -72,8 +72,8 @@ describe('closed record ranking modules', () => {
       .replace('left.id > right.id', 'right.code > left.code');
     const changed = `${[choose, compare, renamed, estimate].join('\n\n')}\n`;
     const { meta, output } = forward(changed);
-    assert.match(meta, /ascending: upper/u);
-    assert.match(meta, /observation: fraction extra/u);
+    assert.match(meta, /ascending upper/u);
+    assert.match(meta, /observation fraction extra/u);
     assert.match(output, /minimum \* 10.0/u);
     assert.match(output, /right.id.cmp\(&left.id\)/u);
     const back = reverse(output);

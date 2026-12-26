@@ -35,9 +35,6 @@ impl Emitter {
         for sigil in self.syntax.escape_sigils {
             result = result.replace(sigil, &format!("\\{sigil}"));
         }
-        if self.id() == "ruby" {
-            result = result.replace("#{", "\\#{");
-        }
         match format {
             Format::Percent => result.replace('%', "%%"),
             Format::Braces => result.replace('{', "{{").replace('}', "}}"),

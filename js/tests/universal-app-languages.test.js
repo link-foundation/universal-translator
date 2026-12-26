@@ -9,6 +9,17 @@ const MACHINE = ['nasm', 'gas', 'arm64', 'llvm', 'wat', 'cil', 'jvm'];
 describe('Web app language entries', () => {
   const entries = languageEntries(createTranslator());
 
+  it('orders each picker group by its visible label', () => {
+    for (const group of ['programming', 'machine', 'natural']) {
+      const labels = entries
+        .filter((entry) => (entry.machine ? 'machine' : entry.group) === group)
+        .map((entry) => entry.label);
+      expect(labels).toEqual(
+        [...labels].sort((a, b) => a.localeCompare(b, 'en'))
+      );
+    }
+  });
+
   it('marks every machine code target', () => {
     const machine = entries.filter((entry) => entry.machine);
     expect(machine.map((entry) => entry.id).sort()).toEqual(

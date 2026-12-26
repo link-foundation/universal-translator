@@ -4,6 +4,8 @@ import { readFileSync, readSync, realpathSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL, URL } from 'node:url';
 
 import { makeConfig } from 'lino-arguments';
+import { questionOptions } from '../js/src/live/request.js';
+import { discoverRequest } from '../js/src/questions/discovery.js';
 import { liveRequest } from '../js/src/live/api.js';
 import { runSync } from './sync.js';
 
@@ -58,7 +60,7 @@ function usage() {
     'Commands:',
     '  add       Add two numbers',
     '  multiply  Multiply two numbers',
-    '  translate <from> <to> [file|-] [--mode <mode>] [--trace] [--common-library] [--fragment] [--check-equivalence] [--layout source|target] [--braces same-line|next-line] [--indent <n|tab>]  Translate through the meta language',
+    '  translate <from> <to> [file|-] [--mode <mode>] [--trace] [--common-library] [--fragment] [--check-equivalence] [--question-api <api>] [--layout source|target] [--braces same-line|next-line] [--indent <n|tab>]  Translate through the meta language',
     '            --common-library prints through common-library/ calls',
     '            --fragment translates statements or definitions on their own',
     '            --comment-language <natural> translates the comments too (only them when <from> is <to>)',
@@ -105,6 +107,7 @@ function usage() {
     '  sync [--root <repository>] [--manifest <file>] [--json]  Report module drift against a parity inventory',
     '  rules [file|-]  Validate and export rules from a JSON request',
     '  standards [file|-]  Read or edit a vocabulary or word standard from JSON',
+    '  discover [file|-]  Verify a question against model examples in a trusted JSON request',
     '  live [file|-]  Read an editor request as JSON, translate and run both texts',
     '  execute <from> [file|-] [--backend meta|wasm|javascript] [--timeout-ms n]  Run one program and print JSON',
     '  simplify sql|graphql [file|-]  Simplify a query without executing it',
@@ -190,6 +193,7 @@ const valueOptions = {
   '--comment-from': 'commentFrom',
   '--identifier-language': 'identifierLanguage',
   '--identifier-from': 'identifierFrom',
+  '--question-api': 'questionApi',
   '--layout': 'layout',
   '--braces': 'braces',
   '--indent': 'indent',
@@ -339,6 +343,7 @@ function translateCommand(
     commentFrom: options.commentFrom,
     identifierLanguage: options.identifierLanguage,
     identifierFrom: options.identifierFrom,
+    ...questionOptions(options),
     layout: options.layout,
     braces: options.braces,
     indent: options.indent,
@@ -635,7 +640,10 @@ function runSourceCommand(
 async function runLiveCommand(command, args, { read, write }) {
   const [language, ...rest] = args;
   let request;
-  if (['live', 'rules', 'standards'].includes(command) && args.length <= 1) {
+  if (
+    ['discover', 'live', 'rules', 'standards'].includes(command) &&
+    args.length <= 1
+  ) {
     request = JSON.parse(read(language));
   } else if (command === 'simplify' && language && rest.length <= 1) {
     request = { language, source: read(rest[0]) };
@@ -655,7 +663,10 @@ async function runLiveCommand(command, args, { read, write }) {
   } else {
     throw new Error(usage());
   }
-  const result = await liveRequest(command, request, { allowRegexRules: true });
+  const result =
+    command === 'discover'
+      ? await discoverRequest(request)
+      : await liveRequest(command, request, { allowRegexRules: true });
   write(command === 'simplify' ? result.output : `${JSON.stringify(result)}\n`);
   return result.error ? 1 : 0;
 }
@@ -698,7 +709,14 @@ export function runCli(
 
   try {
     if (
-      ['live', 'execute', 'simplify', 'rules', 'standards'].includes(command)
+      [
+        'discover',
+        'live',
+        'execute',
+        'simplify',
+        'rules',
+        'standards',
+      ].includes(command)
     ) {
       return runLiveCommand(command, argv.slice(1), { read, write }).catch(
         (error) => {

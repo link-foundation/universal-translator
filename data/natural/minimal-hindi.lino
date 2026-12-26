@@ -1,155 +1,155 @@
 natural:
-  id: minimal-hindi
-  label: 'Minimal Hindi (NSM semantic primes)'
-  extends: hindi
-  profile: minimal-english
-  source: 'https://en.wikipedia.org/wiki/Natural_semantic_metalanguage'
-  true: सच
-  false: झूठ
-  definitions:
-    productions:
+  id minimal-hindi
+  label 'Minimal Hindi (NSM semantic primes)'
+  extends hindi
+  profile minimal-english
+  source 'https://en.wikipedia.org/wiki/Natural_semantic_metalanguage'
+  true सच
+  false झूठ
+  definitions
+    productions
       element:
-        sequence:
-          capture: array
-          literal: ' का हिस्सा '
-          capture: index
+        sequence
+          capture array
+          literal ' का हिस्सा '
+          capture index
       set-element:
-        sequence:
-          literal: 'इसके बाद '
-          reference: element
-            array: name
-          literal: ' अब '
-          capture: value
-          literal: ' है'
-  definitions:
-    productions:
+        sequence
+          literal 'इसके बाद '
+          reference element
+            array name
+          literal ' अब '
+          capture value
+          literal ' है'
+  definitions
+    productions
       function:
-        sequence:
-          literal: 'कोई '
-          capture: parameters
-          literal: ' के साथ '
-          capture: name
-          literal: ' ऐसे करता है'
+        sequence
+          literal 'कोई '
+          capture parameters
+          literal ' के साथ '
+          capture name
+          literal ' ऐसे करता है'
       function-without-parameters:
-        sequence:
-          literal: 'कोई '
-          capture: name
-          literal: ' ऐसे करता है'
+        sequence
+          literal 'कोई '
+          capture name
+          literal ' ऐसे करता है'
       declare:
-        sequence:
-          literal: 'एक '
-          capture: name
-          literal: ' है, यह है '
-          capture: value
+        sequence
+          literal 'एक '
+          capture name
+          literal ' है, यह है '
+          capture value
       assign:
-        sequence:
-          literal: 'इसके बाद '
-          capture: name
-          literal: ' अब '
-          capture: value
-          literal: ' है'
+        sequence
+          literal 'इसके बाद '
+          capture name
+          literal ' अब '
+          capture value
+          literal ' है'
       print-line:
-        sequence:
-          capture: value
-          literal: ' एक पंक्ति में कहें'
+        sequence
+          capture value
+          literal ' एक पंक्ति में कहें'
       print:
-        sequence:
-          capture: value
-          literal: ' कहें'
+        sequence
+          capture value
+          literal ' कहें'
       return-value:
-        sequence:
-          literal: 'जवाब है '
-          capture: value
+        sequence
+          literal 'जवाब है '
+          capture value
       return:
-        literal: 'यहाँ रुकें'
+        literal 'यहाँ रुकें'
       nothing:
-        literal: 'कुछ न करें'
+        literal 'कुछ न करें'
       evaluate:
-        sequence:
-          capture: expression
-          literal: ' करें'
+        sequence
+          capture expression
+          literal ' करें'
       if:
-        sequence:
-          literal: 'अगर '
-          capture: condition
-          literal: ' तो यह करें'
+        sequence
+          literal 'अगर '
+          capture condition
+          literal ' तो यह करें'
       else-if:
-        sequence:
-          literal: 'अगर ऐसा नहीं है तो अगर '
-          capture: condition
-          literal: ' तो यह करें'
+        sequence
+          literal 'अगर ऐसा नहीं है तो अगर '
+          capture condition
+          literal ' तो यह करें'
       else:
-        literal: 'अगर ऐसा नहीं है तो यह करें'
+        literal 'अगर ऐसा नहीं है तो यह करें'
       while:
-        sequence:
-          literal: 'जब '
-          capture: condition
-          literal: ' तब यह बहुत बार करें'
+        sequence
+          literal 'जब '
+          capture condition
+          literal ' तब यह बहुत बार करें'
       for:
-        sequence:
-          literal: 'हर '
-          capture: variable
-          literal: ' के लिए '
-          capture: start
-          literal: ' से '
-          capture: last
-          literal: ' तक यह करें'
+        sequence
+          literal 'हर '
+          capture variable
+          literal ' के लिए '
+          capture start
+          literal ' से '
+          capture last
+          literal ' तक यह करें'
       join:
-        sequence:
-          capture: left
-          literal: ' फिर '
-          capture: right
+        sequence
+          capture left
+          literal ' फिर '
+          capture right
       equal:
-        sequence:
-          capture: left
-          literal: ' वही है जो '
-          capture: right
-          literal: ' है'
+        sequence
+          capture left
+          literal ' वही है जो '
+          capture right
+          literal ' है'
       not-equal:
-        sequence:
-          capture: left
-          literal: ' वही नहीं है जो '
-          capture: right
-          literal: ' है'
+        sequence
+          capture left
+          literal ' वही नहीं है जो '
+          capture right
+          literal ' है'
       less:
-        sequence:
-          capture: left
-          literal: ' '
-          capture: right
-          literal: ' से कम है'
+        sequence
+          capture left
+          literal ' '
+          capture right
+          literal ' से कम है'
       less-or-equal:
-        sequence:
-          capture: left
-          literal: ' '
-          capture: right
-          literal: ' से ज़्यादा नहीं है'
+        sequence
+          capture left
+          literal ' '
+          capture right
+          literal ' से ज़्यादा नहीं है'
       greater:
-        sequence:
-          capture: left
-          literal: ' '
-          capture: right
-          literal: ' से ज़्यादा है'
+        sequence
+          capture left
+          literal ' '
+          capture right
+          literal ' से ज़्यादा है'
       greater-or-equal:
-        sequence:
-          capture: left
-          literal: ' '
-          capture: right
-          literal: ' से कम नहीं है'
+        sequence
+          capture left
+          literal ' '
+          capture right
+          literal ' से कम नहीं है'
       array:
-        sequence:
-          literal: 'ये चीज़ें ('
-          capture: elements
-          literal: ')'
+        sequence
+          literal 'ये चीज़ें ('
+          capture elements
+          literal ')'
       new-array:
-        sequence:
-          capture: length
-          literal: ' चीज़ें '
-          capture: fill
-          literal: ' जैसी'
+        sequence
+          capture length
+          literal ' चीज़ें '
+          capture fill
+          literal ' जैसी'
       length:
-        sequence:
-          capture: array
-          literal: ' में कितने हिस्से हैं'
-  rules:
-    primes: hindi
-    extra-words: के साथ जो में पंक्ति जवाब रुकें तो बार तब लिए से तक फिर का कितने या और जमा घटा गुणा भाग मॉड्यूलो ऋण झूठ
+        sequence
+          capture array
+          literal ' में कितने हिस्से हैं'
+  rules
+    primes hindi
+    extra-words के साथ जो में पंक्ति जवाब रुकें तो बार तब लिए से तक फिर का कितने या और जमा घटा गुणा भाग मॉड्यूलो ऋण झूठ

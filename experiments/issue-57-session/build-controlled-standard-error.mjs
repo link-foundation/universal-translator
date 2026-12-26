@@ -1,14 +1,12 @@
+import controlledProfiles from '../../examples/rosetta/priority/controlled-profiles.mjs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { technicalSyntax } from '../../js/src/meta/natural-syntax.js';
-import {
-  naturalLanguage,
-  naturalLanguageIds,
-} from '../../js/src/natural/catalog.js';
+import { naturalLanguage } from '../../js/src/natural/catalog.js';
 
 const path = new URL('../../examples/rosetta/1623.json', import.meta.url);
 const contract = JSON.parse(await readFile(path, 'utf8'));
 const check = process.argv.includes('--check');
-for (const id of naturalLanguageIds()) {
+for (const id of controlledProfiles) {
   const profile = naturalLanguage(id);
   const [open, close] = profile.quotes;
   const operation = technicalSyntax(profile, '__stderr_line__', [
@@ -27,6 +25,4 @@ for (const id of naturalLanguageIds()) {
 if (!check) {
   await writeFile(path, `${JSON.stringify(contract, null, 2)}\n`);
 }
-console.log(
-  `Checked standard error for ${naturalLanguageIds().length} profiles`
-);
+console.log(`Checked standard error for ${controlledProfiles.length} profiles`);
