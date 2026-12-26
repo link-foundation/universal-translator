@@ -52,7 +52,7 @@ definitions:
   meaning-terms:
     include all-types all-nodes all-operators
   scalar-input-types:
-    terms integer real text boolean
+    terms integer real text boolean map
   scalar-result-types:
     union
       include scalar-input-types

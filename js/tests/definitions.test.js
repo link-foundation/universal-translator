@@ -130,7 +130,9 @@ describe('recursive concept definitions', () => {
     expect(members('scalar-result-types')).toEqual([
       'boolean',
       'integer',
+      'map',
       'nothing',
+      'real',
       'text',
     ]);
     expect(
