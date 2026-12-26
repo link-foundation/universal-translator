@@ -30,10 +30,13 @@ statements.
 
 ## Maps, stacks, and queues
 
-The [collection registry](../data/collection-targets.json) covers JavaScript,
-TypeScript, Python, Ruby, Rust, PHP, Lua, Julia, Dart, Java, C#, C++, Go,
-Kotlin, Perl, R, Groovy, Scala, D and Nim. The following table uses the portable operation names stored in
-`CollectionCall` nodes.
+The [collection registry](../data/collection-targets.json) lists the profiles
+with native adapters. Each entry records how to link and type the calls.
+JavaScript ES5 uses the CommonJS library. Lean stores rows in an IO reference.
+Rocq sequences collection actions in the extracted OCaml host. Blood, Crystal,
+Elixir, Kova and Rattle embed [helper definitions](../data/runtime/runtime-operations.json).
+Both readers verify each embedded definition before recognizing its calls.
+The table lists the portable operation names in `CollectionCall` nodes.
 
 | Collection | Operations and arguments                                                                                               |
 | ---------- | ---------------------------------------------------------------------------------------------------------------------- |
