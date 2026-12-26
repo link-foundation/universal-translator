@@ -1220,8 +1220,9 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
                     .is_ok_and(|syntax| crate::formal::records::supports_records(&syntax))
         });
         without_records.push("javascript@es5");
-        let mut without_collections =
-            missing(|id| id == "wat" || crate::formal::collection_writer::supports(id));
+        let mut without_collections = missing(|id| {
+            machine_target_ids().contains(&id) || crate::formal::collection_writer::supports(id)
+        });
         without_collections.push("javascript@es5");
         let mut without_stepped_range = missing(|id| {
             matches!(
@@ -1384,7 +1385,7 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
             "writer-absolute-value",
             missing(|id| {
                 natural::is_natural_language(id)
-                    || id == "wat"
+                    || machine_target_ids().contains(&id)
                     || meta::library_members::absolute_value_spelling(id, None, false).is_some()
             }),
         ));

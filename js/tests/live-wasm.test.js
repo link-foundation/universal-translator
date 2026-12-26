@@ -99,10 +99,17 @@ const keys = mapKeys(colors);
 for (const key of keys) { console.log(key); }
 `;
   expect(await run(source)).toBe('3.5\n\uE000\n😀\n');
-  const wat = translator.translate(source, 'javascript', 'wat');
-  expect(await run(translator.translate(wat, 'wat', 'javascript'))).toBe(
-    '3.5\n\uE000\n😀\n'
-  );
+  for (const target of ['wat', 'nasm', 'gas', 'arm64', 'llvm', 'jvm', 'cil']) {
+    const assembly = translator.translate(source, 'javascript', target);
+    if (['llvm', 'jvm', 'cil'].includes(target)) {
+      expect(assembly).toContain('map_set_f64');
+      expect(assembly).toContain('map_get_f64');
+      expect(assembly).toContain('absolute_real_f64');
+    }
+    expect(
+      await run(translator.translate(assembly, target, 'javascript'))
+    ).toBe('3.5\n\uE000\n😀\n');
+  }
 });
 
 it('reports missing map keys and empty collection reads', async () => {
@@ -122,5 +129,21 @@ ${access};
     expect(
       (await execute({ program, language: 'javascript', mode: 'wasm' })).error
     ).toContain(error);
+  }
+});
+
+it('rejects unsafe machine collection types before generating native calls', () => {
+  for (const store of [
+    'mapSet(a, 1, 2);',
+    'mapSet(a, "x", [1, 2]);',
+    'mapSet(a, "x", "text"); mapSet(a, "x", 1);',
+  ]) {
+    const source = `
+import { mapCreate, mapSet } from '../../common-library/common-library.mjs';
+const a = mapCreate();
+${store}`;
+    expect(() => translator.translate(source, 'javascript', 'llvm')).toThrow(
+      'Machine targets cannot lower a CollectionCall value'
+    );
   }
 });

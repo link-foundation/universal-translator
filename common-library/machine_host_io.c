@@ -360,3 +360,140 @@ value *ut_host_process_arguments(value include_program) {
     }
     return items;
 }
+
+value ut_host_absolute_integer(value input) {
+    return input >> 63 ? 0 - input : input;
+}
+
+value ut_host_absolute_real(value bits) {
+    return bits & UINT64_C(0x7fffffffffffffff);
+}
+
+/* Stack and queue operations both remove from the head. Map entries are
+   kept in scalar key order so map_keys always returns a sorted snapshot. */
+typedef struct entry {
+    struct entry *next;
+    value key, item;
+} entry;
+
+typedef struct {
+    entry *head, *tail;
+    size_t count;
+} collection;
+
+static value new_collection(void) {
+    collection *items = allocate(sizeof(collection));
+    *items = (collection){0};
+    return (value)(uintptr_t)items;
+}
+
+static collection *items_of(value handle) {
+    return (collection *)(uintptr_t)handle;
+}
+
+static void insert_item(collection *items, entry **slot, value key, value item) {
+    entry *added = allocate(sizeof(entry));
+    *added = (entry){*slot, key, item};
+    *slot = added;
+    if (!added->next) items->tail = added;
+    items->count++;
+}
+
+static value first_item(value handle, int remove) {
+    collection *items = items_of(handle);
+    entry *first = items->head;
+    if (!first) {
+        errno = ENOENT;
+        fail("collection is empty");
+    }
+    value item = first->item;
+    if (remove) {
+        items->head = first->next;
+        if (--items->count == 0) items->tail = NULL;
+        free(first);
+    }
+    return item;
+}
+
+value ut_host_stack_create(void) { return new_collection(); }
+value ut_host_stack_size(value handle) { return items_of(handle)->count; }
+value ut_host_stack_peek(value handle) { return first_item(handle, 0); }
+value ut_host_stack_pop(value handle) { return first_item(handle, 1); }
+value ut_host_stack_push(value handle, value item) {
+    collection *items = items_of(handle);
+    insert_item(items, &items->head, 0, item);
+    return 0;
+}
+
+value ut_host_queue_create(void) { return new_collection(); }
+value ut_host_queue_size(value handle) { return items_of(handle)->count; }
+value ut_host_queue_peek(value handle) { return first_item(handle, 0); }
+value ut_host_queue_dequeue(value handle) { return first_item(handle, 1); }
+value ut_host_queue_enqueue(value handle, value item) {
+    collection *items = items_of(handle);
+    insert_item(items, items->tail ? &items->tail->next : &items->head, 0, item);
+    return 0;
+}
+
+static entry **map_slot(collection *items, value key) {
+    entry **slot = &items->head;
+    while (*slot && ut_host_text_scalar_compare((*slot)->key, key) < 0) {
+        slot = &(*slot)->next;
+    }
+    return slot;
+}
+
+value ut_host_map_create(void) { return new_collection(); }
+value ut_host_map_size(value handle) { return items_of(handle)->count; }
+value ut_host_map_has(value handle, value key) {
+    entry *found = *map_slot(items_of(handle), key);
+    return found && found->key == key;
+}
+
+value ut_host_map_get(value handle, value key) {
+    entry *found = *map_slot(items_of(handle), key);
+    if (!found || found->key != key) {
+        errno = ENOENT;
+        fail("map key is absent");
+    }
+    return found->item;
+}
+
+value ut_host_map_set(value handle, value key, value item) {
+    collection *items = items_of(handle);
+    entry **slot = map_slot(items, key);
+    if (*slot && (*slot)->key == key) (*slot)->item = item;
+    else insert_item(items, slot, key, item);
+    return 0;
+}
+
+value *ut_host_map_keys(value handle) {
+    collection *items = items_of(handle);
+    value *keys = make_array(items->count);
+    size_t i = 0;
+    for (entry *e = items->head; e; e = e->next) keys[i++] = e->key;
+    return keys;
+}
+
+/* LLVM passes doubles in floating-point registers. */
+static value as_bits(double number) {
+    value bits;
+    memcpy(&bits, &number, sizeof(bits));
+    return bits;
+}
+
+static double as_double(value bits) {
+    double number;
+    memcpy(&number, &bits, sizeof(bits));
+    return number;
+}
+
+double ut_host_absolute_real_f64(double x) { return as_double(ut_host_absolute_real(as_bits(x))); }
+value ut_host_stack_push_f64(value h, double x) { return ut_host_stack_push(h, as_bits(x)); }
+double ut_host_stack_pop_f64(value h) { return as_double(ut_host_stack_pop(h)); }
+double ut_host_stack_peek_f64(value h) { return as_double(ut_host_stack_peek(h)); }
+value ut_host_queue_enqueue_f64(value h, double x) { return ut_host_queue_enqueue(h, as_bits(x)); }
+double ut_host_queue_dequeue_f64(value h) { return as_double(ut_host_queue_dequeue(h)); }
+double ut_host_queue_peek_f64(value h) { return as_double(ut_host_queue_peek(h)); }
+value ut_host_map_set_f64(value h, value key, double x) { return ut_host_map_set(h, key, as_bits(x)); }
+double ut_host_map_get_f64(value h, value key) { return as_double(ut_host_map_get(h, key)); }

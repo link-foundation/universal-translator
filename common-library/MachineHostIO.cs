@@ -186,4 +186,74 @@ public static class MachineHostIO
         }
         return values;
     }
+
+    public static long absolute_integer(long x) => x == long.MinValue ? x : Math.Abs(x);
+    public static double absolute_real_f64(double x) => Math.Abs(x);
+
+    private static readonly List<SortedDictionary<long, long>> Maps = new();
+    private static readonly List<Stack<long>> Stacks = new();
+    private static readonly List<Queue<long>> Queues = new();
+
+    private static SortedDictionary<long, long> Map(long h) => Maps[checked((int)h)];
+    private static Stack<long> GetStack(long h) => Stacks[checked((int)h)];
+    private static Queue<long> GetQueue(long h) => Queues[checked((int)h)];
+
+    public static long map_create()
+    {
+        Maps.Add(new(Comparer<long>.Create((a, b) => (int)text_scalar_compare(a, b))));
+        return Maps.Count - 1;
+    }
+
+    public static long map_set(long h, long key, long item)
+    {
+        Map(h)[key] = item;
+        return 0;
+    }
+
+    public static long map_get(long h, long key) => Map(h)[key];
+    public static long map_has(long h, long key) => Map(h).ContainsKey(key) ? 1 : 0;
+    public static long map_size(long h) => Map(h).Count;
+    public static long[] map_keys(long h)
+    {
+        var keys = new long[Map(h).Count];
+        Map(h).Keys.CopyTo(keys, 0);
+        return keys;
+    }
+
+    public static long stack_create()
+    {
+        Stacks.Add(new());
+        return Stacks.Count - 1;
+    }
+    public static long stack_peek(long h) => GetStack(h).Peek();
+    public static long stack_pop(long h) => GetStack(h).Pop();
+    public static long stack_size(long h) => GetStack(h).Count;
+    public static long stack_push(long h, long item)
+    {
+        GetStack(h).Push(item);
+        return 0;
+    }
+
+    public static long queue_create()
+    {
+        Queues.Add(new());
+        return Queues.Count - 1;
+    }
+    public static long queue_peek(long h) => GetQueue(h).Peek();
+    public static long queue_dequeue(long h) => GetQueue(h).Dequeue();
+    public static long queue_size(long h) => GetQueue(h).Count;
+    public static long queue_enqueue(long h, long item)
+    {
+        GetQueue(h).Enqueue(item);
+        return 0;
+    }
+
+    public static long map_set_f64(long h, long key, double x) => map_set(h, key, BitConverter.DoubleToInt64Bits(x));
+    public static double map_get_f64(long h, long key) => BitConverter.Int64BitsToDouble(map_get(h, key));
+    public static long stack_push_f64(long h, double x) => stack_push(h, BitConverter.DoubleToInt64Bits(x));
+    public static double stack_pop_f64(long h) => BitConverter.Int64BitsToDouble(stack_pop(h));
+    public static double stack_peek_f64(long h) => BitConverter.Int64BitsToDouble(stack_peek(h));
+    public static long queue_enqueue_f64(long h, double x) => queue_enqueue(h, BitConverter.DoubleToInt64Bits(x));
+    public static double queue_dequeue_f64(long h) => BitConverter.Int64BitsToDouble(queue_dequeue(h));
+    public static double queue_peek_f64(long h) => BitConverter.Int64BitsToDouble(queue_peek(h));
 }

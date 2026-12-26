@@ -236,7 +236,7 @@ fn read_import(reader: &mut Reader<'_>, types: &[Signature]) -> Result<HostImpor
         ("env", "text_value", [Integer32, Integer32], Some(Integer)) => Ok(HostImport::TextValue),
         ("env", "print_text_value", [Integer], None) => Ok(HostImport::PrintTextValue),
         ("env", _, params, Some(Integer))
-            if let Some(operation) = HostIo::from_native_name(field)
+            if let Some(operation) = HostIo::from_binary_name(field)
                 // Binary lifting has no scalar-array pointer provenance.
                 && operation != HostIo::TextScalarCharacters
                 && operation.parameters() == params.len()

@@ -1,11 +1,17 @@
 use crate::meta::{GrammarError, Node, collections::OPERATIONS};
+use std::collections::HashMap;
 use std::sync::LazyLock;
 
-// Both engines derive the WebAssembly imports from the collection contracts.
+// Both engines derive host calls from the collection contracts.
 static COLLECTIONS: LazyLock<Vec<(&str, String)>> = LazyLock::new(|| {
     OPERATIONS
-        .keys()
-        .map(|operation| (operation.as_str(), operation.replace('-', "_")))
+        .iter()
+        .flat_map(|(operation, spec)| {
+            let name = operation.replace('-', "_");
+            let typed = (spec.stores.is_some() || spec.result == "element")
+                .then(|| (operation.as_str(), format!("{name}_f64")));
+            std::iter::once((operation.as_str(), name)).chain(typed)
+        })
         .collect()
 });
 
@@ -26,6 +32,7 @@ pub enum HostIo {
     },
     AbsoluteInteger,
     AbsoluteReal,
+    AbsoluteRealF64,
     ReadCharacter,
     ReadLine,
     ReadFile,
@@ -105,41 +112,70 @@ impl HostIo {
         }
     }
 
-    pub(super) fn wasm_value(node: &Node) -> Option<Self> {
+    pub(super) fn machine_value(
+        node: &Node,
+        target: &str,
+        types: &mut HashMap<String, String>,
+    ) -> Option<Self> {
+        let typed = matches!(target, "jvm" | "cil" | "llvm");
         if node.is("AbsoluteValue") {
-            return Some(if node.str("type") == Some("real") {
-                Self::AbsoluteReal
-            } else {
-                Self::AbsoluteInteger
+            return Some(match (node.str("type"), typed) {
+                (Some("real"), true) => Self::AbsoluteRealF64,
+                (Some("real"), false) => Self::AbsoluteReal,
+                _ => Self::AbsoluteInteger,
             });
         }
         if !node.is("CollectionCall") {
             return None;
         }
         let selected = node.str("operation")?;
-        let &(operation, ref name) = COLLECTIONS
-            .iter()
-            .find(|(operation, _)| *operation == selected)?;
-        (node.nodes("arguments").len() == OPERATIONS[operation].arity)
-            .then_some(Self::Collection { operation, name })
+        let spec = OPERATIONS.get(selected)?;
+        let args = node.nodes("arguments");
+        if args.len() != spec.arity {
+            return None;
+        }
+        if spec.key && args[1].str("type") != Some("text") {
+            return None;
+        }
+        if spec.access.is_some() && args[0].str("type") != selected.split('-').next() {
+            return None;
+        }
+        // A number must never be reinterpreted as a native text pointer.
+        if let Some(index) = spec.stores {
+            let kind = args[index].str("type")?;
+            if !matches!(kind, "integer" | "text" | "real" | "boolean") {
+                return None;
+            }
+            let name = args[0].str("name")?;
+            if types
+                .entry(name.to_owned())
+                .or_insert_with(|| kind.to_owned())
+                != kind
+            {
+                return None;
+            }
+        }
+        let real = spec
+            .stores
+            .and_then(|index| args.get(index))
+            .and_then(|value| value.str("type"))
+            == Some("real")
+            || (spec.result == "element" && node.str("type") == Some("real"));
+        let &(operation, ref name) = COLLECTIONS.iter().find(|(operation, name)| {
+            *operation == selected && name.ends_with("_f64") == (typed && real)
+        })?;
+        Some(Self::Collection { operation, name })
     }
 
     pub(super) fn from_wat_name(name: &str) -> Option<Self> {
-        match name {
-            "absolute_integer" => Some(Self::AbsoluteInteger),
-            "absolute_real" => Some(Self::AbsoluteReal),
-            _ => Self::from_native_name(name).or_else(|| {
-                COLLECTIONS.iter().find_map(|(operation, field)| {
-                    (name == field).then_some(Self::Collection {
-                        operation,
-                        name: field,
-                    })
-                })
-            }),
-        }
+        Self::all_native(false).find(|operation| operation.name() == name)
     }
 
     pub(super) fn from_native_name(name: &str) -> Option<Self> {
+        Self::all_native(true).find(|operation| operation.name() == name)
+    }
+
+    pub(super) fn from_binary_name(name: &str) -> Option<Self> {
         match name {
             "read_file_bytes" => Some(Self::ReadFileBytes),
             "write_file_bytes" => Some(Self::WriteFileBytes),
@@ -171,6 +207,7 @@ impl HostIo {
             Self::Collection { name, .. } => name,
             Self::AbsoluteInteger => "absolute_integer",
             Self::AbsoluteReal => "absolute_real",
+            Self::AbsoluteRealF64 => "absolute_real_f64",
             Self::DecodeUtf8Slice => "decode_utf8_slice",
             Self::DecodeFloat64LE => "decode_binary64_le",
             Self::EncodeFloat64LE => "encode_binary64_le",
@@ -195,8 +232,50 @@ impl HostIo {
         Self::OPERATIONS.iter().map(|(_, _, op)| *op)
     }
 
-    pub(super) fn all_native() -> impl Iterator<Item = Self> {
-        Self::all().chain([Self::ReadFileBytes, Self::WriteFileBytes, Self::RandomBelow])
+    pub(super) fn all_native(typed: bool) -> impl Iterator<Item = Self> {
+        Self::all()
+            .chain([
+                Self::ReadFileBytes,
+                Self::WriteFileBytes,
+                Self::RandomBelow,
+                Self::AbsoluteInteger,
+                if typed {
+                    Self::AbsoluteRealF64
+                } else {
+                    Self::AbsoluteReal
+                },
+            ])
+            .chain(
+                COLLECTIONS
+                    .iter()
+                    .filter(move |(_, name)| typed || !name.ends_with("_f64"))
+                    .map(|(operation, name)| Self::Collection { operation, name }),
+            )
+    }
+
+    pub(super) fn host_types(
+        self,
+        integer: &'static str,
+        real: &'static str,
+        array: &'static str,
+    ) -> (&'static str, Vec<&'static str>) {
+        let mut args = vec![integer; self.parameters()];
+        let mut result = if self.returns_array() { array } else { integer };
+        match self {
+            Self::AbsoluteRealF64 => {
+                args[0] = real;
+                result = real;
+            }
+            Self::Collection { operation, name } if name.ends_with("_f64") => {
+                if let Some(index) = OPERATIONS[operation].stores {
+                    args[index] = real;
+                } else {
+                    result = real;
+                }
+            }
+            _ => {}
+        }
+        (result, args)
     }
 
     pub(super) fn returns_array(self) -> bool {
@@ -234,8 +313,11 @@ impl HostIo {
                 .with("operation", operation)
                 .with("arguments", args));
         }
-        if matches!(self, Self::AbsoluteInteger | Self::AbsoluteReal) {
-            let kind = if self == Self::AbsoluteReal {
+        if matches!(
+            self,
+            Self::AbsoluteInteger | Self::AbsoluteReal | Self::AbsoluteRealF64
+        ) {
+            let kind = if self != Self::AbsoluteInteger {
                 "real"
             } else {
                 "integer"

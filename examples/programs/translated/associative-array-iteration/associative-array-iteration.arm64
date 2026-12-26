@@ -1,0 +1,170 @@
+    .global main
+    .section .rodata
+integer_format: .asciz "%lld"
+text_format: .asciz "%s"
+newline_format: .asciz "\n"
+text_0: .asciz "red"
+text_1: .asciz "blue"
+text_2: .asciz "amber"
+text_3: .asciz " "
+
+    .text
+.type main, %function
+main:
+    .set main.colors, 0
+    .set main.keys, 8
+    .set main.index, 16
+    .set main.key, 24
+    stp x29, x30, [sp, #-16]!
+    sub sp, sp, #32
+    mov x29, sp
+// @types _ _ array<text> _ text
+    bl ut_host_map_create
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    str x0, [x29, #main.colors]
+    ldr x0, [x29, #main.colors]
+    str x0, [sp, #-16]!
+    adrp x0, text_0
+    add x0, x0, :lo12:text_0
+    ldr x1, =3
+    bl ut_host_text_value
+    str x0, [sp, #-16]!
+    mov x0, #3
+    str x0, [sp, #-16]!
+    ldr x2, [sp], #16
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    bl ut_host_map_set
+    str x0, [sp, #-16]!
+    add sp, sp, #16
+    ldr x0, [x29, #main.colors]
+    str x0, [sp, #-16]!
+    adrp x0, text_1
+    add x0, x0, :lo12:text_1
+    ldr x1, =4
+    bl ut_host_text_value
+    str x0, [sp, #-16]!
+    mov x0, #2
+    str x0, [sp, #-16]!
+    ldr x2, [sp], #16
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    bl ut_host_map_set
+    str x0, [sp, #-16]!
+    add sp, sp, #16
+    ldr x0, [x29, #main.colors]
+    str x0, [sp, #-16]!
+    adrp x0, text_2
+    add x0, x0, :lo12:text_2
+    ldr x1, =5
+    bl ut_host_text_value
+    str x0, [sp, #-16]!
+    mov x0, #1
+    str x0, [sp, #-16]!
+    ldr x2, [sp], #16
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    bl ut_host_map_set
+    str x0, [sp, #-16]!
+    add sp, sp, #16
+    ldr x0, [x29, #main.colors]
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl ut_host_map_keys
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    str x0, [x29, #main.keys]
+    mov x0, #0
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    str x0, [x29, #main.index]
+.Lmain_L1:
+    ldr x0, [x29, #main.index]
+    str x0, [sp, #-16]!
+    ldr x0, [x29, #main.keys]
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    ldr x0, [x0, #-8]
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    cmp x0, x1
+    b.ge .Lmain_L2
+    ldr x0, [x29, #main.keys]
+    str x0, [sp, #-16]!
+    ldr x0, [x29, #main.index]
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    ldr x0, [x0, x1, lsl #3]
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    str x0, [x29, #main.key]
+    ldr x0, [x29, #main.key]
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl ut_host_print_text_value
+    adrp x0, text_3
+    add x0, x0, :lo12:text_3
+    bl print_text
+    ldr x0, [x29, #main.colors]
+    str x0, [sp, #-16]!
+    ldr x0, [x29, #main.key]
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    bl ut_host_map_get
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl print_integer
+    bl print_newline
+    ldr x0, [x29, #main.index]
+    str x0, [sp, #-16]!
+    mov x0, #1
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    add x0, x0, x1
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    str x0, [x29, #main.index]
+    b .Lmain_L1
+.Lmain_L2:
+    mov x0, #0
+    mov sp, x29
+    add sp, sp, #32
+    ldp x29, x30, [sp], #16
+    ret
+.size main, .-main
+
+print_integer:
+    stp x29, x30, [sp, #-16]!
+    mov x29, sp
+    mov x1, x0
+    adrp x0, integer_format
+    add x0, x0, :lo12:integer_format
+    bl printf
+    ldp x29, x30, [sp], #16
+    ret
+
+print_text:
+    stp x29, x30, [sp, #-16]!
+    mov x29, sp
+    mov x1, x0
+    adrp x0, text_format
+    add x0, x0, :lo12:text_format
+    bl printf
+    ldp x29, x30, [sp], #16
+    ret
+
+print_newline:
+    stp x29, x30, [sp, #-16]!
+    mov x29, sp
+    adrp x0, newline_format
+    add x0, x0, :lo12:newline_format
+    bl printf
+    ldp x29, x30, [sp], #16
+    ret
+
+    .section .note.GNU-stack,"",%progbits

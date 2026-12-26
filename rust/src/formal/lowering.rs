@@ -214,6 +214,7 @@ struct FunctionLowering<'a> {
     slots: HashMap<String, usize>,
     parameter_count: usize,
     types: HashMap<String, String>,
+    collection_types: HashMap<String, String>,
     code: Vec<Instruction>,
     origins: Vec<(usize, crate::emission_map::Origins)>,
     loop_targets: Option<(String, Option<String>)>,
@@ -250,6 +251,7 @@ impl<'a> FunctionLowering<'a> {
             used_bindings: None,
             parameter_count: parameters.len(),
             slots,
+            collection_types: HashMap::new(),
             types: parameters
                 .iter()
                 .map(|p| {
@@ -707,11 +709,7 @@ impl<'a> FunctionLowering<'a> {
             kind => {
                 let operation = HostIo::for_target(kind, self.target)
                     .or_else(|| {
-                        if self.target == "wat" {
-                            HostIo::wasm_value(node)
-                        } else {
-                            None
-                        }
+                        HostIo::machine_value(node, self.target, &mut self.collection_types)
                     })
                     .ok_or_else(|| unsupported(&format!("a {kind} value")))?;
                 let arguments = node.nodes("arguments");

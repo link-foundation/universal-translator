@@ -1,8 +1,4 @@
-import {
-  machineIoOperationsFor,
-  machineIoParameters,
-  machineArrayResults,
-} from './machine-io.js';
+import { machineIoOperationsFor, hostTypes } from './machine-io.js';
 import { exact } from './machine-reader-shared.js';
 
 export const cilErrorStream =
@@ -28,15 +24,17 @@ export function managedHostCall(target, name) {
       ? 'call int64 [MachineHostIO]MachineHostIO::write_file_bytes(int64, int64[])'
       : 'invokestatic MachineHostIO/write_file_bytes(J[J)J';
   }
-  const array = machineArrayResults.has(name);
-  const arity = print ? 1 : machineIoParameters(name);
+  const [result, args] = print
+    ? cil
+      ? ['void', ['int64']]
+      : ['V', ['J']]
+    : cil
+      ? hostTypes(name, 'int64', 'float64', 'int64[]')
+      : hostTypes(name, 'J', 'D', '[J');
   if (cil) {
-    const result = print ? 'void' : array ? 'int64[]' : 'int64';
-    const args = Array(arity).fill('int64').join(', ');
-    return `call ${result} [MachineHostIO]MachineHostIO::${name}(${args})`;
+    return `call ${result} [MachineHostIO]MachineHostIO::${name}(${args.join(', ')})`;
   }
-  const descriptor = print ? 'V' : array ? '[J' : 'J';
-  return `invokestatic MachineHostIO/${name}(${'J'.repeat(arity)})${descriptor}`;
+  return `invokestatic MachineHostIO/${name}(${args.join('')})${result}`;
 }
 
 export const managedHostEntry = (target) => [

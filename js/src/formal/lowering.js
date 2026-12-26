@@ -28,7 +28,7 @@ import { currentLoopContinue } from '../meta/loop-control.js';
 import {
   machineIoName,
   machineIoParameters,
-  wasmValueName,
+  machineValueName,
 } from './machine-io.js';
 import { safeRange, slotMentions } from './machine-stepped-range.js';
 import {
@@ -110,6 +110,7 @@ class FunctionLowering {
     this.functions = functions;
     this.hostIo = machineTargetIds.includes(target);
     this.target = target;
+    this.collectionTypes = new Map();
     this.body = body;
     this.slots = new Map(
       parameters.map(({ name: item }, index) => [item, index])
@@ -474,7 +475,7 @@ class FunctionLowering {
     } else {
       const operation =
         machineIoName(node.kind, this.target) ??
-        (this.target === 'wat' && wasmValueName(node));
+        machineValueName(node, this.target, this.collectionTypes);
       if (!operation) {
         throw unsupported(`a ${node.kind} value`);
       }

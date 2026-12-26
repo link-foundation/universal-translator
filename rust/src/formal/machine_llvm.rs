@@ -86,12 +86,7 @@ fn host_signature(name: &str) -> (&'static str, Vec<&'static str>) {
         "write_file_bytes" => ("i64", vec!["i64", "ptr"]),
         _ => {
             let operation = HostIo::from_native_name(name).expect("known host operation");
-            let result = if operation.returns_array() {
-                "ptr"
-            } else {
-                "i64"
-            };
-            (result, vec!["i64"; operation.parameters()])
+            operation.host_types("i64", "double", "ptr")
         }
     }
 }
