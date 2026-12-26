@@ -1,4 +1,5 @@
 {
+  "zig": { "handle": "integer" },
   "swift": { "handle": "source:UtMap" },
   "vb": { "handle": "source:Object" },
   "rust": { "handle": "source:UtObject" },
