@@ -671,6 +671,7 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
         }
         "ada" => {
             return (path_operation(language, callee).is_some()
+                || system_function(&callee.to_lowercase())
                 || matches!(
                     callee,
                     "Read_File_Bytes"
@@ -700,6 +701,8 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
         }
         "pascal" => {
             return (path_operation(language, callee).is_some()
+                || ((callee.starts_with("Thread") || callee.starts_with("Tcp"))
+                    && OPERATIONS.contains_key(callee))
                 || matches!(
                     callee,
                     "CommonLibrary.ProcessArguments"
@@ -747,7 +750,7 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
                 _ => ("import common_library", callee),
             };
             return imports.iter().any(|line| line == binding)
-                && ((language != "zig" && (callee == "processArguments" || system_camel(callee)))
+                && (((language != "zig" && callee == "processArguments") || system_camel(callee))
                     || OPERATIONS.iter().any(|(kind, spec)| {
                         (spec.stream || spec.filesystem)
                             && linked_io_name(kind, language)

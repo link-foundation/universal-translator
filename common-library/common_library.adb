@@ -534,4 +534,79 @@ package body Common_Library is
 
     function Queue_Dequeue_Real (Handle : Long_Long_Integer) return Long_Float is
         (Take_Item (Handle, False, True).Fraction);
+
+    task body Worker is
+        Result : constant Long_Long_Integer := Work.all;
+    begin
+        select
+            accept Join (Value : out Long_Long_Integer) do
+                Value := Result;
+            end Join;
+        or
+            terminate;
+        end select;
+    end Worker;
+
+    function Thread_Start (Work : not null access function return Long_Long_Integer) return UtThreadHandle is
+        function Compute return Long_Long_Integer renames Work.all;
+    begin
+        return new Worker (Compute'Unrestricted_Access);
+    end Thread_Start;
+
+    function Thread_Join (Handle : UtThreadHandle) return Long_Long_Integer is
+    begin
+        return Result : Long_Long_Integer do
+            Handle.Join (Result);
+        end return;
+    end Thread_Join;
+
+    package Net renames GNAT.Sockets;
+    function Tcp_Listen (Host : String; Port : Long_Long_Integer) return UtTcpListener is
+    begin
+        return Listener : UtTcpListener do
+            Net.Create_Socket (Listener.Socket);
+            Net.Bind_Socket (Listener.Socket, Net.Network_Socket_Address (Net.Inet_Addr (Host), Net.Port_Type (Port)));
+            Net.Listen_Socket (Listener.Socket);
+        end return;
+    end Tcp_Listen;
+
+    function Tcp_Local_Port (Listener : UtTcpListener) return Long_Long_Integer is
+        (Long_Long_Integer (Net.Get_Socket_Name (Listener.Socket).Port));
+
+    function Tcp_Connect (Host : String; Port : Long_Long_Integer) return UtTcpStream is
+    begin
+        return Client : UtTcpStream do
+            Net.Create_Socket (Client.Socket);
+            Net.Connect_Socket (Client.Socket, Net.Network_Socket_Address (Net.Inet_Addr (Host), Net.Port_Type (Port)));
+        end return;
+    end Tcp_Connect;
+
+    function Tcp_Accept (Listener : UtTcpListener) return UtTcpStream is
+        Address : Net.Sock_Addr_Type;
+    begin
+        return Client : UtTcpStream do
+            Net.Accept_Socket (Listener.Socket, Client.Socket, Address);
+        end return;
+    end Tcp_Accept;
+
+    procedure Tcp_Send (Stream : UtTcpStream; Message : String) is
+    begin
+        String'Write (Net.Stream (Stream.Socket), Message);
+    end Tcp_Send;
+
+    function Tcp_Receive (Stream : UtTcpStream; Count : Long_Long_Integer) return String is
+    begin
+        return Result : String (1 .. Natural (Count)) do
+            String'Read (Net.Stream (Stream.Socket), Result);
+        end return;
+    end Tcp_Receive;
+
+    procedure Tcp_Close (Stream : UtTcpStream) is
+    begin
+        Net.Close_Socket (Stream.Socket);
+    end Tcp_Close;
+    procedure Tcp_Close (Listener : UtTcpListener) is
+    begin
+        Net.Close_Socket (Listener.Socket);
+    end Tcp_Close;
 end Common_Library;

@@ -1,3 +1,4 @@
+with GNAT.Sockets;
 --  Standard streams, UTF-8 text and binary files for Ada.
 with Ada.Containers.Vectors;
 with Ada.Strings.Unbounded;
@@ -87,4 +88,30 @@ package Common_Library is
     function Stack_Pop_Real (Handle : Long_Long_Integer) return Long_Float;
     function Queue_Peek_Real (Handle : Long_Long_Integer) return Long_Float;
     function Queue_Dequeue_Real (Handle : Long_Long_Integer) return Long_Float;
+
+    type UtThreadHandle is private;
+    function Thread_Start (Work : not null access function return Long_Long_Integer) return UtThreadHandle;
+    function Thread_Join (Handle : UtThreadHandle) return Long_Long_Integer;
+
+    type UtTcpListener is private;
+    type UtTcpStream is private;
+    function Tcp_Listen (Host : String; Port : Long_Long_Integer) return UtTcpListener;
+    function Tcp_Local_Port (Listener : UtTcpListener) return Long_Long_Integer;
+    function Tcp_Connect (Host : String; Port : Long_Long_Integer) return UtTcpStream;
+    function Tcp_Accept (Listener : UtTcpListener) return UtTcpStream;
+    procedure Tcp_Send (Stream : UtTcpStream; Message : String);
+    function Tcp_Receive (Stream : UtTcpStream; Count : Long_Long_Integer) return String;
+    procedure Tcp_Close (Stream : UtTcpStream);
+    procedure Tcp_Close (Listener : UtTcpListener);
+private
+    task type Worker (Work : not null access function return Long_Long_Integer) is
+        entry Join (Value : out Long_Long_Integer);
+    end Worker;
+    type UtThreadHandle is access Worker;
+    type UtTcpListener is record
+        Socket : GNAT.Sockets.Socket_Type;
+    end record;
+    type UtTcpStream is record
+        Socket : GNAT.Sockets.Socket_Type;
+    end record;
 end Common_Library;

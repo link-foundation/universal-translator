@@ -1134,6 +1134,8 @@ impl EmitterDialect for Ada {
             }
             if current.is("ReadFileBytes")
                 || current.is("CollectionCall")
+                || current.kind.starts_with("Thread")
+                || current.kind.starts_with("Tcp")
                 || current.is("WriteFileBytes")
                 || current.str("library") == Some("common")
             {

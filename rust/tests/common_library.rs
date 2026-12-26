@@ -311,7 +311,7 @@ fn system_operations_round_trip() {
     ] {
         for target in machine_target_ids()
             .into_iter()
-            .chain(["swift", "d", "nim", "dart"])
+            .chain(["swift", "d", "nim", "dart", "ada", "pascal"])
         {
             let result = universal_translator::check_equivalence(
                 &translator,

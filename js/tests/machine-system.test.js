@@ -19,7 +19,15 @@ for (const [task, output] of [
     ),
     'utf8'
   );
-  for (const to of [...machineTargetIds, 'swift', 'd', 'nim', 'dart']) {
+  for (const to of [
+    ...machineTargetIds,
+    'swift',
+    'd',
+    'nim',
+    'dart',
+    'ada',
+    'pascal',
+  ]) {
     it(`${task} round trips via ${to}`, () => {
       expect(
         checkEquivalence(translator, { source, from: 'python', to }).equivalent

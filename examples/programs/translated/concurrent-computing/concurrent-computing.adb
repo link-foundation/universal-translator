@@ -1,5 +1,5 @@
 with Ada.Text_IO; use Ada.Text_IO;
-with Common_Library;
+with Common_Library; use Common_Library;
 
 procedure Main is
     package Long_IO is new Integer_IO (Long_Long_Integer); use Long_IO;

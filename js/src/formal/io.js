@@ -396,6 +396,7 @@ const libraryBindings = {
   },
   ada: {
     names: [
+      ...systemNames('ada'),
       'Read_File_Bytes',
       'Write_File_Bytes',
       'Common_Library.Read_File',
@@ -437,6 +438,7 @@ const libraryBindings = {
   },
   pascal: {
     names: [
+      ...systemNames('pascal'),
       'ReadCharacter',
       'ReadLine',
       'ReadFile',

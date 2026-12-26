@@ -78,9 +78,25 @@ function StackPopReal(Handle: Int64): Double;
 function QueuePeekReal(Handle: Int64): Double;
 function QueueDequeueReal(Handle: Int64): Double;
 
+type
+    UtWorker = function: Int64;
+    UtThreadHandle = Pointer;
+    UtTcpListener = type LongInt;
+    UtTcpStream = type LongInt;
+
+function ThreadStart(Work: UtWorker): UtThreadHandle;
+function ThreadJoin(Handle: UtThreadHandle): Int64;
+function TcpListen(const Host: RawByteString; Port: Int64): UtTcpListener;
+function TcpLocalPort(Listener: UtTcpListener): Int64;
+function TcpConnect(const Host: RawByteString; Port: Int64): UtTcpStream;
+function TcpAccept(Listener: UtTcpListener): UtTcpStream;
+procedure TcpSend(Stream: UtTcpStream; const Message: RawByteString);
+function TcpReceive(Stream: UtTcpStream; Count: Int64): RawByteString;
+procedure TcpClose(Handle: LongInt);
+
 implementation
 
-uses SysUtils, Classes{$ifdef unix}, BaseUnix{$endif};
+uses {$ifdef unix}cthreads, BaseUnix,{$endif} Sockets, SysUtils, Classes;
 
 { Indices keep aliases stable across resizes. Dynamic arrays and strings
   are reclaimed by Pascal when the unit is finalized. }
@@ -695,4 +711,116 @@ begin
     WriteLn;
 end;
 
+
+type
+    TWorker = class(TThread)
+        Work: UtWorker;
+        Value: Int64;
+        procedure Execute; override;
+    end;
+
+procedure TWorker.Execute;
+begin
+    Value := Work();
+end;
+
+function ThreadStart(Work: UtWorker): UtThreadHandle;
+var Worker: TWorker;
+begin
+    Worker := TWorker.Create(True);
+    Worker.Work := Work;
+    Worker.Start;
+    Result := Worker;
+end;
+
+function ThreadJoin(Handle: UtThreadHandle): Int64;
+var Worker: TWorker;
+begin
+    Worker := TWorker(Handle);
+    try
+        Worker.WaitFor;
+        if Worker.FatalException <> nil then raise Exception.Create('Worker failed');
+        Result := Worker.Value;
+    finally
+        Worker.Free;
+    end;
+end;
+
+function Checked(Value: Int64): LongInt;
+begin
+    if Value < 0 then raise Exception.Create('TCP operation failed');
+    Result := Value;
+end;
+
+function OpenSocket(const Host: RawByteString; Port: Int64; Server: Boolean): LongInt;
+var Address: TInetSockAddr;
+begin
+    if (Port < 0) or (Port > 65535) then raise Exception.Create('Invalid port');
+    Address := Default(TInetSockAddr);
+    Address.sin_family := AF_INET;
+    Address.sin_port := htons(Port);
+    Address.sin_addr := StrToNetAddr(Host);
+    Result := Checked(fpSocket(AF_INET, SOCK_STREAM, 0));
+    try
+        if Server then begin
+            Checked(fpBind(Result, @Address, SizeOf(Address)));
+            Checked(fpListen(Result, 16));
+        end else Checked(fpConnect(Result, @Address, SizeOf(Address)));
+    except
+        CloseSocket(Result);
+        raise;
+    end;
+end;
+
+function TcpListen(const Host: RawByteString; Port: Int64): UtTcpListener;
+begin
+    Result := OpenSocket(Host, Port, True);
+end;
+
+function TcpLocalPort(Listener: UtTcpListener): Int64;
+var Address: TInetSockAddr; Size: TSockLen;
+begin
+    Size := SizeOf(Address);
+    Checked(fpGetSockName(Listener, @Address, @Size));
+    Result := ntohs(Address.sin_port);
+end;
+
+function TcpConnect(const Host: RawByteString; Port: Int64): UtTcpStream;
+begin
+    Result := OpenSocket(Host, Port, False);
+end;
+
+function TcpAccept(Listener: UtTcpListener): UtTcpStream;
+begin
+    Result := Checked(fpAccept(Listener, nil, nil));
+end;
+
+procedure TcpSend(Stream: UtTcpStream; const Message: RawByteString);
+var Offset, N: Int64;
+begin
+    Offset := 0;
+    while Offset < Length(Message) do begin
+        N := fpSend(Stream, @Message[Offset + 1], Length(Message) - Offset, 0);
+        if N <= 0 then raise Exception.Create('TCP send failed');
+        Inc(Offset, N);
+    end;
+end;
+
+function TcpReceive(Stream: UtTcpStream; Count: Int64): RawByteString;
+var Offset, N: Int64;
+begin
+    if Count < 0 then raise Exception.Create('Invalid byte count');
+    SetLength(Result, Count);
+    Offset := 0;
+    while Offset < Count do begin
+        N := fpRecv(Stream, @Result[Offset + 1], Count - Offset, 0);
+        if N <= 0 then raise Exception.Create('TCP receive failed');
+        Inc(Offset, N);
+    end;
+end;
+
+procedure TcpClose(Handle: LongInt);
+begin
+    Checked(CloseSocket(Handle));
+end;
 end.

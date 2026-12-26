@@ -1,5 +1,5 @@
 with Ada.Text_IO; use Ada.Text_IO;
-with Common_Library;
+with Common_Library; use Common_Library;
 
 procedure Main is
     function Open_Listener return UtTcpListener is

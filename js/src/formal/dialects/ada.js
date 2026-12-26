@@ -1157,6 +1157,7 @@ const emitter = (Base) =>
       walk(program, ({ kind, type, library }) => {
         if (
           kind === 'CollectionCall' ||
+          /^(Thread|Tcp)/u.test(kind) ||
           kind === 'ReadFileBytes' ||
           kind === 'WriteFileBytes' ||
           library === 'common'
