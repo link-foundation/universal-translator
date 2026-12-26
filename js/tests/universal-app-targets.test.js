@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'test-anywhere';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { createGrammarTranslator } from '../src/translator.js';
 import { renderPages } from '../../examples/universal-app/landing-pages.js';
 import { languageEntries } from '../../examples/universal-app/src/languages.js';
@@ -38,6 +38,7 @@ describe('static target pages', () => {
 
   it('publishes metadata, working local art and a real example for each target', () => {
     const pages = renderPages(template, origin);
+    const images = new Set();
     expect(pages.size).toBe(entries.length + 1);
     for (const entry of entries) {
       const path = targetPath(entry.id);
@@ -54,10 +55,41 @@ describe('static target pages', () => {
       expect(data.url).toBe(origin + path);
       expect(data.name).toContain(entry.label);
       const brand = targetPage(entries, `/${path}`);
-      if (entry.group !== 'natural') {
+      expect(html).toContain(`data-target="${entry.id}"`);
+      expect(html).toContain(`style="--brand:${brand.color}"`);
+      expect(html).toContain(`name="theme-color" content="${brand.color}"`);
+      expect(html.match(/<section class="panel">/gu).length).toBe(4);
+      expect(html).toContain('<h2>Typed meta language</h2>');
+      expect(html).toContain('<h2>Output</h2><pre><code>42</code>');
+      expect(html.includes('<pre><code></code>')).toBe(false);
+      if (entry.group === 'natural') {
+        if (entry.nativeLabel !== entry.label) {
+          expect(html).toContain(
+            `<bdi class="endonym">${entry.nativeLabel}</bdi>`
+          );
+        }
+        expect(html).toContain(`class="brand-mark">${brand.mark}</span>`);
+      } else {
+        expect(html).toContain(`rel="icon" href="../../${brand.image}"`);
+        expect(html).toContain(`src="../../${brand.image}"`);
+        expect(data.image).toBe(origin + brand.image);
         expect(/^#[0-9a-f]{6}$/iu.test(brand.color)).toBe(true);
-        expect(existsSync(`${root}/public/${brand.image}`)).toBe(true);
+        images.add(brand.image);
+        const file = readFileSync(`${root}/public/${brand.image}`);
+        if (brand.image.endsWith('.svg')) {
+          const svg = file.toString();
+          expect(svg.includes('<svg')).toBe(true);
+          expect(/<(?:script|foreignObject)\b|href="(?!#)/iu.test(svg)).toBe(
+            false
+          );
+        } else {
+          expect(file.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
+        }
       }
     }
+    const shipped = readdirSync(`${root}/public/brands`)
+      .filter((name) => /\.(?:png|svg)$/u.test(name))
+      .map((name) => `brands/${name}`);
+    expect([...images].sort()).toEqual(shipped.sort());
   });
 });

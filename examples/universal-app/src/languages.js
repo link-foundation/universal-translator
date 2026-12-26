@@ -42,9 +42,11 @@ const versionLabel = (version) =>
     .join(' · ');
 
 function naturalEntry(id) {
+  const language = naturalLanguage(id);
   return {
     id,
-    label: naturalLanguage(id).label,
+    label: language.label,
+    nativeLabel: language['native-label'],
     group: 'natural',
     versions: naturalLanguageVersions(id).map((version) => ({
       id: version.id,

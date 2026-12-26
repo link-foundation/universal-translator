@@ -81,4 +81,5 @@ export function targetPage(entries, pathname) {
   };
 }
 
-export const targetSample = 'console.log(42);\n';
+export const sampleOutput = '42';
+export const targetSample = `console.log(${sampleOutput});\n`;

@@ -105,30 +105,49 @@ export async function responsiveTranslation(browser, url, errors) {
       assert.deepEqual(await panes(page), before);
     }
 
-    await page.goto(new URL('to/blood/', url).href);
-    await page.waitForSelector('#target-text[data-value*="42"]');
-    assert.equal(await page.inputValue('#target-language'), 'blood');
-    assert.equal(await page.isDisabled('#target-language'), true);
-    assert.equal(await page.locator('.swap').count(), 0);
-    assert.ok(await page.$eval('.brand-mark img', (img) => img.naturalWidth));
-    await page.click('#tab-docs');
-    assert.ok(
-      await page
-        .locator('.docs pre')
-        .innerText()
-        .then((text) => text.includes('npm ci'))
-    );
-    assert.ok(
-      (await page.locator('.docs pre').innerText()).includes('node --test')
-    );
-    assert.equal(
-      await page.locator('.docs a[href$="/docs/questions.md"]').count(),
-      1
-    );
-    await page.click('.target-list a[href$="to/rust/"]');
-    await page.waitForSelector('.app-shell[data-target=rust]');
-    assert.equal(await page.inputValue('#target-language'), 'rust');
+    await lockedTargets(page, url);
   } finally {
     await context.close();
   }
+}
+
+async function lockedTargets(page, url) {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.goto(new URL('to/blood/', url).href);
+  await page.waitForSelector('#target-text[data-value*="42"]');
+  assert.equal(await page.inputValue('#target-language'), 'blood');
+  assert.equal(await page.isDisabled('#target-language'), true);
+  assert.equal(await page.locator('.swap').count(), 0);
+  assert.ok(await page.$eval('.brand-mark img', (img) => img.naturalWidth));
+  await panes(page);
+  assert.equal(await page.locator('.target-label svg').isVisible(), true);
+  await page.click('#tab-docs');
+  assert.ok(
+    await page
+      .locator('.docs pre')
+      .innerText()
+      .then((text) => text.includes('npm ci'))
+  );
+  assert.ok(
+    (await page.locator('.docs pre').innerText()).includes('node --test')
+  );
+  assert.equal(
+    await page.locator('.docs a[href$="/docs/questions.md"]').count(),
+    1
+  );
+  await page.click('.target-list a[href$="to/rust/"]');
+  await page.waitForSelector('.app-shell[data-target=rust]');
+  assert.equal(await page.inputValue('#target-language'), 'rust');
+  await page.waitForSelector('#execution-output[aria-busy=false]');
+  await panes(page);
+
+  for (const id of ['kova', 'arabic']) {
+    await page.goto(new URL(`to/${id}/`, url).href);
+    await page.waitForSelector('#execution-output[aria-busy=false]');
+    assert.equal(await page.inputValue('#target-language'), id);
+    assert.equal(await page.isDisabled('#target-language'), true);
+    assert.equal(await page.isDisabled('#target-version'), true);
+    await panes(page);
+  }
+  assert.equal(await page.locator('.endonym').innerText(), 'العربية');
 }

@@ -6,6 +6,7 @@ import { createInterfaceText } from './i18n.js';
 import { applySettings, initialSettings, settingsSchema } from './settings.js';
 import { defaultStorage, loadSavedStandards } from './saved-standards.js';
 import './styles.css';
+import './targets.css';
 
 // The standards one saved are languages too: register them first.
 const storage = defaultStorage();

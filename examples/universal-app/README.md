@@ -172,14 +172,25 @@ app. Use the local Xcode steps above to build the iOS app.
 ## Dedicated language pages
 
 Open **Docs** to browse the target pages. For example, share
-[Translate to Blood](https://link-foundation.github.io/universal-translator/to/blood/)
+[Translate to Blood](https://link-foundation.github.io/universal-translator/to/blood/),
+[Translate to Kova](https://link-foundation.github.io/universal-translator/to/kova/)
 or [Translate to Rust](https://link-foundation.github.io/universal-translator/to/rust/).
 The right language stays fixed when you edit either side or choose an example.
 Follow the app name to return to the unlocked translator.
 
 The web build generates one directory per picker entry under `dist/to/`
-with a translated example, canonical URL, social metadata and JSON-LD.
+with a canonical URL, social metadata and JSON-LD. Before JavaScript loads,
+the page shows the same source, translation, typed meta language and expected
+output. Programming languages and machine targets use local artwork and a
+matching accent across the header, controls and workspace. Natural languages
+use their own name from the language catalog alongside a two-letter mark and
+a stable accent independent of regional flags.
 `dist/sitemap.xml` lists the pages. GitHub Pages derives the public base URL
 from the repository. Set `VITE_SITE_URL` to an absolute URL ending in a slash
 to override it on another host. Language marks ship locally with
-[source notices](public/brands/NOTICE.txt).
+[source notices](public/brands/NOTICE.txt). The
+[artwork refresh script](../../experiments/issue-81/fetch-brands.py) lists the
+upstream URL for each file, including the official Blood and Kova favicons.
+JVM bytecode shares the Java mark. After adding a target, run
+`node --test js/tests/universal-app-targets.test.js` from the repository root
+to check the generated pages, asset coverage and metadata.

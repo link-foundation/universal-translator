@@ -111,7 +111,10 @@ export function AppHeader({
         h(
           'p',
           { className: 'eyebrow' },
-          target ? h('a', { href: home }, t('app.title')) : t('app.eyebrow')
+          target ? h('a', { href: home }, t('app.title')) : t('app.eyebrow'),
+          target?.nativeLabel && target.nativeLabel !== target.label
+            ? h('bdi', { className: 'endonym' }, target.nativeLabel)
+            : null
         )
       )
     ),
