@@ -930,6 +930,7 @@ Object.assign(languages, {
   blood: {
     ...typedScalar,
     label: 'Blood',
+    forEach: 'for {variable} in {array}',
     immutableParameters: 'renamed',
     escapeSigils: ['${'],
     types: { ...typedScalar.types, text: 'str' },
@@ -957,6 +958,7 @@ Object.assign(languages, {
   kova: {
     ...typedScalar,
     label: 'Kova',
+    forEach: 'for {variable} in {array}',
     immutableParameters: 'renamed',
     escapeSigils: ['${'],
     declarations: ['let', 'var'],

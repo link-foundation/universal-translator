@@ -181,7 +181,7 @@ ontology:
     binding
       form bind-method
       literal len
-      languages rust rattle
+      languages rust rattle blood kova
     binding
       form bind-method
       literal __len__
@@ -539,6 +539,10 @@ ontology:
       languages ruby
     binding
       form bind-call
+      literal Vec.filled
+      languages blood
+    binding
+      form bind-call
       literal List.duplicate
       languages elixir
     binding
@@ -568,7 +572,7 @@ ontology:
     binding
       form bind-call
       literal List.filled
-      languages dart
+      languages dart kova
     binding
       form bind-call
       literal fill

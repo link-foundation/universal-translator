@@ -397,10 +397,38 @@ function blood(tokens, i, out, skip) {
   out.push(t);
   return i;
 }
+function listOperation(tokens, i, out, skip) {
+  const t = tokens[i];
+  const at = (...v) => matches(tokens, i, ...v);
+
+  if (at('List', '<', 'i64', '>', '.', 'from', '(', '[')) {
+    const end = closing(tokens, i + 7, '[', ']');
+    if (matches(tokens, end + 1, ')')) {
+      skip.add(end + 1);
+      return i + 6;
+    }
+  }
+  if (at('List', '<', 'i64', '>', '.', 'filled', '(', 'usize', '(')) {
+    out.push(t, ...tokens.slice(i + 4, i + 7));
+    return i + 7;
+  }
+  if (
+    at('[', 'usize', '(') &&
+    matches(tokens, closing(tokens, i + 2) + 1, ']')
+  ) {
+    out.push(t);
+    return i + 1;
+  }
+  return undefined;
+}
 function kova(tokens, i, out, skip) {
   const t = tokens[i];
   const at = (...v) => matches(tokens, i, ...v);
 
+  const list = listOperation(tokens, i, out, skip);
+  if (list !== undefined) {
+    return list;
+  }
   if (at('fn', 'main', '(')) {
     const end = closing(tokens, i + 2);
     out.push(t, tokens[i + 1], tokens[i + 2], tokens[end]);

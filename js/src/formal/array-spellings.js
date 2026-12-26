@@ -57,6 +57,17 @@ const spellings = {
     createParent: 7,
     length: (array) => `len(${array})`,
   },
+  blood: {
+    literal: (elements) => `[${elements}]`,
+    create: (length, fill) => `Vec.filled(${length}, ${fill})`,
+    length: (array) => `${array}.len()`,
+  },
+  kova: {
+    literal: (elements) => `List<i64>.from([${elements}])`,
+    create: (length, fill) => `List<i64>.filled(usize(${length}), ${fill})`,
+    length: (array) => `${array}.len()`,
+    index: (index) => `usize(${index})`,
+  },
   elixir: {
     literal: (elements) => `[${elements}]`,
     create: (length, fill) => `List.duplicate(${fill}, ${length})`,

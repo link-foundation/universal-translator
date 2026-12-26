@@ -385,12 +385,11 @@ impl EmitterDialect for Scalar {
                 }
                 let prefix = if s.is("Assignment") || e.id() == "elixir" {
                     ""
-                } else if !mutable {
-                    "let "
-                } else if e.id() == "kova" {
+                } else if e.id() == "kova" && (mutable || s.flag("elementsAssigned") == Some(true))
+                {
                     "var "
                 } else {
-                    "let mut "
+                    "let "
                 };
                 format!(
                     "{prefix}{} = {}",

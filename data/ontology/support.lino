@@ -83,8 +83,6 @@ support:
     elixir 'Break and continue require explicit loop control'
   array-operations
     agda 'This dialect has no array operations'
-    blood 'This dialect has no array operations'
-    kova 'This dialect has no array operations'
   non-scalar-program
     agda 'This dialect writes scalar functions, bindings, expressions and standard output'
     blood 'This dialect writes scalar functions, bindings, expressions and standard output'

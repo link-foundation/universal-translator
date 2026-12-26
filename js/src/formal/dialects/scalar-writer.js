@@ -232,6 +232,13 @@ const withOutputAndControlFlow = (Base) =>
     }
   };
 
+function bindingPrefix(id, s) {
+  if (s.kind !== 'Declaration' || id === 'elixir') {
+    return '';
+  }
+  return id === 'kova' && (s.mutable || s.elementsAssigned) ? 'var ' : 'let ';
+}
+
 function isComprehension(id, s) {
   return id === 'elixir' && ['CountingLoop', 'ForEach'].includes(s.kind);
 }
@@ -279,14 +286,7 @@ export const scalarWriter = (Base) =>
         if (this.id === 'agda' && (s.mutable || s.kind === 'Assignment')) {
           unsupported(this.id, 'mutation');
         }
-        let prefix = '';
-        if (s.kind === 'Declaration' && this.id !== 'elixir') {
-          prefix = s.mutable
-            ? this.id === 'kova'
-              ? 'var '
-              : 'let mut '
-            : 'let ';
-        }
+        const prefix = bindingPrefix(this.id, s);
         return this.line(`${prefix + s.name} = ${this.valueOfNode(s.value)}`);
       }
       return unsupported(this.id, s.kind);

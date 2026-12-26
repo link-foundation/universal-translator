@@ -21,14 +21,16 @@ fn literal(id: &str, version: Option<&str>, elements: &str, real: bool) -> Optio
         return Some(format!("array({elements})"));
     }
     Some(match id {
-        "javascript" | "typescript" | "python" | "ruby" | "crystal" | "elixir" | "php"
-        | "swift" | "dart" | "julia" | "groovy" | "d" | "pascal" | "fortran" | "matlab" | "gml" => {
+        "blood" | "javascript" | "typescript" | "python" | "ruby" | "crystal" | "elixir"
+        | "php" | "swift" | "dart" | "julia" | "groovy" | "d" | "pascal" | "fortran" | "matlab"
+        | "gml" => {
             format!("[{elements}]")
         }
         "lua" | "c" | "cpp" | "csharp" | "java" | "vb" => format!("{{{elements}}}"),
         "go" if real => format!("[]float64{{{elements}}}"),
         "go" => format!("[]int{{{elements}}}"),
         "rust" => format!("vec![{elements}]"),
+        "kova" => format!("List<i64>.from([{elements}])"),
         "kotlin" if real => format!("doubleArrayOf({elements})"),
         "kotlin" => format!("intArrayOf({elements})"),
         "perl" => format!("[{elements}]"),
@@ -66,6 +68,8 @@ fn create(id: &str, version: Option<&str>, length: &str, fill: &str, real: bool)
     Some(match id {
         "javascript" | "typescript" => format!("new Array({length}).fill({fill})"),
         "python" | "groovy" => format!("[{fill}] * {length}"),
+        "blood" => format!("Vec.filled({length}, {fill})"),
+        "kova" => format!("List<i64>.filled(usize({length}), {fill})"),
         "elixir" => format!("List.duplicate({fill}, {length})"),
         "ruby" | "crystal" => format!("Array.new({length}, {fill})"),
         "php" => format!("array_fill(0, {length}, {fill})"),
@@ -102,6 +106,7 @@ fn conversion_parent(id: &str) -> Option<f64> {
 fn converted_index(id: &str, index: &str) -> Option<String> {
     match id {
         "rust" => Some(format!("{index} as usize")),
+        "kova" => Some(format!("usize({index})")),
         "scala" => Some(format!("{index}.toInt")),
         "zig" => Some(format!("@intCast({index})")),
         _ => None,
@@ -119,6 +124,7 @@ fn length(id: &str, array: &str) -> String {
         "cpp" => format!("(int) {array}.size()"),
         "csharp" | "vb" => format!("{array}.Length"),
         "rust" => format!("{array}.len() as i64"),
+        "blood" | "kova" => format!("{array}.len()"),
         "kotlin" | "crystal" => format!("{array}.size"),
         "swift" => format!("{array}.count"),
         "perl" => format!("scalar(@{{{array}}})"),

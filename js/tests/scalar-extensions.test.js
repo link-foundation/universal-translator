@@ -56,6 +56,6 @@ it('round trips array construction, iteration and indexed updates', () => {
     'bubble-sort',
     'sieve-of-eratosthenes',
   ]) {
-    verify(task, ['crystal', 'elixir', 'rattle']);
+    verify(task, ['blood', 'crystal', 'elixir', 'kova', 'rattle']);
   }
 });
