@@ -71,10 +71,10 @@ ut_collection_create() {
 }
 
 ut_collection_check() {
-    [[ $1 =~ ^[1-9][0-9]*$ ]] && (( $1 <= ut_collection_count )) || {
+    if [[ ! $1 =~ ^[1-9][0-9]*$ ]] || (( $1 > ut_collection_count )); then
         echo 'Invalid collection handle' >&2
         exit 1
-    }
+    fi
 }
 
 map_create() { ut_collection_create; }
@@ -84,24 +84,24 @@ queue_create() { ut_collection_create; }
 map_set() {
     ut_collection_check "$1"
     local LC_ALL=C i
-    local -n keys="ut_keys_$1" values="ut_values_$1"
-    for ((i=0; i<${#keys[@]}; i++)); do
-        if [[ ${keys[i]} == "$2" ]]; then
-            values[i]=$3
+    local -n ordered_keys="ut_keys_$1" ordered_values="ut_values_$1"
+    for ((i=0; i<${#ordered_keys[@]}; i++)); do
+        if [[ ${ordered_keys[i]} == "$2" ]]; then
+            ordered_values[i]=$3
             return
         fi
-        [[ ${keys[i]} < $2 ]] || break
+        [[ ${ordered_keys[i]} < $2 ]] || break
     done
-    keys=("${keys[@]:0:i}" "$2" "${keys[@]:i}")
-    values=("${values[@]:0:i}" "$3" "${values[@]:i}")
+    ordered_keys=("${ordered_keys[@]:0:i}" "$2" "${ordered_keys[@]:i}")
+    ordered_values=("${ordered_values[@]:0:i}" "$3" "${ordered_values[@]:i}")
 }
 
 ut_map_find() {
     ut_collection_check "$1"
     local i
-    local -n keys="ut_keys_$1"
-    for i in "${!keys[@]}"; do
-        if [[ ${keys[i]} == "$2" ]]; then
+    local -n search_keys="ut_keys_$1"
+    for i in "${!search_keys[@]}"; do
+        if [[ ${search_keys[i]} == "$2" ]]; then
             REPLY=$i
             return
         fi
@@ -111,8 +111,8 @@ ut_map_find() {
 
 map_get() {
     ut_map_find "$@" || { echo 'Missing map key' >&2; exit 1; }
-    local -n values="ut_values_$1"
-    REPLY=${values[REPLY]}
+    local -n stored_values="ut_values_$1"
+    REPLY=${stored_values[REPLY]}
 }
 
 map_has() {
@@ -121,14 +121,16 @@ map_has() {
 
 map_keys() {
     ut_collection_check "$1"
-    local -n keys="ut_keys_$1"
-    REPLY_BYTES=("${keys[@]}")
+    local -n stored_keys="ut_keys_$1"
+    # The caller reads this array after map_keys returns.
+    # shellcheck disable=SC2034
+    REPLY_BYTES=("${stored_keys[@]}")
 }
 
 map_size() {
     ut_collection_check "$1"
-    local -n values="ut_values_$1"
-    REPLY=${#values[@]}
+    local -n counted_values="ut_values_$1"
+    REPLY=${#counted_values[@]}
 }
 
 stack_size() { map_size "$1"; }
@@ -136,8 +138,8 @@ queue_size() { map_size "$1"; }
 
 stack_push() {
     ut_collection_check "$1"
-    local -n values="ut_values_$1"
-    values+=("$2")
+    local -n stack_values="ut_values_$1"
+    stack_values+=("$2")
 }
 
 queue_enqueue() { stack_push "$@"; }
@@ -145,8 +147,8 @@ queue_enqueue() { stack_push "$@"; }
 ut_peek() {
     map_size "$1"
     (( REPLY > 0 )) || { echo 'Empty collection' >&2; exit 1; }
-    local -n values="ut_values_$1"
-    REPLY=${values[$2]}
+    local -n entries_values="ut_values_$1"
+    REPLY=${entries_values[$2]}
 }
 
 stack_peek() { ut_peek "$1" -1; }
@@ -154,12 +156,12 @@ queue_peek() { ut_peek "$1" 0; }
 
 stack_pop() {
     stack_peek "$1"
-    local -n values="ut_values_$1"
-    unset 'values[-1]'
+    local -n top_values="ut_values_$1"
+    unset "top_values[${#top_values[@]}-1]"
 }
 
 queue_dequeue() {
     queue_peek "$1"
-    local -n values="ut_values_$1"
-    values=("${values[@]:1}")
+    local -n queue_values="ut_values_$1"
+    queue_values=("${queue_values[@]:1}")
 }
