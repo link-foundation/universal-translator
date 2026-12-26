@@ -4,7 +4,7 @@
 // With `auto` the first choice is to detect the language of the text.
 
 import { createElement as h } from 'react';
-import { defaultChoice, entryOf } from './languages.js';
+import { defaultChoice, entryOf, versionLabel } from './languages.js';
 
 const browserLanguages = () => globalThis.navigator?.languages ?? [];
 
@@ -23,6 +23,7 @@ export function LanguagePicker({
 }) {
   const detecting = Boolean(auto) && value === 'auto';
   const entry = detecting ? undefined : (entryOf(entries, value) ?? entries[0]);
+  const selected = entry?.versions.find((item) => item.id === value);
   const groups = [
     ['programming', t('picker.programming')],
     ['machine', t('picker.machine')],
@@ -77,7 +78,9 @@ export function LanguagePicker({
             { key: group, label: groupLabel },
             entries
               .filter((it) => pickerGroup(it) === group)
-              .map((it) => h('option', { key: it.id, value: it.id }, it.label))
+              .map((it) =>
+                h('option', { key: it.id, value: it.id }, it.option ?? it.label)
+              )
           )
         )
       )
@@ -92,14 +95,18 @@ export function LanguagePicker({
         'select',
         {
           id: `${id}-version`,
-          title: entry?.versions.find((item) => item.id === value)?.label,
+          title: selected && versionLabel(selected, t),
           value: entry ? value : '',
           disabled: locked || !entry || entry.versions.length < 2,
           onChange: (event) => onChange(event.target.value),
         },
         entry
           ? entry.versions.map((version) =>
-              h('option', { key: version.id, value: version.id }, version.label)
+              h(
+                'option',
+                { key: version.id, value: version.id },
+                versionLabel(version, t)
+              )
             )
           : h('option', { value: '' }, '—')
       )

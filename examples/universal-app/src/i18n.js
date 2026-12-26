@@ -1,9 +1,7 @@
 // The interface text in every interface language: catalogs written in Links
-// Notation (src/locales/app.lino) and read with @link-foundation/ui-i18n.
+// Notation (src/locales/*.lino) and read with @link-foundation/ui-i18n.
 
 import { createLocalizer, readCatalogs } from '@link-foundation/ui-i18n';
-
-export const interfaceLocales = ['en', 'ru', 'de', 'fr', 'es', 'zh', 'hi'];
 
 // Each language named in itself, so a reader finds their own.
 export const localeNames = {
@@ -14,7 +12,11 @@ export const localeNames = {
   es: 'Español',
   zh: '中文',
   hi: 'हिन्दी',
+  ja: '日本語',
+  pt: 'Português',
+  he: 'עברית',
 };
+export const interfaceLocales = Object.keys(localeNames);
 
 const panelKeys = [
   'preset',

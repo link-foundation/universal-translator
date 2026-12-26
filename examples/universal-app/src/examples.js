@@ -3,6 +3,8 @@
 // button names (a program, a function, a statement or an expression) and written in a
 // random language; the target is another random language that can say it.
 
+import { demoInputForTask } from '../../../js/src/live/demo-input.js';
+import { runExecution, sameOutput } from './execution.js';
 import { machineTargetIds } from '../../../js/src/formal/machine-targets.js';
 
 export const exampleKinds = ['Program', 'Function', 'Statement', 'Expression'];
@@ -121,64 +123,159 @@ function additionExample(translator, languages, to, kind, random) {
     Program: `${fn}\n${call}`,
     Function: to === 'sql' ? `${fn}\n${call}` : fn,
     Statement: `console.log(${expression});`,
-    Expression: to === 'sql' ? `console.log(${expression})` : expression,
+    Expression: ['sql', 'bash'].includes(to)
+      ? `console.log(${expression})`
+      : expression,
   }[kind];
   const source =
     from === 'javascript'
       ? javascript
       : translator.translateFragment(javascript, 'javascript', from);
-  const fragment = checkExample(translator, source, from, to);
-  return { task: 'addition', kind, from, to, source, fragment };
+  return { task: 'addition', kind, from, to, source };
 }
 
-function checkExample(translator, source, from, to) {
-  const fragment = !machineTargetIds.includes(to);
+// Each side runs independently. A valid translation may still be an
+// unbound name, an incomplete loop, or output the target cannot read.
+function checkExample(translator, example, options) {
+  const { source, from, to } = example;
+  // Whole-program writers preserve required imports such as readLine.
+  const fragment = example.kind !== 'Program' && !machineTargetIds.includes(to);
   const translate = fragment
     ? translator.translateFragment
     : translator.translate;
-  translate(source, from, to);
-  return fragment;
+  const output = translate(source, from, to, options);
+  const demoInput = demoInputForTask(example.task);
+  const views = [
+    [source, from],
+    [output, to],
+  ].map(([text, language]) => {
+    if (!text.trim()) {
+      throw new Error('Empty example');
+    }
+    const { program } = translator.parseFragment(text, language);
+    translator.fromMeta(program, 'wat', { from: language });
+    return { source: text, language, program, demoInput };
+  });
+  return { ...example, fragment, views };
 }
 
-// { task, kind, from, to, source, fragment } or undefined without a compatible pair.
-// `programs` maps task names to JavaScript sources; `languages` lists the
-// ids to choose from.
-export function randomExample(
-  translator,
-  { programs, languages, target, kind, random = Math.random, attempts = 40 }
-) {
-  const tasks = Object.keys(programs);
-  for (let attempt = 0; attempt < attempts; attempt++) {
-    const task = pick(tasks, random);
-    const from = pick(
-      target ? languages.filter((id) => id !== target) : languages,
+function languagePair(languages, target, random) {
+  const from = pick(
+    target ? languages.filter((id) => id !== target) : languages,
+    random
+  );
+  const to =
+    target ??
+    pick(
+      languages.filter((id) => id !== from),
       random
     );
-    const to =
-      target ??
-      pick(
-        languages.filter((id) => id !== from),
-        random
-      );
+  return { from, to };
+}
+
+function* candidates(
+  translator,
+  {
+    programs,
+    languages,
+    target,
+    kind,
+    random = Math.random,
+    attempts = 40,
+    options,
+  }
+) {
+  const tasks = Object.keys(programs);
+  if (!tasks.length || !languages.length || attempts <= 0) {
+    return;
+  }
+  // Failed worker runs cost much more than failed translations. Limit the
+  // number of executable draws before trying the portable example.
+  let draws = 0;
+  for (let attempt = 0; attempt < attempts && draws < 3; attempt++) {
+    const task = pick(tasks, random);
+    const { from, to } = languagePair(languages, target, random);
     try {
       const javascript = cut(translator, programs[task], kind, random);
       if (javascript === undefined) {
         continue;
       }
-      const written = translator.translateFragment(
-        javascript,
-        'javascript',
-        from
-      );
+      const write =
+        kind === 'Program'
+          ? translator.translate
+          : translator.translateFragment;
+      const written = write(javascript, 'javascript', from);
       const source =
         kind === 'Expression' ? written.trimEnd().replace(/;$/u, '') : written;
-      const fragment = checkExample(translator, source, from, to);
-      return { task, kind, from, to, source, fragment };
+      yield checkExample(translator, { task, kind, from, to, source }, options);
+      draws++;
     } catch {
       // This pair cannot say this fragment: try another one.
     }
   }
-  return target && tasks.length && attempts > 0
-    ? additionExample(translator, languages, target, kind, random)
-    : undefined;
+  const to = target ?? pick(languages, random);
+  try {
+    const fallback = additionExample(translator, languages, to, kind, random);
+    if (fallback) {
+      yield checkExample(translator, fallback, options);
+    }
+  } catch {
+    // User-defined rules may reject even the portable fallback.
+  }
+}
+
+// First compilable example for non-interactive callers.
+export function randomExample(translator, options) {
+  return candidates(translator, options).next().value;
+}
+
+// Check both editor texts in the same sandbox and under the same time
+// limit as OutputPanel. Compilable code can still trap at runtime.
+function run(view, mode, timeoutMs, signal) {
+  return new Promise((resolve) => {
+    function abort() {
+      cancel();
+      resolve(undefined);
+    }
+    signal.addEventListener('abort', abort, { once: true });
+    const cancel = runExecution({ ...view, mode, timeoutMs }, (result) => {
+      signal.removeEventListener('abort', abort);
+      resolve(result);
+    });
+  });
+}
+
+export async function runnableExample(
+  translator,
+  options,
+  signal,
+  execute = run
+) {
+  const { backend, timeoutMs } = options;
+  // Meta prefers WebAssembly. Require that path to work for demos even when
+  // the automatic fallback would have hidden a WebAssembly error.
+  const mode = backend === 'javascript' ? backend : 'wasm';
+  for (const candidate of candidates(translator, options)) {
+    if (signal.aborted) {
+      return undefined;
+    }
+    const start = globalThis.performance.now();
+    const [left, right] = candidate.views;
+    const source = await execute(left, mode, timeoutMs, signal);
+    if (signal.aborted) {
+      return undefined;
+    }
+    if (source.error) {
+      continue;
+    }
+    const result = await execute(right, mode, timeoutMs, signal);
+    if (signal.aborted) {
+      return undefined;
+    }
+    if (!result.error && sameOutput(source, result)) {
+      const took = Math.round(globalThis.performance.now() - start);
+      return { ...candidate, results: [source, result], took };
+    }
+  }
+  return undefined;
 }

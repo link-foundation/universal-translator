@@ -56,3 +56,13 @@ export function runExecution(
   }
   return cancel;
 }
+
+export function sameOutput(a, b) {
+  return (
+    a.output === b.output &&
+    a.image === b.image &&
+    JSON.stringify(a.files) === JSON.stringify(b.files) &&
+    a.error === b.error &&
+    a.backend === b.backend
+  );
+}

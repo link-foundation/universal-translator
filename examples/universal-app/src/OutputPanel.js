@@ -1,6 +1,7 @@
 import { createElement as h, useEffect, useState } from 'react';
 import { CodeEditor } from './CodeEditor.js';
-import { runExecution } from './execution.js';
+import { demoInputForTask } from '../../../js/src/live/demo-input.js';
+import { runExecution, sameOutput } from './execution.js';
 import { languageSyntax } from '../../../js/src/formal/languages.js';
 import { linoLexicon, sourceLexicon } from './highlight.js';
 import { debug } from './debug.js';
@@ -13,10 +14,32 @@ const codeLexicons = {
 
 // Run both independently. Keep the last complete pair while the next runs,
 // so switching views or typing never clears the previous output.
-function useExecution(views, mode, timeoutMs, pending) {
+function useExecution(views, mode, timeoutMs, pending, demoInput, preview) {
   const [last, setLast] = useState({});
   useEffect(() => {
     if (!views || pending) {
+      return undefined;
+    }
+    // A successful draw already ran these exact texts in isolated workers.
+    // Reuse it only while the translation and run settings still match.
+    if (
+      preview &&
+      preview.backend === mode &&
+      preview.timeoutMs === timeoutMs &&
+      views.every(
+        ({ source, language }, index) =>
+          source === preview.views[index].source &&
+          language === preview.views[index].language
+      )
+    ) {
+      setLast({
+        views,
+        mode,
+        timeoutMs,
+        demoInput,
+        results: preview.results,
+        took: preview.took,
+      });
       return undefined;
     }
     const results = [];
@@ -26,7 +49,7 @@ function useExecution(views, mode, timeoutMs, pending) {
       if (index === views.length) {
         const took = Math.round(globalThis.performance.now() - start);
         debug('execute', mode, took, results);
-        setLast({ views, mode, timeoutMs, results, took });
+        setLast({ views, mode, timeoutMs, demoInput, results, took });
         return;
       }
       const { program, source, language } = views[index];
@@ -37,7 +60,7 @@ function useExecution(views, mode, timeoutMs, pending) {
       }
       cancels.push(
         runExecution(
-          { program, source, language, mode, timeoutMs },
+          { program, source, language, mode, timeoutMs, demoInput },
           (result) => {
             results.push(result);
             next(index + 1);
@@ -47,7 +70,7 @@ function useExecution(views, mode, timeoutMs, pending) {
     }
     next(0);
     return () => cancels.forEach((cancel) => cancel());
-  }, [views, mode, timeoutMs, pending]);
+  }, [views, mode, timeoutMs, pending, demoInput, preview]);
   return {
     ...last,
     busy:
@@ -55,25 +78,26 @@ function useExecution(views, mode, timeoutMs, pending) {
       (views &&
         (last.views !== views ||
           mode !== last.mode ||
+          demoInput !== last.demoInput ||
           timeoutMs !== last.timeoutMs)),
   };
 }
 
-function sameOutput(a, b) {
-  return (
-    a.output === b.output &&
-    a.image === b.image &&
-    a.error === b.error &&
-    a.backend === b.backend
-  );
-}
-
-function rendered(result, key, label) {
+function rendered(result, key, t, label) {
   return h(
     'div',
     { key, className: 'run-result' },
     label && h('strong', null, label, result.backend && ` · ${result.backend}`),
     result.output && h('pre', null, result.output),
+    Object.entries(result.files ?? {}).map(([name, contents]) =>
+      h('div', { key: name }, h('strong', null, name), h('pre', null, contents))
+    ),
+    result.code &&
+      !result.error &&
+      !result.output &&
+      !result.image &&
+      !result.files &&
+      h('span', { className: 'muted' }, t('text.noOutput')),
     result.image &&
       h('img', { src: result.image, alt: label || result.backend }),
     result.error &&
@@ -88,14 +112,21 @@ function backendName(backend, took) {
   );
 }
 
-export function OutputPanel({ result, editor, state, update, t }) {
+export function OutputPanel({ result, editor, state, update, preview, t }) {
   const { views, pending } = result;
   const { backend, timeoutMs } = state;
   const {
     results = [],
     busy,
     took,
-  } = useExecution(views, backend, timeoutMs, pending);
+  } = useExecution(
+    views,
+    backend,
+    timeoutMs,
+    pending,
+    demoInputForTask(state.exampleTask),
+    state.exampleTask ? preview : undefined
+  );
   const [left, right] = results;
   const [side, setSide] = useState(0);
   const choices = ['meta', 'wasm', 'javascript'];
@@ -196,8 +227,10 @@ export function OutputPanel({ result, editor, state, update, t }) {
           'aria-busy': Boolean(busy),
         },
         same
-          ? rendered(left, 0)
-          : results.map((item, index) => rendered(item, index, labels[index]))
+          ? rendered(left, 0, t)
+          : results.map((item, index) =>
+              rendered(item, index, t, labels[index])
+            )
       )
     )
   );

@@ -1398,3 +1398,18 @@ button.link {
   gap: 0.75rem 1.25rem;
   margin-block-end: 1.5rem;
 }
+
+/* The line-map coordinates and resize handle measure from the left. Keep
+   source and target aligned, while labels follow the interface direction. */
+[dir='rtl'] :is(.input-grid, .code-grid) {
+  direction: ltr;
+}
+
+[dir='rtl'] :is(.input-grid, .code-grid) > * {
+  direction: rtl;
+}
+
+[dir='rtl'] :is(.code-editor, .code-editor textarea, pre, code) {
+  direction: ltr;
+  text-align: left;
+}

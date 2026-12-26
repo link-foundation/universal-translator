@@ -27,6 +27,20 @@ interface language on every tab. Settings also includes contrast, motion,
 text size, editor and wrapping. Preferences persist in the browser.
 The footer shows the build version and links to its GitHub release.
 
+The interface is available in English, Russian, German, French, Spanish,
+Chinese, Hindi, Japanese, Portuguese and Hebrew. Translation modes, version
+labels and example notes follow the selected interface language. The
+language picker shows each natural language in its own script alongside its
+localized name. Browsers without `Intl.DisplayNames` use the catalog name.
+In the Hebrew interface the labels read right to left while the code and
+the source-to-target line map keep their orientation.
+
+The app embeds every `src/locales/*.lino` file. Add a new locale's own name
+to `localeNames` in `src/i18n.js` and provide a complete catalog in that
+folder. Include each new message in every locale with the same placeholders.
+Check the catalogs with `node --test examples/universal-app/e2e/interface.mjs`
+from the repository root.
+
 ## Editors
 
 Edit either pane. Changing one language translates the opposite text into
@@ -72,6 +86,27 @@ blocks indented by 2, 4 or 8 spaces or a tab.
 ![Braces on lines of their own and a two-space indent](../../docs/case-studies/issue-14/screenshots/app-style.png)
 
 ![The linked editors](../../docs/case-studies/issue-14/screenshots/app-mapping.png)
+
+## Random examples
+
+Choose Program, Function, Statement or Expression. The demo looks for a
+self-contained example from [the sample programs](../programs/), keeping
+the destination fixed on each target page. It reads both texts back,
+compiles them to WebAssembly text and runs them in isolated workers before
+replacing your input. Meta and WebAssembly check WebAssembly execution.
+JavaScript checks JavaScript execution. Both sides must finish successfully
+with the same output. Functions and expressions may produce no console text.
+The WebAssembly examples that read input get sample arguments, standard input
+or private files. File writes appear in Output. Editing the code detaches
+these inputs. The worker has no access to your files.
+
+A fragment can depend on a surrounding declaration. If a draw cannot run,
+the demo tries another, then falls back to a small addition example. Editing
+the text or choosing another example cancels a pending draw. If custom rules
+or runtime limits prevent even the fallback, your text stays in place.
+Add `?seed=7` to the page URL to repeat a sequence of draws with the same
+settings. The [worker tests](e2e/examples.mjs) run all four fallback kinds on
+every target page.
 
 ## Execution and inspection
 
