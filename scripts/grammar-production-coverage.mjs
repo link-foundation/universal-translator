@@ -77,6 +77,23 @@ export function catalogMappings(text, ...documents) {
   return fields;
 }
 
+function published(entry) {
+  return isDeepStrictEqual(
+    entry,
+    catalog.sources.find(({ id }) => id === entry.id)
+  );
+}
+
+// Custom imports are useful during review and retain their partial reports.
+// Published entries must account for the actual conversion output on every run.
+export function validateCatalogCoverage(entry, report) {
+  if (report.unmapped.length && published(entry)) {
+    throw new Error(
+      `${entry.id} has unclassified grammar productions: ${report.unmapped.join(', ')}`
+    );
+  }
+}
+
 let mappings;
 export async function productionCoverage(entry, inputs, executable) {
   const tree = entry.format === 'tree-sitter-json';
@@ -86,8 +103,7 @@ export async function productionCoverage(entry, inputs, executable) {
   grammar.name = entry.language;
   let mapping = new Map();
   // Never attach the published mapping to a replacement source with the same ID.
-  const known = catalog.sources.find(({ id }) => id === entry.id);
-  if (isDeepStrictEqual(entry, known)) {
+  if (published(entry)) {
     if (full.has(entry.id)) {
       mapping = readTreeSitterMapping(
         grammar,

@@ -3,6 +3,7 @@
 mod lexer_scopes;
 mod links;
 mod production_mapping;
+mod rewrite;
 pub use links::{parse_grammar_links, render_grammar_links};
 mod roundtrip;
 mod substitutions;

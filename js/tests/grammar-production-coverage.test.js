@@ -10,6 +10,7 @@ import {
 import {
   catalogMappings,
   productionCoverage,
+  validateCatalogCoverage,
   writeProductionCoverage,
 } from '../../scripts/grammar-production-coverage.mjs';
 import { prepareLinks } from '../../scripts/import-grammar-catalog.mjs';
@@ -112,6 +113,11 @@ it('includes unique named externals and withholds published mappings from custom
   const { report, basis } = await productionCoverage(sql, inputs);
   assert.equal(basis, 'source');
   assert.deepEqual(report.unmapped, ['extra']);
+  assert.throws(
+    () => validateCatalogCoverage(sql, report),
+    /unclassified grammar productions: extra/u
+  );
+  validateCatalogCoverage({ ...sql, revision: 'custom' }, report);
   assert.equal(
     report.concepts.length + report.surface.length + report.syntax.length,
     fields.length
@@ -343,6 +349,14 @@ it('maps every executable production after native Links corrections', async () =
     const { report } = await productionCoverage(entry, undefined, grammar);
     assert.deepEqual(report.unmapped, [], entry.id);
     if (entry.id === 'rocq') {
+      const added = new Map([...grammar.rules, ['new_operator', null]]);
+      const changed = await productionCoverage(entry, undefined, {
+        rules: added,
+      });
+      assert.throws(
+        () => validateCatalogCoverage(entry, changed.report),
+        /new_operator/u
+      );
       assert.ok(
         report.concepts.some(
           ({ production, concept }) =>
@@ -359,4 +373,104 @@ it('maps every executable production after native Links corrections', async () =
       );
     }
   }
+});
+
+it('migrates C includes using pinned preprocessing roles while keeping comments and UTF-8 intact', async () => {
+  const entry = catalog.sources.find(({ id }) => id === 'native-c');
+  const source = await read(
+    'vendor/meta-language-grammar/src/data/native-grammars/c.lino'
+  );
+  const workspace = createGrammarWorkspace();
+  const { grammar } = workspace.import({
+    id: entry.id,
+    language: 'c',
+    format: 'links',
+    source,
+  });
+  const coverage = await productionCoverage(entry, undefined, grammar);
+  const dir = await mkdtemp(join(tmpdir(), 'include-migration-'));
+  try {
+    await writeProductionCoverage(dir, coverage);
+    const mapping = await readFile(
+      join(dir, 'production-mapping.lino'),
+      'utf8'
+    );
+    const from = '#include "v1.h"\n';
+    const to = '#include "public/v2.h"\n';
+    const comment = `// π ${from}`;
+    const program = `${from + comment + from}int x;\n`;
+    const edit = {
+      sourceId: entry.id,
+      mapping,
+      role: 'preprocessing',
+      from,
+      to,
+    };
+    assert.equal(
+      workspace.rewriteSyntax(program, edit),
+      `${to + comment + to}int x;\n`
+    );
+    assert.throws(
+      () => workspace.rewriteSyntax(program, { ...edit, to: to + to }),
+      /boundary/u
+    );
+    assert.throws(
+      () => workspace.rewriteSyntax(program, { ...edit, role: 'string' }),
+      /No matching/u
+    );
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+it('checks operator edits against a composed SQL fragment and rejects overlapping roles', () => {
+  const workspace = createGrammarWorkspace();
+  workspace.import({
+    id: 'base',
+    language: 'sql',
+    format: 'ebnf',
+    source: 'start = "x", comparison, "1" ; comparison = "!=" ;',
+  });
+  workspace.import({
+    id: 'dialect',
+    language: 'sql',
+    format: 'ebnf',
+    source: 'comparison = "!=" | "<>" ;',
+  });
+  const merged = workspace.compose(
+    'grammar-substitutions:\n  start base start\n  replace base comparison dialect comparison\n',
+    { language: 'sql' }
+  );
+  workspace.import({
+    id: 'merged',
+    language: 'sql',
+    format: 'links',
+    source: grammarEngine.renderGrammarLinks(merged),
+  });
+  const mapping =
+    'production-mapping:\n  language sql\n  comparison\n    syntax operator\n';
+  const edit = {
+    mapping,
+    sourceId: 'merged',
+    role: 'operator',
+    from: '!=',
+    to: '<>',
+  };
+  assert.equal(workspace.rewriteSyntax('x!=1', edit), 'x<>1');
+  assert.throws(
+    () => workspace.rewriteSyntax('x!=1', { ...edit, sourceId: 'base' }),
+    /complete parse/u
+  );
+  workspace.update('base', {
+    source: 'start = comparison ; comparison = "!=" | "<>" ;',
+  });
+  assert.throws(
+    () =>
+      workspace.rewriteSyntax('!=', {
+        ...edit,
+        sourceId: 'base',
+        mapping: `${mapping}  start\n    syntax operator\n`,
+      }),
+    /overlapping/u
+  );
 });

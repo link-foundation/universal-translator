@@ -1288,3 +1288,23 @@ fn mapped_executable_grammar_validates_roles_and_preserves_source() {
         assert!(parse(&changed).is_err());
     }
 }
+
+#[test]
+fn rewrites_only_complete_mapped_spans_and_checks_the_result() {
+    let mut workspace = GrammarWorkspace::new();
+    workspace
+        .import(GrammarSource::new(
+            "comparison",
+            "sql",
+            "ebnf",
+            r#"start = "'π!='" , comparison , comparison ; comparison = "!=" | "<>" ;"#,
+        ))
+        .unwrap();
+    let mapping = "production-mapping:\n  language sql\n  comparison\n    syntax operator\n";
+    let rewrite = |role: &str, to: &str| {
+        workspace.rewrite_syntax("'π!='!=!=", "comparison", mapping, role, "!=", to)
+    };
+    assert_eq!(rewrite("operator", "<>").unwrap(), "'π!='<><>");
+    assert!(rewrite("operator", "<").is_err());
+    assert!(rewrite("string", "<>").is_err());
+}

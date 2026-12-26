@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import {
   productionCoverage,
+  validateCatalogCoverage,
   writeProductionCoverage,
 } from './grammar-production-coverage.mjs';
 import { restrictIdentifiers } from './scalar-keywords.mjs';
@@ -523,10 +524,12 @@ export async function importGrammarCatalog(
         originalContributions: 'translator.LICENSE',
         sourceGrammar: entry.license,
       };
+      const coverage = await productionCoverage(entry, inputs, copy);
       result.productionCoverage = await writeProductionCoverage(
         directory,
-        await productionCoverage(entry, inputs, copy)
+        coverage
       );
+      validateCatalogCoverage(entry, coverage.report);
       await writeFile(join(directory, 'executable.lino'), links);
       Object.assign(result, describeConversion(copy, result.lowering));
     } catch (error) {

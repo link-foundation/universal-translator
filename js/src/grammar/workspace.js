@@ -1,4 +1,5 @@
 import { readTreeSitterMapping } from './tree-sitter-coverage.js';
+import { rewriteSyntax } from './rewrite.js';
 import { composeGrammar } from './substitutions.js';
 import { mergeGrammarSyntax } from './roundtrip.js';
 import { reconstructConcrete } from '../translation/concrete-syntax.js';
@@ -244,6 +245,9 @@ function buildWorkspace(hooks) {
     grammar: (options) => select(options).grammar,
     parse(source, options) {
       return prepare(options)(source);
+    },
+    rewriteSyntax(source, options) {
+      return rewriteSyntax(prepare(options), source, options);
     },
     export(format, options) {
       const emitter = exporter(format);

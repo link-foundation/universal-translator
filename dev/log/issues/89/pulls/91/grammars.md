@@ -17,10 +17,10 @@ more than once. A named external repeated in the rule table counts once.
 | Inspected inputs | Entries | Concept associations | Language-specific surface | Syntax roles | Unmapped |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | SHA-256 checked Tree-sitter JSON | 35 | 2,598 | 1,055 | 3,937 | 0 |
-| Pinned native Links inputs before corrections | 8 | 541 | 541 | 356 | 0 |
+| Pinned native Links with corrections | 8 | 544 | 538 | 365 | 0 |
 | Checked-in GML, CIL, JVM and WAT grammars | 4 | 187 | 626 | 190 | 0 |
 | Newly composed scalar grammars | 6 | 114 | 2 | 1 | 0 |
-| Total | 53 | 3,440 | 2,224 | 4,484 | 0 |
+| Total | 53 | 3,443 | 2,221 | 4,493 | 0 |
 
 The existing JavaScript, Python and Rust mappings cover all 496 production
 names in their pinned Tree-sitter inputs. The GAS and ARM64 views of
@@ -50,8 +50,18 @@ keeping these productions out of the ontology totals. Neither these roles
 nor surface labels establish a semantic translation. Even a concept
 association can be broad, such as `expression`. This review checks named
 productions as groups and leaves exhaustive semantic verification open.
-Catalog import checks actual executable rules for non-Tree-sitter sources,
-so its counts can differ from the pre-correction and checked-in samples.
+The first [hosted review](https://github.com/link-foundation/universal-translator/actions/runs/52015004949)
+caught a measurement error. The pre-composition inventory contained four
+rules that the merged grammars omit. Rocq drops `one_type` and
+`word_characters`. Rust drops `unit_expression` and `word_characters`.
+Their replacements and the JS and TS corrections add 13 productions.
+The inspection and regression tests now call the same composition routine
+as the importer. A fresh online conversion of all eight native Links
+entries succeeded with zero unmapped names. The four checked-in samples
+also matched all 1,003 names in that run's executable coverage artifacts.
+Catalog import now rejects newly unclassified productions on every
+published input after writing the report. Custom descriptors remain
+available for partial import experiments.
 Classifying an LLVM return instruction does not demonstrate execution
 of generated code.
 
@@ -61,6 +71,13 @@ parses and checks byte-for-byte source reconstruction. Rust has an
 equivalent native mapping reader and a regression test for invalid
 relations. Tree-sitter inputs use the original parser production names,
 including the upstream generator aliases for C#, VB and assembly.
+
+The C migration regression uses the native grammar and the exported
+preprocessing role to rewrite two identical include directives. The comment
+between them contains the same text after a Unicode character. The test checks
+that the comment survives and that a replacement which inserts a second
+directive fails boundary validation. A SQL fragment accepts an alternate
+comparison operator only after the grammar override has been composed.
 
 The ECMAScript comparison covers all 36 JavaScript concept associations
 in TypeScript. Seven definitions differ in their grammar JSON and needed
@@ -80,10 +97,14 @@ total number of unclassified rules. The baseline comes from a sparse
 checkout of the PR base and requires no execution of its code.
 
 For controlled natural languages, 73 profiles each have 135 schema slots.
-The compiled profiles expose 9,712 active forms, including shared derivations
-and note syntax. All required forms were present. Of 143 missing optional
-forms, 61 are `for-each`, 41 are `increase` and 41 are `decrease`. The
-writer can lower these to counting loops or assignments. These counts
+The compiled profiles expose all 9,855 forms, including shared derivations
+and note syntax. Previously 61 profiles lacked `for-each` and 41 lacked
+both `increase` and `decrease`. For these 143 forms, the existing
+evaluation sentence wraps a quoted technical operation. The tests read
+every variant and check profile restrictions and all capture names,
+including object member access and construction. Existing writers still
+use counting loops and assignments where the profile has no everyday
+wording. These counts
 measure availability of a schema form in a controlled profile. They do
 not measure unconstrained prose, linguistic quality or Gherkin dialect
 support from [issue 87](https://github.com/link-foundation/universal-translator/issues/87).
@@ -131,20 +152,19 @@ A separate check reproduced the compiler lists and notice bundle. The
 embedded natural sources matched all 76 data files.
 
 The Node suite including composition, coverage, workspace, round trips
-and Tree-sitter data passed 47 tests. The scalar replay exercised 48 accepted
+and Tree-sitter data passed 50 tests. The scalar replay exercised 48 accepted
 programs, including handwritten functions, Unicode, booleans, nested calls,
 comparisons, six branches, six counting loops and five while loops. It
 compared meta trees with and without the grammar decorator and reconstructed
 each input. Two further handwritten grammar probes pin Agda and Elixir
 spelling. The 35 rejected texts include malformed operators, trailing input,
 range endpoints, an invalid step, a malformed lambda binder and a changed
-Elixir termination tag. The
-semantic comparisons use the existing reader and do not establish
+Elixir termination tag. The semantic comparisons use the existing reader and do not establish
 independent compiler acceptance.
 
 The [workflow](../../../../../../.github/workflows/grammars.yml) runs the
-full catalog round trip on hosted runners. Only the lightweight inspection,
-focused tests and workflow policy checks ran locally in this pass. Full
+full catalog round trip on hosted runners. Local checks covered the lightweight inspection,
+eight online native imports, focused tests and workflow policy. Full
 catalog conversion on the new head still requires a hosted run. A future
 change should review each newly unmapped production against its source,
 add explicit mappings and test independent positive and negative programs

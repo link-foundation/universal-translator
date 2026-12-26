@@ -295,7 +295,9 @@ A `syntax` entry names a [grammatical role](../data/grammars/syntax-roles.json)
 such as a proof tactic or a preprocessing directive. A `surface` entry
 identifies language-specific syntax. Unreviewed rules
 remain in `unmapped`, including every rule from a custom catalog entry
-whose descriptor differs from the published one.
+whose descriptor differs from the published one. The catalog importer
+writes the partial coverage report and fails a published conversion if
+any name is unclassified. Custom imports can still inspect partial mappings.
 
 JavaScript, Python and Rust reuse the standalone `mapping.lino` documents.
 For other sources, add reviewed production relations under their catalog
@@ -320,6 +322,38 @@ Inspect `syntax.productions` for `concept`, `syntaxRole`, `surface` and byte ran
 Only one of the three classification fields can occur on a given span.
 An embedded grammar has a separate namespace. Parent roles stop at the
 embedding boundary.
+
+### Editing a mapped production
+
+For example, after importing the native C `executable.lino` with ID
+`native-c`, load its `production-mapping.lino` as `mapping`. To migrate
+a header path without rewriting mentions in comments, use
+
+```js
+const edited = workspace.rewriteSyntax(source, {
+  sourceId: 'native-c',
+  mapping,
+  role: 'preprocessing',
+  from: '#include "v1.h"\n',
+  to: '#include "public/v2.h"\n',
+});
+```
+
+The Rust equivalent is
+`workspace.rewrite_syntax(source, "native-c", mapping, "preprocessing", from, to)`.
+Use the mapping for the final grammar after applying overrides. For example,
+a SQL fragment can add `<>` to the `comparison` rule before replacing
+`!=` with `<>` under the `operator` role. A grammar that accepts only
+`!=` rejects this replacement.
+
+Both implementations match whole UTF-8 production spans, leaving surrounding
+trivia intact. A newline consumed as an include token is part of the span.
+They reject a missing match, overlapping matches, an incomplete parse or
+a replacement that fails to parse as the same rule at the new boundaries.
+Changing a header can affect program behavior. The check only establishes
+that the edited text retains the requested grammatical role.
+
+### Maintaining mappings
 
 Follow the existing indentation and run `node scripts/indent-definitions.mjs`.
 Unknown rules, duplicate fields and invalid concepts fail conversion.
@@ -355,7 +389,12 @@ node scripts/natural-grammar-coverage.mjs .cache/natural-coverage
 
 The report covers active schema forms after profile inheritance and
 derivation, including the separate note syntax. The JSON summary lists
-absent optional forms separately. Missing required forms fail the check.
+absent optional forms separately. Missing required forms and capture
+mismatches fail the check. Profiles without explicit `increase`, `decrease`
+or `for-each` wording read a technical operation using their own evaluation
+sentence. For instance, minimal French reads `Faire «__increase__» (x) (2).`.
+Writers continue to use ordinary assignments and counting loops in these
+profiles.
 The [grammar workflow](../.github/workflows/grammars.yml) checks upstream
 pins and both reports on relevant main pushes, PR synchronizations, PRs
 marked ready for review and manual runs. The artifact includes conversion
