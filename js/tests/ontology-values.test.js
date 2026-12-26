@@ -217,10 +217,18 @@ console.log(total(), scalar());
     ).toBe(true);
     expect(
       translator.unsupportedConcepts(source, 'javascript', 'c', options)
+    ).toEqual([]);
+    expect(
+      translator.unsupportedConcepts(
+        source,
+        'javascript',
+        'javascript@es5',
+        options
+      )
     ).toEqual([
       {
         concept: 'common-collections',
-        reason: `${unsupportedReason('common-collections', 'c')}: "stackCreate", "stackPeek", "stackPop", "stackPush", "stackSize"`,
+        reason: `${unsupportedReason('common-collections', 'javascript@es5')}: "stackCreate", "stackPeek", "stackPop", "stackPush", "stackSize"`,
       },
     ]);
   });

@@ -2241,12 +2241,18 @@ fn reports_the_declared_collection_capability_on_the_common_library_route() {
     assert!(
         terms_of(&translator.to_meta(source, "javascript").unwrap()).contains("common-collections")
     );
+    assert!(
+        translator
+            .unsupported_concepts(source, "javascript", "c", options)
+            .unwrap()
+            .is_empty()
+    );
     let reported = translator
-        .unsupported_concepts(source, "javascript", "c", options)
+        .unsupported_concepts(source, "javascript", "javascript@es5", options)
         .unwrap();
     let reason = unsupported_reason(
         "common-collections",
-        "c",
+        "javascript@es5",
         support_groups(),
         Route::default(),
     )
