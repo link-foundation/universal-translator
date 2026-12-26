@@ -32,7 +32,7 @@ export async function treeSitterRequest(request) {
     };
   }
   const mapping =
-    request.mapping == null
+    request.mapping === undefined || request.mapping === null
       ? new Map()
       : readTreeSitterMapping(data.grammar, request.mapping);
   if (operation === 'coverage') {

@@ -734,7 +734,7 @@ modules:
     files
       javascript
         js/src/grammar/tree-sitter-bridge.js
-          sha256 fdf941b1ebc7abefefb8e1438c2679634c69342039f86c00a74e96c6248a6d4b
+          sha256 9b7fb8814e45c8bf2872385b7e6ec8a9ed529037e154e3160cf6bf59097e5cff
           reexports
         js/src/grammar/tree-sitter-coverage.d.ts
           sha256 922e90c28a5d0d9675a89bfd46138265cb32b0905a343e421304135a80084fdf
