@@ -833,6 +833,9 @@ const parser = (Base) =>
 
 // Declared types: deferred-length text is allocated by its assignment.
 const declaredTypes = {
+  'thread-handle': 'integer(8)',
+  'tcp-listener': 'integer(8)',
+  'tcp-stream': 'integer(8)',
   map: 'integer(8)',
   stack: 'integer(8)',
   queue: 'integer(8)',

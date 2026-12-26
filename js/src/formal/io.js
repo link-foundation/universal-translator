@@ -433,7 +433,7 @@ const libraryBindings = {
     pattern: /^#\s*import\s+"CommonLibrary\.h"$/u,
   },
   fortran: {
-    names: textIoNames,
+    names: [...textIoNames, ...systemSnake],
     pattern: /^use common_library$/iu,
   },
   pascal: {
