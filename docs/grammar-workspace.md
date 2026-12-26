@@ -243,7 +243,11 @@ scalar profile it converts the bundled inputs offline, reloads the executable
 Links, reconstructs accepted and rejected inputs byte for byte, and compares
 the translator's meta output with and without the grammar parser decorator.
 The fixtures include [independent function examples](../examples/scalar/functions.lino),
-Unicode output, booleans, bindings and nested calls. Adding a scalar profile
+Unicode output, booleans, bindings and nested calls. Five adapters also
+check conditional branches. Blood, Crystal, Kova and Rattle cover while
+loops and half-open counting ranges. Blood and Rattle use `..`, Crystal
+uses `...` and Kova uses `..<`. A different endpoint convention fails
+the subset check. Adding a scalar profile
 requires a grammar, a matching example and regenerated pins. The catalog test
 does not download and execute all external grammars. Use the full bulk command
 above when changing upstream sources.

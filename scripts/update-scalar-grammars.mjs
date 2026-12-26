@@ -15,6 +15,9 @@ async function profile(language) {
   if (language !== 'agda') {
     parts.push('expressions.ebnf');
   }
+  if (['blood', 'kova', 'rattle'].includes(language)) {
+    parts.push('braces.ebnf');
+  }
   const substitutions =
     language === 'agda' ? 'agda-bindings.lino' : 'bindings.lino';
   const reserved = `${language}.keywords`;

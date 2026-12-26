@@ -1,6 +1,8 @@
-program = (module | binding | output | invocation)+ ;
+program = (module | statement)+ ;
 module = "defmodule" name "do" routine+ "end" ;
 routine = "def" name "(" [ name { "," name } ] ")" ( "," "do:" expression | "do" { binding } (output+ | expression) "end" ) ;
 binding = name "=" expression ;
 output = ("IO.puts" | "IO.write") expression ;
 invocation = name "." name "(" [ expression { "," expression } ] ")" ;
+statement = conditional | binding | output | invocation ;
+conditional = "if" expression "do" statement+ [ "else" statement+ ] "end" ;

@@ -1,5 +1,7 @@
-program = "import" "std" "import" "std::stdout" { routine } "fn" "main" "(" "io:" "std::Io" ")" "!std::IoError" "{" (binding | output)+ "}" ;
+program = "import" "std" "import" "std::stdout" { routine } "fn" "main" "(" "io:" "std::Io" ")" "!std::IoError" block ;
 routine = "fn" name "(" [ parameter { "," parameter } ] ")" name "{" { binding } "return" expression "}" ;
 parameter = name ":" name ;
 binding = [ "let" | "var" ] name "=" expression ;
 output = "try" "stdout::print" "(" string "," "io" ")" ;
+counting = "for" name "in" expression "..<" expression block ;
+loop = "for" expression block ;

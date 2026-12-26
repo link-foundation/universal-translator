@@ -1,5 +1,7 @@
-program = { routine } "fn" "main" "(" ")" "{" (binding | output)+ "}" ;
+program = { routine } "fn" "main" "(" ")" block ;
 routine = "fn" name "(" [ parameter { "," parameter } ] ")" "->" name "{" { binding } [ "return" ] expression [ ";" ] "}" ;
 parameter = name ":" name ;
-binding = [ "let" [ "mut" ] ] name [ ":" name ] "=" expression ";" ;
+binding = [ "let" [ "mut" ] ] name [ ":" name ] ("=" | "+=" | "-=") expression ";" ;
 output = ("println!" | "print!") "(" string [ "," expression ] ")" ";" ;
+counting = "for" name "in" expression ".." expression block ;
+loop = "while" expression block ;

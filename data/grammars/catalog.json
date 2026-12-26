@@ -1727,12 +1727,12 @@
       "language": "blood",
       "format": "composition",
       "scope": "scalar-subset",
-      "revision": "7b92313ad9955b411eea765c7de25e49dc2c40ecb87198b2e433e8743553823e",
+      "revision": "84addd709a9796b3883ffee16e721bde3fefa02f568faf26872f84860f3a1469",
       "components": [
         {
           "id": "syntax",
           "format": "ebnf",
-          "parts": ["blood.ebnf", "expressions.ebnf"]
+          "parts": ["blood.ebnf", "expressions.ebnf", "braces.ebnf"]
         },
         {
           "id": "lexicon",
@@ -1755,12 +1755,17 @@
         {
           "name": "blood.ebnf",
           "bundled": true,
-          "sha256": "266030705022e70419bedf999bd8a531bfabfc81ada9997c5d5b8934bbd2770f"
+          "sha256": "e828a32184e18ffac1b7b729deb035d7e216208c4de31f8376d689ff0011238a"
         },
         {
           "name": "expressions.ebnf",
           "bundled": true,
-          "sha256": "840646ca3dd003663e6c5f24fd2cc850011f6b3f9ed8976185eb26b22cc37cd1"
+          "sha256": "7c64bd77a2013299d087f6e4fcbec3adaca1f0fad56b882dfd33cf340dc32b82"
+        },
+        {
+          "name": "braces.ebnf",
+          "bundled": true,
+          "sha256": "04c8b8278b8b9e557a198e00914d354614474cc2b6867d7374e73a962fe30034"
         },
         {
           "name": "lexicon.lino",
@@ -1794,7 +1799,7 @@
       "language": "crystal",
       "format": "composition",
       "scope": "scalar-subset",
-      "revision": "87104cc964e589b502c274a96fca45d2884277db04d24c4f58a8bdac80b3571e",
+      "revision": "a7bbe0daf17f81efbcefeff144ba46fc7b5e1d81e7ab151f6a1c526b5a5fa07b",
       "components": [
         {
           "id": "syntax",
@@ -1822,12 +1827,12 @@
         {
           "name": "crystal.ebnf",
           "bundled": true,
-          "sha256": "3d73eb123ad504d8b0c56dbb7f0d5668c7fdaed3d9680eaa16a579790f0d1f75"
+          "sha256": "679d4c0ee25d363e1e19dbf4231295e6d700adf6005a4aed62bbf1d619a68c2b"
         },
         {
           "name": "expressions.ebnf",
           "bundled": true,
-          "sha256": "840646ca3dd003663e6c5f24fd2cc850011f6b3f9ed8976185eb26b22cc37cd1"
+          "sha256": "7c64bd77a2013299d087f6e4fcbec3adaca1f0fad56b882dfd33cf340dc32b82"
         },
         {
           "name": "lexicon.lino",
@@ -1861,7 +1866,7 @@
       "language": "elixir",
       "format": "composition",
       "scope": "scalar-subset",
-      "revision": "fb17d48479f9dde850dc335bc569685070a64cb95dc0bee60d9f3995e0465f99",
+      "revision": "215e7833ea04e0422561b51c0e32e539c571c079ab2e9ccee6bc365b497fd934",
       "components": [
         {
           "id": "syntax",
@@ -1889,12 +1894,12 @@
         {
           "name": "elixir.ebnf",
           "bundled": true,
-          "sha256": "6f3e607d75c8df8b518fa1c887ae79c39c2e2120b05c49d1f9e88b9cfc6ed7b1"
+          "sha256": "a1dce34e1ce31181d577554f6c3f38309fa88136365cff62de3549e941cc16e6"
         },
         {
           "name": "expressions.ebnf",
           "bundled": true,
-          "sha256": "840646ca3dd003663e6c5f24fd2cc850011f6b3f9ed8976185eb26b22cc37cd1"
+          "sha256": "7c64bd77a2013299d087f6e4fcbec3adaca1f0fad56b882dfd33cf340dc32b82"
         },
         {
           "name": "lexicon.lino",
@@ -1928,12 +1933,12 @@
       "language": "kova",
       "format": "composition",
       "scope": "scalar-subset",
-      "revision": "3ce72bbb05163ef0e1f6752a9dc35e622e830a10899fa53149a2e8bd8b0bef94",
+      "revision": "41ae69535dea6e6cbdf29f798de072674601969cbaf668621ce526a9aef7f126",
       "components": [
         {
           "id": "syntax",
           "format": "ebnf",
-          "parts": ["kova.ebnf", "expressions.ebnf"]
+          "parts": ["kova.ebnf", "expressions.ebnf", "braces.ebnf"]
         },
         {
           "id": "lexicon",
@@ -1956,12 +1961,17 @@
         {
           "name": "kova.ebnf",
           "bundled": true,
-          "sha256": "7380978dc17fbf103f5dcd43dc8c63e57d305aa205b6980ae1fc7fafca1243f3"
+          "sha256": "0b6ea53252458d4da471f6b6d6d00e00a35d8781ab400d20f4fbf854cafd3248"
         },
         {
           "name": "expressions.ebnf",
           "bundled": true,
-          "sha256": "840646ca3dd003663e6c5f24fd2cc850011f6b3f9ed8976185eb26b22cc37cd1"
+          "sha256": "7c64bd77a2013299d087f6e4fcbec3adaca1f0fad56b882dfd33cf340dc32b82"
+        },
+        {
+          "name": "braces.ebnf",
+          "bundled": true,
+          "sha256": "04c8b8278b8b9e557a198e00914d354614474cc2b6867d7374e73a962fe30034"
         },
         {
           "name": "lexicon.lino",
@@ -1995,12 +2005,12 @@
       "language": "rattle",
       "format": "composition",
       "scope": "scalar-subset",
-      "revision": "4d595951f01364c28eef6bae7aa6333ff0d9d85adbd6129ec49d4b395c5a54b0",
+      "revision": "848b318fd7cf41783d07065112960f260164cdf50d59d374763ccbd602d2cb6d",
       "components": [
         {
           "id": "syntax",
           "format": "ebnf",
-          "parts": ["rattle.ebnf", "expressions.ebnf"]
+          "parts": ["rattle.ebnf", "expressions.ebnf", "braces.ebnf"]
         },
         {
           "id": "lexicon",
@@ -2023,12 +2033,17 @@
         {
           "name": "rattle.ebnf",
           "bundled": true,
-          "sha256": "97afbfff72eff68916a77bcb28654c74e6fffbc946f98a68fcb9edae8fc5ba28"
+          "sha256": "c36a883ab4061b7f437dfb7f18c657631af47f7e8cbc974e98308aadb5e9346b"
         },
         {
           "name": "expressions.ebnf",
           "bundled": true,
-          "sha256": "840646ca3dd003663e6c5f24fd2cc850011f6b3f9ed8976185eb26b22cc37cd1"
+          "sha256": "7c64bd77a2013299d087f6e4fcbec3adaca1f0fad56b882dfd33cf340dc32b82"
+        },
+        {
+          "name": "braces.ebnf",
+          "bundled": true,
+          "sha256": "04c8b8278b8b9e557a198e00914d354614474cc2b6867d7374e73a962fe30034"
         },
         {
           "name": "lexicon.lino",

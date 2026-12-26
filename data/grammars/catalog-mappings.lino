@@ -505,6 +505,14 @@ catalog-mappings:
     program
       means Program
   blood
+    conditional
+      means If
+    loop
+      means While
+    counting
+      means CountingLoop
+    block
+      means Block
     identifier
       means Name
     number
@@ -518,6 +526,12 @@ catalog-mappings:
     program
       means Program
   crystal
+    conditional
+      means If
+    loop
+      means While
+    counting
+      means CountingLoop
     identifier
       means Name
     number
@@ -531,6 +545,8 @@ catalog-mappings:
     program
       means Program
   elixir
+    conditional
+      means If
     identifier
       means Name
     number
@@ -542,6 +558,14 @@ catalog-mappings:
     program
       means Program
   kova
+    conditional
+      means If
+    loop
+      means While
+    counting
+      means CountingLoop
+    block
+      means Block
     identifier
       means Name
     number
@@ -555,6 +579,14 @@ catalog-mappings:
     program
       means Program
   rattle
+    conditional
+      means If
+    loop
+      means While
+    counting
+      means CountingLoop
+    block
+      means Block
     identifier
       means Name
     number

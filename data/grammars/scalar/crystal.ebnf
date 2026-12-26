@@ -1,5 +1,9 @@
-program = (routine | binding | output)+ ;
+program = (routine | statement)+ ;
 routine = "def" name "(" [ parameter { "," parameter } ] ")" [ ":" name ] { binding } [ "return" ] expression "end" ;
 parameter = name [ ":" name ] ;
-binding = name "=" expression ;
+binding = name ("=" | "+=" | "-=") expression ;
 output = ("puts" | "print") expression ;
+statement = conditional | counting | loop | binding | output ;
+conditional = "if" expression statement+ [ "else" statement+ ] "end" ;
+loop = "while" expression statement+ "end" ;
+counting = "(" expression "..." expression ")" ".each" "do" "|" name "|" statement+ "end" ;
