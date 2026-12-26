@@ -1,4 +1,34 @@
 modules:
+  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.matlab'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.matlab
+          sha256 2178abdebfcda803071224a62f56c64a75d8e21678e4ebd36722c5566b288d24
+  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.nim'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.nim
+          sha256 ffcf3d7fc2d590ef3b88acc8a40f37babd8ec5e8571db4e52e514751609fe9da
+  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.pas'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.pas
+          sha256 3ee3d0e677591174bcc1cd499b5e1645afa0446adb1b7ca9530652b3c0255448
+  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.php'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.php
+          sha256 b612cc826b492768d9d6c0856f5e2570d0c9a12837aeacab489cc92684b01a78
+  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.pl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.pl
+          sha256 68c0905856cba0d2d4fdcd16b2119a63f5dd420b8508656c3bf3c9685ed890c0
   'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.py'
     kind golden
     files
@@ -1463,33 +1493,3 @@ modules:
       shared
         examples/programs/translated/loops-foreach/loops-foreach.dart
           sha256 c6e9a601fdd10813506c9e825183e91b05bdfd23c62b59fbd3b295e13e4aa2ec
-  'golden:examples/programs/translated/loops-foreach/loops-foreach.f90'
-    kind golden
-    files
-      shared
-        examples/programs/translated/loops-foreach/loops-foreach.f90
-          sha256 8c24af2f2fd79828bbd4c3d0e692266906923697f7c230bee0e859fa25fcd5cf
-  'golden:examples/programs/translated/loops-foreach/loops-foreach.gml'
-    kind golden
-    files
-      shared
-        examples/programs/translated/loops-foreach/loops-foreach.gml
-          sha256 0139006a0cbd60a560a6137db22d2ea9ad9bc9f0d10cc9fb5d9308eaca827cf5
-  'golden:examples/programs/translated/loops-foreach/loops-foreach.go'
-    kind golden
-    files
-      shared
-        examples/programs/translated/loops-foreach/loops-foreach.go
-          sha256 8828f7958860e83808d5b6fcb2801c93e5560a58f91e7efe801a994ca3d43195
-  'golden:examples/programs/translated/loops-foreach/loops-foreach.groovy'
-    kind golden
-    files
-      shared
-        examples/programs/translated/loops-foreach/loops-foreach.groovy
-          sha256 b32ff74e7e51afd077bc35284d8101f61ea63f24c14723c6aee9f956a3e1d6f7
-  'golden:examples/programs/translated/loops-foreach/loops-foreach.il'
-    kind golden
-    files
-      shared
-        examples/programs/translated/loops-foreach/loops-foreach.il
-          sha256 84b5cd045e4976896506cd4e1a2310848fe17f95d3284fd46af4b5c98f37e812

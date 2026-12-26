@@ -1,4 +1,34 @@
 modules:
+  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.gml'
+    kind golden
+    files
+      shared
+        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.gml
+          sha256 35aa693a3f4e3ece23ba93ab34fe4e3f4c7157d97ac8aec1d008e7cd1982e446
+  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.go'
+    kind golden
+    files
+      shared
+        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.go
+          sha256 a46f647d56dd69ee4e924f600efc7882ca8ee3bf7c125257d762da4890dbebd7
+  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.groovy'
+    kind golden
+    files
+      shared
+        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.groovy
+          sha256 77b988d82b7a5e3206a7cea6ad1317b3660d7994a5d21950a8cfe61859e0d3cf
+  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.il'
+    kind golden
+    files
+      shared
+        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.il
+          sha256 d23536eab774fe4399b8294580eb455de474dd832c9cf2301dc207e740cca2fc
+  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.j'
+    kind golden
+    files
+      shared
+        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.j
+          sha256 fdb60b043e56dfc6dfe0943d0e7b5aeba94170e66b7e624de6ea24e1a37966e3
   'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.java'
     kind golden
     files
@@ -1463,33 +1493,3 @@ modules:
       shared
         examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.m
           sha256 b8b33fe770edb64cde2af2488dfa9fb02528e1d2f93edc46c5cbf22938579385
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.matlab'
-    kind golden
-    files
-      shared
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.matlab
-          sha256 2178abdebfcda803071224a62f56c64a75d8e21678e4ebd36722c5566b288d24
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.nim'
-    kind golden
-    files
-      shared
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.nim
-          sha256 ffcf3d7fc2d590ef3b88acc8a40f37babd8ec5e8571db4e52e514751609fe9da
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.pas'
-    kind golden
-    files
-      shared
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.pas
-          sha256 3ee3d0e677591174bcc1cd499b5e1645afa0446adb1b7ca9530652b3c0255448
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.php'
-    kind golden
-    files
-      shared
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.php
-          sha256 b612cc826b492768d9d6c0856f5e2570d0c9a12837aeacab489cc92684b01a78
-  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.pl'
-    kind golden
-    files
-      shared
-        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.pl
-          sha256 68c0905856cba0d2d4fdcd16b2119a63f5dd420b8508656c3bf3c9685ed890c0

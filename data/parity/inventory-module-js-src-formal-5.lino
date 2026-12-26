@@ -600,57 +600,75 @@ modules:
     files
       javascript
         js/src/formal/objects.js
-          sha256 42b39f180fa6be1045b5d0bd96aa64c21a33c46edabaa7dd67e1c26f5541dbf8
+          sha256 649a4ae3979e03e2f799eb468daf3838594bc855ee1dbfbebedc95e3eb30cdcf
           reexports
       rust
         rust/src/formal/objects.rs
-          sha256 d3c41b9c3131c8edc244c19086dbab3d6ba10d8563b716ba304e076f4d4571e9
+          sha256 4078931851f62697250d323305faba3ef46745f8d288683e568aa529b3fda697
           reexports
     api
       classdefinition
         implementations
           javascript
-            js/src/formal/objects.js function classDefinition 134
+            js/src/formal/objects.js function classDefinition 136
           rust
-            rust/src/formal/objects.rs function class_definition 103
+            rust/src/formal/objects.rs function class_definition 135
+      memberseparator
+        implementations
+          rust
+            rust/src/formal/objects.rs function member_separator 36
       normalizemethod
         implementations
           rust
-            rust/src/formal/objects.rs function normalize_method 22
+            rust/src/formal/objects.rs function normalize_method 54
+      objectsyntax
+        implementations
+          javascript
+            js/src/formal/objects.js function objectSyntax 19
+      portablemember
+        implementations
+          javascript
+            js/src/formal/objects.js function portableMember 25
+          rust
+            rust/src/formal/objects.rs function portable_member 47
       readinstancemethods
         implementations
           javascript
-            js/src/formal/objects.js function readInstanceMethods 32
+            js/src/formal/objects.js function readInstanceMethods 34
       recognize
         implementations
           rust
-            rust/src/formal/objects.rs function recognize 205
+            rust/src/formal/objects.rs function recognize 237
       recognizeobjects
         implementations
           javascript
-            js/src/formal/objects.js function recognizeObjects 209
+            js/src/formal/objects.js function recognizeObjects 211
       supports
         implementations
           rust
-            rust/src/formal/objects.rs function supports 10
+            rust/src/formal/objects.rs function supports 40
       supportsobjects
         implementations
           javascript
-            js/src/formal/objects.js function supportsObjects 11
+            js/src/formal/objects.js function supportsObjects 12
+      syntax
+        implementations
+          rust
+            rust/src/formal/objects.rs function syntax 31
       writeclass
         implementations
           javascript
-            js/src/formal/objects.js function writeClass 265
+            js/src/formal/objects.js function writeClass 316
           rust
-            rust/src/formal/objects.rs function write_class 287
+            rust/src/formal/objects.rs function write_class 319
       writeexpression
         implementations
           rust
-            rust/src/formal/objects.rs function write_expression 366
+            rust/src/formal/objects.rs function write_expression 432
       writeobjectexpression
         implementations
           javascript
-            js/src/formal/objects.js function writeObjectExpression 317
+            js/src/formal/objects.js function writeObjectExpression 355
   'module:js/src/formal/objpak-expressions.js'
     kind module
     files
@@ -1461,37 +1479,3 @@ modules:
         implementations
           javascript
             js/src/formal/record-writer.js function writeRecordField 67
-  'module:js/src/formal/record-parser.js'
-    kind module
-    files
-      javascript
-        js/src/formal/record-parser.js
-          sha256 97bc95734911752968c890e0cd5051a27999a61267fe05484cb0e66cf16ae3e3
-          reexports
-      rust
-        rust/src/formal/parser/records.rs
-          sha256 6d8bda47fa7ffb8003ac58ac42531b8cf2c033c983b7b99fca454b986639554d
-          reexports
-    api
-      classdefinition
-        implementations
-          rust
-            rust/src/formal/parser/records.rs function class_definition 16
-      isnamespaceorclass
-        implementations
-          javascript
-            js/src/formal/record-parser.js function isNamespaceOrClass 34
-          rust
-            rust/src/formal/parser/records.rs function is_namespace_or_class 10
-      readclass
-        implementations
-          javascript
-            js/src/formal/record-parser.js function readClass 46
-      readrustrecord
-        implementations
-          javascript
-            js/src/formal/record-parser.js function readRustRecord 210
-      rustrecord
-        implementations
-          rust
-            rust/src/formal/parser/records.rs function rust_record 231

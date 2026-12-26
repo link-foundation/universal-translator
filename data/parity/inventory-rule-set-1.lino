@@ -22,7 +22,7 @@ modules:
     files
       shared
         data/conformance/reference.json
-          sha256 bb75b6232214abd3bb4a6931c87440c12e5379e5df42a7c63185ad11cfda7d7b
+          sha256 c956c2861fa858dc1372f01a23a03bfa6f3ef1dd13825da76ab3b2feb4c2aba3
   'rule-set:data/definitions/operations.lino'
     kind rule-set
     files
@@ -119,6 +119,12 @@ modules:
       shared
         data/grammars/catalog.json
           sha256 4b9a89828aeb9b860f8aa3a3c03f0e891de2ec43f0e8da0321859fb812163700
+  'rule-set:data/grammars/catalog/mapping.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/catalog/mapping.lino
+          sha256 3de4a1b4b1e373a098c89c57c65bcd15b793ac397d9eedadd4cb324f8536b9e5
   'rule-set:data/grammars/cil/grammar.lino'
     kind rule-set
     files
@@ -1421,6 +1427,12 @@ modules:
       shared
         data/natural/vocabulary.lino
           sha256 ebb0d6d5325665a786cd1e1d358a163b0179f3f986fa2f2b65c0656edb51171b
+  'rule-set:data/object-targets.json'
+    kind rule-set
+    files
+      shared
+        data/object-targets.json
+          sha256 9c22890c3717951d81cef3dad2b9f7fb043c9af54b81bf0fbe173d0c96966b7b
   'rule-set:data/ontology/concepts.lino'
     kind rule-set
     files
@@ -1481,15 +1493,3 @@ modules:
       shared
         data/runtime/c-closures.json
           sha256 14ddfdfc8bc9b4a87ce4bb4cbaec6070d57bc41d851161ee2b75b0d3386b1df6
-  'rule-set:data/runtime/cil-words.json'
-    kind rule-set
-    files
-      shared
-        data/runtime/cil-words.json
-          sha256 8f67bc7c7342d27e8791f798dcd83378bb88523a27033b89aaf75bd662b43db0
-  'rule-set:data/runtime/closure-lists.json'
-    kind rule-set
-    files
-      shared
-        data/runtime/closure-lists.json
-          sha256 fdb8aa8f009cd2b6324ba15a1d508380c12d9e4c49cd280b93ed3c242b95cf56

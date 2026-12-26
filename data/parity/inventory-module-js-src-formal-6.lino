@@ -1,4 +1,38 @@
 modules:
+  'module:js/src/formal/record-parser.js'
+    kind module
+    files
+      javascript
+        js/src/formal/record-parser.js
+          sha256 5865e0980b75174e90e280cd9491a26bcc0deb125738925474077b9db6470924
+          reexports
+      rust
+        rust/src/formal/parser/records.rs
+          sha256 0c32dd5393b0df0cb087fa83e8815a67f6637e0c457d8c0b4e417b324d5acd5f
+          reexports
+    api
+      classdefinition
+        implementations
+          rust
+            rust/src/formal/parser/records.rs function class_definition 16
+      isnamespaceorclass
+        implementations
+          javascript
+            js/src/formal/record-parser.js function isNamespaceOrClass 38
+          rust
+            rust/src/formal/parser/records.rs function is_namespace_or_class 10
+      readclass
+        implementations
+          javascript
+            js/src/formal/record-parser.js function readClass 50
+      readrustrecord
+        implementations
+          javascript
+            js/src/formal/record-parser.js function readRustRecord 274
+      rustrecord
+        implementations
+          rust
+            rust/src/formal/parser/records.rs function rust_record 326
   'module:js/src/formal/rectangular-arrays.js'
     kind module
     files

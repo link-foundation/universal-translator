@@ -1,4 +1,64 @@
 modules:
+  'golden:examples/programs/translated/string-comparison/string-comparison.rb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/string-comparison/string-comparison.rb
+          sha256 6e983a9bf9576017245b59d95eda2726175a6031e2a1791c919dfa4aa93167a8
+  'golden:examples/programs/translated/string-comparison/string-comparison.rs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/string-comparison/string-comparison.rs
+          sha256 75ae2631c78fdbf84a099795363aeb929017e82cbe104a9a677870c4edb8e96c
+  'golden:examples/programs/translated/string-comparison/string-comparison.s'
+    kind golden
+    files
+      shared
+        examples/programs/translated/string-comparison/string-comparison.s
+          sha256 4c19bb00186cd4a016323e18e3f282294f923beb12b97ce2fbc02720b5131fb3
+  'golden:examples/programs/translated/string-comparison/string-comparison.scala'
+    kind golden
+    files
+      shared
+        examples/programs/translated/string-comparison/string-comparison.scala
+          sha256 017d010e9c673cf3490786a98df6377f57260f3573c81dfb9f409f7cd5462655
+  'golden:examples/programs/translated/string-comparison/string-comparison.sh'
+    kind golden
+    files
+      shared
+        examples/programs/translated/string-comparison/string-comparison.sh
+          sha256 630a5dbbb56cb247604b9840eb7aff01156c59016fa9a2d2c30691c16713bb6d
+  'golden:examples/programs/translated/string-comparison/string-comparison.swift'
+    kind golden
+    files
+      shared
+        examples/programs/translated/string-comparison/string-comparison.swift
+          sha256 b6c13e6cd6331750bec92e8eaf77f44c4b2248b2ccb542d8e28b117e5dbaf516
+  'golden:examples/programs/translated/string-comparison/string-comparison.ts'
+    kind golden
+    files
+      shared
+        examples/programs/translated/string-comparison/string-comparison.ts
+          sha256 5471823b04f4525961e7d047cb347d58ec3cbec3eed0236ca01b51f33732865d
+  'golden:examples/programs/translated/string-comparison/string-comparison.v'
+    kind golden
+    files
+      shared
+        examples/programs/translated/string-comparison/string-comparison.v
+          sha256 8c7945610e97afe67279bcd6b79dd036ac56b238f6a191f51a97432419d71dab
+  'golden:examples/programs/translated/string-comparison/string-comparison.vb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/string-comparison/string-comparison.vb
+          sha256 051a8f38e067b53f82eef060d61a1a9167fa0091a1c42c74f20c8d6a7866a198
+  'golden:examples/programs/translated/string-comparison/string-comparison.wat'
+    kind golden
+    files
+      shared
+        examples/programs/translated/string-comparison/string-comparison.wat
+          sha256 ba037b9b7d1700028a884e1593fef8ebd8b5190a7b503ad2423f7c233d2a9926
   'golden:examples/programs/translated/string-comparison/string-comparison.zig'
     kind golden
     files
@@ -1433,63 +1493,3 @@ modules:
       shared
         examples/programs/translated/sum-of-squares/sum-of-squares.vb
           sha256 478a322d6aebbea558be7e9ac91405dc0a283e9bf7fd455a251a579e2062669f
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.wat'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-of-squares/sum-of-squares.wat
-          sha256 4b2d58953ef842ea33cf159a30c3033550531248ee1104521d097d1fcbf6ac2a
-  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.zig'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-of-squares/sum-of-squares.zig
-          sha256 dadca1594c8bd2183f04763596702fcde38e533beb2aa3c9ee6104a31b082cd2
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.R'
-    kind golden
-    files
-      shared
-        examples/programs/translated/temperature-conversion/temperature-conversion.R
-          sha256 b0648caa6769bc77ecd88717fd431220283024973a485684e51ae1d8c2f98aee
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.adb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/temperature-conversion/temperature-conversion.adb
-          sha256 6dac87313d0c4376eeb9492a99948a1d1e398e9198183691bac7a53180f9a791
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.arm64'
-    kind golden
-    files
-      shared
-        examples/programs/translated/temperature-conversion/temperature-conversion.arm64
-          sha256 a9c9503a9cc5bfaff3df2fc639e54f543ce73cf79fd5323bcca161a90f12342d
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.asm'
-    kind golden
-    files
-      shared
-        examples/programs/translated/temperature-conversion/temperature-conversion.asm
-          sha256 c1543de7e8bf887ff6e65de26efc32bc046ee2ef2f15ad63bd2ea1555451dd5a
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.c'
-    kind golden
-    files
-      shared
-        examples/programs/translated/temperature-conversion/temperature-conversion.c
-          sha256 c35ba4329a0c726be90f33adb0de95f48a388f97df59111fbf62503d78812875
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.cpp'
-    kind golden
-    files
-      shared
-        examples/programs/translated/temperature-conversion/temperature-conversion.cpp
-          sha256 66644ee241f0691381fb26dba39ff346034db046c9ff6c82d9d1fba99139796b
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.cs'
-    kind golden
-    files
-      shared
-        examples/programs/translated/temperature-conversion/temperature-conversion.cs
-          sha256 202c786ac52c984cdbd2280d5b58c3282501f5c471f7e23142b48ea39eb4a873
-  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.d'
-    kind golden
-    files
-      shared
-        examples/programs/translated/temperature-conversion/temperature-conversion.d
-          sha256 40ef307b1bebf84a8819a0bd5d057fdc57786068e4757912d584fd9ee50dc01a

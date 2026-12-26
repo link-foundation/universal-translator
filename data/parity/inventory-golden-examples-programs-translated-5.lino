@@ -1,4 +1,64 @@
 modules:
+  'golden:examples/programs/translated/queue-definition/queue-definition.kt'
+    kind golden
+    files
+      shared
+        examples/programs/translated/queue-definition/queue-definition.kt
+          sha256 5151f70d9c74ef947f148d33fffbfd8df77de8af5e4575c5a9644c034bce7ac0
+  'golden:examples/programs/translated/queue-definition/queue-definition.ll'
+    kind golden
+    files
+      shared
+        examples/programs/translated/queue-definition/queue-definition.ll
+          sha256 4784f43be120e8e7e4bbfae384a68284462238dc2fc1914ddac849169b58d857
+  'golden:examples/programs/translated/queue-definition/queue-definition.lua'
+    kind golden
+    files
+      shared
+        examples/programs/translated/queue-definition/queue-definition.lua
+          sha256 4a1d889a73c723491619c781a2431f0337bd2c8c3fd70290dea817e2957036e0
+  'golden:examples/programs/translated/queue-definition/queue-definition.php'
+    kind golden
+    files
+      shared
+        examples/programs/translated/queue-definition/queue-definition.php
+          sha256 ac4e83aee07b2e3675d90f5dad80db55fe7faddd777225413b4c5c5a659f2804
+  'golden:examples/programs/translated/queue-definition/queue-definition.py'
+    kind golden
+    files
+      shared
+        examples/programs/translated/queue-definition/queue-definition.py
+          sha256 2748fd3f3063cab8eb813b2aa27d423accf12aa43bfbdb2b81a03bea04d16165
+  'golden:examples/programs/translated/queue-definition/queue-definition.rb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/queue-definition/queue-definition.rb
+          sha256 f959ccce3bc4f7b57d19890cdcefbe1c000880bc5e0ee5d396ce4eaa39863e5b
+  'golden:examples/programs/translated/queue-definition/queue-definition.rs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/queue-definition/queue-definition.rs
+          sha256 923621746e137b67e2acf97290279780f4bb5644ce393e0b4dea72192e94f9f5
+  'golden:examples/programs/translated/queue-definition/queue-definition.s'
+    kind golden
+    files
+      shared
+        examples/programs/translated/queue-definition/queue-definition.s
+          sha256 8be707a08db786d4c536842ff670d5e18e580edbb421079db7dfaeed01f7e9bd
+  'golden:examples/programs/translated/queue-definition/queue-definition.ts'
+    kind golden
+    files
+      shared
+        examples/programs/translated/queue-definition/queue-definition.ts
+          sha256 8a9181b5b2a2b413b2f5840e88b0961ad2e3850bc4be1cb4f9d7e46dd2ccc1f6
+  'golden:examples/programs/translated/queue-definition/queue-definition.wat'
+    kind golden
+    files
+      shared
+        examples/programs/translated/queue-definition/queue-definition.wat
+          sha256 ef6cad10a649245df45eb09434c6a64b663990540d4f6598f272530bbade1416
   'golden:examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.R'
     kind golden
     files
@@ -1433,63 +1493,3 @@ modules:
       shared
         examples/programs/translated/string-comparison/string-comparison.py
           sha256 9504000bc8091b2092900d759a9bbbc191c52d722295d0440bb21789fbe16dd7
-  'golden:examples/programs/translated/string-comparison/string-comparison.rb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.rb
-          sha256 6e983a9bf9576017245b59d95eda2726175a6031e2a1791c919dfa4aa93167a8
-  'golden:examples/programs/translated/string-comparison/string-comparison.rs'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.rs
-          sha256 75ae2631c78fdbf84a099795363aeb929017e82cbe104a9a677870c4edb8e96c
-  'golden:examples/programs/translated/string-comparison/string-comparison.s'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.s
-          sha256 4c19bb00186cd4a016323e18e3f282294f923beb12b97ce2fbc02720b5131fb3
-  'golden:examples/programs/translated/string-comparison/string-comparison.scala'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.scala
-          sha256 017d010e9c673cf3490786a98df6377f57260f3573c81dfb9f409f7cd5462655
-  'golden:examples/programs/translated/string-comparison/string-comparison.sh'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.sh
-          sha256 630a5dbbb56cb247604b9840eb7aff01156c59016fa9a2d2c30691c16713bb6d
-  'golden:examples/programs/translated/string-comparison/string-comparison.swift'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.swift
-          sha256 b6c13e6cd6331750bec92e8eaf77f44c4b2248b2ccb542d8e28b117e5dbaf516
-  'golden:examples/programs/translated/string-comparison/string-comparison.ts'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.ts
-          sha256 5471823b04f4525961e7d047cb347d58ec3cbec3eed0236ca01b51f33732865d
-  'golden:examples/programs/translated/string-comparison/string-comparison.v'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.v
-          sha256 8c7945610e97afe67279bcd6b79dd036ac56b238f6a191f51a97432419d71dab
-  'golden:examples/programs/translated/string-comparison/string-comparison.vb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.vb
-          sha256 051a8f38e067b53f82eef060d61a1a9167fa0091a1c42c74f20c8d6a7866a198
-  'golden:examples/programs/translated/string-comparison/string-comparison.wat'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.wat
-          sha256 ba037b9b7d1700028a884e1593fef8ebd8b5190a7b503ad2423f7c233d2a9926

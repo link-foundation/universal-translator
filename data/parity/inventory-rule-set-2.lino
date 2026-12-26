@@ -1,4 +1,16 @@
 modules:
+  'rule-set:data/runtime/cil-words.json'
+    kind rule-set
+    files
+      shared
+        data/runtime/cil-words.json
+          sha256 8f67bc7c7342d27e8791f798dcd83378bb88523a27033b89aaf75bd662b43db0
+  'rule-set:data/runtime/closure-lists.json'
+    kind rule-set
+    files
+      shared
+        data/runtime/closure-lists.json
+          sha256 fdb8aa8f009cd2b6324ba15a1d508380c12d9e4c49cd280b93ed3c242b95cf56
   'rule-set:data/runtime/managed-real-printing.json'
     kind rule-set
     files

@@ -947,18 +947,48 @@ modules:
       shared
         examples/programs/translated/bubble-sort/bubble-sort.zig
           sha256 6104747914589972ccd636542fdcdaa1ec7974559510353c891ca19842e0abfd
+  'golden:examples/programs/translated/classes/classes.cs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/classes/classes.cs
+          sha256 aee17dc5e6d95d33130ef98cd792d0d7a0dd8fc435de909ae55e71e4d60296d2
+  'golden:examples/programs/translated/classes/classes.dart'
+    kind golden
+    files
+      shared
+        examples/programs/translated/classes/classes.dart
+          sha256 955d0efcf58a21965ad9f600c9aaea113cd7e5643e4fc25bdadf943c8f8c4b23
+  'golden:examples/programs/translated/classes/classes.groovy'
+    kind golden
+    files
+      shared
+        examples/programs/translated/classes/classes.groovy
+          sha256 02bafc8a5d15313e4ca0de7a7f17cbd3a3f98fef28e38423ffb23271ca84f391
   'golden:examples/programs/translated/classes/classes.js'
     kind golden
     files
       shared
         examples/programs/translated/classes/classes.js
           sha256 9f325f854c45565aeff49e9f072bff8c6eebfe5fccbf5c30c188bdd97f43e812
+  'golden:examples/programs/translated/classes/classes.php'
+    kind golden
+    files
+      shared
+        examples/programs/translated/classes/classes.php
+          sha256 c08fb82597e218c23c2ddb0e89e6e1c8506fcca81e6f34431c9db3c343327617
   'golden:examples/programs/translated/classes/classes.py'
     kind golden
     files
       shared
         examples/programs/translated/classes/classes.py
           sha256 29d4fd6103b7a1f10ece845c081270da6dcf633dccaee358b15cdaaed5c1c15a
+  'golden:examples/programs/translated/classes/classes.ts'
+    kind golden
+    files
+      shared
+        examples/programs/translated/classes/classes.ts
+          sha256 17b6683cb37c7819cbc93cc9636e1ae9dc6b092f5d1395713844ecf54e248fb2
   'golden:examples/programs/translated/closures-value-capture/closures-value-capture.R'
     kind golden
     files
@@ -1463,33 +1493,3 @@ modules:
       shared
         examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.f90
           sha256 00d0ddb80393e2be93356957af6994606c2662a2ef0e1ea34852294b7dabd971
-  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.gml'
-    kind golden
-    files
-      shared
-        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.gml
-          sha256 35aa693a3f4e3ece23ba93ab34fe4e3f4c7157d97ac8aec1d008e7cd1982e446
-  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.go'
-    kind golden
-    files
-      shared
-        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.go
-          sha256 a46f647d56dd69ee4e924f600efc7882ca8ee3bf7c125257d762da4890dbebd7
-  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.groovy'
-    kind golden
-    files
-      shared
-        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.groovy
-          sha256 77b988d82b7a5e3206a7cea6ad1317b3660d7994a5d21950a8cfe61859e0d3cf
-  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.il'
-    kind golden
-    files
-      shared
-        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.il
-          sha256 d23536eab774fe4399b8294580eb455de474dd832c9cf2301dc207e740cca2fc
-  'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.j'
-    kind golden
-    files
-      shared
-        examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.j
-          sha256 fdb60b043e56dfc6dfe0943d0e7b5aeba94170e66b7e624de6ea24e1a37966e3
