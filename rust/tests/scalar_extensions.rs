@@ -17,14 +17,11 @@ fn unicode_scalar_runtime_operations() {
         include_str!("../../examples/programs/string-length.js"),
         include_str!("../../examples/programs/substring.js"),
         include_str!("../../examples/programs/string-comparison.js"),
-    ] {
-        verify(source, &["crystal", "elixir"]);
-    }
-    for source in [
+        include_str!("../../examples/programs/reverse-a-string.js"),
         include_str!("../../examples/programs/palindrome-detection.js"),
         include_str!("../../examples/programs/count-occurrences-of-a-substring.js"),
     ] {
-        verify(source, &["crystal", "elixir"]);
+        verify(source, &["blood", "crystal", "elixir", "kova", "rattle"]);
     }
 }
 

@@ -430,7 +430,8 @@
     "TextSlice": "def @NAME@(text, first, limit)\n  start = first.clamp(0, text.size)\n  stop = limit.clamp(start, text.size)\n  text[start...stop]\nend",
     "TextCompare": "def @NAME@(left, right)\n  (left <=> right).to_i64\nend",
     "TextUtf8Length": "def @NAME@(text)\n  text.bytesize.to_i64\nend",
-    "TextUtf16Length": "def @NAME@(text)\n  text.each_char.sum(0_i64) { |char| char.ord > 65535 ? 2_i64 : 1_i64 }\nend"
+    "TextUtf16Length": "def @NAME@(text)\n  text.each_char.sum(0_i64) { |char| char.ord > 65535 ? 2_i64 : 1_i64 }\nend",
+    "TextCharacters": "def @NAME@(text)\n  text.chars.map(&.to_s)\nend"
   },
   "elixir": {
     "TextLength": "def @NAME@(text), do: length(String.codepoints(text))",
@@ -438,6 +439,25 @@
     "TextSlice": "def @NAME@(text, first, limit) do\n  start = max(0, first)\n  text |> String.codepoints() |> Enum.slice(start, max(0, limit - start)) |> Enum.join()\nend",
     "TextCompare": "def @NAME@(left, right) do\n  cond do\n    left < right -> -1\n    left > right -> 1\n    true -> 0\n  end\nend",
     "TextUtf8Length": "def @NAME@(text), do: byte_size(text)",
-    "TextUtf16Length": "def @NAME@(text), do: div(byte_size(:unicode.characters_to_binary(text, :utf8, {:utf16, :big})), 2)"
+    "TextUtf16Length": "def @NAME@(text), do: div(byte_size(:unicode.characters_to_binary(text, :utf8, {:utf16, :big})), 2)",
+    "TextCharacters": "def @NAME@(text), do: String.codepoints(text)"
+  },
+  "blood": {
+    "TextLength": "priv fn @NAME@(text: str) -> i64 {\n    let count: i64 = 0\n    for _ in text.chars() { count += 1 }\n    count\n}",
+    "TextItem": "priv fn @NAME@(text: str, index: i64) -> str {\n    let position: i64 = 0\n    for scalar in text.chars() {\n        if position == index { return std.text.from_scalar(scalar) }\n        position += 1\n    }\n    \"\"\n}",
+    "TextSlice": "priv fn @NAME@(text: str, first: i64, limit: i64) -> str {\n    let result = \"\"\n    let position: i64 = 0\n    for scalar in text.chars() {\n        if position >= limit { break }\n        if position >= first { std.text.push_scalar(mut result, scalar) }\n        position += 1\n    }\n    result\n}",
+    "TextCompare": "priv fn @NAME@(left: str, right: str) -> i64 {\n    match std.text.cmp(left, right) {\n        .Less => -1,\n        .Greater => 1,\n        .Equal => 0,\n    }\n}",
+    "TextCharacters": "priv fn @NAME@(text: str) -> Vec<str> {\n    let result: Vec<str> = []\n    for scalar in text.chars() { result.push(std.text.from_scalar(scalar)) }\n    result\n}",
+    "TextUtf8Length": "priv fn @NAME@(text: str) -> i64 {\n    text.len().to_i64()\n}",
+    "TextUtf16Length": "priv fn @NAME@(text: str) -> i64 {\n    let count: i64 = 0\n    for scalar in text.chars() {\n        count += 1\n        if scalar > 65535 { count += 1 }\n    }\n    count\n}"
+  },
+  "kova": {
+    "TextLength": "fn @NAME@(text: String) i64 {\n    return i64(std::utf8::count(text))\n}",
+    "TextItem": "fn @NAME@(text: String, index: i64) String {\n    var result = \"\"\n    for position, scalar in std::utf8::code_points(text) {\n        if i64(position) == index {\n            std::utf8::push(mut result, scalar)\n            break\n        }\n    }\n    return result\n}",
+    "TextSlice": "fn @NAME@(text: String, first: i64, limit: i64) String {\n    var result = \"\"\n    for position, scalar in std::utf8::code_points(text) {\n        if i64(position) >= limit { break }\n        if i64(position) >= first { std::utf8::push(mut result, scalar) }\n    }\n    return result\n}",
+    "TextCompare": "fn @NAME@(left: String, right: String) i64 {\n    if left < right { return -1 }\n    if right < left { return 1 }\n    return 0\n}",
+    "TextCharacters": "fn @NAME@(text: String) List<String> {\n    var result = List<String>.new()\n    for scalar in std::utf8::code_points(text) {\n        var item = \"\"\n        std::utf8::push(mut item, scalar)\n        result->push(item)\n    }\n    return result\n}",
+    "TextUtf8Length": "fn @NAME@(text: String) i64 {\n    return i64(text.len())\n}",
+    "TextUtf16Length": "fn @NAME@(text: String) i64 {\n    var count: i64 = 0\n    for scalar in std::utf8::code_points(text) {\n        count += 1\n        if scalar > 65535 { count += 1 }\n    }\n    return count\n}"
   }
 }

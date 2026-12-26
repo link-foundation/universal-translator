@@ -62,9 +62,13 @@ static RUNTIMES: LazyLock<HashMap<String, HashMap<String, String>>> = LazyLock::
 
 fn runtime(target: &str) -> Option<&'static HashMap<String, String>> {
     let (id, _) = split_version(target);
-    RUNTIMES
-        .get(target)
-        .or_else(|| RUNTIMES.get(if id == "objc" { "c" } else { id }))
+    RUNTIMES.get(target).or_else(|| {
+        RUNTIMES.get(match id {
+            "objc" => "c",
+            "rattle" => "rust",
+            _ => id,
+        })
+    })
 }
 
 fn runtime_body(target: &str, kind: &str) -> Option<&'static str> {

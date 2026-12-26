@@ -17,14 +17,15 @@ function verify(task, targets) {
   }
 }
 it('round trips Unicode scalar runtime operations', () => {
-  for (const task of ['string-length', 'substring', 'string-comparison']) {
-    verify(task, ['crystal', 'elixir']);
-  }
   for (const task of [
+    'string-length',
+    'substring',
+    'string-comparison',
+    'reverse-a-string',
     'palindrome-detection',
     'count-occurrences-of-a-substring',
   ]) {
-    verify(task, ['crystal', 'elixir']);
+    verify(task, ['blood', 'crystal', 'elixir', 'kova', 'rattle']);
   }
 });
 

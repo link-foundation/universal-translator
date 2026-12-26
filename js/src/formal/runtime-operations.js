@@ -93,7 +93,7 @@ export function escapeTextControls(value, target) {
 
 function runtime(target) {
   const { id } = splitVersion(target);
-  return runtimes[target] ?? runtimes[id === 'objc' ? 'c' : id];
+  return runtimes[target] ?? runtimes[{ objc: 'c', rattle: 'rust' }[id] ?? id];
 }
 
 function runtimeBody(target, kind) {
