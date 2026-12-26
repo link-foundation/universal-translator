@@ -448,6 +448,21 @@ static inline union ut_scalar *ut_map_slot(ut_collection items, const char *key,
     exit(EXIT_FAILURE);
 }
 
+/* UTF-8 is byte ordered except for the U+0000 sentinel used by ut_read_text.
+ * The string terminator still precedes the sentinel, so prefixes sort first. */
+static inline int ut_compare_keys(const void *left, const void *right) {
+    const unsigned char *a = (const unsigned char *)*(const char *const *)left;
+    const unsigned char *b = (const unsigned char *)*(const char *const *)right;
+    while (*a && *a == *b) {
+        ++a;
+        ++b;
+    }
+    if (!*a || !*b) return (int)*a - (int)*b;
+    if (*a == 0xff) return -1;
+    if (*b == 0xff) return 1;
+    return (int)*a - (int)*b;
+}
+
 static inline ut_file_lines map_keys(ut_collection items) {
     int i;
     struct ut_file_storage *file = ut_file_allocate(0);
@@ -455,7 +470,7 @@ static inline ut_file_lines map_keys(ut_collection items) {
     file->lines = calloc(items->count ? (size_t)items->count : 1, sizeof(*file->lines));
     if (!file->lines) exit(EXIT_FAILURE);
     for (i = 0; i < items->count; i++) file->lines[i] = items->entries[i].key;
-    qsort(file->lines, (size_t)file->length, sizeof(*file->lines), ut_compare_names);
+    qsort(file->lines, (size_t)file->length, sizeof(*file->lines), ut_compare_keys);
     return file->lines;
 }
 
