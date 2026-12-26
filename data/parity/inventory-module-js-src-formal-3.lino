@@ -1206,14 +1206,14 @@ modules:
     files
       javascript
         js/src/formal/library-members.js
-          sha256 07826d6efcf4d7d0c53c480bb7f9082c28fce6b9a4ea01b1aa9ec139b8d1981b
+          sha256 af6adbe09c5b398b320b7665b6dba6ab2b4dd92e4cd9a8bd5e5d92feaa78699c
           reexports
         js/src/meta/library-members.js
-          sha256 24149bb94a703c2b2a2b97832a0c60675965ba22eedf38077e98c5ee3ae96505
+          sha256 e972fb151b32a10b5bad0de4a69eeb258507536772266deaf822e3550e915e86
           reexports
       rust
         rust/src/meta/library_members.rs
-          sha256 28de99b4cba3c3a811853f99afdc5de1af042eeb569c533c559426c47ab9f322
+          sha256 839a2b6dc987901eda41692c5ca5834b75e1d9f387bbfb55dd69ce9e656c360c
           reexports
     api
       absolutevalue
@@ -1235,9 +1235,9 @@ modules:
       librarysource
         implementations
           javascript
-            js/src/meta/library-members.js function librarySource 131
+            js/src/meta/library-members.js function librarySource 136
           rust
-            rust/src/meta/library_members.rs function library_source 122
+            rust/src/meta/library_members.rs function library_source 128
       overloadedlength
         implementations
           javascript
@@ -1247,19 +1247,19 @@ modules:
       preparelibrarywriter
         implementations
           javascript
-            js/src/formal/library-members.js function prepareLibraryWriter 4
+            js/src/formal/library-members.js function prepareLibraryWriter 5
       resolveexpression
         implementations
           rust
-            rust/src/meta/library_members.rs function resolve_expression 944
+            rust/src/meta/library_members.rs function resolve_expression 950
       resolvelibraryexpression
         implementations
           javascript
-            js/src/meta/library-members.js function resolveLibraryExpression 1211
+            js/src/meta/library-members.js function resolveLibraryExpression 1216
       writeabsolutevalue
         implementations
           javascript
-            js/src/formal/library-members.js function writeAbsoluteValue 10
+            js/src/formal/library-members.js function writeAbsoluteValue 11
   'module:js/src/formal/lifting.js'
     kind module
     files

@@ -1,4 +1,16 @@
 modules:
+  'rule-set:data/runtime/managed-real-printing.json'
+    kind rule-set
+    files
+      shared
+        data/runtime/managed-real-printing.json
+          sha256 b7f674f605fd9b9bec8832fd542b6c79b08aa120a3a83dc3fc338597fc47756a
+  'rule-set:data/runtime/named-parameters.json'
+    kind rule-set
+    files
+      shared
+        data/runtime/named-parameters.json
+          sha256 5563c354feab2989c8008bbdef5ca00e7bea5d2ab8aaa0559700fd85e3796c6c
   'rule-set:data/runtime/native-real-printing.json'
     kind rule-set
     files
@@ -40,7 +52,7 @@ modules:
     files
       shared
         data/runtime/runtime-operations.json
-          sha256 1665a47d4c2d87a04c17d75347c0d5df3e4b5be0a0cf88750d2125d7d9134667
+          sha256 f5ed831e8b8db4ccec697f0a43e7f01f3ef4be6ee4a06fa583aa11b6ba07419a
   'rule-set:data/runtime/sql-between.json'
     kind rule-set
     files

@@ -1,4 +1,112 @@
 modules:
+  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.py'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.py
+          sha256 1e3108fff5e61a0099f32303567b7a3be9781532b2d122f907ff192fecc1b18d
+  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.rb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.rb
+          sha256 b72669d2aadfc37f8be628e0a99f8756d8e8100f22ccc84cf4b5d7b32e8b3aa8
+  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.rs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.rs
+          sha256 89644db51f5a702b1373a3f7626a60b1fad0a054bdf91c33d12fb61b697e8105
+  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.s'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.s
+          sha256 ddf30f2af3856c51be7c4263d8fdee7bc86bddd9e2904fe5274936e57c58a6b9
+  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.scala'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.scala
+          sha256 042e7b9e093f840e55f0a9855d8e3988c7e5e4c42fd3b2e1e439995191803cc4
+  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.sh'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.sh
+          sha256 ee4a670974f40991c4bda245658e452fb6d4437aa094bd839b631fea1ddb3e0b
+  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.swift'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.swift
+          sha256 b46972c19c265d0a55428c30cc9edd68b724bc69472d259c1e7d204229451516
+  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.ts'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.ts
+          sha256 f68b7c9e1e711e77447b0da9f34603326267d34ad7a6dd3c99533843f5fa8ad7
+  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.v'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.v
+          sha256 43c3ccada65574d1ad30c50c192c49c9ff16dbfe7f5109fa7c4853bb3ac9e494
+  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.vb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.vb
+          sha256 42ed11d156b65e702294325ad55c4d1af5870a9afca5bb81c30085aa03d2092b
+  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.wat'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.wat
+          sha256 5a5aae6243673505e0c8e4a56b4be05dc7c0163569f3246d9f54af37a0d6ae20
+  'golden:examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.zig'
+    kind golden
+    files
+      shared
+        examples/programs/translated/greatest-element-of-a-list/greatest-element-of-a-list.zig
+          sha256 4e93a66f47ce315f48c7cb973632094761e2a606ad4c23c8836a5d6221a6a8d2
+  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.R'
+    kind golden
+    files
+      shared
+        examples/programs/translated/hailstone-sequence/hailstone-sequence.R
+          sha256 68bb3afb2e5a952cd82489694a37cd8f5ac8bfb4df34f65e1a9061816fe37b35
+  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.adb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/hailstone-sequence/hailstone-sequence.adb
+          sha256 565b48fbd4bd2103025b919db208f52689b7ca70f45ecaffe793bc58acfc63cc
+  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.arm64'
+    kind golden
+    files
+      shared
+        examples/programs/translated/hailstone-sequence/hailstone-sequence.arm64
+          sha256 d580fb9b1c60c1ea86be2ede15d3dc40b6ca09fea09e57d9adcc6489f74a2bd9
+  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.asm'
+    kind golden
+    files
+      shared
+        examples/programs/translated/hailstone-sequence/hailstone-sequence.asm
+          sha256 50537ae4dfda96e7d0d08caa5ed6f384ae43affac4aec19f324d92a868b38a7d
+  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.c'
+    kind golden
+    files
+      shared
+        examples/programs/translated/hailstone-sequence/hailstone-sequence.c
+          sha256 030ac9efe6a579b32e996e5644ddebaf47f4c0fc96c73904db6d1af40fc552e3
+  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.cpp'
+    kind golden
+    files
+      shared
+        examples/programs/translated/hailstone-sequence/hailstone-sequence.cpp
+          sha256 07f8015948450c26f5974f0a93c1955607b7af0462dad08be31378138d5b929a
   'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.cs'
     kind golden
     files
@@ -899,6 +1007,12 @@ modules:
       shared
         examples/programs/translated/leap-year/leap-year.zig
           sha256 3186750bbc4607e34e2489604529ec6e73c821c02e2869af51902381316a1637
+  'golden:examples/programs/translated/library-member-resolution/library-member-resolution.R'
+    kind golden
+    files
+      shared
+        examples/programs/translated/library-member-resolution/library-member-resolution.R
+          sha256 ba76db1a8513d16d3aeb635874b65fbca261d3f2454a5ad212876701d635d511
   'golden:examples/programs/translated/library-member-resolution/library-member-resolution.arm64'
     kind golden
     files
@@ -911,12 +1025,48 @@ modules:
       shared
         examples/programs/translated/library-member-resolution/library-member-resolution.asm
           sha256 465c1ec5b6a92dcf1dfb9d34aaf1492eaa3a8380ed14d89067c569dc54be6ccf
+  'golden:examples/programs/translated/library-member-resolution/library-member-resolution.c'
+    kind golden
+    files
+      shared
+        examples/programs/translated/library-member-resolution/library-member-resolution.c
+          sha256 938b73f602ff61b8f53634915dc611b342ba64ed4c382b62b341254ab37a2bec
+  'golden:examples/programs/translated/library-member-resolution/library-member-resolution.cpp'
+    kind golden
+    files
+      shared
+        examples/programs/translated/library-member-resolution/library-member-resolution.cpp
+          sha256 86b8dc6d7493b464266b91dd77a11d1fba462d0d6fb95a67f2bb566ecfcf6440
   'golden:examples/programs/translated/library-member-resolution/library-member-resolution.cs'
     kind golden
     files
       shared
         examples/programs/translated/library-member-resolution/library-member-resolution.cs
           sha256 b362d5b9bf8f0e07c99c811632b577b71be78457dfe756045c316a422774ded6
+  'golden:examples/programs/translated/library-member-resolution/library-member-resolution.dart'
+    kind golden
+    files
+      shared
+        examples/programs/translated/library-member-resolution/library-member-resolution.dart
+          sha256 eb1cd754fb8d566843454a451e5423283438f17bf549f16a12c1cd1f80f90dd4
+  'golden:examples/programs/translated/library-member-resolution/library-member-resolution.gml'
+    kind golden
+    files
+      shared
+        examples/programs/translated/library-member-resolution/library-member-resolution.gml
+          sha256 931083b483f5a384a673cecf8722729b3e02979255123f5fb8d531d434a66aee
+  'golden:examples/programs/translated/library-member-resolution/library-member-resolution.go'
+    kind golden
+    files
+      shared
+        examples/programs/translated/library-member-resolution/library-member-resolution.go
+          sha256 b54291932edeb1e5b6c6610daf2f70fd9f645739c6cce7e38adfabfb9b7f2df0
+  'golden:examples/programs/translated/library-member-resolution/library-member-resolution.groovy'
+    kind golden
+    files
+      shared
+        examples/programs/translated/library-member-resolution/library-member-resolution.groovy
+          sha256 b13cf4b4f68cfb9cfdc2badbbb4fd74966959892100ed7d02a2ea20b1dbeb707
   'golden:examples/programs/translated/library-member-resolution/library-member-resolution.il'
     kind golden
     files
@@ -941,12 +1091,30 @@ modules:
       shared
         examples/programs/translated/library-member-resolution/library-member-resolution.js
           sha256 d1c21a69a35e6fce59ffde44bbc7e278ac61aa48cdeea06cd9ed7b3a4333afd4
+  'golden:examples/programs/translated/library-member-resolution/library-member-resolution.kt'
+    kind golden
+    files
+      shared
+        examples/programs/translated/library-member-resolution/library-member-resolution.kt
+          sha256 45e0a6d3a3e0b6356b2809cc4061acfc69e15bd0c742d07834e4a940dc8762ba
   'golden:examples/programs/translated/library-member-resolution/library-member-resolution.ll'
     kind golden
     files
       shared
         examples/programs/translated/library-member-resolution/library-member-resolution.ll
           sha256 abc09936ae462a1bae66d9db2c510ee78e5a5e2ed3aaed63ade3d73690b79bfd
+  'golden:examples/programs/translated/library-member-resolution/library-member-resolution.m'
+    kind golden
+    files
+      shared
+        examples/programs/translated/library-member-resolution/library-member-resolution.m
+          sha256 554b7eda17422a2ecee25a75651975e36a6b156b595aa315daed522132c101f2
+  'golden:examples/programs/translated/library-member-resolution/library-member-resolution.matlab'
+    kind golden
+    files
+      shared
+        examples/programs/translated/library-member-resolution/library-member-resolution.matlab
+          sha256 740b3c7c7ab48d7bf51509b4357f907cca0c8931cca8179395ca2640aac0dc33
   'golden:examples/programs/translated/library-member-resolution/library-member-resolution.py'
     kind golden
     files
@@ -971,6 +1139,18 @@ modules:
       shared
         examples/programs/translated/library-member-resolution/library-member-resolution.s
           sha256 21e31c5420f24c8dbb4fa2beb50e121c43bfcc076e89c4dcf0b541054cff8010
+  'golden:examples/programs/translated/library-member-resolution/library-member-resolution.scala'
+    kind golden
+    files
+      shared
+        examples/programs/translated/library-member-resolution/library-member-resolution.scala
+          sha256 3af0b89425641ed6e1122a233eb18e06539688398f0bae2c21a26c97e72c065d
+  'golden:examples/programs/translated/library-member-resolution/library-member-resolution.swift'
+    kind golden
+    files
+      shared
+        examples/programs/translated/library-member-resolution/library-member-resolution.swift
+          sha256 cde38502252f91cfc0f7654fb0c2eaf0316a82c44400b52abfe7666019da1ae6
   'golden:examples/programs/translated/library-member-resolution/library-member-resolution.ts'
     kind golden
     files
@@ -983,6 +1163,12 @@ modules:
       shared
         examples/programs/translated/library-member-resolution/library-member-resolution.wat
           sha256 f89befc454369ec298928e2a9bcd39eaf14fa06b75b71ad3ad18b5c694367667
+  'golden:examples/programs/translated/library-member-resolution/library-member-resolution.zig'
+    kind golden
+    files
+      shared
+        examples/programs/translated/library-member-resolution/library-member-resolution.zig
+          sha256 3dfab0e7c431df5480f9ada4e6e1b37cdf1d32a0d5a2e4bc2c6e822961850e3d
   'golden:examples/programs/translated/linear-search/linear-search.R'
     kind golden
     files
@@ -1307,189 +1493,3 @@ modules:
       shared
         examples/programs/translated/loops-foreach/loops-foreach.il
           sha256 84b5cd045e4976896506cd4e1a2310848fe17f95d3284fd46af4b5c98f37e812
-  'golden:examples/programs/translated/loops-foreach/loops-foreach.j'
-    kind golden
-    files
-      shared
-        examples/programs/translated/loops-foreach/loops-foreach.j
-          sha256 20737f470aa7d8b65a19a86a9c9791d98bd9ff056d8f075eee15def948f41ca5
-  'golden:examples/programs/translated/loops-foreach/loops-foreach.java'
-    kind golden
-    files
-      shared
-        examples/programs/translated/loops-foreach/loops-foreach.java
-          sha256 1dd9461b6a5bf296db866d6bb77dbf8bb2080761c71ed5b701c411dda353e156
-  'golden:examples/programs/translated/loops-foreach/loops-foreach.jl'
-    kind golden
-    files
-      shared
-        examples/programs/translated/loops-foreach/loops-foreach.jl
-          sha256 b50bbed2fdf9eecbc9be6919ac357e5450f5e135e257f1f78507b09d81eb7c46
-  'golden:examples/programs/translated/loops-foreach/loops-foreach.js'
-    kind golden
-    files
-      shared
-        examples/programs/translated/loops-foreach/loops-foreach.js
-          sha256 85bf70664a047b4d5ecb079474d19e69482d7d6791597648192a16e24e019065
-  'golden:examples/programs/translated/loops-foreach/loops-foreach.kt'
-    kind golden
-    files
-      shared
-        examples/programs/translated/loops-foreach/loops-foreach.kt
-          sha256 8a87d8a69455c517649168c7d1961048990d109fac11f8275b9e5e5f807a2519
-  'golden:examples/programs/translated/loops-foreach/loops-foreach.lean'
-    kind golden
-    files
-      shared
-        examples/programs/translated/loops-foreach/loops-foreach.lean
-          sha256 607aee4ce7317618c504a4709925065244a7e7d6f2e40119173820f7156adf03
-  'golden:examples/programs/translated/loops-foreach/loops-foreach.ll'
-    kind golden
-    files
-      shared
-        examples/programs/translated/loops-foreach/loops-foreach.ll
-          sha256 2a8276d2098066bccda05eba4cb8a2e103f3030e64cd9b8560c62f0df16ecf0d
-  'golden:examples/programs/translated/loops-foreach/loops-foreach.lua'
-    kind golden
-    files
-      shared
-        examples/programs/translated/loops-foreach/loops-foreach.lua
-          sha256 fdaf9c7f5b8ab45e16d704e2d494d17a21be87bc38c76aeacee337caba4a514c
-  'golden:examples/programs/translated/loops-foreach/loops-foreach.m'
-    kind golden
-    files
-      shared
-        examples/programs/translated/loops-foreach/loops-foreach.m
-          sha256 671f7a49f48c3d0817b69e1f2cd914a551146f748d31a4c90f49bcc4e469ab3d
-  'golden:examples/programs/translated/loops-foreach/loops-foreach.matlab'
-    kind golden
-    files
-      shared
-        examples/programs/translated/loops-foreach/loops-foreach.matlab
-          sha256 c8c710127bafcbbd3ae1e08687a8149491de6a8a9fed9b54fc8815108d151221
-  'golden:examples/programs/translated/loops-foreach/loops-foreach.nim'
-    kind golden
-    files
-      shared
-        examples/programs/translated/loops-foreach/loops-foreach.nim
-          sha256 488dcd801419b6a9c8d68d48ec9c2fee0d87598213d0ba4d0c28ea1ae5da1acb
-  'golden:examples/programs/translated/loops-foreach/loops-foreach.pas'
-    kind golden
-    files
-      shared
-        examples/programs/translated/loops-foreach/loops-foreach.pas
-          sha256 ca178003818eb0c880437fbf5ea328cdbb323b9d10f8922a4dd86c117c2b62c1
-  'golden:examples/programs/translated/loops-foreach/loops-foreach.php'
-    kind golden
-    files
-      shared
-        examples/programs/translated/loops-foreach/loops-foreach.php
-          sha256 8fef62f0e3768bab6d2f20ac1208ca1d8dc283192868ef87829e6c6651493323
-  'golden:examples/programs/translated/loops-foreach/loops-foreach.pl'
-    kind golden
-    files
-      shared
-        examples/programs/translated/loops-foreach/loops-foreach.pl
-          sha256 4e420c3a1d426a597e2de05f74a0b29cc426743b68225733b9527b101e8c6bbe
-  'golden:examples/programs/translated/loops-foreach/loops-foreach.py'
-    kind golden
-    files
-      shared
-        examples/programs/translated/loops-foreach/loops-foreach.py
-          sha256 8a12e1403ea9023059ba4d4e7a0e1ceea7fbc48de44763927749984aec8092fb
-  'golden:examples/programs/translated/loops-foreach/loops-foreach.rb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/loops-foreach/loops-foreach.rb
-          sha256 d23f46330e67512dd904d7291636c4dbb079edfc42c8b6576b067a9d09f1251f
-  'golden:examples/programs/translated/loops-foreach/loops-foreach.rs'
-    kind golden
-    files
-      shared
-        examples/programs/translated/loops-foreach/loops-foreach.rs
-          sha256 168a68d775cc9040365775f8b8bd256f59f3423148233e26ebcdad008b6aa570
-  'golden:examples/programs/translated/loops-foreach/loops-foreach.s'
-    kind golden
-    files
-      shared
-        examples/programs/translated/loops-foreach/loops-foreach.s
-          sha256 fa54031e33e10e70a7b071cb28076b3f5164b6382276c23fa0ab43120318b0c1
-  'golden:examples/programs/translated/loops-foreach/loops-foreach.scala'
-    kind golden
-    files
-      shared
-        examples/programs/translated/loops-foreach/loops-foreach.scala
-          sha256 923c4719c50ea0a643a5d46540692edfc4db3cbc8b8654ad48e058c481cc3f57
-  'golden:examples/programs/translated/loops-foreach/loops-foreach.sh'
-    kind golden
-    files
-      shared
-        examples/programs/translated/loops-foreach/loops-foreach.sh
-          sha256 1013388a6894245747bfb06ebc543e5d5f89675a2195775aca2e33f25c4e5a48
-  'golden:examples/programs/translated/loops-foreach/loops-foreach.swift'
-    kind golden
-    files
-      shared
-        examples/programs/translated/loops-foreach/loops-foreach.swift
-          sha256 e56d77ca0099a10dd5bb621601251d01335c103ccda4f2f2d90e0f78b612fc09
-  'golden:examples/programs/translated/loops-foreach/loops-foreach.ts'
-    kind golden
-    files
-      shared
-        examples/programs/translated/loops-foreach/loops-foreach.ts
-          sha256 c98ad76da00b7c28df7b940b7c2b5d72dbf30d28eacf755a1c95aa7157b61544
-  'golden:examples/programs/translated/loops-foreach/loops-foreach.v'
-    kind golden
-    files
-      shared
-        examples/programs/translated/loops-foreach/loops-foreach.v
-          sha256 a25a422cf9d34deea085c8d650dd4b8c16f5a858b6a148dc13e62f5da3f77c5d
-  'golden:examples/programs/translated/loops-foreach/loops-foreach.vb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/loops-foreach/loops-foreach.vb
-          sha256 998ad2319412b9835e96ad91ab4799faa590d3d3596277fbc4996265ca05c468
-  'golden:examples/programs/translated/loops-foreach/loops-foreach.wat'
-    kind golden
-    files
-      shared
-        examples/programs/translated/loops-foreach/loops-foreach.wat
-          sha256 37adb1df75d4c23e9d83e20710c326a6412c126480b311511dc60dd57c725f4e
-  'golden:examples/programs/translated/loops-foreach/loops-foreach.zig'
-    kind golden
-    files
-      shared
-        examples/programs/translated/loops-foreach/loops-foreach.zig
-          sha256 29107b66dbac88a2e0afd8097eb3871c436fb9ddd28cdd6109340e0b53e793d6
-  'golden:examples/programs/translated/mutual-recursion/mutual-recursion.R'
-    kind golden
-    files
-      shared
-        examples/programs/translated/mutual-recursion/mutual-recursion.R
-          sha256 ca53f93c3d86acd711e9ba719a86e719323aae30e39c362d6ce1029f3bcd0406
-  'golden:examples/programs/translated/mutual-recursion/mutual-recursion.adb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/mutual-recursion/mutual-recursion.adb
-          sha256 0a334a820b1ac8b2d814500555bd0c816da371ed549dbc3ff48ce789602330a4
-  'golden:examples/programs/translated/mutual-recursion/mutual-recursion.arm64'
-    kind golden
-    files
-      shared
-        examples/programs/translated/mutual-recursion/mutual-recursion.arm64
-          sha256 b435c57abb0bb4d8642b26571ab465a839f825426522e46bd7b9988aec31f795
-  'golden:examples/programs/translated/mutual-recursion/mutual-recursion.asm'
-    kind golden
-    files
-      shared
-        examples/programs/translated/mutual-recursion/mutual-recursion.asm
-          sha256 159c20b05f3e77d209a5b7d67bce4154c0c69d6150c4b51b81f0253bc7c40028
-  'golden:examples/programs/translated/mutual-recursion/mutual-recursion.c'
-    kind golden
-    files
-      shared
-        examples/programs/translated/mutual-recursion/mutual-recursion.c
-          sha256 ec9cef9fa4f822f8b0b1a329a1c1bb2f81cb08f47e75fe967786719ff71602fc

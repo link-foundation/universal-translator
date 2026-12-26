@@ -789,57 +789,81 @@ modules:
     files
       javascript
         js/src/formal/collection-writer.js
-          sha256 12ca94c8e740741f1c920673bb999a344cd9ba6747d6ce87d88a43be55501bb7
+          sha256 26ba9ebf900672cf39bf535260b211027a65a67814f62592e069bad4ed388601
           reexports
       rust
         rust/src/formal/collection_writer.rs
-          sha256 e7690f67dc3b1a7ec6d9773cd3a3917f379aadd7f3a5312b49869b6d9a96492d
+          sha256 f5ef6b5773f54a4231e818d44e38d73bd6f049dc6444d3ddfff70874c29acb59
           reexports
     api
+      collectionname
+        implementations
+          javascript
+            js/src/formal/collection-writer.js function collectionName 8
+      compounddeclaration
+        implementations
+          javascript
+            js/src/formal/collection-writer.js function compoundDeclaration 60
+      declaration
+        implementations
+          rust
+            rust/src/formal/collection_writer.rs function declaration 20
       emptytype
         implementations
           rust
-            rust/src/formal/collection_writer.rs function empty_type 11
-      rustcompounddeclaration
+            rust/src/formal/collection_writer.rs function empty_type 81
+      linked
+        implementations
+          rust
+            rust/src/formal/collection_writer.rs function linked 50
+      name
+        implementations
+          rust
+            rust/src/formal/collection_writer.rs function name 34
+      readcollectionname
         implementations
           javascript
-            js/src/formal/collection-writer.js function rustCompoundDeclaration 17
+            js/src/formal/collection-writer.js function readCollectionName 19
+      readname
+        implementations
+          rust
+            rust/src/formal/collection_writer.rs function read_name 54
       supports
         implementations
           rust
-            rust/src/formal/collection_writer.rs function supports 5
+            rust/src/formal/collection_writer.rs function supports 76
       supportscollections
         implementations
           javascript
-            js/src/formal/collection-writer.js function supportsCollections 6
+            js/src/formal/collection-writer.js function supportsCollections 47
       write
         implementations
           rust
-            rust/src/formal/collection_writer.rs function write 20
+            rust/src/formal/collection_writer.rs function write 90
       writecollectioncall
         implementations
           javascript
-            js/src/formal/collection-writer.js function writeCollectionCall 34
+            js/src/formal/collection-writer.js function writeCollectionCall 81
   'module:js/src/formal/common-library.js'
     kind module
     files
       javascript
         js/src/formal/common-library.js
-          sha256 0b7299a98edadeeda419e224da77811bc7b96bed93354d7f0607ba933ae80c27
+          sha256 92a27ff8edf57b92326723b619d6bf8aa5164d21c3fa2f08af4bd8bb965b6c80
           reexports
       rust
         rust/src/formal/common_library.rs
-          sha256 fd7519c7237caa49f7513a56614fc595389933c25ea7868631a433713e26f67e
+          sha256 7215fab3722a04c641f69d470b469a8199f04079a94d8a9642f12ba98e168af8
           reexports
     api
       commonlibraryaccess
         implementations
           javascript
-            js/src/formal/common-library.js VariableDeclarator commonLibraryAccess 49
+            js/src/formal/common-library.js VariableDeclarator commonLibraryAccess 50
       commonlibraryoperations
         implementations
           javascript
-            js/src/formal/common-library.js VariableDeclarator commonLibraryOperations 33
+            js/src/formal/common-library.js VariableDeclarator commonLibraryOperations 34
       libraryimports
         implementations
           rust
@@ -851,23 +875,23 @@ modules:
       rcommonlibrarypath
         implementations
           javascript
-            js/src/formal/common-library.js VariableDeclarator rCommonLibraryPath 40
+            js/src/formal/common-library.js VariableDeclarator rCommonLibraryPath 41
       recognizecommonlibrary
         implementations
           javascript
-            js/src/formal/common-library.js function recognizeCommonLibrary 290
+            js/src/formal/common-library.js function recognizeCommonLibrary 291
           rust
             rust/src/formal/common_library.rs function recognize_common_library 349
       spellcommonlibrary
         implementations
           javascript
-            js/src/formal/common-library.js function spellCommonLibrary 440
+            js/src/formal/common-library.js function spellCommonLibrary 444
           rust
-            rust/src/formal/common_library.rs function spell_common_library 521
+            rust/src/formal/common_library.rs function spell_common_library 527
       usecommonlibrary
         implementations
           javascript
-            js/src/formal/common-library.js function useCommonLibrary 149
+            js/src/formal/common-library.js function useCommonLibrary 150
           rust
             rust/src/formal/common_library.rs function use_common_library 166
   'module:js/src/formal/constant-writes.js'

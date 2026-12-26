@@ -1,4 +1,190 @@
 modules:
+  'golden:examples/programs/translated/loops-foreach/loops-foreach.j'
+    kind golden
+    files
+      shared
+        examples/programs/translated/loops-foreach/loops-foreach.j
+          sha256 20737f470aa7d8b65a19a86a9c9791d98bd9ff056d8f075eee15def948f41ca5
+  'golden:examples/programs/translated/loops-foreach/loops-foreach.java'
+    kind golden
+    files
+      shared
+        examples/programs/translated/loops-foreach/loops-foreach.java
+          sha256 1dd9461b6a5bf296db866d6bb77dbf8bb2080761c71ed5b701c411dda353e156
+  'golden:examples/programs/translated/loops-foreach/loops-foreach.jl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/loops-foreach/loops-foreach.jl
+          sha256 b50bbed2fdf9eecbc9be6919ac357e5450f5e135e257f1f78507b09d81eb7c46
+  'golden:examples/programs/translated/loops-foreach/loops-foreach.js'
+    kind golden
+    files
+      shared
+        examples/programs/translated/loops-foreach/loops-foreach.js
+          sha256 85bf70664a047b4d5ecb079474d19e69482d7d6791597648192a16e24e019065
+  'golden:examples/programs/translated/loops-foreach/loops-foreach.kt'
+    kind golden
+    files
+      shared
+        examples/programs/translated/loops-foreach/loops-foreach.kt
+          sha256 8a87d8a69455c517649168c7d1961048990d109fac11f8275b9e5e5f807a2519
+  'golden:examples/programs/translated/loops-foreach/loops-foreach.lean'
+    kind golden
+    files
+      shared
+        examples/programs/translated/loops-foreach/loops-foreach.lean
+          sha256 607aee4ce7317618c504a4709925065244a7e7d6f2e40119173820f7156adf03
+  'golden:examples/programs/translated/loops-foreach/loops-foreach.ll'
+    kind golden
+    files
+      shared
+        examples/programs/translated/loops-foreach/loops-foreach.ll
+          sha256 2a8276d2098066bccda05eba4cb8a2e103f3030e64cd9b8560c62f0df16ecf0d
+  'golden:examples/programs/translated/loops-foreach/loops-foreach.lua'
+    kind golden
+    files
+      shared
+        examples/programs/translated/loops-foreach/loops-foreach.lua
+          sha256 fdaf9c7f5b8ab45e16d704e2d494d17a21be87bc38c76aeacee337caba4a514c
+  'golden:examples/programs/translated/loops-foreach/loops-foreach.m'
+    kind golden
+    files
+      shared
+        examples/programs/translated/loops-foreach/loops-foreach.m
+          sha256 671f7a49f48c3d0817b69e1f2cd914a551146f748d31a4c90f49bcc4e469ab3d
+  'golden:examples/programs/translated/loops-foreach/loops-foreach.matlab'
+    kind golden
+    files
+      shared
+        examples/programs/translated/loops-foreach/loops-foreach.matlab
+          sha256 c8c710127bafcbbd3ae1e08687a8149491de6a8a9fed9b54fc8815108d151221
+  'golden:examples/programs/translated/loops-foreach/loops-foreach.nim'
+    kind golden
+    files
+      shared
+        examples/programs/translated/loops-foreach/loops-foreach.nim
+          sha256 488dcd801419b6a9c8d68d48ec9c2fee0d87598213d0ba4d0c28ea1ae5da1acb
+  'golden:examples/programs/translated/loops-foreach/loops-foreach.pas'
+    kind golden
+    files
+      shared
+        examples/programs/translated/loops-foreach/loops-foreach.pas
+          sha256 ca178003818eb0c880437fbf5ea328cdbb323b9d10f8922a4dd86c117c2b62c1
+  'golden:examples/programs/translated/loops-foreach/loops-foreach.php'
+    kind golden
+    files
+      shared
+        examples/programs/translated/loops-foreach/loops-foreach.php
+          sha256 8fef62f0e3768bab6d2f20ac1208ca1d8dc283192868ef87829e6c6651493323
+  'golden:examples/programs/translated/loops-foreach/loops-foreach.pl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/loops-foreach/loops-foreach.pl
+          sha256 4e420c3a1d426a597e2de05f74a0b29cc426743b68225733b9527b101e8c6bbe
+  'golden:examples/programs/translated/loops-foreach/loops-foreach.py'
+    kind golden
+    files
+      shared
+        examples/programs/translated/loops-foreach/loops-foreach.py
+          sha256 8a12e1403ea9023059ba4d4e7a0e1ceea7fbc48de44763927749984aec8092fb
+  'golden:examples/programs/translated/loops-foreach/loops-foreach.rb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/loops-foreach/loops-foreach.rb
+          sha256 d23f46330e67512dd904d7291636c4dbb079edfc42c8b6576b067a9d09f1251f
+  'golden:examples/programs/translated/loops-foreach/loops-foreach.rs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/loops-foreach/loops-foreach.rs
+          sha256 168a68d775cc9040365775f8b8bd256f59f3423148233e26ebcdad008b6aa570
+  'golden:examples/programs/translated/loops-foreach/loops-foreach.s'
+    kind golden
+    files
+      shared
+        examples/programs/translated/loops-foreach/loops-foreach.s
+          sha256 fa54031e33e10e70a7b071cb28076b3f5164b6382276c23fa0ab43120318b0c1
+  'golden:examples/programs/translated/loops-foreach/loops-foreach.scala'
+    kind golden
+    files
+      shared
+        examples/programs/translated/loops-foreach/loops-foreach.scala
+          sha256 923c4719c50ea0a643a5d46540692edfc4db3cbc8b8654ad48e058c481cc3f57
+  'golden:examples/programs/translated/loops-foreach/loops-foreach.sh'
+    kind golden
+    files
+      shared
+        examples/programs/translated/loops-foreach/loops-foreach.sh
+          sha256 1013388a6894245747bfb06ebc543e5d5f89675a2195775aca2e33f25c4e5a48
+  'golden:examples/programs/translated/loops-foreach/loops-foreach.swift'
+    kind golden
+    files
+      shared
+        examples/programs/translated/loops-foreach/loops-foreach.swift
+          sha256 e56d77ca0099a10dd5bb621601251d01335c103ccda4f2f2d90e0f78b612fc09
+  'golden:examples/programs/translated/loops-foreach/loops-foreach.ts'
+    kind golden
+    files
+      shared
+        examples/programs/translated/loops-foreach/loops-foreach.ts
+          sha256 c98ad76da00b7c28df7b940b7c2b5d72dbf30d28eacf755a1c95aa7157b61544
+  'golden:examples/programs/translated/loops-foreach/loops-foreach.v'
+    kind golden
+    files
+      shared
+        examples/programs/translated/loops-foreach/loops-foreach.v
+          sha256 a25a422cf9d34deea085c8d650dd4b8c16f5a858b6a148dc13e62f5da3f77c5d
+  'golden:examples/programs/translated/loops-foreach/loops-foreach.vb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/loops-foreach/loops-foreach.vb
+          sha256 998ad2319412b9835e96ad91ab4799faa590d3d3596277fbc4996265ca05c468
+  'golden:examples/programs/translated/loops-foreach/loops-foreach.wat'
+    kind golden
+    files
+      shared
+        examples/programs/translated/loops-foreach/loops-foreach.wat
+          sha256 37adb1df75d4c23e9d83e20710c326a6412c126480b311511dc60dd57c725f4e
+  'golden:examples/programs/translated/loops-foreach/loops-foreach.zig'
+    kind golden
+    files
+      shared
+        examples/programs/translated/loops-foreach/loops-foreach.zig
+          sha256 29107b66dbac88a2e0afd8097eb3871c436fb9ddd28cdd6109340e0b53e793d6
+  'golden:examples/programs/translated/mutual-recursion/mutual-recursion.R'
+    kind golden
+    files
+      shared
+        examples/programs/translated/mutual-recursion/mutual-recursion.R
+          sha256 ca53f93c3d86acd711e9ba719a86e719323aae30e39c362d6ce1029f3bcd0406
+  'golden:examples/programs/translated/mutual-recursion/mutual-recursion.adb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/mutual-recursion/mutual-recursion.adb
+          sha256 0a334a820b1ac8b2d814500555bd0c816da371ed549dbc3ff48ce789602330a4
+  'golden:examples/programs/translated/mutual-recursion/mutual-recursion.arm64'
+    kind golden
+    files
+      shared
+        examples/programs/translated/mutual-recursion/mutual-recursion.arm64
+          sha256 b435c57abb0bb4d8642b26571ab465a839f825426522e46bd7b9988aec31f795
+  'golden:examples/programs/translated/mutual-recursion/mutual-recursion.asm'
+    kind golden
+    files
+      shared
+        examples/programs/translated/mutual-recursion/mutual-recursion.asm
+          sha256 159c20b05f3e77d209a5b7d67bce4154c0c69d6150c4b51b81f0253bc7c40028
+  'golden:examples/programs/translated/mutual-recursion/mutual-recursion.c'
+    kind golden
+    files
+      shared
+        examples/programs/translated/mutual-recursion/mutual-recursion.c
+          sha256 ec9cef9fa4f822f8b0b1a329a1c1bb2f81cb08f47e75fe967786719ff71602fc
   'golden:examples/programs/translated/mutual-recursion/mutual-recursion.cpp'
     kind golden
     files
@@ -1193,6 +1379,30 @@ modules:
       shared
         examples/programs/translated/queue-definition/queue-definition.asm
           sha256 a5e6fdc36eabea7b701d34bc3d395ccf070f65d898a772d09a4f39d689195733
+  'golden:examples/programs/translated/queue-definition/queue-definition.cpp'
+    kind golden
+    files
+      shared
+        examples/programs/translated/queue-definition/queue-definition.cpp
+          sha256 ab8b893d673d788b8ec6cba3c38b0648ddbe01b3c6cac8f98433b44c971a3f03
+  'golden:examples/programs/translated/queue-definition/queue-definition.cs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/queue-definition/queue-definition.cs
+          sha256 e8457a9ca2f3b477525e7abf69bea89713b1f4c0fca52862eff52e2760dcfdc0
+  'golden:examples/programs/translated/queue-definition/queue-definition.dart'
+    kind golden
+    files
+      shared
+        examples/programs/translated/queue-definition/queue-definition.dart
+          sha256 2fb67f545788bedaf7ba7e7f537c36be40479f16da4f5c4182621a59a9558c2e
+  'golden:examples/programs/translated/queue-definition/queue-definition.go'
+    kind golden
+    files
+      shared
+        examples/programs/translated/queue-definition/queue-definition.go
+          sha256 a72599fb20d51fdc877b67f6611b6cdd29a1109bcb7eb5d75906d4739ad3816e
   'golden:examples/programs/translated/queue-definition/queue-definition.il'
     kind golden
     files
@@ -1205,18 +1415,48 @@ modules:
       shared
         examples/programs/translated/queue-definition/queue-definition.j
           sha256 6bba77a92179e68e744f494b8e4edefbd4bff9471d0ac543544967ef7e0266e5
+  'golden:examples/programs/translated/queue-definition/queue-definition.java'
+    kind golden
+    files
+      shared
+        examples/programs/translated/queue-definition/queue-definition.java
+          sha256 fb38a69aaaf5b8d66baa13e195c480131de305b6e26ec31e10a0cffb5c94c72a
+  'golden:examples/programs/translated/queue-definition/queue-definition.jl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/queue-definition/queue-definition.jl
+          sha256 9753b6701ebc865973261e4afb063578306590fca4c6eedf64836682f30e5117
   'golden:examples/programs/translated/queue-definition/queue-definition.js'
     kind golden
     files
       shared
         examples/programs/translated/queue-definition/queue-definition.js
           sha256 9c0d4f81d963576b53d6446d23a7e26b80ef3f2590323786608214c8eb4e7421
+  'golden:examples/programs/translated/queue-definition/queue-definition.kt'
+    kind golden
+    files
+      shared
+        examples/programs/translated/queue-definition/queue-definition.kt
+          sha256 5151f70d9c74ef947f148d33fffbfd8df77de8af5e4575c5a9644c034bce7ac0
   'golden:examples/programs/translated/queue-definition/queue-definition.ll'
     kind golden
     files
       shared
         examples/programs/translated/queue-definition/queue-definition.ll
           sha256 4784f43be120e8e7e4bbfae384a68284462238dc2fc1914ddac849169b58d857
+  'golden:examples/programs/translated/queue-definition/queue-definition.lua'
+    kind golden
+    files
+      shared
+        examples/programs/translated/queue-definition/queue-definition.lua
+          sha256 4a1d889a73c723491619c781a2431f0337bd2c8c3fd70290dea817e2957036e0
+  'golden:examples/programs/translated/queue-definition/queue-definition.php'
+    kind golden
+    files
+      shared
+        examples/programs/translated/queue-definition/queue-definition.php
+          sha256 ac4e83aee07b2e3675d90f5dad80db55fe7faddd777225413b4c5c5a659f2804
   'golden:examples/programs/translated/queue-definition/queue-definition.py'
     kind golden
     files
@@ -1253,243 +1493,3 @@ modules:
       shared
         examples/programs/translated/queue-definition/queue-definition.wat
           sha256 ef6cad10a649245df45eb09434c6a64b663990540d4f6598f272530bbade1416
-  'golden:examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.R'
-    kind golden
-    files
-      shared
-        examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.R
-          sha256 916d6582880b6643bf63f1efe1341e014ecdcdecff49a0e1a32aabb3fe78f893
-  'golden:examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.adb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.adb
-          sha256 57caf071681f421a86cff0e75911650a43bd052f65ba2d2f8e32644b7892f153
-  'golden:examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.arm64'
-    kind golden
-    files
-      shared
-        examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.arm64
-          sha256 2dfbacb74d1720b1fb62fcf75497f17bb32b7bce58eb377929c4be187a7be66d
-  'golden:examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.asm'
-    kind golden
-    files
-      shared
-        examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.asm
-          sha256 f920e7dc582ce7dae257deb73ab60be93180bd00cdba00d6afcf75be5ebf5bb9
-  'golden:examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.c'
-    kind golden
-    files
-      shared
-        examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.c
-          sha256 9bd24265fece1631983634d5e29e4e3a0cb0497a1f9a1d138167b7ce95d21ed6
-  'golden:examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.cpp'
-    kind golden
-    files
-      shared
-        examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.cpp
-          sha256 767c8c3acd0d3aa1b9ebf385b8e5a62d76dab3031c0ac586f93b9c83b2d14de2
-  'golden:examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.cs'
-    kind golden
-    files
-      shared
-        examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.cs
-          sha256 9b567ccae9038fbaabbc155836a1c78bef573cabe332cfe18080118ad159a428
-  'golden:examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.d'
-    kind golden
-    files
-      shared
-        examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.d
-          sha256 4f57a045fe93f6d4929f63caf5378d50daf044ae38928f4a61e769d257ef22f2
-  'golden:examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.dart'
-    kind golden
-    files
-      shared
-        examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.dart
-          sha256 c8a8bf186abbe6ea8ee428aea196f5676d7a3931e16575a88fe6bc90b76f8130
-  'golden:examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.go'
-    kind golden
-    files
-      shared
-        examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.go
-          sha256 11dedc2b8172d4d3954973294df93c3cd4d4e1cdb7144b1b6819a2b5a34e1582
-  'golden:examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.groovy'
-    kind golden
-    files
-      shared
-        examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.groovy
-          sha256 51e006b2dbc9bb15c09d09ff4e2d23f76e221d787295b85dfd93d064070a2e14
-  'golden:examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.il'
-    kind golden
-    files
-      shared
-        examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.il
-          sha256 8335d126954781f86371d21d8689603816275ed5450c56c27679377dea181a6d
-  'golden:examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.j'
-    kind golden
-    files
-      shared
-        examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.j
-          sha256 52f21efb365659ecab38a7743df64813e3a9dc26a802d68989b775c0ea5722d8
-  'golden:examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.java'
-    kind golden
-    files
-      shared
-        examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.java
-          sha256 9f0169af58a759436f99d7a2f0ed1a121dc33b5562a153beec223d8ced8a2c1c
-  'golden:examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.jl'
-    kind golden
-    files
-      shared
-        examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.jl
-          sha256 6e2b838806e5b9cfae428a401f1c273ec2d184d6899adab8f79fe232fab210d3
-  'golden:examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.js'
-    kind golden
-    files
-      shared
-        examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.js
-          sha256 9f0af21763ccf0b93f45d0b09c6f16de6a61ecc40bb4863714066a8eb3808870
-  'golden:examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.kt'
-    kind golden
-    files
-      shared
-        examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.kt
-          sha256 f2975af590fc6b0a55557e34429cc538fe4364c257c2ff355bfb3dca054ad782
-  'golden:examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.lean'
-    kind golden
-    files
-      shared
-        examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.lean
-          sha256 4470c40422407a50e4477457375699fe12d38b32bc8d6d9418a2883354c69fcc
-  'golden:examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.ll'
-    kind golden
-    files
-      shared
-        examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.ll
-          sha256 c0dbd08da331e8e03b623dd930b9395b77815bb18164f75d1cf54f4e265826dc
-  'golden:examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.lua'
-    kind golden
-    files
-      shared
-        examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.lua
-          sha256 980fbf85ba85f292c6f891c4d42557ea6e553832f3dc71005e26edf54f8a63d5
-  'golden:examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.nim'
-    kind golden
-    files
-      shared
-        examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.nim
-          sha256 492aaec5a8147ffd0564d887877e426439351577a4b503d1e9a13b78bb066c99
-  'golden:examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.pas'
-    kind golden
-    files
-      shared
-        examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.pas
-          sha256 26ce83b282cd15d4a1ede2feb6deea5ee1ffaf8575896b0b33448be3cd5646f2
-  'golden:examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.php'
-    kind golden
-    files
-      shared
-        examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.php
-          sha256 ce08c46463fb51d537782475d848f32470fe43ffa6effa626a20a337de24d97c
-  'golden:examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.pl'
-    kind golden
-    files
-      shared
-        examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.pl
-          sha256 983cafdba5d39a2ab2ba8e0ea6adc6b5d9c11d888c54eb2b9442ae08d005105f
-  'golden:examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.py'
-    kind golden
-    files
-      shared
-        examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.py
-          sha256 13791a8cf8bac634afce69389e1486226d35757bf21f84f7cb60b034ce288b97
-  'golden:examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.rb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.rb
-          sha256 b931ac091455ee3002c760e4d613610e478285bd5f8fc9b54b3f87807407a065
-  'golden:examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.rs'
-    kind golden
-    files
-      shared
-        examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.rs
-          sha256 a9ce11b315b5fc2cda5d79ba187276a0bf4e0a6de9b8bb6296bf1731cdd1d1c9
-  'golden:examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.s'
-    kind golden
-    files
-      shared
-        examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.s
-          sha256 5525c246048973ffc35c625aeee319d3e4fedaa9226506e81181206c55afdd09
-  'golden:examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.scala'
-    kind golden
-    files
-      shared
-        examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.scala
-          sha256 f24ae36e311d8bbb701093952c3aa4baee9fcd4369f572718e2d57d84cdd96a1
-  'golden:examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.swift'
-    kind golden
-    files
-      shared
-        examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.swift
-          sha256 c84c1df0a1eb590fe835d7e4d6701f665b6a17bbda740362eac863b1a49a4927
-  'golden:examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.ts'
-    kind golden
-    files
-      shared
-        examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.ts
-          sha256 ec43e8c3026e8ce1df08ddc1b0135b1ab9ae108f7cd57bc1a81e84edf0814137
-  'golden:examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.v'
-    kind golden
-    files
-      shared
-        examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.v
-          sha256 100b293f58c964db732a35497df3da4b8fc1024f4c489f112fcd25997375f7d8
-  'golden:examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.vb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.vb
-          sha256 a35c705659821cc9df8562650761a2ccaf5d0b49981596097e0f2bbf24306b51
-  'golden:examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.wat'
-    kind golden
-    files
-      shared
-        examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.wat
-          sha256 9e658d56a6674679b781a026174a0ba02021b6f5b54062ae7eae2346cdf03eb1
-  'golden:examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.zig'
-    kind golden
-    files
-      shared
-        examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.zig
-          sha256 4d8d604b4b74b168c406ef883cce4417a96a5aea558653d27f2fd93025a6d4bc
-  'golden:examples/programs/translated/real-array/real-array.R'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.R
-          sha256 f3b1a3d110c4a79ed2c2e3177479503874180689b6d18c860f14d225b68a7ad0
-  'golden:examples/programs/translated/real-array/real-array.adb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.adb
-          sha256 ac51e6d090de19eec9ebd362660033870a363c9131b44b7edce6ed8c61a8b8fb
-  'golden:examples/programs/translated/real-array/real-array.arm64'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.arm64
-          sha256 801af9e3ca624049c26fc375245b022e2c66ddfa60ed9c362bb5966ff72e5ef0
-  'golden:examples/programs/translated/real-array/real-array.asm'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.asm
-          sha256 4f14aabf0bf31d7fcd80d73c814b799d2429ac1eea2f6e8d8ee31f4392a491ff
-  'golden:examples/programs/translated/real-array/real-array.c'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.c
-          sha256 9a6bb197eb96c9a4ef7ab369462a3e198754f200edc345661c83a323d9f37ef5

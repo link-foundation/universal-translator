@@ -5,12 +5,24 @@ modules:
       shared
         data/collection-operations.json
           sha256 244b0cb5e7b7cb3b086d9158d06a4df0d3abe2ccd0bdc7285e98c8712439f0c7
+  'rule-set:data/collection-targets.json'
+    kind rule-set
+    files
+      shared
+        data/collection-targets.json
+          sha256 fa5d0f86f33536b1cc9be343cc91128013405ae00f7215f578da49b6819a8ebb
   'rule-set:data/conformance/portable.json'
     kind rule-set
     files
       shared
         data/conformance/portable.json
-          sha256 ffa395250b1e3e6f2703eab9446ed473737ff101c3abf8d850d9ad248c06e8d9
+          sha256 0ee6633f40b1dfdf0a7a69831f48810055adb3426e53c23c1aeeb84243f607ef
+  'rule-set:data/conformance/reference.json'
+    kind rule-set
+    files
+      shared
+        data/conformance/reference.json
+          sha256 bb75b6232214abd3bb4a6931c87440c12e5379e5df42a7c63185ad11cfda7d7b
   'rule-set:data/definitions/operations.lino'
     kind rule-set
     files
@@ -1414,13 +1426,13 @@ modules:
     files
       shared
         data/ontology/concepts.lino
-          sha256 f0fdafeac067b9934ac6fe379a7edea824e00162577639903db0bb2eed8dcee9
+          sha256 acc0f1b759ad8ae13b23497541e742115b42985bdf415867fa541663c8834dbe
   'rule-set:data/ontology/definitions.lino'
     kind rule-set
     files
       shared
         data/ontology/definitions.lino
-          sha256 b3032cb0821a7392a78db49e493985e2714994fd4cb02806d10bac639fb941d4
+          sha256 fd9673f4435ed63089f2778c6380a08b1abe1b627946b35b9549392b0ab4544d
   'rule-set:data/ontology/natural-syntax.lino'
     kind rule-set
     files
@@ -1481,15 +1493,3 @@ modules:
       shared
         data/runtime/closure-lists.json
           sha256 fdb8aa8f009cd2b6324ba15a1d508380c12d9e4c49cd280b93ed3c242b95cf56
-  'rule-set:data/runtime/managed-real-printing.json'
-    kind rule-set
-    files
-      shared
-        data/runtime/managed-real-printing.json
-          sha256 b7f674f605fd9b9bec8832fd542b6c79b08aa120a3a83dc3fc338597fc47756a
-  'rule-set:data/runtime/named-parameters.json'
-    kind rule-set
-    files
-      shared
-        data/runtime/named-parameters.json
-          sha256 5563c354feab2989c8008bbdef5ca00e7bea5d2ab8aaa0559700fd85e3796c6c
