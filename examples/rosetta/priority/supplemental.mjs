@@ -1,3 +1,4 @@
+import { effects } from './classic-controlled.mjs';
 // Independent templates for profiles introduced after the original snapshots.
 // Read only the Python references and priority recipes, never engine outputs.
 import { createHash } from 'node:crypto';
@@ -201,8 +202,11 @@ export function literalInputs(python) {
   return inputs;
 }
 
-export const classicPages = [...classicIntegers.keys()];
+export const classicPages = [...classicIntegers.keys(), ...effects.keys()];
 export function classicInputs(pageid, python) {
+  if (effects.has(pageid)) {
+    return priorityInputs(effects.get(pageid));
+  }
   return integerInputs(classicIntegers.get(pageid)(python));
 }
 

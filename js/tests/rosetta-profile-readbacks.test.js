@@ -146,7 +146,14 @@ describe('Independent Rosetta inputs', () => {
             : integerInputs(fixture.sources.python);
       const observe = fixtureObserver();
       Object.assign(fixture.sources, inputs);
-      if (pageid !== 7361) {
+      if ([16, 1623, 2206, 22873].includes(pageid)) {
+        assert.deepEqual(Object.keys(inputs), controlled);
+        assert.ok(
+          caseProblems(fixture, { pageid, revision: fixture.revision })
+            .join(' ')
+            .includes('missing independent source coverage (6/')
+        );
+      } else if (pageid !== 7361) {
         assert.deepEqual(
           caseProblems(fixture, { pageid, revision: fixture.revision }),
           []

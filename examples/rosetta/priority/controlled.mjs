@@ -15,6 +15,7 @@ const headings = new Set([
   'function',
   'function-without-parameters',
   'for',
+  'for-each',
   'for-stepped',
   'if',
   'else',

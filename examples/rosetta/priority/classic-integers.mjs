@@ -207,4 +207,19 @@ while number > 0:
 print(total)`
     ),
   ],
+  [
+    564,
+    () => `door = 1
+while door <= 100:
+    state = 0
+    divisor = 1
+    while divisor <= door:
+        rest = door % divisor
+        if rest == 0:
+            state = 1 - state
+        divisor = divisor + 1
+    if state == 1:
+        print(door)
+    door = door + 1`,
+  ],
 ]);
