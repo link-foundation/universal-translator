@@ -1,5 +1,7 @@
 # Rosetta Code task contracts
 
+Read [Run your first Hello world example](hello-world.md) for a terminal walkthrough in every profile. Page 8030 teaches the exercise on page 19 and shares its checked source and binary inputs.
+
 The file name is the MediaWiki page ID from the [pinned task catalog](../../docs/case-studies/issue-57/data/task-catalog.jsonl). Each JSON file records the task revision, an independently written `source` in JavaScript, and `runs` containing expected `stdout`. A run can also have `input` for standard input, `args` for command-line arguments, `files` for input files, and `written` for expected file contents.
 
 For tasks that specify numeric results without a display format, a run can set `stdoutFormat` to `decimal-lines`. Each output line must contain the exact expected decimal value followed by a line break. The comparison accepts decimal and scientific notation, optional surrounding spaces or tabs, and either LF or CRLF. Other runs compare standard output byte for byte.

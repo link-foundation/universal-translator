@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { helloLesson } from '../examples/rosetta/lesson.mjs';
 import {
   attachWasm,
   wasmFile,
@@ -288,6 +289,9 @@ async function loadContracts(tasks) {
     recipes.trimEnd().split('\n'),
     await readFile(wasmFile, 'utf8')
   );
+  if (tests.has(8030)) {
+    tests.set(8030, helloLesson(tests.get(8030), tests.get(19)));
+  }
   return tests;
 }
 
