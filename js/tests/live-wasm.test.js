@@ -18,16 +18,16 @@ async function run(source) {
 
 // Keep the interactive examples below on their own input and file fixtures.
 const programs = new URL('../../examples/programs/', import.meta.url);
-for (const name of readdirSync(programs)) {
-  if (name.endsWith('.js') && !demoInputForTask(name)) {
-    it(`runs the ${name} demo in WebAssembly with native stdout`, async () => {
-      const file = new URL(name, programs);
-      const expected = execFileSync('node', [fileURLToPath(file)], {
-        encoding: 'utf8',
-      });
-      expect(await run(readFileSync(file, 'utf8'))).toBe(expected);
+const examples = readdirSync(programs).filter((name) => name.endsWith('.js'));
+const standalone = examples.filter((name) => !demoInputForTask(name));
+for (const name of standalone) {
+  it(`runs the ${name} demo in WebAssembly with native stdout`, async () => {
+    const file = new URL(name, programs);
+    const expected = execFileSync('node', [fileURLToPath(file)], {
+      encoding: 'utf8',
     });
-  }
+    expect(await run(readFileSync(file, 'utf8'))).toBe(expected);
+  });
 }
 
 it('preserves a leading BOM in both literal and stored text', async () => {
@@ -57,12 +57,17 @@ console.log(letters[1]);
   expect(await run(source)).toBe('0\n2\n😀\n\0\n');
 });
 
-for (const [name, output, error] of [
+const interactive = [
   ['command-line-arguments', 'one two\n\ncafé\n-flag\n', 'No demo arguments'],
   ['read-a-file-line-by-line', 'first\n\ncafé\nlast line\n', 'No demo file'],
   ['user-input-text', 'café au lait\n', 'No demo standard input'],
   ['write-entire-file', '', 'No demo file'],
-]) {
+];
+it('checks every input-dependent example with its own fixture', () => {
+  const names = examples.filter((name) => demoInputForTask(name)).sort();
+  expect(names).toEqual(interactive.map(([name]) => `${name}.js`).sort());
+});
+for (const [name, output, error] of interactive) {
   it(`isolates the ${name} fixture from the host and other runs`, async () => {
     const file = new URL(`../../examples/programs/${name}.js`, import.meta.url);
     const language = 'javascript';
