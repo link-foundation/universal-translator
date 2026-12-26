@@ -22,6 +22,8 @@ const portPaths = new Map([
   ['formal/argument-passing.js', ['formal/rules/argument_passing.rs']],
   ['formal/dialects/elixir-state.js', ['formal/scalar/elixir.rs']],
   ['formal/dialects/scalar-borrows.js', ['formal/dialects/scalar/borrows.rs']],
+  ['formal/dialects/scalar-handles.js', ['formal/dialects/scalar/handles.rs']],
+  ['formal/dialects/kova-workers.js', ['formal/dialects/scalar/workers.rs']],
   [
     'formal/dialects/scalar-io.js',
     ['formal/dialects/scalar/io.rs', 'formal/scalar/capabilities.rs'],
@@ -203,6 +205,8 @@ export function rustPortPaths(path, rustFiles) {
   }
   if (
     path === 'js/src/common-library.mjs' ||
+    path === 'common-library/system.cjs' ||
+    path === 'common-library/system-legacy.cjs' ||
     /^common-library\/common-library\.(?:[cm]js|ts)$/u.test(path)
   ) {
     return ['common-library/common_library.rs'];
