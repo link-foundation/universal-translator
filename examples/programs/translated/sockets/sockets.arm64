@@ -1,0 +1,236 @@
+    .global main
+    .section .rodata
+integer_format: .asciz "%lld"
+text_format: .asciz "%s"
+newline_format: .asciz "\n"
+text_0: .asciz "127.0.0.1"
+text_1: .asciz "h\303\251"
+text_2: .asciz "okay"
+
+    .text
+.type open_listener, %function
+open_listener:
+    stp x29, x30, [sp, #-16]!
+    sub sp, sp, #0
+    mov x29, sp
+    adrp x0, text_0
+    add x0, x0, :lo12:text_0
+    ldr x1, =9
+    bl ut_host_text_value
+    str x0, [sp, #-16]!
+    mov x0, #0
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    bl ut_host_tcp_listen
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    mov sp, x29
+    add sp, sp, #0
+    ldp x29, x30, [sp], #16
+    ret
+.size open_listener, .-open_listener
+
+.type receive_message, %function
+receive_message:
+    .set receive_message.stream, 0
+    .set receive_message.byte_count, 8
+    stp x29, x30, [sp, #-16]!
+    sub sp, sp, #16
+    mov x29, sp
+    str x0, [x29, #receive_message.stream]
+    str x1, [x29, #receive_message.byte_count]
+// @types text _ _
+    ldr x0, [x29, #receive_message.stream]
+    str x0, [sp, #-16]!
+    ldr x0, [x29, #receive_message.byte_count]
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    bl ut_host_tcp_receive
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    mov sp, x29
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.size receive_message, .-receive_message
+
+.type receive_request, %function
+receive_request:
+    .set receive_request.stream, 0
+    stp x29, x30, [sp, #-16]!
+    sub sp, sp, #16
+    mov x29, sp
+    str x0, [x29, #receive_request.stream]
+// @types text _
+    ldr x0, [x29, #receive_request.stream]
+    str x0, [sp, #-16]!
+    mov x0, #3
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    bl receive_message
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    mov sp, x29
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.size receive_request, .-receive_request
+
+.type disconnect, %function
+disconnect:
+    .set disconnect.stream, 0
+    stp x29, x30, [sp, #-16]!
+    sub sp, sp, #16
+    mov x29, sp
+    str x0, [x29, #disconnect.stream]
+    ldr x0, [x29, #disconnect.stream]
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl ut_host_tcp_close
+    str x0, [sp, #-16]!
+    add sp, sp, #16
+    mov sp, x29
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.size disconnect, .-disconnect
+
+.type main, %function
+main:
+    .set main.listener, 0
+    .set main.port, 8
+    .set main.client, 16
+    .set main.server, 24
+    stp x29, x30, [sp, #-16]!
+    sub sp, sp, #32
+    mov x29, sp
+    bl open_listener
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    str x0, [x29, #main.listener]
+    ldr x0, [x29, #main.listener]
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl ut_host_tcp_local_port
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    str x0, [x29, #main.port]
+    adrp x0, text_0
+    add x0, x0, :lo12:text_0
+    ldr x1, =9
+    bl ut_host_text_value
+    str x0, [sp, #-16]!
+    ldr x0, [x29, #main.port]
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    bl ut_host_tcp_connect
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    str x0, [x29, #main.client]
+    ldr x0, [x29, #main.listener]
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl ut_host_tcp_accept
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    str x0, [x29, #main.server]
+    ldr x0, [x29, #main.client]
+    str x0, [sp, #-16]!
+    adrp x0, text_1
+    add x0, x0, :lo12:text_1
+    ldr x1, =3
+    bl ut_host_text_value
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    bl ut_host_tcp_send
+    str x0, [sp, #-16]!
+    add sp, sp, #16
+    ldr x0, [x29, #main.server]
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl receive_request
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl ut_host_print_text_value
+    bl print_newline
+    ldr x0, [x29, #main.server]
+    str x0, [sp, #-16]!
+    adrp x0, text_2
+    add x0, x0, :lo12:text_2
+    ldr x1, =4
+    bl ut_host_text_value
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    bl ut_host_tcp_send
+    str x0, [sp, #-16]!
+    add sp, sp, #16
+    ldr x0, [x29, #main.client]
+    str x0, [sp, #-16]!
+    mov x0, #4
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    bl ut_host_tcp_receive
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl ut_host_print_text_value
+    bl print_newline
+    ldr x0, [x29, #main.server]
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl disconnect
+    ldr x0, [x29, #main.client]
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl ut_host_tcp_close
+    str x0, [sp, #-16]!
+    add sp, sp, #16
+    ldr x0, [x29, #main.listener]
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl ut_host_tcp_close
+    str x0, [sp, #-16]!
+    add sp, sp, #16
+    mov x0, #0
+    mov sp, x29
+    add sp, sp, #32
+    ldp x29, x30, [sp], #16
+    ret
+.size main, .-main
+
+print_integer:
+    stp x29, x30, [sp, #-16]!
+    mov x29, sp
+    mov x1, x0
+    adrp x0, integer_format
+    add x0, x0, :lo12:integer_format
+    bl printf
+    ldp x29, x30, [sp], #16
+    ret
+
+print_text:
+    stp x29, x30, [sp, #-16]!
+    mov x29, sp
+    mov x1, x0
+    adrp x0, text_format
+    add x0, x0, :lo12:text_format
+    bl printf
+    ldp x29, x30, [sp], #16
+    ret
+
+print_newline:
+    stp x29, x30, [sp, #-16]!
+    mov x29, sp
+    adrp x0, newline_format
+    add x0, x0, :lo12:newline_format
+    bl printf
+    ldp x29, x30, [sp], #16
+    ret
+
+    .section .note.GNU-stack,"",%progbits

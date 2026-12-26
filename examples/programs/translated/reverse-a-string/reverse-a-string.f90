@@ -1,10 +1,11 @@
 ! Reverse the scalar values in a text
 
 program main
+    use common_library
     implicit none
     character(len=:), allocatable :: input
     character(len=:), allocatable :: reversed
-    character(len=:), allocatable, dimension(:) :: characters
+    type(ut_key), allocatable, dimension(:) :: characters
     integer(8) :: index
     character(len=:), allocatable :: scalar
 
@@ -12,7 +13,7 @@ program main
     reversed = ''
     characters = ut_scalar_characters(input)
     do index = 0, size(characters, kind=8) - 1
-        scalar = characters(index + 1)
+        scalar = ut_map_key_text(characters(index + 1))
         reversed = (scalar // reversed)
     end do
     print '(*(g0))', reversed

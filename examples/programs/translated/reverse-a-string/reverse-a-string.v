@@ -104,8 +104,8 @@ Definition main : Action unit unit := (
   let input : string := "a😀é" in
   let reversed : string := "" in
   let characters : list string := (ut_scalar_characters input) in
-  reversed <- for_range 0 (size characters) (fun index reversed =>
-    let scalar : string := item characters index in
+  reversed <- for_range 0 (ut_scalar_characters_size characters) (fun index reversed =>
+    let scalar : string := ut_scalar_characters_item characters index in
     let reversed := show scalar ++ show reversed in
     pure reversed) reversed ;;
   print_line (show reversed) ;;

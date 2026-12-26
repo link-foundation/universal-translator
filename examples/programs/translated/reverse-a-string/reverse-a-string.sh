@@ -12,7 +12,8 @@ ut_scalar_characters() {
 
 input='a😀é'
 reversed=''
-characters=$((ut_scalar_characters(input)))
+ut_scalar_characters "$input"
+characters=("${REPLY_BYTES[@]}")
 for (( index = 0; index < ${#characters[@]}; index++ )); do
     scalar=${characters[index]}
     reversed="$scalar$reversed"
