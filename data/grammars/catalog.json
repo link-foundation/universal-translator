@@ -1933,7 +1933,7 @@
       "language": "kova",
       "format": "composition",
       "scope": "scalar-subset",
-      "revision": "ddccf75d577c75497eb4286f7fbe2906c3bc22b4ea9dc8014e133c4f95b90cda",
+      "revision": "7bf7b784bd0aaa53138428de217aef18d7b48a659a2e15466ad05426b60c37c6",
       "components": [
         {
           "id": "syntax",
@@ -1961,7 +1961,7 @@
         {
           "name": "kova.ebnf",
           "bundled": true,
-          "sha256": "0be80d27f90f32fa4fc5b4aaac74cf1fdca345feedc5f5f1c1296634fd6ea459"
+          "sha256": "add576e017e4fe5e21c65fa1fc796f177acb06bb9d9426cc78b73b04deb2a3e5"
         },
         {
           "name": "expressions.ebnf",

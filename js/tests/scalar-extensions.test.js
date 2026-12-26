@@ -96,3 +96,16 @@ it('retains binary64 arrays and function signatures outside Agda', () => {
     translator.translate('console.log(1.5);', 'javascript', 'agda')
   ).toThrow();
 });
+
+it('recovers mixed operations after numeric promotion', () => {
+  const meta = translator.toMeta(
+    'const n=3; console.log(n+1.5);',
+    'javascript'
+  );
+  for (const id of ['kova', 'blood', 'rattle']) {
+    const code = translator.fromMeta(meta, id, { from: 'javascript' });
+    expect(meaningDifference(meta, translator.toMeta(code, id))).toBe(
+      undefined
+    );
+  }
+});

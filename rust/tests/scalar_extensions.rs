@@ -94,3 +94,11 @@ fn real_function_signatures_and_arrays() {
         verify(source, &["blood", "crystal", "elixir", "kova", "rattle"]);
     }
 }
+
+#[test]
+fn mixed_numeric_operations() {
+    verify(
+        "const n=3; console.log(n+1.5);",
+        &["kova", "blood", "rattle"],
+    );
+}

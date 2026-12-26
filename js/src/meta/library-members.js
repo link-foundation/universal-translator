@@ -1066,7 +1066,9 @@ const configuredTextLengths = {
 const binaryMembers = {
   ada: adaTextLengths,
   csharp: dotnetScalarLength,
-  go: goMixedOperands,
+  go: mixedOperands,
+  blood: mixedOperands,
+  kova: mixedOperands,
   pascal: pascalScalarLength,
   python: python2ScalarLength,
   vb: dotnetScalarLength,
@@ -1191,23 +1193,26 @@ function isGoProductConversion(current, id, typeOf, shadowed) {
   );
 }
 
-// Go spells a mixed numeric operation with an explicit conversion on the
-// integer side. Leave standalone conversions and shadowed names intact.
-function goMixedOperands(current, { typeOf, shadowed }) {
+// Drop numeric promotion only on the integer side of a mixed operation.
+// Preserve standalone conversions and shadowed function names.
+function mixedOperands(current, { language, typeOf, shadowed }) {
+  const conversion = language === 'go' ? 'float64' : 'f64';
   for (const [side, other] of [
     ['left', 'right'],
     ['right', 'left'],
   ]) {
     const cast = current[side];
-    if (
-      cast.kind === 'Call' &&
-      cast.callee === 'float64' &&
-      cast.arguments.length === 1 &&
-      typeOf(cast.arguments[0]) === 'integer' &&
-      typeOf(current[other]) === 'real' &&
-      !shadowed('float64')
-    ) {
-      return { ...current, [side]: cast.arguments[0] };
+    if (cast.kind !== 'Call' || typeOf(current[other]) !== 'real') {
+      continue;
+    }
+    const operands =
+      language === 'blood'
+        ? methodCall(cast, 'to_f64')
+        : cast.callee === conversion && !shadowed(conversion)
+          ? cast.arguments
+          : [];
+    if (operands.length === 1 && typeOf(operands[0]) === 'integer') {
+      return { ...current, [side]: operands[0] };
     }
   }
   return current;
