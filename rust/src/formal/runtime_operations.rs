@@ -668,7 +668,12 @@ pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, 
     if expression.is("ProcessArguments") {
         if emitter.id() != "ada" {
             let include = expression.flag("includeProgram") == Some(true);
-            return Ok(format!("{binding}({include})"));
+            let args = if emitter.id() == "kova" {
+                "ut_args, "
+            } else {
+                ""
+            };
+            return Ok(format!("{binding}({args}{include})"));
         }
         let include = if expression.flag("includeProgram") == Some(true) {
             "True"
@@ -731,6 +736,10 @@ pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, 
                 written
             },
         );
+    }
+    if emitter.id() == "kova" && crate::meta::io::OPERATIONS.contains_key(&expression.kind) {
+        args.insert(0, "io".to_owned());
+        return Ok(format!("try {binding}({})", args.join(", ")));
     }
     let call = format!("{binding}({})", args.join(", "));
     if emitter.id() == "ada"

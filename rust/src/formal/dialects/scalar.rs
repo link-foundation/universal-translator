@@ -508,7 +508,16 @@ impl EmitterDialect for Scalar {
             "blood" => e.line("namespace main"),
             "kova" if main => {
                 e.line("import std");
-                e.line("import std::stdout");
+                let mut prints = false;
+                crate::meta::walk(p, |item| prints |= item.is("Print"));
+                if prints {
+                    e.line("import std::stdout");
+                }
+                if e.runtime_operations.iter().any(|(k, _)| {
+                    matches!(*k, "ReadLine" | "ReadFile" | "ReadFileLines" | "WriteFile")
+                }) {
+                    e.line("import std::fs");
+                }
             }
             "elixir" if wrapped => {
                 e.line("defmodule Main do");
@@ -543,7 +552,16 @@ impl EmitterDialect for Scalar {
                     e.depth += 1;
                 }
                 "kova" => {
-                    e.line("fn main(io: std::Io) !std::IoError {");
+                    let args = if e
+                        .runtime_operations
+                        .iter()
+                        .any(|(k, _)| *k == "ProcessArguments")
+                    {
+                        "ut_args: []String, "
+                    } else {
+                        ""
+                    };
+                    e.line(&format!("fn main({args}io: std::Io) !std::IoError {{"));
                     e.depth += 1;
                 }
                 "elixir" if wrapped => {

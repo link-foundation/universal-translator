@@ -683,6 +683,14 @@ function runtimeBinding(emitter, expression) {
   return binding;
 }
 
+function processArgumentsCall(emitter, expression, binding) {
+  if (emitter.id !== 'ada') {
+    const args = emitter.id === 'kova' ? 'ut_args, ' : '';
+    return `${binding}(${args}${Boolean(expression.includeProgram)})`;
+  }
+  return `${binding} (${expression.includeProgram ? 'True' : 'False'})`;
+}
+
 export function writeRuntimeOperation(emitter, expression) {
   const sizeReceiver = nativeCppLengthReceiver(emitter.id, expression);
   if (sizeReceiver) {
@@ -693,10 +701,7 @@ export function writeRuntimeOperation(emitter, expression) {
   }
   const binding = runtimeBinding(emitter, expression);
   if (expression.kind === 'ProcessArguments') {
-    if (emitter.id !== 'ada') {
-      return `${binding}(${Boolean(expression.includeProgram)})`;
-    }
-    return `${binding} (${expression.includeProgram ? 'True' : 'False'})`;
+    return processArgumentsCall(emitter, expression, binding);
   }
   // The ontology requires a positive int literal. Random.nextInt cannot
   // accept the long suffix of other literals in a widened Java program.
@@ -733,6 +738,9 @@ export function writeRuntimeOperation(emitter, expression) {
       ? emitter.asString(written)
       : written;
   });
+  if (emitter.id === 'kova' && ioOperations.has(expression.kind)) {
+    return `try ${binding}(${['io', ...arguments_].join(', ')})`;
+  }
   const call = `${binding}(${arguments_.join(', ')})`;
   return emitter.id === 'ada' &&
     emitter.builtText &&

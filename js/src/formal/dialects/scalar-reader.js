@@ -433,11 +433,33 @@ function listOperation(tokens, i, out, skip) {
   }
   return undefined;
 }
-function kova(tokens, i, out, skip) {
+function kovaIo(tokens, i, out) {
   const t = tokens[i];
   const at = (...v) => matches(tokens, i, ...v);
 
-  const list = listOperation(tokens, i, out, skip);
+  if (
+    /^ut_process_arguments[0-9]*$/u.test(t.value) &&
+    matches(tokens, i + 1, '(', 'ut_args', ',')
+  ) {
+    out.push(t, tokens[i + 1]);
+    return i + 3;
+  }
+  if (
+    at('try') &&
+    /^ut_(?:read_line|read_file(?:_lines)?|write_file)[0-9]*$/u.test(
+      tokens[i + 1]?.value
+    ) &&
+    matches(tokens, i + 2, '(', 'io')
+  ) {
+    out.push(tokens[i + 1], tokens[i + 2]);
+    return matches(tokens, i + 4, ',') ? i + 4 : i + 3;
+  }
+  return undefined;
+}
+function kova(tokens, i, out, skip) {
+  const t = tokens[i];
+  const at = (...v) => matches(tokens, i, ...v);
+  const list = kovaIo(tokens, i, out) ?? listOperation(tokens, i, out, skip);
   if (list !== undefined) {
     return list;
   }

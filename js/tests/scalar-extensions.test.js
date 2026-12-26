@@ -69,7 +69,15 @@ it('round trips process inputs and UTF-8 file helpers', () => {
     'read-a-file-line-by-line',
     'write-entire-file',
   ]) {
-    verify(task, ['crystal', 'elixir', 'rattle', 'fortran', 'matlab', 'bash']);
+    verify(task, [
+      'crystal',
+      'elixir',
+      'rattle',
+      'fortran',
+      'matlab',
+      'bash',
+      'kova',
+    ]);
   }
 });
 

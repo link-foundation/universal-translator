@@ -380,6 +380,29 @@ pub(in crate::formal) fn normalize(mut tokens: Vec<Token>, id: &str) -> Parsed<V
             continue;
         }
         if id == "kova" {
+            let base = |v: &Token| {
+                v.value
+                    .trim_end_matches(|c: char| c.is_ascii_digit())
+                    .to_owned()
+            };
+            if base(t) == "ut_process_arguments" && at(ts, i + 1, &["(", "ut_args", ","]) {
+                out.extend_from_slice(&ts[i..i + 2]);
+                i += 4;
+                continue;
+            }
+            if at(ts, i, &["try"])
+                && ts.get(i + 1).is_some_and(|token| {
+                    matches!(
+                        base(token).as_str(),
+                        "ut_read_line" | "ut_read_file" | "ut_read_file_lines" | "ut_write_file"
+                    )
+                })
+                && at(ts, i + 2, &["(", "io"])
+            {
+                out.extend_from_slice(&ts[i + 1..i + 3]);
+                i += if at(ts, i + 4, &[","]) { 5 } else { 4 };
+                continue;
+            }
             let element = if at(ts, i + 2, &["f64"]) {
                 "f64"
             } else {

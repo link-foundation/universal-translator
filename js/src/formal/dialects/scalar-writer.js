@@ -140,7 +140,10 @@ function writeMain(emitter, program, wrapped) {
     emitter.depth += 1;
   }
   if (emitter.id === 'kova') {
-    emitter.line('fn main(io: std::Io) !std::IoError {');
+    const args = emitter.runtimeOperations.has('ProcessArguments')
+      ? 'ut_args: []String, '
+      : '';
+    emitter.line(`fn main(${args}io: std::Io) !std::IoError {`);
     emitter.depth += 1;
   }
   if (wrapped) {
@@ -283,6 +286,24 @@ function isComprehension(id, s) {
   return id === 'elixir' && ['CountingLoop', 'ForEach'].includes(s.kind);
 }
 
+function kovaImports(emitter, program) {
+  emitter.line('import std');
+  let prints = false;
+  walk(program, (item) => {
+    prints ||= item.kind === 'Print';
+  });
+  if (prints) {
+    emitter.line('import std::stdout');
+  }
+  if (
+    ['ReadLine', 'ReadFile', 'ReadFileLines', 'WriteFile'].some((k) =>
+      emitter.runtimeOperations.has(k)
+    )
+  ) {
+    emitter.line('import std::fs');
+  }
+}
+
 export const scalarWriter = (Base) =>
   class ScalarEmitter extends withOutputAndControlFlow(Base) {
     scalarType(type) {
@@ -395,8 +416,7 @@ export const scalarWriter = (Base) =>
         this.line('namespace main');
       }
       if (this.id === 'kova' && main) {
-        this.line('import std');
-        this.line('import std::stdout');
+        kovaImports(this, program);
       }
       if (wrapped) {
         this.line('defmodule Main do');
