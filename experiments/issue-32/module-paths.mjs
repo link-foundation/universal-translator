@@ -141,7 +141,11 @@ const portPaths = new Map([
   ['grammar/roundtrip.js', ['grammar_workspace/roundtrip.rs']],
   [
     'grammar/workspace.js',
-    ['grammar_workspace.rs', 'grammar_workspace/lexer_scopes.rs'],
+    [
+      'grammar_workspace.rs',
+      'grammar_workspace/lexer_scopes.rs',
+      'grammar_workspace/production_mapping.rs',
+    ],
   ],
   ['index.js', ['lib.rs', 'natural/mod.rs']],
   ['meta/collection-phrases.js', ['natural/collection_templates.rs']],
