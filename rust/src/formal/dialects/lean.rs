@@ -785,7 +785,10 @@ impl EmitterDialect for Lean {
             };
             let written = call(e, callee, &args, 0.0)?;
             return Ok(
-                if expression.is("WriteFile") || expression.is("WriteFileBytes") {
+                if matches!(
+                    expression.kind.as_str(),
+                    "WriteFile" | "WriteFileBytes" | "TcpSend" | "TcpClose"
+                ) {
                     written
                 } else {
                     format!("(← {written})")

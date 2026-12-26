@@ -5,7 +5,60 @@ From Stdlib Require Import ExtrOcamlBasic ExtrOcamlNativeString
   ExtrOCamlInt63 ExtrOCamlFloats.
 From Stdlib Require Uint63.
 
+Parameter Worker : Type -> Type.
+Parameter Descriptor : Type.
+Inductive Socket := socket : Descriptor -> Socket.
+Definition descriptor (s : Socket) := match s with socket fd => fd end.
+Inductive Handle := handle : Worker Z -> Handle.
+Definition worker (h : Handle) := match h with handle t => t end.
+Definition UtThreadHandle := Handle.
+Definition UtTcpListener := Socket.
+Definition UtTcpStream := Socket.
+Extract Constant Worker "'a" => "'a Rocq_host_io.worker".
+Extract Constant Descriptor => "Unix.file_descr".
+
 Module HostIO.
+
+Parameter spawn : (unit -> Z) -> Worker Z.
+Parameter join : Worker Z -> Z.
+Parameter listen : string -> PrimInt63.int -> Descriptor.
+Parameter port : Descriptor -> PrimInt63.int.
+Parameter connect : string -> PrimInt63.int -> Descriptor.
+Parameter accept : Descriptor -> Descriptor.
+Parameter send : Descriptor -> string -> unit.
+Parameter receive : Descriptor -> PrimInt63.int -> string.
+Parameter close : Descriptor -> unit.
+
+Extract Constant spawn => "Rocq_host_io.thread_start".
+Extract Constant join => "Rocq_host_io.thread_join".
+Extract Constant listen => "Rocq_host_io.tcp_listen".
+Extract Constant port => "Rocq_host_io.tcp_port".
+Extract Constant connect => "Rocq_host_io.tcp_connect".
+Extract Constant accept => "(fun s -> fst (Unix.accept s))".
+Extract Constant send => "Rocq_host_io.tcp_send".
+Extract Constant receive => "Rocq_host_io.tcp_receive".
+Extract Constant close => "Unix.close".
+
+Definition count63 (n : Z) :=
+  Uint63.of_Z (if ((0 <=? n) && (n <=? 2147483647))%Z then n else 2147483648).
+Definition thread_start {R} (f : unit -> Z) : Action R UtThreadHandle :=
+  fun out => Going (handle (spawn f)) out.
+Definition thread_join {R} (h : UtThreadHandle) : Action R Z :=
+  fun out => Going (join (worker h)) out.
+Definition tcp_listen {R} (host : string) (p : Z) : Action R Socket :=
+  fun out => Going (socket (listen host (count63 p))) out.
+Definition tcp_connect {R} (host : string) (p : Z) : Action R Socket :=
+  fun out => Going (socket (connect host (count63 p))) out.
+Definition tcp_local_port {R} (s : Socket) : Action R Z :=
+  fun out => Going (Uint63.to_Z (port (descriptor s))) out.
+Definition tcp_accept {R} (s : Socket) : Action R Socket :=
+  fun out => Going (socket (accept (descriptor s))) out.
+Definition tcp_send {R} (s : Socket) (text : string) : Action R unit :=
+  fun out => match send (descriptor s) text with tt => Going tt out end.
+Definition tcp_receive {R} (s : Socket) (n : Z) : Action R string :=
+  fun out => Going (receive (descriptor s) (count63 n)) out.
+Definition tcp_close {R} (s : Socket) : Action R unit :=
+  fun out => match close (descriptor s) with tt => Going tt out end.
 
 Parameter input_line : unit -> string.
 Parameter input_file : string -> string.

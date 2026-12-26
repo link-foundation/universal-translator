@@ -119,3 +119,56 @@ let peek rows id remove =
   | (_, value) :: tail ->
       if remove then store rows id tail;
       value
+
+type 'a worker = Thread.t * ('a, exn) result option ref
+
+let thread_start f =
+  let result = ref None in
+  let run () = result := Some (try Ok (f ()) with e -> Error e) in
+  (Thread.create run (), result)
+
+let thread_join (thread, result) =
+  Thread.join thread;
+  match !result with
+  | Some (Ok answer) -> answer
+  | Some (Error e) -> raise e
+  | None -> failwith "missing worker result"
+
+let tcp_open start host port =
+  let port = Int64.to_int (Uint63.to_int64 port) in
+  if port < 0 || port > 65535 then invalid_arg "invalid TCP port";
+  let addr = Unix.ADDR_INET (Unix.inet_addr_of_string host, port) in
+  let s = Unix.socket (Unix.domain_of_sockaddr addr) Unix.SOCK_STREAM 0 in
+  try start s addr; s with e -> Unix.close s; raise e
+
+let tcp_listen = tcp_open (fun s addr -> Unix.bind s addr; Unix.listen s 64)
+let tcp_connect = tcp_open Unix.connect
+
+let tcp_port s =
+  match Unix.getsockname s with
+  | Unix.ADDR_INET (_, port) -> Uint63.of_int64 (Int64.of_int port)
+  | _ -> invalid_arg "expected TCP socket"
+
+let tcp_send s text =
+  let bytes = Bytes.of_string text in
+  let rec send offset =
+    let remaining = Bytes.length bytes - offset in
+    if remaining > 0 then (
+      let n = Unix.send s bytes offset remaining [] in
+      if n = 0 then raise End_of_file;
+      send (offset + n))
+  in send 0
+
+let tcp_receive s count =
+  let size = Int64.to_int (Uint63.to_int64 count) in
+  if size < 0 || size > 2147483647 then invalid_arg "invalid receive length";
+  let buf = Buffer.create (min 65536 size) in
+  let bytes = Bytes.create (min 65536 size) in
+  let rec recv remaining =
+    if remaining = 0 then Buffer.contents buf
+    else
+      let n = Unix.recv s bytes 0 (min remaining (Bytes.length bytes)) [] in
+      if n = 0 then raise End_of_file;
+      Buffer.add_subbytes buf bytes 0 n;
+      recv (remaining - n)
+  in recv size

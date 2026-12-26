@@ -1,3 +1,4 @@
+import Std.Async.TCP
 -- Standard input, standard output, files and arguments for Lean.
 
 namespace CommonLibrary
@@ -160,5 +161,66 @@ def stackPopReal (h : Int) := asFloat (peek h false true)
 def queueEnqueueReal := stackPushReal
 def queuePeekReal (h : Int) := asFloat (peek h true false)
 def queueDequeueReal (h : Int) := asFloat (peek h true true)
+
+end CommonLibrary
+
+open Std.Async.TCP Std.Net
+
+abbrev UtThreadHandle := Task Int
+abbrev UtTcpListener := IO.Ref (Option Socket.Server)
+abbrev UtTcpStream := IO.Ref (Option Socket.Client)
+
+namespace CommonLibrary
+
+def threadStart (worker : Unit → Int) : IO UtThreadHandle :=
+  pure (Task.spawn worker .dedicated)
+
+def threadJoin (worker : UtThreadHandle) : IO Int := pure worker.get
+
+private def endpoint (host : String) (port : Int) : IO SocketAddress := do
+  if port < 0 || port > 65535 then throw (IO.userError "invalid TCP port")
+  if let some addr := IPv4Addr.ofString host then
+    return .v4 ⟨addr, port.toNat.toUInt16⟩
+  if let some addr := IPv6Addr.ofString host then
+    return .v6 ⟨addr, port.toNat.toUInt16⟩
+  throw (IO.userError "expected a numeric IP address")
+
+private def socketOf (ref : IO.Ref (Option α)) : IO α := do
+  let some socket ← ref.get | throw (IO.userError "closed socket")
+  return socket
+
+def tcpListen (host : String) (port : Int) : IO UtTcpListener := do
+  let socket ← Socket.Server.mk
+  socket.bind (← endpoint host port)
+  socket.listen 64
+  IO.mkRef (some socket)
+
+def tcpLocalPort (listener : UtTcpListener) : IO Int := do
+  return (← (← socketOf listener).getSockName).port.toNat
+
+def tcpAccept (listener : UtTcpListener) : IO UtTcpStream := do
+  IO.mkRef (some (← (← socketOf listener).accept.block))
+
+def tcpConnect (host : String) (port : Int) : IO UtTcpStream := do
+  let socket ← Socket.Client.mk
+  (socket.connect (← endpoint host port)).block
+  IO.mkRef (some socket)
+
+def tcpSend (stream : UtTcpStream) (text : String) : IO Unit := do
+  ((← socketOf stream).send text.toUTF8).block
+
+def tcpReceive (stream : UtTcpStream) (count : Int) : IO String := do
+  if count < 0 then throw (IO.userError "negative receive length")
+  let socket ← socketOf stream
+  let mut bytes := ByteArray.empty
+  while bytes.size < count.toNat do
+    let some chunk ← (socket.recv? (min 65536 (count.toNat - bytes.size)).toUInt64).block
+      | throw (IO.userError "unexpected EOF")
+    if chunk.isEmpty then throw (IO.userError "unexpected EOF")
+    bytes := bytes ++ chunk
+  let some text := String.fromUTF8? bytes | throw (IO.userError "invalid UTF-8")
+  return text
+
+def tcpClose (socket : IO.Ref (Option α)) : IO Unit := socket.set none
 
 end CommonLibrary
