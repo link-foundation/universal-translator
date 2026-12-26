@@ -1,7 +1,6 @@
 //! Class labels retain their exact spelling. Method bodies use the same
 //! controlled vocabulary and statement grammar as ordinary functions.
 use super::reader::Slot;
-use crate::formal::{objects::portable_member, records::valid_record_with};
 use crate::meta::Node;
 use crate::source_origins::attach_comments;
 use std::collections::{HashMap, HashSet};
@@ -12,7 +11,15 @@ pub(super) fn member(slots: &Slots) -> Option<String> {
         return None;
     };
     let value = property.str("value")?;
-    (property.is("Text") && portable_member(value)).then(|| value.to_owned())
+    let mut chars = value.chars();
+    (property.is("Text")
+        && chars
+            .next()
+            .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
+        && chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
+        && !value.starts_with("__")
+        && value != "constructor")
+        .then(|| value.to_owned())
 }
 
 pub(super) fn expression(key: &str, mut slots: Slots) -> Option<Node> {
@@ -76,14 +83,22 @@ pub(super) fn class(key: &str, slots: Slots, items: Vec<Node>) -> Result<Node, S
             _ => return Err("Expected fields followed by distinct instance methods".into()),
         }
     }
-    let mut class = Node::new("RecordDefinition")
-        .with("name", name)
-        .with("parameters", parameters(slots))
-        .with("fields", fields);
-    if !valid_record_with(&class, portable_member) {
+    let parameters = parameters(slots);
+    let mut inputs: HashSet<_> = parameters.iter().map(String::as_str).collect();
+    let mut labels = HashSet::new();
+    if inputs.len() != parameters.len()
+        || fields.len() != parameters.len()
+        || fields.iter().any(|field| {
+            !labels.insert(field.str("name"))
+                || !inputs.remove(field.str("parameter").unwrap_or_default())
+        })
+    {
         return Err("A class constructor requires one field per distinct parameter".into());
     }
-    class.kind = "ClassDefinition".into();
+    let mut class = Node::new("ClassDefinition")
+        .with("name", name)
+        .with("parameters", parameters)
+        .with("fields", fields);
     if key != "object-class" {
         constructor_notes.append(&mut notes);
         class = attach_comments(

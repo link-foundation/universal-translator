@@ -1,12 +1,16 @@
 // Preserve case-sensitive class and member names in quoted slots. Parameters
 // and method bodies use the same local vocabulary as ordinary functions.
-import { portableMember } from '../formal/objects.js';
-import { validRecord } from '../formal/record-model.js';
 import { node } from '../meta/tree.js';
 import { attachComments } from '../translation/source-origins.js';
 
 export function memberName({ property }) {
-  if (property?.kind !== 'Text' || !portableMember(property.value)) {
+  if (
+    property?.kind !== 'Text' ||
+    typeof property.value !== 'string' ||
+    !/^[A-Za-z_][A-Za-z0-9_]*$/u.test(property.value) ||
+    property.value.startsWith('__') ||
+    property.value === 'constructor'
+  ) {
     throw new Error('Expected a portable class or member name');
   }
   return property.value;
@@ -49,11 +53,13 @@ export function readClass({ key, slots }, body) {
     }
   }
   const name = memberName(slots);
+  const inputs = new Set(parameters);
+  const labels = new Set(fields.map((field) => field.name));
   if (
-    !validRecord(
-      node('RecordDefinition', { name, parameters, fields }),
-      portableMember
-    )
+    inputs.size !== parameters.length ||
+    fields.length !== parameters.length ||
+    labels.size !== fields.length ||
+    fields.some((field) => !inputs.delete(field.parameter))
   ) {
     throw new Error(
       'A class constructor requires one field per distinct parameter'

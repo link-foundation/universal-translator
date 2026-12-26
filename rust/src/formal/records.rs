@@ -61,7 +61,7 @@ pub(super) fn valid_record(definition: &Node) -> bool {
     valid_record_with(definition, portable_name)
 }
 
-pub(crate) fn valid_record_with(definition: &Node, portable: fn(&str) -> bool) -> bool {
+pub(super) fn valid_record_with(definition: &Node, portable: fn(&str) -> bool) -> bool {
     if !definition.is("RecordDefinition") || !definition.str("name").is_some_and(portable) {
         return false;
     }
