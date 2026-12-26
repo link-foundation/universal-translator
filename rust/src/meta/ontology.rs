@@ -1143,6 +1143,13 @@ pub fn unsupported_concepts(
     route: Route,
 ) -> Vec<(String, String)> {
     let (present, member_spellings) = evidence_of(meta);
+    // The native writer can preserve std:: calls without a source hint.
+    // Keep rejecting explicit binding failures and mixed receivers.
+    let native_namespace = target == "cpp"
+        && member_spellings.get("unknown-member").is_some_and(|words| {
+            !words.is_empty() && words.iter().all(|word| word.starts_with("std::"))
+        })
+        && !contains_node(meta, |n| n.str("unresolvedMember").is_some());
     let sqlite_script =
         target == "sql" && route.ways.is_empty() && present.contains("non-query-program");
     let reduction = matches!(target, "bash" | "sql")
@@ -1167,9 +1174,10 @@ pub fn unsupported_concepts(
     present
         .into_iter()
         .filter_map(|term| {
-            if (target == "python"
-                && term == "statement-closure"
-                && super::callables::only_conditional_closures(meta))
+            if (native_namespace && term == "unknown-member")
+                || (target == "python"
+                    && term == "statement-closure"
+                    && super::callables::only_conditional_closures(meta))
                 || (term == "function-value"
                     && ((matches!(target, "c" | "objc")
                         && super::callables::only_conditional_values(meta))

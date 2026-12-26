@@ -995,12 +995,28 @@ function conditionalCapabilities(meta, target, present) {
   return [];
 }
 
+function nativeNamespace(meta, target, memberSpellings) {
+  // Adding a binding such as std::abs makes std a recognized namespace.
+  // A C++ writer can still spell its other native names when fromMeta has
+  // no source id. Keep explicit binding failures and mixed receivers.
+  const unknown = memberSpellings.get('unknown-member');
+  return (
+    target === 'cpp' &&
+    unknown?.size &&
+    [...unknown].every((name) => name.startsWith('std::')) &&
+    !containsNode(meta, (item) => Boolean(item.unresolvedMember))
+  );
+}
+
 // The capabilities a program needs that a translation does not support, by
 // name, so both engines refuse with the same first one.
 export function unsupportedConcepts(meta, target, route = {}) {
   const found = [];
   const { present, memberSpellings } = evidenceOf(meta);
   const supported = sqliteScriptCapabilities(meta, target, route, present);
+  if (nativeNamespace(meta, target, memberSpellings)) {
+    supported.push('unknown-member');
+  }
   if (
     ['bash', 'sql'].includes(target) &&
     !route.ways?.length &&

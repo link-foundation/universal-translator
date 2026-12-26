@@ -274,6 +274,19 @@ fn standalone_cpp_member_and_namespace_calls_survive_beside_prototypes() {
         .map(|item| item.node("expression").unwrap().str("callee").unwrap())
         .collect();
     assert_eq!(calls, ["values.push", "values.pop", "std::puts"]);
+    assert!(
+        translator
+            .from_meta(&program, "python", None, Mode::default())
+            .is_err()
+    );
+    let wrong = translator
+        .to_meta(r#"int main() { std::abs("bad"); return 0; }"#, "cpp")
+        .unwrap();
+    assert!(
+        translator
+            .from_meta(&wrong, "cpp", None, Mode::default())
+            .is_err()
+    );
     let emitted = translator
         .from_meta(&program, "cpp", None, Mode::default())
         .unwrap();
