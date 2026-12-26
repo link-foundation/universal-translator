@@ -7,6 +7,7 @@
   "rebinding": "let Δ = 1; Δ++; console.log(Δ);",
   "binding": "let n = 42; console.log(n);",
   "function": "function square(n) { return n * n; } console.log(square(4));",
+  "booleanCombination": "console.log((3 <= 7 && 1 < 4) || 9 === 3);",
   "comparison": "console.log(7 < 9);",
   "equality": "console.log(1 === 2);",
   "branch": "if (1 < 2) { console.log(\"yes\"); } else { console.log(\"no\"); }",

@@ -1421,7 +1421,7 @@ impl Parser {
         if following.kind == TokenType::Symbol
             && following.value == "("
             && following.line == head.line
-            && ((self.syntax.id == "ruby"
+            && ((self.syntax.family.unwrap_or(self.syntax.id) == "ruby"
                 && spaced
                 && matches!(head.value.as_str(), "puts" | "print"))
                 || (self.syntax.print_statement && head.value == "print"))
