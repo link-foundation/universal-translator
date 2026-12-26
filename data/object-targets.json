@@ -1,4 +1,5 @@
 {
+  "pascal": { "handle": "integer" },
   "c": { "handle": "source:ut_collection" },
   "objc": { "handle": "source:ut_collection" },
   "matlab": { "handle": "integer" },
