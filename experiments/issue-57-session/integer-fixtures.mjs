@@ -70,7 +70,8 @@ export function instructions(python, readExtra) {
       continue;
     }
     const stmt =
-      readExtra?.(line, index, depth) ?? statement(line, names, index, depth);
+      readExtra?.(line, index, depth, names) ??
+      statement(line, names, index, depth);
     statements.push(stmt);
     if (stmt.control) {
       stack.push(stmt);
@@ -89,6 +90,7 @@ export function sentences({ statements, names }, profile) {
     end,
     depth,
     literal,
+    expression,
     newline,
     control,
     output,
@@ -106,9 +108,11 @@ export function sentences({ statements, names }, profile) {
       );
       continue;
     }
-    const value = op
-      ? phrase(operators[op][0], { left: atom(left), right: atom(right) })
-      : atom(left);
+    const value =
+      expression ??
+      (op
+        ? phrase(operators[op][0], { left: atom(left), right: atom(right) })
+        : atom(left));
     if (control) {
       rows.push(block(depth, control, { condition: value }));
     } else if (output) {

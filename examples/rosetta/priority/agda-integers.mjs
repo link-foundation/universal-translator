@@ -22,7 +22,10 @@ function operand(token) {
     : `(fetch v-${token})`;
 }
 
-function expression({ left, op, right }) {
+function expression({ left, op, right, expression: custom }) {
+  if (custom) {
+    return custom;
+  }
   if (!op) {
     return operand(left);
   }
@@ -73,10 +76,23 @@ function declarations(statements) {
   return first;
 }
 
-export function agdaInteger({ names, statements }) {
+function output(item, value) {
+  const command = item.newline === false ? 'write' : 'line';
+  const text =
+    item.literal === undefined
+      ? `(asInt ${value})`
+      : `(asText (string ${JSON.stringify(item.literal)}))`;
+  return `(next (${command} ${text}) `;
+}
+
+export function agdaInteger({ names, statements, bindings = [] }) {
   const first = declarations(statements);
   const code = ['(execute '];
   const counts = [1];
+  for (const key of bindings) {
+    code.push(`(local String (readLine) (λ v-${key} → `);
+    counts[0] += 2;
+  }
   function declare(name, value) {
     code.push(`(local Int ${value} (λ v-${name} → `);
     counts[counts.length - 1] += 2;
@@ -92,9 +108,7 @@ export function agdaInteger({ names, statements }) {
       continue;
     }
     if (item.literal !== undefined) {
-      code.push(
-        `(next (${item.newline ? 'line' : 'write'} (asText (string ${JSON.stringify(item.literal)}))) `
-      );
+      code.push(output(item));
       counts[counts.length - 1]++;
       continue;
     }
@@ -110,9 +124,7 @@ export function agdaInteger({ names, statements }) {
       );
       counts.push(1);
     } else if (item.output) {
-      code.push(
-        `(next (${item.newline === false ? 'write' : 'line'} (asInt ${value})) `
-      );
+      code.push(output(item, value));
     } else {
       code.push(`(next (assign v-${item.name} ${value}) `);
     }

@@ -1,3 +1,4 @@
+import { textExamples } from './classic-text.mjs';
 import { arrays } from './classic-arrays.mjs';
 import { effects } from './classic-controlled.mjs';
 // Independent templates for profiles introduced after the original snapshots.
@@ -95,8 +96,13 @@ function straightLine({ statements }) {
   };
 }
 
-export function integerInputs(python) {
-  const program = instructions(python, (line, index, depth) => {
+export function integerInputs(python, extensions) {
+  const program = instructions(python, (line, index, depth, names) => {
+    const call = /^([a-z]+) = @([a-z]+)$/u.exec(line.trim());
+    if (call && extensions) {
+      names.add(call[1]);
+      return { name: call[1], call: call[2], index, depth };
+    }
     const inline = /^print\(([a-z]+), end=""\)$/u.exec(line.trim());
     if (inline) {
       return {
@@ -112,17 +118,19 @@ export function integerInputs(python) {
       return { literal: literal[1], newline: !literal[2], index, depth };
     }
   });
+  const parts = (id) =>
+    extensions ? extensions.program(id, program) : program;
   const natural = straightLine(program);
   return Object.fromEntries([
-    ['elixir', elixirInteger(program)],
-    ...Object.entries(natural.agda ? natural : agdaInteger(program)),
+    ['elixir', elixirInteger(parts('elixir'))],
+    ...Object.entries(natural.agda ? natural : agdaInteger(parts('agda'))),
     ...additionalControlled.map((id) => [
       id,
-      sentences(program, naturalLanguage(id)),
+      sentences(parts(id), naturalLanguage(id)),
     ]),
     ...Object.entries(templates).map(([id, syntax]) => [
       id,
-      structured(program, id, {
+      structured(parts(id), id, {
         ...syntax,
         inline: syntax.print
           .replace('println!', 'print!')
@@ -220,10 +228,16 @@ export function literalInputs(python) {
 export const classicPages = [
   ...classicIntegers.keys(),
   ...effects.keys(),
+  832,
+  1541,
+  469,
   1173,
   780,
 ];
 export function classicInputs(pageid, python) {
+  if ([832, 1541, 469].includes(pageid)) {
+    return textExamples(pageid, python, integerInputs);
+  }
   if ([1173, 780].includes(pageid)) {
     return arrays(pageid, python, priorityInputs, templates);
   }

@@ -76,7 +76,14 @@ The inventory combines the original JSON with independent supplemental
 fixtures in `priority/supplemental.mjs`. The priority recipes supply Hebrew
 and Minimal Hebrew. The integer-search Python references and page 1172
 supply both Hebrew variants plus Agda, Blood, Crystal, Elixir, Kova and Rattle. Twenty
-empty or literal-output programs also cover Agda and Elixir. The integer
+empty or literal-output programs and twenty further standalone exercises
+also supply all eight profiles. These include signed decimal input, Unicode
+scalar and byte counts, palindromes, array iteration and real squared norms.
+Page 1185 guards the rest of the loop body instead of using an explicit
+continue statement. The remaining four standalone pages supply both Hebrew
+variants. Binary file copying (16), stderr (1623) and bounded random draws
+(2206 and 22873) still lack independent inputs in the six scalar dialects.
+Across these 639 contracts, 635 have all required independent inputs. The integer
 renderer passes Elixir bindings through both arms of each conditional and
 through each reduction. The Agda fixtures use immutable natural-number
 expressions on page 11948. For the other 594 integer cases they call the
@@ -84,17 +91,18 @@ shared Agda I/O library using independently assembled local bindings, updates,
 loops and branches. Run `bun --smol experiments/issue-89/verify-agda-integers.mjs`
 to check the input inventory and execute all 595 Agda-to-JavaScript readbacks
 against their pinned observations. This does not run the Agda compiler.
-The templates
-use neither translator output nor expected stdout as source material.
+The templates use neither translator output nor expected stdout as source material.
 Each digest in `priority/supplemental.sha256` binds the page ID, revision,
 Python reference and additional inputs. Run
 `bun experiments/issue-89/rosetta-inputs.mjs --read` to verify the manifest
 and check translation to JavaScript with ontology equivalence. Use
 `--write` only after reviewing changes to references or templates.
 The focused tests execute JavaScript readbacks for all twenty literal or
-empty programs and selected integer and priority cases. Native Elixir 1.14 matched
+empty programs, all 24 standalone exercises and selected integer and priority cases. Native Elixir 1.14 matched
 stdout on pages 458, 781, 1172, 6845, 11948 and 12786. It also warned about
-unused bindings on page 781. Other native scalar runtimes remain unverified.
+unused bindings on page 781. Native Elixir also ran pages 780, 832, 1173
+and 1185, with numeric comparison for squared norms, and smoke-tested
+pages 469 and 1541 using local stdin. Other native scalar runtimes remain unverified.
 
 The source table counts a current input even if other profiles are missing.
 The dated published-example table counts distinct tasks with at least one
