@@ -38,21 +38,21 @@ modules:
     files
       javascript
         js/src/formal/annotations.js
-          sha256 61949c3b6b4b18bfa3a6acd27cea930c007694c70a5838724c32417e91bf2d2b
+          sha256 f95f0303c67a9f57385c97a0591a14f10e1778fe1059afc2e4eb83de6305b674
           reexports
       rust
         rust/src/formal/parser/annotations.rs
-          sha256 a2f0a64eb6d99c96a0104fa68c70e0d02cfe734867854233d05d559df377b6d9
+          sha256 404c89e5331e50c0179f82d01be33664a67dbaa8214b5503b0ac95e5933be9d6
           reexports
     api
       annotatedhint
         implementations
           rust
-            rust/src/formal/parser/annotations.rs function annotated_hint 246
+            rust/src/formal/parser/annotations.rs function annotated_hint 257
       annotatedparameters
         implementations
           rust
-            rust/src/formal/parser/annotations.rs function annotated_parameters 217
+            rust/src/formal/parser/annotations.rs function annotated_parameters 228
       annotations
         implementations
           rust
@@ -66,11 +66,11 @@ modules:
           javascript
             js/src/formal/annotations.js function prototypeLength 85
           rust
-            rust/src/formal/parser/annotations.rs function prototype_length 190
+            rust/src/formal/parser/annotations.rs function prototype_length 201
       rejectcarrayparametersize
         implementations
           javascript
-            js/src/formal/annotations.js function rejectCArrayParameterSize 138
+            js/src/formal/annotations.js function rejectCArrayParameterSize 148
           rust
             rust/src/formal/parser/annotations.rs function reject_c_array_parameter_size 16
       typedepth
@@ -84,28 +84,28 @@ modules:
           javascript
             js/src/formal/annotations.js function typeHeadLength 48
           rust
-            rust/src/formal/parser/annotations.rs function type_head_length 146
+            rust/src/formal/parser/annotations.rs function type_head_length 157
       withannotations
         implementations
           javascript
-            js/src/formal/annotations.js function withAnnotations 163
+            js/src/formal/annotations.js function withAnnotations 173
   'module:js/src/formal/argument-passing.js'
     kind module
     files
       javascript
         js/src/formal/argument-passing.js
-          sha256 7f6b7f5f35c1c4d2270cad7e33142dace1156d21e23461f69d85012fcd91eb22
+          sha256 0c13501937843b6fb6afc187fc023a9d6208beeaaf7d7a3c4d98cd354ce52b00
           reexports
       rust
     api
       argumentpassing
         implementations
           javascript
-            js/src/formal/argument-passing.js function argumentPassing 50
+            js/src/formal/argument-passing.js function argumentPassing 53
       borrowarguments
         implementations
           javascript
-            js/src/formal/argument-passing.js function borrowArguments 111
+            js/src/formal/argument-passing.js function borrowArguments 114
   'module:js/src/formal/array-growth.js'
     kind module
     files
@@ -239,11 +239,11 @@ modules:
     files
       javascript
         js/src/formal/array-spellings.js
-          sha256 eba0eb3c91bef3b2e836a5f98edd195f03a75ea920da4cfa7dd1832e6e7100a3
+          sha256 3e24705e34d9e2615edf3b48bf32948c57498b2db4a81547fd9098323cfa8f3f
           reexports
       rust
         rust/src/formal/array_spellings.rs
-          sha256 031536f961d36cae25de5bcfdc38ab6b660978409e6de9834b944631a8f3823c
+          sha256 5b455869707d846832cf26f1e4b81594b21876e980a6f3c1094f306da1422df1
           reexports
     api
       arraycallargument
@@ -261,11 +261,11 @@ modules:
       arrayprelude
         implementations
           rust
-            rust/src/formal/array_spellings.rs function array_prelude 615
+            rust/src/formal/array_spellings.rs function array_prelude 623
       arraystatement
         implementations
           rust
-            rust/src/formal/array_spellings.rs function array_statement 508
+            rust/src/formal/array_spellings.rs function array_statement 516
       arraytypename
         implementations
           rust
@@ -279,15 +279,15 @@ modules:
       element
         implementations
           rust
-            rust/src/formal/array_spellings.rs function element 472
+            rust/src/formal/array_spellings.rs function element 480
       grouplengthcast
         implementations
           javascript
-            js/src/formal/array-spellings.js function groupLengthCast 658
+            js/src/formal/array-spellings.js function groupLengthCast 664
       indexassignment
         implementations
           rust
-            rust/src/formal/array_spellings.rs function index_assignment 519
+            rust/src/formal/array_spellings.rs function index_assignment 527
       isarraydeclaration
         implementations
           rust
@@ -600,29 +600,29 @@ modules:
     files
       javascript
         js/src/formal/c-pointers.js
-          sha256 ba0278500715683b341e64a84efdf630edcbea66f64dc9923ad834a1ad63d2af
+          sha256 2a016d3504785959335991b5bb4c4a26afedfe9b8fee247d8a6ae63f0f62a357
           reexports
       rust
         rust/src/formal/c_pointers.rs
-          sha256 a782b18ec94a7d081c2ebd69459e3b74e3f1d8182828de97b7f345d329967d74
+          sha256 ff56d16cf63f5df785483f487421f627f25f2d51812e0ff83e15fe60dbc54b52
           reexports
     api
       read
         implementations
           rust
-            rust/src/formal/c_pointers.rs function read 121
+            rust/src/formal/c_pointers.rs function read 198
       readpointerunit
         implementations
           javascript
-            js/src/formal/c-pointers.js function readPointerUnit 111
+            js/src/formal/c-pointers.js function readPointerUnit 176
       write
         implementations
           rust
-            rust/src/formal/c_pointers.rs function write 218
+            rust/src/formal/c_pointers.rs function write 307
       writepointerunit
         implementations
           javascript
-            js/src/formal/c-pointers.js function writePointerUnit 200
+            js/src/formal/c-pointers.js function writePointerUnit 274
   'module:js/src/formal/callable-writer.js'
     kind module
     files

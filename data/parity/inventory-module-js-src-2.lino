@@ -8,7 +8,7 @@ modules:
           reexports
       rust
         rust/src/rust_python.rs
-          sha256 7ff56216af2a46d14c6b493132a0a43465bdf4a37afe4c1b68580400ddc7fd58
+          sha256 5b7ab6032cfa000b2af920f723e4e666acfda3b93c88a71ec1cdc898749d38ad
           reexports
     api
       readmodule

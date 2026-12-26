@@ -22,7 +22,7 @@ modules:
       javascript
       rust
         rust/src/formal/dialects/scalar.rs
-          sha256 1ab8bffeea167f4cac7280c65b76e29ae4afe41f12ec8155bca3663978f154df
+          sha256 c00cd9d78d10b085104a1627f95a14b4934a0a9cbb3a6e6e179acbc1dd78d96c
           reexports
     api
       functiondefinition
@@ -61,13 +61,13 @@ modules:
       javascript
       rust
         rust/src/formal/rules/argument_passing.rs
-          sha256 3a6e2817638ff7cce56e43224760f5738d359d18574e7a32684708e25d49fe03
+          sha256 9d2fb0bcc7ee00b1427cece3052574be5fd823667046677f9a4ec5974edf890d
           reexports
     api
       borrow
         implementations
           rust
-            rust/src/formal/rules/argument_passing.rs function borrow 118
+            rust/src/formal/rules/argument_passing.rs function borrow 121
       infer
         implementations
           rust
@@ -78,7 +78,7 @@ modules:
       javascript
       rust
         rust/src/formal/scalar.rs
-          sha256 80ee3d9fad640df377218bfd1c2d7eeaea1c79c26637b47454d8d8acf139cf5a
+          sha256 7049e53cbb4d41934fff8e01c5e0037654d66c7b9b0d62950a74d8be8d817365
           reexports
     api
       syntax

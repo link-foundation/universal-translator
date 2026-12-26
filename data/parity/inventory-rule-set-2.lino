@@ -106,7 +106,7 @@ modules:
     files
       shared
         data/translation/questions.lino
-          sha256 6a88ae1be93c42111d46834d73a1c0cb8c2773a4e07b0ffa7d454cfcb68ed01b
+          sha256 d79ccb195d6f7b3c93ca7eb686bddfa7ec355de7524f97949f7500b8bb9a210b
   'rule-set:data/translation/ranked-grammar-programs.lino'
     kind rule-set
     files

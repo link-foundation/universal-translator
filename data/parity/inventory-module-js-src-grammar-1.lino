@@ -670,7 +670,7 @@ modules:
           reexports
       rust
         rust/src/grammar_workspace/links.rs
-          sha256 74bcbed7439d22066c3fa00ebad92b01389d92538ce9ad9dc822f4dcb259956b
+          sha256 7e3bc596a48fc46282ea222ec8c2756c8396ba89f5689c01c537d915da09252a
           reexports
     api
       nestgrammarlinks

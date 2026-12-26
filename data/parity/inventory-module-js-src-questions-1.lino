@@ -4,28 +4,28 @@ modules:
     files
       javascript
         js/src/questions/catalog.js
-          sha256 9621dc828870ff6dd8d6b89b759cc6da87621af075202685ac7abad7447c40b6
+          sha256 55dcd534cdbd5c638fce1b6e760256ac6a01796e0bd9805d505c52efd82de239
           reexports
         js/src/questions/identities.js
           sha256 34d5ca22360f9ffca9202caa070e3625c5e6b9cb00204b1bb1268c6202592a65
           reexports
       rust
         rust/src/questions/catalog.rs
-          sha256 a12786237516cb4fefe03da2779776f29045da0c65a1f93b2ae5d2c93158bdd7
+          sha256 9d439f8f2d245690bb8169425c986e3011c417d3f22e3582c939eb5782124f62
           reexports
     api
       catalog
         implementations
           javascript
-            js/src/questions/catalog.js VariableDeclarator catalog 289
+            js/src/questions/catalog.js VariableDeclarator catalog 335
       compile
         implementations
           rust
-            rust/src/questions/catalog.rs function compile 345
+            rust/src/questions/catalog.rs function compile 383
       compilequestions
         implementations
           javascript
-            js/src/questions/catalog.js function compileQuestions 195
+            js/src/questions/catalog.js function compileQuestions 228
       expand
         implementations
           rust
@@ -211,7 +211,7 @@ modules:
     files
       javascript
         js/src/questions/source.js
-          sha256 b1a91cc46beab28ccdbe2b227f9f176e7b369764587ea56ac5e566b191e8281d
+          sha256 a59d49652508d85d25b9489112b3028ae6e4db105fa46ecc9b89c70189657777
           reexports
       rust
     api
