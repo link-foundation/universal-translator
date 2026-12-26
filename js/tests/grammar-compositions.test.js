@@ -224,20 +224,17 @@ it('converts every scalar grammar offline and replays handwritten and generated 
           ),
         },
       });
-      const branches =
-        language === 'agda'
-          ? []
-          : ['x = 2\nif x < 3:\n    print(x)\nelse:\n    print(0)\n'];
+      const branch = 'x = 2\nif x < 3:\n    print(x)\nelse:\n    print(0)\n';
+      const counting = 'for i in range(1, 5):\n    print(i)\n';
       const loops = ['agda', 'elixir'].includes(language)
         ? []
-        : [
-            'for i in range(1, 5):\n    print(i)\n',
-            'x = 2\nwhile x > 0:\n    print(x)\n    x = x - 1\n',
-          ];
+        : ['x = 2\nwhile x > 0:\n    print(x)\n    x = x - 1\n'];
       const examples = [
         functions[language],
         ...[
-          ...branches,
+          branch,
+          counting,
+          'print(1 == 2)\n',
           ...loops,
           'print("שלום")\n',
           'print(True)\n',
@@ -257,18 +254,14 @@ it('converts every scalar grammar offline and replays handwritten and generated 
         );
       }
       const invalidControls = [
-        ...branches.map((input) =>
-          translator
-            .translate(input, 'python', language)
-            .replace('x < 3', 'x < )')
-        ),
-        ...loops
-          .slice(0, 1)
-          .map((input) =>
-            translator
-              .translate(input, 'python', language)
-              .replace(/\.\.(?:\.|<)?5/u, '..=5')
-          ),
+        translator
+          .translate(branch, 'python', language)
+          .replace(language === 'agda' ? '(x) <ᵇ (3)' : 'x < 3', 'x < )'),
+        translator
+          .translate(counting, 'python', language)
+          .replace('λ i →', 'λ i')
+          .replace('//1', '//0')
+          .replace(/\.\.(?:\.|<)?5/u, '..=5'),
       ];
       for (const malformed of [
         ...invalidControls,
