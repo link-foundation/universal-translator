@@ -3,6 +3,7 @@ use super::{Emitter, EmitterDialect, Parsed, Parser, ParserDialect, Result};
 use crate::formal::emitter::{Format, field};
 use crate::meta::{GrammarError, Node, Value};
 
+mod borrows;
 pub(super) struct Scalar;
 
 impl ParserDialect for Scalar {
@@ -66,6 +67,7 @@ fn scalar_type(e: &Emitter, ty: &str) -> Result<&'static str> {
     let types = e.syntax.types.ok_or_else(|| unsupported(e, ty))?;
     match ty {
         "integer" => Ok(types.integer),
+        "map" => Ok("UtCollection"),
         "real" if matches!(e.id(), "kova" | "blood") => Ok("f64"),
         "boolean" => Ok(types.boolean),
         "text" => Ok(types.text),
@@ -433,6 +435,12 @@ impl EmitterDialect for Scalar {
             let arg = p.str("name").unwrap_or_default();
             args.push(if elixir {
                 arg.to_owned()
+            } else if p.flag("writable") == Some(true) {
+                if e.id() == "blood" {
+                    format!("mut {arg}: UtCollection")
+                } else {
+                    format!("{arg}: mut UtCollection")
+                }
             } else {
                 format!(
                     "{arg}: {}",
@@ -474,6 +482,8 @@ impl EmitterDialect for Scalar {
     }
 
     fn program(&self, e: &mut Emitter, p: &Node) -> Result<String> {
+        let prepared = matches!(e.id(), "blood" | "kova").then(|| borrows::prepare(p));
+        let p = prepared.as_ref().unwrap_or(p);
         e.comments(p, "comments");
         let body = field(p, "main")?;
         let main = !body.nodes("statements").is_empty();

@@ -342,7 +342,16 @@ pub(in crate::formal) fn normalize(mut tokens: Vec<Token>, id: &str) -> Parsed<V
     let mut i = 0;
     while i < ts.len() {
         let t = &ts[i];
-        if skip.contains(&i) || at(ts, i, &["pub", "fn"]) {
+        let previous = i.checked_sub(1).map(|n| ts[n].value.as_str());
+        if at(ts, i, &["UtCollection"]) && matches!(previous, Some(":" | "mut" | "->" | ")")) {
+            out.push(word(t, "i64"));
+            i += 1;
+            continue;
+        }
+        if skip.contains(&i)
+            || at(ts, i, &["pub", "fn"])
+            || (at(ts, i, &["mut"]) && matches!(previous, Some("(" | "," | ":")))
+        {
             i += 1;
             continue;
         }

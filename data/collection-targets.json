@@ -1,4 +1,6 @@
 {
+  "kova": { "typed": true, "typedStores": true },
+  "blood": { "typed": true, "typedStores": true },
   "rattle": { "typed": true, "typedStores": true },
   "crystal": { "typed": true },
   "elixir": {},

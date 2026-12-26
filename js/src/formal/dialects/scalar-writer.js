@@ -1,3 +1,4 @@
+import { scalarBorrows } from './scalar-borrows.js';
 import { walk } from '../../meta/tree.js';
 import {
   prepareRuntimeOperations,
@@ -304,9 +305,22 @@ function kovaImports(emitter, program) {
   }
 }
 
+function scalarParameter(writer, p) {
+  const type = writer.scalarType(p.type);
+  if (!p.writable) {
+    return `${p.name}: ${type}`;
+  }
+  return writer.id === 'blood'
+    ? `mut ${p.name}: ${type}`
+    : `${p.name}: mut ${type}`;
+}
+
 export const scalarWriter = (Base) =>
   class ScalarEmitter extends withOutputAndControlFlow(Base) {
     scalarType(type) {
+      if (type === 'map') {
+        return 'UtCollection';
+      }
       if (type === 'real' && ['kova', 'blood'].includes(this.id)) {
         return 'f64';
       }
@@ -381,7 +395,7 @@ export const scalarWriter = (Base) =>
         this.line(`def ${f.name}(${params.join(', ')}) do`);
       } else {
         const args = f.parameters
-          .map((p) => `${p.name}: ${this.scalarType(p.type)}`)
+          .map((p) => scalarParameter(this, p))
           .join(', ');
         const result =
           f.returnType === 'nothing'
@@ -402,6 +416,7 @@ export const scalarWriter = (Base) =>
       this.line(this.id === 'elixir' ? 'end' : '}');
     }
     program(program) {
+      program = scalarBorrows(program, this.id);
       this.comments(program, 'comments');
       const main = program.main.statements.length > 0;
       prepareRuntimeOperations(this, program);

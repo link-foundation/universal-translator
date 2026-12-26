@@ -1,4 +1,6 @@
 {
+  "kova": { "handle": "map" },
+  "blood": { "handle": "map" },
   "rattle": { "handle": "integer" },
   "crystal": { "handle": "integer" },
   "elixir": { "handle": "integer" },

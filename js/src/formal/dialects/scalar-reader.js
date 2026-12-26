@@ -373,6 +373,14 @@ function nativeTokens(tokens, id) {
       }
       continue;
     }
+    const previous = tokens[i - 1]?.value;
+    if (at('mut') && ['(', ',', ':'].includes(previous)) {
+      continue;
+    }
+    if (at('UtCollection') && [':', 'mut', '->', ')'].includes(previous)) {
+      out.push(word(tokens[i], 'i64'));
+      continue;
+    }
     if (at('pub', 'fn')) {
       continue;
     }
