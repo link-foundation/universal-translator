@@ -194,6 +194,7 @@ describe('repository synchronization', () => {
     const report = inspectSync(root, manifest);
     assert.equal(report.clean, true, JSON.stringify(report.drift));
     assert.ok(report.modules > 3500);
+    assert.deepEqual(report.gaps, []);
     const modules = readInventory(root, manifest);
     assert.ok(modules.some((entry) => entry.kind === 'support'));
     for (const prefix of [

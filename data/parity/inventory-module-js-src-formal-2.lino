@@ -600,7 +600,14 @@ modules:
           sha256 c2b204d3a2ee2987ba573fa81e77c981969e5b8d47015f73efe74e419b55bb30
           reexports
       rust
+        rust/src/formal/scalar/reader.rs
+          sha256 23450fa6b0b5cd2f3bcd14b147c0c5c90250493d6ed16b3575472b6b7f244ae1
+          reexports
     api
+      normalize
+        implementations
+          rust
+            rust/src/formal/scalar/reader.rs function normalize 224
       scalarreader
         implementations
           javascript
@@ -613,11 +620,31 @@ modules:
           sha256 4be5b7344d82a204b653faba88af8b77201841973ae093a9fb763bdbb9868343
           reexports
       rust
+        rust/src/formal/dialects/scalar.rs
+          sha256 c00cd9d78d10b085104a1627f95a14b4934a0a9cbb3a6e6e179acbc1dd78d96c
+          reexports
     api
+      functiondefinition
+        implementations
+          rust
+            rust/src/formal/dialects/scalar.rs trait-method function_definition 9
+            rust/src/formal/dialects/scalar.rs trait-method function_definition 215
+      print
+        implementations
+          rust
+            rust/src/formal/dialects/scalar.rs trait-method print 150
+      program
+        implementations
+          rust
+            rust/src/formal/dialects/scalar.rs trait-method program 253
       scalarwriter
         implementations
           javascript
             js/src/formal/dialects/scalar-writer.js function scalarWriter 80
+      statement
+        implementations
+          rust
+            rust/src/formal/dialects/scalar.rs trait-method statement 181
   'module:js/src/formal/dialects/shared.js'
     kind module
     files
@@ -1469,22 +1496,3 @@ modules:
         implementations
           javascript
             js/src/formal/exception-parser.js function withExceptionParser 78
-  'module:js/src/formal/for-each.js'
-    kind module
-    files
-      javascript
-        js/src/formal/for-each.js
-          sha256 123aaa470aa88813752b552c90ba3b32df9da1420343fb2709a8417609369760
-          reexports
-            raiseForEach
-      rust
-        rust/src/formal/for_each.rs
-          sha256 f21ac5f6a334dfc3c2bf3e13da01b64d0f2949e8f22766e1be69641400b4c322
-          reexports
-    api
-      expandforeach
-        implementations
-          javascript
-            js/src/formal/for-each.js function expandForEach 12
-          rust
-            rust/src/formal/for_each.rs function expand_for_each 13

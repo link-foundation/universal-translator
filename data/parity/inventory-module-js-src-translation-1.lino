@@ -538,7 +538,7 @@ modules:
           reexports
       rust
         rust/src/fragments.rs
-          sha256 464bc457e5899f978a4c857e2c2f839065989bee1a84c75a9143295e986ae515
+          sha256 a2d419569841bab8c39f58c0f9c2d25a11eaff3e6e0e4c90d5e3f77e3ea0c702
           reexports
     api
       asstr
@@ -612,7 +612,7 @@ modules:
           reexports
       rust
         rust/src/layout.rs
-          sha256 6850a03f4ae62d40cfb3da322612c225e5d0378a7597fd79c50136a68037cfeb
+          sha256 9bfdf1ddafae8cabd97b6db6d67e915a58821e0a6b8bbfd97c9c087ff489b62a
           reexports
     api
       aligncomments
@@ -624,7 +624,11 @@ modules:
           javascript
             js/src/translation/layout.js function alignTokens 320
           rust
-            rust/src/layout.rs function align_tokens 385
+            rust/src/layout.rs function align_tokens 408
+      fromstr
+        implementations
+          rust
+            rust/src/layout.rs trait-method from_str 35
       layoutsyntax
         implementations
           javascript
@@ -634,17 +638,17 @@ modules:
           javascript
             js/src/translation/layout.js function layoutTokens 176
           rust
-            rust/src/layout.rs function layout_tokens 237
+            rust/src/layout.rs function layout_tokens 260
       of
         implementations
           rust
-            rust/src/layout.rs function of 110
+            rust/src/layout.rs function of 133
       transferlayout
         implementations
           javascript
             js/src/translation/layout.js function transferLayout 622
           rust
-            rust/src/layout.rs function transfer_layout 773
+            rust/src/layout.rs function transfer_layout 796
   'module:js/src/translation/nesting.js'
     kind module
     files

@@ -135,6 +135,43 @@ describe('parity between implementation files', () => {
     }
     for (const [source, ...ports] of [
       ['bin/universal-translator.js', 'rust/src/main.rs'],
+      ['bin/sync.js', 'bin/parity.js', 'rust/src/live.rs'],
+      [
+        'js/src/questions/discovery.js',
+        'js/src/questions/search.js',
+        'rust/src/live.rs',
+      ],
+      [
+        'js/src/questions/source.js',
+        'js/src/questions/lookup.js',
+        'rust/src/questions.rs',
+      ],
+      [
+        'js/src/formal/argument-passing.js',
+        'rust/src/formal/rules/argument_passing.rs',
+      ],
+      [
+        'js/src/formal/dialects/scalar-reader.js',
+        'rust/src/formal/scalar/reader.rs',
+      ],
+      [
+        'js/src/formal/dialects/scalar-writer.js',
+        'rust/src/formal/dialects/scalar.rs',
+      ],
+      [
+        'js/src/formal/python-recovery.js',
+        'rust/src/formal/parser/concrete/python_recovery.rs',
+      ],
+      [
+        'js/src/formal/rust-maps.js',
+        'rust/src/formal/common_library/rust_maps.rs',
+      ],
+      [
+        'js/src/grammar/tree-sitter-syntax.js',
+        'js/src/grammar/tree-sitter-coverage.js',
+        'js/src/grammar/tree-sitter-data.js',
+        'rust/src/grammar_workspace/tree_sitter.rs',
+      ],
       [
         'js/src/common-library.mjs',
         'common-library/common-library.d.mts',

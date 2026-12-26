@@ -50,91 +50,6 @@ modules:
         implementations
           javascript
             js/src/questions/catalog.js function validPath 15
-  'module:js/src/questions/discovery.js'
-    kind module
-    files
-      javascript
-        js/src/questions/discovery.d.ts
-          sha256 307cc66cd00beb455248dc916221c02b73e45d5483d5ae56dc3ad3724e8b4fb4
-          reexports
-        js/src/questions/discovery.js
-          sha256 6b854ddb0590e93de1e122c491568599aca1a07c6fdfdffb92067e49198d10d4
-          reexports
-      rust
-    api
-      accepted
-        implementations
-          javascript
-            js/src/questions/discovery.d.ts TSPropertySignature QuestionEvidence.accepted 6
-      api
-        implementations
-          javascript
-            js/src/questions/discovery.d.ts TSPropertySignature DiscoveryOptions.api 14
-      code
-        implementations
-          javascript
-            js/src/questions/discovery.d.ts TSPropertySignature QuestionTrial.code 9
-      discoverquestion
-        implementations
-          javascript
-            js/src/questions/discovery.d.ts function discoverQuestion 22
-            js/src/questions/discovery.js function discoverQuestion 139
-      discoveryoptions
-        implementations
-          javascript
-            js/src/questions/discovery.d.ts TSInterfaceDeclaration DiscoveryOptions 13
-      evidence
-        implementations
-          javascript
-            js/src/questions/discovery.d.ts TSPropertySignature DiscoveryOptions.evidence 18
-      examples
-        implementations
-          javascript
-            js/src/questions/discovery.d.ts TSPropertySignature DiscoveryOptions.examples 16
-      fetch
-        implementations
-          javascript
-            js/src/questions/discovery.d.ts TSPropertySignature DiscoveryOptions.fetch 20
-      meta
-        implementations
-          javascript
-            js/src/questions/discovery.d.ts TSPropertySignature QuestionTrial.meta 10
-      path
-        implementations
-          javascript
-            js/src/questions/discovery.d.ts TSPropertySignature QuestionTrial.path 11
-      publicsearch
-        implementations
-          javascript
-            js/src/questions/discovery.d.ts TSPropertySignature DiscoveryOptions.publicSearch 19
-      questionevidence
-        implementations
-          javascript
-            js/src/questions/discovery.d.ts TSInterfaceDeclaration QuestionEvidence 2
-      questiontrial
-        implementations
-          javascript
-            js/src/questions/discovery.d.ts TSInterfaceDeclaration QuestionTrial 8
-      signal
-        implementations
-          javascript
-            js/src/questions/discovery.d.ts TSPropertySignature DiscoveryOptions.signal 15
-      text
-        implementations
-          javascript
-            js/src/questions/discovery.d.ts TSPropertySignature QuestionEvidence.text 3
-      url
-        implementations
-          javascript
-            js/src/questions/discovery.d.ts TSPropertySignature QuestionEvidence.url 4
-      verify
-        implementations
-          javascript
-            js/src/questions/discovery.d.ts TSPropertySignature DiscoveryOptions.verify 17
-      votes
-        implementations
-          javascript
-            js/src/questions/discovery.d.ts TSPropertySignature QuestionEvidence.votes 5
   'module:js/src/questions/lookup.js'
     kind module
     files
@@ -143,19 +58,37 @@ modules:
           sha256 9051b8134b7c8ab45ae6ef7ed2aed1cb36cc789489cc9e6f468f96f3f0638d03
           reexports
         js/src/questions/lookup.js
-          sha256 7e6e8fc6cd1fbf3bc1c0ea13407ff2982e52433e61821ae3844a76b5524417d2
+          sha256 ea07ce547b69c65319c433b6195c343451c47401466687910ab4b5bf59dabe3e
           reexports
             validPath
+        js/src/questions/source.js
+          sha256 a59d49652508d85d25b9489112b3028ae6e4db105fa46ecc9b89c70189657777
+          reexports
       rust
+        rust/src/questions.rs
+          sha256 b22164218e1a13a5f471099ccc6f624f70600b91ab3c1e811892192aef1ddb0d
+          reexports
     api
       api
         implementations
           javascript
             js/src/questions/lookup.d.ts TSPropertySignature QuestionOptions.api 11
+      dialect
+        implementations
+          rust
+            rust/src/questions.rs function dialect 146
       from
         implementations
           javascript
             js/src/questions/lookup.d.ts TSPropertySignature QuestionOptions.from 10
+      isquestionapi
+        implementations
+          javascript
+            js/src/questions/lookup.js function isQuestionApi 17
+      lookup
+        implementations
+          rust
+            rust/src/questions.rs function lookup 200
       lookupdialect
         implementations
           javascript
@@ -163,11 +96,11 @@ modules:
       lookupof
         implementations
           javascript
-            js/src/questions/lookup.js function lookupOf 70
+            js/src/questions/lookup.js function lookupOf 80
       lookupprogram
         implementations
           javascript
-            js/src/questions/lookup.js function lookupProgram 52
+            js/src/questions/lookup.js function lookupProgram 62
       path
         implementations
           javascript
@@ -180,42 +113,36 @@ modules:
         implementations
           javascript
             js/src/questions/lookup.d.ts TSInterfaceDeclaration QuestionOptions 9
-      readlookup
-        implementations
-          javascript
-            js/src/questions/lookup.js function readLookup 137
-      translatequestion
-        implementations
-          javascript
-            js/src/questions/lookup.d.ts function translateQuestion 15
-            js/src/questions/lookup.js function translateQuestion 209
-      writelookup
-        implementations
-          javascript
-            js/src/questions/lookup.js function writeLookup 168
-  'module:js/src/questions/search.js'
-    kind module
-    files
-      javascript
-        js/src/questions/search.js
-          sha256 ef9c620c5c9a145cbd571941b0bd49aec1ab680b72d29df7915811e6498160dc
-          reexports
-      rust
-    api
-      searchpublic
-        implementations
-          javascript
-            js/src/questions/search.js function searchPublic 104
-  'module:js/src/questions/source.js'
-    kind module
-    files
-      javascript
-        js/src/questions/source.js
-          sha256 a59d49652508d85d25b9489112b3028ae6e4db105fa46ecc9b89c70189657777
-          reexports
-      rust
-    api
       questionsource
         implementations
           javascript
             js/src/questions/source.js VariableDeclarator questionSource 3
+      readlookup
+        implementations
+          javascript
+            js/src/questions/lookup.js function readLookup 147
+      readsource
+        implementations
+          rust
+            rust/src/questions.rs function read_source 150
+      translate
+        implementations
+          rust
+            rust/src/questions.rs function translate 279
+      translatequestion
+        implementations
+          javascript
+            js/src/questions/lookup.d.ts function translateQuestion 15
+            js/src/questions/lookup.js function translateQuestion 219
+      withquestionapi
+        implementations
+          rust
+            rust/src/questions.rs function with_question_api 15
+      write
+        implementations
+          rust
+            rust/src/questions.rs function write 233
+      writelookup
+        implementations
+          javascript
+            js/src/questions/lookup.js function writeLookup 178

@@ -137,11 +137,20 @@ modules:
           sha256 e855db37d90ba3dd6f136b5fea0f8c3982acc33016ca6c936152fa2550875f35
           reexports
       rust
+        rust/src/formal/common_library/rust_maps.rs
+          sha256 cd4adc1bf464da46e5aba1947f60912b672093726e3db8af6004835c70048bd5
+          reexports
     api
       moduleimports
         implementations
           javascript
             js/src/formal/rust-maps.js function moduleImports 55
+          rust
+            rust/src/formal/common_library/rust_maps.rs function module_imports 60
+      reader
+        implementations
+          rust
+            rust/src/formal/common_library/rust_maps.rs function reader 18
       rustmaps
         implementations
           javascript

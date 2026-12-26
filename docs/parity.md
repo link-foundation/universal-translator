@@ -62,7 +62,12 @@ The inventory includes the CLI, the common library's ES module, CommonJS and
 TypeScript files, their Rust implementation, and the engines under `js/src`
 and `rust/src`. The generated ontology and natural-language sources share
 groups with the Rust modules that embed the same files using `include_str!`.
-The parity test checks every embedded path.
+The parity test checks every embedded path. Both CLIs run the same
+`sync` inspector. Rust uses the Node.js companion for this command,
+verified question discovery and the web Tree-sitter runtime. Module
+pairing covers these shared implementations as well as native ports.
+`apiGaps` still records names declared in only one engine, including
+language-specific types, internal helpers and differently named adapters.
 Split and combined ports use the existing
 [module map](../experiments/issue-32/module-paths.mjs); connected components own
 each implementation file once. `api` lists exported JavaScript bindings, public

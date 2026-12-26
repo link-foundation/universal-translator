@@ -1,4 +1,23 @@
 modules:
+  'module:js/src/formal/for-each.js'
+    kind module
+    files
+      javascript
+        js/src/formal/for-each.js
+          sha256 123aaa470aa88813752b552c90ba3b32df9da1420343fb2709a8417609369760
+          reexports
+            raiseForEach
+      rust
+        rust/src/formal/for_each.rs
+          sha256 f21ac5f6a334dfc3c2bf3e13da01b64d0f2949e8f22766e1be69641400b4c322
+          reexports
+    api
+      expandforeach
+        implementations
+          javascript
+            js/src/formal/for-each.js function expandForEach 12
+          rust
+            rust/src/formal/for_each.rs function expand_for_each 13
   'module:js/src/formal/function-forms.js'
     kind module
     files
@@ -874,6 +893,9 @@ modules:
         rust/src/formal/query_languages.rs
           sha256 8917cc26a2fea6ca98cc3629df24414fb28fc4d507a44516da4d303022b3991a
           reexports
+        rust/src/formal/scalar.rs
+          sha256 7049e53cbb4d41934fff8e01c5e0037654d66c7b9b0d62950a74d8be8d817365
+          reexports
     api
       embeds
         implementations
@@ -937,6 +959,10 @@ modules:
         implementations
           rust
             rust/src/formal/languages.rs function supports_machine_array_parameters 1414
+      syntax
+        implementations
+          rust
+            rust/src/formal/scalar.rs function syntax 9
   'module:js/src/formal/lexer.js'
     kind module
     files
@@ -1382,99 +1408,3 @@ modules:
             js/src/formal/machine-assembly.js function writeGas 265
           rust
             rust/src/formal/machine_assembly.rs function write_gas 348
-  'module:js/src/formal/machine-io.js'
-    kind module
-    files
-      javascript
-        js/src/formal/machine-io.js
-          sha256 8c6287f3f1a77ed9cf7e20ed6e5974e027ce65f3eb92477ac974d4854f14fe6f
-          reexports
-      rust
-        rust/src/formal/machine_io.rs
-          sha256 b4064d8788cd6e17600c4dc74edea07bd08b3e556a14ff7401c7681db2bd5559
-          reexports
-    api
-      all
-        implementations
-          rust
-            rust/src/formal/machine_io.rs function all 140
-      allnative
-        implementations
-          rust
-            rust/src/formal/machine_io.rs function all_native 144
-      fortarget
-        implementations
-          rust
-            rust/src/formal/machine_io.rs function for_target 78
-      fromkind
-        implementations
-          rust
-            rust/src/formal/machine_io.rs function from_kind 66
-      fromname
-        implementations
-          rust
-            rust/src/formal/machine_io.rs function from_name 72
-      fromnativename
-        implementations
-          rust
-            rust/src/formal/machine_io.rs function from_native_name 96
-      fromwatname
-        implementations
-          rust
-            rust/src/formal/machine_io.rs function from_wat_name 87
-      lift
-        implementations
-          rust
-            rust/src/formal/machine_io.rs function lift 162
-      liftmachineio
-        implementations
-          javascript
-            js/src/formal/machine-io.js function liftMachineIo 74
-      machineioname
-        implementations
-          javascript
-            js/src/formal/machine-io.js function machineIoName 57
-      machineiooperations
-        implementations
-          javascript
-            js/src/formal/machine-io.js VariableDeclarator machineIoOperations 59
-      machineiooperationsfor
-        implementations
-          javascript
-            js/src/formal/machine-io.js function machineIoOperationsFor 60
-      machineioparameters
-        implementations
-          javascript
-            js/src/formal/machine-io.js function machineIoParameters 64
-      machinetextlengths
-        implementations
-          javascript
-            js/src/formal/machine-io.js VariableDeclarator machineTextLengths 23
-      name
-        implementations
-          rust
-            rust/src/formal/machine_io.rs function name 118
-      parameters
-        implementations
-          rust
-            rust/src/formal/machine_io.rs function parameters 148
-      supports
-        implementations
-          rust
-            rust/src/formal/machine_io.rs function supports 3
-      typedwasmioimports
-        implementations
-          javascript
-            js/src/formal/machine-io.js VariableDeclarator typedWasmIoImports 52
-      wasmiosignature
-        implementations
-          javascript
-            js/src/formal/machine-io.js function wasmIoSignature 69
-      watimport
-        implementations
-          rust
-            rust/src/formal/machine_io.rs function wat_import 100
-      watsignature
-        implementations
-          rust
-            rust/src/formal/machine_io.rs function wat_signature 108

@@ -97,15 +97,26 @@ modules:
           sha256 0c13501937843b6fb6afc187fc023a9d6208beeaaf7d7a3c4d98cd354ce52b00
           reexports
       rust
+        rust/src/formal/rules/argument_passing.rs
+          sha256 9d2fb0bcc7ee00b1427cece3052574be5fd823667046677f9a4ec5974edf890d
+          reexports
     api
       argumentpassing
         implementations
           javascript
             js/src/formal/argument-passing.js function argumentPassing 53
+      borrow
+        implementations
+          rust
+            rust/src/formal/rules/argument_passing.rs function borrow 121
       borrowarguments
         implementations
           javascript
             js/src/formal/argument-passing.js function borrowArguments 114
+      infer
+        implementations
+          rust
+            rust/src/formal/rules/argument_passing.rs function infer 34
   'module:js/src/formal/array-growth.js'
     kind module
     files

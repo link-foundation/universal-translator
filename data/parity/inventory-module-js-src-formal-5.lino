@@ -1,4 +1,100 @@
 modules:
+  'module:js/src/formal/machine-reals.js'
+    kind module
+    files
+      javascript
+        js/src/formal/machine-reals.js
+          sha256 6a6fbd5faeb9f1bb8ee723b9c3afe47a92f7fb8dd110601408bcabade893e0d5
+          reexports
+      rust
+        rust/src/formal/machine_reals.rs
+          sha256 485d132778b4a0c987710c1fff6ea103d7688ae0bbc419a08b06fca42676e9f9
+          reexports
+    api
+      armcondition
+        implementations
+          rust
+            rust/src/formal/machine_reals.rs function arm_condition 98
+      armrealcondition
+        implementations
+          javascript
+            js/src/formal/machine-reals.js function armRealCondition 61
+      floatingarithmetic
+        implementations
+          javascript
+            js/src/formal/machine-reals.js VariableDeclarator floatingArithmetic 17
+      floatingoperator
+        implementations
+          javascript
+            js/src/formal/machine-reals.js VariableDeclarator floatingOperator 29
+          rust
+            rust/src/formal/machine_reals.rs function floating_operator 62
+      machinetypecomment
+        implementations
+          javascript
+            js/src/formal/machine-reals.js function machineTypeComment 94
+      managedruntime
+        implementations
+          rust
+            rust/src/formal/machine_reals.rs function managed_runtime 38
+      nativerealruntime
+        implementations
+          javascript
+            js/src/formal/machine-reals.js function nativeRealRuntime 71
+      nativerealsource
+        implementations
+          javascript
+            js/src/formal/machine-reals.js function nativeRealSource 25
+      nativeruntime
+        implementations
+          rust
+            rust/src/formal/machine_reals.rs function native_runtime 24
+      nativesource
+        implementations
+          rust
+            rust/src/formal/machine_reals.rs function native_source 142
+      opposite
+        implementations
+          rust
+            rust/src/formal/machine_reals.rs function opposite 110
+      parserealbits
+        implementations
+          javascript
+            js/src/formal/machine-reals.js function parseRealBits 11
+      readmachinetypes
+        implementations
+          javascript
+            js/src/formal/machine-reals.js function readMachineTypes 111
+      realbits
+        implementations
+          javascript
+            js/src/formal/machine-reals.js function realBits 5
+          rust
+            rust/src/formal/machine_reals.rs function real_bits 42
+      realbranchrules
+        implementations
+          javascript
+            js/src/formal/machine-reals.js rule-set realBranchRules 82
+      realliteral
+        implementations
+          rust
+            rust/src/formal/machine_reals.rs function real_literal 46
+      typecomment
+        implementations
+          rust
+            rust/src/formal/machine_reals.rs function type_comment 122
+      uses
+        implementations
+          rust
+            rust/src/formal/machine_reals.rs function uses 20
+      x86jump
+        implementations
+          rust
+            rust/src/formal/machine_reals.rs function x86_jump 72
+      x86realjump
+        implementations
+          javascript
+            js/src/formal/machine-reals.js function x86RealJump 46
   'module:js/src/formal/machine-shared.js'
     kind module
     files
@@ -959,7 +1055,14 @@ modules:
           sha256 5993892ce572230d7f125863926a1b63f912ca5736ffe132a0a90d9beae9c65a
           reexports
       rust
+        rust/src/formal/parser/concrete/python_recovery.rs
+          sha256 7bcef3706295c975d61aeec15d83a8f6b6d22571bb4e366ad005ea21b2eedd4b
+          reexports
     api
+      recover
+        implementations
+          rust
+            rust/src/formal/parser/concrete/python_recovery.rs function recover 5
       recoverpythontests
         implementations
           javascript

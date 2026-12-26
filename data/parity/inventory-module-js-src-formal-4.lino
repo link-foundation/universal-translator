@@ -1,4 +1,100 @@
 modules:
+  'module:js/src/formal/machine-io.js'
+    kind module
+    files
+      javascript
+        js/src/formal/machine-io.js
+          sha256 8c6287f3f1a77ed9cf7e20ed6e5974e027ce65f3eb92477ac974d4854f14fe6f
+          reexports
+      rust
+        rust/src/formal/machine_io.rs
+          sha256 b4064d8788cd6e17600c4dc74edea07bd08b3e556a14ff7401c7681db2bd5559
+          reexports
+    api
+      all
+        implementations
+          rust
+            rust/src/formal/machine_io.rs function all 140
+      allnative
+        implementations
+          rust
+            rust/src/formal/machine_io.rs function all_native 144
+      fortarget
+        implementations
+          rust
+            rust/src/formal/machine_io.rs function for_target 78
+      fromkind
+        implementations
+          rust
+            rust/src/formal/machine_io.rs function from_kind 66
+      fromname
+        implementations
+          rust
+            rust/src/formal/machine_io.rs function from_name 72
+      fromnativename
+        implementations
+          rust
+            rust/src/formal/machine_io.rs function from_native_name 96
+      fromwatname
+        implementations
+          rust
+            rust/src/formal/machine_io.rs function from_wat_name 87
+      lift
+        implementations
+          rust
+            rust/src/formal/machine_io.rs function lift 162
+      liftmachineio
+        implementations
+          javascript
+            js/src/formal/machine-io.js function liftMachineIo 74
+      machineioname
+        implementations
+          javascript
+            js/src/formal/machine-io.js function machineIoName 57
+      machineiooperations
+        implementations
+          javascript
+            js/src/formal/machine-io.js VariableDeclarator machineIoOperations 59
+      machineiooperationsfor
+        implementations
+          javascript
+            js/src/formal/machine-io.js function machineIoOperationsFor 60
+      machineioparameters
+        implementations
+          javascript
+            js/src/formal/machine-io.js function machineIoParameters 64
+      machinetextlengths
+        implementations
+          javascript
+            js/src/formal/machine-io.js VariableDeclarator machineTextLengths 23
+      name
+        implementations
+          rust
+            rust/src/formal/machine_io.rs function name 118
+      parameters
+        implementations
+          rust
+            rust/src/formal/machine_io.rs function parameters 148
+      supports
+        implementations
+          rust
+            rust/src/formal/machine_io.rs function supports 3
+      typedwasmioimports
+        implementations
+          javascript
+            js/src/formal/machine-io.js VariableDeclarator typedWasmIoImports 52
+      wasmiosignature
+        implementations
+          javascript
+            js/src/formal/machine-io.js function wasmIoSignature 69
+      watimport
+        implementations
+          rust
+            rust/src/formal/machine_io.rs function wat_import 100
+      watsignature
+        implementations
+          rust
+            rust/src/formal/machine_io.rs function wat_signature 108
   'module:js/src/formal/machine-llvm.js'
     kind module
     files
@@ -1349,99 +1445,3 @@ modules:
             js/src/formal/machine-reader.js function readNasm 423
           rust
             rust/src/formal/machine_reader.rs function read_nasm 481
-  'module:js/src/formal/machine-reals.js'
-    kind module
-    files
-      javascript
-        js/src/formal/machine-reals.js
-          sha256 6a6fbd5faeb9f1bb8ee723b9c3afe47a92f7fb8dd110601408bcabade893e0d5
-          reexports
-      rust
-        rust/src/formal/machine_reals.rs
-          sha256 485d132778b4a0c987710c1fff6ea103d7688ae0bbc419a08b06fca42676e9f9
-          reexports
-    api
-      armcondition
-        implementations
-          rust
-            rust/src/formal/machine_reals.rs function arm_condition 98
-      armrealcondition
-        implementations
-          javascript
-            js/src/formal/machine-reals.js function armRealCondition 61
-      floatingarithmetic
-        implementations
-          javascript
-            js/src/formal/machine-reals.js VariableDeclarator floatingArithmetic 17
-      floatingoperator
-        implementations
-          javascript
-            js/src/formal/machine-reals.js VariableDeclarator floatingOperator 29
-          rust
-            rust/src/formal/machine_reals.rs function floating_operator 62
-      machinetypecomment
-        implementations
-          javascript
-            js/src/formal/machine-reals.js function machineTypeComment 94
-      managedruntime
-        implementations
-          rust
-            rust/src/formal/machine_reals.rs function managed_runtime 38
-      nativerealruntime
-        implementations
-          javascript
-            js/src/formal/machine-reals.js function nativeRealRuntime 71
-      nativerealsource
-        implementations
-          javascript
-            js/src/formal/machine-reals.js function nativeRealSource 25
-      nativeruntime
-        implementations
-          rust
-            rust/src/formal/machine_reals.rs function native_runtime 24
-      nativesource
-        implementations
-          rust
-            rust/src/formal/machine_reals.rs function native_source 142
-      opposite
-        implementations
-          rust
-            rust/src/formal/machine_reals.rs function opposite 110
-      parserealbits
-        implementations
-          javascript
-            js/src/formal/machine-reals.js function parseRealBits 11
-      readmachinetypes
-        implementations
-          javascript
-            js/src/formal/machine-reals.js function readMachineTypes 111
-      realbits
-        implementations
-          javascript
-            js/src/formal/machine-reals.js function realBits 5
-          rust
-            rust/src/formal/machine_reals.rs function real_bits 42
-      realbranchrules
-        implementations
-          javascript
-            js/src/formal/machine-reals.js rule-set realBranchRules 82
-      realliteral
-        implementations
-          rust
-            rust/src/formal/machine_reals.rs function real_literal 46
-      typecomment
-        implementations
-          rust
-            rust/src/formal/machine_reals.rs function type_comment 122
-      uses
-        implementations
-          rust
-            rust/src/formal/machine_reals.rs function uses 20
-      x86jump
-        implementations
-          rust
-            rust/src/formal/machine_reals.rs function x86_jump 72
-      x86realjump
-        implementations
-          javascript
-            js/src/formal/machine-reals.js function x86RealJump 46
