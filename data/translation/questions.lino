@@ -207,6 +207,8 @@ questions:
     Parameter
       typed-record: data (literal ': { ') model-name (literal ': { ') field-name
         literal ': string } }'
+      typed-api: api (literal ': { ') model-name (literal ': { ') field-name empty-arguments
+        literal ': string } }'
       c-lookup: (literal 'const char *(*get)(const char *') comma
         literal 'const char *)'
       csharp-lookup: (literal System.Func<string) comma (literal string) comma
@@ -357,6 +359,7 @@ questions:
       typescript-web: (literal 'async ') js-head (literal '(') url (literal ': string) ') web-body
       python-web: json-module line urllib line line py-head url-arguments (literal ':') line indent (literal 'with ') web-url (literal ' as ') response (literal ':') line indent indent python-web-result
       javascript-program: js-head api-arguments (literal ' ') getter-body
+      typescript-program: js-head (literal '(') typed-api (literal ') ') getter-body
       python-program: py-head api-arguments (literal ':') line indent return-getter
     Word
       which:
@@ -694,6 +697,7 @@ questions:
       targets
         python python-linux-bios
         javascript javascript-linux-bios
+        typescript javascript-linux-bios
         bash bash-linux-bios
     system-name:
       path machine.os
@@ -701,12 +705,14 @@ questions:
       targets
         python python-system-name
         javascript javascript-system-name
+        typescript javascript-system-name
     runtime:
       path program.version
       description runtime-details
       targets
         python python-runtime
         javascript javascript-runtime
+        typescript javascript-runtime
   services
     web
       description web-details
@@ -718,4 +724,5 @@ questions:
       description program-details
       targets
         javascript javascript-program
+        typescript typescript-program
         python python-program

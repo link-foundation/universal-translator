@@ -59,6 +59,37 @@ fn lookup_api_selection_and_query_readback() {
 }
 
 #[test]
+fn typescript_uses_the_node_system_bindings_and_typed_getters() {
+    for question in [
+        "What is the program version?",
+        "What is your operating system?",
+        "What is the BIOS version of your machine?",
+    ] {
+        let expected = questions::translate(question, "english", "javascript", None).unwrap();
+        let code = questions::translate(question, "english", "typescript", None).unwrap();
+        assert_eq!(code, expected);
+        assert!(
+            questions::translate(&code, "typescript", "english", None)
+                .unwrap()
+                .contains(question)
+        );
+    }
+    let getter = questions::translate(
+        "What is account.name?",
+        "english",
+        "typescript",
+        Some("program"),
+    )
+    .unwrap();
+    assert!(getter.contains("api: { account: { name(): string } }"));
+    let explanation = questions::translate(&getter, "typescript", "english", None).unwrap();
+    assert_eq!(
+        questions::translate(&explanation, "english", "typescript", None).unwrap(),
+        getter
+    );
+}
+
+#[test]
 fn live_query_fragments() {
     let translator = Translator::new();
     for target in ["json", "yaml", "xml", "graphql", "links", "linq"] {

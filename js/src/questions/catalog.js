@@ -7,7 +7,7 @@ import {
   reference,
   references,
 } from '../meta/links.js';
-import { reaches } from '../meta/ontology.js';
+import { ontology, reaches } from '../meta/ontology.js';
 import { validateDocument } from './identities.js';
 import { questionSource } from './source.js';
 
@@ -113,7 +113,7 @@ export function recognize(expression, source) {
       }
       offset += literal.length;
     } else {
-      const value = /^[a-z][a-z0-9]{0,63}/iu.exec(source.slice(offset))?.[0];
+      const value = /^[a-zA-Z0-9]+/u.exec(source.slice(offset))?.[0];
       if (!value || (fields[slot] && fields[slot] !== value)) {
         return undefined;
       }
@@ -121,9 +121,11 @@ export function recognize(expression, source) {
       offset += value.length;
     }
   }
-  return offset === source.length && fields.model && fields.field
-    ? `${fields.model}.${fields.field}`
-    : undefined;
+  if (offset !== source.length || !fields.model || !fields.field) {
+    return undefined;
+  }
+  const path = `${fields.model}.${fields.field}`;
+  return validPath(path) ? path : undefined;
 }
 
 function mapFields(values, transform) {
@@ -192,6 +194,37 @@ function checkSlots(expression, kind, expected) {
   return expression;
 }
 
+// Check keys as references too. A typo in an otherwise well-formed
+// production must not silently drop a language or an API.
+function checkTargets(fields) {
+  const members = (set) =>
+    ontology()
+      .get(set)
+      .keys.find(({ key }) => key === 'members').values;
+  const queries = new Set(members('question-queries'));
+  for (const section of [
+    'queries',
+    'aliases',
+    'natural',
+    'interfaces',
+    'services',
+    'model',
+  ]) {
+    const targets = linkFields(fields.get(section));
+    const expected =
+      section === 'model'
+        ? members('binding-languages').filter((id) => !queries.has(id))
+        : members(`question-${section}`);
+    const missing = expected.filter((id) => !targets.has(id));
+    const unknown = [...targets.keys()].filter((id) => !expected.includes(id));
+    if (missing.length || unknown.length) {
+      throw new Error(
+        `Invalid question ${section}: missing [${missing}], unknown [${unknown}]`
+      );
+    }
+  }
+}
+
 export function compileQuestions(source) {
   const [document, ...rest] = parseLinks(source);
   if (document?.id !== 'questions' || rest.length) {
@@ -199,6 +232,7 @@ export function compileQuestions(source) {
   }
   validateDocument(document);
   const fields = linkFields(readRelations(document.values));
+  checkTargets(fields);
   const resolve = definitions(fields.get('definitions'));
   const production = (values, kind, expected = []) =>
     checkSlots(resolve(reference(values)), kind, expected);
@@ -238,13 +272,25 @@ export function compileQuestions(source) {
   if (interfaces.size !== native.size) {
     throw new Error('Missing question interface');
   }
+  const assigned = new Set();
   const bindings = (key) =>
     mapFields(fields.get(key), (values, name) => {
       const entry = linkFields(values);
+      const path =
+        key === 'services'
+          ? undefined
+          : knownPath(reference(entry.get('path')));
       const code = table(entry.get('targets'), 'Function');
       for (const id of Object.keys(code)) {
         if (!Object.hasOwn(model, id)) {
           throw new Error(`Unresolved question target ${id}`);
+        }
+        if (path) {
+          const pair = `${path}/${id}`;
+          if (assigned.has(pair)) {
+            throw new Error(`Ambiguous question binding ${pair}`);
+          }
+          assigned.add(pair);
         }
       }
       const description = render(
@@ -255,7 +301,7 @@ export function compileQuestions(source) {
         : {
             code,
             description,
-            path: knownPath(reference(entry.get('path'))),
+            path,
             api: interfaces.get(name),
           };
     });

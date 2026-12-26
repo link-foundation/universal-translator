@@ -342,6 +342,44 @@ fn validate<'a>(link: &'a Link, role: Role, names: &mut BTreeSet<&'a str>) -> Re
     Ok(())
 }
 
+fn check_targets(sections: &Fields<'_>) -> Result<(), String> {
+    let members = |name: &str| {
+        ontology()
+            .get(name)
+            .map(|entry| entry.first("members"))
+            .ok_or_else(|| format!("Unknown target set {name}"))
+    };
+    let queries = members("question-queries")?;
+    for section in [
+        "queries",
+        "aliases",
+        "natural",
+        "interfaces",
+        "services",
+        "model",
+    ] {
+        let actual: BTreeSet<_> = fields(elements(sections, section)?)?.into_keys().collect();
+        let targets = if section == "model" {
+            members("binding-languages")?
+        } else {
+            members(&format!("question-{section}"))?
+        };
+        let expected: BTreeSet<_> = targets
+            .iter()
+            .filter(|id| section != "model" || !queries.contains(id))
+            .map(String::as_str)
+            .collect();
+        if actual != expected {
+            let missing = expected.difference(&actual).collect::<Vec<_>>();
+            let unknown = actual.difference(&expected).collect::<Vec<_>>();
+            return Err(format!(
+                "Invalid question {section}: missing {missing:?}, unknown {unknown:?}"
+            ));
+        }
+    }
+    Ok(())
+}
+
 pub(super) fn compile(source: &str) -> Result<Catalog, String> {
     let roots = links_notation::parse_lino_to_links(source).map_err(|error| error.to_string())?;
     let [root] = roots.as_slice() else {
@@ -350,6 +388,7 @@ pub(super) fn compile(source: &str) -> Result<Catalog, String> {
     validate(root, Role::Root, &mut BTreeSet::new())?;
     let roots = read_relations(roots);
     let sections = fields(children(&roots[0], "questions")?)?;
+    check_targets(&sections)?;
     let section = |name| elements(&sections, name);
     let rules = Graph::compile(section("definitions")?)?;
     let table = |name, kind| {
@@ -416,6 +455,7 @@ pub(super) fn compile(source: &str) -> Result<Catalog, String> {
         }
     }
     let mut bindings = Vec::new();
+    let mut assigned = BTreeSet::new();
     for entry in section("bindings")? {
         let (id, children) = named(entry)?;
         let values = fields(children)?;
@@ -424,7 +464,14 @@ pub(super) fn compile(source: &str) -> Result<Catalog, String> {
         let api = interfaces
             .remove(id)
             .ok_or_else(|| format!("Missing interface for {id}"))?;
-        bindings.push(binding(&rules, &model, values, path, api)?);
+        let item = binding(&rules, &model, values, path, api)?;
+        for target in item.code.keys() {
+            let pair = format!("{}/{target}", item.path);
+            if !assigned.insert(pair.clone()) {
+                return Err(format!("Ambiguous question binding {pair}"));
+            }
+        }
+        bindings.push(item);
     }
     if !interfaces.is_empty() {
         return Err("Unknown question interface binding".to_owned());
@@ -496,6 +543,32 @@ mod tests {
                 1,
             );
             assert!(compile(&invalid).is_err());
+        }
+    }
+
+    #[test]
+    fn question_targets_are_complete_and_unambiguous() {
+        for (before, after) in [
+            ("arabic arabic-description", "arbaic arabic-description"),
+            ("lino links", "line links"),
+            ("os node-cpu", "device node-cpu"),
+            ("    blood blood-model\n", ""),
+            ("linq linq-queries", "linqq linq-queries"),
+            ("    web\n", "    network\n"),
+            ("ruby ruby-linux-cpu", "javascript ruby-linux-cpu"),
+        ] {
+            let bad = SOURCE.replacen(before, after, 1);
+            assert_ne!(bad, SOURCE);
+            assert!(compile(&bad).is_err(), "{after}");
+        }
+        let catalog = compile(SOURCE).unwrap();
+        for source in [
+            "$.constructor.name",
+            "$.account.prototype",
+            "$.K.name",
+            "$.123.name",
+        ] {
+            assert!(catalog.queries["jsonpath"].recognize(source).is_none());
         }
     }
 }

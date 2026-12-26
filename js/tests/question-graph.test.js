@@ -79,6 +79,48 @@ describe('recursive question grammar', () => {
     }
   });
 
+  it('requires complete unambiguous target tables and valid reverse selectors', () => {
+    for (const [before, after] of [
+      ['arabic arabic-description', 'arbaic arabic-description'],
+      ['lino links', 'line links'],
+      ['os node-cpu', 'device node-cpu'],
+      ['    blood blood-model\n', ''],
+      ['linq linq-queries', 'linqq linq-queries'],
+      ['    web\n', '    network\n'],
+      ['ruby ruby-linux-cpu', 'javascript ruby-linux-cpu'],
+    ]) {
+      const altered = questionSource.replace(before, after);
+      assert.notEqual(altered, questionSource);
+      assert.throws(
+        () => compileQuestions(altered),
+        /Invalid question|Ambiguous question/u
+      );
+    }
+    for (const source of [
+      '$.constructor.name',
+      '$.account.prototype',
+      '$.K.name',
+      '$.123.name',
+    ]) {
+      assert.equal(recognize(catalog.queries.jsonpath, source), undefined);
+    }
+  });
+
+  it('round-trips every system and service binding through its explanation', () => {
+    for (const { code, path = 'account.name' } of [
+      ...catalog.bindings,
+      ...Object.values(catalog.services),
+    ]) {
+      for (const [target, rule] of Object.entries(code)) {
+        const original = render(rule, path);
+        const explanation = translateQuestion(original, 'english', {
+          from: target,
+        });
+        assert.equal(translateQuestion(explanation, target).trim(), original);
+      }
+    }
+  });
+
   it('shares projection, call and response semantics through nested references', () => {
     const body = catalog.services.web.code.javascript.children.at(-1);
     assert.equal(body.kind, 'Block');

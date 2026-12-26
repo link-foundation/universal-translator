@@ -27,6 +27,21 @@ definitions:
   binding-languages:
     children
       include all-languages
+  question-queries:
+    union
+      terms sql
+      children
+        terms query-dialect
+  question-aliases:
+    children
+      terms query-alias
+  question-natural:
+    children
+      terms natural-language
+  question-interfaces:
+    terms bios driver os program
+  question-services:
+    terms program web
   binding-forms:
     children
       terms binding-form

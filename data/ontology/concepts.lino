@@ -1199,6 +1199,106 @@ ontology:
     signatureParameters type
     yields type
     gloss 'a callable value with ordered parameter types and a result type, written function<parameters;result>'
+  natural-language:
+    is concept
+  arabic:
+    is natural-language
+  bengali:
+    is natural-language
+  chinese:
+    is natural-language
+  dutch:
+    is natural-language
+  english:
+    is natural-language
+  french:
+    is natural-language
+  german:
+    is natural-language
+  gujarati:
+    is natural-language
+  hausa:
+    is natural-language
+  hebrew:
+    is natural-language
+  hindi:
+    is natural-language
+  indonesian:
+    is natural-language
+  italian:
+    is natural-language
+  japanese:
+    is natural-language
+  korean:
+    is natural-language
+  marathi:
+    is natural-language
+  persian:
+    is natural-language
+  polish:
+    is natural-language
+  portuguese:
+    is natural-language
+  punjabi:
+    is natural-language
+  russian:
+    is natural-language
+  spanish:
+    is natural-language
+  swahili:
+    is natural-language
+  tagalog:
+    is natural-language
+  tamil:
+    is natural-language
+  telugu:
+    is natural-language
+  thai:
+    is natural-language
+  turkish:
+    is natural-language
+  ukrainian:
+    is natural-language
+  urdu:
+    is natural-language
+  vietnamese:
+    is natural-language
+  query-dialect:
+    is concept
+  graphql:
+    is query-dialect
+  jsonpath:
+    is query-dialect
+  links:
+    is query-dialect
+  linq:
+    is query-dialect
+  xpath:
+    is query-dialect
+  yq:
+    is query-dialect
+  query-alias:
+    is concept
+  json:
+    is query-alias
+  lino:
+    is query-alias
+  xml:
+    is query-alias
+  yaml:
+    is query-alias
+  question-interface:
+    is concept
+  bios:
+    is question-interface
+  driver:
+    is question-interface
+  os:
+    is question-interface
+  program:
+    is question-interface
+  web:
+    is question-interface
   language:
     is concept
     gloss 'a formal language the translator reads or writes'
