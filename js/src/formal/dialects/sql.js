@@ -19,6 +19,8 @@ import { planRepetitions } from '../../meta/text-repetition.js';
 import { planIntegerList } from '../../meta/sqlite-list.js';
 import { planStream } from '../../meta/sqlite-stream.js';
 import { readStream, writeStream } from '../sqlite-stream.js';
+import { planActions } from '../../meta/sqlite-actions.js';
+import { readActions, writeActions } from '../sqlite-actions.js';
 import { planFileOperations } from '../../meta/sqlite-files.js';
 import { readSqliteFiles, writeSqliteFiles } from '../sqlite-files.js';
 import { planIntegerFlow } from '../../meta/sqlite-flow.js';
@@ -613,6 +615,9 @@ const parser = (Base) =>
       if (this.peek().type === 'directive') {
         return this.outputDirective();
       }
+      if (this.is('savepoint')) {
+        return readActions(this);
+      }
       if (this.is('create')) {
         return readSqliteFiles(this, fragmentSeparator, lineSeparator);
       }
@@ -789,6 +794,11 @@ const emitter = (Base) =>
       const stream = planStream(program);
       if (stream) {
         this.lines.push(writeStream(stream));
+        return `${this.lines.join('\n')}\n`;
+      }
+      const actions = planActions(program);
+      if (actions) {
+        this.lines.push(writeActions(actions));
         return `${this.lines.join('\n')}\n`;
       }
       const files = planFileOperations(program);

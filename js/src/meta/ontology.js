@@ -36,6 +36,7 @@ import { planIntegerList } from './sqlite-list.js';
 import { planIntegerFlow } from './sqlite-flow.js';
 import { planIndexedArray } from './sqlite-indexed-array.js';
 import { planStream } from './sqlite-stream.js';
+import { planActions } from './sqlite-actions.js';
 import { planFileOperations } from './sqlite-files.js';
 import { planDrawLoop } from './sqlite-draw-loop.js';
 
@@ -954,6 +955,17 @@ function sqliteScriptCapabilities(meta, target, route, present) {
       'standard-input',
       'text-comparison',
       'text-indexing',
+      'text-utf16-length',
+    ];
+  }
+  if (planActions(meta)) {
+    return [
+      'non-query-program',
+      'common-collections',
+      'absolute-value',
+      'text-comparison',
+      'text-substring',
+      'text-length',
       'text-utf16-length',
     ];
   }

@@ -1158,6 +1158,7 @@ pub fn unsupported_concepts(
     let sqlite_stream = sqlite_script
         && present.contains("standard-input")
         && super::sqlite_stream::plan(meta).is_some();
+    let sqlite_actions = sqlite_script && super::sqlite_actions::plan(meta).is_some();
     let sqlite_files = sqlite_script && super::sqlite_files::plan(meta).is_some();
     let sqlite_draw_loop = sqlite_script
         && (super::sqlite_draw_loop::plan(meta).is_some()
@@ -1197,6 +1198,17 @@ pub fn unsupported_concepts(
                             | "standard-input"
                             | "text-comparison"
                             | "text-indexing"
+                            | "text-utf16-length"
+                    ))
+                || (sqlite_actions
+                    && matches!(
+                        term.as_str(),
+                        "non-query-program"
+                            | "common-collections"
+                            | "absolute-value"
+                            | "text-comparison"
+                            | "text-substring"
+                            | "text-length"
                             | "text-utf16-length"
                     ))
                 || (sqlite_files && matches!(term.as_str(), "non-query-program" | "file-bytes"))

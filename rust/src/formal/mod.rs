@@ -90,6 +90,7 @@ mod rust_texts;
 pub(crate) mod scalar;
 mod sql_values;
 mod sqlite_draw_loop;
+mod sqlite_actions;
 mod sqlite_files;
 mod sqlite_flow;
 mod sqlite_indexed_array;

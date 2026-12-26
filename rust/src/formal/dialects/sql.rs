@@ -535,6 +535,9 @@ impl ParserDialect for Sql {
             }
             return Ok(Node::new("Statements").with("statements", Vec::<Node>::new()));
         }
+        if p.is("savepoint") {
+            return crate::formal::sqlite_actions::read(p);
+        }
         if p.is("create") {
             return crate::formal::sqlite_files::read(p, FRAGMENT_SEPARATOR, LINE_SEPARATOR);
         }
@@ -851,6 +854,8 @@ impl EmitterDialect for Sql {
         e.comments(program, "comments");
         if let Some(stream) = crate::meta::sqlite_stream::plan(program) {
             e.lines.push(crate::formal::sqlite_stream::write(&stream));
+        } else if let Some(plan) = crate::meta::sqlite_actions::plan(program) {
+            e.lines.push(crate::formal::sqlite_actions::write(&plan));
         } else if let Some(items) = crate::meta::sqlite_files::plan(program) {
             e.lines.push(crate::formal::sqlite_files::write(
                 &items,
