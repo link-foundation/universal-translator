@@ -92,5 +92,22 @@
     "thread-handle": "common_library::ThreadHandle",
     "tcp-listener": "common_library::TcpListener",
     "tcp-stream": "common_library::TcpStream"
+  },
+  "blood": {},
+  "kova": {},
+  "pascal": {
+    "thread-handle": "UtThreadHandle",
+    "tcp-listener": "UtTcpListener",
+    "tcp-stream": "UtTcpStream"
+  },
+  "ada": {
+    "thread-handle": "UtThreadHandle",
+    "tcp-listener": "UtTcpListener",
+    "tcp-stream": "UtTcpStream"
+  },
+  "zig": {
+    "thread-handle": "common_library.UtThreadHandle",
+    "tcp-listener": "common_library.UtTcpListener",
+    "tcp-stream": "common_library.UtTcpStream"
   }
 }
