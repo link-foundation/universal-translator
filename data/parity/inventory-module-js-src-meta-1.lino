@@ -258,17 +258,17 @@ modules:
           sha256 4f4b3be53cef7d2ded3684a88ba7a5fcf6c4f6d7405a6498cbf9345f4a504033
           reexports
         js/src/meta/ontology-sources.js
-          sha256 04d0807ff9c4e5cd09730df9c3528863976509f8291b88c4316f7722b2cc0113
+          sha256 fa3a1857196861a98e9916451704a7b35cb6e637aa9b7612a1659c58fd255f09
           reexports
         js/src/meta/ontology.js
-          sha256 a9cda50c23ca051ffbffa5cea199bf56fc03036af2c2f33db354fe851b46ddc4
+          sha256 c4fb6ade59e1498dc015840ab25fc5cf616f3b97ed9de42de8eb64249658bf4b
           reexports
       rust
         rust/src/meta/definitions.rs
           sha256 52b9e76c9999997e25ba44361c803c941f5974d8a14f5dd0fc088c8d055aa289
           reexports
         rust/src/meta/ontology.rs
-          sha256 da1bb8de01b1d3c3d8ff4cfd951f8fa1e43d458127bc9e92decca7666dd4f0fc
+          sha256 a565652f17afc50ec347faa103646b038888ad934f56f08a1cc9fada10da44c5
           reexports
         rust/src/natural/schema.rs
           sha256 b614a219f5c6cb78407dd1676999b605a50c0ad721b2257e69aff035f80114eb
@@ -295,7 +295,7 @@ modules:
       definesupportgroup
         implementations
           javascript
-            js/src/meta/ontology.js function defineSupportGroup 870
+            js/src/meta/ontology.js function defineSupportGroup 892
       definitionalgebra
         implementations
           javascript
@@ -347,7 +347,7 @@ modules:
       issupportgroup
         implementations
           rust
-            rust/src/meta/ontology.rs function is_support_group 1029
+            rust/src/meta/ontology.rs function is_support_group 1064
       libraryspellings
         implementations
           javascript
@@ -383,9 +383,9 @@ modules:
       requireconceptsupport
         implementations
           javascript
-            js/src/meta/ontology.js function requireConceptSupport 996
+            js/src/meta/ontology.js function requireConceptSupport 1018
           rust
-            rust/src/meta/ontology.rs function require_concept_support 1165
+            rust/src/meta/ontology.rs function require_concept_support 1200
       resolve
         implementations
           rust
@@ -397,13 +397,13 @@ modules:
       supportdeclarations
         implementations
           javascript
-            js/src/meta/ontology.js function supportDeclarations 853
+            js/src/meta/ontology.js function supportDeclarations 875
           rust
-            rust/src/meta/ontology.rs function support_declarations 1005
+            rust/src/meta/ontology.rs function support_declarations 1040
       supportways
         implementations
           javascript
-            js/src/meta/ontology.js VariableDeclarator supportWays 879
+            js/src/meta/ontology.js VariableDeclarator supportWays 901
       technical
         implementations
           rust
@@ -419,9 +419,9 @@ modules:
       termsof
         implementations
           javascript
-            js/src/meta/ontology.js function termsOf 700
+            js/src/meta/ontology.js function termsOf 722
           rust
-            rust/src/meta/ontology.rs function terms_of 927
+            rust/src/meta/ontology.rs function terms_of 962
       termsunder
         implementations
           javascript
@@ -431,15 +431,15 @@ modules:
       unsupportedconcepts
         implementations
           javascript
-            js/src/meta/ontology.js function unsupportedConcepts 964
+            js/src/meta/ontology.js function unsupportedConcepts 986
           rust
-            rust/src/meta/ontology.rs function unsupported_concepts 1087
+            rust/src/meta/ontology.rs function unsupported_concepts 1122
       unsupportedreason
         implementations
           javascript
-            js/src/meta/ontology.js function unsupportedReason 891
+            js/src/meta/ontology.js function unsupportedReason 913
           rust
-            rust/src/meta/ontology.rs function unsupported_reason 1064
+            rust/src/meta/ontology.rs function unsupported_reason 1099
       validate
         implementations
           rust
@@ -457,9 +457,9 @@ modules:
       validatesupport
         implementations
           javascript
-            js/src/meta/ontology.js function validateSupport 1007
+            js/src/meta/ontology.js function validateSupport 1029
           rust
-            rust/src/meta/ontology.rs function validate_support 1179
+            rust/src/meta/ontology.rs function validate_support 1214
       values
         implementations
           rust
@@ -1357,11 +1357,11 @@ modules:
     files
       javascript
         js/src/meta/sql-values.js
-          sha256 f792ead3a0d0a39a34332cf83e2907445fd3eb4aea460e5f12288d28d6d655fa
+          sha256 46da7e683dfa57fed2d3bed74a56d195138053e34910529a290fff4fc15451b5
           reexports
       rust
         rust/src/meta/sql_values.rs
-          sha256 670eb27d9ac851bb325d33bb2897e11ccd4fb9f38e8ce1d01859a6add097f05c
+          sha256 672439f7d2103bfcaec3e61a88e6768d576f27c848ab6beb3d010da5ae3e5c00
           reexports
     api
       binary
@@ -1371,7 +1371,7 @@ modules:
       isoutput
         implementations
           rust
-            rust/src/meta/sql_values.rs function is_output 132
+            rust/src/meta/sql_values.rs function is_output 168
       isselection
         implementations
           rust
@@ -1379,7 +1379,7 @@ modules:
       issqloutput
         implementations
           javascript
-            js/src/meta/sql-values.js function isSqlOutput 145
+            js/src/meta/sql-values.js function isSqlOutput 196
       issqlselection
         implementations
           javascript
@@ -1391,11 +1391,15 @@ modules:
       loweroutput
         implementations
           rust
-            rust/src/meta/sql_values.rs function lower_output 227
+            rust/src/meta/sql_values.rs function lower_output 264
       lowersqloutput
         implementations
           javascript
-            js/src/meta/sql-values.js function lowerSqlOutput 227
+            js/src/meta/sql-values.js function lowerSqlOutput 279
+      printedboolean
+        implementations
+          rust
+            rust/src/meta/sql_values.rs function printed_boolean 159
       printedinteger
         implementations
           rust
@@ -1416,6 +1420,10 @@ modules:
         implementations
           javascript
             js/src/meta/sql-values.js function sqliteWritesUnescaped 33
+      sqlprintedboolean
+        implementations
+          javascript
+            js/src/meta/sql-values.js function sqlPrintedBoolean 188
       sqlprintedinteger
         implementations
           javascript

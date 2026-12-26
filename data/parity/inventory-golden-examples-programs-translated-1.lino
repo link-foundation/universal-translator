@@ -413,12 +413,42 @@ modules:
       shared
         examples/programs/translated/apply-a-callback-to-an-array/apply-a-callback-to-an-array.zig
           sha256 e670f28df91a4db0db9b2e3cdb51ce85cffe52022c6c245a13cfdba4b4d02f28
+  'golden:examples/programs/translated/associative-array-creation/associative-array-creation.arm64'
+    kind golden
+    files
+      shared
+        examples/programs/translated/associative-array-creation/associative-array-creation.arm64
+          sha256 3ad96a8dc86fefcf7ac4c21394282f8b281d24f4d791fc9f12e7bcea45eb1ac6
+  'golden:examples/programs/translated/associative-array-creation/associative-array-creation.asm'
+    kind golden
+    files
+      shared
+        examples/programs/translated/associative-array-creation/associative-array-creation.asm
+          sha256 c8bd92c376d53d8906e76b3be28a4b7a5d4565f60f81537698d9450fa70d6d49
+  'golden:examples/programs/translated/associative-array-creation/associative-array-creation.il'
+    kind golden
+    files
+      shared
+        examples/programs/translated/associative-array-creation/associative-array-creation.il
+          sha256 33c6673cff0796870bbda909e2f33c9c5129bb703d9d0c91151e8050d9a351d8
+  'golden:examples/programs/translated/associative-array-creation/associative-array-creation.j'
+    kind golden
+    files
+      shared
+        examples/programs/translated/associative-array-creation/associative-array-creation.j
+          sha256 d42ef8d62602ee222e6e8a1d3104bd0d1167550b7b151aa0ff1ef8ba66518754
   'golden:examples/programs/translated/associative-array-creation/associative-array-creation.js'
     kind golden
     files
       shared
         examples/programs/translated/associative-array-creation/associative-array-creation.js
           sha256 e1eb2320d0a01fe91563565a10043cf11e92609cdc9578eda3f7221f206868ab
+  'golden:examples/programs/translated/associative-array-creation/associative-array-creation.ll'
+    kind golden
+    files
+      shared
+        examples/programs/translated/associative-array-creation/associative-array-creation.ll
+          sha256 3a581db908a592a4e0a687d77ef7a1afcaf762749f2810488a111629a1732aa2
   'golden:examples/programs/translated/associative-array-creation/associative-array-creation.py'
     kind golden
     files
@@ -437,18 +467,60 @@ modules:
       shared
         examples/programs/translated/associative-array-creation/associative-array-creation.rs
           sha256 85fc9383ea91e1b647ca96b0c951b7c2825f795782181b2d4b2010b98e17a956
+  'golden:examples/programs/translated/associative-array-creation/associative-array-creation.s'
+    kind golden
+    files
+      shared
+        examples/programs/translated/associative-array-creation/associative-array-creation.s
+          sha256 58b1a010bdb9c7d7ec79663991ccfcffadcc870b8196c57a0f659d6c87d675e3
   'golden:examples/programs/translated/associative-array-creation/associative-array-creation.ts'
     kind golden
     files
       shared
         examples/programs/translated/associative-array-creation/associative-array-creation.ts
           sha256 fadf1ce5fabd165a2c592df67b5f6b5a8e26c10d93f408e2192ac35882443bb8
+  'golden:examples/programs/translated/associative-array-creation/associative-array-creation.wat'
+    kind golden
+    files
+      shared
+        examples/programs/translated/associative-array-creation/associative-array-creation.wat
+          sha256 483d109f1f7c9915ce23dfdf3894d186f3b3b1eba5137b46e69681000fad58fe
+  'golden:examples/programs/translated/associative-array-iteration/associative-array-iteration.arm64'
+    kind golden
+    files
+      shared
+        examples/programs/translated/associative-array-iteration/associative-array-iteration.arm64
+          sha256 a21e23a8987f7fa0d6dafee36cbd7e494e178f61f29d869a63ec49bb074a7710
+  'golden:examples/programs/translated/associative-array-iteration/associative-array-iteration.asm'
+    kind golden
+    files
+      shared
+        examples/programs/translated/associative-array-iteration/associative-array-iteration.asm
+          sha256 ce2507a22fcabee4de1d93256d2aed702168f87e7b5188c4cd93faa6c97f610d
+  'golden:examples/programs/translated/associative-array-iteration/associative-array-iteration.il'
+    kind golden
+    files
+      shared
+        examples/programs/translated/associative-array-iteration/associative-array-iteration.il
+          sha256 cfd0b5e559ee4c45370342babc8c6dd7c65f68396d4eaadbc016c5649784db22
+  'golden:examples/programs/translated/associative-array-iteration/associative-array-iteration.j'
+    kind golden
+    files
+      shared
+        examples/programs/translated/associative-array-iteration/associative-array-iteration.j
+          sha256 08a217322c7fb53defa025434b34c3712deed48f00c4bb11fedbacb6a97f2023
   'golden:examples/programs/translated/associative-array-iteration/associative-array-iteration.js'
     kind golden
     files
       shared
         examples/programs/translated/associative-array-iteration/associative-array-iteration.js
           sha256 cb64498d4b40056cd9f791dd93bda6dd109fd28b51a480af14b59f86ee155f67
+  'golden:examples/programs/translated/associative-array-iteration/associative-array-iteration.ll'
+    kind golden
+    files
+      shared
+        examples/programs/translated/associative-array-iteration/associative-array-iteration.ll
+          sha256 e2d3b7bb1bb616146628e02785abae941ef81f43fb01d4fb3b0032852f02c76a
   'golden:examples/programs/translated/associative-array-iteration/associative-array-iteration.py'
     kind golden
     files
@@ -467,12 +539,24 @@ modules:
       shared
         examples/programs/translated/associative-array-iteration/associative-array-iteration.rs
           sha256 f997f8d0b6c05a7d245259ad3a0963fc86afd1e280c33f92df634ea7490b7c9c
+  'golden:examples/programs/translated/associative-array-iteration/associative-array-iteration.s'
+    kind golden
+    files
+      shared
+        examples/programs/translated/associative-array-iteration/associative-array-iteration.s
+          sha256 c487781943d64f40668905cc2ed580cf0ca3d775c39d1fd2c4a87b98ebb70e28
   'golden:examples/programs/translated/associative-array-iteration/associative-array-iteration.ts'
     kind golden
     files
       shared
         examples/programs/translated/associative-array-iteration/associative-array-iteration.ts
           sha256 04b9fac3f544ca7d57290c73d4eeddd8930df1c208e7cc6c5f89be097820bc96
+  'golden:examples/programs/translated/associative-array-iteration/associative-array-iteration.wat'
+    kind golden
+    files
+      shared
+        examples/programs/translated/associative-array-iteration/associative-array-iteration.wat
+          sha256 68861560273b17be011b21be50d063d34595f57b7a460026d62be37f7a2e057e
   'golden:examples/programs/translated/bubble-sort/bubble-sort.R'
     kind golden
     files
@@ -1409,87 +1493,3 @@ modules:
       shared
         examples/programs/translated/factorial/factorial.cs
           sha256 2133308ba3551e60b783efcd8a36297acea193de20c6d8c671d2807a7c438d0e
-  'golden:examples/programs/translated/factorial/factorial.d'
-    kind golden
-    files
-      shared
-        examples/programs/translated/factorial/factorial.d
-          sha256 861d2bca5a5ee61e0cc45f96f01c80edaf0fcadd62a8d04b617ee8f64e61275e
-  'golden:examples/programs/translated/factorial/factorial.dart'
-    kind golden
-    files
-      shared
-        examples/programs/translated/factorial/factorial.dart
-          sha256 e5ca70566bfbe15c9f9820c222b11476032e2d2776390ddfa57bb0559a828a1b
-  'golden:examples/programs/translated/factorial/factorial.f90'
-    kind golden
-    files
-      shared
-        examples/programs/translated/factorial/factorial.f90
-          sha256 dcf3f7b6997da9b5400eb882e93e1928f00707968b9dd17ac473347b3b26f561
-  'golden:examples/programs/translated/factorial/factorial.gml'
-    kind golden
-    files
-      shared
-        examples/programs/translated/factorial/factorial.gml
-          sha256 9eccf9dccdb835ac05d0b75ad2fcc1aa7702144f82e5b9fae2dbb7e980c7ac0c
-  'golden:examples/programs/translated/factorial/factorial.go'
-    kind golden
-    files
-      shared
-        examples/programs/translated/factorial/factorial.go
-          sha256 303b6bc15378312169215f674aefcc2d0ecc39e487125547fcb97b9d5361816d
-  'golden:examples/programs/translated/factorial/factorial.groovy'
-    kind golden
-    files
-      shared
-        examples/programs/translated/factorial/factorial.groovy
-          sha256 920c62dd2ceae584bac5621c71de45d276ad10d4c89d168f7b982a387a6ced00
-  'golden:examples/programs/translated/factorial/factorial.il'
-    kind golden
-    files
-      shared
-        examples/programs/translated/factorial/factorial.il
-          sha256 15376a5dba4a9e912bcf626e0138eeff39df6c74e33dace227660fe3a69f6c2a
-  'golden:examples/programs/translated/factorial/factorial.j'
-    kind golden
-    files
-      shared
-        examples/programs/translated/factorial/factorial.j
-          sha256 ba48ad7322aed721629529244c93031435a8341889c6197db42af366495451be
-  'golden:examples/programs/translated/factorial/factorial.java'
-    kind golden
-    files
-      shared
-        examples/programs/translated/factorial/factorial.java
-          sha256 e5bcf9ec6f6936ed30eb2f3ae39be9055e262915d45f8b4c9461b55f31948788
-  'golden:examples/programs/translated/factorial/factorial.jl'
-    kind golden
-    files
-      shared
-        examples/programs/translated/factorial/factorial.jl
-          sha256 798a139ee3cf75b754bdd9294045a09eee567fc4c15290fe54c4b47d2cd1e5a3
-  'golden:examples/programs/translated/factorial/factorial.js'
-    kind golden
-    files
-      shared
-        examples/programs/translated/factorial/factorial.js
-          sha256 3a16495e57b63f2cc3f6a249023b4c0d21c195970d4061ff2dc10fc1fdaf4357
-  'golden:examples/programs/translated/factorial/factorial.kt'
-    kind golden
-    files
-      shared
-        examples/programs/translated/factorial/factorial.kt
-          sha256 4969d018ffa41a29ac3fee2ed582300164f2330313aa72fa34ad09afd24e01fc
-  'golden:examples/programs/translated/factorial/factorial.lean'
-    kind golden
-    files
-      shared
-        examples/programs/translated/factorial/factorial.lean
-          sha256 cfd7bdd7bee4291492dc1a7fe2fd1d7b950c7992229021dc370981381e7bae6d
-  'golden:examples/programs/translated/factorial/factorial.ll'
-    kind golden
-    files
-      shared
-        examples/programs/translated/factorial/factorial.ll
-          sha256 cd67a36d7d72d2bcad0ed78ba1daf0f2f9b7f836a9eb80c59e490ec33660bc8c

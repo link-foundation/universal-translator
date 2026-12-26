@@ -10,6 +10,10 @@ export const derivedModules = new Map([
 
 // Explicit pairings for ports that reorganized or combined source modules.
 const portPaths = new Map([
+  ['formal/scalar-keywords.js', ['formal/names.rs']],
+  // Rust delegates sandbox execution, including both host modules, to Node.
+  ['formal/wasm-collections.js', ['live.rs']],
+  ['formal/wasm-host.js', ['live.rs']],
   ['questions/lookup.js', ['questions.rs']],
   ['questions/source.js', ['questions.rs']],
   ['questions/discovery.js', ['live.rs']],

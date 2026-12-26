@@ -5,6 +5,12 @@ modules:
       shared
         data/collection-operations.json
           sha256 244b0cb5e7b7cb3b086d9158d06a4df0d3abe2ccd0bdc7285e98c8712439f0c7
+  'rule-set:data/conformance/portable.json'
+    kind rule-set
+    files
+      shared
+        data/conformance/portable.json
+          sha256 baa26308c8b45af66bfb4bfcabc7f0fe743cd0aa168051d1ecfb8c93376e1a01
   'rule-set:data/definitions/operations.lino'
     kind rule-set
     files
@@ -89,12 +95,18 @@ modules:
       shared
         data/grammars/bash/substitutions.lino
           sha256 9b6b0f410240bbfa3b475dbb46a40c90f82e54161db9034dbb1602c7eb10f7d3
+  'rule-set:data/grammars/catalog-mappings.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/catalog-mappings.lino
+          sha256 cb3c998d1322f9431fceb2b399f2230a754c1660cea5c5a9509204606048b819
   'rule-set:data/grammars/catalog.json'
     kind rule-set
     files
       shared
         data/grammars/catalog.json
-          sha256 bfd885a7aecfbb2f9d323a54ee44b11616c18e61f4e3df01ebc338281a1203ec
+          sha256 92188107b3460a71800c1ba2d6b46e76b80d0207e1bf34dacd4e3dcaf3b389fa
   'rule-set:data/grammars/cil/grammar.lino'
     kind rule-set
     files
@@ -785,6 +797,30 @@ modules:
       shared
         data/grammars/scala/substitutions.lino
           sha256 cfb03f00e8de97e09cb7c7a2c87418fd79904dd2f1eeb09564fffc5fdecb7cc7
+  'rule-set:data/grammars/scalar/agda-bindings.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/scalar/agda-bindings.lino
+          sha256 0ab78b22a0d5e2661472849d7a7fedb88ecdd9baf1e404431b7a6fd12d414e4a
+  'rule-set:data/grammars/scalar/bindings.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/scalar/bindings.lino
+          sha256 0482e85b1f21a0dc97645793a1fa56c26f9f030037f4c7a14adfe5566dfe5cad
+  'rule-set:data/grammars/scalar/keyword-sources.json'
+    kind rule-set
+    files
+      shared
+        data/grammars/scalar/keyword-sources.json
+          sha256 dbb5c13a896f1804101f2f4d2454153e9a7c95da1254dda0f3f33866acbae4f8
+  'rule-set:data/grammars/scalar/lexicon.lino'
+    kind rule-set
+    files
+      shared
+        data/grammars/scalar/lexicon.lino
+          sha256 18337521b3c069792c563649785b5e91eec5866d3f802c6b1ec721a70142eb71
   'rule-set:data/grammars/sources.json'
     kind rule-set
     files
@@ -1378,13 +1414,13 @@ modules:
     files
       shared
         data/ontology/concepts.lino
-          sha256 af630c923dd4a651a0f3dd30e0ce0ec73cbb1062a6a8c4fd937143f4c9c6419a
+          sha256 c76f22db67dfafc8fb5294594fcff7e1d7810197a1712205c157d1ba8ed8eb07
   'rule-set:data/ontology/definitions.lino'
     kind rule-set
     files
       shared
         data/ontology/definitions.lino
-          sha256 ccf2463761a21861920c85cc50a41042915814db829e8c11dcfc17b29fb8f4f2
+          sha256 60f1f8b91a3f0989a1ec756b8e829d1b18e7c86dd1ed5887964b3a66fae209a1
   'rule-set:data/ontology/natural-syntax.lino'
     kind rule-set
     files
@@ -1457,39 +1493,3 @@ modules:
       shared
         data/runtime/named-parameters.json
           sha256 5563c354feab2989c8008bbdef5ca00e7bea5d2ab8aaa0559700fd85e3796c6c
-  'rule-set:data/runtime/native-real-printing.json'
-    kind rule-set
-    files
-      shared
-        data/runtime/native-real-printing.json
-          sha256 e50ef62a2a4c3bb48bf567ca392a9f881633d9b5b90dc1997f87d486e1d12e8f
-  'rule-set:data/runtime/perl-functions.json'
-    kind rule-set
-    files
-      shared
-        data/runtime/perl-functions.json
-          sha256 b23bedebf986d9e96adb2df65065a0cf8a6e9376b52c6ea4ff0ea6558bb00614
-  'rule-set:data/runtime/php-functions.json'
-    kind rule-set
-    files
-      shared
-        data/runtime/php-functions.json
-          sha256 354a5dcd5edd74821c93a0f7347d92622b389d5d80145349e1ccfb1f1fa5454f
-  'rule-set:data/runtime/real-printing.json'
-    kind rule-set
-    files
-      shared
-        data/runtime/real-printing.json
-          sha256 dbd1be0521a57bc328c91e8e1fc73f70b42c0318df24b7f14ea36d8f00f9db71
-  'rule-set:data/runtime/rectangular-arrays.json'
-    kind rule-set
-    files
-      shared
-        data/runtime/rectangular-arrays.json
-          sha256 97d8ab4258bda85a034aa86a073994784e321a090cccdb07bd3c77a58fd6a599
-  'rule-set:data/runtime/rocq-reals.json'
-    kind rule-set
-    files
-      shared
-        data/runtime/rocq-reals.json
-          sha256 1a001fbb122f6081a87d4f6fa074d7242d56a252d563e5dcb928282fbe7656f3

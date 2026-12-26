@@ -1,4 +1,256 @@
 modules:
+  'golden:examples/programs/translated/user-input-text/user-input-text.cs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.cs
+          sha256 1355042c126238b4e96ee38570f982ca248afd125a97c54742c5dc44cd66b636
+  'golden:examples/programs/translated/user-input-text/user-input-text.d'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.d
+          sha256 a4d1bbf84121dcd9cfcb83aaf254d30471209adb59203a22cb5ed412d270124f
+  'golden:examples/programs/translated/user-input-text/user-input-text.dart'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.dart
+          sha256 b111d5bad165f1152d7c3e2e0634c89f020faaac7068bdf4e0ad91e406440956
+  'golden:examples/programs/translated/user-input-text/user-input-text.f90'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.f90
+          sha256 b3946ed279041f35e1a8fd63d83b1d19946a0e364332f1a18b4bc37cc592f410
+  'golden:examples/programs/translated/user-input-text/user-input-text.gml'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.gml
+          sha256 6e3c27be10381b63769958c446a009c5582e5d10dfb8e53f351003337510b80e
+  'golden:examples/programs/translated/user-input-text/user-input-text.go'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.go
+          sha256 cd951474b27cd3c10c4a32cdca6815056acee524c95bf15315ad3933d9332122
+  'golden:examples/programs/translated/user-input-text/user-input-text.groovy'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.groovy
+          sha256 da5f9f8eadc2e5ee96c29b56c8683fb526fa9bcdb13f0bea34a7309c77538f88
+  'golden:examples/programs/translated/user-input-text/user-input-text.il'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.il
+          sha256 9a55ceb7dbfe687287d0807526e25a3ed59798c5b4a8354c102e31c8e1289d98
+  'golden:examples/programs/translated/user-input-text/user-input-text.j'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.j
+          sha256 34d42410f50769b207c6488507286442b3292f5ca60e5da4c70a98500762d540
+  'golden:examples/programs/translated/user-input-text/user-input-text.java'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.java
+          sha256 cf4947e90857db376e9430bd00b67755085aef010da051ae95c7ed37092a0695
+  'golden:examples/programs/translated/user-input-text/user-input-text.jl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.jl
+          sha256 e49342953f676cf60bec43c8354e28224646ee6d742e938e10a81b6514038fcb
+  'golden:examples/programs/translated/user-input-text/user-input-text.js'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.js
+          sha256 47755c51d63bf058419041e09e91e4d9f1d1fbc60a8a4f4b2cb829df76628210
+  'golden:examples/programs/translated/user-input-text/user-input-text.kt'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.kt
+          sha256 c3a794029ed15ba59ba730df26bea6efbdc21c17284994d5b8d6607cf67baaba
+  'golden:examples/programs/translated/user-input-text/user-input-text.lean'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.lean
+          sha256 ab8c76102e99569dad225086f5dd120f313a6ee4d77430c2a964fb09604dbe4f
+  'golden:examples/programs/translated/user-input-text/user-input-text.ll'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.ll
+          sha256 1379cac97c26f0a15e7defbc2ce0a4d903c3d29cd957b308a0faa70416edb55f
+  'golden:examples/programs/translated/user-input-text/user-input-text.lua'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.lua
+          sha256 8b1949c32f77757e7f5d6a8bea08d892ca410e5ad6b7bce1fd076ebecab1eb8c
+  'golden:examples/programs/translated/user-input-text/user-input-text.m'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.m
+          sha256 1d97a670db77ea0cd3591c79bc0f5329f17a7b302cbb8bb620b8fd3ec8faeea8
+  'golden:examples/programs/translated/user-input-text/user-input-text.matlab'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.matlab
+          sha256 9fa4151691d09c76daaa61fbe88e46bf31f5a61998df0430ee6aef0b554284af
+  'golden:examples/programs/translated/user-input-text/user-input-text.nim'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.nim
+          sha256 e2d057f10130386c57536d0fc7f6029ddd9099e384da6d0abb50ffb3067046ef
+  'golden:examples/programs/translated/user-input-text/user-input-text.pas'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.pas
+          sha256 f4451791a764667f152930345fe010f9718d17e183182d9f42df9857182eb3c0
+  'golden:examples/programs/translated/user-input-text/user-input-text.php'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.php
+          sha256 3b8a93f6ab61c460f316b263f9871cf3ad62007df007d13432a379feadfc659d
+  'golden:examples/programs/translated/user-input-text/user-input-text.pl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.pl
+          sha256 e1a42ecc89ccb0e3663a8391e7fe35f8735fc3f0e825f30b671094cc5cee3c13
+  'golden:examples/programs/translated/user-input-text/user-input-text.py'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.py
+          sha256 3505d816d5dfb64bd764ad772aef89aae5a2b9a39e8f6c686a24781d1897feeb
+  'golden:examples/programs/translated/user-input-text/user-input-text.rb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.rb
+          sha256 233ecad47c934277b1fcee26ada5856ef8c3fb3717560402d96397bb3cddfb26
+  'golden:examples/programs/translated/user-input-text/user-input-text.rs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.rs
+          sha256 39a142b0c366b96c821c3184b39d2a71b6c19488beca979bd4b5f4d0a72a33f2
+  'golden:examples/programs/translated/user-input-text/user-input-text.s'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.s
+          sha256 04591dfd7154e42a6f85105431ef796e2b33cf388f6bc60e310799db15dabd14
+  'golden:examples/programs/translated/user-input-text/user-input-text.scala'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.scala
+          sha256 8f59727f2573233e186ee63ec461b99bf9274e33f4cbc24a80326993f18a11ca
+  'golden:examples/programs/translated/user-input-text/user-input-text.sh'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.sh
+          sha256 f2e2e556ede6eb087b24d4826d0ff75fe2120113f3865d793f6584154b3cfb8d
+  'golden:examples/programs/translated/user-input-text/user-input-text.swift'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.swift
+          sha256 7444cd66364fd82a3d498351e994ef0dfa92e60371b22ba221e0d8eb8d51a7d5
+  'golden:examples/programs/translated/user-input-text/user-input-text.ts'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.ts
+          sha256 6c1b3262855185e32f9b2ef913ccddccb3b856a2f16651b031901fcb9cd8934a
+  'golden:examples/programs/translated/user-input-text/user-input-text.v'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.v
+          sha256 cee3c5dfb620eb41fb83cdb42c3c61e405e652bfcf4c0fd64db5c16a524bc8c4
+  'golden:examples/programs/translated/user-input-text/user-input-text.vb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.vb
+          sha256 202b9443c800a6eb3bb5faa42fdbd78b1afd9f838d3e6b5918e4045b9e4ca414
+  'golden:examples/programs/translated/user-input-text/user-input-text.wat'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.wat
+          sha256 f766a20a8f519c909646dbf2d122168bcb1fd0c791b9f3df39277c9ab0e61852
+  'golden:examples/programs/translated/user-input-text/user-input-text.zig'
+    kind golden
+    files
+      shared
+        examples/programs/translated/user-input-text/user-input-text.zig
+          sha256 1d5feffcc958f37017f2f35ed246aebc16a268f9e9ae37cc958cdb5489f360ee
+  'golden:examples/programs/translated/write-entire-file/write-entire-file.R'
+    kind golden
+    files
+      shared
+        examples/programs/translated/write-entire-file/write-entire-file.R
+          sha256 920f9db13e4ba0b94270154a5d201fde49d4a5f1b04367df99bccd62cd6bf6b0
+  'golden:examples/programs/translated/write-entire-file/write-entire-file.adb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/write-entire-file/write-entire-file.adb
+          sha256 04d821080294391becf933c81aaf654eb5d4bd82fc737d9ae5d8bffd7264386d
+  'golden:examples/programs/translated/write-entire-file/write-entire-file.arm64'
+    kind golden
+    files
+      shared
+        examples/programs/translated/write-entire-file/write-entire-file.arm64
+          sha256 a5050d044798622f3b5fead9195862a14fc8acbf85b5a96afe40ee66c4dfe278
+  'golden:examples/programs/translated/write-entire-file/write-entire-file.asm'
+    kind golden
+    files
+      shared
+        examples/programs/translated/write-entire-file/write-entire-file.asm
+          sha256 71f6ae747ddab4fed6ea86992a6bdbf56ef5216b7ef98db82369d184906ee7b2
+  'golden:examples/programs/translated/write-entire-file/write-entire-file.c'
+    kind golden
+    files
+      shared
+        examples/programs/translated/write-entire-file/write-entire-file.c
+          sha256 630ea73c98ddf203292922b9c1dd6179ded92bf87a754780f8a29a9385f9da3d
+  'golden:examples/programs/translated/write-entire-file/write-entire-file.cpp'
+    kind golden
+    files
+      shared
+        examples/programs/translated/write-entire-file/write-entire-file.cpp
+          sha256 fa70375ce4dc506ab116b66c9403099652d380afbd4cc437d9ca6733c59725b7
+  'golden:examples/programs/translated/write-entire-file/write-entire-file.cs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/write-entire-file/write-entire-file.cs
+          sha256 2474670b2149cd2ef314ca0bd5118fb3e59f20865f39032d94513f6869ed5c5c
+  'golden:examples/programs/translated/write-entire-file/write-entire-file.d'
+    kind golden
+    files
+      shared
+        examples/programs/translated/write-entire-file/write-entire-file.d
+          sha256 1675a6533183d18bd99bafcca97080be2aee8018aeff19be89f57e71fdd7686a
   'golden:examples/programs/translated/write-entire-file/write-entire-file.dart'
     kind golden
     files

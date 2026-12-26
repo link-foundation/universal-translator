@@ -4,107 +4,133 @@ modules:
     files
       javascript
         js/src/formal/machine-io.js
-          sha256 8c6287f3f1a77ed9cf7e20ed6e5974e027ce65f3eb92477ac974d4854f14fe6f
+          sha256 39cd4d54a01c3b91854aa36d6ee9a02b2a31ab6caba186eae45ddd56496181ff
           reexports
       rust
         rust/src/formal/machine_io.rs
-          sha256 b4064d8788cd6e17600c4dc74edea07bd08b3e556a14ff7401c7681db2bd5559
+          sha256 de87fb1ddd03e3901c45099b8e80d3a4c2067e7df6be8b4706f6efdba2070b49
           reexports
     api
       all
         implementations
           rust
-            rust/src/formal/machine_io.rs function all 140
+            rust/src/formal/machine_io.rs function all 234
       allnative
         implementations
           rust
-            rust/src/formal/machine_io.rs function all_native 144
+            rust/src/formal/machine_io.rs function all_native 238
       fortarget
         implementations
           rust
-            rust/src/formal/machine_io.rs function for_target 78
+            rust/src/formal/machine_io.rs function for_target 107
+      frombinaryname
+        implementations
+          rust
+            rust/src/formal/machine_io.rs function from_binary_name 179
       fromkind
         implementations
           rust
-            rust/src/formal/machine_io.rs function from_kind 66
+            rust/src/formal/machine_io.rs function from_kind 95
       fromname
         implementations
           rust
-            rust/src/formal/machine_io.rs function from_name 72
+            rust/src/formal/machine_io.rs function from_name 101
       fromnativename
         implementations
           rust
-            rust/src/formal/machine_io.rs function from_native_name 96
+            rust/src/formal/machine_io.rs function from_native_name 175
       fromwatname
         implementations
           rust
-            rust/src/formal/machine_io.rs function from_wat_name 87
+            rust/src/formal/machine_io.rs function from_wat_name 171
+      hosttypes
+        implementations
+          javascript
+            js/src/formal/machine-io.js function hostTypes 147
+          rust
+            rust/src/formal/machine_io.rs function host_types 260
       lift
         implementations
           rust
-            rust/src/formal/machine_io.rs function lift 162
+            rust/src/formal/machine_io.rs function lift 314
       liftmachineio
         implementations
           javascript
-            js/src/formal/machine-io.js function liftMachineIo 74
+            js/src/formal/machine-io.js function liftMachineIo 187
+      machinearrayresults
+        implementations
+          javascript
+            js/src/formal/machine-io.js VariableDeclarator machineArrayResults 160
       machineioname
         implementations
           javascript
-            js/src/formal/machine-io.js function machineIoName 57
+            js/src/formal/machine-io.js function machineIoName 167
       machineiooperations
         implementations
           javascript
-            js/src/formal/machine-io.js VariableDeclarator machineIoOperations 59
+            js/src/formal/machine-io.js VariableDeclarator machineIoOperations 169
       machineiooperationsfor
         implementations
           javascript
-            js/src/formal/machine-io.js function machineIoOperationsFor 60
+            js/src/formal/machine-io.js function machineIoOperationsFor 170
       machineioparameters
         implementations
           javascript
-            js/src/formal/machine-io.js function machineIoParameters 64
+            js/src/formal/machine-io.js function machineIoParameters 177
       machinetextlengths
         implementations
           javascript
-            js/src/formal/machine-io.js VariableDeclarator machineTextLengths 23
+            js/src/formal/machine-io.js VariableDeclarator machineTextLengths 27
+      machinevalue
+        implementations
+          rust
+            rust/src/formal/machine_io.rs function machine_value 116
+      machinevaluename
+        implementations
+          javascript
+            js/src/formal/machine-io.js function machineValueName 122
       name
         implementations
           rust
-            rust/src/formal/machine_io.rs function name 118
+            rust/src/formal/machine_io.rs function name 207
       parameters
         implementations
           rust
-            rust/src/formal/machine_io.rs function parameters 148
+            rust/src/formal/machine_io.rs function parameters 299
+      returnsarray
+        implementations
+          rust
+            rust/src/formal/machine_io.rs function returns_array 285
       supports
         implementations
           rust
-            rust/src/formal/machine_io.rs function supports 3
+            rust/src/formal/machine_io.rs function supports 18
       typedwasmioimports
         implementations
           javascript
-            js/src/formal/machine-io.js VariableDeclarator typedWasmIoImports 52
+            js/src/formal/machine-io.js VariableDeclarator typedWasmIoImports 57
       wasmiosignature
         implementations
           javascript
-            js/src/formal/machine-io.js function wasmIoSignature 69
+            js/src/formal/machine-io.js function wasmIoSignature 182
       watimport
         implementations
           rust
-            rust/src/formal/machine_io.rs function wat_import 100
+            rust/src/formal/machine_io.rs function wat_import 189
       watsignature
         implementations
           rust
-            rust/src/formal/machine_io.rs function wat_signature 108
+            rust/src/formal/machine_io.rs function wat_signature 197
   'module:js/src/formal/machine-llvm.js'
     kind module
     files
       javascript
         js/src/formal/machine-llvm.js
-          sha256 9470a5d24106c0af1609e7137c4a204d6f816dc1af90d898964615f47aec5e12
+          sha256 1b8fe2be70fc517059d0aa00b45dc5d9dd1a7acd1e3b08b2c7fdfcf2425685d6
           reexports
       rust
         rust/src/formal/machine_llvm.rs
-          sha256 c218190bf51be718e283f1f464e8bb205967263a59004f7abc332fd3415e118d
+          sha256 414de66c818e6ef06b42296626d81ff7c5bc983e6f08541c138cab4ad77818d3
           reexports
     api
       llvmtext
@@ -116,19 +142,19 @@ modules:
       writellvm
         implementations
           javascript
-            js/src/formal/machine-llvm.js function writeLlvm 432
+            js/src/formal/machine-llvm.js function writeLlvm 425
           rust
-            rust/src/formal/machine_llvm.rs function write_llvm 587
+            rust/src/formal/machine_llvm.rs function write_llvm 579
   'module:js/src/formal/machine-managed-io.js'
     kind module
     files
       javascript
         js/src/formal/machine-managed-io.js
-          sha256 0eeb46a28d3e60900280906399dac1d6f52ae9d3e57b0733ad00224828063f32
+          sha256 16c1570fe5c5a46cd8373fc2d962b6b186f54cbcccaaec7c4f97cd056ec7f942
           reexports
       rust
         rust/src/formal/machine_managed_io.rs
-          sha256 bd002dde40ee3f4eb379bbba53e46ef6db64c4e00f7d187a5fb39357cabd8c60
+          sha256 bed85c21b21c07b85aaf046a5ad1b35dd5dbc62ec2dfcf1ed75508aa09bf76b1
           reexports
     api
       call
@@ -148,7 +174,7 @@ modules:
       entry
         implementations
           rust
-            rust/src/formal/machine_managed_io.rs function entry 82
+            rust/src/formal/machine_managed_io.rs function entry 64
       managedhostcall
         implementations
           javascript
@@ -156,15 +182,15 @@ modules:
       managedhostentry
         implementations
           javascript
-            js/src/formal/machine-managed-io.js function managedHostEntry 42
+            js/src/formal/machine-managed-io.js function managedHostEntry 40
       managedhostrules
         implementations
           javascript
-            js/src/formal/machine-managed-io.js rule-set managedHostRules 47
+            js/src/formal/machine-managed-io.js rule-set managedHostRules 45
       rules
         implementations
           rust
-            rust/src/formal/machine_managed_io.rs function rules 90
+            rust/src/formal/machine_managed_io.rs function rules 72
   'module:js/src/formal/machine-native-io.js'
     kind module
     files
@@ -174,7 +200,7 @@ modules:
           reexports
       rust
         rust/src/formal/machine_native_io.rs
-          sha256 2f2a5e243c6f93a28301c14dff1c7531b6fc00d26c4ea31a3b02945f815ed4f3
+          sha256 461dded3010ae825f79788021c19d93a9d4cc64e50ae9a8bb6bb25cfc90fa9d5
           reexports
     api
       bridges
@@ -1018,7 +1044,7 @@ modules:
     files
       javascript
         js/src/formal/machine-reader-wasm-binary.js
-          sha256 ec6e5fdb8d436d7e63709c67544af1c77a2d3a98e813ff78ea3777183f8faa1a
+          sha256 2a2a4c97fa484e729520a08bb5d7d84a376a456a5706c29cfd0e49312985cde4
           reexports
         js/src/formal/machine-reader-wasm-sections.js
           sha256 4c1899d68c50d600cea422fd454ffde5592201ee735db8a050b48db5584d5318
@@ -1029,7 +1055,7 @@ modules:
             readVector
       rust
         rust/src/formal/machine_reader_wasm_binary.rs
-          sha256 0b52401e3b6446152a3bb53296651235413fe7aa204367ad4230d1c7be2b22c0
+          sha256 c03db7f2b32881d860865f74d89537cbd576095c624b03a2279571a7102a17b9
           reexports
         rust/src/formal/machine_reader_wasm_numeric.rs
           sha256 2a9e6299559b2d31a2d9a08cffd73402ad26969d866ac7f3f8d2dad85dc140fc
@@ -1105,9 +1131,9 @@ modules:
       readwasmbinary
         implementations
           javascript
-            js/src/formal/machine-reader-wasm-binary.js function readWasmBinary 1290
+            js/src/formal/machine-reader-wasm-binary.js function readWasmBinary 1291
           rust
-            rust/src/formal/machine_reader_wasm_binary.rs function read_wasm_binary 1192
+            rust/src/formal/machine_reader_wasm_binary.rs function read_wasm_binary 1194
       real
         implementations
           javascript
@@ -1363,14 +1389,14 @@ modules:
           sha256 9b7ebc1898af641cdaa6bf85c8d885087f6c1e2dfc5695b1d1d9b03e5978f3e5
           reexports
         js/src/formal/machine-wasm.js
-          sha256 31bca743accec00440b58b04f612797cf32e7e172fc35d6f9c208cc375d05819
+          sha256 deed1d0420ef673a006d4e0efc7cb5575148a520c9e25e5af608c32557f6e713
           reexports
       rust
         rust/src/formal/machine_reader_wasm.rs
           sha256 1ca93591e5f953ddb6ef4b2b40a29592272bfabd54ad9172b2505543d3c6e947
           reexports
         rust/src/formal/machine_wasm.rs
-          sha256 d68abb9aef1f6e1ec89f0de47be15b61bf3bf1e894f4f4a94ac52cb477e8389c
+          sha256 f3014b15543ab371a587f9fb2520b2b556ce6a57b2760fcbd5ddfdefac6b55c3
           reexports
     api
       readwat
@@ -1398,13 +1424,13 @@ modules:
       wattext
         implementations
           javascript
-            js/src/formal/machine-wasm.js function watText 74
+            js/src/formal/machine-wasm.js function watText 75
           rust
             rust/src/formal/machine_wasm.rs function wat_text 115
       writewat
         implementations
           javascript
-            js/src/formal/machine-wasm.js function writeWat 400
+            js/src/formal/machine-wasm.js function writeWat 401
           rust
             rust/src/formal/machine_wasm.rs function write_wat 577
   'module:js/src/formal/machine-reader.js'

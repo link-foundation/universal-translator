@@ -4,7 +4,7 @@ modules:
     files
       javascript
         js/src/formal/dialects/index.js
-          sha256 dd070e6d3fea7d94164f69d85809b1501cb3cd55c800da8b261249a386cf3ccb
+          sha256 472f9d4e4b9e7bd0cd2485db39980f5829246f434a82877cb84487799e1e647d
           reexports
       rust
         rust/src/formal/dialects/mod.rs
@@ -597,7 +597,7 @@ modules:
     files
       javascript
         js/src/formal/dialects/scalar-reader.js
-          sha256 c2b204d3a2ee2987ba573fa81e77c981969e5b8d47015f73efe74e419b55bb30
+          sha256 c2f6e897f2448500881f1bfea943ef27c570e01d97cbfed81fbf8a4c67d458fc
           reexports
       rust
         rust/src/formal/scalar/reader.rs
@@ -617,34 +617,46 @@ modules:
     files
       javascript
         js/src/formal/dialects/scalar-writer.js
-          sha256 4be5b7344d82a204b653faba88af8b77201841973ae093a9fb763bdbb9868343
+          sha256 400ac467121bf179eec3c23a1e8d22597c6e9074ba108dfeb90d240e461a2f43
           reexports
       rust
         rust/src/formal/dialects/scalar.rs
-          sha256 c00cd9d78d10b085104a1627f95a14b4934a0a9cbb3a6e6e179acbc1dd78d96c
+          sha256 26b87b42138547a0da5e43ca84ef906a5b7ec61fca15d64c03c5a44a67563583
           reexports
     api
       functiondefinition
         implementations
           rust
             rust/src/formal/dialects/scalar.rs trait-method function_definition 9
-            rust/src/formal/dialects/scalar.rs trait-method function_definition 215
+            rust/src/formal/dialects/scalar.rs trait-method function_definition 266
+      ifstatement
+        implementations
+          rust
+            rust/src/formal/dialects/scalar.rs trait-method if_statement 205
       print
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method print 150
+            rust/src/formal/dialects/scalar.rs trait-method print 170
       program
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method program 253
+            rust/src/formal/dialects/scalar.rs trait-method program 304
+      scalarrange
+        implementations
+          javascript
+            js/src/formal/dialects/scalar-writer.js function scalarRange 3
       scalarwriter
         implementations
           javascript
-            js/src/formal/dialects/scalar-writer.js function scalarWriter 80
+            js/src/formal/dialects/scalar-writer.js function scalarWriter 145
       statement
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method statement 181
+            rust/src/formal/dialects/scalar.rs trait-method statement 226
+      terminator
+        implementations
+          rust
+            rust/src/formal/dialects/scalar.rs trait-method terminator 201
   'module:js/src/formal/dialects/shared.js'
     kind module
     files
@@ -732,54 +744,54 @@ modules:
     files
       javascript
         js/src/formal/dialects/sql.js
-          sha256 99930b64c1cb96a06cadbfc355abfde5368f0dc4e47fcd77bbac17e063c111fb
+          sha256 0a68b7e2d9eae14019552b5526caab5f42c9e28f1802aafd6c47a68cb18090f3
           reexports
       rust
         rust/src/formal/dialects/sql.rs
-          sha256 0f23e9228ad150e3df050ad68f580c5f1cb974d47b368ccc77e179e304497cbc
+          sha256 a2d6b85a6dfa44a6240e23f9e932013c7ed605ab0f6a2d7677649425ce19f02d
           reexports
     api
       expression
         implementations
           rust
-            rust/src/formal/dialects/sql.rs trait-method expression 506
+            rust/src/formal/dialects/sql.rs trait-method expression 507
       expressionin
         implementations
           rust
-            rust/src/formal/dialects/sql.rs trait-method expression_in 701
+            rust/src/formal/dialects/sql.rs trait-method expression_in 719
       item
         implementations
           rust
-            rust/src/formal/dialects/sql.rs trait-method item 510
+            rust/src/formal/dialects/sql.rs trait-method item 511
       primary
         implementations
           rust
-            rust/src/formal/dialects/sql.rs trait-method primary 619
+            rust/src/formal/dialects/sql.rs trait-method primary 631
       print
         implementations
           rust
-            rust/src/formal/dialects/sql.rs trait-method print 657
+            rust/src/formal/dialects/sql.rs trait-method print 669
       printerror
         implementations
           rust
-            rust/src/formal/dialects/sql.rs trait-method print_error 677
+            rust/src/formal/dialects/sql.rs trait-method print_error 695
       program
         implementations
           rust
-            rust/src/formal/dialects/sql.rs trait-method program 431
-            rust/src/formal/dialects/sql.rs trait-method program 831
+            rust/src/formal/dialects/sql.rs trait-method program 432
+            rust/src/formal/dialects/sql.rs trait-method program 849
       quote
         implementations
           rust
-            rust/src/formal/dialects/sql.rs trait-method quote 697
+            rust/src/formal/dialects/sql.rs trait-method quote 715
       sql
         implementations
           javascript
-            js/src/formal/dialects/sql.js VariableDeclarator sql 848
+            js/src/formal/dialects/sql.js VariableDeclarator sql 869
       unary
         implementations
           rust
-            rust/src/formal/dialects/sql.rs trait-method unary 686
+            rust/src/formal/dialects/sql.rs trait-method unary 704
   'module:js/src/formal/dialects/vb.js'
     kind module
     files
@@ -1013,7 +1025,7 @@ modules:
             importsBeforeLibrary
             importsAfterLibrary
         js/src/formal/emitter.js
-          sha256 787d02514d8afd2e5515400410dbe82c3ac26fa8d98fbc80b396adc0fd341264
+          sha256 6dc8903db8388494b2ae479c9f37d3fc66c28c63ac5f7ca7dc11d30184a468f7
           reexports
             commentLines
         js/src/formal/statement-spellings.js
@@ -1021,7 +1033,7 @@ modules:
           reexports
       rust
         rust/src/formal/emitter.rs
-          sha256 082378c2faef2f8e7fe5a9975a8b68ace0d904e9458dbadf5db2a8879e91caba
+          sha256 e9456cb42d181bf1cf929821ec43212bad59159d6bb4f88dd2a1faf48da39a8d
           reexports
         rust/src/formal/prelude.rs
           sha256 202df4769ef28e1f907196725f2cf5ebbbd635d5f2f475ada24928574f40571d
@@ -1068,11 +1080,11 @@ modules:
       baseforwarddeclaration
         implementations
           rust
-            rust/src/formal/emitter.rs function base_forward_declaration 1642
+            rust/src/formal/emitter.rs function base_forward_declaration 1647
       basefunctiondefinition
         implementations
           rust
-            rust/src/formal/emitter.rs function base_function_definition 1575
+            rust/src/formal/emitter.rs function base_function_definition 1580
       baseifstatement
         implementations
           rust
@@ -1084,7 +1096,7 @@ modules:
       basemain
         implementations
           rust
-            rust/src/formal/emitter.rs function base_main 1662
+            rust/src/formal/emitter.rs function base_main 1667
       baseprelude
         implementations
           rust
@@ -1096,7 +1108,7 @@ modules:
       baseprogram
         implementations
           rust
-            rust/src/formal/emitter.rs function base_program 1698
+            rust/src/formal/emitter.rs function base_program 1703
       basequote
         implementations
           rust
@@ -1108,7 +1120,7 @@ modules:
       basesignature
         implementations
           rust
-            rust/src/formal/emitter.rs function base_signature 1415
+            rust/src/formal/emitter.rs function base_signature 1420
       basestatement
         implementations
           rust
@@ -1162,7 +1174,7 @@ modules:
       comments
         implementations
           rust
-            rust/src/formal/emitter.rs function comments 1571
+            rust/src/formal/emitter.rs function comments 1576
       commentwith
         implementations
           rust
@@ -1214,13 +1226,13 @@ modules:
       emitprogram
         implementations
           javascript
-            js/src/formal/emitter.js function emitProgram 1309
+            js/src/formal/emitter.js function emitProgram 1312
           rust
-            rust/src/formal/emitter.rs function emit_program 1807
+            rust/src/formal/emitter.rs function emit_program 1812
       emitrusttextarrayconstant
         implementations
           javascript
-            js/src/formal/emitter.js function emitRustTextArrayConstant 1328
+            js/src/formal/emitter.js function emitRustTextArrayConstant 1331
       escape
         implementations
           rust
@@ -1240,7 +1252,7 @@ modules:
       foreachloop
         implementations
           rust
-            rust/src/formal/emitter.rs function for_each_loop 1373
+            rust/src/formal/emitter.rs function for_each_loop 1378
       formatarguments
         implementations
           javascript
@@ -1250,11 +1262,11 @@ modules:
       forwarddeclaration
         implementations
           rust
-            rust/src/formal/emitter.rs function forward_declaration 1637
+            rust/src/formal/emitter.rs function forward_declaration 1642
       functiondefinition
         implementations
           rust
-            rust/src/formal/emitter.rs function function_definition 1557
+            rust/src/formal/emitter.rs function function_definition 1562
       id
         implementations
           rust
@@ -1290,11 +1302,11 @@ modules:
       main
         implementations
           rust
-            rust/src/formal/emitter.rs function main 1657
+            rust/src/formal/emitter.rs function main 1662
       mainheader
         implementations
           rust
-            rust/src/formal/emitter.rs function main_header 1618
+            rust/src/formal/emitter.rs function main_header 1623
       mergetexts
         implementations
           javascript
@@ -1334,7 +1346,7 @@ modules:
       program
         implementations
           rust
-            rust/src/formal/emitter.rs function program 1693
+            rust/src/formal/emitter.rs function program 1698
       quote
         implementations
           rust
@@ -1350,7 +1362,7 @@ modules:
       signature
         implementations
           rust
-            rust/src/formal/emitter.rs function signature 1410
+            rust/src/formal/emitter.rs function signature 1415
       signatures
         implementations
           javascript
@@ -1358,7 +1370,7 @@ modules:
       spacedafter
         implementations
           rust
-            rust/src/formal/emitter.rs function spaced_after 1803
+            rust/src/formal/emitter.rs function spaced_after 1808
       state
         implementations
           rust
@@ -1466,33 +1478,3 @@ modules:
         implementations
           javascript
             js/src/formal/exceptions.js function withExceptions 27
-  'module:js/src/formal/exception-parser.js'
-    kind module
-    files
-      javascript
-        js/src/formal/exception-parser.js
-          sha256 25d24cb5317b819c1067f2603c84141bc9b43d29bf3ce4a25ca771b48c38056f
-          reexports
-      rust
-        rust/src/formal/parser/exceptions.rs
-          sha256 43d1db9fe2d85c026b453194a3447d25a5243cf2c5e44119667f93f181a6839b
-          reexports
-    api
-      exceptionstatement
-        implementations
-          rust
-            rust/src/formal/parser/exceptions.rs function exception_statement 82
-      isexceptionstart
-        implementations
-          rust
-            rust/src/formal/parser/exceptions.rs function is_exception_start 72
-      javathrowsend
-        implementations
-          javascript
-            js/src/formal/exception-parser.js function javaThrowsEnd 27
-          rust
-            rust/src/formal/parser/exceptions.rs function java_throws_end 46
-      withexceptionparser
-        implementations
-          javascript
-            js/src/formal/exception-parser.js function withExceptionParser 78

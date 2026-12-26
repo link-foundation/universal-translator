@@ -1,4 +1,88 @@
 modules:
+  'golden:examples/programs/translated/factorial/factorial.d'
+    kind golden
+    files
+      shared
+        examples/programs/translated/factorial/factorial.d
+          sha256 861d2bca5a5ee61e0cc45f96f01c80edaf0fcadd62a8d04b617ee8f64e61275e
+  'golden:examples/programs/translated/factorial/factorial.dart'
+    kind golden
+    files
+      shared
+        examples/programs/translated/factorial/factorial.dart
+          sha256 e5ca70566bfbe15c9f9820c222b11476032e2d2776390ddfa57bb0559a828a1b
+  'golden:examples/programs/translated/factorial/factorial.f90'
+    kind golden
+    files
+      shared
+        examples/programs/translated/factorial/factorial.f90
+          sha256 dcf3f7b6997da9b5400eb882e93e1928f00707968b9dd17ac473347b3b26f561
+  'golden:examples/programs/translated/factorial/factorial.gml'
+    kind golden
+    files
+      shared
+        examples/programs/translated/factorial/factorial.gml
+          sha256 9eccf9dccdb835ac05d0b75ad2fcc1aa7702144f82e5b9fae2dbb7e980c7ac0c
+  'golden:examples/programs/translated/factorial/factorial.go'
+    kind golden
+    files
+      shared
+        examples/programs/translated/factorial/factorial.go
+          sha256 303b6bc15378312169215f674aefcc2d0ecc39e487125547fcb97b9d5361816d
+  'golden:examples/programs/translated/factorial/factorial.groovy'
+    kind golden
+    files
+      shared
+        examples/programs/translated/factorial/factorial.groovy
+          sha256 920c62dd2ceae584bac5621c71de45d276ad10d4c89d168f7b982a387a6ced00
+  'golden:examples/programs/translated/factorial/factorial.il'
+    kind golden
+    files
+      shared
+        examples/programs/translated/factorial/factorial.il
+          sha256 15376a5dba4a9e912bcf626e0138eeff39df6c74e33dace227660fe3a69f6c2a
+  'golden:examples/programs/translated/factorial/factorial.j'
+    kind golden
+    files
+      shared
+        examples/programs/translated/factorial/factorial.j
+          sha256 ba48ad7322aed721629529244c93031435a8341889c6197db42af366495451be
+  'golden:examples/programs/translated/factorial/factorial.java'
+    kind golden
+    files
+      shared
+        examples/programs/translated/factorial/factorial.java
+          sha256 e5bcf9ec6f6936ed30eb2f3ae39be9055e262915d45f8b4c9461b55f31948788
+  'golden:examples/programs/translated/factorial/factorial.jl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/factorial/factorial.jl
+          sha256 798a139ee3cf75b754bdd9294045a09eee567fc4c15290fe54c4b47d2cd1e5a3
+  'golden:examples/programs/translated/factorial/factorial.js'
+    kind golden
+    files
+      shared
+        examples/programs/translated/factorial/factorial.js
+          sha256 3a16495e57b63f2cc3f6a249023b4c0d21c195970d4061ff2dc10fc1fdaf4357
+  'golden:examples/programs/translated/factorial/factorial.kt'
+    kind golden
+    files
+      shared
+        examples/programs/translated/factorial/factorial.kt
+          sha256 4969d018ffa41a29ac3fee2ed582300164f2330313aa72fa34ad09afd24e01fc
+  'golden:examples/programs/translated/factorial/factorial.lean'
+    kind golden
+    files
+      shared
+        examples/programs/translated/factorial/factorial.lean
+          sha256 cfd7bdd7bee4291492dc1a7fe2fd1d7b950c7992229021dc370981381e7bae6d
+  'golden:examples/programs/translated/factorial/factorial.ll'
+    kind golden
+    files
+      shared
+        examples/programs/translated/factorial/factorial.ll
+          sha256 cd67a36d7d72d2bcad0ed78ba1daf0f2f9b7f836a9eb80c59e490ec33660bc8c
   'golden:examples/programs/translated/factorial/factorial.lua'
     kind golden
     files
@@ -1409,87 +1493,3 @@ modules:
       shared
         examples/programs/translated/hailstone-sequence/hailstone-sequence.php
           sha256 50b78272069b87b2286a46c7f08455a1bd6ef0dacca72c34b0d75617519f9f6f
-  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.pl'
-    kind golden
-    files
-      shared
-        examples/programs/translated/hailstone-sequence/hailstone-sequence.pl
-          sha256 6367133588b00c3b6f3093d92e9ef45bbf7f12897a8e74f5004e690e99caa7a2
-  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.py'
-    kind golden
-    files
-      shared
-        examples/programs/translated/hailstone-sequence/hailstone-sequence.py
-          sha256 4f6e01ee667fd19f073b9ad871d3f1073931d74ebb3663fc5f5c1400ecf27d33
-  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.rb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/hailstone-sequence/hailstone-sequence.rb
-          sha256 4fa099aba656c0a02ef0bc16e814c3cb28cc750cd55afcaa68030705d783bb74
-  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.rs'
-    kind golden
-    files
-      shared
-        examples/programs/translated/hailstone-sequence/hailstone-sequence.rs
-          sha256 5a64b8449f6f55605b168465b27aec2f1403ef6ee38b8fbed1da2f9050e0b3f8
-  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.s'
-    kind golden
-    files
-      shared
-        examples/programs/translated/hailstone-sequence/hailstone-sequence.s
-          sha256 69205890531a2f6355325c47d5dfdc255adb8945dc35af40367007e521b01e1a
-  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.scala'
-    kind golden
-    files
-      shared
-        examples/programs/translated/hailstone-sequence/hailstone-sequence.scala
-          sha256 e9eea02654548d4d13460454836f6e1ef7828adab7671f72cc69b0785cee3d16
-  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.sh'
-    kind golden
-    files
-      shared
-        examples/programs/translated/hailstone-sequence/hailstone-sequence.sh
-          sha256 7b1f43742f0a326d4bc377d7100e44872a811ae2324c4a7eca83d780a6b2ae8c
-  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.swift'
-    kind golden
-    files
-      shared
-        examples/programs/translated/hailstone-sequence/hailstone-sequence.swift
-          sha256 1b88358109ceb410f020df1f6fe0c05da9de867db1e6a45dfd4e1bb4a72191ef
-  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.ts'
-    kind golden
-    files
-      shared
-        examples/programs/translated/hailstone-sequence/hailstone-sequence.ts
-          sha256 c14adc482171f21c401e2cba950c3d05cf29218290111f41cc2a8d3aa98b9f67
-  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.v'
-    kind golden
-    files
-      shared
-        examples/programs/translated/hailstone-sequence/hailstone-sequence.v
-          sha256 aeaa633e16d4aa03e0c9af7920fd21e1b482bd79150db7f7fad56e0536f52d89
-  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.vb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/hailstone-sequence/hailstone-sequence.vb
-          sha256 b6031eabd43a846407bb0618659f3e24f487a314900c13cf612262f7fded425e
-  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.wat'
-    kind golden
-    files
-      shared
-        examples/programs/translated/hailstone-sequence/hailstone-sequence.wat
-          sha256 61277738518b4c27f024949d33153b842e02562d0f1c28022db9a7e56cf70f3b
-  'golden:examples/programs/translated/hailstone-sequence/hailstone-sequence.zig'
-    kind golden
-    files
-      shared
-        examples/programs/translated/hailstone-sequence/hailstone-sequence.zig
-          sha256 d834328bfe26fa657d2a52a4529304c82ce2df9e838a82528e67a7c4979f5961
-  'golden:examples/programs/translated/hello-world/hello-world.R'
-    kind golden
-    files
-      shared
-        examples/programs/translated/hello-world/hello-world.R
-          sha256 5c8a594621c7a0231ecf68970d2a53189cdcb21fd9dff332d615bfc328f52774

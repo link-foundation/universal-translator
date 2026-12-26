@@ -1086,45 +1086,45 @@ modules:
     files
       javascript
         js/src/formal/dialects/ada.js
-          sha256 55b912c2c30e42290951c7895821f0464792497dfe61789ee4308364eed9407c
+          sha256 f4cc9ec190130240857c72b4c9949c3179928c66a7a0db5bc71b3d46ba27afe6
           reexports
       rust
         rust/src/formal/dialects/ada.rs
-          sha256 63db5b8fc36cf2752dd83bc81569aaa68b81d5186574fd3b2dde6c1a492b509c
+          sha256 8d9556d410231ef9bec791ae5a08f5551c8052a77f7b51e12e39cda2b8259956
           reexports
     api
       ada
         implementations
           javascript
-            js/src/formal/dialects/ada.js VariableDeclarator ada 1284
+            js/src/formal/dialects/ada.js VariableDeclarator ada 1298
       body
         implementations
           rust
-            rust/src/formal/dialects/ada.rs trait-method body 985
+            rust/src/formal/dialects/ada.rs trait-method body 997
       countingloop
         implementations
           rust
-            rust/src/formal/dialects/ada.rs trait-method counting_loop 1072
+            rust/src/formal/dialects/ada.rs trait-method counting_loop 1084
       declaration
         implementations
           rust
-            rust/src/formal/dialects/ada.rs trait-method declaration 1014
+            rust/src/formal/dialects/ada.rs trait-method declaration 1026
       expressionin
         implementations
           rust
-            rust/src/formal/dialects/ada.rs trait-method expression_in 835
+            rust/src/formal/dialects/ada.rs trait-method expression_in 847
       functiondefinition
         implementations
           rust
-            rust/src/formal/dialects/ada.rs trait-method function_definition 1086
+            rust/src/formal/dialects/ada.rs trait-method function_definition 1098
       ifstatement
         implementations
           rust
-            rust/src/formal/dialects/ada.rs trait-method if_statement 1043
+            rust/src/formal/dialects/ada.rs trait-method if_statement 1055
       interpolation
         implementations
           rust
-            rust/src/formal/dialects/ada.rs trait-method interpolation 802
+            rust/src/formal/dialects/ada.rs trait-method interpolation 814
       postfix
         implementations
           rust
@@ -1136,20 +1136,20 @@ modules:
       print
         implementations
           rust
-            rust/src/formal/dialects/ada.rs trait-method print 933
+            rust/src/formal/dialects/ada.rs trait-method print 945
       printerror
         implementations
           rust
-            rust/src/formal/dialects/ada.rs trait-method print_error 1023
+            rust/src/formal/dialects/ada.rs trait-method print_error 1035
       program
         implementations
           rust
             rust/src/formal/dialects/ada.rs trait-method program 89
-            rust/src/formal/dialects/ada.rs trait-method program 1102
+            rust/src/formal/dialects/ada.rs trait-method program 1114
       quote
         implementations
           rust
-            rust/src/formal/dialects/ada.rs trait-method quote 779
+            rust/src/formal/dialects/ada.rs trait-method quote 791
       statement
         implementations
           rust
@@ -1161,7 +1161,7 @@ modules:
       whilestatement
         implementations
           rust
-            rust/src/formal/dialects/ada.rs trait-method while_statement 1062
+            rust/src/formal/dialects/ada.rs trait-method while_statement 1074
   'module:js/src/formal/dialects/bash.js'
     kind module
     files

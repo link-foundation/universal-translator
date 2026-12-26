@@ -1,4 +1,130 @@
 modules:
+  'golden:examples/programs/translated/mutual-recursion/mutual-recursion.sh'
+    kind golden
+    files
+      shared
+        examples/programs/translated/mutual-recursion/mutual-recursion.sh
+          sha256 794f0a700235ef01d58e44ecaf32e22044fb05e2db86523a44d824cefd94b2b9
+  'golden:examples/programs/translated/mutual-recursion/mutual-recursion.swift'
+    kind golden
+    files
+      shared
+        examples/programs/translated/mutual-recursion/mutual-recursion.swift
+          sha256 2484720f813656b869e276e7cacf8374d12fe3b9dfdfdba6ac796a47667fb321
+  'golden:examples/programs/translated/mutual-recursion/mutual-recursion.ts'
+    kind golden
+    files
+      shared
+        examples/programs/translated/mutual-recursion/mutual-recursion.ts
+          sha256 0098eb7ae7cad47d279f746a138cc486825905e45dbc2aef4cc8bd298d7f2f99
+  'golden:examples/programs/translated/mutual-recursion/mutual-recursion.v'
+    kind golden
+    files
+      shared
+        examples/programs/translated/mutual-recursion/mutual-recursion.v
+          sha256 7d5afeb3139c150914bc7d474aaee3c058cb4ed497a2a13666fae134332e122a
+  'golden:examples/programs/translated/mutual-recursion/mutual-recursion.vb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/mutual-recursion/mutual-recursion.vb
+          sha256 e10401713e288b9b077737f603c5e6f1e3103eb5747dd266b8dba99f28dd9520
+  'golden:examples/programs/translated/mutual-recursion/mutual-recursion.wat'
+    kind golden
+    files
+      shared
+        examples/programs/translated/mutual-recursion/mutual-recursion.wat
+          sha256 7e274b7bbc7262eff9fa28981b6fec7c5cbf1ce000b1b2437627073cedf7d84b
+  'golden:examples/programs/translated/mutual-recursion/mutual-recursion.zig'
+    kind golden
+    files
+      shared
+        examples/programs/translated/mutual-recursion/mutual-recursion.zig
+          sha256 3b1e3d8f7085920206f81ea7f926a525ddfef8b6f234123e9cfae46047178766
+  'golden:examples/programs/translated/ninety-nine-bottles/ninety-nine-bottles.R'
+    kind golden
+    files
+      shared
+        examples/programs/translated/ninety-nine-bottles/ninety-nine-bottles.R
+          sha256 85541c223be879939c4147be1d8f9737b11dfdfa9dd667daf137e28802f899d1
+  'golden:examples/programs/translated/ninety-nine-bottles/ninety-nine-bottles.adb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/ninety-nine-bottles/ninety-nine-bottles.adb
+          sha256 1750b4e710707d0fd8500084c2825bad46af023eeee03042b9d5044ad6c0c2ab
+  'golden:examples/programs/translated/ninety-nine-bottles/ninety-nine-bottles.arm64'
+    kind golden
+    files
+      shared
+        examples/programs/translated/ninety-nine-bottles/ninety-nine-bottles.arm64
+          sha256 f1ca33689cecc0b743c4b422e3782b5ab87078a432b7220dfad4988f727900e8
+  'golden:examples/programs/translated/ninety-nine-bottles/ninety-nine-bottles.asm'
+    kind golden
+    files
+      shared
+        examples/programs/translated/ninety-nine-bottles/ninety-nine-bottles.asm
+          sha256 e138069e9bad1592469f3d6d09c6de978d13dde2d27ee3f13a2ab4d2ce6931ea
+  'golden:examples/programs/translated/ninety-nine-bottles/ninety-nine-bottles.c'
+    kind golden
+    files
+      shared
+        examples/programs/translated/ninety-nine-bottles/ninety-nine-bottles.c
+          sha256 680768881e22dbe6c605e8cfcdf13bd19dbc959f05932e9be0e7dd68df235592
+  'golden:examples/programs/translated/ninety-nine-bottles/ninety-nine-bottles.cpp'
+    kind golden
+    files
+      shared
+        examples/programs/translated/ninety-nine-bottles/ninety-nine-bottles.cpp
+          sha256 c0f2fea813ded3cc697686f88ee3526556933f187a9fb2e51764e484dc504ef1
+  'golden:examples/programs/translated/ninety-nine-bottles/ninety-nine-bottles.cs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/ninety-nine-bottles/ninety-nine-bottles.cs
+          sha256 6d0422adb9c096af6f76433b05a0f741cbcbab3f86f9ace15221c432f964b30d
+  'golden:examples/programs/translated/ninety-nine-bottles/ninety-nine-bottles.d'
+    kind golden
+    files
+      shared
+        examples/programs/translated/ninety-nine-bottles/ninety-nine-bottles.d
+          sha256 83682be5560184e0f34f551d06f2df8c7df74726375769afa25e00a3ded5a9dd
+  'golden:examples/programs/translated/ninety-nine-bottles/ninety-nine-bottles.dart'
+    kind golden
+    files
+      shared
+        examples/programs/translated/ninety-nine-bottles/ninety-nine-bottles.dart
+          sha256 920b9b3bf5ed15fee9b907c5d7e93890913d75db9b7439fe2bb7704da3f1255f
+  'golden:examples/programs/translated/ninety-nine-bottles/ninety-nine-bottles.f90'
+    kind golden
+    files
+      shared
+        examples/programs/translated/ninety-nine-bottles/ninety-nine-bottles.f90
+          sha256 98e0abe1b2504efc879e836a7ba0e54576d214fef6e9aac160f7f6798f9ad58b
+  'golden:examples/programs/translated/ninety-nine-bottles/ninety-nine-bottles.gml'
+    kind golden
+    files
+      shared
+        examples/programs/translated/ninety-nine-bottles/ninety-nine-bottles.gml
+          sha256 b2692ae8b3d988fb89573b7c0a0a6a104a14a9cdd650b69a4bee6ddcbfafac5c
+  'golden:examples/programs/translated/ninety-nine-bottles/ninety-nine-bottles.go'
+    kind golden
+    files
+      shared
+        examples/programs/translated/ninety-nine-bottles/ninety-nine-bottles.go
+          sha256 0d876661b2c769bc9f306d73cc46c23f2106d2ff31f0ead9349038c692d7addc
+  'golden:examples/programs/translated/ninety-nine-bottles/ninety-nine-bottles.groovy'
+    kind golden
+    files
+      shared
+        examples/programs/translated/ninety-nine-bottles/ninety-nine-bottles.groovy
+          sha256 da0e52660b5ac64435b8a1b9193f5311e1a13c660d1a4b805421c7ed671e0167
+  'golden:examples/programs/translated/ninety-nine-bottles/ninety-nine-bottles.il'
+    kind golden
+    files
+      shared
+        examples/programs/translated/ninety-nine-bottles/ninety-nine-bottles.il
+          sha256 0f58ca2aba5c01d9582b18678e2bf160ef01c8137a7ecb3f3729f51f62006635
   'golden:examples/programs/translated/ninety-nine-bottles/ninety-nine-bottles.j'
     kind golden
     files
@@ -887,12 +1013,42 @@ modules:
       shared
         examples/programs/translated/primality-by-trial-division/primality-by-trial-division.zig
           sha256 5feb83a938d11e4a2676a2c3fb70407176d75f0c2adcc0355152b1acf3fecafa
+  'golden:examples/programs/translated/queue-definition/queue-definition.arm64'
+    kind golden
+    files
+      shared
+        examples/programs/translated/queue-definition/queue-definition.arm64
+          sha256 23739b0bbb7ca337fd4c5232c37e2a93f765e67347ae63bbab02bd8d088def5c
+  'golden:examples/programs/translated/queue-definition/queue-definition.asm'
+    kind golden
+    files
+      shared
+        examples/programs/translated/queue-definition/queue-definition.asm
+          sha256 a5e6fdc36eabea7b701d34bc3d395ccf070f65d898a772d09a4f39d689195733
+  'golden:examples/programs/translated/queue-definition/queue-definition.il'
+    kind golden
+    files
+      shared
+        examples/programs/translated/queue-definition/queue-definition.il
+          sha256 e8c8b928a6c127e85dac649459f5adeebf0397e3eb0995cf514f1c723ae181d4
+  'golden:examples/programs/translated/queue-definition/queue-definition.j'
+    kind golden
+    files
+      shared
+        examples/programs/translated/queue-definition/queue-definition.j
+          sha256 6bba77a92179e68e744f494b8e4edefbd4bff9471d0ac543544967ef7e0266e5
   'golden:examples/programs/translated/queue-definition/queue-definition.js'
     kind golden
     files
       shared
         examples/programs/translated/queue-definition/queue-definition.js
           sha256 9c0d4f81d963576b53d6446d23a7e26b80ef3f2590323786608214c8eb4e7421
+  'golden:examples/programs/translated/queue-definition/queue-definition.ll'
+    kind golden
+    files
+      shared
+        examples/programs/translated/queue-definition/queue-definition.ll
+          sha256 4784f43be120e8e7e4bbfae384a68284462238dc2fc1914ddac849169b58d857
   'golden:examples/programs/translated/queue-definition/queue-definition.py'
     kind golden
     files
@@ -911,12 +1067,24 @@ modules:
       shared
         examples/programs/translated/queue-definition/queue-definition.rs
           sha256 923621746e137b67e2acf97290279780f4bb5644ce393e0b4dea72192e94f9f5
+  'golden:examples/programs/translated/queue-definition/queue-definition.s'
+    kind golden
+    files
+      shared
+        examples/programs/translated/queue-definition/queue-definition.s
+          sha256 8be707a08db786d4c536842ff670d5e18e580edbb421079db7dfaeed01f7e9bd
   'golden:examples/programs/translated/queue-definition/queue-definition.ts'
     kind golden
     files
       shared
         examples/programs/translated/queue-definition/queue-definition.ts
           sha256 8a9181b5b2a2b413b2f5840e88b0961ad2e3850bc4be1cb4f9d7e46dd2ccc1f6
+  'golden:examples/programs/translated/queue-definition/queue-definition.wat'
+    kind golden
+    files
+      shared
+        examples/programs/translated/queue-definition/queue-definition.wat
+          sha256 ef6cad10a649245df45eb09434c6a64b663990540d4f6598f272530bbade1416
   'golden:examples/programs/translated/read-a-file-line-by-line/read-a-file-line-by-line.R'
     kind golden
     files
@@ -1325,171 +1493,3 @@ modules:
       shared
         examples/programs/translated/real-array/real-array.scala
           sha256 c26dcaf1dfc1c3f35af66a60fb0b1e2694170c07b6991b1a41067f8d4505f177
-  'golden:examples/programs/translated/real-array/real-array.swift'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.swift
-          sha256 26243c94eb9b0844a155cc817d6ca98438418421425328b73cebe9bf275955e5
-  'golden:examples/programs/translated/real-array/real-array.ts'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.ts
-          sha256 291492a9ab6cb1d0e9062de4fed7a35f5a6eb616c886da69308f6cef9a4f8cc6
-  'golden:examples/programs/translated/real-array/real-array.v'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.v
-          sha256 452c6853e3f9f3919ecab834921aa25f55aa4d3415821c466768f267494b8b8d
-  'golden:examples/programs/translated/real-array/real-array.vb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.vb
-          sha256 f53e2cc5e35c15f7a047fdc568187b6dd008d23d29cde653f795e5ff05986969
-  'golden:examples/programs/translated/real-array/real-array.wat'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.wat
-          sha256 62c1f88a29d6c01953b57d556c261868db385238cfc07ddcdf24574669b216ca
-  'golden:examples/programs/translated/real-array/real-array.zig'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.zig
-          sha256 995fa29c1fb7132500f144fe2491ffaf4c366277bf6c33b8e6e2ae1b2dfb293d
-  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.R'
-    kind golden
-    files
-      shared
-        examples/programs/translated/repeat-a-string/repeat-a-string.R
-          sha256 85d87aae57930a7a8ebb3e0a90bac8d75119d442785f7d1c44f1c40204cb5a74
-  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.adb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/repeat-a-string/repeat-a-string.adb
-          sha256 0b0f622863f87b6ef47addee68c5a0430deb3dcf34b234b50b5b25020265c0ef
-  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.arm64'
-    kind golden
-    files
-      shared
-        examples/programs/translated/repeat-a-string/repeat-a-string.arm64
-          sha256 eeac35cbbe2eaee34244641c77748bfda77a8a8593ac05789b7598022934c470
-  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.asm'
-    kind golden
-    files
-      shared
-        examples/programs/translated/repeat-a-string/repeat-a-string.asm
-          sha256 9f92e477bdae09dc2169c6f39f6d02a800a8e2c0850226474883e976731b25c6
-  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.c'
-    kind golden
-    files
-      shared
-        examples/programs/translated/repeat-a-string/repeat-a-string.c
-          sha256 11160f9161d774a8f1dd817773fafc65bbfa2c08ecc9bd7e48f538576d448f7b
-  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.cpp'
-    kind golden
-    files
-      shared
-        examples/programs/translated/repeat-a-string/repeat-a-string.cpp
-          sha256 7fdfde6664708f5e8cfac96a764901c67f2f41cc87f02a039f8f0665cf7a7359
-  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.cs'
-    kind golden
-    files
-      shared
-        examples/programs/translated/repeat-a-string/repeat-a-string.cs
-          sha256 1ee18f34ff8239de370de3bb61ae2ad6372809e6b11b2b59ba18638e3e63d63f
-  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.d'
-    kind golden
-    files
-      shared
-        examples/programs/translated/repeat-a-string/repeat-a-string.d
-          sha256 fefbb58e56d96c46fcd215c543ce89ad265f08c63d2dd85a33038e64b7d30858
-  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.dart'
-    kind golden
-    files
-      shared
-        examples/programs/translated/repeat-a-string/repeat-a-string.dart
-          sha256 19ca9a179ab9ac7b241b5c6bafa5c14449ae0b73686fe3966ff0a28b41a6416b
-  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.f90'
-    kind golden
-    files
-      shared
-        examples/programs/translated/repeat-a-string/repeat-a-string.f90
-          sha256 0cd37525ec0b21bac844a230f23638833000f1b57437b00decdf383a32c62772
-  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.gml'
-    kind golden
-    files
-      shared
-        examples/programs/translated/repeat-a-string/repeat-a-string.gml
-          sha256 f62e104a65be9051d05b6a65fd4b0d0184f2f5b5378b92164b5b0c1c7097fe86
-  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.go'
-    kind golden
-    files
-      shared
-        examples/programs/translated/repeat-a-string/repeat-a-string.go
-          sha256 b744b90fc930f74eb171e36906795a33a9b1b617e31e4333b11b651b71279516
-  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.groovy'
-    kind golden
-    files
-      shared
-        examples/programs/translated/repeat-a-string/repeat-a-string.groovy
-          sha256 c5a112e516147002fdbf5740be122c18a4366dc540969b27ed0df1467bcee0c7
-  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.il'
-    kind golden
-    files
-      shared
-        examples/programs/translated/repeat-a-string/repeat-a-string.il
-          sha256 8f68102af2103293585241d3ab6b1bae679569060e02ead473afa5bba8a64e67
-  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.j'
-    kind golden
-    files
-      shared
-        examples/programs/translated/repeat-a-string/repeat-a-string.j
-          sha256 3bb1d077aa91db9facedff0ad5e8324aeab0cc1a2f0082f175d19874e303169b
-  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.java'
-    kind golden
-    files
-      shared
-        examples/programs/translated/repeat-a-string/repeat-a-string.java
-          sha256 91c826ba3f1ce919ae600dcc67d20abe6bbd29d7c131ff59025be7dee07c60df
-  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.jl'
-    kind golden
-    files
-      shared
-        examples/programs/translated/repeat-a-string/repeat-a-string.jl
-          sha256 26d3bfd2a5f7ea126954a7b15519c18aefb688fc070f9d5f763615cd1dc65c03
-  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.js'
-    kind golden
-    files
-      shared
-        examples/programs/translated/repeat-a-string/repeat-a-string.js
-          sha256 8785cbfe0495f52b7b8954502af7449971ec9878480371bbe8ebed402c89a247
-  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.kt'
-    kind golden
-    files
-      shared
-        examples/programs/translated/repeat-a-string/repeat-a-string.kt
-          sha256 7e5e1bbf4859d08f515212c35037cbef47fda227da00c5f18b91cb3bcde5302d
-  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.lean'
-    kind golden
-    files
-      shared
-        examples/programs/translated/repeat-a-string/repeat-a-string.lean
-          sha256 42c9299388e24f64780e3b88118604d2b81a8055cfc70a49f5f20069e0db0a4d
-  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.ll'
-    kind golden
-    files
-      shared
-        examples/programs/translated/repeat-a-string/repeat-a-string.ll
-          sha256 1e82c14ff6516f5213c40d1c377310f2c051a72e5614bf3269419cf439205333
-  'golden:examples/programs/translated/repeat-a-string/repeat-a-string.lua'
-    kind golden
-    files
-      shared
-        examples/programs/translated/repeat-a-string/repeat-a-string.lua
-          sha256 16e69e80735a8e20577cae02aef9e93b41e31fc666792927be816d69b3fa1ca8

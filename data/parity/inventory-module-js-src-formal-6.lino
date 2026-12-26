@@ -196,14 +196,14 @@ modules:
     files
       javascript
         js/src/formal/rust-texts.js
-          sha256 99d04a6b3f56e41f286e7b3b79eaab336a7092cb9229f7918afead74c6a3ab81
+          sha256 24bc965f1e8905a6daa1d2a8c5911b4d7265e32ad5e770bf3e77a16ab5852e20
           reexports
       rust
         rust/src/formal/dialects/rust.rs
           sha256 3344edc43664b4ed2567900154ec5e2849439a9439020d6cf18bea581e60a17c
           reexports
         rust/src/formal/rust_texts.rs
-          sha256 1d2d6797e63f4cadbe1eb22e5f0cc4d7a2f4d14201de8c484fc76ed37336f144
+          sha256 140d04a343bd5849e58bc6a3a73dadeeadce7796af927d055dbdb5d1ae1e8c83
           reexports
     api
       arraytext
@@ -401,17 +401,17 @@ modules:
     files
       javascript
         js/src/formal/sqlite-flow.js
-          sha256 40027c54e234946ea0d8fbb7ec3c7edb91d2f2c02a31b4d04d70e1937348ea18
+          sha256 da0006da3fae59e023e4c582926272ee6c77f745e58b70475b1d0febae428b4b
           reexports
       rust
         rust/src/formal/sqlite_flow.rs
-          sha256 a408431d11238a03e3ff7b72ad2433188f76d8f071528e882cd5e63a674aea24
+          sha256 999ff1296ecd2f64af3703874c52a4200af81a8bcb8f127becfcde92364aba29
           reexports
     api
       read
         implementations
           rust
-            rust/src/formal/sqlite_flow.rs function read 145
+            rust/src/formal/sqlite_flow.rs function read 146
       readintegerflow
         implementations
           javascript

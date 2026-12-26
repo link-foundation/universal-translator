@@ -1,4 +1,40 @@
 modules:
+  'rule-set:data/runtime/native-real-printing.json'
+    kind rule-set
+    files
+      shared
+        data/runtime/native-real-printing.json
+          sha256 e50ef62a2a4c3bb48bf567ca392a9f881633d9b5b90dc1997f87d486e1d12e8f
+  'rule-set:data/runtime/perl-functions.json'
+    kind rule-set
+    files
+      shared
+        data/runtime/perl-functions.json
+          sha256 b23bedebf986d9e96adb2df65065a0cf8a6e9376b52c6ea4ff0ea6558bb00614
+  'rule-set:data/runtime/php-functions.json'
+    kind rule-set
+    files
+      shared
+        data/runtime/php-functions.json
+          sha256 354a5dcd5edd74821c93a0f7347d92622b389d5d80145349e1ccfb1f1fa5454f
+  'rule-set:data/runtime/real-printing.json'
+    kind rule-set
+    files
+      shared
+        data/runtime/real-printing.json
+          sha256 dbd1be0521a57bc328c91e8e1fc73f70b42c0318df24b7f14ea36d8f00f9db71
+  'rule-set:data/runtime/rectangular-arrays.json'
+    kind rule-set
+    files
+      shared
+        data/runtime/rectangular-arrays.json
+          sha256 97d8ab4258bda85a034aa86a073994784e321a090cccdb07bd3c77a58fd6a599
+  'rule-set:data/runtime/rocq-reals.json'
+    kind rule-set
+    files
+      shared
+        data/runtime/rocq-reals.json
+          sha256 1a001fbb122f6081a87d4f6fa074d7242d56a252d563e5dcb928282fbe7656f3
   'rule-set:data/runtime/runtime-operations.json'
     kind rule-set
     files
