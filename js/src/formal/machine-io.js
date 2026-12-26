@@ -1,3 +1,4 @@
+import { collectionOperations } from '../meta/collections.js';
 import { ioOperations } from '../meta/io.js';
 import {
   runtimeOperation,
@@ -58,11 +59,35 @@ export const typedWasmIoImports = new Map([
   ['write_file_bytes', 'write_file_bytes_from_array'],
   ['random_below', 'random_below'],
 ]);
+const wasmCollections = new Map();
+for (const [operation, { arity }] of collectionOperations) {
+  const name = operation.replaceAll('-', '_');
+  wasmCollections.set(name, operation);
+  typedWasmIoImports.set(name, name);
+  operations.set(name, { kind: 'CollectionCall', parameters: arity });
+}
+for (const name of ['absolute_integer', 'absolute_real']) {
+  typedWasmIoImports.set(name, name);
+  operations.set(name, { kind: 'AbsoluteValue', parameters: 1 });
+}
+export function wasmValueName(node) {
+  if (node.kind === 'AbsoluteValue') {
+    return node.type === 'real' ? 'absolute_real' : 'absolute_integer';
+  }
+  if (
+    node.kind === 'CollectionCall' &&
+    node.arguments.length === collectionOperations.get(node.operation)?.arity
+  ) {
+    return node.operation.replaceAll('-', '_');
+  }
+  return undefined;
+}
 export const machineArrayResults = new Set([
   'process_arguments',
   'read_file_lines',
   'read_file_bytes',
   'text_scalar_characters',
+  'map_keys',
 ]);
 export const machineIoName = (kind, target) =>
   commonMachineIoNames.get(kind) ?? extraMachineIoNames.get(target)?.get(kind);
@@ -104,7 +129,23 @@ export function liftMachineIo(name, args) {
     const [start, length, octets] = args;
     return runtimeOperation('TextDecodeUtf8', [octets, start, length]);
   }
+  return liftHostOperation(name, args);
+}
+
+function liftHostOperation(name, args) {
   const { kind } = operations.get(name);
+  if (kind === 'CollectionCall') {
+    return node(kind, {
+      operation: wasmCollections.get(name),
+      arguments: args,
+    });
+  }
+  if (kind === 'AbsoluteValue') {
+    return node(kind, {
+      type: name === 'absolute_real' ? 'real' : 'integer',
+      arguments: args,
+    });
+  }
   if (kind === 'ProcessArguments') {
     const [flag] = args;
     if (flag.kind !== 'Number' || ![0, 1].includes(flag.value)) {

@@ -1,4 +1,6 @@
-import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { readdirSync, readFileSync } from 'node:fs';
 import { expect, it } from 'test-anywhere';
 import { createGrammarTranslator } from '../src/translator.js';
 import { execute } from '../src/live/execution-runtime.js';
@@ -14,17 +16,18 @@ async function run(source) {
   return result.output;
 }
 
-for (const [name, expected] of [
-  ['reverse-a-string', '\u0301e😀a\n'],
-  ['palindrome-detection', 'yes\nno\nyes\n'],
-  ['count-occurrences-of-a-substring', '2\n2\n0\n'],
-  ['substring', '😀e\u0301\na😀\n\n'],
-  ['string-comparison', '1\n-1\n0\n1\n'],
-]) {
-  it(`runs the ${name} demo in WebAssembly without fallback`, async () => {
-    const file = new URL(`../../examples/programs/${name}.js`, import.meta.url);
-    expect(await run(readFileSync(file, 'utf8'))).toBe(expected);
-  });
+// Keep the interactive examples below on their own input and file fixtures.
+const programs = new URL('../../examples/programs/', import.meta.url);
+for (const name of readdirSync(programs)) {
+  if (name.endsWith('.js') && !demoInputForTask(name)) {
+    it(`runs the ${name} demo in WebAssembly with native stdout`, async () => {
+      const file = new URL(name, programs);
+      const expected = execFileSync('node', [fileURLToPath(file)], {
+        encoding: 'utf8',
+      });
+      expect(await run(readFileSync(file, 'utf8'))).toBe(expected);
+    });
+  }
 }
 
 it('preserves a leading BOM in both literal and stored text', async () => {
@@ -82,3 +85,42 @@ for (const [name, output, error] of [
     expect((await execute(request)).error).toContain(error);
   });
 }
+
+it('orders scalar keys and preserves real magnitudes and map membership', async () => {
+  const source = `
+import { mapCreate, mapSet, mapKeys, mapHas, mapGet } from '../../common-library/common-library.mjs';
+const colors = mapCreate();
+mapSet(colors, "😀", -3.5);
+mapSet(colors, "\uE000", -2.5);
+if (mapHas(colors, "😀")) {
+  console.log(Math.abs(mapGet(colors, "😀")));
+}
+const keys = mapKeys(colors);
+for (const key of keys) { console.log(key); }
+`;
+  expect(await run(source)).toBe('3.5\n\uE000\n😀\n');
+  const wat = translator.translate(source, 'javascript', 'wat');
+  expect(await run(translator.translate(wat, 'wat', 'javascript'))).toBe(
+    '3.5\n\uE000\n😀\n'
+  );
+});
+
+it('reports missing map keys and empty collection reads', async () => {
+  for (const [access, error] of [
+    ['mapGet(items, "missing")', 'Map key is absent'],
+    ['stackPop(items)', 'Collection is empty'],
+    ['queuePeek(items)', 'Collection is empty'],
+  ]) {
+    const read = access.split('(')[0];
+    const create = read.replace(/[A-Z].*$/u, 'Create');
+    const source = `
+import { ${create}, ${read} } from '../../common-library/common-library.mjs';
+const items = ${create}();
+${access};
+`;
+    const program = translator.toMeta(source, 'javascript');
+    expect(
+      (await execute({ program, language: 'javascript', mode: 'wasm' })).error
+    ).toContain(error);
+  }
+});

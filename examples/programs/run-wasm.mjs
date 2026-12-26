@@ -7,7 +7,7 @@
 
 import {
   wasmArray,
-  wasmScalarOperations,
+  wasmValueOperations,
   drawBelow,
 } from '../../js/src/formal/wasm-host.js';
 import { spawnSync } from 'node:child_process';
@@ -103,7 +103,7 @@ function hostOperations(exports, write, args, decoder) {
     show_integer: (value) => intern(String(value)),
     text_utf8_length: (value) => BigInt(Buffer.byteLength(text(value))),
     text_utf16_length: (value) => BigInt(text(value).length),
-    ...wasmScalarOperations(text, intern, array),
+    ...wasmValueOperations(text, intern, array),
     ...(args && {
       read_character: () => intern(readCharacter()),
       read_line: () => intern(readLine()),

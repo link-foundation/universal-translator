@@ -1,7 +1,7 @@
 /* global WebAssembly, TextDecoder, TextEncoder */
 import {
   wasmArray,
-  wasmScalarOperations,
+  wasmValueOperations,
   drawBelow,
 } from '../formal/wasm-host.js';
 import { createGrammarTranslator } from '../translator.js';
@@ -63,7 +63,7 @@ async function runWasm(code, write, fixture, written) {
       text_utf16_length: (handle) => BigInt(text(handle).length),
       text_utf8_length: (handle) =>
         BigInt(new TextEncoder().encode(text(handle)).length),
-      ...wasmScalarOperations(text, intern, array),
+      ...wasmValueOperations(text, intern, array, outputLimit),
       ...demoImports(fixture, { text, intern, array, written }),
       random_below: drawBelow,
     },

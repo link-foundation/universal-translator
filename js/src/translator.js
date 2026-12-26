@@ -339,7 +339,7 @@ defineSupportGroup(
 );
 defineSupportGroup(
   'writer-collections',
-  (target) => !supportsCollections(target)
+  (target) => target !== 'wat' && !supportsCollections(target)
 );
 defineSupportGroup(
   'writer-system-library',
@@ -351,6 +351,7 @@ defineSupportGroup(
   'writer-absolute-value',
   (target) =>
     !isNaturalLanguage(target) &&
+    target !== 'wat' &&
     !absoluteValueSpelling(splitVersion(target).id)
 );
 defineSupportGroup(

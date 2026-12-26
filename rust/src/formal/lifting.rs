@@ -1226,6 +1226,7 @@ fn is_truth_value(expression: &Node, boolean_functions: &HashSet<String>) -> boo
     let operator = expression.str("operator").unwrap_or_default();
     match expression.kind.as_str() {
         "Boolean" => true,
+        "CollectionCall" => expression.str("operation") == Some("map-has"),
         "Unary" => operator == "not",
         "Call" => boolean_functions.contains(expression.str("callee").unwrap_or_default()),
         "Binary" => opposite(operator).is_some() || operator == "and" || operator == "or",

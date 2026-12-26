@@ -706,6 +706,13 @@ impl<'a> FunctionLowering<'a> {
             }
             kind => {
                 let operation = HostIo::for_target(kind, self.target)
+                    .or_else(|| {
+                        if self.target == "wat" {
+                            HostIo::wasm_value(node)
+                        } else {
+                            None
+                        }
+                    })
                     .ok_or_else(|| unsupported(&format!("a {kind} value")))?;
                 let arguments = node.nodes("arguments");
                 if operation == HostIo::WriteFileBytes

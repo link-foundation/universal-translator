@@ -25,7 +25,11 @@ import {
 } from '../translation/source-origins.js';
 import { number, walk } from '../meta/tree.js';
 import { currentLoopContinue } from '../meta/loop-control.js';
-import { machineIoName, machineIoParameters } from './machine-io.js';
+import {
+  machineIoName,
+  machineIoParameters,
+  wasmValueName,
+} from './machine-io.js';
 import { safeRange, slotMentions } from './machine-stepped-range.js';
 import {
   machineTargetIds,
@@ -468,7 +472,9 @@ class FunctionLowering {
       this.emit('push', node.includeProgram ? 1 : 0);
       this.emit('host-io', 'process_arguments');
     } else {
-      const operation = machineIoName(node.kind, this.target);
+      const operation =
+        machineIoName(node.kind, this.target) ??
+        (this.target === 'wat' && wasmValueName(node));
       if (!operation) {
         throw unsupported(`a ${node.kind} value`);
       }

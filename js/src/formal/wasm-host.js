@@ -1,3 +1,5 @@
+import { wasmCollections } from './wasm-collections.js';
+
 export function wasmArray(exports, items, encode) {
   const { memory, array_heap, allocate_array } = exports;
   const required = (array_heap.value >>> 0) + 8 * (items.length + 1);
@@ -15,8 +17,8 @@ export function wasmArray(exports, items, encode) {
 
 // Both execution hosts use opaque, interned i64 handles. Keep Unicode
 // scalar indexing and ordering independent of the host's UTF-16 encoding.
-export function wasmScalarOperations(text, intern, array) {
-  return {
+export function wasmValueOperations(text, intern, array, limit) {
+  const scalars = {
     text_scalar_characters: (value) => array([...text(value)]),
     text_scalar_length(value) {
       const input = text(value);
@@ -77,6 +79,12 @@ export function wasmScalarOperations(text, intern, array) {
       }
       return b.next().done ? 0n : -1n;
     },
+  };
+  return {
+    ...scalars,
+    ...wasmCollections(text, array, scalars.text_scalar_compare, limit),
+    absolute_integer: (value) => (value < 0n ? -value : value),
+    absolute_real: (bits) => bits & 0x7fff_ffff_ffff_ffffn,
   };
 }
 

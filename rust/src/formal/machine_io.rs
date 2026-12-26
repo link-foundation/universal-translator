@@ -1,4 +1,13 @@
-use crate::meta::{GrammarError, Node};
+use crate::meta::{GrammarError, Node, collections::OPERATIONS};
+use std::sync::LazyLock;
+
+// Both engines derive the WebAssembly imports from the collection contracts.
+static COLLECTIONS: LazyLock<Vec<(&str, String)>> = LazyLock::new(|| {
+    OPERATIONS
+        .keys()
+        .map(|operation| (operation.as_str(), operation.replace('-', "_")))
+        .collect()
+});
 
 pub(crate) fn supports(target: &str) -> bool {
     matches!(
@@ -11,6 +20,12 @@ pub(crate) fn supports(target: &str) -> bool {
 /// value, including the unit result of a write.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum HostIo {
+    Collection {
+        operation: &'static str,
+        name: &'static str,
+    },
+    AbsoluteInteger,
+    AbsoluteReal,
     ReadCharacter,
     ReadLine,
     ReadFile,
@@ -90,17 +105,47 @@ impl HostIo {
         }
     }
 
+    pub(super) fn wasm_value(node: &Node) -> Option<Self> {
+        if node.is("AbsoluteValue") {
+            return Some(if node.str("type") == Some("real") {
+                Self::AbsoluteReal
+            } else {
+                Self::AbsoluteInteger
+            });
+        }
+        if !node.is("CollectionCall") {
+            return None;
+        }
+        let selected = node.str("operation")?;
+        let &(operation, ref name) = COLLECTIONS
+            .iter()
+            .find(|(operation, _)| *operation == selected)?;
+        (node.nodes("arguments").len() == OPERATIONS[operation].arity)
+            .then_some(Self::Collection { operation, name })
+    }
+
     pub(super) fn from_wat_name(name: &str) -> Option<Self> {
+        match name {
+            "absolute_integer" => Some(Self::AbsoluteInteger),
+            "absolute_real" => Some(Self::AbsoluteReal),
+            _ => Self::from_native_name(name).or_else(|| {
+                COLLECTIONS.iter().find_map(|(operation, field)| {
+                    (name == field).then_some(Self::Collection {
+                        operation,
+                        name: field,
+                    })
+                })
+            }),
+        }
+    }
+
+    pub(super) fn from_native_name(name: &str) -> Option<Self> {
         match name {
             "read_file_bytes" => Some(Self::ReadFileBytes),
             "write_file_bytes" => Some(Self::WriteFileBytes),
             "random_below" => Some(Self::RandomBelow),
             _ => Self::from_name(name),
         }
-    }
-
-    pub(super) fn from_native_name(name: &str) -> Option<Self> {
-        Self::from_wat_name(name)
     }
 
     pub(super) fn wat_import(self) -> &'static str {
@@ -123,6 +168,9 @@ impl HostIo {
 
     pub fn name(self) -> &'static str {
         match self {
+            Self::Collection { name, .. } => name,
+            Self::AbsoluteInteger => "absolute_integer",
+            Self::AbsoluteReal => "absolute_real",
             Self::DecodeUtf8Slice => "decode_utf8_slice",
             Self::DecodeFloat64LE => "decode_binary64_le",
             Self::EncodeFloat64LE => "encode_binary64_le",
@@ -158,11 +206,16 @@ impl HostIo {
                 | Self::ReadFileLines
                 | Self::ReadFileBytes
                 | Self::TextScalarCharacters
+                | Self::Collection {
+                    operation: "map-keys",
+                    ..
+                }
         )
     }
 
     pub fn parameters(self) -> usize {
         match self {
+            Self::Collection { operation, .. } => OPERATIONS[operation].arity,
             Self::ReadCharacter | Self::ReadLine => 0,
             Self::WriteFile
             | Self::WriteFileBytes
@@ -176,6 +229,21 @@ impl HostIo {
     }
 
     pub fn lift(self, mut args: Vec<Node>) -> Result<Node, GrammarError> {
+        if let Self::Collection { operation, .. } = self {
+            return Ok(Node::new("CollectionCall")
+                .with("operation", operation)
+                .with("arguments", args));
+        }
+        if matches!(self, Self::AbsoluteInteger | Self::AbsoluteReal) {
+            let kind = if self == Self::AbsoluteReal {
+                "real"
+            } else {
+                "integer"
+            };
+            return Ok(Node::new("AbsoluteValue")
+                .with("type", kind)
+                .with("arguments", args));
+        }
         if self == Self::RandomBelow {
             return crate::meta::runtime_operations::operation("RandomBelow")
                 .and_then(|operation| operation.expression(args))
