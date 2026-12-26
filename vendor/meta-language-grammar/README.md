@@ -11,6 +11,12 @@ Only this lock, compatibility patches, their local helpers, and the license are 
 `src/` is generated and ignored. `npm ci` materializes it during installation;
 `npm pack` materializes it before packing, so the published artifact includes
 all runtime files and works offline, including with install scripts disabled.
+After repeated network failures or HTTP 5xx responses, the installer tries
+the same commit and path on jsDelivr. It verifies the upstream and patched
+digests before replacing any file. Explicit revision updates, HTTP 4xx
+responses and checksum mismatches never trigger a mirror download.
+Use `node scripts/update-meta-grammar.mjs --trace` for download diagnostics.
+
 For a checkout installed with `--ignore-scripts`, run:
 
 ```sh
