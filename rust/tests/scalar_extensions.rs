@@ -50,7 +50,7 @@ fn array_construction_iteration_and_indexed_updates() {
         include_str!("../../examples/programs/bubble-sort.js"),
         include_str!("../../examples/programs/sieve-of-eratosthenes.js"),
     ] {
-        verify(source, &["crystal"]);
+        verify(source, &["crystal", "elixir"]);
     }
 }
 

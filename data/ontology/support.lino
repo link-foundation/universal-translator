@@ -84,7 +84,6 @@ support:
   array-operations
     agda 'This dialect has no array operations'
     blood 'This dialect has no array operations'
-    elixir 'This dialect has no array operations'
     kova 'This dialect has no array operations'
     rattle 'This dialect has no array operations'
   non-scalar-program

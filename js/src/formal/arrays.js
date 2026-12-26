@@ -135,6 +135,13 @@ const constructors = {
       ? node('NewArray', { length: right, fill: left.elements[0] })
       : undefined;
   },
+  elixir: (expression) =>
+    call(expression, 'List.duplicate', 2)
+      ? node('NewArray', {
+          length: expression.arguments[1],
+          fill: expression.arguments[0],
+        })
+      : undefined,
   ruby: (expression) =>
     call(expression, 'Array.new', 2)
       ? node('NewArray', {

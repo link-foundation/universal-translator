@@ -65,7 +65,8 @@ function comprehensionEnd(tokens, out, same, j, tuple, fail) {
 
 // Restrict lowering to the complete tuple protocol. A different accumulator
 // or a changed termination branch must never acquire ordinary while semantics.
-export function lowerState(tokens) {
+export function lowerState(source) {
+  const tokens = listOperations(source);
   const out = [];
   const stack = [];
   const same = (i, words) =>
@@ -295,4 +296,69 @@ export function comprehension(e, s) {
     e.depth--;
   }
   e.closeBlock();
+}
+
+// Normalize only list updates that rebind the same list. A replacement
+// assigned to a different name creates a second value, not an indexed store.
+function listOperations(tokens) {
+  const out = [];
+  const close = new Map();
+  function delimiter(start, value) {
+    let depth = 0;
+    for (let i = start; i < tokens.length; i++) {
+      const t = tokens[i];
+      if (t.type !== 'symbol') {
+        continue;
+      }
+      if (depth === 0 && t.value === value) {
+        return i;
+      }
+      if (['(', '[', '{'].includes(t.value)) {
+        depth++;
+      }
+      if ([')', ']', '}'].includes(t.value)) {
+        depth--;
+      }
+      if (depth < 0) {
+        break;
+      }
+    }
+    throw new SyntaxError(
+      'Invalid Elixir list operation',
+      tokens[start - 1].line
+    );
+  }
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i];
+    const match = (...words) =>
+      words.every(
+        (word, k) =>
+          tokens[i + k]?.value === word &&
+          ['symbol', 'name'].includes(tokens[i + k].type)
+      );
+    const symbol = (value) => ({ ...t, type: 'symbol', value });
+    if (close.has(i)) {
+      out.push(...close.get(i));
+    } else if (
+      t.type === 'name' &&
+      match(t.value, '=', 'List', '.', 'replace_at', '(', t.value, ',')
+    ) {
+      const comma = delimiter(i + 8, ',');
+      const end = delimiter(comma + 1, ')');
+      close.set(comma, [symbol(']'), symbol('=')]);
+      close.set(end, []);
+      out.push(t, symbol('['));
+      i += 7;
+    } else if (
+      tokens[i + 4]?.type === 'name' &&
+      match('Enum', '.', 'fetch!', '(', tokens[i + 4].value, ',')
+    ) {
+      close.set(delimiter(i + 6, ')'), [symbol(']')]);
+      out.push(tokens[i + 4], symbol('['));
+      i += 5;
+    } else {
+      out.push(t);
+    }
+  }
+  return out;
 }

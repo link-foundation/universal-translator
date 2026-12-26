@@ -949,7 +949,7 @@ Object.assign(languages, {
     symbols: ['<-'],
     forIn: '<-',
     entryPoint: 'main-function',
-    forEach: undefined,
+    forEach: 'for {variable} <- {array} do',
     bodyAfter: 'do',
     print: { line: 'IO.puts' },
     printCalls: { line: ['IO.puts'], text: ['IO.write'] },

@@ -21,8 +21,8 @@ fn literal(id: &str, version: Option<&str>, elements: &str, real: bool) -> Optio
         return Some(format!("array({elements})"));
     }
     Some(match id {
-        "javascript" | "typescript" | "python" | "ruby" | "crystal" | "php" | "swift" | "dart"
-        | "julia" | "groovy" | "d" | "pascal" | "fortran" | "matlab" | "gml" => {
+        "javascript" | "typescript" | "python" | "ruby" | "crystal" | "elixir" | "php"
+        | "swift" | "dart" | "julia" | "groovy" | "d" | "pascal" | "fortran" | "matlab" | "gml" => {
             format!("[{elements}]")
         }
         "lua" | "c" | "cpp" | "csharp" | "java" | "vb" => format!("{{{elements}}}"),
@@ -66,6 +66,7 @@ fn create(id: &str, version: Option<&str>, length: &str, fill: &str, real: bool)
     Some(match id {
         "javascript" | "typescript" => format!("new Array({length}).fill({fill})"),
         "python" | "groovy" => format!("[{fill}] * {length}"),
+        "elixir" => format!("List.duplicate({fill}, {length})"),
         "ruby" | "crystal" => format!("Array.new({length}, {fill})"),
         "php" => format!("array_fill(0, {length}, {fill})"),
         "csharp" | "java" => format!("new int[{length}]"),
@@ -121,7 +122,7 @@ fn length(id: &str, array: &str) -> String {
         "kotlin" | "crystal" => format!("{array}.size"),
         "swift" => format!("{array}.count"),
         "perl" => format!("scalar(@{{{array}}})"),
-        "julia" | "r" => format!("length({array})"),
+        "julia" | "r" | "elixir" => format!("length({array})"),
         "groovy" => format!("{array}.size()"),
         "nim" => format!("{array}.len"),
         "d" => format!("cast(long) {array}.length"),
@@ -482,6 +483,9 @@ impl Emitter {
     pub(crate) fn element(&mut self, array: &str, index: &Node) -> Result<String> {
         let (open, close) = brackets(self.id());
         let written = self.written_index(index)?;
+        if self.id() == "elixir" {
+            return Ok(format!("Enum.fetch!({array}, {written})"));
+        }
         Ok(format!("{}{open}{written}{close}", self.variable(array)))
     }
 
@@ -527,6 +531,14 @@ impl Emitter {
     }
 
     pub(crate) fn index_assignment(&mut self, statement: &Node) -> Result<String> {
+        if self.id() == "elixir" {
+            let name = statement.str("name").unwrap_or_default();
+            let index = self.written_index(field(statement, "index")?)?;
+            let value = self.expression(field(statement, "value")?)?;
+            return Ok(format!(
+                "{name} = List.replace_at({name}, {index}, {value})"
+            ));
+        }
         let operator = self.syntax.assignment.unwrap_or("=");
         let element = self.element(
             statement.str("name").unwrap_or_default(),

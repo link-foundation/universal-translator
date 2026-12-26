@@ -133,7 +133,7 @@ ontology:
     binding
       form bind-call
       literal length
-      languages julia r pascal
+      languages julia r pascal elixir
     binding
       form bind-call
       literal count
@@ -537,6 +537,10 @@ ontology:
       form bind-call
       literal Array.new
       languages ruby
+    binding
+      form bind-call
+      literal List.duplicate
+      languages elixir
     binding
       form bind-call
       literal array

@@ -19,6 +19,7 @@ fn same(ts: &[Token], i: usize, words: &[&str]) -> bool {
 }
 
 pub(super) fn lower(ts: &[Token]) -> Parsed<Vec<Token>> {
+    let ts = &list_operations(ts)?;
     let mut stack: Vec<State<'_>> = vec![];
     let mut out = vec![];
     let mut i = 0;
@@ -240,6 +241,66 @@ pub(super) fn early_returns(ts: &[Token]) -> Parsed<Vec<Token>> {
     }
     if pending {
         return Err(GrammarError::new("Unmatched Elixir function return"));
+    }
+    Ok(out)
+}
+
+// Keep functional updates distinct from calls assigning a fresh list.
+fn list_operations(ts: &[Token]) -> Parsed<Vec<Token>> {
+    fn delimiter(ts: &[Token], start: usize, value: &str) -> Parsed<usize> {
+        let mut depth = 0;
+        for (i, t) in ts.iter().enumerate().skip(start) {
+            if !code(t) {
+                continue;
+            }
+            if depth == 0 && t.value == value {
+                return Ok(i);
+            }
+            match t.value.as_str() {
+                "(" | "[" | "{" => depth += 1,
+                ")" | "]" | "}" => depth -= 1,
+                _ => {}
+            }
+            if depth < 0 {
+                break;
+            }
+        }
+        Err(GrammarError::syntax(
+            "Invalid Elixir list operation",
+            ts[start - 1].line,
+        ))
+    }
+    let mut out = vec![];
+    let mut close = HashMap::<usize, Vec<Token>>::new();
+    let mut i = 0;
+    while i < ts.len() {
+        let t = &ts[i];
+        if let Some(replacement) = close.remove(&i) {
+            out.extend(replacement);
+        } else if t.kind == TokenType::Name
+            && at(
+                ts,
+                i + 1,
+                &["=", "List", ".", "replace_at", "(", &t.value, ","],
+            )
+        {
+            let comma = delimiter(ts, i + 8, ",")?;
+            let end = delimiter(ts, comma + 1, ")")?;
+            close.insert(comma, vec![symbol(t, "]"), symbol(t, "=")]);
+            close.insert(end, vec![]);
+            out.extend([t.clone(), symbol(t, "[")]);
+            i += 7;
+        } else if at(ts, i, &["Enum", ".", "fetch!", "("])
+            && ts.get(i + 4).is_some_and(|x| x.kind == TokenType::Name)
+            && at(ts, i + 5, &[","])
+        {
+            close.insert(delimiter(ts, i + 6, ")")?, vec![symbol(t, "]")]);
+            out.extend([ts[i + 4].clone(), symbol(t, "[")]);
+            i += 5;
+        } else {
+            out.push(t.clone());
+        }
+        i += 1;
     }
     Ok(out)
 }

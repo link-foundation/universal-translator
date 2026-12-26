@@ -57,6 +57,11 @@ const spellings = {
     createParent: 7,
     length: (array) => `len(${array})`,
   },
+  elixir: {
+    literal: (elements) => `[${elements}]`,
+    create: (length, fill) => `List.duplicate(${fill}, ${length})`,
+    length: (array) => `length(${array})`,
+  },
   crystal: {
     literal: (elements) => `[${elements}]`,
     create: (length, fill) => `Array.new(${length}, ${fill})`,
@@ -590,6 +595,9 @@ export const withArrays = (Base) =>
     }
 
     element(array, index) {
+      if (this.id === 'elixir') {
+        return `Enum.fetch!(${array}, ${this.writtenIndex(index)})`;
+      }
       const { open = '[', close = ']' } = this.spelling();
       return `${this.variable(array)}${open}${this.writtenIndex(index)}${close}`;
     }
@@ -631,6 +639,9 @@ export const withArrays = (Base) =>
     }
 
     indexAssignment({ name, index, value, type }) {
+      if (this.id === 'elixir') {
+        return `${name} = List.replace_at(${name}, ${this.writtenIndex(index)}, ${this.expression(value)})`;
+      }
       const operator = this.syntax.assignment ?? '=';
       return `${this.element(name, index)} ${operator} ${arrayValue(this, value, type === 'real' ? realArray : type === 'text' ? 'array<text>' : undefined)}${this.terminator()}`;
     }

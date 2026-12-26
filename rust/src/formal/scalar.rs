@@ -85,6 +85,7 @@ pub(super) fn syntax(id: &str) -> Result<Syntax, GrammarError> {
         "elixir" => Ok(Syntax {
             id: "elixir",
             label: "Elixir",
+            for_each: Some("for {variable} <- {array} do"),
             symbols: &["<-"],
             for_in: Some("<-"),
             entry_point: super::languages::EntryPoint::MainFunction,
