@@ -16,35 +16,6 @@ const textFile = source
   .replaceAll('readLine()', 'readFile("input")')
   .replace('readLine', 'readFile');
 const fileMeta = translator.toMeta(textFile, 'javascript');
-const fileTargets = new Set([
-  'r',
-  'python@2',
-  'php',
-  'php@5',
-  'javascript@es5',
-  'c',
-  'cpp',
-  'java',
-  'java@1.4',
-  'csharp',
-  'csharp@5',
-  'kotlin',
-  'scala',
-  'scala@2.9',
-  'groovy',
-  'vb',
-  'swift',
-  'swift@1',
-  'ada',
-  'pascal',
-  'd',
-  'nim',
-  'julia',
-  'dart',
-  'zig',
-  'go',
-  'perl',
-]);
 const targets = [
   'bash',
   'matlab',
@@ -87,15 +58,11 @@ describe('common-library standard input', () => {
       const back = translator.toMeta(output, target);
       expect(termsOf(back).has('standard-input')).toBe(true);
       expect(meaningDifference(expected, back)).toBe(undefined);
-      const write = () => translator.translate(textFile, 'javascript', target);
-      if (fileTargets.has(target)) {
-        const recovered = translator.toMeta(write(), target);
-        expect(termsOf(recovered).has('file-io')).toBe(true);
-        expect(termsOf(recovered).has('standard-input')).toBe(false);
-        expect(meaningDifference(fileMeta, recovered)).toBe(undefined);
-      } else {
-        expect(write).toThrow('file');
-      }
+      const written = translator.translate(textFile, 'javascript', target);
+      const recovered = translator.toMeta(written, target);
+      expect(termsOf(recovered).has('file-io')).toBe(true);
+      expect(termsOf(recovered).has('standard-input')).toBe(false);
+      expect(meaningDifference(fileMeta, recovered)).toBe(undefined);
     });
   }
   it('preserves local variables that would overwrite the ES5 loader or receiver', () => {

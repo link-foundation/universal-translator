@@ -2672,43 +2672,10 @@ fn standard_input_preserves_order_independently_of_file_support() {
         assert_eq!(meaning_difference(&meta, &back), None, "{target}");
         let file_result =
             translator.from_meta(&file_meta, target, Some("javascript"), Mode::default());
-        if matches!(
-            target,
-            "php"
-                | "r"
-                | "php@5"
-                | "python@2"
-                | "javascript@es5"
-                | "c"
-                | "cpp"
-                | "java"
-                | "java@1.4"
-                | "ada"
-                | "pascal"
-                | "d"
-                | "nim"
-                | "julia"
-                | "dart"
-                | "zig"
-                | "go"
-                | "perl"
-                | "csharp"
-                | "csharp@5"
-                | "kotlin"
-                | "scala"
-                | "scala@2.9"
-                | "groovy"
-                | "vb"
-                | "swift"
-                | "swift@1"
-        ) {
-            let recovered = translator.to_meta(&file_result.unwrap(), target).unwrap();
-            assert!(terms_of(&recovered).contains("file-io"), "{target}");
-            assert!(!terms_of(&recovered).contains("standard-input"), "{target}");
-            assert_eq!(meaning_difference(&file_meta, &recovered), None, "{target}");
-        } else {
-            assert!(file_result.is_err(), "{target}");
-        }
+        let recovered = translator.to_meta(&file_result.unwrap(), target).unwrap();
+        assert!(terms_of(&recovered).contains("file-io"), "{target}");
+        assert!(!terms_of(&recovered).contains("standard-input"), "{target}");
+        assert_eq!(meaning_difference(&file_meta, &recovered), None, "{target}");
     }
     for (target, program) in [
         ("r", "cat(read_line())"),
