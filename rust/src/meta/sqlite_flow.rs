@@ -360,6 +360,25 @@ impl<'a> Builder<'a> {
             let key = item.str("variable")?;
             self.counters.remove(key);
         }
+        if item.is("While") {
+            // Preserve the independent cursor advances required by the
+            // indexed recurrence validator.
+            let mut tested = BTreeSet::new();
+            walk(self.plan.steps[start].guard.as_ref()?, |n| {
+                if n.is("Name") {
+                    tested.insert(n.str("name").unwrap_or_default().to_owned());
+                }
+            });
+            for step in &self.plan.steps[start + 1..] {
+                if step.key.as_ref().is_some_and(|k| tested.contains(k)) {
+                    let mut indexed = false;
+                    walk(step.value.as_ref()?, |n| indexed |= n.is("Index"));
+                    if indexed {
+                        return None;
+                    }
+                }
+            }
+        }
         if is_loop(item) {
             let frame = self.loops.pop()?;
             self.back_edge(start, frame.key);

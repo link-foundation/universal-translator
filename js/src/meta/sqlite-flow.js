@@ -255,6 +255,21 @@ function compile(statements) {
       counters.delete(key);
       requireStableEnd(steps, start);
     }
+    if (item.kind === 'While') {
+      // Keep cursor advances independent of array contents, as required
+      // by the indexed recurrence validator.
+      const tested = new Set();
+      walk(test, (part) => {
+        if (part.kind === 'Name') {
+          tested.add(part.name);
+        }
+      });
+      for (const row of steps.slice(start + 1)) {
+        if (tested.has(row.key)) {
+          walk(row.value, (part) => requireFlow(part.kind !== 'Index'));
+        }
+      }
+    }
     if (loop(item)) {
       const frame = loops.pop();
       backEdge(frame);
