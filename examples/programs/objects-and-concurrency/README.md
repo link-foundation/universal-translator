@@ -9,7 +9,15 @@
 
 The class fixtures use instance methods and constructor assignments that
 copy parameters into fields. JavaScript, Python 3, TypeScript, PHP, C#, Dart and Groovy preserve that object
-model, including method calls through a function parameter. The sockets and
+model, including method calls through a function parameter.
+
+The machine targets and the [targets with a handle type](../../../data/object-targets.json)
+represent integer fields and a class tag in a shared map per instance.
+A generated dispatcher checks the tag before calling a method. The formal
+languages using this representation need their [map library](../../../common-library/)
+next to the translated file. The native verifier copies it automatically.
+
+The sockets and
 thread fixtures use the [common library](../../../common-library/README.md)
 in Python 3 and Rust.
 

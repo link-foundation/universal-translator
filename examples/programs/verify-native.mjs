@@ -18,6 +18,7 @@
 // omitting the group still checks every target. NATIVE_DEBUG=1 prints each
 // successful pair's elapsed translation, compile and execution time.
 
+import objectTargets from '../../data/object-targets.json' with { type: 'json' };
 import { run, runShards } from './native-process.mjs';
 import { spawnSync } from 'node:child_process';
 import {
@@ -1279,6 +1280,8 @@ if (
           // C and Zig share managed storage for scalar sequences.
           target === 'c' ||
           target === 'zig' ||
+          (objectTargets[target]?.handle &&
+            ['classes', 'polymorphism'].includes(task)) ||
           collectionTasks.has(task) ||
           runtimeTasks.has(task) ||
           fixture

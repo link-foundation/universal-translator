@@ -149,7 +149,7 @@ fn add_method(
     methods[slot].add(index, &id, arity)
 }
 
-fn lower_item(mut item: Node) -> Node {
+fn lower_item(mut item: Node, handle: &str, target: &str) -> Node {
     let property = item.str("property").unwrap_or_default();
     match item.kind.as_str() {
         "ObjectConstruction" => call(
@@ -158,7 +158,8 @@ fn lower_item(mut item: Node) -> Node {
                 encode(item.str("className").unwrap_or_default())
             ),
             item.node_list("arguments"),
-        ),
+        )
+        .with("type", handle),
         "MethodCall" => {
             let mut args = vec![item.node("object").expect("receiver").clone()];
             args.extend(item.node_list("arguments"));
@@ -170,10 +171,34 @@ fn lower_item(mut item: Node) -> Node {
             &format!(".{property}"),
             item.node("value").cloned(),
         ),
+        "Evaluate" if matches!(target, "r" | "nim") => {
+            if let Some(expression) = item.node("expression").filter(|e| {
+                e.str("callee")
+                    .is_some_and(|id| id.starts_with("ut_obj_call"))
+            }) {
+                let wrapper = if target == "r" {
+                    "invisible"
+                } else {
+                    "utObjectDiscard"
+                };
+                item.set("expression", call(wrapper, vec![expression.clone()]));
+            }
+            item
+        }
         _ => {
+            if item.is("Parameter") && item.str("name") == Some(SELF) {
+                item.set("type", handle);
+            }
+            if item.is("Function")
+                && item
+                    .str("name")
+                    .is_some_and(|id| id.starts_with("ut_obj_new"))
+            {
+                item.set("returnType", handle);
+            }
             for key in ["type", "returnType"] {
                 if item.str(key) == Some("class-instance") {
-                    item.set(key, "integer");
+                    item.set(key, handle);
                 }
             }
             item
@@ -182,6 +207,10 @@ fn lower_item(mut item: Node) -> Node {
 }
 
 pub(crate) fn lower(program: Node) -> Result<Node> {
+    lower_for(program, "integer", "")
+}
+
+pub(crate) fn lower_for(program: Node, handle: &str, target: &str) -> Result<Node> {
     let (classes, others): (Vec<_>, Vec<_>) = program
         .node_list("definitions")
         .into_iter()
@@ -203,11 +232,24 @@ pub(crate) fn lower(program: Node) -> Result<Node> {
         program
             .with("definitions", others)
             .with("functions", helpers),
-        lower_item,
+        |item| lower_item(item, handle, target),
     ))
 }
 
 fn normalize(mut item: Node) -> Node {
+    if item.is("Evaluate")
+        && let Some(value) = item.node("expression")
+        && matches!(
+            value.str("callee"),
+            Some("invisible" | "ut-object-discard" | "utObjectDiscard")
+        )
+        && let [call] = value.node_list("arguments").as_slice()
+        && call
+            .str("callee")
+            .is_some_and(|id| id.starts_with("ut_obj_call"))
+    {
+        item.set("expression", call.clone());
+    }
     for key in ["name", "callee"] {
         if let Some(id) = item.str(key).filter(|s| s.starts_with("ut-obj-")) {
             item.set(key, id.replace('-', "_"));
@@ -338,7 +380,7 @@ pub(crate) fn read(program: Node) -> Result<Node> {
         .nodes("functions")
         .first()
         .and_then(|f| f.str("name"))
-        .is_some_and(|id| id.starts_with("ut-obj-new"))
+        .is_some_and(|id| id.starts_with("ut-obj-new") || id.starts_with("ut_obj_new"))
     {
         return Ok(program);
     }

@@ -212,3 +212,5 @@ proc queueDequeueReal*(items: UtSequence): float =
   items.values.popFirst().realValue
 proc queueDequeueBoolean*(items: UtSequence): bool =
   items.values.popFirst().booleanValue
+
+proc utObjectDiscard*(value: int) = discard value

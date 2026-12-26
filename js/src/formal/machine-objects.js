@@ -101,10 +101,13 @@ function dispatch(property, branches) {
     ret(access(name(self), 'missing method')),
   ]);
 }
-function lower(item) {
+function lower(item, handle, target) {
   switch (item.kind) {
     case 'ObjectConstruction':
-      return call(`${prefix}new${id(item.className)}`, item.arguments);
+      return {
+        ...call(`${prefix}new${id(item.className)}`, item.arguments),
+        type: handle,
+      };
     case 'MethodCall':
       return call(dispatchName(item.property), [
         item.object,
@@ -116,20 +119,39 @@ function lower(item) {
       return access(item.object, `.${item.property}`);
     case 'ObjectFieldWrite':
       return access(item.object, `.${item.property}`, item.value);
+    case 'Evaluate':
+      // R prints bare calls and Nim requires unused results to be discarded.
+      if (
+        ['r', 'nim'].includes(target) &&
+        item.expression.callee?.startsWith('ut_obj_call')
+      ) {
+        item.expression = call(
+          target === 'r' ? 'invisible' : 'utObjectDiscard',
+          [item.expression]
+        );
+      }
+      return item;
     case 'Function':
-      item.parameters = item.parameters.map((p) => lower({ ...p }));
-      if (item.returnType === 'class-instance') {
-        item.returnType = 'integer';
+      item.parameters = item.parameters.map((p) =>
+        p.name === self || p.type === 'class-instance'
+          ? { ...p, type: handle }
+          : p
+      );
+      if (
+        item.returnType === 'class-instance' ||
+        item.name.startsWith('ut_obj_new')
+      ) {
+        item.returnType = handle;
       }
       return item;
     default:
       if (item.type === 'class-instance') {
-        item.type = 'integer';
+        item.type = handle;
       }
       return item;
   }
 }
-export function lowerMachineObjects(program) {
+export function lowerMachineObjects(program, handle = 'integer', target) {
   const defs = program.definitions?.filter((d) => d.kind === 'ClassDefinition');
   if (!defs?.length) {
     return program;
@@ -170,7 +192,7 @@ export function lowerMachineObjects(program) {
       ),
       functions: [...helpers, ...program.functions],
     },
-    lower
+    (item) => lower(item, handle, target)
   );
 }
 const reserved = (value) =>
@@ -181,6 +203,16 @@ function normalize(item) {
   }
   if (item.callee) {
     item.callee = reserved(item.callee);
+  }
+  if (
+    item.kind === 'Evaluate' &&
+    ['invisible', 'ut-object-discard', 'utObjectDiscard'].includes(
+      item.expression.callee
+    ) &&
+    item.expression.arguments.length === 1 &&
+    item.expression.arguments[0].callee?.startsWith('ut_obj_call')
+  ) {
+    [item.expression] = item.expression.arguments;
   }
   if (item.kind === 'Function') {
     item.parameters = item.parameters.map((p) => normalize({ ...p }));
@@ -228,7 +260,7 @@ function restore(item) {
   return item;
 }
 export function readMachineObjects(program) {
-  if (!program.functions[0]?.name.startsWith('ut-obj-new')) {
+  if (!reserved(program.functions?.[0]?.name)?.startsWith('ut_obj_new')) {
     return program;
   }
   const normalized = rewrite(program, normalize);

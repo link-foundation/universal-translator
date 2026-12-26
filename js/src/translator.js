@@ -87,7 +87,7 @@ import {
 } from './meta/evaluation-order.js';
 import { emitProgram } from './formal/emitter.js';
 import { checkCasts } from './formal/wide-accumulators.js';
-import { supportsObjects } from './formal/objects.js';
+import { objectSyntax, supportsObjects } from './formal/objects.js';
 import { supportsArrayGrowth } from './formal/array-growth.js';
 import { supportsCollections } from './formal/collection-writer.js';
 import {
@@ -941,7 +941,10 @@ function sourceReader({
     trace('parsed', sourceTree);
     const meta = applyRules(sourceTree, understanding, { from });
     trace('understood', meta);
-    const typed = typeFormal(infer, meaning, meta, from, true);
+    const formal = typeFormal(infer, meaning, meta, from, true);
+    const typed = objectSyntax(syntax.id).handle
+      ? readMachineObjects(formal)
+      : formal;
     trace('typed', typed);
     return { typed, syntax: source === text ? sourceTree.syntax : undefined };
   };
@@ -1034,7 +1037,11 @@ function buildTranslator(settings, wrapReader = (read) => read) {
     if (natural) {
       return inCommentLanguage(rounded, options);
     }
-    const sequenced = sequenceProgram(rounded, settings);
+    const handle = objectSyntax(settings.to).handle;
+    const sequenced = sequenceProgram(
+      handle ? lowerMachineObjects(rounded, handle, settings.to) : rounded,
+      settings
+    );
     const adapted = lowerConditionalRestarts(
       adaptProgram(applyRules(sequenced, context, settings), settings),
       usesConditionalRestart(settings.to)

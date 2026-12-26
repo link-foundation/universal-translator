@@ -147,6 +147,8 @@ fun utAppendValue(values: LongArray, item: Long) = values + item
 fun utAppendValue(values: DoubleArray, item: Double) = values + item
 fun utAppendValue(values: Array<String>, item: String) = values + item
 
+typealias UtMap = MutableMap<String, Any>
+
 fun utMapCreate() = mutableMapOf<String, Any>()
 fun utMapSet(map: MutableMap<String, Any>, key: String, value: Any) { map[key] = value }
 fun utMapHas(map: Map<String, Any>, key: String) = map.containsKey(key)

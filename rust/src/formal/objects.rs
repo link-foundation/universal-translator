@@ -11,6 +11,7 @@ use crate::source_origins::{attach_comments, inherit};
 #[derive(serde::Deserialize, Default)]
 #[serde(default)]
 pub(crate) struct ObjectSyntax {
+    pub handle: Option<String>,
     exclude: Option<String>,
     pub field: Option<String>,
     pub constructor: String,

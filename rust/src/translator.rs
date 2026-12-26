@@ -564,6 +564,11 @@ impl Translator {
         } else {
             typed
         };
+        let typed = if crate::formal::objects::syntax(syntax.id).handle.is_some() {
+            crate::formal::machine_objects::read(typed)?
+        } else {
+            typed
+        };
         self.report("typed", &typed);
         let mut typed = typed;
         typed.syntax = concrete.map(Arc::new);
@@ -748,6 +753,14 @@ impl Translator {
         if natural {
             return self.in_comment_language(transformed, options);
         }
+        let transformed = if let Some(handle) = crate::formal::objects::syntax(&settings.to)
+            .handle
+            .as_deref()
+        {
+            crate::formal::machine_objects::lower_for(transformed, handle, &settings.to)?
+        } else {
+            transformed
+        };
         let sequenced = crate::meta::evaluation_order::lower(transformed, &settings);
         // Encode the synthetic cursor with the other machine names.
         let sequenced = if languages::supports_machine_array_parameters(&settings.to) {

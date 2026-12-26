@@ -1,4 +1,16 @@
 {
+  "java": { "handle": "source:Object" },
+  "cpp": { "handle": "source:UtMap" },
+  "d": { "handle": "source:UtMap" },
+  "go": { "handle": "source:utMap" },
+  "kotlin": { "handle": "source:UtMap" },
+  "scala": { "handle": "source:CommonLibrary.UtMap" },
+  "nim": { "handle": "source:UtMap" },
+  "ruby": { "handle": "integer" },
+  "perl": { "handle": "integer" },
+  "r": { "handle": "integer" },
+  "lua": { "handle": "integer" },
+  "julia": { "handle": "integer" },
   "javascript": { "exclude": "es5" },
   "python": { "exclude": "2" },
   "typescript": {
