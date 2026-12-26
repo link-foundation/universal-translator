@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, it } from 'test-anywhere';
 import { createGrammarTranslator } from '../src/translator.js';
 import { execute } from '../src/live/execution-runtime.js';
+import { demoInputForTask } from '../src/live/demo-input.js';
 
 const translator = createGrammarTranslator();
 
@@ -52,3 +53,32 @@ console.log(letters[1]);
 `;
   expect(await run(source)).toBe('0\n2\n😀\n\0\n');
 });
+
+for (const [name, output, error] of [
+  ['command-line-arguments', 'one two\n\ncafé\n-flag\n', 'No demo arguments'],
+  ['read-a-file-line-by-line', 'first\n\ncafé\nlast line\n', 'No demo file'],
+  ['user-input-text', 'café au lait\n', 'No demo standard input'],
+  ['write-entire-file', '', 'No demo file'],
+]) {
+  it(`isolates the ${name} fixture from the host and other runs`, async () => {
+    const file = new URL(`../../examples/programs/${name}.js`, import.meta.url);
+    const language = 'javascript';
+    const program = translator.toMeta(readFileSync(file, 'utf8'), language);
+    const request = { program, language, mode: 'wasm' };
+    const demoInput = demoInputForTask(`${name}.js`);
+    const result = await execute({ ...request, demoInput });
+    expect(result.error).toBe(undefined);
+    expect(result.output).toBe(output);
+    if (name === 'write-entire-file') {
+      expect(result.files).toEqual({
+        'output.txt': demoInput.files['input.txt'],
+      });
+      expect(demoInput.files['output.txt']).toBe('stale output');
+      expect(
+        (await execute({ ...request, demoInput: { files: demoInput.files } }))
+          .error
+      ).toContain('No demo output file');
+    }
+    expect((await execute(request)).error).toContain(error);
+  });
+}

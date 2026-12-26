@@ -5,13 +5,14 @@ import {
   drawBelow,
 } from '../formal/wasm-host.js';
 import { createGrammarTranslator } from '../translator.js';
+import { demoImports } from './demo-input.js';
 import { runJavaScript } from './execution-javascript.js';
 
 const outputLimit = 256 * 1024;
 
 // Mirror the console and text subset of examples/programs/run-wasm.mjs.
-// No filesystem, process, or network imports are provided.
-async function runWasm(code, write) {
+// Demo files and input are private to this run. The host remains inaccessible.
+async function runWasm(code, write, fixture, written) {
   const { default: loadWabt } = await import('wabt');
   const wabt = await loadWabt();
   const module = wabt.parseWat('program.wat', code);
@@ -47,6 +48,7 @@ async function runWasm(code, write) {
       new Uint8Array(instance.exports.memory.buffer, offset, length)
     );
   const print = (offset, length) => write(read(offset, length));
+  const array = (items) => wasmArray(instance.exports, items, intern);
   const { instance } = await WebAssembly.instantiate(bytes, {
     env: {
       print_integer: (value) => write(String(value)),
@@ -61,9 +63,8 @@ async function runWasm(code, write) {
       text_utf16_length: (handle) => BigInt(text(handle).length),
       text_utf8_length: (handle) =>
         BigInt(new TextEncoder().encode(text(handle)).length),
-      ...wasmScalarOperations(text, intern, (items) =>
-        wasmArray(instance.exports, items, intern)
-      ),
+      ...wasmScalarOperations(text, intern, array),
+      ...demoImports(fixture, { text, intern, array, written }),
       random_below: drawBelow,
     },
   });
@@ -109,10 +110,14 @@ export async function execute(request, progress = () => {}, createCanvas) {
     try {
       result.code = compile(request, backend);
       progress(result);
+      const written = new Map();
       const image =
         backend === 'wasm'
-          ? await runWasm(result.code, write)
+          ? await runWasm(result.code, write, request.demoInput, written)
           : await runJavaScript(result.code, write, createCanvas);
+      if (written.size) {
+        result.files = Object.fromEntries(written);
+      }
       return { ...result, image: image ?? svgImage(result.output) };
     } catch (error) {
       errors.push(

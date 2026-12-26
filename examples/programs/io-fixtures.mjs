@@ -1,3 +1,4 @@
+export { ioFixtures } from '../../js/src/live/demo-input.js';
 import {
   lstatSync,
   mkdirSync,
@@ -70,22 +71,6 @@ function fixturePath(cwd, file) {
   }
   return join(cwd, file);
 }
-
-const lines = 'first\r\n\r\ncafé\nlast line';
-const contents = '\uFEFFfirst\r\n\r\ncafé\nlast line\0';
-
-export const ioFixtures = new Map([
-  ['user-input-text', { input: 'café au lait\r\nunused\n' }],
-  ['read-a-file-line-by-line', { files: { 'input.txt': lines } }],
-  [
-    'write-entire-file',
-    {
-      files: { 'input.txt': contents, 'output.txt': 'stale output' },
-      written: ['output.txt'],
-    },
-  ],
-  ['command-line-arguments', { args: ['one two', '', 'café', '-flag'] }],
-]);
 
 export function validStdin({ input, stdinFile, files }) {
   if (stdinFile === undefined) {
