@@ -1,0 +1,1106 @@
+{
+  "profiles": [
+    "javascript",
+    "javascript@es6",
+    "javascript@es5",
+    "typescript",
+    "python",
+    "python@3",
+    "python@3.13",
+    "python@3.12",
+    "python@3.5",
+    "python@2",
+    "ruby",
+    "lua",
+    "lua@5.3",
+    "lua@5.1",
+    "php",
+    "php@7",
+    "php@5",
+    "c",
+    "cpp",
+    "csharp",
+    "csharp@6",
+    "csharp@5",
+    "java",
+    "java@5",
+    "java@1.4",
+    "go",
+    "rust",
+    "kotlin",
+    "swift",
+    "swift@2",
+    "swift@1",
+    "perl",
+    "dart",
+    "scala",
+    "scala@2.10",
+    "scala@2.9",
+    "julia",
+    "r",
+    "groovy",
+    "objc",
+    "nim",
+    "d",
+    "pascal",
+    "fortran",
+    "ada",
+    "vb",
+    "bash",
+    "matlab",
+    "zig",
+    "lean",
+    "rocq",
+    "gml",
+    "agda",
+    "blood",
+    "crystal",
+    "elixir",
+    "kova",
+    "rattle",
+    "sql",
+    "nasm",
+    "gas",
+    "arm64",
+    "cil",
+    "jvm",
+    "llvm",
+    "wat",
+    "arabic",
+    "bengali",
+    "chinese",
+    "dutch-gellish",
+    "dutch",
+    "english-ace",
+    "english-asd-ste100",
+    "english-basic-english",
+    "english-british",
+    "english-e-prime",
+    "english-gellish",
+    "english-globish",
+    "english-plain-language",
+    "english-sbvr",
+    "english-special-english",
+    "english",
+    "french",
+    "german",
+    "gujarati",
+    "hausa",
+    "hebrew",
+    "hindi",
+    "indonesian",
+    "italian",
+    "japanese",
+    "korean",
+    "marathi",
+    "minimal-arabic",
+    "minimal-bengali",
+    "minimal-chinese",
+    "minimal-dutch",
+    "minimal-english",
+    "minimal-french",
+    "minimal-german",
+    "minimal-gujarati",
+    "minimal-hausa",
+    "minimal-hebrew",
+    "minimal-hindi",
+    "minimal-indonesian",
+    "minimal-italian",
+    "minimal-japanese",
+    "minimal-korean",
+    "minimal-marathi",
+    "minimal-persian",
+    "minimal-polish",
+    "minimal-portuguese",
+    "minimal-punjabi",
+    "minimal-russian",
+    "minimal-spanish",
+    "minimal-swahili",
+    "minimal-tagalog",
+    "minimal-tamil",
+    "minimal-telugu",
+    "minimal-thai",
+    "minimal-turkish",
+    "minimal-ukrainian",
+    "minimal-urdu",
+    "minimal-vietnamese",
+    "persian",
+    "polish",
+    "portuguese",
+    "punjabi",
+    "russian",
+    "spanish",
+    "swahili",
+    "tagalog",
+    "tamil",
+    "telugu",
+    "thai",
+    "turkish",
+    "ukrainian",
+    "urdu",
+    "vietnamese"
+  ],
+  "programs": {
+    "ackermann-function.js": {
+      "language": "javascript",
+      "refusals": {
+        "non-equational-program": ["agda"],
+        "escaping-branch": ["elixir"],
+        "non-query-program": ["sql"]
+      }
+    },
+    "associative-array-creation.js": {
+      "language": "javascript",
+      "refusals": {
+        "common-collections": [
+          "javascript@es5",
+          "c",
+          "swift",
+          "swift@2",
+          "swift@1",
+          "perl",
+          "scala",
+          "scala@2.10",
+          "scala@2.9",
+          "r",
+          "groovy",
+          "objc",
+          "nim",
+          "d",
+          "pascal",
+          "fortran",
+          "ada",
+          "vb",
+          "bash",
+          "matlab",
+          "zig",
+          "lean",
+          "rocq",
+          "gml",
+          "agda",
+          "blood",
+          "crystal",
+          "elixir",
+          "kova",
+          "rattle",
+          "sql"
+        ]
+      }
+    },
+    "associative-array-iteration.js": {
+      "language": "javascript",
+      "refusals": {
+        "common-collections": [
+          "javascript@es5",
+          "c",
+          "swift",
+          "swift@2",
+          "swift@1",
+          "perl",
+          "scala",
+          "scala@2.10",
+          "scala@2.9",
+          "r",
+          "groovy",
+          "objc",
+          "nim",
+          "d",
+          "pascal",
+          "fortran",
+          "ada",
+          "vb",
+          "bash",
+          "matlab",
+          "zig",
+          "lean",
+          "rocq",
+          "gml",
+          "agda",
+          "blood",
+          "crystal",
+          "elixir",
+          "kova",
+          "rattle",
+          "sql"
+        ]
+      }
+    },
+    "bubble-sort.js": {
+      "language": "javascript",
+      "refusals": {
+        "non-equational-program": ["agda"],
+        "non-scalar-program": ["blood", "crystal", "elixir", "kova", "rattle"],
+        "non-query-program": ["sql"]
+      }
+    },
+    "command-line-arguments.js": {
+      "language": "javascript",
+      "refusals": {
+        "process-arguments": ["fortran", "bash", "matlab", "gml"],
+        "non-equational-program": ["agda"],
+        "non-scalar-program": ["blood", "crystal", "elixir", "kova", "rattle"],
+        "non-query-program": ["sql"]
+      }
+    },
+    "count-occurrences-of-a-substring.js": {
+      "language": "javascript",
+      "refusals": {
+        "non-equational-program": ["agda"],
+        "non-scalar-program": ["blood", "crystal", "kova", "rattle"],
+        "escaping-branch": ["elixir"],
+        "non-query-program": ["sql"]
+      }
+    },
+    "factorial.js": {
+      "language": "javascript",
+      "refusals": {
+        "non-equational-program": ["agda"],
+        "escaping-branch": ["elixir"],
+        "non-query-program": ["sql"]
+      }
+    },
+    "fibonacci-sequence.js": {
+      "language": "javascript",
+      "refusals": {
+        "non-equational-program": ["agda"],
+        "escaping-branch": ["elixir"]
+      }
+    },
+    "fizz-buzz.js": {
+      "language": "javascript",
+      "refusals": {
+        "non-equational-program": ["agda"]
+      }
+    },
+    "greatest-common-divisor.js": {
+      "language": "javascript",
+      "refusals": {
+        "non-equational-program": ["agda"],
+        "imperative-loop": ["elixir"]
+      }
+    },
+    "greatest-element-of-a-list.js": {
+      "language": "javascript",
+      "refusals": {
+        "non-equational-program": ["agda"],
+        "non-scalar-program": ["blood", "crystal", "kova", "rattle"],
+        "escaping-branch": ["elixir"],
+        "non-query-program": ["sql"]
+      }
+    },
+    "hailstone-sequence.js": {
+      "language": "javascript",
+      "refusals": {
+        "non-equational-program": ["agda"],
+        "imperative-loop": ["elixir"]
+      }
+    },
+    "hello-world.js": {
+      "language": "javascript",
+      "refusals": {}
+    },
+    "leap-year.js": {
+      "language": "javascript",
+      "refusals": {
+        "non-equational-program": ["agda"],
+        "non-query-program": ["sql"]
+      }
+    },
+    "library-member-resolution.js": {
+      "language": "javascript",
+      "refusals": {
+        "text-utf16-length": [
+          "lua",
+          "lua@5.3",
+          "lua@5.1",
+          "php",
+          "php@7",
+          "php@5",
+          "perl",
+          "julia",
+          "nim",
+          "d",
+          "pascal",
+          "fortran",
+          "ada",
+          "vb"
+        ],
+        "absolute-value": [
+          "bash",
+          "lean",
+          "rocq",
+          "agda",
+          "blood",
+          "kova",
+          "rattle",
+          "sql"
+        ],
+        "non-scalar-program": ["crystal", "elixir"]
+      }
+    },
+    "linear-search.js": {
+      "language": "javascript",
+      "refusals": {
+        "non-equational-program": ["agda"],
+        "non-scalar-program": ["blood", "crystal", "kova", "rattle"],
+        "escaping-branch": ["elixir"],
+        "non-query-program": ["sql"]
+      }
+    },
+    "loops-foreach.js": {
+      "language": "javascript",
+      "refusals": {
+        "non-equational-program": ["agda"],
+        "non-scalar-program": ["blood", "crystal", "elixir", "kova", "rattle"]
+      }
+    },
+    "mutual-recursion.js": {
+      "language": "javascript",
+      "refusals": {
+        "non-equational-program": ["agda"],
+        "escaping-branch": ["elixir"],
+        "non-query-program": ["sql"]
+      }
+    },
+    "ninety-nine-bottles.js": {
+      "language": "javascript",
+      "refusals": {
+        "non-equational-program": ["agda"],
+        "imperative-loop": ["elixir"]
+      }
+    },
+    "palindrome-detection.js": {
+      "language": "javascript",
+      "refusals": {
+        "non-equational-program": ["agda"],
+        "non-scalar-program": ["blood", "crystal", "kova", "rattle"],
+        "escaping-branch": ["elixir"],
+        "non-query-program": ["sql"]
+      }
+    },
+    "perfect-numbers.js": {
+      "language": "javascript",
+      "refusals": {
+        "non-equational-program": ["agda"],
+        "imperative-loop": ["elixir"],
+        "non-query-program": ["sql"]
+      }
+    },
+    "primality-by-trial-division.js": {
+      "language": "javascript",
+      "refusals": {
+        "non-equational-program": ["agda"],
+        "escaping-branch": ["elixir"],
+        "non-query-program": ["sql"]
+      }
+    },
+    "queue-definition.js": {
+      "language": "javascript",
+      "refusals": {
+        "common-collections": [
+          "javascript@es5",
+          "c",
+          "swift",
+          "swift@2",
+          "swift@1",
+          "perl",
+          "scala",
+          "scala@2.10",
+          "scala@2.9",
+          "r",
+          "groovy",
+          "objc",
+          "nim",
+          "d",
+          "pascal",
+          "fortran",
+          "ada",
+          "vb",
+          "bash",
+          "matlab",
+          "zig",
+          "lean",
+          "rocq",
+          "gml",
+          "agda",
+          "blood",
+          "crystal",
+          "elixir",
+          "kova",
+          "rattle",
+          "sql"
+        ]
+      }
+    },
+    "read-a-file-line-by-line.js": {
+      "language": "javascript",
+      "refusals": {
+        "file-lines": [
+          "objc",
+          "fortran",
+          "bash",
+          "matlab",
+          "gml",
+          "agda",
+          "blood",
+          "crystal",
+          "elixir",
+          "kova",
+          "rattle",
+          "sql"
+        ]
+      }
+    },
+    "real-array.js": {
+      "language": "javascript",
+      "refusals": {
+        "real-number": ["bash"],
+        "non-equational-program": ["agda"],
+        "non-scalar-program": ["blood", "crystal", "elixir", "kova", "rattle"],
+        "non-query-program": ["sql"]
+      }
+    },
+    "repeat-a-string.js": {
+      "language": "javascript",
+      "refusals": {
+        "non-equational-program": ["agda"],
+        "escaping-branch": ["elixir"]
+      }
+    },
+    "reverse-a-string.js": {
+      "language": "javascript",
+      "refusals": {
+        "text-character-iteration": [
+          "objc",
+          "fortran",
+          "bash",
+          "matlab",
+          "lean",
+          "rocq",
+          "gml"
+        ],
+        "non-equational-program": ["agda"],
+        "non-scalar-program": ["blood", "crystal", "kova", "rattle"],
+        "escaping-branch": ["elixir"],
+        "non-query-program": ["sql"]
+      }
+    },
+    "sieve-of-eratosthenes.js": {
+      "language": "javascript",
+      "refusals": {
+        "non-equational-program": ["agda"],
+        "non-scalar-program": ["blood", "crystal", "kova", "rattle"],
+        "imperative-loop": ["elixir"],
+        "non-query-program": ["sql"]
+      }
+    },
+    "stack.js": {
+      "language": "javascript",
+      "refusals": {
+        "common-collections": [
+          "javascript@es5",
+          "c",
+          "swift",
+          "swift@2",
+          "swift@1",
+          "perl",
+          "scala",
+          "scala@2.10",
+          "scala@2.9",
+          "r",
+          "groovy",
+          "objc",
+          "nim",
+          "d",
+          "pascal",
+          "fortran",
+          "ada",
+          "vb",
+          "bash",
+          "matlab",
+          "zig",
+          "lean",
+          "rocq",
+          "gml",
+          "agda",
+          "blood",
+          "crystal",
+          "elixir",
+          "kova",
+          "rattle",
+          "sql"
+        ]
+      }
+    },
+    "string-comparison.js": {
+      "language": "javascript",
+      "refusals": {
+        "non-scalar-program": [
+          "agda",
+          "blood",
+          "crystal",
+          "elixir",
+          "kova",
+          "rattle"
+        ],
+        "non-query-program": ["sql"]
+      }
+    },
+    "string-length.js": {
+      "language": "javascript",
+      "refusals": {
+        "non-scalar-program": [
+          "agda",
+          "blood",
+          "crystal",
+          "elixir",
+          "kova",
+          "rattle"
+        ],
+        "non-query-program": ["sql"]
+      }
+    },
+    "substring.js": {
+      "language": "javascript",
+      "refusals": {
+        "non-equational-program": ["agda"],
+        "non-scalar-program": ["blood", "crystal", "elixir", "kova", "rattle"],
+        "non-query-program": ["sql"]
+      }
+    },
+    "sum-and-product-of-an-array.js": {
+      "language": "javascript",
+      "refusals": {
+        "non-equational-program": ["agda"],
+        "non-scalar-program": ["blood", "crystal", "kova", "rattle"],
+        "escaping-branch": ["elixir"],
+        "non-query-program": ["sql"]
+      }
+    },
+    "sum-digits-of-an-integer.js": {
+      "language": "javascript",
+      "refusals": {
+        "non-equational-program": ["agda"],
+        "imperative-loop": ["elixir"]
+      }
+    },
+    "sum-multiples-of-3-and-5.js": {
+      "language": "javascript",
+      "refusals": {
+        "non-equational-program": ["agda"],
+        "escaping-branch": ["elixir"]
+      }
+    },
+    "sum-of-squares.js": {
+      "language": "javascript",
+      "refusals": {
+        "non-equational-program": ["agda"],
+        "imperative-loop": ["elixir"]
+      }
+    },
+    "temperature-conversion.js": {
+      "language": "javascript",
+      "refusals": {
+        "real-number": ["bash"],
+        "non-equational-program": ["agda"],
+        "non-scalar-program": ["blood", "crystal", "elixir", "kova", "rattle"],
+        "non-query-program": ["sql"]
+      }
+    },
+    "towers-of-hanoi.js": {
+      "language": "javascript",
+      "refusals": {
+        "non-equational-program": ["agda"],
+        "non-scalar-program": ["blood", "crystal", "kova", "rattle"],
+        "escaping-branch": ["elixir"],
+        "non-query-program": ["sql"]
+      }
+    },
+    "user-input-text.js": {
+      "language": "javascript",
+      "refusals": {
+        "non-scalar-program": [
+          "agda",
+          "blood",
+          "crystal",
+          "elixir",
+          "kova",
+          "rattle"
+        ]
+      }
+    },
+    "write-entire-file.js": {
+      "language": "javascript",
+      "refusals": {
+        "file-io": [
+          "objc",
+          "fortran",
+          "bash",
+          "matlab",
+          "gml",
+          "agda",
+          "blood",
+          "crystal",
+          "elixir",
+          "kova",
+          "rattle",
+          "sql"
+        ]
+      }
+    },
+    "callables/apply-a-callback-to-an-array.js": {
+      "language": "javascript",
+      "refusals": {
+        "function-value": ["objc", "fortran", "bash", "gml", "sql"],
+        "non-equational-program": ["agda"],
+        "non-scalar-program": ["blood", "crystal", "elixir", "kova", "rattle"]
+      }
+    },
+    "callables/closures-value-capture.js": {
+      "language": "javascript",
+      "refusals": {
+        "function-value": ["objc", "fortran", "bash", "gml", "sql"],
+        "non-equational-program": ["agda"],
+        "non-scalar-program": ["blood", "crystal", "elixir", "kova", "rattle"]
+      }
+    },
+    "callables/function-composition.js": {
+      "language": "javascript",
+      "refusals": {
+        "function-value": ["objc", "fortran", "bash", "gml", "sql"],
+        "non-scalar-program": [
+          "agda",
+          "blood",
+          "crystal",
+          "elixir",
+          "kova",
+          "rattle"
+        ]
+      }
+    },
+    "callables/higher-order-functions.js": {
+      "language": "javascript",
+      "refusals": {
+        "function-value": ["objc", "fortran", "bash", "gml", "sql"],
+        "non-scalar-program": [
+          "agda",
+          "blood",
+          "crystal",
+          "elixir",
+          "kova",
+          "rattle"
+        ]
+      }
+    },
+    "objects-and-concurrency/classes.js": {
+      "language": "javascript",
+      "refusals": {
+        "object-methods": [
+          "javascript@es5",
+          "typescript",
+          "python@2",
+          "ruby",
+          "lua",
+          "lua@5.3",
+          "lua@5.1",
+          "php",
+          "php@7",
+          "php@5",
+          "c",
+          "cpp",
+          "csharp",
+          "csharp@6",
+          "csharp@5",
+          "java",
+          "java@5",
+          "java@1.4",
+          "go",
+          "rust",
+          "kotlin",
+          "swift",
+          "swift@2",
+          "swift@1",
+          "perl",
+          "dart",
+          "scala",
+          "scala@2.10",
+          "scala@2.9",
+          "julia",
+          "r",
+          "groovy",
+          "objc",
+          "nim",
+          "d",
+          "pascal",
+          "fortran",
+          "ada",
+          "vb",
+          "bash",
+          "matlab",
+          "zig",
+          "lean",
+          "rocq",
+          "gml",
+          "nasm",
+          "gas",
+          "arm64",
+          "cil",
+          "jvm",
+          "llvm",
+          "wat",
+          "arabic",
+          "bengali",
+          "chinese",
+          "dutch-gellish",
+          "dutch",
+          "english-ace",
+          "english-asd-ste100",
+          "english-basic-english",
+          "english-british",
+          "english-e-prime",
+          "english-gellish",
+          "english-globish",
+          "english-plain-language",
+          "english-sbvr",
+          "english-special-english",
+          "english",
+          "french",
+          "german",
+          "gujarati",
+          "hausa",
+          "hebrew",
+          "hindi",
+          "indonesian",
+          "italian",
+          "japanese",
+          "korean",
+          "marathi",
+          "minimal-arabic",
+          "minimal-bengali",
+          "minimal-chinese",
+          "minimal-dutch",
+          "minimal-english",
+          "minimal-french",
+          "minimal-german",
+          "minimal-gujarati",
+          "minimal-hausa",
+          "minimal-hebrew",
+          "minimal-hindi",
+          "minimal-indonesian",
+          "minimal-italian",
+          "minimal-japanese",
+          "minimal-korean",
+          "minimal-marathi",
+          "minimal-persian",
+          "minimal-polish",
+          "minimal-portuguese",
+          "minimal-punjabi",
+          "minimal-russian",
+          "minimal-spanish",
+          "minimal-swahili",
+          "minimal-tagalog",
+          "minimal-tamil",
+          "minimal-telugu",
+          "minimal-thai",
+          "minimal-turkish",
+          "minimal-ukrainian",
+          "minimal-urdu",
+          "minimal-vietnamese",
+          "persian",
+          "polish",
+          "portuguese",
+          "punjabi",
+          "russian",
+          "spanish",
+          "swahili",
+          "tagalog",
+          "tamil",
+          "telugu",
+          "thai",
+          "turkish",
+          "ukrainian",
+          "urdu",
+          "vietnamese"
+        ],
+        "non-scalar-program": [
+          "agda",
+          "blood",
+          "crystal",
+          "elixir",
+          "kova",
+          "rattle"
+        ],
+        "non-query-program": ["sql"]
+      }
+    },
+    "objects-and-concurrency/concurrent-computing.py": {
+      "language": "python",
+      "refusals": {
+        "threads": [
+          "javascript",
+          "javascript@es6",
+          "javascript@es5",
+          "typescript",
+          "python@2",
+          "ruby",
+          "lua",
+          "lua@5.3",
+          "lua@5.1",
+          "php",
+          "php@7",
+          "php@5",
+          "cpp",
+          "csharp",
+          "csharp@6",
+          "csharp@5",
+          "java",
+          "java@5",
+          "java@1.4",
+          "go",
+          "kotlin",
+          "swift",
+          "swift@2",
+          "swift@1",
+          "perl",
+          "dart",
+          "scala",
+          "scala@2.10",
+          "scala@2.9",
+          "julia",
+          "r",
+          "groovy",
+          "nim",
+          "d",
+          "vb",
+          "matlab",
+          "lean",
+          "rocq"
+        ],
+        "function-value": [
+          "c",
+          "objc",
+          "pascal",
+          "fortran",
+          "ada",
+          "bash",
+          "zig",
+          "gml",
+          "sql",
+          "nasm",
+          "gas",
+          "arm64",
+          "cil",
+          "jvm",
+          "llvm",
+          "wat"
+        ],
+        "non-scalar-program": [
+          "agda",
+          "blood",
+          "crystal",
+          "elixir",
+          "kova",
+          "rattle"
+        ]
+      }
+    },
+    "objects-and-concurrency/polymorphism.js": {
+      "language": "javascript",
+      "refusals": {
+        "object-methods": [
+          "javascript@es5",
+          "typescript",
+          "python@2",
+          "ruby",
+          "lua",
+          "lua@5.3",
+          "lua@5.1",
+          "php",
+          "php@7",
+          "php@5",
+          "c",
+          "cpp",
+          "csharp",
+          "csharp@6",
+          "csharp@5",
+          "java",
+          "java@5",
+          "java@1.4",
+          "go",
+          "rust",
+          "kotlin",
+          "swift",
+          "swift@2",
+          "swift@1",
+          "perl",
+          "dart",
+          "scala",
+          "scala@2.10",
+          "scala@2.9",
+          "julia",
+          "r",
+          "groovy",
+          "objc",
+          "nim",
+          "d",
+          "pascal",
+          "fortran",
+          "ada",
+          "vb",
+          "bash",
+          "matlab",
+          "zig",
+          "lean",
+          "rocq",
+          "gml",
+          "nasm",
+          "gas",
+          "arm64",
+          "cil",
+          "jvm",
+          "llvm",
+          "wat",
+          "arabic",
+          "bengali",
+          "chinese",
+          "dutch-gellish",
+          "dutch",
+          "english-ace",
+          "english-asd-ste100",
+          "english-basic-english",
+          "english-british",
+          "english-e-prime",
+          "english-gellish",
+          "english-globish",
+          "english-plain-language",
+          "english-sbvr",
+          "english-special-english",
+          "english",
+          "french",
+          "german",
+          "gujarati",
+          "hausa",
+          "hebrew",
+          "hindi",
+          "indonesian",
+          "italian",
+          "japanese",
+          "korean",
+          "marathi",
+          "minimal-arabic",
+          "minimal-bengali",
+          "minimal-chinese",
+          "minimal-dutch",
+          "minimal-english",
+          "minimal-french",
+          "minimal-german",
+          "minimal-gujarati",
+          "minimal-hausa",
+          "minimal-hebrew",
+          "minimal-hindi",
+          "minimal-indonesian",
+          "minimal-italian",
+          "minimal-japanese",
+          "minimal-korean",
+          "minimal-marathi",
+          "minimal-persian",
+          "minimal-polish",
+          "minimal-portuguese",
+          "minimal-punjabi",
+          "minimal-russian",
+          "minimal-spanish",
+          "minimal-swahili",
+          "minimal-tagalog",
+          "minimal-tamil",
+          "minimal-telugu",
+          "minimal-thai",
+          "minimal-turkish",
+          "minimal-ukrainian",
+          "minimal-urdu",
+          "minimal-vietnamese",
+          "persian",
+          "polish",
+          "portuguese",
+          "punjabi",
+          "russian",
+          "spanish",
+          "swahili",
+          "tagalog",
+          "tamil",
+          "telugu",
+          "thai",
+          "turkish",
+          "ukrainian",
+          "urdu",
+          "vietnamese"
+        ],
+        "non-equational-program": ["agda"],
+        "non-scalar-program": ["blood", "crystal", "elixir", "kova", "rattle"],
+        "non-query-program": ["sql"]
+      }
+    },
+    "objects-and-concurrency/sockets.py": {
+      "language": "python",
+      "refusals": {
+        "tcp-sockets": [
+          "javascript",
+          "javascript@es6",
+          "javascript@es5",
+          "typescript",
+          "python@2",
+          "ruby",
+          "lua",
+          "lua@5.3",
+          "lua@5.1",
+          "php",
+          "php@7",
+          "php@5",
+          "c",
+          "cpp",
+          "csharp",
+          "csharp@6",
+          "csharp@5",
+          "java",
+          "java@5",
+          "java@1.4",
+          "go",
+          "kotlin",
+          "swift",
+          "swift@2",
+          "swift@1",
+          "perl",
+          "dart",
+          "scala",
+          "scala@2.10",
+          "scala@2.9",
+          "julia",
+          "r",
+          "groovy",
+          "objc",
+          "nim",
+          "d",
+          "pascal",
+          "fortran",
+          "ada",
+          "vb",
+          "bash",
+          "matlab",
+          "zig",
+          "lean",
+          "rocq",
+          "gml",
+          "nasm",
+          "gas",
+          "arm64",
+          "cil",
+          "jvm",
+          "llvm",
+          "wat"
+        ],
+        "non-equational-program": ["agda"],
+        "non-scalar-program": ["blood", "crystal", "elixir", "kova", "rattle"],
+        "non-query-program": ["sql"]
+      }
+    }
+  }
+}

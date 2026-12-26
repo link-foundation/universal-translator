@@ -1375,7 +1375,22 @@ fn reporting_matches_whole_example_translations() {
                 .map(str::to_owned),
         )
         .collect();
+    let contract: serde_json::Value =
+        serde_json::from_str(include_str!("../../data/conformance/reference.json")).unwrap();
+    let programs = contract["programs"].as_object().unwrap();
+    let mut remaining: std::collections::BTreeSet<_> = programs.keys().cloned().collect();
+    let mut expected: Vec<String> = serde_json::from_value(contract["profiles"].clone()).unwrap();
+    let mut actual = targets.clone();
+    actual.sort();
+    expected.sort();
+    assert_eq!(actual, expected);
     for (example, source, from) in examples {
+        let file = example.replace('\\', "/");
+        let reference = programs.get(&file);
+        if let Some(case) = reference {
+            assert_eq!(case["language"], from);
+            remaining.remove(&file);
+        }
         // Reuse the default reader's typed program across targets. Both public
         // calls still run their target adaptation and support checks.
         let meta = translator
@@ -1392,6 +1407,21 @@ fn reporting_matches_whole_example_translations() {
             let refusals = typed
                 .unsupported_concepts(&source, from, to, Options::default())
                 .unwrap_or_else(|error| panic!("{pair}: {error}"));
+            if let Some(case) = reference {
+                let expected =
+                    case["refusals"]
+                        .as_object()
+                        .unwrap()
+                        .iter()
+                        .find_map(|(concept, ids)| {
+                            ids.as_array()
+                                .unwrap()
+                                .iter()
+                                .any(|id| id.as_str() == Some(to.as_str()))
+                                .then_some(concept)
+                        });
+                assert_eq!(refusals.first().map(|(name, _)| name), expected, "{pair}");
+            }
             let translated = typed.translate(&source, from, to, Mode::default());
             if let Some((concept, reason)) = refusals.first() {
                 assert_eq!(
@@ -1400,10 +1430,21 @@ fn reporting_matches_whole_example_translations() {
                     "{pair}"
                 );
             } else {
-                assert!(translated.is_ok(), "{pair}: {translated:?}");
+                let translation = translated.unwrap_or_else(|err| panic!("{pair}: {err}"));
+                if reference.is_some() {
+                    let result = check_equivalence(
+                        &translator,
+                        (&source, from),
+                        (Some(&translation), to),
+                        Options::default(),
+                    )
+                    .unwrap_or_else(|err| panic!("{pair}: {err}"));
+                    assert!(result.equivalent, "{pair}: {:?}", result.differences);
+                }
             }
         }
     }
+    assert!(remaining.is_empty(), "missing examples: {remaining:?}");
 }
 
 #[test]

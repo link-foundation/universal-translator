@@ -10,7 +10,7 @@ import {
   naturalLanguageIds,
   queryLanguageIds,
 } from '../src/index.js';
-import { versionsOf } from '../src/formal/versions.js';
+import contract from '../../data/conformance/reference.json' with { type: 'json' };
 import {
   fieldSort,
   fieldsOf,
@@ -1209,10 +1209,7 @@ describe('capability reporting and translation of whole examples', () => {
       language: 'csharp',
     }
   );
-  const versionedTargets = grammarLanguageIds.flatMap((id) =>
-    versionsOf(id).map(({ version }) => `${id}@${version}`)
-  );
-  const allTargets = [...targets, ...versionedTargets, ...naturalLanguageIds()];
+  const allTargets = contract.profiles;
   for (const { file, source, language } of programs) {
     it(`reports exactly when translation refuses ${file}`, () => {
       // Reuse the default reader's typed program across targets. Both public
@@ -1224,10 +1221,17 @@ describe('capability reporting and translation of whole examples', () => {
         infer: (program) => program,
         meaning: [],
       });
+      const reference = contract.programs[file.replaceAll('\\', '/')];
       for (const target of allTargets) {
         const [refusal] = typed.unsupportedConcepts(source, language, target);
         const translate = () => typed.translate(source, language, target);
         const pair = `${file} (${language} → ${target})`;
+        if (reference) {
+          const expected = Object.entries(reference.refusals).find(([, ids]) =>
+            ids.includes(target)
+          )?.[0];
+          assert.equal(refusal?.concept, expected, pair);
+        }
         if (refusal) {
           assert.throws(
             translate,
@@ -1237,7 +1241,19 @@ describe('capability reporting and translation of whole examples', () => {
             pair
           );
         } else {
-          assert.doesNotThrow(translate, pair);
+          const translation = translate();
+          if (reference) {
+            const result = checkEquivalence(translator, {
+              source,
+              from: language,
+              to: target,
+              translation,
+            });
+            assert.ok(
+              result.equivalent,
+              `${pair}: ${JSON.stringify(result.differences)}`
+            );
+          }
         }
       }
     });

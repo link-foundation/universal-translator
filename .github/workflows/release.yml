@@ -24,7 +24,7 @@ on:
       - '.changeset/**'
       - '!.changeset/README.md'
   pull_request:
-    types: [synchronize, ready_for_review]
+    types: [opened, reopened, synchronize, ready_for_review]
     paths: *release-paths
   workflow_dispatch:
     inputs:
@@ -226,6 +226,10 @@ jobs:
         with: *grammar-cache
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
+      - name: Check cross-language regressions
+        if: github.event_name == 'pull_request'
+        env: { BASE_SHA: '${{ github.event.pull_request.base.sha }}' }
+        run: node scripts/check-language-parity.mjs
       - name: Dry-run release versioning (PR only)
         if: github.event_name == 'pull_request'
         env:

@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { it } from 'test-anywhere';
+import contract from '../../data/conformance/reference.json' with { type: 'json' };
+import { referencePrograms } from '../../examples/programs/native-programs.mjs';
 import programs from '../../data/conformance/portable.json' with { type: 'json' };
 import { createTranslator, checkEquivalence } from '../src/index.js';
 
@@ -14,6 +16,35 @@ const profiles = [...t.languages(), ...t.naturalLanguages()].flatMap(
 it('has distinct conformance targets and a nonempty portable contract', () => {
   assert.equal(new Set(profiles).size, profiles.length);
   assert.ok(profiles.length && Object.keys(programs).length);
+});
+
+it('locks every registered profile and reference to the shared contract', () => {
+  assert.deepEqual([...profiles].sort(), [...contract.profiles].sort());
+  const references = Object.fromEntries(
+    referencePrograms().map(({ file, language }) => [
+      file.replaceAll('\\', '/'),
+      language,
+    ])
+  );
+  assert.deepEqual(
+    Object.keys(references).sort(),
+    Object.keys(contract.programs).sort()
+  );
+  for (const [file, { language, refusals }] of Object.entries(
+    contract.programs
+  )) {
+    assert.equal(language, references[file], file);
+    const available = new Set(profiles);
+    for (const [concept, entries] of Object.entries(refusals)) {
+      assert.ok(concept && entries.length, file);
+      for (const id of entries) {
+        assert.ok(
+          available.delete(id),
+          `${file}: duplicate or unknown profile ${id}`
+        );
+      }
+    }
+  }
 });
 
 for (const [feature, source] of Object.entries(programs)) {
