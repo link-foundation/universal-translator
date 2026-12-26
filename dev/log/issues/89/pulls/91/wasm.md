@@ -15,3 +15,13 @@ The live runner now assembles WAT with WABT and instantiates the binary with Web
 ## Limits
 
 The host representation supports homogeneous scalar collection elements and text map keys. The demo supplies only its fixture data. General host filesystem and process access remain unavailable in live execution. The binary WebAssembly reader still declines the new collection, scalar-array and absolute-value imports. Their tested reverse translation path uses WAT. The focused native checks above did not execute x86, CIL or JVM outputs. Rust verification is tracked separately in the pull request.
+
+## Worker and socket follow-up
+
+The seven machine writers now pass named, zero-argument integer workers to a host via a checked dispatch function. The reader validates the branches, callable signatures and tags before reconstructing references. The binary Wasm reader recognizes the paired empty blocks and early returns in that dispatcher. To regenerate the binary fixture, run `wat2wasm examples/programs/translated/concurrent-computing/concurrent-computing.wat -o examples/programs/binary/wasm-workers.wasm`.
+
+- The CLI starts each Wasm worker in a separate worker thread with private memory and no access to host calls. The browser demo computes the same closed callback eagerly in its sandbox and retains the integer until join. Browser execution verifies the values and provides no parallelism for these callbacks.
+- Wasm TCP operations use in-memory loopback endpoints scoped to one run. Native POSIX and JVM runners use actual sockets. Both programs ran on LLVM, ARM64 and the JVM. Node and Bun ran the binary worker example and printed 42 and 22 on separate lines. Reassembling and lifting the two Wasm examples reproduced the worker results and the UTF-8 socket messages `hé` and `okay`.
+- The JS regression tests cover all seven text targets, altered binary tags, rejected worker host calls and isolated Wasm execution. The ordinary Swift, D, Nim, Pascal and Ada programs produced the same output in focused native runs. The Dart implementation uses isolates and asynchronous socket operations, with native execution left to CI.
+
+The machine worker route requires closed integer computations. Calls into the host, mutation of shared data and general callback environments are outside this route. The compiled Wasm reader accepts the supported dispatch layout with up to 32 entries under its existing 64-level limit on control nesting.
