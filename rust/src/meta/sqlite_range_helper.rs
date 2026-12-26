@@ -114,10 +114,9 @@ fn fold(function: &Node, main: &Node) -> Option<Node> {
     {
         return None;
     }
-    Some(
-        function.clone().with(
-            "body",
-            block(vec![
+    Some(function.clone().with(
+        "body",
+        block(vec![
                 declare("utcursor", limit.clone()),
                 declare("utacc", seed.clone()),
                 Node::new("While")
@@ -131,8 +130,7 @@ fn fold(function: &Node, main: &Node) -> Option<Node> {
                     ),
                 Node::new("Return").with("value", name("utacc")),
             ]),
-        ),
-    )
+    ))
 }
 pub(super) fn specialize(function: &Node, main: &Node) -> Option<Node> {
     if function.str("returnType") == Some("boolean") {
