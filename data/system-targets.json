@@ -59,5 +59,34 @@
   "cil": {},
   "jvm": {},
   "llvm": {},
-  "wat": {}
+  "wat": {},
+  "javascript": {},
+  "typescript": {},
+  "php": {},
+  "lua": {},
+  "julia": {},
+  "r": {},
+  "swift": {
+    "thread-handle": "UtThreadHandle",
+    "tcp-listener": "UtTcpListener",
+    "tcp-stream": "UtTcpStream"
+  },
+  "dart": {
+    "thread-handle": "UtThreadHandle",
+    "tcp-listener": "UtTcpListener",
+    "tcp-stream": "UtTcpStream"
+  },
+  "nim": {
+    "thread-handle": "UtThreadHandle",
+    "tcp-listener": "UtTcpListener",
+    "tcp-stream": "UtTcpStream"
+  },
+  "d": {
+    "thread-handle": "UtThreadHandle",
+    "tcp-listener": "UtTcpListener",
+    "tcp-stream": "UtTcpStream"
+  },
+  "crystal": {},
+  "elixir": {},
+  "rattle": {}
 }

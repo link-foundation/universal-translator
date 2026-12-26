@@ -537,6 +537,7 @@ pub(super) fn path_operation(language: &str, callee: &str) -> Option<(&'static s
 
 pub(super) fn is_io_function(language: &str, name: &str) -> bool {
     path_operation(language, name).is_some()
+        || system_function(name)
         || matches!(
             name,
             "read_file"
@@ -555,6 +556,13 @@ fn system_function(callee: &str) -> bool {
     OPERATIONS.iter().any(|(kind, spec)| {
         (kind.starts_with("Thread") || kind.starts_with("Tcp"))
             && spec.name.replace('-', "_") == callee
+    })
+}
+
+fn system_camel(callee: &str) -> bool {
+    OPERATIONS.keys().any(|kind| {
+        (kind.starts_with("Thread") || kind.starts_with("Tcp"))
+            && format!("{}{}", kind[..1].to_lowercase(), &kind[1..]) == callee
     })
 }
 
@@ -645,7 +653,8 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
         "python" => &*PYTHON,
         "rust" => &*RUST,
         "php" => {
-            return (path_operation(language, callee).is_some()
+            return (system_camel(callee)
+                || path_operation(language, callee).is_some()
                 || matches!(
                     callee,
                     "processArguments"
@@ -847,7 +856,7 @@ pub(crate) fn recognize(
         ("javascript", true) => {
             callee
                 .strip_prefix("utCommon.")
-                .is_some_and(|name| path_operation(language, name).is_some())
+                .is_some_and(|name| system_camel(name) || path_operation(language, name).is_some())
                 || matches!(
                     callee.strip_prefix("utCommon."),
                     Some(
@@ -889,6 +898,11 @@ pub(crate) fn recognize(
     }
     let arguments = current.node_list("arguments");
     if let Some((kind, _)) = spec.filter(|(_, spec)| spec.parameters.len() == arguments.len()) {
+        let arguments = if language == "php" && kind == "ThreadStart" && arguments[0].is("Text") {
+            vec![Node::new("FunctionReference").with("name", arguments[0].str("value")?)]
+        } else {
+            arguments
+        };
         return Some(
             Node::new(kind)
                 .with("arguments", arguments)

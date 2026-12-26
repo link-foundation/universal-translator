@@ -59,6 +59,12 @@ const operationsByName = new Map(
   [...ioOperations].map(([kind, spec]) => [spec.name, { ...spec, kind }])
 );
 
+const systemNames = (style) =>
+  [...operationsByName.values()]
+    .filter(({ kind }) => /^(Thread|Tcp)/u.test(kind))
+    .map(({ name }) => spellName(name, style));
+const systemSnake = systemNames('snake');
+const systemCamel = systemNames('camel');
 const paths = [...operationsByName.values()].filter((spec) => spec.filesystem);
 export const pathOperations = new Map(
   paths.map((spec) => [spellName(spec.name, 'camel'), spec])
@@ -441,9 +447,7 @@ const libraryBindings = {
   },
   perl: {
     names: [
-      ...[...operationsByName.values()]
-        .filter(({ kind }) => /^(Thread|Tcp)/u.test(kind))
-        .map(({ name }) => spellName(name, 'snake')),
+      ...systemSnake,
       'process_arguments',
       'read_file',
       'read_file_lines',
@@ -459,6 +463,7 @@ const libraryBindings = {
   },
   php: {
     names: [
+      ...systemCamel,
       'processArguments',
       'readFileBytes',
       'writeFileBytes',
@@ -712,6 +717,7 @@ export function raiseArgumentCalls(source, id) {
 
 export function isIoFunction(name) {
   return (
+    systemSnake.includes(name) ||
     pathFunctions.includes(name) ||
     /^(read_character|process_arguments|read_line|read_file|read_file_lines|write_file|append_file|read_file_bytes|write_file_bytes)$/u.test(
       name
@@ -723,7 +729,8 @@ function loadedOperation(id, callee) {
   if (id === 'javascript') {
     return (
       (callee.startsWith('utCommon.') &&
-        pathOperations.has(callee.slice('utCommon.'.length))) ||
+        (pathOperations.has(callee.slice('utCommon.'.length)) ||
+          systemCamel.includes(callee.slice('utCommon.'.length)))) ||
       /^utCommon\.(?:readCharacter|readLine|readFile|readFileLines|writeFile|appendFile|readFileBytes|writeFileBytes)$/u.test(
         callee
       )
@@ -821,12 +828,21 @@ export function recognizeIo(
     return undefined;
   }
   if (spec?.parameters.length === values.length) {
-    return node(spec.kind, { arguments: values, sourceMember: current.callee });
+    const args = ioArguments(id, spec.kind, values);
+    return node(spec.kind, { arguments: args, sourceMember: current.callee });
   }
   if (argumentsCall && values.length === 1) {
     return processArgumentFlag(values[0], id, current.callee);
   }
   return undefined;
+}
+
+function ioArguments(id, kind, values) {
+  const worker =
+    id === 'php' && kind === 'ThreadStart' && values[0]?.kind === 'Text';
+  return worker
+    ? [node('FunctionReference', { name: values[0].value })]
+    : values;
 }
 
 function processArgumentFlag(argument, id, sourceMember) {
