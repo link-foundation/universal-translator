@@ -31,8 +31,8 @@ statements.
 ## Maps, stacks, and queues
 
 The [collection registry](../data/collection-targets.json) covers JavaScript,
-TypeScript, Python, Ruby, Rust, PHP, Lua, Julia, Dart, Java, C#, C++, Go and
-Kotlin. The following table uses the portable operation names stored in
+TypeScript, Python, Ruby, Rust, PHP, Lua, Julia, Dart, Java, C#, C++, Go,
+Kotlin, Perl, R, Groovy, Scala, D and Nim. The following table uses the portable operation names stored in
 `CollectionCall` nodes.
 
 | Collection | Operations and arguments                                                                                               |
@@ -48,8 +48,8 @@ Peeking leaves the entry in place. Looking up a missing key or reading an
 empty stack or queue raises a native error. Use one portable scalar sort
 per collection when translating to a statically typed language.
 
-Java and C# qualify calls with `CommonLibrary.`. Go and Kotlin link functions
-with a `ut` prefix. On these four targets and C++, integer reads use the
+Java, C#, Groovy and Scala qualify calls with `CommonLibrary.`. Go and Kotlin link functions
+with a `ut` prefix. On targets marked `typed` in the registry, integer reads use the
 base operation name, while other scalar reads include the result type
 (e.g. `utStackPopText` or `map_get_boolean`). Other profiles identify
 calls by the common library import. The writer adds the import where needed. The

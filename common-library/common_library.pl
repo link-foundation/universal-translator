@@ -145,4 +145,40 @@ sub try_truncate_file {
     return close($file) && $ok ? 1 : 0;
 }
 
+# References preserve identity across calls. Perl's default string sort
+# compares code points when keys have been decoded as Unicode.
+sub map_create { return {}; }
+sub map_set { $_[0]->{$_[1]} = $_[2]; }
+sub map_has { return exists $_[0]->{$_[1]}; }
+sub map_get {
+    die "Missing map key" unless map_has(@_);
+    return $_[0]->{$_[1]};
+}
+sub map_keys { return [sort keys %{$_[0]}]; }
+sub map_size { return scalar keys %{$_[0]}; }
+
+sub stack_create { return []; }
+sub stack_push { push @{$_[0]}, $_[1]; }
+sub stack_size { return scalar @{$_[0]}; }
+sub stack_pop {
+    die "Empty stack" unless @{$_[0]};
+    return pop @{$_[0]};
+}
+sub stack_peek {
+    die "Empty stack" unless @{$_[0]};
+    return $_[0]->[-1];
+}
+
+sub queue_create { return []; }
+sub queue_enqueue { push @{$_[0]}, $_[1]; }
+sub queue_size { return scalar @{$_[0]}; }
+sub queue_dequeue {
+    die "Empty queue" unless @{$_[0]};
+    return shift @{$_[0]};
+}
+sub queue_peek {
+    die "Empty queue" unless @{$_[0]};
+    return $_[0]->[0];
+}
+
 1;

@@ -16,5 +16,11 @@
   "csharp": { "linked": "CommonLibrary.", "declaration": "var", "typed": true },
   "cpp": { "declaration": "auto", "typed": true },
   "go": { "linked": "ut", "typed": true },
-  "kotlin": { "linked": "ut", "typed": true }
+  "kotlin": { "linked": "ut", "typed": true },
+  "perl": {},
+  "r": {},
+  "groovy": { "linked": "CommonLibrary.", "declaration": "def" },
+  "scala": { "linked": "CommonLibrary.", "declaration": "val", "typed": true },
+  "nim": { "typed": true },
+  "d": { "declaration": "auto", "typed": true }
 }

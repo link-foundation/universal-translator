@@ -149,4 +149,83 @@ object CommonLibrary {
             case _: java.io.IOException => false
         }
     }
+
+    type UtMap = java.util.HashMap[String, Any]
+    type UtSequence = java.util.ArrayDeque[Any]
+    def mapCreate(): UtMap = new UtMap()
+    def mapSet(items: UtMap, key: String, item: Any): Unit = { items.put(key, item); () }
+    def mapHas(items: UtMap, key: String): Boolean = items.containsKey(key)
+    def mapSize(items: UtMap): Long = items.size().toLong
+    private def mapItem(items: UtMap, key: String): Any = {
+        if (!items.containsKey(key)) throw new java.util.NoSuchElementException(key)
+        items.get(key)
+    }
+    def mapKeys(items: UtMap): Array[String] = {
+        val keys = items.keySet().toArray(new Array[String](items.size()))
+        java.util.Arrays.sort(keys, new java.util.Comparator[String] {
+            def compare(a: String, b: String): Int = {
+                var i = 0
+                while (i < a.length && i < b.length) {
+                    val x = a.codePointAt(i)
+                    val y = b.codePointAt(i)
+                    if (x != y) return x - y
+                    i += Character.charCount(x)
+                }
+                a.length - b.length
+            }
+        })
+        keys
+    }
+
+    def stackCreate(): UtSequence = new UtSequence()
+    def stackPush(items: UtSequence, item: Any): Unit = items.addLast(item)
+    def stackSize(items: UtSequence): Long = items.size().toLong
+    def queueCreate(): UtSequence = new UtSequence()
+    def queueEnqueue(items: UtSequence, item: Any): Unit = items.addLast(item)
+    def queueSize(items: UtSequence): Long = items.size().toLong
+
+    def mapGet(items: UtMap, key: String): Long =
+        mapItem(items, key).asInstanceOf[Number].longValue()
+    def mapGetText(items: UtMap, key: String): String =
+        mapItem(items, key).asInstanceOf[String]
+    def mapGetReal(items: UtMap, key: String): Double =
+        mapItem(items, key).asInstanceOf[Double]
+    def mapGetBoolean(items: UtMap, key: String): Boolean =
+        mapItem(items, key).asInstanceOf[Boolean]
+
+    def stackPeek(items: UtSequence): Long =
+        items.getLast().asInstanceOf[Number].longValue()
+    def stackPeekText(items: UtSequence): String =
+        items.getLast().asInstanceOf[String]
+    def stackPeekReal(items: UtSequence): Double =
+        items.getLast().asInstanceOf[Double]
+    def stackPeekBoolean(items: UtSequence): Boolean =
+        items.getLast().asInstanceOf[Boolean]
+
+    def stackPop(items: UtSequence): Long =
+        items.removeLast().asInstanceOf[Number].longValue()
+    def stackPopText(items: UtSequence): String =
+        items.removeLast().asInstanceOf[String]
+    def stackPopReal(items: UtSequence): Double =
+        items.removeLast().asInstanceOf[Double]
+    def stackPopBoolean(items: UtSequence): Boolean =
+        items.removeLast().asInstanceOf[Boolean]
+
+    def queuePeek(items: UtSequence): Long =
+        items.getFirst().asInstanceOf[Number].longValue()
+    def queuePeekText(items: UtSequence): String =
+        items.getFirst().asInstanceOf[String]
+    def queuePeekReal(items: UtSequence): Double =
+        items.getFirst().asInstanceOf[Double]
+    def queuePeekBoolean(items: UtSequence): Boolean =
+        items.getFirst().asInstanceOf[Boolean]
+
+    def queueDequeue(items: UtSequence): Long =
+        items.removeFirst().asInstanceOf[Number].longValue()
+    def queueDequeueText(items: UtSequence): String =
+        items.removeFirst().asInstanceOf[String]
+    def queueDequeueReal(items: UtSequence): Double =
+        items.removeFirst().asInstanceOf[Double]
+    def queueDequeueBoolean(items: UtSequence): Boolean =
+        items.removeFirst().asInstanceOf[Boolean]
 }

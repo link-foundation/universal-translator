@@ -139,4 +139,38 @@ final class CommonLibrary {
             return false
         }
     }
+
+    static Map mapCreate() { return [:] }
+    static void mapSet(Map map, String key, Object item) { map.put(key, item) }
+    static boolean mapHas(Map map, String key) { return map.containsKey(key) }
+    static Object mapGet(Map map, String key) {
+        if (!mapHas(map, key)) throw new NoSuchElementException(key)
+        return map.get(key)
+    }
+    static int mapSize(Map map) { return map.size() }
+    static List<String> mapKeys(Map map) {
+        def keys = new ArrayList<String>(map.keySet())
+        return keys.sort { String a, String b ->
+            int i = 0
+            while (i < a.length() && i < b.length()) {
+                int x = a.codePointAt(i)
+                int y = b.codePointAt(i)
+                if (x != y) return x - y
+                i += Character.charCount(x)
+            }
+            return a.length() - b.length()
+        }
+    }
+
+    static Deque stackCreate() { return new ArrayDeque() }
+    static void stackPush(Deque stack, Object item) { stack.addLast(item) }
+    static int stackSize(Deque stack) { return stack.size() }
+    static Object stackPeek(Deque stack) { return stack.getLast() }
+    static Object stackPop(Deque stack) { return stack.removeLast() }
+
+    static Deque queueCreate() { return new ArrayDeque() }
+    static void queueEnqueue(Deque queue, Object item) { queue.addLast(item) }
+    static int queueSize(Deque queue) { return queue.size() }
+    static Object queuePeek(Deque queue) { return queue.getFirst() }
+    static Object queueDequeue(Deque queue) { return queue.removeFirst() }
 }
