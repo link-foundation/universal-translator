@@ -13,20 +13,20 @@ import {
 } from '../../scripts/check-rosetta.mjs';
 
 const page = 11503;
-const line = (file) =>
+const line = (file, id = page) =>
   readFileSync(file, 'utf8')
     .split('\n')
-    .find((value) => value.startsWith('{"pageid":11503,'));
+    .find((value) => value.startsWith(`{"pageid":${id},`));
 const recipe = line(controlledFile);
 const entry = line(typedFile);
-function contract() {
+function contract(id = page) {
   const {
     revision,
     sources: { python },
     runs,
   } = JSON.parse(
     readFileSync(
-      new URL('../../examples/rosetta/11503.json', import.meta.url),
+      new URL(`../../examples/rosetta/${id}.json`, import.meta.url),
       'utf8'
     )
   );
@@ -70,4 +70,22 @@ it('rejects changed recipes, classes, stale Python and duplicate sources', () =>
   assert.throws(() => attach(recipe, entry), /Duplicate java/u);
   test.sources.python += '\n';
   assert.throws(() => attach(recipe, entry), /Stale typed/u);
+});
+
+it('reads typed fixtures for command-line loops and file appends', () => {
+  const engine = javascriptEngine();
+  for (const id of [403, 7796]) {
+    const test = contract(id);
+    attachTyped(
+      new Map([[id, test]]),
+      [line(controlledFile, id)],
+      line(typedFile, id)
+    );
+    for (const profile of typedProfiles) {
+      assert.match(test.sources[profile], /CommonLibrary/u);
+      assert.ok(
+        checkedTranslation(engine, test.sources[profile], profile, 'javascript')
+      );
+    }
+  }
 });

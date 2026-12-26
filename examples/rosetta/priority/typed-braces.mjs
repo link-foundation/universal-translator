@@ -1,8 +1,38 @@
 // Compile the CPython fixture grammar independently of either translator.
-// Bind the recipe's globally distinct variable names and function results
+// Bind the recipe's local variable names and function results
 // by propagating types through calls until the declarations stabilize.
 import { braceLines, range } from './recipe-range.mjs';
 import { operation, symbols } from './recipe-operations.mjs';
+
+const system = {
+  'read-line': ['String', 'StandardInput'],
+  'read-character': ['String', 'StandardInput'],
+  'read-file': ['String', 'FileText'],
+  'read-file-lines': ['String[]', 'FileText'],
+  'read-file-bytes': ['int[]', 'FileBytes'],
+  'process-arguments': ['String[]', 'CommandLine'],
+  'write-file': ['void', 'FileText'],
+  'write-file-bytes': ['void', 'FileBytes'],
+  'append-file': ['void', 'FileText'],
+  'file-size': ['int', 'FileSystem'],
+  'real-path': ['String', 'FileSystem'],
+  'list-directory': ['String[]', 'FileSystem'],
+  'is-file': ['boolean', 'FileSystem'],
+  'is-directory': ['boolean', 'FileSystem'],
+  'is-symlink': ['boolean', 'FileSystem'],
+  'make-directory': ['void', 'FileSystem'],
+  'remove-directory': ['void', 'FileSystem'],
+  'remove-file': ['void', 'FileSystem'],
+  'rename-path': ['void', 'FileSystem'],
+  'try-truncate-file': ['boolean', 'FileSystem'],
+};
+function linked(key, a, cs, value) {
+  const method = key.replace(/(^|-)([a-z])/gu, (_, sep, l) => l.toUpperCase());
+  const prefix = cs
+    ? `global::UniversalTranslator.CommonLibrary.${system[key][1]}.${method}`
+    : `CommonLibrary.${method[0].toLowerCase()}${method.slice(1)}`;
+  return `${prefix}(${Object.values(a).map(value).join(', ')})`;
+}
 
 const primitives = {
   'scalar-length': 'int',
@@ -35,13 +65,16 @@ const numeric = new Set([
 ]);
 const functions = new Set(['function', 'function-without-parameters']);
 const id = ([key, value]) => {
-  if (key !== 'name' || !/^var\d+$/u.test(value)) {
+  if (key !== 'name' || !/^(?:var|pos)\d+$/u.test(value)) {
     throw new Error('Expected private variable');
   }
   return value;
 };
 
 function literal(key, data) {
+  if (Object.hasOwn(system, key)) {
+    return system[key][0];
+  }
   if (key === 'number') {
     if (!Number.isFinite(Number(data)) || Math.abs(Number(data)) > 2147483647) {
       throw new Error('number outside int range');
@@ -226,6 +259,9 @@ function expressions(rows, language) {
   }
   function complex(term) {
     const [key, a] = term;
+    if (Object.hasOwn(system, key)) {
+      return linked(key, a, cs, value);
+    }
     switch (key) {
       case 'array':
         return `new ${spelling(term)} { ${a.elements[1]
@@ -282,11 +318,13 @@ export function typedSource(rows, language) {
   function statement(key, a) {
     switch (key) {
       case 'declare':
-        return `${spelling(a.name)} ${id(a.name)} = ${value(a.value)}`;
+        return `${!cs && a.value[0] === 'file-size' ? 'long' : spelling(a.name)} ${id(a.name)} = ${value(a.value)}`;
       case 'assign':
         return `${id(a.name)} = ${value(a.value)}`;
       case 'set-element':
         return `${id(a.name)}[${value(a.index)}] = ${value(a.value)}`;
+      case 'evaluate':
+        return value(a.expression);
       case 'break-loop':
         return 'break';
       case 'return-value':
@@ -314,6 +352,12 @@ export function typedSource(rows, language) {
   const render = (part) => braceLines(part, value, heading, statement);
   const methods = render(rows.slice(0, main)),
     body = render(rows.slice(main));
+  if (
+    !cs &&
+    body.some((line) => line.includes('CommonLibrary.processArguments('))
+  ) {
+    body.unshift('CommonLibrary.setProcessArguments(args);');
+  }
   const header = cs
     ? 'using System;\npublic class Program {'
     : 'public final class Main {';
