@@ -1,4 +1,9 @@
 #!/usr/bin/env node
+import {
+  attachSupplement,
+  supplementFile,
+  additionalControlled,
+} from '../examples/rosetta/priority/supplemental.mjs';
 import controlledProfiles, {
   formalProfiles,
 } from '../examples/rosetta/priority/controlled-profiles.mjs';
@@ -257,6 +262,14 @@ async function loadContracts(tasks) {
   attachControlled(tests, recipes.trimEnd().split('\n'));
   const editions = await readFile(editionFile, 'utf8');
   attachEditions(tests, editions.trimEnd().split('\n'));
+  const { tasks: integers } =
+    await import('../examples/rosetta/integer-search/tasks.mjs');
+  attachSupplement(
+    tests,
+    recipes.trimEnd().split('\n'),
+    integers,
+    await readFile(supplementFile, 'utf8')
+  );
   return tests;
 }
 
@@ -1321,6 +1334,7 @@ async function probeGroup(mode, tasks, contracts, args) {
     );
     for (const group of priorityGroups(remaining, contracts, [
       ...recipeProfiles,
+      ...additionalControlled,
       ...pythonEditions,
     ])) {
       if (!group.tasks.length) {
@@ -1337,7 +1351,7 @@ async function probeGroup(mode, tasks, contracts, args) {
         args[0],
         group.formats.length
           ? `Rosetta Code native probes outside integer groups${scope}`
-          : `Rosetta Code four-language drafts with ${controlledProfiles.length} controlled inputs, TypeScript, ES5, Lua 5.4 and 5.1, Ruby, PHP, PHP 5, Perl, R and Julia, ${pythonEditions.length} Python editions, ${group.generatedTargets.length} additional native profiles and ${group.readbackTargets.length} readback profiles${scope}`,
+          : `Rosetta Code four-language drafts with ${controlledProfiles.length + additionalControlled.length} controlled inputs, TypeScript, ES5, Lua 5.4 and 5.1, Ruby, PHP, PHP 5, Perl, R and Julia, ${pythonEditions.length} Python editions, ${group.generatedTargets.length} additional native profiles and ${group.readbackTargets.length} readback profiles${scope}`,
         group.targets,
         group
       );

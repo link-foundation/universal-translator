@@ -21,7 +21,7 @@ const headings = new Set([
   'while',
 ]);
 
-function renderer(id) {
+export function renderer(id) {
   const language = naturalLanguage(id);
   const [opening, closing] = language.quotes;
   const separator = `${language.listSeparator} `;

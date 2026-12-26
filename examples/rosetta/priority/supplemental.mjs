@@ -1,0 +1,172 @@
+// Independent templates for profiles introduced after the original snapshots.
+// Read only the Python references and priority recipes, never engine outputs.
+import { createHash } from 'node:crypto';
+import {
+  instructions,
+  sentences,
+  structured,
+} from '../../../experiments/issue-57-session/integer-fixtures.mjs';
+import { naturalLanguage } from '../../../js/src/natural/catalog.js';
+import { renderer } from './controlled.mjs';
+
+export const additionalControlled = ['hebrew', 'minimal-hebrew'];
+const renderers = additionalControlled.map((id) => [id, renderer(id)]);
+const templates = {
+  crystal: {
+    declare: '%s = 0',
+    while: 'while %s',
+    if: 'if %s',
+    close: 'end',
+    term: '',
+    print: 'puts %s',
+  },
+  rattle: {
+    head: 'fn main() {',
+    tail: '}',
+    declare: 'let mut %s: i64 = 0;',
+    while: 'while %s {',
+    if: 'if %s {',
+    print: 'println!("{}", %s);',
+  },
+  blood: {
+    head: 'namespace search\n\npub fn main() fails { std.sys.IoError } {\n    provide { std.sys.Host } {',
+    level: 2,
+    tail: '    }\n}',
+    declare: 'let mut %s = 0',
+    term: '',
+    while: 'while %s {',
+    if: 'if %s {',
+    print: 'std.sys.Stdio.write_out("${%s}\\n")?',
+  },
+  kova: {
+    head: 'import std\nimport std::stdout\n\nfn main(io: std::Io) !std::IoError {',
+    tail: '}',
+    declare: 'var %s = 0',
+    term: '',
+    while: 'for %s {',
+    if: 'if %s {',
+    print: 'try stdout::print("${%s}\\n", io)',
+  },
+};
+
+export function integerInputs(python) {
+  const program = instructions(python);
+  return Object.fromEntries([
+    ...additionalControlled.map((id) => [
+      id,
+      sentences(program, naturalLanguage(id)),
+    ]),
+    ...Object.entries(templates).map(([id, syntax]) => [
+      id,
+      structured(program, id, syntax),
+    ]),
+  ]);
+}
+export function priorityInputs(rows) {
+  return Object.fromEntries(
+    renderers.map(([id, render]) => [id, render(rows)])
+  );
+}
+
+export const literalPages = [
+  19, 96, 5908, 5909, 5994, 6076, 6077, 6078, 6439, 6452, 6803, 6812, 7349,
+  7396, 7485, 7753, 12043, 21840, 21846, 22292,
+];
+
+export function literalInputs(python) {
+  const rows = python
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => {
+      const match = /^print\("([^"\\]*)"(, end="")?\)$/u.exec(line);
+      if (!match) {
+        throw new Error('Expected an unescaped Python string literal');
+      }
+      return [
+        0,
+        match[2] ? 'print' : 'print-line',
+        { value: ['text', match[1]] },
+      ];
+    });
+  const inputs = priorityInputs(rows);
+  const agda = [
+    '{-# OPTIONS --guardedness #-}',
+    'module Main where',
+    'open import IO',
+    '',
+    'main : Main',
+    'main = run do',
+  ];
+  const outputs = { crystal: [], elixir: [], rattle: [], kova: [], blood: [] };
+  for (const [
+    ,
+    key,
+    {
+      value: [, text],
+    },
+  ] of rows) {
+    const nl = key === 'print-line';
+    const quoted = `"${text}"`;
+    const value = `"${text}${nl ? '\\n' : ''}"`;
+    agda.push(`  ${nl ? 'putStrLn' : 'putStr'} (${quoted})`);
+    outputs.crystal.push((nl ? 'puts ' : 'print ') + quoted);
+    outputs.elixir.push((nl ? 'IO.puts ' : 'IO.write ') + quoted);
+    outputs.rattle.push(`    ${nl ? 'println!' : 'print!'}(${quoted});`);
+    outputs.blood.push(`        std.sys.Stdio.write_out(${value})?`);
+    outputs.kova.push(`    try stdout::print(${value}, io)`);
+  }
+  if (!rows.length) {
+    agda.push('  putStr ("")');
+  }
+  inputs.agda = `${agda.join('\n')}\n`;
+  for (const [id, lines] of Object.entries(outputs)) {
+    const { head, tail } = templates[id] ?? {};
+    inputs[id] = [head, ...lines, tail]
+      .filter(Boolean)
+      .map((v) => `${v}\n`)
+      .join('');
+  }
+  return inputs;
+}
+
+export const supplementFile = new URL('./supplemental.sha256', import.meta.url);
+export function attachSupplement(contracts, recipes, integers, expected) {
+  const programs = new Map(
+    recipes.map((line) => {
+      const { pageid, rows } = JSON.parse(line);
+      return [pageid, () => priorityInputs(rows)];
+    })
+  );
+  for (const { pageid } of [...integers, { pageid: 1172 }]) {
+    programs.set(pageid, integerInputs);
+  }
+  for (const pageid of literalPages) {
+    programs.set(pageid, literalInputs);
+  }
+  const hashes = [];
+  for (const [pageid, render] of programs) {
+    const { revision, sources } = contracts.get(pageid);
+    const inputs = render(sources.python);
+    for (const id of Object.keys(inputs)) {
+      if (Object.hasOwn(sources, id)) {
+        throw new Error(`Duplicate ${id} input on ${pageid}`);
+      }
+    }
+    const hash = createHash('sha256')
+      .update(JSON.stringify([pageid, revision, sources.python, inputs]))
+      .digest('hex');
+    hashes.push(`${hash}  ${pageid}\n`);
+    Object.assign(sources, inputs);
+  }
+  const result = hashes.join('');
+  if (expected !== undefined && result !== expected) {
+    const old = expected.split('\n');
+    const index = hashes.findIndex((line, i) => line.trimEnd() !== old[i]);
+    throw new Error(
+      `Changed supplemental Rosetta inputs at ${(
+        hashes[index] ?? 'end of manifest'
+      ).trim()}`
+    );
+  }
+  return result;
+}

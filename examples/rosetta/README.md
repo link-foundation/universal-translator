@@ -61,8 +61,9 @@ Run `node scripts/check-rosetta.mjs inventory` to see one progress bar for the p
 For the [temporary exception in PR 68](https://github.com/link-foundation/universal-translator/pull/68#issuecomment-7935649247),
 CI sets `ROSETTA_WARN_INCOMPLETE=true` on the inventory step. Absent pages
 and current priority drafts with valid fixtures for all four required languages
-produce a warning. A confirmed Cloudflare challenge to the live membership
-check is also a warning during this exception. Real catalog drift, stale
+produce a warning. A confirmed Cloudflare challenge can warn on pull requests and manual
+checks on non-default branches. Default-branch checks still require live
+confirmation. A challenge cannot erase drift observed on earlier pages. Real catalog drift, stale
 revisions, invalid fixtures, and failures in the direct, cross-language or
 native checks still block release. The CLI defaults to strict checks.
 
@@ -70,6 +71,21 @@ Both release paths allow the full conformance matrix to stay skipped only
 when the inventory reports incomplete coverage. Once the catalog is complete,
 the matrix runs automatically and must pass. Remove the environment setting
 to restore the strict inventory gate earlier.
+
+The inventory combines the original JSON with independent supplemental
+fixtures in `priority/supplemental.mjs`. The priority recipes supply Hebrew
+and Minimal Hebrew. The integer-search Python references and page 1172
+supply both Hebrew variants plus Blood, Crystal, Kova and Rattle. Twenty
+empty or literal-output programs also cover Agda and Elixir. The templates
+use neither translator output nor expected stdout as source material.
+Each digest in `priority/supplemental.sha256` binds the page ID, revision,
+Python reference and additional inputs. Run
+`bun experiments/issue-89/rosetta-inputs.mjs --read` to verify the manifest
+and check translation to JavaScript with ontology equivalence. Use
+`--write` only after reviewing changes to references or templates.
+The focused tests execute JavaScript readbacks for all twenty literal or
+empty programs and selected integer and priority cases. Native behavior
+in the new scalar profiles remains unverified.
 
 The source table counts a current input even if other profiles are missing.
 The dated published-example table counts distinct tasks with at least one
