@@ -1301,6 +1301,14 @@ static PHP_BUILTINS: LazyLock<HashSet<&'static str>> = LazyLock::new(|| {
 // slice operations even when the source has locals with those names.
 fn escaped_binding(name: &str, language: &str, role: Role) -> bool {
     let stem = name.trim_end_matches('_');
+    // A script's ordinary main must not shadow the target's generated entry point.
+    if role == Role::Function
+        && stem.eq_ignore_ascii_case("main")
+        && language_syntax(language)
+            .is_ok_and(|syntax| syntax.entry_point != super::languages::EntryPoint::TopLevel)
+    {
+        return true;
+    }
     match language {
         "rust" | "javascript" | "typescript" => is_reserved(stem, language),
         "perl" => role == Role::Function && PERL_BUILTINS.contains(stem),

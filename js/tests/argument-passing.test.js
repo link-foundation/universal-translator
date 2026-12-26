@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'test-anywhere';
 import { createTranslator } from '../src/index.js';
+import { checkEquivalence } from '../src/translation/equivalence.js';
 
 const translator = createTranslator();
 const source = `function zeroFirst(list) {
@@ -24,6 +25,30 @@ describe('source scopes and argument passing', () => {
       );
     }
   });
+
+  for (const to of [
+    'julia',
+    'java',
+    'scala',
+    'scala@2.9',
+    'kotlin',
+    'csharp',
+    'go',
+    'rust',
+  ]) {
+    it(`separates a script's main from the ${to} entry point`, () => {
+      const { translation, differences } = checkEquivalence(translator, {
+        source: 'function main() { console.log("started"); }\nmain();\n',
+        from: 'javascript',
+        to,
+      });
+      expect(translation.toLowerCase()).toContain('main_(');
+      expect(differences).toEqual([]);
+      expect(translator.translate(translation, to, 'javascript')).toContain(
+        'function main()'
+      );
+    });
+  }
 
   for (const mode of ['context-dependent', 'same-effect']) {
     it(`preserves observable writes in ${mode} mode`, () => {

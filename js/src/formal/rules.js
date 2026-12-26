@@ -730,6 +730,16 @@ const phpBuiltins = new Set(phpFunctions);
 // slice operations even when the source has locals with those names.
 function escapedBinding(identifier, language, role) {
   const stem = identifier.replace(/_+$/u, '').toLowerCase();
+  // A script's ordinary main must not shadow the target's generated entry point.
+  if (
+    role === 'function' &&
+    stem === 'main' &&
+    ['main-function', 'class-method'].includes(
+      languageSyntax(language).entryPoint
+    )
+  ) {
+    return true;
+  }
   if (language === 'perl') {
     return (
       role === 'function' && perlBuiltins.has(identifier.replace(/_+$/u, ''))

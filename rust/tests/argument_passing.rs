@@ -1,4 +1,4 @@
-use universal_translator::{Mode, Translator};
+use universal_translator::{Mode, Options, Translator, check_equivalence};
 
 #[test]
 fn scripts_keep_their_main_function_and_call() {
@@ -8,6 +8,40 @@ fn scripts_keep_their_main_function_and_call() {
         .unwrap();
     assert!(result.contains("function main()"));
     assert!(result.contains("main();"));
+}
+
+#[test]
+fn script_main_does_not_replace_the_target_entry_point() {
+    let translator = Translator::new();
+    let source = "function main() { console.log(\"started\"); }\nmain();\n";
+    for target in [
+        "julia",
+        "java",
+        "scala",
+        "scala@2.9",
+        "kotlin",
+        "csharp",
+        "go",
+        "rust",
+    ] {
+        let report = check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (None, target),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(report.equivalent, "{target}: {:?}", report.differences);
+        let output = report.translation;
+        assert!(
+            output.to_ascii_lowercase().contains("main_("),
+            "{target}: {output}"
+        );
+        let script = translator
+            .translate(&output, target, "javascript", Mode::default())
+            .unwrap();
+        assert!(script.contains("function main()"), "{target}: {script}");
+    }
 }
 
 #[test]
