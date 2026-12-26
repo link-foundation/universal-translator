@@ -1,0 +1,172 @@
+import { SyntaxError } from '../lexer.js';
+
+// Elixir returns rebound names explicitly from both arms and carries them
+// as the accumulator of a finite reduction over an infinite stream.
+export function stateTuple(node) {
+  const names = new Set();
+  function visit(s, locals) {
+    if (!s) {
+      return;
+    }
+    if (s.kind === 'Block') {
+      const scope = new Set(locals);
+      for (const item of s.statements) {
+        visit(item, scope);
+      }
+    } else if (s.kind === 'Declaration') {
+      locals.add(s.name);
+    } else if (s.kind === 'Assignment' && !locals.has(s.name)) {
+      names.add(s.name);
+    } else if (s.kind === 'If') {
+      visit(s.then, locals);
+      visit(s.otherwise, locals);
+    } else if (s.kind === 'While') {
+      visit(s.body, locals);
+    }
+  }
+  visit(node, new Set());
+  return `{${[...names].join(', ')}}`;
+}
+
+// Restrict lowering to the complete tuple protocol. A different accumulator
+// or a changed termination branch must never acquire ordinary while semantics.
+export function lowerState(tokens) {
+  const out = [];
+  const stack = [];
+  const same = (i, words) =>
+    words.every(
+      (v, j) =>
+        tokens[i + j]?.value === v &&
+        ['name', 'symbol', 'newline'].includes(tokens[i + j].type)
+    );
+  function readTuple(i, fail) {
+    const tuple = ['{'];
+    let j = i + 1;
+    while (!same(j, ['}'])) {
+      if (j !== i + 1) {
+        if (!same(j, [','])) {
+          fail();
+        }
+        tuple.push(',');
+        j++;
+      }
+      if (tokens[j]?.type !== 'name' || tuple.includes(tokens[j].value)) {
+        fail();
+      }
+      tuple.push(tokens[j++].value);
+    }
+    tuple.push('}');
+    j++;
+    return { tuple, j };
+  }
+  function branchEnd(state, tuple, i, j, fail) {
+    if (
+      !state ||
+      state.loop ||
+      !same(i, state.tuple) ||
+      tuple.length !== state.tuple.length
+    ) {
+      fail();
+    }
+    if (!state.otherwise && same(j, ['\n', 'else', '\n'])) {
+      state.otherwise = true;
+      if (same(j + 3, [...tuple, '\n', 'end'])) {
+        stack.pop();
+        i = j + tuple.length + 3;
+      } else {
+        i = j;
+      }
+    } else if (state.otherwise && same(j, ['\n', 'end'])) {
+      stack.pop();
+      i = j;
+    } else {
+      fail();
+    }
+    return i;
+  }
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i];
+    if (!same(i, ['{'])) {
+      out.push(t);
+      continue;
+    }
+    const state = stack.at(-1);
+    const fail = () => {
+      throw new SyntaxError('Invalid Elixir state tuple', t.line);
+    };
+    if (state?.loop && same(i, ['{', ':', 'cont', ','])) {
+      const end = [
+        '{',
+        ':',
+        'cont',
+        ',',
+        ...state.tuple,
+        '}',
+        '\n',
+        'else',
+        '\n',
+        '{',
+        ':',
+        'halt',
+        ',',
+        ...state.tuple,
+        '}',
+        '\n',
+        'end',
+        '\n',
+        'end',
+      ];
+      if (!same(i, end)) {
+        fail();
+      }
+      stack.pop();
+      out.push(tokens[i + end.length - 1]);
+      i += end.length - 1;
+      continue;
+    }
+    const { tuple, j } = readTuple(i, fail);
+    if (same(j, ['=', 'if'])) {
+      stack.push({ tuple });
+      i = j;
+      continue;
+    }
+    if (same(j, ['=', 'Enum'])) {
+      const header = [
+        '=',
+        'Enum',
+        '.',
+        'reduce_while',
+        'Stream',
+        '.',
+        'cycle',
+        '(',
+        '[',
+        'nil',
+        ']',
+        ')',
+        ',',
+        ...tuple,
+        ',',
+        'fn',
+        '_',
+        ',',
+        ...tuple,
+        '->',
+        '\n',
+        'if',
+      ];
+      if (!same(j, header)) {
+        fail();
+      }
+      stack.push({ tuple, loop: true });
+      i = j + header.length - 1;
+      out.push({ ...tokens[i], value: 'while' });
+      continue;
+    }
+    i = branchEnd(state, tuple, i, j, fail);
+  }
+  if (stack.length) {
+    throw new SyntaxError('Incomplete Elixir state tuple', tokens.at(-1).line);
+  }
+  return out;
+}

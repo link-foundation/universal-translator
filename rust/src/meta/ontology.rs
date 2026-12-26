@@ -687,6 +687,9 @@ fn contains_node(program: &Node, test: fn(&Node) -> bool) -> bool {
 
 fn escaping_branch(item: &Node, tail: bool, nested: bool) -> bool {
     match item.kind.as_str() {
+        "While" => item
+            .node("body")
+            .is_some_and(|s| escaping_branch(s, false, nested)),
         "CountingLoop" => item
             .node("body")
             .is_some_and(|s| escaping_branch(s, false, true)),
@@ -706,8 +709,8 @@ fn escaping_branch(item: &Node, tail: bool, nested: bool) -> bool {
         "If" => {
             let other = item.node("otherwise");
             item.node("then")
-                .is_some_and(|s| escaping_branch(s, tail && other.is_some(), true))
-                || other.is_some_and(|s| escaping_branch(s, tail, true))
+                .is_some_and(|s| escaping_branch(s, tail && other.is_some(), nested))
+                || other.is_some_and(|s| escaping_branch(s, tail, nested))
         }
         "Assignment" => nested,
         "Return" => !tail,

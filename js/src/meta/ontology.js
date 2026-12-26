@@ -551,6 +551,9 @@ function containsNode(program, test) {
 // A branch expression can yield its final value. Elixir does not carry
 // rebinding outside a branch or implicitly return from an earlier branch.
 function escapingBranch(item, tail, nested = false) {
+  if (item.kind === 'While') {
+    return escapingBranch(item.body, false, nested);
+  }
   if (item.kind === 'CountingLoop') {
     return escapingBranch(item.body, false, true);
   }
@@ -562,8 +565,8 @@ function escapingBranch(item, tail, nested = false) {
   }
   if (item.kind === 'If') {
     return (
-      escapingBranch(item.then, tail && !!item.otherwise, true) ||
-      (item.otherwise && escapingBranch(item.otherwise, tail, true))
+      escapingBranch(item.then, tail && !!item.otherwise, nested) ||
+      (item.otherwise && escapingBranch(item.otherwise, tail, nested))
     );
   }
   return (

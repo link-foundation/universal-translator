@@ -128,11 +128,33 @@ it('preserves scalar branches, loop exits, reserved words and nested quotes', ()
 
 it('reports nonlocal effects before writing an Elixir branch', () => {
   for (const source of [
-    'let x = 1; if (x > 0) { x = 2; } console.log(x);',
+    'let x = 1; for(let i=0;i<3;i++){ x = x + i; } console.log(x);',
     'function f(x) { if (x > 0) { return 1; } return 0; } console.log(f(2));',
   ]) {
     expect(
       translator.unsupportedConcepts(source, 'javascript', 'elixir')[0].concept
     ).toBe('escaping-branch');
+  }
+});
+
+it('passes Elixir rebinding through both branches and nested reductions', () => {
+  for (const source of [
+    'let x=1; if (x > 0) { x = 2; } console.log(x);',
+    'let x = 7; while (x > 0) { if (x % 2 === 1) { x = x - 1; } x = Math.trunc(x / 2); } console.log(x);',
+    'let a=3; let b=1; while(a>0){ while(b<3){ b = b + 1; } if(a>1){ b = b + a; } else { b = b - a; } a = a - 1; } console.log(b);',
+  ]) {
+    const meta = translator.toMeta(source, 'javascript');
+    const code = translator.fromMeta(meta, 'elixir', { from: 'javascript' });
+    expect(meaningDifference(meta, translator.toMeta(code, 'elixir'))).toBe(
+      undefined
+    );
+    expect(
+      reconstructConcrete(parseProgram(code, languageSyntax('elixir')).syntax)
+    ).toBe(code);
+    if (code.includes('reduce_while')) {
+      expect(() =>
+        translator.toMeta(code.replace('{:halt,', '{:cont,'), 'elixir')
+      ).toThrow();
+    }
   }
 });

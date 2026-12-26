@@ -1,3 +1,4 @@
+import { lowerState } from './elixir-state.js';
 // Adapt surface tokens, keeping the original stream and byte spans for the
 // CST. Generated punctuation belongs to the source construct it delimits.
 import { inheritOrigin } from '../../translation/source-origins.js';
@@ -214,7 +215,7 @@ function surfaceTokens(tokens, id) {
     return agda(tokens);
   }
   if (id === 'elixir') {
-    return elixir(tokens);
+    return elixir(elixirArithmetic(lowerState(tokens)));
   }
   if (id === 'crystal') {
     return tokens.map((t, i) =>
@@ -249,13 +250,53 @@ function elixirRange(tokens, i, out) {
   return undefined;
 }
 
-function elixir(tokens) {
+function elixirArithmetic(tokens) {
+  const commas = new Map();
+  const stops = new Set();
   const out = [];
 
+  for (let i = 0; i < tokens.length; i += 1) {
+    const t = tokens[i];
+    const at = (...v) => matches(tokens, i, ...v);
+    if (
+      (at('div', '(') || at('rem', '(')) &&
+      !matches(tokens, i - 1, 'def') &&
+      !matches(tokens, i - 1, '.')
+    ) {
+      const end = closing(tokens, i + 1);
+      let comma = i + 2;
+      while (comma < end && !matches(tokens, comma, ',')) {
+        if (matches(tokens, comma, '(')) {
+          comma = closing(tokens, comma);
+        }
+        comma++;
+      }
+      if (comma < end) {
+        out.push(token(t, '('));
+        commas.set(comma, t.value === 'div' ? '//' : '%');
+        stops.add(end);
+        continue;
+      }
+    }
+    if (commas.has(i)) {
+      out.push(token(t, ')'), token(t, commas.get(i)), token(t, '('));
+      continue;
+    }
+    if (stops.has(i)) {
+      out.push(t, token(t, ')'));
+      continue;
+    }
+    out.push(t);
+  }
+  return out;
+}
+
+function elixir(tokens) {
+  const out = [];
   const after = [];
   let moduleName;
   let moduleEnd;
-  for (let i = 0; i < tokens.length; i += 1) {
+  for (let i = 0; i < tokens.length; i++) {
     const t = tokens[i];
     const at = (...v) => matches(tokens, i, ...v);
     const last = elixirRange(tokens, i, out);

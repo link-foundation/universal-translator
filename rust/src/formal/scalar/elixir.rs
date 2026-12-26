@@ -1,0 +1,160 @@
+//! Recognise reductions only when every branch returns the same state tuple.
+use super::reader::{at, close, code, symbol, word};
+use crate::formal::lexer::{Token, TokenType};
+use crate::formal::parser::Parsed;
+use crate::meta::GrammarError;
+use std::collections::{HashMap, HashSet};
+
+struct State<'a> {
+    tuple: Vec<&'a str>,
+    reduction: bool,
+    otherwise: bool,
+}
+
+fn same(ts: &[Token], i: usize, words: &[&str]) -> bool {
+    words.iter().enumerate().all(|(j, v)| {
+        ts.get(i + j)
+            .is_some_and(|t| (code(t) || t.kind == TokenType::Newline) && t.value == *v)
+    })
+}
+
+pub(super) fn lower(ts: &[Token]) -> Parsed<Vec<Token>> {
+    let mut stack: Vec<State<'_>> = vec![];
+    let mut out = vec![];
+    let mut i = 0;
+    let mut commas = HashMap::new();
+    let mut stops = HashSet::new();
+    while i < ts.len() {
+        let t = &ts[i];
+        let invalid = || GrammarError::syntax("Invalid Elixir state tuple".to_string(), t.line);
+        if let Some(op) = commas.remove(&i) {
+            out.extend([symbol(t, ")"), symbol(t, op), symbol(t, "(")]);
+        } else if stops.remove(&i) {
+            out.extend([t.clone(), symbol(t, ")")]);
+        } else if (at(ts, i, &["div", "("]) || at(ts, i, &["rem", "("]))
+            && (i == 0 || !(at(ts, i - 1, &["def"]) || at(ts, i - 1, &["."])))
+        {
+            let end = close(ts, i + 1, "(", ")")?;
+            let mut comma = i + 2;
+            while comma < end && !at(ts, comma, &[","]) {
+                if at(ts, comma, &["("]) {
+                    comma = close(ts, comma, "(", ")")?;
+                }
+                comma += 1;
+            }
+            if comma < end {
+                commas.insert(comma, if t.value == "div" { "//" } else { "%" });
+                stops.insert(end);
+                out.push(symbol(t, "("));
+            } else {
+                out.push(t.clone());
+            }
+        } else if !at(ts, i, &["{"]) {
+            out.push(t.clone());
+        } else if let Some(top) = stack
+            .last()
+            .filter(|s| s.reduction && at(ts, i, &["{", ":", "cont", ","]))
+        {
+            let mut end = vec!["{", ":", "cont", ","];
+            end.extend_from_slice(&top.tuple);
+            end.extend(["}", "\n", "else", "\n", "{", ":", "halt", ","]);
+            end.extend_from_slice(&top.tuple);
+            end.extend(["}", "\n", "end", "\n", "end"]);
+            if !same(ts, i, &end) {
+                return Err(invalid());
+            }
+            stack.pop();
+            i += end.len() - 1;
+            out.push(ts[i].clone());
+        } else {
+            let mut tuple = vec!["{"];
+            let mut j = i + 1;
+            while !at(ts, j, &["}"]) {
+                if j != i + 1 {
+                    if !at(ts, j, &[","]) {
+                        return Err(invalid());
+                    }
+                    tuple.push(",");
+                    j += 1;
+                }
+                let name = ts
+                    .get(j)
+                    .filter(|v| v.kind == TokenType::Name)
+                    .ok_or_else(invalid)?
+                    .value
+                    .as_str();
+                if tuple.contains(&name) {
+                    return Err(invalid());
+                }
+                tuple.push(name);
+                j += 1;
+            }
+            tuple.push("}");
+            j += 1;
+            if at(ts, j, &["=", "if"]) {
+                stack.push(State {
+                    tuple,
+                    reduction: false,
+                    otherwise: false,
+                });
+                i = j;
+            } else if at(ts, j, &["=", "Enum"]) {
+                let mut head = vec![
+                    "=",
+                    "Enum",
+                    ".",
+                    "reduce_while",
+                    "Stream",
+                    ".",
+                    "cycle",
+                    "(",
+                    "[",
+                    "nil",
+                    "]",
+                    ")",
+                    ",",
+                ];
+                head.extend_from_slice(&tuple);
+                head.extend([",", "fn", "_", ","]);
+                head.extend_from_slice(&tuple);
+                head.extend(["->", "\n", "if"]);
+                if !same(ts, j, &head) {
+                    return Err(invalid());
+                }
+                stack.push(State {
+                    tuple,
+                    reduction: true,
+                    otherwise: false,
+                });
+                i = j + head.len() - 1;
+                out.push(word(&ts[i], "while"));
+            } else {
+                let top = stack
+                    .last_mut()
+                    .filter(|state| !state.reduction && state.tuple == tuple)
+                    .ok_or_else(invalid)?;
+                if !top.otherwise && same(ts, j, &["\n", "else", "\n"]) {
+                    top.otherwise = true;
+                    let mut tail = tuple;
+                    tail.extend(["\n", "end"]);
+                    if same(ts, j + 3, &tail) {
+                        stack.pop();
+                        i = j + tail.len() + 1;
+                    } else {
+                        i = j;
+                    }
+                } else if top.otherwise && same(ts, j, &["\n", "end"]) {
+                    stack.pop();
+                    i = j;
+                } else {
+                    return Err(invalid());
+                }
+            }
+        }
+        i += 1;
+    }
+    if !stack.is_empty() {
+        return Err(GrammarError::new("Incomplete Elixir state tuple"));
+    }
+    Ok(out)
+}

@@ -4,6 +4,7 @@ use super::languages::{
     language_syntax,
 };
 use crate::meta::GrammarError;
+mod elixir;
 pub(super) mod reader;
 
 pub(super) fn syntax(id: &str) -> Result<Syntax, GrammarError> {

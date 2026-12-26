@@ -1,3 +1,4 @@
+import { stateTuple } from './elixir-state.js';
 import { renderLines } from '../../translation/emission-map.js';
 
 export function scalarRange(id, name, from, to) {
@@ -130,6 +131,15 @@ const withOutputAndControlFlow = (Base) =>
     terminator() {
       return '';
     }
+    binary(expr, parent) {
+      if (
+        this.id === 'elixir' &&
+        ['divide', 'remainder'].includes(expr.operator)
+      ) {
+        return `${expr.operator === 'divide' ? 'div' : 'rem'}(${this.expression(expr.left)}, ${this.expression(expr.right)})`;
+      }
+      return super.binary(expr, parent);
+    }
     ifStatement(s) {
       if (this.id === 'agda') {
         const yes = this.print(s.then.statements[0]);
@@ -142,18 +152,46 @@ const withOutputAndControlFlow = (Base) =>
       if (this.id !== 'elixir') {
         return super.ifStatement(s);
       }
-      this.openBlock(`if ${this.condition(s.condition)} do`);
+      const tuple = stateTuple(s);
+      const state = tuple !== '{}';
+      this.openBlock(
+        `${state ? `${tuple} = ` : ''}if ${this.condition(s.condition)} do`
+      );
       this.body(s.then);
-      if (s.otherwise) {
+      if (state) {
+        this.line(tuple);
+      }
+      if (s.otherwise || state) {
         this.depth -= 1;
         this.line('else');
         this.depth += 1;
-        if (s.otherwise.kind === 'If') {
+        if (s.otherwise?.kind === 'If') {
           this.statement(s.otherwise);
-        } else {
+        } else if (s.otherwise) {
           this.body(s.otherwise);
         }
+        if (state) {
+          this.line(tuple);
+        }
       }
+      this.closeBlock();
+    }
+    whileStatement(s) {
+      if (this.id !== 'elixir') {
+        return super.whileStatement(s);
+      }
+      const tuple = stateTuple(s);
+      this.openBlock(
+        `${tuple} = Enum.reduce_while Stream.cycle([nil]), ${tuple}, fn _, ${tuple} ->`
+      );
+      this.openBlock(`if ${this.condition(s.condition)} do`);
+      this.body(s.body);
+      this.line(`{:cont, ${tuple}}`);
+      this.depth--;
+      this.line('else');
+      this.depth++;
+      this.line(`{:halt, ${tuple}}`);
+      this.closeBlock();
       this.closeBlock();
     }
     countingLoop(loop) {

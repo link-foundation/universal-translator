@@ -183,3 +183,24 @@ fn all_registered_readers_writers_and_editions_preserve_the_portable_contract() 
         }
     }
 }
+
+#[test]
+fn elixir_passes_rebound_state_through_nested_reductions() {
+    let translator = Translator::new();
+    for source in [
+        "let x = 7; while (x > 0) { if (x % 2 === 1) { x = x - 1; } x = Math.trunc(x / 2); } console.log(x);",
+        "let a=3; let b=1; while(a>0){ while(b<3){ b = b + 1; } if(a>1){ b = b + a; } else { b = b - a; } a = a - 1; } console.log(b);",
+    ] {
+        let meta = translator.to_meta(source, "javascript").unwrap();
+        let code = translator
+            .from_meta(&meta, "elixir", Some("javascript"), Mode::default())
+            .unwrap();
+        let back = translator.to_meta(&code, "elixir").unwrap();
+        assert!(same_meaning(&meta, &back), "{code}");
+        assert!(
+            translator
+                .to_meta(&code.replace("{:halt,", "{:cont,"), "elixir")
+                .is_err()
+        );
+    }
+}

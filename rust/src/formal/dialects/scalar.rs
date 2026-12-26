@@ -175,7 +175,50 @@ fn agda_action(body: &Node) -> Result<&Node> {
     }
 }
 
+fn state_tuple(node: &Node) -> String {
+    fn visit(node: &Node, locals: &mut Vec<String>, names: &mut Vec<String>) {
+        match node.kind.as_str() {
+            "Block" => {
+                let mut scope = locals.clone();
+                for item in node.nodes("statements") {
+                    visit(item, &mut scope, names);
+                }
+            }
+            "Declaration" => locals.push(node.str("name").unwrap_or_default().into()),
+            "Assignment" => {
+                let name = node.str("name").unwrap_or_default().to_owned();
+                if !locals.contains(&name) && !names.contains(&name) {
+                    names.push(name);
+                }
+            }
+            "If" | "While" => {
+                for field in ["then", "otherwise", "body"] {
+                    if let Some(child) = node.node(field) {
+                        visit(child, locals, names);
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    let mut names = vec![];
+    visit(node, &mut vec![], &mut names);
+    format!("{{{}}}", names.join(", "))
+}
+
 impl EmitterDialect for Scalar {
+    fn binary(&self, e: &mut Emitter, expr: &Node, parent: f64) -> Result<String> {
+        if e.id() == "elixir"
+            && let Some(op @ ("divide" | "remainder")) = expr.str("operator")
+        {
+            let fun = if op == "divide" { "div" } else { "rem" };
+            let lhs = e.expression(field(expr, "left")?)?;
+            let rhs = e.expression(field(expr, "right")?)?;
+            return Ok(format!("{fun}({lhs}, {rhs})"));
+        }
+        e.base_binary(expr, parent)
+    }
+
     fn print(&self, e: &mut Emitter, s: &Node) -> Result<String> {
         let v = field(s, "value")?;
         let newline = s.flag("newline").unwrap_or(false);
@@ -223,16 +266,31 @@ impl EmitterDialect for Scalar {
             return e.base_if_statement(s);
         }
         let test = e.condition(field(s, "condition")?)?;
-        e.open_block(&format!("if {test} do"));
+        let tuple = state_tuple(s);
+        let state = tuple != "{}";
+        let prefix = if state {
+            format!("{tuple} = ")
+        } else {
+            String::new()
+        };
+        e.open_block(&format!("{prefix}if {test} do"));
         e.body(field(s, "then")?)?;
-        if let Some(otherwise) = s.node("otherwise") {
+        if state {
+            e.line(&tuple);
+        }
+        if state || s.node("otherwise").is_some() {
             e.depth -= 1;
             e.line("else");
             e.depth += 1;
-            if otherwise.is("If") {
-                e.statement(otherwise)?;
-            } else {
-                e.body(otherwise)?;
+            if let Some(otherwise) = s.node("otherwise") {
+                if otherwise.is("If") {
+                    e.statement(otherwise)?;
+                } else {
+                    e.body(otherwise)?;
+                }
+            }
+            if state {
+                e.line(&tuple);
             }
         }
         e.close_block();
@@ -266,6 +324,23 @@ impl EmitterDialect for Scalar {
     }
 
     fn statement(&self, e: &mut Emitter, s: &Node) -> Result<()> {
+        if e.id() == "elixir" && s.is("While") {
+            let tuple = state_tuple(s);
+            let test = e.condition(field(s, "condition")?)?;
+            e.open_block(&format!(
+                "{tuple} = Enum.reduce_while Stream.cycle([nil]), {tuple}, fn _, {tuple} ->"
+            ));
+            e.open_block(&format!("if {test} do"));
+            e.body(field(s, "body")?)?;
+            e.line(&format!("{{:cont, {tuple}}}"));
+            e.depth -= 1;
+            e.line("else");
+            e.depth += 1;
+            e.line(&format!("{{:halt, {tuple}}}"));
+            e.close_block();
+            e.close_block();
+            return Ok(());
+        }
         let line = match s.kind.as_str() {
             "Comment" | "Blank" | "Print" | "If" | "While" | "LoopControl" | "CountingLoop" => {
                 return e.base_statement(s);

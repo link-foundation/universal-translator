@@ -4,10 +4,10 @@ use crate::formal::parser::Parsed;
 use crate::meta::GrammarError;
 use std::collections::{HashMap, HashSet};
 
-fn code(t: &Token) -> bool {
+pub(super) fn code(t: &Token) -> bool {
     matches!(t.kind, TokenType::Symbol | TokenType::Name)
 }
-fn at(ts: &[Token], i: usize, words: &[&str]) -> bool {
+pub(super) fn at(ts: &[Token], i: usize, words: &[&str]) -> bool {
     words
         .iter()
         .enumerate()
@@ -20,13 +20,13 @@ fn changed(t: &Token, value: &str, kind: TokenType) -> Token {
         ..t.clone()
     }
 }
-fn symbol(t: &Token, value: &str) -> Token {
+pub(super) fn symbol(t: &Token, value: &str) -> Token {
     changed(t, value, TokenType::Symbol)
 }
-fn word(t: &Token, value: &str) -> Token {
+pub(super) fn word(t: &Token, value: &str) -> Token {
     changed(t, value, TokenType::Name)
 }
-fn close(ts: &[Token], start: usize, left: &str, right: &str) -> Parsed<usize> {
+pub(super) fn close(ts: &[Token], start: usize, left: &str, right: &str) -> Parsed<usize> {
     let mut depth = 0;
     for (i, t) in ts.iter().enumerate().skip(start) {
         if code(t) && t.value == left {
@@ -284,7 +284,7 @@ fn elixir(ts: &[Token]) -> Parsed<Vec<Token>> {
 pub(in crate::formal) fn normalize(mut tokens: Vec<Token>, id: &str) -> Parsed<Vec<Token>> {
     match id {
         "agda" => return agda(&tokens),
-        "elixir" => return elixir(&tokens),
+        "elixir" => return elixir(&super::elixir::lower(&tokens)?),
         "crystal" => {
             for i in 1..tokens.len() {
                 if at(&tokens, i - 1, &[":"])
