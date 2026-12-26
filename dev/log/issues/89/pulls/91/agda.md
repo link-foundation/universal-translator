@@ -12,3 +12,5 @@ ghc -O0 -j1 -o Main -i. -main-is MAlonzo.Code.Main MAlonzo/Code/Main.hs --make
 ```
 
 Standard output matched the JavaScript and Python originals byte for byte on all 46. I used arguments cat and dog, stdin test followed by a newline and input.txt containing hé with CRLF followed by okay and LF. The file copy also matched input.txt byte for byte. The loopback socket example returned hé and okay and the two workers returned 42 and 22.
+
+I also compiled and compared the two original scalar translations, hello-world and fizz-buzz. All 48 matched. Building the standard library for fizz-buzz required increasing the Agda heap limit from 384 to 670 MiB in this environment.
