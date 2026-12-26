@@ -269,3 +269,35 @@ fn csharp_rejects_members_named_after_their_enclosing_class() {
         );
     }
 }
+
+#[test]
+fn wide_collection_reads_select_matching_native_widths() {
+    for (task, narrow, camel) in [
+        ("associative-array-creation", "map_get", "mapGet"),
+        ("stack", "stack_pop", "stackPop"),
+        ("queue-definition", "queue_dequeue", "queueDequeue"),
+    ] {
+        let source = read(task).replace(", 2);", ", 4294967296);");
+        let t = Translator::new();
+        for target in ["c", "objc", "java", "java@5", "java@1.4"] {
+            let result = universal_translator::check_equivalence(
+                &t,
+                (&source, "javascript"),
+                (None, target),
+                Options::default(),
+            )
+            .unwrap();
+            let expected = if target == "c" {
+                format!("{narrow}_wide(")
+            } else {
+                format!("{camel}Wide(")
+            };
+            assert!(
+                result.translation.contains(&expected),
+                "{target}: {}",
+                result.translation
+            );
+            assert!(result.equivalent, "{target}: {task}");
+        }
+    }
+}
