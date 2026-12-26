@@ -39,6 +39,7 @@ pub(crate) mod sqlite_list;
 pub(crate) mod sqlite_lookup;
 mod sqlite_range_helper;
 pub(crate) mod sqlite_recurrence;
+mod sqlite_specialize;
 pub(crate) mod sqlite_stream;
 pub(crate) mod sqlite_vector;
 pub(crate) mod text_repetition;

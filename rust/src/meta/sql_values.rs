@@ -262,6 +262,9 @@ fn output_statements(program: &Node) -> Option<Vec<Node>> {
 // For SQLite scripts, substitute literal arguments in single-effect output
 // statements. The order and number of output effects stay fixed.
 pub(crate) fn lower_output(program: Node) -> Node {
+    if let Some(specialized) = super::sqlite_specialize::specialize(&program) {
+        return specialized;
+    }
     let Some(statements) =
         super::sqlite_helper::inline(&program).or_else(|| output_statements(&program))
     else {

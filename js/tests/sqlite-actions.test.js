@@ -43,6 +43,12 @@ assert not list(db.execute("SELECT name FROM sqlite_temp_master"))
   );
 }
 const expected = {
+  'objects-and-concurrency/classes': '5\n7\n',
+  'objects-and-concurrency/polymorphism': '16\n20\n',
+  'callables/function-composition': '25\n17\n36\n',
+  'callables/higher-order-functions': '28\n13\n',
+  'callables/closures-value-capture': '16\n20\n26\n',
+  'callables/apply-a-callback-to-an-array': '3\n6\n9\n',
   'leap-year': Array.from(
     { length: 17 },
     (_, i) =>
@@ -169,4 +175,25 @@ it('separates CRLF and LF and preserves unterminated final lines', () => {
   ]) {
     assert.equal(execute(sql, input), output);
   }
+});
+
+it('keeps receiver identity and snapshots earlier method results', () => {
+  const source = sourceOf('objects-and-concurrency/classes').replace(
+    'first.increase(2);',
+    'const saved = first.read(); const alias = first; alias.increase(2); console.log(saved);'
+  );
+  const result = checkEquivalence(translator, {
+    from: 'javascript',
+    to: 'sql',
+    source,
+  });
+  assert.ok(result.equivalent);
+  assert.equal(execute(result.translation), '3\n5\n7\n');
+});
+it('refuses static call expansion if an arithmetic step overflows', () => {
+  const source = sourceOf('callables/higher-order-functions').replace(
+    'operation, 7',
+    'operation, 9007199254740991'
+  );
+  assert.throws(() => translator.translate(source, 'javascript', 'sql'));
 });
