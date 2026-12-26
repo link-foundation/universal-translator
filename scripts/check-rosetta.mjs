@@ -169,7 +169,35 @@ function validBinary(test, format) {
 // Full inventory always uses every profile. Only supplemental native probes
 // can validate a narrower set of inputs.
 export function caseProblems(test, task) {
-  return inputProblems(test, task, rosettaTargets, binaryFormats);
+  const issues = inputProblems(test, task, rosettaTargets, binaryFormats);
+  if (test?.revision === task.revision) {
+    issues.push(...fixtureKeyProblems(test));
+  }
+  return issues;
+}
+
+// Unknown keys are often misspelled language IDs. They should never turn a
+// corrupt optional draft input into a warning about work still to do.
+function fixtureKeyProblems(test) {
+  const issues = [];
+  for (const [field, supported] of [
+    ['sources', rosettaTargets],
+    ['binaries', binaryFormats],
+  ]) {
+    const inputs = test[field];
+    if (inputs === undefined) {
+      continue;
+    }
+    if (!inputs || typeof inputs !== 'object' || Array.isArray(inputs)) {
+      issues.push(`malformed ${field} map`);
+      continue;
+    }
+    const unknown = Object.keys(inputs).filter((id) => !supported.includes(id));
+    if (unknown.length) {
+      issues.push(`unknown ${field}: ${unknown.join(', ')}`);
+    }
+  }
+  return issues;
 }
 
 function inputProblems(test, task, targets, formats) {
@@ -265,6 +293,15 @@ function fixtureCounts(tasks, contracts) {
           `  ${count}/${tasks.length} for all ${ids.length} profiles and formats`,
         ];
       }
+      if (ids.length > 8 && count > 0) {
+        const lines = [
+          `  ${count}/${tasks.length} each for ${ids.length} profiles and formats`,
+        ];
+        for (let i = 0; i < ids.length; i += 8) {
+          lines.push(`    ${ids.slice(i, i + 8).join(', ')}`);
+        }
+        return lines;
+      }
       return ids.map((id) => `  ${id} ${count}/${tasks.length}`);
     }),
   ];
@@ -281,7 +318,14 @@ export function inventoryReport(
   const issues = new Map(
     gaps.map(({ pageid, problems }) => [pageid, problems])
   );
-  const counts = { populated: 0, incomplete: 0, stale: 0, absent: 0 };
+  const counts = {
+    populated: 0,
+    incomplete: 0,
+    stale: 0,
+    absent: 0,
+    drafts: 0,
+  };
+  const candidates = [];
   const rows = tasks.map(({ pageid, title, revision }) => {
     const problems = issues.get(pageid);
     const contract = contracts.get(pageid);
@@ -292,20 +336,33 @@ export function inventoryReport(
       status = 'stale';
     } else if (problems) {
       status = 'incomplete';
+      if (contract.scope === 'priority') {
+        counts.drafts++;
+      }
     }
     counts[status]++;
     const detail = problems ? ` — ${problems.join(', ')}` : '';
     const reason = status === 'absent' && diagnoses.get(pageid);
     if (reason) {
       reasons.set(reason, (reasons.get(reason) ?? 0) + 1);
+      if (audit?.review?.has(pageid) && candidates.length < 5) {
+        candidates.push(`  ${pageid} ${title} — ${reason}`);
+      }
     }
     const annotation = reason ? ` (${auditDate} audit: ${reason})` : '';
     return `${status.padEnd(10)} ${pageid} ${title}${detail}${annotation}`;
   });
+  const breakdown = `${counts.absent} absent, ${counts.stale} stale, ${counts.incomplete} incomplete (${counts.drafts} priority drafts, ${counts.incomplete - counts.drafts} other partial contracts)`;
   const summary = [
     `Rosetta Code fixture inventory (${rosettaTargets.length} textual profiles, ${binaryFormats.length} binary formats)`,
     progressBar(counts.populated, tasks.length, 'populated'),
-    `${counts.absent} absent, ${counts.stale} stale, ${counts.incomplete} incomplete`,
+    breakdown,
+    ...(candidates.length
+      ? [
+          'Absent pages to review for independent contracts (up to five published leads)',
+          ...candidates,
+        ]
+      : []),
     'Native execution and ontology equivalence are checked separately.',
     ...fixtureCounts(tasks, contracts),
     ...(audit
@@ -324,7 +381,7 @@ export function inventoryReport(
         ]
       : []),
   ].join('\n');
-  return { summary, rows };
+  return { summary, rows, breakdown };
 }
 
 async function printReport(
@@ -979,6 +1036,8 @@ export function coverageOnly(gaps, contracts) {
     const test = contracts.get(task.pageid);
     const draft = test?.scope === 'priority';
     return (
+      Boolean(test) &&
+      !fixtureKeyProblems(test).length &&
       Object.keys(test.sources ?? {}).every(
         (id) => verifiedInput(test, id) || isString(test.sources[id])
       ) &&
@@ -992,26 +1051,87 @@ export function coverageOnly(gaps, contracts) {
   });
 }
 
-async function reportGaps(mode, gaps, total, contracts) {
-  const visible =
-    process.env.ROSETTA_VERBOSE === '1'
-      ? mode === 'inventory'
-        ? []
-        : gaps
-      : gaps.slice(0, 12);
+// Every direction shard validates the entire inventory and emits the same
+// gating output. Only the first posts a shared warning. Broken inputs always
+// fail locally, regardless of the shard or the incomplete-coverage setting.
+export function inventoryPlan(tasks, contracts, gaps, env = process.env) {
+  const [first] = selectTaskShard(tasks, env.ROSETTA_DIRECTION_SHARD);
+  const blockers = gaps.filter((task) => !coverageOnly([task], contracts));
+  const warning =
+    gaps.length > 0 &&
+    !blockers.length &&
+    env.ROSETTA_WARN_INCOMPLETE === 'true';
+  return { blockers, warning, primary: first === tasks[0] };
+}
+
+async function reportInventory(tasks, contracts, gaps) {
+  const plan = inventoryPlan(tasks, contracts, gaps);
+  const audit = await publishedAudit(tasks);
+  const inventory = inventoryReport(
+    tasks,
+    contracts,
+    gaps,
+    audit.diagnoses,
+    audit
+  );
+  if (plan.warning && process.env.GITHUB_OUTPUT) {
+    await appendFile(process.env.GITHUB_OUTPUT, 'incomplete=true\n');
+  }
+  if (
+    plan.primary ||
+    process.env.ROSETTA_VERBOSE === '1' ||
+    plan.blockers.length
+  ) {
+    await printReport('Rosetta Code task coverage', inventory);
+  }
+  if (plan.warning && !plan.primary) {
+    console.log(
+      'Full inventory checked. See direction shard 1 for the shared coverage warning and task report.'
+    );
+  } else if (gaps.length) {
+    reportGaps('inventory', gaps, tasks.length, {
+      ...plan,
+      breakdown: inventory.breakdown,
+    });
+  } else {
+    console.log(
+      `Found current contracts for all ${tasks.length} Rosetta Code tasks`
+    );
+  }
+}
+
+function reportGaps(
+  mode,
+  gaps,
+  total,
+  { blockers = [], warning = false, breakdown } = {}
+) {
+  let visible = blockers.length ? blockers : gaps;
+  if (process.env.ROSETTA_VERBOSE === '1') {
+    visible = mode === 'inventory' ? [] : gaps;
+  } else {
+    if (warning) {
+      const seen = new Set();
+      visible = gaps.filter(({ problems }) => {
+        const key = problems.join('\n');
+        if (seen.has(key)) {
+          return false;
+        }
+        seen.add(key);
+        return true;
+      });
+    }
+    visible = visible.slice(0, 12);
+  }
   for (const { pageid, title, problems } of visible) {
     console.error(`${title} (${pageid}): ${problems.join(', ')}`);
   }
-  const message = `${gaps.length} of ${total} Rosetta Code tasks have incomplete contracts across ${rosettaTargets.length} target language identifiers. Set ROSETTA_VERBOSE=1 for all gaps.`;
-  if (
-    mode === 'inventory' &&
-    process.env.ROSETTA_WARN_INCOMPLETE === 'true' &&
-    coverageOnly(gaps, contracts)
-  ) {
+  const detail = breakdown
+    ? ` ${breakdown}. See examples/rosetta/README.md.`
+    : '';
+  const message = `${gaps.length} of ${total} Rosetta Code tasks have incomplete contracts across ${rosettaTargets.length} target language identifiers.${detail} Set ROSETTA_VERBOSE=1 for all gaps.`;
+  if (warning) {
     console.warn(`::warning::${message}`);
-    if (process.env.GITHUB_OUTPUT) {
-      await appendFile(process.env.GITHUB_OUTPUT, 'incomplete=true\n');
-    }
   } else {
     reportFailure(message);
   }
@@ -1207,7 +1327,7 @@ async function probeGroup(mode, tasks, contracts, args) {
         continue;
       }
       if (group.problems.length) {
-        await reportGaps(mode, group.problems, group.tasks.length, contracts);
+        reportGaps(mode, group.problems, group.tasks.length);
         continue;
       }
       const scope = args[1] ? ` (shard ${args[1]})` : '';
@@ -1228,7 +1348,7 @@ async function probeGroup(mode, tasks, contracts, args) {
   const members = selectIntegerTasks(tasks, integerGroups, group);
   const gaps = inventoryProblems(members, contracts, probeProblems);
   if (gaps.length) {
-    await reportGaps(mode, gaps, members.length, contracts);
+    reportGaps(mode, gaps, members.length);
     return;
   }
   const targets = [
@@ -1315,25 +1435,16 @@ async function main(mode, ...args) {
   }
   const gaps = inventoryProblems(tasks, contracts);
   if (mode === 'inventory') {
-    const audit = await publishedAudit(tasks);
-    await printReport(
-      'Rosetta Code task coverage',
-      inventoryReport(tasks, contracts, gaps, audit.diagnoses, audit)
-    );
-  }
-  if (gaps.length) {
-    await reportGaps(mode, gaps, tasks.length, contracts);
-  } else if (mode === 'verify') {
+    await reportInventory(tasks, contracts, gaps);
+  } else if (gaps.length) {
+    reportGaps(mode, gaps, tasks.length);
+  } else {
     const scope = args[1] ? ` (shard ${args[1]})` : '';
     await verifyTasks(
       selected,
       contracts,
       args[0],
       `Rosetta Code conformance${scope}`
-    );
-  } else {
-    console.log(
-      `Found current contracts for all ${tasks.length} Rosetta Code tasks`
     );
   }
 }

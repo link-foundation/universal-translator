@@ -111,7 +111,10 @@ function categoryPages(result, title, revisions) {
   return pages;
 }
 
-export async function fetchCatalog(get = request, { revisions = true } = {}) {
+export async function fetchCatalog(
+  get = request,
+  { revisions = true, onBatch } = {}
+) {
   const tasks = new Map();
   for (const category of taskCategories) {
     const membership = new Set();
@@ -121,17 +124,27 @@ export async function fetchCatalog(get = request, { revisions = true } = {}) {
     let continuation = {};
     do {
       const result = await get({ ...parameters, ...continuation });
-      for (const page of categoryPages(result, cmtitle, revisions)) {
+      const pages = categoryPages(result, cmtitle, revisions);
+      for (const page of pages) {
         recordPage(tasks, membership, page, category, revisions);
       }
       continuation = result.continue;
-      if (continuation) {
-        const token = continuation[revisions ? 'gcmcontinue' : 'cmcontinue'];
-        if (!token || continuations.has(token)) {
+      if (continuation !== undefined) {
+        const key = revisions ? 'gcmcontinue' : 'cmcontinue';
+        const token = continuation?.[key];
+        if (
+          typeof token !== 'string' ||
+          !token.trim() ||
+          continuations.has(token) ||
+          Object.keys(continuation).some(
+            (name) => name !== key && name !== 'continue'
+          )
+        ) {
           throw new Error(`Invalid or repeated continuation for ${cmtitle}`);
         }
         continuations.add(token);
       }
+      onBatch?.(category, tasks, !continuation);
     } while (continuation);
   }
   return [...tasks.values()].sort((a, b) => a.pageid - b.pageid);
@@ -240,17 +253,44 @@ export async function checkCatalog(
   pinned,
   { fetchResponse = fetch, allowChallenge = false } = {}
 ) {
+  // A challenge on a later request must not erase drift already observed.
+  // Only a complete category can establish that a pinned page disappeared.
+  let observed = new Map();
+  const complete = new Set();
   let live;
   try {
     live = await fetchCatalog(
       (parameters) => request(parameters, fetchResponse),
       {
         revisions: false,
+        onBatch(category, tasks, done) {
+          observed = tasks;
+          if (done) {
+            complete.add(category);
+          }
+        },
       }
     );
   } catch (error) {
     if (!(error instanceof CatalogChallenge)) {
       throw error;
+    }
+    const known = pinned
+      .map((row) => ({
+        ...row,
+        categories: row.categories.filter(
+          (category) =>
+            complete.has(category) ||
+            observed.get(row.pageid)?.categories.includes(category)
+        ),
+      }))
+      .filter((row) => row.categories.length || observed.has(row.pageid));
+    const drift = catalogDrift(known, [...observed.values()]);
+    if (drift.length) {
+      throw new Error(
+        `${error.message}. Drift already observed before the challenge. Refresh the Rosetta Code snapshot and review its task contracts:\n${drift.join('\n')}`,
+        { cause: error }
+      );
     }
     if (allowChallenge) {
       return {
