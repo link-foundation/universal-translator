@@ -808,7 +808,15 @@ fn application(callee: String, mut values: Vec<Node>) -> Node {
     {
         return binary(operator, first, second());
     }
-    match callee.as_str() {
+    let operation = callee
+        .strip_prefix("ut_scalar_characters")
+        .and_then(|rest| {
+            rest.trim_start_matches(|c: char| c.is_ascii_digit())
+                .strip_prefix('_')
+        })
+        .filter(|op| matches!(*op, "item" | "size"))
+        .unwrap_or(&callee);
+    match operation {
         "real_of_integer" => first,
         "PrimFloat.opp" if first.is("Number") => first
             .clone()
@@ -1684,6 +1692,13 @@ impl EmitterDialect for Rocq {
                 let callee =
                     if e.state::<Writing>().host_io && array.str("type") == Some("array<text>") {
                         "HostIO.text_item"
+                    } else if array.str("type") == Some("array<text>")
+                        && let Some((_, binding)) = e
+                            .runtime_operations
+                            .iter()
+                            .find(|(k, _)| *k == "TextCharacters")
+                    {
+                        return call(e, &format!("{binding}_item"), &[array, index], parent);
                     } else if real_array(array) {
                         "real_item"
                     } else {
@@ -1696,6 +1711,13 @@ impl EmitterDialect for Rocq {
                 let callee =
                     if e.state::<Writing>().host_io && array.str("type") == Some("array<text>") {
                         "HostIO.text_size"
+                    } else if array.str("type") == Some("array<text>")
+                        && let Some((_, binding)) = e
+                            .runtime_operations
+                            .iter()
+                            .find(|(k, _)| *k == "TextCharacters")
+                    {
+                        return call(e, &format!("{binding}_size"), &[array], parent);
                     } else if real_array(array) {
                         "real_size"
                     } else {

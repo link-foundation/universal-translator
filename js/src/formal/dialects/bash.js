@@ -77,6 +77,7 @@ const commands = new Set([
   'ReadLine',
   'ReadFile',
   'ReadFileLines',
+  'TextCharacters',
   'WriteFile',
   'ProcessArguments',
   'ReadFileBytes',
@@ -1106,6 +1107,12 @@ const commandEmitter = (Base) =>
     }
 
     liftCall(expression) {
+      if (expression.kind === 'TextCharacters') {
+        expression = {
+          ...expression,
+          callee: this.runtimeOperations.get(expression.kind),
+        };
+      }
       if (expression.kind === 'ProcessArguments') {
         this.uses.add('input-lines');
         expression = {
@@ -1116,9 +1123,12 @@ const commandEmitter = (Base) =>
       const values = expression.arguments.map((part) => this.lift(part));
       this.run({ ...expression, arguments: values });
       const bytes =
-        ['ReadFileBytes', 'ProcessArguments', 'ReadFileLines'].includes(
-          expression.kind
-        ) || expression.operation === 'map-keys';
+        [
+          'ReadFileBytes',
+          'ProcessArguments',
+          'ReadFileLines',
+          'TextCharacters',
+        ].includes(expression.kind) || expression.operation === 'map-keys';
       this.pending = node('Name', {
         name: bytes ? byteReply : reply,
         ...(bytes ? { type: 'array' } : {}),

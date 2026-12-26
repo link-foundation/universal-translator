@@ -1006,7 +1006,7 @@ fn lift(e: &mut Emitter, expression: &Node) -> Result<Node> {
         }
         "TextLength" | "TextUtf8Length" | "TextUtf16Length" | "TextCompare" | "Call"
         | "ReadLine" | "ReadFileBytes" | "WriteFileBytes" | "ProcessArguments" | "ReadFile"
-        | "ReadFileLines" | "WriteFile" => {
+        | "ReadFileLines" | "TextCharacters" | "WriteFile" => {
             let values = expression
                 .nodes("arguments")
                 .into_iter()
@@ -1025,7 +1025,14 @@ fn lift(e: &mut Emitter, expression: &Node) -> Result<Node> {
             } else {
                 lifted.set("arguments", values);
             }
-            if expression.kind.starts_with("Text") {
+            if expression.is("TextCharacters") {
+                let (_, binding) = e
+                    .runtime_operations
+                    .iter()
+                    .find(|(k, _)| *k == "TextCharacters")
+                    .ok_or_else(|| GrammarError::new("Missing Bash scalar text helper"))?;
+                lifted.set("callee", binding.clone());
+            } else if expression.kind.starts_with("Text") {
                 return Ok(lifted);
             }
             run(e, &lifted)?;
@@ -1035,6 +1042,7 @@ fn lift(e: &mut Emitter, expression: &Node) -> Result<Node> {
             state.pending = Some(placeholder.clone());
             state.pending_array = expression.is("ReadFileBytes")
                 || expression.is("ReadFileLines")
+                || expression.is("TextCharacters")
                 || expression.is("ProcessArguments")
                 || expression.str("operation") == Some("map-keys");
             return Ok(if state.pending_array {
@@ -1242,6 +1250,7 @@ impl EmitterDialect for Bash {
                         | "ProcessArguments"
                         | "ReadFile"
                         | "ReadFileLines"
+                        | "TextCharacters"
                         | "WriteFile"
                 ) =>
             {

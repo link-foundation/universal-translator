@@ -137,3 +137,25 @@ it('threads I/O through calls while preserving ordinary arguments', () => {
     );
   }
 });
+
+it('preserves sequences of scalars in text array backends', () => {
+  verify('reverse-a-string', [
+    'gml',
+    'fortran',
+    'matlab',
+    'lean',
+    'rocq',
+    'bash',
+  ]);
+  const source = readFileSync(
+    new URL('../../examples/programs/reverse-a-string.js', import.meta.url),
+    'utf8'
+  );
+  for (const [id, fragment] of [
+    ['bash', 'characters=("${REPLY_BYTES[@]}")'],
+    ['fortran', 'ut_map_key_text(characters(index + 1))'],
+    ['rocq', 'ut_scalar_characters_item characters index'],
+  ]) {
+    expect(translator.translate(source, 'javascript', id)).toContain(fragment);
+  }
+});

@@ -20,7 +20,9 @@ pub fn expand_for_each(program: Node, settings: &Settings) -> Node {
             && item.node("value").is_some_and(|v| {
                 v.str("operation") == Some("map-keys")
                     || (settings.to == "fortran"
-                        && (v.is("ReadFileLines") || v.is("ProcessArguments")))
+                        && (v.is("ReadFileLines")
+                            || v.is("ProcessArguments")
+                            || v.is("TextCharacters")))
             })
     };
     let mut keys = std::collections::HashSet::new();

@@ -131,3 +131,24 @@ fn nested_io_calls() {
         assert!(code.contains(signature) && code.contains(call), "{code}");
     }
 }
+
+#[test]
+fn text_array_backends() {
+    let source = include_str!("../../examples/programs/reverse-a-string.js");
+    verify(
+        source,
+        &["gml", "fortran", "matlab", "lean", "rocq", "bash"],
+    );
+    let t = Translator::new();
+    let meta = t.to_meta(source, "javascript").unwrap();
+    for (id, fragment) in [
+        ("bash", r#"characters=("${REPLY_BYTES[@]}")"#),
+        ("fortran", "ut_map_key_text(characters(index + 1))"),
+        ("rocq", "ut_scalar_characters_item characters index"),
+    ] {
+        let code = t
+            .from_meta(&meta, id, Some("javascript"), Mode::default())
+            .unwrap();
+        assert!(code.contains(fragment), "{code}");
+    }
+}

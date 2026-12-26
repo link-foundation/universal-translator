@@ -376,6 +376,10 @@ const expressionParser = (Base) =>
     // The runtime functions the emitter writes for meta operations.
     application(callee, values) {
       const [first, second] = values;
+      callee = callee.replace(
+        /^ut_scalar_characters[0-9]*_(item|size)$/u,
+        '$1'
+      );
       const operator = rocqBinaryOperators[callee];
       if (operator) {
         return node('Binary', { operator, left: first, right: second });
@@ -930,6 +934,18 @@ const statementEmitter = (Base) =>
   };
 
 // Expressions: applications, operators and lists.
+function arrayHelper(emitter, array, op) {
+  if (array.type === 'array<text>') {
+    if (emitter.hostIo) {
+      return `HostIO.text_${op}`;
+    }
+    const binding = emitter.runtimeOperations.get('TextCharacters');
+    if (binding) {
+      return `${binding}_${op}`;
+    }
+  }
+  return realArray(array) ? `real_${op}` : op;
+}
 const applicationEmitter = (Base) =>
   class RocqApplicationEmitter extends statementEmitter(Base) {
     functionCall({ callee, arguments: arguments_ }, parent) {
@@ -964,21 +980,13 @@ const applicationEmitter = (Base) =>
           );
         case 'Index':
           return this.application(
-            this.hostIo && expression.array.type === 'array<text>'
-              ? 'HostIO.text_item'
-              : realArray(expression.array)
-                ? 'real_item'
-                : 'item',
+            arrayHelper(this, expression.array, 'item'),
             [expression.array, expression.index],
             parent
           );
         case 'Length':
           return this.application(
-            this.hostIo && expression.array.type === 'array<text>'
-              ? 'HostIO.text_size'
-              : realArray(expression.array)
-                ? 'real_size'
-                : 'size',
+            arrayHelper(this, expression.array, 'size'),
             [expression.array],
             parent
           );

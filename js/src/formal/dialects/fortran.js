@@ -1073,7 +1073,9 @@ const emitter = (Base) =>
     expression(expression, parent = 0) {
       if (
         ['Index', 'Length'].includes(expression.kind) &&
-        ['ProcessArguments', 'ReadFileLines'].includes(expression.array?.kind)
+        ['ProcessArguments', 'ReadFileLines', 'TextCharacters'].includes(
+          expression.array?.kind
+        )
       ) {
         throw new Error(
           'Fortran requires a named text array before indexing or iteration'
@@ -1192,6 +1194,13 @@ const emitter = (Base) =>
   };
 
 function emitOutputImports(emitter, program) {
+  if (
+    emitter.runtimeOperations.has('TextCharacters') &&
+    !program.libraryImports?.includes('use common_library')
+  ) {
+    emitter.line('use common_library');
+  }
+
   emitter.nullAlias = outputAlias(
     program,
     'ut_text_nul',

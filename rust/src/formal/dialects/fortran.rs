@@ -1071,9 +1071,9 @@ impl EmitterDialect for Fortran {
 
     fn expression_in(&self, e: &mut Emitter, expression: &Node, parent: f64) -> Result<String> {
         if (expression.is("Index") || expression.is("Length"))
-            && expression
-                .node("array")
-                .is_some_and(|a| a.is("ProcessArguments") || a.is("ReadFileLines"))
+            && expression.node("array").is_some_and(|a| {
+                a.is("ProcessArguments") || a.is("ReadFileLines") || a.is("TextCharacters")
+            })
         {
             return Err(GrammarError::new(
                 "Fortran requires a named text array before indexing or iteration",
@@ -1278,6 +1278,16 @@ impl EmitterDialect for Fortran {
                 "use, intrinsic :: iso_fortran_env, only: {alias} => error_unit"
             ));
             e.state::<Result_>().output_error_alias = Some(alias);
+        }
+        if e.runtime_operations
+            .iter()
+            .any(|(k, _)| *k == "TextCharacters")
+            && !program
+                .texts("libraryImports")
+                .iter()
+                .any(|v| v == "use common_library")
+        {
+            e.line("use common_library");
         }
         for text in program.texts("libraryImports") {
             e.line(&text);

@@ -18,7 +18,9 @@ export function expandForEach(program, { to, target = to }) {
     item.kind === 'Declaration' &&
     (item.value?.operation === 'map-keys' ||
       (to === 'fortran' &&
-        ['ReadFileLines', 'ProcessArguments'].includes(item.value?.kind)));
+        ['ReadFileLines', 'ProcessArguments', 'TextCharacters'].includes(
+          item.value?.kind
+        )));
   const keys = new Set();
   if (to === 'objc' || to === 'fortran') {
     walk(program, (item) => {
