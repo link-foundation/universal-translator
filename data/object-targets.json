@@ -1,4 +1,7 @@
 {
+  "rattle": { "handle": "integer" },
+  "crystal": { "handle": "integer" },
+  "elixir": { "handle": "integer" },
   "rocq": { "handle": "integer" },
   "lean": { "handle": "integer" },
   "bash": { "handle": "integer" },

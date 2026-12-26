@@ -1,4 +1,7 @@
 {
+  "rattle": { "typed": true, "typedStores": true },
+  "crystal": { "typed": true },
+  "elixir": {},
   "rocq": { "typed": true, "typedStores": true },
   "lean": { "typed": true, "typedStores": true },
   "bash": {},

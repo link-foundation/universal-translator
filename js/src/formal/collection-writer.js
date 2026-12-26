@@ -134,6 +134,14 @@ export function writeCollectionCall(emitter, expression) {
       return `${receiver}.set(${key}, ${value})`;
     }
   }
+  const prefix = emitter.runtimeOperations?.get('CollectionCall');
+  if (prefix) {
+    const callee = `${prefix}_${collectionName(
+      emitter.syntax.id,
+      expression
+    ).replaceAll('-', '_')}`;
+    return emitter.call({ ...expression, callee });
+  }
   const contract = collectionOperations.get(expression.operation);
   if (
     !contract ||

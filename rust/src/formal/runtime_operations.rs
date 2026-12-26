@@ -16,7 +16,7 @@ const RADIX_MARKER: &str = "Universal Translator integer radix operation:";
 const RANDOM_MARKER: &str = "Universal Translator bounded random operation:";
 const ROUNDING_MARKER: &str = "Universal Translator rounding operation:";
 const IO_MARKER: &str = "Universal Translator I/O operation:";
-const IO_HELPERS: [(&str, &str); 9] = [
+const IO_HELPERS: [(&str, &str); 10] = [
     ("PrintInteger", "ut_print_integer"),
     ("IntegerText", "ut_integer_text"),
     ("ProcessArguments", "ut_process_arguments"),
@@ -25,6 +25,7 @@ const IO_HELPERS: [(&str, &str); 9] = [
     ("ReadFileLines", "ut_read_file_lines"),
     ("WriteFile", "ut_write_file"),
     ("ReadFileBytes", "ut_read_file_bytes"),
+    ("CollectionCall", "ut_collection"),
     ("WriteFileBytes", "ut_write_file_bytes"),
 ];
 const MARKERS: [&str; 8] = [
@@ -46,8 +47,10 @@ fn marker_for(kind: &str) -> &'static str {
         "TextUtf16Length" => UTF16_MARKER,
         "TextUtf8Length" | "TextUtf8Byte" => UTF8_MARKER,
         "DecodeFloat64LE" | "EncodeFloat64LE" => BINARY64_MARKER,
-        "ProcessArguments" | "PrintInteger" | "IntegerText" | "ReadLine" | "ReadFileBytes"
-        | "ReadFile" | "ReadFileLines" | "WriteFile" | "WriteFileBytes" => IO_MARKER,
+        "CollectionCall" | "ProcessArguments" | "PrintInteger" | "IntegerText" | "ReadLine"
+        | "ReadFileBytes" | "ReadFile" | "ReadFileLines" | "WriteFile" | "WriteFileBytes" => {
+            IO_MARKER
+        }
         _ => MARKER,
     }
 }
@@ -370,7 +373,29 @@ pub(super) fn recognize(mut program: Node) -> Node {
         .iter()
         .filter_map(|binding| Some((binding.as_str(), binding_operation(binding)?)))
         .collect();
+    let language = program.str("language").unwrap_or_default().to_owned();
+    let prefix = bindings
+        .iter()
+        .find_map(|(binding, kind)| (*kind == "CollectionCall").then(|| format!("{binding}_")));
     rewrite(program, |node| {
+        if node.is("Call")
+            && let Some(prefix) = prefix.as_deref()
+            && let Some(callee) = node.str("callee")
+            && let Some(spelling) = callee.strip_prefix(prefix)
+        {
+            let spelling = spelling.replace('_', "-");
+            if let Some(operation) =
+                super::collection_writer::read_name(&language, callee, &spelling, true)
+                && crate::meta::collections::OPERATIONS
+                    .get(operation)
+                    .is_some_and(|contract| contract.arity == node.nodes("arguments").len())
+            {
+                return Node::new("CollectionCall")
+                    .with("operation", operation.to_owned())
+                    .with("arguments", node.node_list("arguments"))
+                    .with("sourceMember", callee.to_owned());
+            }
+        }
         if node.is("Evaluate")
             && let Some(call) = node.node("expression").filter(|call| call.is("Call"))
             && call.str("callee").and_then(|name| bindings.get(name)) == Some(&"PrintInteger")
@@ -514,6 +539,10 @@ pub(super) fn prepare(emitter: &mut Emitter, program: &Node) -> Result<(), Gramm
             while symbols
                 .iter()
                 .any(|symbol| taken.contains(&format!("{binding}{symbol}")))
+                || (kind == "CollectionCall"
+                    && taken
+                        .iter()
+                        .any(|name| name.starts_with(&format!("{binding}_"))))
             {
                 binding = format!("{native}{suffix}");
                 suffix += 1;

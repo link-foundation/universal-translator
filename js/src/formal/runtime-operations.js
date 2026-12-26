@@ -4,6 +4,8 @@ import {
   runtimeOperations,
   usesNativeByteText,
 } from '../meta/runtime-operations.js';
+import { readCollectionName } from './collection-writer.js';
+import { collectionOperations } from '../meta/collections.js';
 import { ioOperations } from '../meta/io.js';
 import { node, number, rewrite, walk } from '../meta/tree.js';
 import { machineIoName } from './machine-io.js';
@@ -32,6 +34,7 @@ const helpers = {
   ReadFileLines: { native: 'ut_read_file_lines' },
   WriteFile: { native: 'ut_write_file' },
   ReadFileBytes: { native: 'ut_read_file_bytes' },
+  CollectionCall: { native: 'ut_collection' },
   WriteFileBytes: { native: 'ut_write_file_bytes' },
 };
 const markers = [
@@ -47,6 +50,7 @@ const markers = [
 const markerSuffix = (syntax) => (syntax.id === 'rocq' ? ' *)' : '');
 const markerFor = (kind) =>
   ({
+    CollectionCall: ioMarker,
     IntegerAbs: roundingMarker,
     Truncate: roundingMarker,
     ProcessArguments: ioMarker,
@@ -372,7 +376,31 @@ export function recognizeRuntimeHelpers(program) {
       Object.keys(helpers).find((kind) => bindingIs(kind, binding)),
     ])
   );
+  const prefix = [...bindings].find(
+    ([, kind]) => kind === 'CollectionCall'
+  )?.[0];
   return rewrite(rest, (current) => {
+    if (
+      prefix &&
+      current.kind === 'Call' &&
+      current.callee.startsWith(`${prefix}_`)
+    ) {
+      const operation = readCollectionName(
+        program.language,
+        current.callee,
+        current.callee.slice(prefix.length + 1).replaceAll('_', '-'),
+        true
+      );
+      if (
+        collectionOperations.get(operation)?.arity === current.arguments.length
+      ) {
+        return node('CollectionCall', {
+          operation,
+          arguments: current.arguments,
+          sourceMember: current.callee,
+        });
+      }
+    }
     const call = current.expression;
     if (
       current.kind === 'Evaluate' &&
@@ -468,7 +496,9 @@ function operationBindings(language, used, taken) {
         : [''];
     for (
       let suffix = 2;
-      symbols.some((symbol) => taken.has(binding + symbol));
+      symbols.some((symbol) => taken.has(binding + symbol)) ||
+      (kind === 'CollectionCall' &&
+        [...taken].some((name) => name.startsWith(`${binding}_`)));
       suffix += 1
     ) {
       binding = base + suffix;

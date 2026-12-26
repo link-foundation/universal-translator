@@ -135,10 +135,18 @@ pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, 
             _ => {}
         }
     }
+    let inline = emitter
+        .runtime_operations
+        .iter()
+        .find(|(kind, _)| *kind == "CollectionCall")
+        .and_then(|(_, prefix)| {
+            name(emitter.syntax.id, expression)
+                .map(|id| format!("{prefix}_{}", id.replace('-', "_")))
+        });
     let Some((contract, callee)) = OPERATIONS
         .get(operation)
         .filter(|contract| arguments.len() == contract.arity)
-        .zip(expression.str("callee"))
+        .zip(inline.as_deref().or_else(|| expression.str("callee")))
     else {
         return Err(GrammarError::new(format!(
             "Invalid common-library collection operation {operation}"
