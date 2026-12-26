@@ -14,6 +14,16 @@ export const lookupDialect = (id) =>
 
 export { validPath };
 
+export function isQuestionApi(api) {
+  return (
+    api === 'model' ||
+    api === 'auto' ||
+    (typeof api === 'string' &&
+      (Object.hasOwn(context.services, api) ||
+        context.bindings.some((item) => item.api === api)))
+  );
+}
+
 function englishPath(source) {
   const text = source.toLowerCase();
   for (const [path, title] of Object.entries(context.names)) {

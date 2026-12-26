@@ -10,6 +10,23 @@ static CONTEXT: LazyLock<catalog::Catalog> = LazyLock::new(|| {
         .expect("validated question graph")
 });
 
+impl crate::translator::Options {
+    /// Require a binding from the question graph, or choose "auto" or "model".
+    pub fn with_question_api(mut self, api: &str) -> Result<Self, GrammarError> {
+        self.question_api = Some(
+            CONTEXT
+                .bindings
+                .iter()
+                .map(|binding| binding.api.as_str())
+                .chain(CONTEXT.services.keys().map(String::as_str))
+                .chain(["auto", "model"])
+                .find(|id| *id == api)
+                .ok_or_else(|| GrammarError::new("Unknown questionApi"))?,
+        );
+        Ok(self)
+    }
+}
+
 fn language(id: &str) -> &str {
     CONTEXT
         .aliases

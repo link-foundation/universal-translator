@@ -212,6 +212,11 @@ fn options_field(
         style: style_field(body)?,
         ..Options::default()
     };
+    if let Some(api) = body.get("questionApi") {
+        options = options
+            .with_question_api(api.as_str().ok_or("Unknown questionApi")?)
+            .map_err(|error| error.to_string())?;
+    }
     if let Some(to) = comments.0 {
         options = options
             .with_comment_language(to, comments.1)

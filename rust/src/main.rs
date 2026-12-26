@@ -13,7 +13,7 @@ use universal_translator::{
 };
 
 const USAGE: &str = "Usage:
-  universal-translator translate <from> <to> [file|-] [--mode <mode>] [--trace] [--common-library] [--fragment] [--all-or-nothing] [--check-equivalence] [--rules <file.lino>] [--comment-language <natural>] [--comment-from <natural>] [--identifier-language <natural>] [--identifier-from <natural>] [--layout source|target] [--braces same-line|next-line] [--indent <n|tab>] [--candidates]
+  universal-translator translate <from> <to> [file|-] [--mode <mode>] [--trace] [--common-library] [--fragment] [--all-or-nothing] [--check-equivalence] [--rules <file.lino>] [--comment-language <natural>] [--comment-from <natural>] [--identifier-language <natural>] [--identifier-from <natural>] [--question-api <api>] [--layout source|target] [--braces same-line|next-line] [--indent <n|tab>] [--candidates]
   universal-translator live [file|-]
   universal-translator rules [file|-]
   universal-translator standards [file|-]
@@ -456,6 +456,7 @@ fn translate(from: &str, to: &str, arguments: &[&str]) -> Result<String, String>
     let mut comment_from = None;
     let mut identifier_language = None;
     let mut identifier_from = None;
+    let mut question_api = None;
     let mut layout = None;
     let mut style = universal_translator::Style::default();
     let mut arguments = arguments.iter().copied();
@@ -493,6 +494,9 @@ fn translate(from: &str, to: &str, arguments: &[&str]) -> Result<String, String>
             "--comment-language" => {
                 comment_language =
                     Some(value(argument, comment_language.is_some(), &mut arguments)?);
+            }
+            "--question-api" => {
+                question_api = Some(value(argument, question_api.is_some(), &mut arguments)?);
             }
             "--layout" => {
                 layout = Some(
@@ -543,6 +547,11 @@ fn translate(from: &str, to: &str, arguments: &[&str]) -> Result<String, String>
         style,
         ..Options::default()
     };
+    if let Some(api) = question_api {
+        options = options
+            .with_question_api(api)
+            .map_err(|error| error.to_string())?;
+    }
     // --comment-from only matters with --comment-language.
     if let Some(comment_language) = comment_language {
         options = options

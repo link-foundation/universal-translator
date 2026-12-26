@@ -1,3 +1,4 @@
+import { isQuestionApi } from '../questions/lookup.js';
 import { readRules } from '../translation/rules-notation.js';
 import { checkStyle } from '../translation/style.js';
 
@@ -32,13 +33,8 @@ export function checkRules(given, allowRegexRules) {
   return rules;
 }
 
-function questionOptions(body) {
-  if (
-    body.questionApi !== undefined &&
-    !['model', 'auto', 'program', 'os', 'bios', 'driver', 'web'].includes(
-      body.questionApi
-    )
-  ) {
+export function questionOptions(body) {
+  if (body.questionApi !== undefined && !isQuestionApi(body.questionApi)) {
     throw new Error('Unknown questionApi');
   }
   return body.questionApi ? { questionApi: body.questionApi } : {};

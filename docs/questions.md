@@ -40,10 +40,12 @@ console.log(
 );
 ```
 
-The same `questionApi` option works for fragment, partial and live JavaScript
-translations. In Rust, use `Translator::translate` for the default or
-`universal_translator::questions::translate(question, "english", "python", Some("model"))`
-to request a binding.
+Use `--question-api model` on either CLI, or send `"questionApi": "model"`
+to either translation server. The same choice applies to whole programs,
+fragments and partial translations. In Rust, pass
+`Options::default().with_question_api("model")?` to
+`Translator::translate_with` or use
+`universal_translator::questions::translate(question, "english", "python", Some("model"))`.
 
 | API       | Function inputs and dependencies                                                                                                                                                                                                                                                                               |
 | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

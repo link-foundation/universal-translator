@@ -45,6 +45,8 @@ pub struct Options {
     pub mode: Mode,
     /// Print through the calls of the common library in `common-library/`.
     pub common_library: bool,
+    /// The required binding for a lookup question. See [`Options::with_question_api`].
+    pub question_api: Option<&'static str>,
     /// The natural language to translate the comments to. When the source
     /// and the target are the same programming language, only the comments
     /// change, in place. Set it with [`Options::with_comment_language`].
@@ -68,28 +70,7 @@ pub struct Options {
     pub style: Style,
 }
 
-/// The layout of a translation between programming languages.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum TextLayout {
-    /// The spaces, blank lines, indentation step and line ends of the
-    /// source, where the target has the same tokens (the default).
-    #[default]
-    Source,
-    /// The layout the emitter of the target writes.
-    Target,
-}
-
-impl std::str::FromStr for TextLayout {
-    type Err = String;
-
-    fn from_str(value: &str) -> Result<Self, Self::Err> {
-        match value {
-            "source" => Ok(Self::Source),
-            "target" => Ok(Self::Target),
-            _ => Err(format!(r#"Unsupported layout "{value}""#)),
-        }
-    }
-}
+pub use crate::layout::TextLayout;
 
 /// Give a partial translation between programming languages the layout of
 /// its source and the map of its lines.
@@ -614,7 +595,7 @@ impl Translator {
     ) -> Result<String, GrammarError> {
         let complete = self.complete_meta(meta, to, from);
         let adapted = self.adapt(&complete, to, from, options)?;
-        self.write_from(&adapted, to, from)
+        self.write_with(&adapted, to, from, options)
     }
 
     /// A meta program given from outside may be written in its general
@@ -841,7 +822,7 @@ impl Translator {
         options: Options,
     ) -> Result<Vec<(String, String)>, GrammarError> {
         if let Some(lookup) = crate::questions::lookup(meta) {
-            crate::questions::write(lookup, to, None)?;
+            crate::questions::write(lookup, to, options.question_api)?;
             return Ok(Vec::new());
         }
         let route = if options.common_library && !natural::is_natural_language(to) {
@@ -909,8 +890,18 @@ impl Translator {
         to: &str,
         from: Option<&str>,
     ) -> Result<String, GrammarError> {
+        self.write_with(adapted, to, from, Options::default())
+    }
+
+    pub(crate) fn write_with(
+        &self,
+        adapted: &Node,
+        to: &str,
+        from: Option<&str>,
+        options: Options,
+    ) -> Result<String, GrammarError> {
         if let Some(lookup) = crate::questions::lookup(adapted) {
-            let text = crate::questions::write(lookup, to, None)?;
+            let text = crate::questions::write(lookup, to, options.question_api)?;
             return Ok(self.rules.output(&text, to));
         }
         self.require_support(adapted, to, from)?;
@@ -1087,7 +1078,7 @@ impl Translator {
             meta::integer_arithmetic::normalize_machine_integer_zero(meta, split_version(to).0);
         let adapted = self.adapt(&meta, to, Some(from), options)?;
         styled(
-            self.write_from(&adapted, to, Some(from))?,
+            self.write_with(&adapted, to, Some(from), options)?,
             to,
             options.style,
         )
@@ -1117,7 +1108,7 @@ impl Translator {
         }
         let result = self.to_meta(source, from).and_then(|meta| {
             let adapted = self.adapt(&meta, to, Some(from), options)?;
-            self.write_from(&adapted, to, Some(from))
+            self.write_with(&adapted, to, Some(from), options)
         });
         module_fallback(result, source, from, to, options)
     }

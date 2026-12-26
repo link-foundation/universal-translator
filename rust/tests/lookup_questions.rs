@@ -30,6 +30,29 @@ fn lookup_targets_and_explanations() {
 fn lookup_api_selection_and_query_readback() {
     let cpu = "Which CPU your machine has?";
     let model = questions::translate(cpu, "english", "python", Some("model")).unwrap();
+    let translator = Translator::new();
+    let options = Options::default().with_question_api("model").unwrap();
+    assert!(Options::default().with_question_api("unknown").is_err());
+    let meta = translator.to_meta(cpu, "english").unwrap();
+    assert_eq!(
+        translator
+            .from_meta_with(&meta, "python", Some("english"), options)
+            .unwrap(),
+        model
+    );
+    assert_eq!(
+        translator
+            .translate_fragment(cpu, "english", "python", options)
+            .unwrap(),
+        model
+    );
+    assert_eq!(
+        translator
+            .translate_partial(cpu, "english", "python", options, true)
+            .unwrap()
+            .text,
+        model
+    );
     assert_eq!(
         questions::translate("$.machine.cpu", "json", "python", None).unwrap(),
         model

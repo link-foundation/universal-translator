@@ -791,7 +791,7 @@ fn portable_fragment(
     } = parse_fragment(translator, source, from)?;
     let adapted = translator.adapt(&meta, to, Some(from), options)?;
     if kind == FragmentKind::Program || natural::is_natural_language(to) {
-        return translator.write_from(&adapted, to, Some(from));
+        return translator.write_with(&adapted, to, Some(from), options);
     }
     translator.require_support(&adapted, to, Some(from))?;
     if is_machine_target(to) {

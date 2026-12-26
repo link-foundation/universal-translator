@@ -7,6 +7,7 @@ import {
   translateQuestion,
   translateLive,
 } from '../src/index.js';
+import { runCli } from '../../bin/universal-translator.js';
 import { parseLinks } from '../src/meta/links.js';
 
 const translator = createTranslator();
@@ -14,6 +15,29 @@ const cpu = 'Which CPU your machine has?';
 const gpu = 'Which GPU your machine has?';
 
 describe('questions about data and system APIs', () => {
+  it('passes the requested binding through the CLI and rejects unknown APIs', () => {
+    const run = (api) => {
+      let output = '';
+      const status = runCli(
+        ['translate', 'english', 'python', '--question-api', api],
+        {
+          read: () => cpu,
+          write: (text) => {
+            output += text;
+          },
+          stderr: (text) => {
+            output += text;
+          },
+        }
+      );
+      return { status, output };
+    };
+    assert.deepEqual(run('model'), {
+      status: 0,
+      output: translateQuestion(cpu, 'python', { api: 'model' }),
+    });
+    assert.match(run('unknown').output, /Unknown questionApi/u);
+  });
   it('round-trips model and system questions through every target', () => {
     for (const source of [cpu, gpu, 'What is account.name?']) {
       const meta = translator.toMeta(source, 'english');

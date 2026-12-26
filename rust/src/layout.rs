@@ -18,6 +18,29 @@ use crate::formal::comment_syntax::block_comment_end;
 use crate::formal::languages::Syntax;
 use crate::formal::runtime_operations::is_runtime_heading;
 
+/// The layout of a translation between programming languages.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum TextLayout {
+    /// The spaces, blank lines, indentation step and line ends of the
+    /// source, where the target has the same tokens (the default).
+    #[default]
+    Source,
+    /// The layout the emitter of the target writes.
+    Target,
+}
+
+impl std::str::FromStr for TextLayout {
+    type Err = String;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        match value {
+            "source" => Ok(Self::Source),
+            "target" => Ok(Self::Target),
+            _ => Err(format!(r#"Unsupported layout "{value}""#)),
+        }
+    }
+}
+
 fn is_gap(c: char) -> bool {
     (c as u32) <= 0x20 && c != '\n' && c != '\r'
 }
