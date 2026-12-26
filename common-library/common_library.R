@@ -268,3 +268,49 @@ queue_dequeue <- function(queue) {
   queue$values[[1L]] <- NULL
   value
 }
+
+# R code must run on its own interpreter thread. Use the standard parallel
+# package's separate process to preserve independent start and join.
+thread_start <- function(worker) {
+    force(worker)
+    parallel::mcparallel(worker(), mc.set.seed = FALSE)
+}
+
+thread_join <- function(handle) {
+    output <- parallel::mccollect(handle)
+    if (length(output) != 1L || !is.numeric(output[[1L]])) stop("Worker failed")
+    output[[1L]]
+}
+
+# R's serverSocket does not expose the port chosen for port zero. Claim a
+# free port in the dynamic range without consuming the program's RNG.
+tcp_listen <- function(host, port) {
+    if (!host %in% c("127.0.0.1", "localhost", "0.0.0.0")) stop("Expected a local listener")
+    if (port != 0L) return(list(socket = serverSocket(port), port = port))
+    for (i in 0:16383) {
+        candidate <- 49152L + (Sys.getpid() + i) %% 16384L
+        socket <- tryCatch(suppressWarnings(serverSocket(candidate)), error = function(e) NULL)
+        if (!is.null(socket)) return(list(socket = socket, port = candidate))
+    }
+    stop("No available TCP port")
+}
+
+tcp_local_port <- function(listener) listener$port
+tcp_connect <- function(host, port) socketConnection(host, port, blocking = TRUE, open = "a+b")
+tcp_accept <- function(listener) socketAccept(listener$socket, blocking = TRUE, open = "a+b")
+tcp_close <- function(handle) close(if (is.list(handle)) handle$socket else handle)
+
+tcp_send <- function(stream, text) {
+    writeBin(charToRaw(enc2utf8(text)), stream)
+    flush(stream)
+}
+
+tcp_receive <- function(stream, count) {
+    if (count < 0L) stop("Negative TCP byte count")
+    bytes <- readBin(stream, "raw", n = count)
+    if (length(bytes) != count) stop("Short TCP read")
+    text <- rawToChar(bytes)
+    if (!validUTF8(text)) stop("Invalid UTF-8")
+    Encoding(text) <- "UTF-8"
+    text
+}

@@ -252,3 +252,94 @@ function queueEnqueue($queue, $value) { $queue->enqueue($value); }
 function queuePeek($queue) { return $queue->bottom(); }
 function queueDequeue($queue) { return $queue->dequeue(); }
 function queueSize($queue) { return $queue->count(); }
+
+// The CLI can fork an isolated PHP interpreter. Transmit only the worker's
+// integer result over the private pair and always reap the child on join.
+function threadStart($worker)
+{
+    if (!is_callable($worker)) throw new InvalidArgumentException("Invalid worker");
+    $pair = stream_socket_pair(STREAM_PF_UNIX, STREAM_SOCK_STREAM, 0);
+    if ($pair === false) throw new RuntimeException("Cannot open worker pipe");
+    $pid = pcntl_fork();
+    if ($pid === -1) throw new RuntimeException("Cannot fork worker");
+    if ($pid === 0) {
+        fclose($pair[0]);
+        $result = call_user_func($worker);
+        if (!is_int($result)) exit(1);
+        tcpSend($pair[1], (string) $result);
+        fclose($pair[1]);
+        exit(0);
+    }
+    fclose($pair[1]);
+    return array($pid, $pair[0]);
+}
+
+function threadJoin($handle)
+{
+    list($pid, $channel) = $handle;
+    if (!is_resource($channel)) throw new RuntimeException("Already joined worker");
+    $value = stream_get_contents($channel);
+    fclose($channel);
+    if (pcntl_waitpid($pid, $status) !== $pid || !pcntl_wifexited($status)
+        || pcntl_wexitstatus($status) !== 0 || (string) (int) $value !== $value) {
+        throw new RuntimeException("Worker failed");
+    }
+    return (int) $value;
+}
+
+function utTcpAddress($host, $port)
+{
+    if ($port < 0 || $port > 65535) throw new InvalidArgumentException("Invalid TCP port");
+    return 'tcp://' . (strpos($host, ':') === false ? $host : '[' . $host . ']') . ':' . $port;
+}
+
+function tcpListen($host, $port)
+{
+    $listener = stream_socket_server(utTcpAddress($host, $port), $code, $error);
+    if (!$listener) throw new RuntimeException($error);
+    return $listener;
+}
+
+function tcpLocalPort($listener)
+{
+    $address = stream_socket_get_name($listener, false);
+    if (!$address) throw new RuntimeException("No TCP address");
+    return (int) substr($address, strrpos($address, ':') + 1);
+}
+
+function tcpConnect($host, $port)
+{
+    $stream = stream_socket_client(utTcpAddress($host, $port), $code, $error);
+    if (!$stream) throw new RuntimeException($error);
+    return $stream;
+}
+
+function tcpAccept($listener)
+{
+    $stream = stream_socket_accept($listener);
+    if (!$stream) throw new RuntimeException("TCP accept failed");
+    return $stream;
+}
+
+function tcpSend($stream, $text)
+{
+    for ($i = 0; $i < strlen($text); $i += $written) {
+        $written = fwrite($stream, substr($text, $i));
+        if (!$written) throw new RuntimeException("TCP write failed");
+    }
+}
+
+function tcpReceive($stream, $count)
+{
+    if ($count < 0) throw new InvalidArgumentException("Negative byte count");
+    $result = '';
+    while (strlen($result) < $count) {
+        $chunk = fread($stream, min(65536, $count - strlen($result)));
+        if ($chunk === '' || $chunk === false) throw new RuntimeException("Short TCP read");
+        $result .= $chunk;
+    }
+    if (!preg_match('//u', $result)) throw new RuntimeException("Invalid UTF-8");
+    return $result;
+}
+
+function tcpClose($stream) { fclose($stream); }

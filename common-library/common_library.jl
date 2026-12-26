@@ -116,3 +116,25 @@ queue_enqueue(queue, value) = (push!(queue, value); nothing)
 queue_dequeue(queue) = popfirst!(queue)
 queue_peek(queue) = first(queue)
 queue_size(queue) = length(queue)
+
+import Sockets
+
+thread_start(worker) = Threads.@spawn worker()
+thread_join(handle) = fetch(handle)
+tcp_listen(host, port) = Sockets.listen(Sockets.getaddrinfo(host), port)
+tcp_local_port(listener) = Int(last(Sockets.getsockname(listener)))
+tcp_connect(host, port) = Sockets.connect(host, port)
+tcp_accept(listener) = Sockets.accept(listener)
+tcp_close(handle) = close(handle)
+
+function tcp_send(stream, text)
+    write(stream, text) == sizeof(text) || error("Short TCP write")
+    flush(stream)
+end
+
+function tcp_receive(stream, count)
+    count >= 0 || error("Negative TCP byte count")
+    bytes = read(stream, count)
+    length(bytes) == count || throw(EOFError())
+    checked_text(String(bytes))
+end
