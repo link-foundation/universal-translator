@@ -99,6 +99,12 @@ function decimal(term) {
 }
 function call(term) {
   const [head, ...args] = term;
+  if (head.startsWith('c-')) {
+    return node('ObjectConstruction', {
+      className: name(head, 'c'),
+      arguments: args.map(expression),
+    });
+  }
   if (head.startsWith('f-')) {
     return node('Call', {
       callee: name(head, 'f'),
@@ -151,6 +157,21 @@ function expression(term) {
 function applicationValue(term) {
   const [head, a, b] = term;
   switch (head) {
+    case 'getField':
+      arity(term, 2);
+      expect(a === 'self');
+      return node('ObjectFieldRead', {
+        object: node('ObjectSelf'),
+        property: memberName(b),
+      });
+    case 'runMethod':
+    case 'readMethod':
+      arity(term, 3);
+      return node('MethodCall', {
+        object: expression(a),
+        property: memberName(b),
+        arguments: list(term[3], expression),
+      });
     case 'fetch':
       arity(term, 1);
       return node('Name', { name: name(a) });
@@ -186,9 +207,27 @@ function applicationValue(term) {
       return call(term);
   }
 }
+function conditional(term) {
+  const [head, a, b, c] = term;
+  arity(term, head === 'branch' ? 3 : 2);
+  return node('If', {
+    condition: expression(a),
+    then: body(b),
+    ...(c ? { otherwise: body(c) } : {}),
+  });
+}
+
 function statement(term) {
   const [head, a, b, c] = term;
   switch (head) {
+    case 'setField':
+      arity(term, 3);
+      expect(a === 'self');
+      return node('ObjectFieldWrite', {
+        object: node('ObjectSelf'),
+        property: memberName(b),
+        value: expression(c),
+      });
     case 'line':
     case 'write':
       arity(term, 1);
@@ -215,12 +254,7 @@ function statement(term) {
       });
     case 'branch':
     case 'whenTrue':
-      arity(term, head === 'branch' ? 3 : 2);
-      return node('If', {
-        condition: expression(a),
-        then: body(b),
-        ...(c ? { otherwise: body(c) } : {}),
-      });
+      return conditional(term);
     case 'while':
       arity(term, 2);
       return node('While', { condition: expression(a), body: body(b) });
@@ -277,6 +311,9 @@ function equation(signature, line) {
   const [f, ...args] = lhs.split(' ');
   expect(f === fn && args.length === parts.length);
   const code = application(rhs.join(' = '));
+  if (fn.startsWith('c-')) {
+    return classDefinition(fn, args, parts, returnType, code);
+  }
   arity(code, 1);
   expect(code[0] === (returnType === 'nothing' ? 'execute' : 'valueOf'));
   let tail = code[1];
@@ -328,4 +365,73 @@ export function readAgda(source, target) {
   expect(main[0] === 'execute');
   const items = [...functions, ...body(main[1]).statements];
   return { ...sourceTree(source, target, { items }), items };
+}
+
+function memberName(token) {
+  const key = JSON.parse(token);
+  return name(`m-${key}`, 'm');
+}
+function method(term) {
+  arity(term, 2);
+  expect(term[0] === 'method');
+  const fn = term[2];
+  arity(fn, 4);
+  expect(fn.slice(0, 4).join(' ') === 'λ self params →');
+  let tail = fn[4];
+  const parameters = [];
+  while (tail[0] === 'parameter') {
+    arity(tail, 3);
+    arity(tail[2], 1);
+    expect(
+      tail[1] === 'params' &&
+        tail[2][0] === 'pos' &&
+        tail[2][1] === String(parameters.length)
+    );
+    parameters.push({ name: lambda(tail[3]) });
+    tail = tail[3][3];
+  }
+  return node('InstanceMethod', {
+    name: memberName(term[1]),
+    parameters,
+    body: body(tail),
+    comments: [],
+  });
+}
+function classDefinition(fn, args, parts, result, code) {
+  arity(code, 2);
+  expect(
+    code[0] === 'build' &&
+      result === 'class-instance' &&
+      parts.every((t) => t === 'integer')
+  );
+  const parameters = args.map((a) => name(a, 'a'));
+  let table = code[1];
+  const fields = args.map((arg, i) => {
+    arity(table, 3);
+    expect(table[0] === 'initialize' && table[2] === arg);
+    const field = node('RecordField', {
+      name: memberName(table[1]),
+      parameter: parameters[i],
+    });
+    table = table[3];
+    return field;
+  });
+  expect(table === 'newMap');
+  const methods = [];
+  let tail = code[2];
+  while (tail !== '[]') {
+    arity(tail, 2);
+    expect(tail[0] === 'member');
+    methods.push(method(tail[1]));
+    tail = tail[2];
+  }
+  return node('ClassDefinition', {
+    name: name(fn, 'c'),
+    parameters,
+    fields,
+    methods,
+    hasConstructor: true,
+    constructorComments: [],
+    comments: [],
+  });
 }

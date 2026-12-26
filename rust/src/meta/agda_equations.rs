@@ -65,7 +65,9 @@ fn number(value: f64, real: bool) -> Option<String> {
 }
 fn call(x: &Node) -> Option<String> {
     let args = x.nodes("arguments");
-    let mut terms = if x.is("Call") {
+    let mut terms = if x.is("ObjectConstruction") {
+        vec![id("c", x.str("className")?)?]
+    } else if x.is("Call") {
         vec![id("f", x.str("callee")?)?]
     } else {
         let key = if x.is("CollectionCall") {
@@ -147,6 +149,20 @@ fn expr(x: &Node) -> Option<String> {
         "Index" => format!("(indexOf {} {})", get("array")?, get("index")?),
         "NewArray" => format!("(fill {} {})", get("length")?, get("fill")?),
         "Interpolation" => format!("(interpolate {})", list(x.nodes("parts"), shown)?),
+        "ObjectFieldRead" if x.node("object")?.is("ObjectSelf") => {
+            format!("(getField self {})", member_name(x.str("property")?)?)
+        }
+        "MethodCall" => format!(
+            "({} {} {} {})",
+            if x.str("type") == Some("nothing") {
+                "runMethod"
+            } else {
+                "readMethod"
+            },
+            get("object")?,
+            member_name(x.str("property")?)?,
+            list(x.nodes("arguments"), expr)?
+        ),
         "FunctionReference" => format!(
             "({} {})",
             if x.str("type") == Some("function<;integer>") {
@@ -172,6 +188,11 @@ fn statement(s: &Node) -> Option<String> {
     let body = |key: &str| block(s.node(key)?);
     let var = |field: &str| id("v", s.str(field)?);
     Some(match s.kind.as_str() {
+        "ObjectFieldWrite" if s.node("object")?.is("ObjectSelf") => format!(
+            "(setField self {} {})",
+            member_name(s.str("property")?)?,
+            get("value")?
+        ),
         "Print" => format!(
             "({} {})",
             if s.flag("newline") == Some(true) {
@@ -295,15 +316,18 @@ fn needs_io(program: &Node) -> bool {
 pub(crate) fn plan(program: &Node) -> Option<String> {
     if !program.is("Program")
         || !program.nodes("imports").is_empty()
-        || !program.nodes("definitions").is_empty()
-        || !needs_io(program)
+        || (program.nodes("definitions").is_empty() && !needs_io(program))
     {
         return None;
     }
     let mut body = String::new();
     let functions = program.nodes("functions");
-    if !functions.is_empty() {
+    let classes = program.nodes("definitions");
+    if !functions.is_empty() || !classes.is_empty() {
         body.push_str("{-# NON_TERMINATING #-}\nmutual\n");
+        for c in classes {
+            body.push_str(&class_definition(c)?);
+        }
         for f in functions {
             body.push_str(&equation(f)?);
         }
@@ -329,4 +353,53 @@ pub(super) fn supports(term: &str) -> bool {
         .unwrap()
         .iter()
         .any(|v| v == term)
+}
+
+fn member_name(key: &str) -> Option<String> {
+    Some(format!("\"{}\"", id("m", key)?.strip_prefix("m-")?))
+}
+fn class_definition(c: &Node) -> Option<String> {
+    let parameters = c.texts("parameters");
+    let fields = c.nodes("fields");
+    if !c.is("ClassDefinition")
+        || c.flag("hasConstructor") != Some(true)
+        || fields.len() != parameters.len()
+    {
+        return None;
+    }
+    let class = id("c", c.str("name")?)?;
+    let mut lhs = vec![class.clone()];
+    for p in &parameters {
+        lhs.push(id("a", p)?);
+    }
+    let mut table = "newMap".to_owned();
+    for (i, field) in fields.into_iter().enumerate().rev() {
+        if field.str("parameter")? != parameters[i] {
+            return None;
+        }
+        table = format!(
+            "(initialize {} {} {table})",
+            member_name(field.str("name")?)?,
+            lhs[i + 1]
+        );
+    }
+    let mut methods = "[]".to_owned();
+    for m in c.nodes("methods").into_iter().rev() {
+        let mut code = block(m.node("body")?)?;
+        for (i, p) in m.nodes("parameters").into_iter().enumerate().rev() {
+            code = format!(
+                "(parameter params (pos {i}) (λ {} → {code}))",
+                id("v", p.str("name")?)?
+            );
+        }
+        methods = format!(
+            "(member (method {} (λ self params → {code})) {methods})",
+            member_name(m.str("name")?)?
+        );
+    }
+    Some(format!(
+        "  {class} : {}IO Object\n  {} = (build {table} {methods})\n",
+        "IO Int → ".repeat(parameters.len()),
+        lhs.join(" ")
+    ))
 }

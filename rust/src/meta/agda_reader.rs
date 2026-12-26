@@ -71,6 +71,13 @@ impl<'a> Term<'a> {
             .iter()
             .map(Self::expression)
             .collect::<Option<Vec<_>>>()?;
+        if self.head.starts_with("c-") {
+            return Some(
+                Node::new("ObjectConstruction")
+                    .with("className", name(self.head, "c")?)
+                    .with("arguments", args),
+            );
+        }
         if self.head.starts_with("f-") {
             return Some(
                 Node::new("Call")
@@ -132,6 +139,13 @@ impl<'a> Term<'a> {
             }
             ("string", [s]) => text(serde_json::from_str::<String>(s.atom()?).ok()?),
             ("boolean", [s]) => Node::new("Boolean").with("value", s.atom()?.parse::<bool>().ok()?),
+            ("getField", [s, key]) if s.atom()? == "self" => Node::new("ObjectFieldRead")
+                .with("object", Node::new("ObjectSelf"))
+                .with("property", member_name(key)?),
+            ("runMethod" | "readMethod", [x, key, args]) => Node::new("MethodCall")
+                .with("object", x.expression()?)
+                .with("property", member_name(key)?)
+                .with("arguments", args.list(false)?),
             ("fetch", [s]) => Node::new("Name").with("name", name(s.atom()?, "v")?),
             ("interpolate", [xs]) => Node::new("Interpolation").with("parts", xs.list(true)?),
             ("lengthOf", [x]) => Node::new("Length").with("array", x.expression()?),
@@ -155,6 +169,10 @@ impl<'a> Term<'a> {
     }
     fn statement(&self) -> Option<Node> {
         Some(match (self.head, self.args.as_slice()) {
+            ("setField", [s, key, x]) if s.atom()? == "self" => Node::new("ObjectFieldWrite")
+                .with("object", Node::new("ObjectSelf"))
+                .with("property", member_name(key)?)
+                .with("value", x.expression()?),
             ("line" | "write", [x]) => Node::new("Print")
                 .with("value", x.shown()?)
                 .with("newline", self.head == "line"),
@@ -256,6 +274,10 @@ fn equation(signature: &str, line: &str) -> Option<Node> {
         return None;
     }
     let code = application(rhs)?;
+    if key.starts_with("c-") && result == "class-instance" && types.iter().all(|t| *t == "integer")
+    {
+        return class_definition(key, args, &code);
+    }
     if code.head
         != if result == "nothing" {
             "execute"
@@ -325,5 +347,107 @@ pub(crate) fn read(source: &str) -> Option<Node> {
     Some(
         crate::source_syntax::source_tree(source, "agda", &tree)
             .with("items", tree.node_list("items")),
+    )
+}
+
+fn member_name(t: &Term<'_>) -> Option<String> {
+    let key = serde_json::from_str::<String>(t.atom()?).ok()?;
+    IDENT.is_match(&key).then(|| key.replace('-', "_"))
+}
+fn method(term: &Term<'_>) -> Option<Node> {
+    let [selector, func] = term.args.as_slice() else {
+        return None;
+    };
+    let [receiver, params, arrow, start] = func.args.as_slice() else {
+        return None;
+    };
+    if term.head != "method"
+        || func.head != "λ"
+        || receiver.atom()? != "self"
+        || params.atom()? != "params"
+        || arrow.atom()? != "→"
+    {
+        return None;
+    }
+    let mut tail = start;
+    let mut parameters = Vec::new();
+    while tail.head == "parameter" {
+        let [xs, index, f] = tail.args.as_slice() else {
+            return None;
+        };
+        let [i] = index.args.as_slice() else {
+            return None;
+        };
+        if xs.atom()? != "params"
+            || index.head != "pos"
+            || i.atom()? != parameters.len().to_string()
+        {
+            return None;
+        }
+        parameters.push(Node::new("Parameter").with("name", f.lambda()?));
+        tail = &f.args[2];
+    }
+    Some(
+        Node::new("InstanceMethod")
+            .with("name", member_name(selector)?)
+            .with("parameters", parameters)
+            .with("body", tail.body()?)
+            .with("comments", Vec::<String>::new()),
+    )
+}
+fn class_definition(
+    key: &str,
+    args: std::str::SplitWhitespace<'_>,
+    code: &Term<'_>,
+) -> Option<Node> {
+    let [start, methods] = code.args.as_slice() else {
+        return None;
+    };
+    if code.head != "build" {
+        return None;
+    }
+    let mut parameters = Vec::new();
+    let mut fields = Vec::new();
+    let mut table = start;
+    for arg in args {
+        let [key, binding, rest] = table.args.as_slice() else {
+            return None;
+        };
+        if table.head != "initialize" || binding.atom()? != arg {
+            return None;
+        }
+        let p = name(arg, "a")?;
+        fields.push(
+            Node::new("RecordField")
+                .with("name", member_name(key)?)
+                .with("parameter", p.clone()),
+        );
+        parameters.push(p);
+        table = rest;
+    }
+    if table.atom()? != "newMap" {
+        return None;
+    }
+    let mut tail = methods;
+    let mut entries = Vec::new();
+    while tail.head == "member" {
+        let [m, rest] = tail.args.as_slice() else {
+            return None;
+        };
+        entries.push(method(m)?);
+        tail = rest;
+    }
+    if tail.atom()? != "[]" {
+        return None;
+    }
+    Some(
+        Node::new("ClassDefinition")
+            .with("name", name(key, "c")?)
+            .with("parameters", parameters)
+            .with("fields", fields)
+            .with("methods", entries)
+            .with("hasConstructor", true)
+            .with("comments", Vec::<String>::new())
+            .with("constructorComments", Vec::<String>::new()),
     )
 }

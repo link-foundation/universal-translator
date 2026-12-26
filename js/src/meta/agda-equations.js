@@ -103,6 +103,18 @@ function expr(x) {
 }
 function invocation(x) {
   switch (x.kind) {
+    case 'ObjectConstruction':
+      return app(id('c', x.className), ...x.arguments.map(expr));
+    case 'ObjectFieldRead':
+      requireValue(x.object.kind === 'ObjectSelf');
+      return app('getField', 'self', memberName(x.property));
+    case 'MethodCall':
+      return app(
+        x.type === 'nothing' ? 'runMethod' : 'readMethod',
+        expr(x.object),
+        memberName(x.property),
+        list(x.arguments, expr)
+      );
     case 'Call':
       return app(id('f', x.callee), ...x.arguments.map(expr));
     case 'FunctionReference':
@@ -124,6 +136,9 @@ function invocation(x) {
 }
 function statement(s) {
   switch (s.kind) {
+    case 'ObjectFieldWrite':
+      requireValue(s.object.kind === 'ObjectSelf');
+      return app('setField', 'self', memberName(s.property), expr(s.value));
     case 'Print':
       return app(s.newline ? 'line' : 'write', show(s.value));
     case 'Evaluate':
@@ -217,25 +232,29 @@ function needsIO(program) {
   });
   return needed;
 }
+function definitions(program) {
+  return program.functions.length || program.definitions?.length
+    ? [
+        '{-# NON_TERMINATING #-}',
+        'mutual',
+        ...(program.definitions ?? []).flatMap(classDefinition),
+        ...program.functions.flatMap(equation),
+        '',
+      ]
+    : [];
+}
+
 export function agdaPlan(program, target) {
   if (
     target !== 'agda' ||
     program.kind !== 'Program' ||
     program.imports?.length ||
-    program.definitions?.length ||
-    !needsIO(program)
+    (!program.definitions?.length && !needsIO(program))
   ) {
     return;
   }
   try {
-    const lines = program.functions.length
-      ? [
-          '{-# NON_TERMINATING #-}',
-          'mutual',
-          ...program.functions.flatMap(equation),
-          '',
-        ]
-      : [];
+    const lines = definitions(program);
     lines.push(
       'main : IO ⊤',
       `main = ${app('execute', block(program.main))}`,
@@ -262,3 +281,38 @@ export function agdaPlan(program, target) {
 
 export { prefix, network };
 export const agdaCapabilities = data.capabilities;
+
+function memberName(name) {
+  return JSON.stringify(id('m', name).slice(2));
+}
+function members(methods) {
+  return methods.reduceRight((tail, m) => {
+    const code = m.parameters.reduceRight(
+      (rest, p, i) =>
+        app('parameter', 'params', app('pos', i), bound(p.name, rest)),
+      block(m.body)
+    );
+    return app(
+      'member',
+      app('method', memberName(m.name), app('λ', 'self', 'params', '→', code)),
+      tail
+    );
+  }, '[]');
+}
+function classDefinition(c) {
+  requireValue(
+    c.kind === 'ClassDefinition' &&
+      c.hasConstructor &&
+      c.parameters.length === c.fields.length
+  );
+  const fields = c.fields.reduceRight((tail, f, i) => {
+    requireValue(f.parameter === c.parameters[i]);
+    return app('initialize', memberName(f.name), id('a', f.parameter), tail);
+  }, 'newMap');
+  const key = id('c', c.name);
+  const lhs = [key, ...c.parameters.map((p) => id('a', p))].join(' ');
+  return [
+    `  ${key} : ${'IO Int → '.repeat(c.parameters.length)}IO Object`,
+    `  ${lhs} = ${app('build', fields, members(c.methods))}`,
+  ];
+}

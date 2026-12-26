@@ -39,3 +39,24 @@ it('combines mutable arrays with functions and re-reads changed Agda operands', 
     )
   ).toThrow();
 });
+
+it('dispatches renamed methods with different field updates', () => {
+  const source = readFileSync(
+    new URL(
+      '../../examples/programs/objects-and-concurrency/classes.js',
+      import.meta.url
+    ),
+    'utf8'
+  )
+    .replaceAll('Counter', 'Scale')
+    .replaceAll('increase', 'multiply')
+    .replaceAll('value', 'factor')
+    .replace(' + amount', ' * amount');
+  const checked = checkEquivalence(translator, {
+    source,
+    from: 'javascript',
+    to: 'agda',
+  });
+  expect(checked.equivalent).toBe(true);
+  expect(checked.translation.includes('multiply')).toBe(true);
+});
