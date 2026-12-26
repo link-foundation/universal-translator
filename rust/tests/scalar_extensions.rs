@@ -24,6 +24,18 @@ fn unicode_scalar_runtime_operations() {
         include_str!("../../examples/programs/palindrome-detection.js"),
         include_str!("../../examples/programs/count-occurrences-of-a-substring.js"),
     ] {
-        verify(source, &["crystal"]);
+        verify(source, &["crystal", "elixir"]);
+    }
+}
+
+#[test]
+fn early_returns_exit_one_function() {
+    for source in [
+        include_str!("../../examples/programs/factorial.js"),
+        include_str!("../../examples/programs/ackermann-function.js"),
+        include_str!("../../examples/programs/mutual-recursion.js"),
+        include_str!("../../examples/programs/primality-by-trial-division.js"),
+    ] {
+        verify(source, &["elixir"]);
     }
 }

@@ -570,7 +570,8 @@ function escapingBranch(item, tail, nested = false) {
     );
   }
   return (
-    (nested && item.kind === 'Assignment') || (!tail && item.kind === 'Return')
+    (nested && item.kind === 'Assignment') ||
+    (!tail && item.kind === 'Return' && !item.value)
   );
 }
 const shapes = {

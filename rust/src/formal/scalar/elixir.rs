@@ -158,3 +158,64 @@ pub(super) fn lower(ts: &[Token]) -> Parsed<Vec<Token>> {
     }
     Ok(out)
 }
+
+// Preserve function-local early returns through nested reducers.
+pub(super) fn early_returns(ts: &[Token]) -> Parsed<Vec<Token>> {
+    let mut out = vec![];
+    let mut method = false;
+    let mut pending = false;
+    let mut stops = HashSet::new();
+    let mut i = 0;
+    while i < ts.len() {
+        let t = &ts[i];
+        let invalid = || GrammarError::syntax("Unmatched Elixir function return", t.line);
+        if at(ts, i, &["def"]) {
+            if pending {
+                return Err(invalid());
+            }
+            method = true;
+        }
+        if method && at(ts, i, &["throw", "(", "{", ":", "ut_return", ","]) {
+            let end = close(ts, i + 1, "(", ")")?;
+            if !at(ts, end - 1, &["}", ")"]) {
+                return Err(invalid());
+            }
+            stops.insert(end - 1);
+            pending = true;
+            out.push(word(t, "return"));
+            i += 5;
+        } else if stops.contains(&i) {
+            i += 1;
+        } else if pending
+            && same(
+                ts,
+                i,
+                &[
+                    "catch",
+                    "\n",
+                    "{",
+                    ":",
+                    "ut_return",
+                    ",",
+                    "value",
+                    "}",
+                    "->",
+                    "value",
+                    "\n",
+                    "end",
+                ],
+            )
+        {
+            i += 10;
+            pending = false;
+            method = false;
+        } else {
+            out.push(t.clone());
+        }
+        i += 1;
+    }
+    if pending {
+        return Err(GrammarError::new("Unmatched Elixir function return"));
+    }
+    Ok(out)
+}

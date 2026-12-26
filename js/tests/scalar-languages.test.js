@@ -129,7 +129,6 @@ it('preserves scalar branches, loop exits, reserved words and nested quotes', ()
 it('reports nonlocal effects before writing an Elixir branch', () => {
   for (const source of [
     'let x = 1; for(let i=0;i<3;i++){ x = x + i; } console.log(x);',
-    'function f(x) { if (x > 0) { return 1; } return 0; } console.log(f(2));',
   ]) {
     expect(
       translator.unsupportedConcepts(source, 'javascript', 'elixir')[0].concept

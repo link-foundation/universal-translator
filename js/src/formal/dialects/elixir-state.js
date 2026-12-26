@@ -170,3 +170,69 @@ export function lowerState(tokens) {
   }
   return out;
 }
+
+// A tagged throw exits an anonymous reducer as well as ordinary branches.
+// Recognise it only inside a function with the matching catch clause.
+export function earlyReturns(tokens, closing) {
+  const out = [];
+  const at = (i, ...values) =>
+    values.every(
+      (v, j) =>
+        tokens[i + j]?.value === v &&
+        ['name', 'symbol', 'newline'].includes(tokens[i + j].type)
+    );
+  const fail = (t) => {
+    throw new SyntaxError('Unmatched Elixir function return', t.line);
+  };
+  let pending = false;
+  let method = false;
+  const close = new Set();
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i];
+    if (at(i, 'def')) {
+      if (pending) {
+        fail(t);
+      }
+      method = true;
+    }
+    if (method && at(i, 'throw', '(', '{', ':', 'ut_return', ',')) {
+      const j = closing(tokens, i + 1) + 1;
+      if (!at(j - 2, '}', ')')) {
+        fail(t);
+      }
+      close.add(j - 2);
+      pending = true;
+      out.push({ ...t, value: 'return' });
+      i += 5;
+    } else if (close.has(i)) {
+      i++;
+    } else if (
+      pending &&
+      at(
+        i,
+        'catch',
+        '\n',
+        '{',
+        ':',
+        'ut_return',
+        ',',
+        'value',
+        '}',
+        '->',
+        'value',
+        '\n',
+        'end'
+      )
+    ) {
+      i += 10;
+      pending = false;
+      method = false;
+    } else {
+      out.push(t);
+    }
+  }
+  if (pending) {
+    fail(tokens.at(-1));
+  }
+  return out;
+}

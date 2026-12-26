@@ -24,6 +24,25 @@ it('round trips Unicode scalar runtime operations', () => {
     'palindrome-detection',
     'count-occurrences-of-a-substring',
   ]) {
-    verify(task, ['crystal']);
+    verify(task, ['crystal', 'elixir']);
   }
+});
+
+it('keeps Elixir early returns local to each recursive call', () => {
+  for (const task of [
+    'factorial',
+    'ackermann-function',
+    'mutual-recursion',
+    'primality-by-trial-division',
+  ]) {
+    verify(task, ['elixir']);
+  }
+  const source = translator.translate(
+    'function f(n){if(n>0){return 2;}return 1;} console.log(f(0));',
+    'javascript',
+    'elixir'
+  );
+  expect(() =>
+    translator.toMeta(source.replace('catch', 'rescue'), 'elixir')
+  ).toThrow();
 });

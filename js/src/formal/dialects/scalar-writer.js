@@ -1,3 +1,4 @@
+import { walk } from '../../meta/tree.js';
 import {
   prepareRuntimeOperations,
   runtimeOperationDefinitions,
@@ -21,6 +22,17 @@ export function scalarRange(id, name, from, to) {
   }
 }
 
+function hasNestedReturn(body) {
+  let result = false;
+  for (const statement of body.statements) {
+    if (statement.kind !== 'Return') {
+      walk(statement, (s) => {
+        result ||= s.kind === 'Return';
+      });
+    }
+  }
+  return result;
+}
 const agdaPrelude = [
   '{-# OPTIONS --guardedness #-}',
   'module Main where',
@@ -180,6 +192,15 @@ const withOutputAndControlFlow = (Base) =>
       }
       this.closeBlock();
     }
+    writeResult(s) {
+      if (this.id === 'elixir' && this.depth > 2) {
+        return this.line(`throw({:ut_return, ${this.valueOfNode(s.value)}})`);
+      }
+      return this.line(
+        (['kova', 'blood'].includes(this.id) ? 'return ' : '') +
+          this.valueOfNode(s.value)
+      );
+    }
     whileStatement(s) {
       if (this.id !== 'elixir') {
         return super.whileStatement(s);
@@ -240,10 +261,7 @@ export const scalarWriter = (Base) =>
         return super.statement(s);
       }
       if (s.kind === 'Return' && s.value) {
-        return this.line(
-          (['kova', 'blood'].includes(this.id) ? 'return ' : '') +
-            this.valueOfNode(s.value)
-        );
+        return this.writeResult(s);
       }
       if (s.kind === 'Evaluate') {
         return this.line(this.valueOfNode(s.expression));
@@ -305,6 +323,12 @@ export const scalarWriter = (Base) =>
       this.depth += 1;
       this.body(f.body);
       this.depth -= 1;
+      if (this.id === 'elixir' && hasNestedReturn(f.body)) {
+        this.line('catch');
+        this.depth++;
+        this.line('{:ut_return, value} -> value');
+        this.depth--;
+      }
       this.line(this.id === 'elixir' ? 'end' : '}');
     }
     program(program) {

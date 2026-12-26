@@ -345,6 +345,9 @@ impl EmitterDialect for Scalar {
             "Comment" | "Blank" | "Print" | "If" | "While" | "LoopControl" | "CountingLoop" => {
                 return e.base_statement(s);
             }
+            "Return" if e.id() == "elixir" && e.depth > 2 => {
+                format!("throw({{:ut_return, {}}})", value(e, field(s, "value")?)?)
+            }
             "Return" => {
                 let prefix = if matches!(e.id(), "kova" | "blood") {
                     "return "
@@ -414,6 +417,20 @@ impl EmitterDialect for Scalar {
         e.depth += 1;
         e.body(field(f, "body")?)?;
         e.depth -= 1;
+        if elixir {
+            let mut nested = false;
+            for statement in field(f, "body")?.nodes("statements") {
+                if !statement.is("Return") {
+                    crate::meta::walk(statement, |node| nested |= node.is("Return"));
+                }
+            }
+            if nested {
+                e.line("catch");
+                e.depth += 1;
+                e.line("{:ut_return, value} -> value");
+                e.depth -= 1;
+            }
+        }
         e.line(if elixir { "end" } else { "}" });
         Ok(())
     }

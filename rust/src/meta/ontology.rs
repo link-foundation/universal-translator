@@ -713,7 +713,7 @@ fn escaping_branch(item: &Node, tail: bool, nested: bool) -> bool {
                 || other.is_some_and(|s| escaping_branch(s, tail, nested))
         }
         "Assignment" => nested,
-        "Return" => !tail,
+        "Return" => !tail && item.node("value").is_none(),
         _ => false,
     }
 }

@@ -284,7 +284,11 @@ fn elixir(ts: &[Token]) -> Parsed<Vec<Token>> {
 pub(in crate::formal) fn normalize(mut tokens: Vec<Token>, id: &str) -> Parsed<Vec<Token>> {
     match id {
         "agda" => return agda(&tokens),
-        "elixir" => return elixir(&super::elixir::lower(&tokens)?),
+        "elixir" => {
+            return elixir(&super::elixir::lower(&super::elixir::early_returns(
+                &tokens,
+            )?)?);
+        }
         "crystal" => {
             for i in 1..tokens.len() {
                 if at(&tokens, i - 1, &[":"])

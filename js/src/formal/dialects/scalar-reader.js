@@ -1,4 +1,4 @@
-import { lowerState } from './elixir-state.js';
+import { earlyReturns, lowerState } from './elixir-state.js';
 // Adapt surface tokens, keeping the original stream and byte spans for the
 // CST. Generated punctuation belongs to the source construct it delimits.
 import { inheritOrigin } from '../../translation/source-origins.js';
@@ -215,7 +215,7 @@ function surfaceTokens(tokens, id) {
     return agda(tokens);
   }
   if (id === 'elixir') {
-    return elixir(elixirArithmetic(lowerState(tokens)));
+    return elixir(elixirArithmetic(lowerState(earlyReturns(tokens, closing))));
   }
   if (id === 'crystal') {
     return tokens.map((t, i) =>
