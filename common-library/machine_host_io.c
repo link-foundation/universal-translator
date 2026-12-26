@@ -589,3 +589,53 @@ value ut_host_tcp_close(value handle) {
     free(entry);
     return 0;
 }
+
+typedef struct machine_worker {
+    struct machine_worker *next;
+    pthread_t thread;
+    value (*dispatch)(value);
+    value handle, tag, result;
+} machine_worker;
+
+static machine_worker *workers;
+static value last_worker;
+
+static void *run_worker(void *arg) {
+    machine_worker *job = arg;
+    job->result = job->dispatch(job->tag);
+    return NULL;
+}
+
+value ut_host_thread_start(value tag, value (*dispatch)(value)) {
+    machine_worker *job = allocate(sizeof(*job));
+    job->tag = tag;
+    job->dispatch = dispatch;
+    job->handle = ++last_worker;
+    job->next = workers;
+    workers = job;
+    int error = pthread_create(&job->thread, NULL, run_worker, job);
+    if (error) {
+        errno = error;
+        fail("start worker");
+    }
+    return job->handle;
+}
+
+value ut_host_thread_join(value handle) {
+    machine_worker **link = &workers;
+    while (*link && (*link)->handle != handle) link = &(*link)->next;
+    machine_worker *job = *link;
+    if (!job) {
+        errno = EINVAL;
+        fail("invalid worker handle");
+    }
+    int error = pthread_join(job->thread, NULL);
+    if (error) {
+        errno = error;
+        fail("join worker");
+    }
+    value result = job->result;
+    *link = job->next;
+    free(job);
+    return result;
+}

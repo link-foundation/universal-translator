@@ -10,6 +10,30 @@ import { runJavaScript } from './execution-javascript.js';
 
 const outputLimit = 256 * 1024;
 
+// The demo already runs in an isolated worker. Evaluate closed callbacks
+// eagerly there so joining never requires cross-origin shared memory.
+function wasmJobs(dispatch) {
+  const jobs = new Map();
+  let next = 0n;
+  return {
+    thread_start(tag) {
+      if (jobs.size >= outputLimit) {
+        throw new Error('Worker storage limit exceeded');
+      }
+      jobs.set(++next, dispatch(tag));
+      return next;
+    },
+    thread_join(handle) {
+      if (!jobs.has(handle)) {
+        throw new Error('Invalid worker handle');
+      }
+      const value = jobs.get(handle);
+      jobs.delete(handle);
+      return value;
+    },
+  };
+}
+
 // Mirror the console and text subset of examples/programs/run-wasm.mjs.
 // Demo files and input are private to this run. The host remains inaccessible.
 async function runWasm(code, write, fixture, written) {
@@ -64,6 +88,7 @@ async function runWasm(code, write, fixture, written) {
       text_utf8_length: (handle) =>
         BigInt(new TextEncoder().encode(text(handle)).length),
       ...wasmValueOperations(text, intern, array, outputLimit),
+      ...wasmJobs((tag) => instance.exports.ut_worker_dispatch(tag)),
       ...demoImports(fixture, { text, intern, array, written }),
       random_below: drawBelow,
     },

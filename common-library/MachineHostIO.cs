@@ -293,4 +293,23 @@ public static class MachineHostIO
         else Network.TcpClose((UtTcpStream)socket);
         return 0;
     }
+
+    private static readonly Dictionary<long, System.Threading.Tasks.Task<long>> Workers = new();
+    private static long NextWorker;
+
+    public static long thread_start(long tag)
+    {
+        var method = System.Reflection.Assembly.GetEntryAssembly().GetType("Program")
+            .GetMethod("ut_worker_dispatch", new Type[] { typeof(long) });
+        var dispatch = (Func<long, long>)method.CreateDelegate(typeof(Func<long, long>));
+        Workers.Add(++NextWorker, System.Threading.Tasks.Task.Run(() => dispatch(tag)));
+        return NextWorker;
+    }
+
+    public static long thread_join(long handle)
+    {
+        var worker = Workers[handle];
+        Workers.Remove(handle);
+        return worker.GetAwaiter().GetResult();
+    }
 }

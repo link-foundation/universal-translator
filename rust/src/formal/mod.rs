@@ -58,6 +58,7 @@ mod machine_reals;
 pub mod machine_shared;
 mod machine_stepped_range;
 pub mod machine_wasm;
+pub(crate) mod machine_workers;
 pub mod more_languages;
 mod named_parameters;
 pub mod names;

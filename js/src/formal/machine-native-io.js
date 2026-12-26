@@ -72,6 +72,19 @@ function errorTextLiteral(target, label, length) {
   );
 }
 
+function workerArgument(target, name) {
+  if (name !== 'thread_start') {
+    return [];
+  }
+  return {
+    nasm: ['lea rsi, [rel ut_worker_dispatch]'],
+    gas: ['leaq ut_worker_dispatch(%rip), %rsi'],
+    arm64: [
+      'adrp x1, ut_worker_dispatch',
+      'add x1, x1, :lo12:ut_worker_dispatch',
+    ],
+  }[target];
+}
 function bridge(abi, name) {
   return [
     `${machineHostWrapper(name)}:`,
@@ -90,6 +103,7 @@ export function nativeIoEmitter(target, textLabel) {
     operations: {
       'host-io': (name) => [
         ...parameters(machineIoParameters(name)),
+        ...workerArgument(target, name),
         abi.invoke(name),
         abi.push,
       ],
@@ -253,6 +267,7 @@ export function nativeIoRules(target, texts) {
     ...machineIoOperationsFor(target).map((name) => [
       [
         ...parameters(machineIoParameters(name)),
+        ...workerArgument(target, name).map((line) => exact(line)),
         exact(abi.invoke(name)),
         exact(abi.push),
       ],

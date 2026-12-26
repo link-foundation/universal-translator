@@ -25,6 +25,7 @@ import {
   writeFile,
   writeFileBytes,
 } from '../../common-library/common-library.mjs';
+import { wasmWorkers } from './drivers/wasm-workers.mjs';
 import { isRandomDrawFixture } from './io-fixtures.mjs';
 
 export function assembleWat(file) {
@@ -188,6 +189,7 @@ export async function runWasm(
       print_newline: () => write('\n'),
       random_below: random.draw,
       ...hostOperations(exports, write, args, decoder),
+      ...wasmWorkers(bytes),
     },
   });
   exports.current = instance.exports;

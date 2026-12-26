@@ -654,7 +654,10 @@ impl<'a> LlvmBody<'a> {
                 "standard error host call returns void",
             ));
         }
-        let args = argument_list(arguments);
+        let mut args = argument_list(arguments);
+        if name == "ut_host_thread_start" && args.pop() != Some("ptr @ut_worker_dispatch") {
+            return Err(read_error("llvm", arguments, "invalid worker dispatcher"));
+        }
         if name == "ut_host_text_value" {
             let constant = match args.as_slice() {
                 [address, length] => {

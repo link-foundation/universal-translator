@@ -33,6 +33,8 @@ pub enum HostIo {
     AbsoluteInteger,
     AbsoluteReal,
     AbsoluteRealF64,
+    ThreadStart,
+    ThreadJoin,
     TcpListen,
     TcpLocalPort,
     TcpConnect,
@@ -65,7 +67,9 @@ pub enum HostIo {
 }
 
 impl HostIo {
-    const OPERATIONS: [(&'static str, &'static str, Self); 22] = [
+    const OPERATIONS: [(&'static str, &'static str, Self); 24] = [
+        ("thread_start", "ThreadStart", Self::ThreadStart),
+        ("thread_join", "ThreadJoin", Self::ThreadJoin),
         ("tcp_listen", "TcpListen", Self::TcpListen),
         ("tcp_local_port", "TcpLocalPort", Self::TcpLocalPort),
         ("tcp_connect", "TcpConnect", Self::TcpConnect),
@@ -192,6 +196,7 @@ impl HostIo {
 
     pub(super) fn from_binary_name(name: &str) -> Option<Self> {
         match name {
+            "thread_start" | "thread_join" => None,
             "read_file_bytes" => Some(Self::ReadFileBytes),
             "write_file_bytes" => Some(Self::WriteFileBytes),
             "random_below" => Some(Self::RandomBelow),

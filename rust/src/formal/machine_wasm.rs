@@ -602,6 +602,7 @@ pub fn write_wat(program: &LoweredProgram) -> Result<String> {
         ]
         .map(String::from),
     );
+    let workers = imports.contains_key("thread_start");
     for (name, signature) in imports {
         let external = HostIo::from_wat_name(name).map_or(name, HostIo::wat_import);
         lines.push(format!(
@@ -609,6 +610,9 @@ pub fn write_wat(program: &LoweredProgram) -> Result<String> {
         ));
     }
     lines.push("  (memory (export \"memory\") 256)".into());
+    if workers {
+        lines.push(r#"  (export "ut_worker_dispatch" (func $ut_worker_dispatch))"#.into());
+    }
     for (text, offset, _) in &texts.entries {
         lines.push(format!("  (data (i32.const {offset}) {})", wat_text(text)));
     }

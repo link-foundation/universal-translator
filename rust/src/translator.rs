@@ -482,7 +482,9 @@ impl Translator {
         settings: &Settings,
     ) -> Result<Node, GrammarError> {
         let decoded = crate::formal::machine_closures::read((self.stages.lift)(machine)?)?;
-        let raw = meta::for_each::raise_for_each(crate::formal::machine_objects::read(decoded)?);
+        let raw = meta::for_each::raise_for_each(crate::formal::machine_workers::read(
+            crate::formal::machine_objects::read(decoded)?,
+        )?);
         let lifted = rules::infer_mutability(crate::formal::c_array_growth::raise_inferred(raw));
         if let Some(source) = source {
             self.report(
@@ -796,7 +798,9 @@ impl Translator {
                 },
             )
         } else if machine_target_ids().contains(&settings.to.as_str()) {
-            crate::formal::machine_closures::lower(crate::formal::machine_objects::lower(adapted)?)
+            crate::formal::machine_closures::lower(crate::formal::machine_objects::lower(
+                crate::formal::machine_workers::lower(adapted)?,
+            )?)
         } else {
             adapted
         };

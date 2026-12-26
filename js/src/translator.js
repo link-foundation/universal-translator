@@ -14,6 +14,7 @@ import {
   supportsModule,
   withModuleFallback,
 } from './rust-python.js';
+import { lowerWorkers, readWorkers } from './formal/machine-workers.js';
 import { lowerCClosures } from './formal/c-closures.js';
 import {
   lowerMachineClosures,
@@ -680,7 +681,7 @@ function sequenceProgram(program, settings) {
 function adaptProgram(program, settings) {
   const original = adaptNativeCProgram(program, settings);
   if (machineTargetIds.includes(settings.to)) {
-    return lowerMachineClosures(lowerMachineObjects(original));
+    return lowerMachineClosures(lowerMachineObjects(lowerWorkers(original)));
   }
   const native = ['c', 'objc', 'ada', 'pascal', 'zig'].includes(settings.to)
     ? lowerCClosures(original, settings.to === 'objc' ? 'c' : settings.to)
@@ -703,7 +704,9 @@ function createMachineTyper({ lift, infer }, meaning, trace) {
   return (machine, from, source) => {
     // Lifted instructions have no declaration annotations before inference.
     const raw = boundedGrowth(
-      raiseForEach(readMachineObjects(readMachineClosures(lift(machine)))),
+      raiseForEach(
+        readWorkers(readMachineObjects(readMachineClosures(lift(machine))))
+      ),
       true,
       {
         untyped: true,

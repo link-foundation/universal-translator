@@ -65,6 +65,9 @@ export function llvmText(text) {
 const printf = 'call i32 (ptr, ...) @printf';
 
 function hostSignature(name) {
+  if (name === 'thread_start') {
+    return ['i64', ['i64', 'ptr']];
+  }
   if (name === 'start') {
     return ['void', ['i32', 'ptr']];
   }
@@ -222,6 +225,9 @@ class LlvmFunction {
 
   hostCall(name, provided) {
     const [result, types] = hostSignature(name);
+    if (name === 'thread_start') {
+      provided = [this.pop(), '@ut_worker_dispatch'];
+    }
     const values =
       provided ??
       this.stack

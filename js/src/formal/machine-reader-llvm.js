@@ -463,6 +463,12 @@ class LlvmBody {
   }
 
   callNode(name, args) {
+    if (
+      name === 'ut_host_thread_start' &&
+      args.pop() !== 'ptr @ut_worker_dispatch'
+    ) {
+      throw readError('llvm', name, 'invalid worker dispatcher');
+    }
     if (name === 'ut_host_text_value') {
       const label = argumentValue(args[0] ?? '').replace(/^@/, '');
       const text = this.constants.texts.get(label);

@@ -308,4 +308,26 @@ public final class MachineHostIO {
         else CommonLibrary.tcpClose((UtTcpStream) socket);
         return 0;
     }
+
+    private static final Map<Long, UtThreadHandle> workers = new HashMap<>();
+    private static long nextWorker;
+
+    public static long thread_start(long tag) {
+        UtWideWorker dispatch = () -> {
+            try {
+                return (long) Class.forName("Program").getMethod("ut_worker_dispatch", long.class)
+                    .invoke(null, tag);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException("Cannot dispatch worker", e);
+            }
+        };
+        workers.put(++nextWorker, CommonLibrary.threadStart(dispatch));
+        return nextWorker;
+    }
+
+    public static long thread_join(long handle) {
+        UtThreadHandle worker = workers.remove(handle);
+        if (worker == null) throw new IllegalArgumentException("Invalid worker handle");
+        return CommonLibrary.threadJoinWide(worker);
+    }
 }

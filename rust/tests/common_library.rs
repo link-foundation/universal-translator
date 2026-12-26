@@ -301,3 +301,23 @@ fn wide_collection_reads_select_matching_native_widths() {
         }
     }
 }
+
+#[test]
+fn machine_system_round_trip() {
+    let translator = Translator::new();
+    for source in [
+        include_str!("../../examples/programs/objects-and-concurrency/concurrent-computing.py"),
+        include_str!("../../examples/programs/objects-and-concurrency/sockets.py"),
+    ] {
+        for target in machine_target_ids() {
+            let result = universal_translator::check_equivalence(
+                &translator,
+                (source, "python"),
+                (None, target),
+                Options::default(),
+            )
+            .unwrap_or_else(|error| panic!("{target}: {error}"));
+            assert!(result.equivalent, "{target}: {:?}", result.differences);
+        }
+    }
+}

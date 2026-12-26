@@ -80,6 +80,7 @@ struct LlvmFunction<'a> {
 fn host_signature(name: &str) -> (&'static str, Vec<&'static str>) {
     match name {
         "start" => ("void", vec!["i32", "ptr"]),
+        "thread_start" => ("i64", vec!["i64", "ptr"]),
         "text_value" => ("i64", vec!["ptr", "i64"]),
         "print_error_text" => ("void", vec!["ptr", "i64"]),
         "print_text_value" => ("void", vec!["i64"]),
@@ -280,6 +281,11 @@ impl<'a> LlvmFunction<'a> {
 
     fn host_call(&mut self, name: &str, provided: Option<Vec<String>>) {
         let (result, types) = host_signature(name);
+        let provided = if name == "thread_start" {
+            Some(vec![self.pop(), "@ut_worker_dispatch".to_owned()])
+        } else {
+            provided
+        };
         let values = provided.unwrap_or_else(|| {
             self.stack
                 .split_off(self.stack.len() - types.len())

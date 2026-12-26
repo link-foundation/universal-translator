@@ -443,6 +443,9 @@ export function writeWat(program) {
             `  (import "env" "${typedWasmIoImports.get(name) ?? name}" (func $ut.${name} ${signature}))`
         ),
       '  (memory (export "memory") 256)',
+      ...(imports.has('thread_start')
+        ? ['  (export "ut_worker_dispatch" (func $ut_worker_dispatch))']
+        : []),
       ...[...texts].map(
         ([value, { offset }]) =>
           `  (data (i32.const ${offset}) ${watText(value)})`
