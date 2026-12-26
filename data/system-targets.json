@@ -1,4 +1,14 @@
 {
+  "lean": {
+    "thread-handle": "UtThreadHandle",
+    "tcp-listener": "UtTcpListener",
+    "tcp-stream": "UtTcpStream"
+  },
+  "rocq": {
+    "thread-handle": "UtThreadHandle",
+    "tcp-listener": "UtTcpListener",
+    "tcp-stream": "UtTcpStream"
+  },
   "python": {},
   "ruby": {},
   "perl": {},
@@ -95,6 +105,9 @@
   },
   "blood": {},
   "kova": {},
+  "bash": {},
+  "gml": {},
+  "matlab": {},
   "pascal": {
     "thread-handle": "UtThreadHandle",
     "tcp-listener": "UtTcpListener",
@@ -109,5 +122,10 @@
     "thread-handle": "common_library.UtThreadHandle",
     "tcp-listener": "common_library.UtTcpListener",
     "tcp-stream": "common_library.UtTcpStream"
+  },
+  "fortran": {
+    "thread-handle": "integer",
+    "tcp-listener": "integer",
+    "tcp-stream": "integer"
   }
 }
