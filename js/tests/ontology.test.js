@@ -1213,19 +1213,17 @@ describe('capability reporting and translation of whole examples', () => {
   const allTargets = contract.profiles;
   for (const { file, source, language } of programs) {
     it(`reports exactly when translation refuses ${file}`, () => {
-      // Reuse the default reader's typed program across targets. Both public
-      // calls still run their target adaptation and support checks.
-      const meta = translator.toMeta(source, language);
-      const typed = createTranslator({
-        parse: () => meta,
-        understanding: [],
-        infer: (program) => program,
-        meaning: [],
-      });
+      // Test the public reader once per call. Feeding its already typed result
+      // through a mock parser a second time changes the source annotations
+      // inspected by shape-sensitive writers such as SQLite.
       const reference = contract.programs[file.replaceAll('\\', '/')];
       for (const target of allTargets) {
-        const [refusal] = typed.unsupportedConcepts(source, language, target);
-        const translate = () => typed.translate(source, language, target);
+        const [refusal] = translator.unsupportedConcepts(
+          source,
+          language,
+          target
+        );
+        const translate = () => translator.translate(source, language, target);
         const pair = `${file} (${language} → ${target})`;
         if (reference) {
           const expected = Object.entries(reference.refusals).find(([, ids]) =>
