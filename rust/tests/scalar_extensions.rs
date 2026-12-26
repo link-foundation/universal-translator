@@ -192,13 +192,16 @@ fn named_workers_and_tcp_streams() {
         include_str!("../../examples/programs/objects-and-concurrency/sockets.py"),
     ] {
         let meta = t.to_meta(source, "python").unwrap();
-        for id in ["elixir", "crystal", "rattle", "blood", "kova"] {
-            if id == "kova" && !source.contains("tcp_listen") {
-                continue;
-            }
+        for id in [
+            "elixir", "crystal", "rattle", "blood", "kova", "lean", "rocq",
+        ] {
             let code = t
                 .from_meta(&meta, id, Some("python"), Mode::default())
                 .unwrap();
+            if id == "kova" && source.contains("thread_start") {
+                assert!(code.contains("taskgroup (io) {"));
+                assert_eq!(code.matches(" = spawn ").count(), 2);
+            }
             let back = t.to_meta(&code, id).unwrap();
             assert!(same_meaning(&meta, &back), "{id}: {code}");
         }

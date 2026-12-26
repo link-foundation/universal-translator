@@ -528,6 +528,8 @@
     "TcpClose": "priv fn @NAME@(move socket: std.os.Fd) needs { std.sys.Net } fails { std.sys.IoError } {\n    std.sys.Net.close(move socket)?\n}"
   },
   "kova": {
+    "ThreadStart": "type UtThreadHandle = i64\nfn @NAME@(worker: fn() i64) UtThreadHandle {\n    return worker()\n}",
+    "ThreadJoin": "fn @NAME@(worker: UtThreadHandle) i64 {\n    return worker\n}",
     "TextLength": "fn @NAME@(text: String) i64 {\n    return i64(std::utf8::count(text))\n}",
     "TextItem": "fn @NAME@(text: String, index: i64) String {\n    var result = \"\"\n    for position, scalar in std::utf8::code_points(text) {\n        if i64(position) == index {\n            std::utf8::push(mut result, scalar)\n            break\n        }\n    }\n    return result\n}",
     "TextSlice": "fn @NAME@(text: String, first: i64, limit: i64) String {\n    var result = \"\"\n    for position, scalar in std::utf8::code_points(text) {\n        if i64(position) >= limit { break }\n        if i64(position) >= first { std::utf8::push(mut result, scalar) }\n    }\n    return result\n}",

@@ -93,6 +93,7 @@ export function scalarHandles(program, id) {
 }
 
 const handleTypes = [
+  ['UtThreadHandle'],
   ['std', '.', 'sys', '.', 'Thread', '<', 'i64', '>'],
   ['std', '.', 'os', '.', 'Fd'],
   ['net', '::', 'Connection'],

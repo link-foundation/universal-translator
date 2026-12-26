@@ -197,9 +197,15 @@ it('round trips named worker launches and borrowed TCP streams', () => {
       'crystal',
       'rattle',
       'blood',
-      ...(task === 'sockets' ? ['kova'] : []),
+      'lean',
+      'rocq',
+      'kova',
     ]) {
       const code = translator.fromMeta(meta, id, { from: 'python' });
+      if (id === 'kova' && task === 'concurrent-computing') {
+        expect(code).toContain('taskgroup (io) {');
+        expect(code.match(/ = spawn /g).length).toBe(2);
+      }
       expect(meaningDifference(meta, translator.toMeta(code, id))).toBe(
         undefined
       );

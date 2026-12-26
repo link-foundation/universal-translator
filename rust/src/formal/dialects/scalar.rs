@@ -6,6 +6,7 @@ use crate::meta::{GrammarError, Node, Value};
 mod borrows;
 mod handles;
 mod io;
+mod workers;
 pub(super) struct Scalar;
 
 impl ParserDialect for Scalar {
@@ -655,7 +656,15 @@ impl EmitterDialect for Scalar {
                 }
                 _ => {}
             }
-            e.body(body)?;
+            if e.id() == "kova"
+                && e.runtime_operations
+                    .iter()
+                    .any(|(k, _)| *k == "ThreadStart")
+            {
+                workers::body(e, p)?;
+            } else {
+                e.body(body)?;
+            }
             if e.id() == "blood" {
                 e.depth -= 1;
                 e.line("}");

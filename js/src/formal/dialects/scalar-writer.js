@@ -1,3 +1,4 @@
+import { workerBody } from './kova-workers.js';
 import { scalarHandles } from './scalar-handles.js';
 import { scalarIO, signature, capabilityCall } from './scalar-io.js';
 import { scalarBorrows } from './scalar-borrows.js';
@@ -168,7 +169,11 @@ function writeMain(emitter, program, wrapped) {
     emitter.line('def main() do');
     emitter.depth += 1;
   }
-  emitter.body(program.main);
+  if (emitter.id === 'kova' && emitter.runtimeOperations.has('ThreadStart')) {
+    workerBody(emitter, program);
+  } else {
+    emitter.body(program.main);
+  }
   if (emitter.id === 'blood') {
     emitter.depth -= 1;
     emitter.line('}');

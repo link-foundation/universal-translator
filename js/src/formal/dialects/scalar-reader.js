@@ -1,3 +1,4 @@
+import { taskTokens } from './kova-workers.js';
 import { handleTokens } from './scalar-handles.js';
 import { walk } from '../../meta/tree.js';
 import { capabilityTokens } from './scalar-io.js';
@@ -384,6 +385,9 @@ function elixir(tokens) {
   return out;
 }
 function nativeTokens(tokens, id) {
+  if (id === 'kova') {
+    tokens = taskTokens(tokens, matches);
+  }
   tokens = capabilityTokens(
     handleTokens(tokens, matches, word),
     id,

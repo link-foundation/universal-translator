@@ -337,8 +337,49 @@ pub(in crate::formal) fn normalize_field(ts: Vec<Token>, id: &str) -> Parsed<Vec
     }
     normalize(out, id)
 }
-fn handle_tokens(ts: &[Token]) -> Vec<Token> {
+fn task_group(ts: &[Token], begin: usize) -> Option<(Vec<Token>, usize)> {
+    let mut i = begin;
+    let mut names = Vec::new();
+    while at(ts, i, &["let"])
+        && ts.get(i + 1)?.kind == TokenType::Name
+        && at(ts, i + 2, &[":", "UtThreadHandle"])
+        && ts.get(i + 4)?.kind == TokenType::Newline
+    {
+        names.push(&ts[i + 1]);
+        i += 5;
+    }
+    if names.is_empty()
+        || !at(ts, i, &["taskgroup", "(", "io", ")", "{"])
+        || ts.get(i + 5)?.kind != TokenType::Newline
+    {
+        return None;
+    }
+    i += 6;
+    let mut body = Vec::new();
+    for name in names {
+        if !at(ts, i, &[&name.value, "=", "spawn"])
+            || ts.get(i + 3)?.kind != TokenType::Name
+            || !at(ts, i + 4, &["("])
+        {
+            return None;
+        }
+        let end = i + if ts.get(i + 5)?.kind == TokenType::Name {
+            6
+        } else {
+            5
+        };
+        if !at(ts, end, &[")"]) || ts.get(end + 1)?.kind != TokenType::Newline {
+            return None;
+        }
+        body.extend([ts[begin].clone(), name.clone(), ts[i + 1].clone()]);
+        body.extend_from_slice(&ts[i + 3..end + 2]);
+        i = end + 2;
+    }
+    at(ts, i, &["}"]).then_some((body, i + 1))
+}
+fn handle_tokens(ts: &[Token], id: &str) -> Vec<Token> {
     let types: &[&[&str]] = &[
+        &["UtThreadHandle"],
         &["std", ".", "sys", ".", "Thread", "<", "i64", ">"],
         &["std", ".", "os", ".", "Fd"],
         &["net", "::", "Connection"],
@@ -347,6 +388,13 @@ fn handle_tokens(ts: &[Token]) -> Vec<Token> {
     let mut out = Vec::new();
     let mut i = 0usize;
     while i < ts.len() {
+        if id == "kova"
+            && let Some((body, next)) = task_group(ts, i)
+        {
+            out.extend(body);
+            i = next;
+            continue;
+        }
         let prev = i.checked_sub(1).map(|n| ts[n].value.as_str());
         if matches!(prev, Some("(" | ":" | ",")) && (at(ts, i, &["move"]) || at(ts, i, &["own"])) {
             i += 1;
@@ -388,7 +436,7 @@ pub(in crate::formal) fn normalize(mut tokens: Vec<Token>, id: &str) -> Parsed<V
         "kova" | "blood" => {}
         _ => return Ok(tokens),
     }
-    let tokens = super::capabilities::lower(handle_tokens(&tokens), id)?;
+    let tokens = super::capabilities::lower(handle_tokens(&tokens, id), id)?;
     let ts = &tokens;
     let mut skip = HashSet::new();
     let mut out = Vec::new();
