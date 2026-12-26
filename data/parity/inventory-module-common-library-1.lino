@@ -4,17 +4,26 @@ modules:
     files
       javascript
         common-library/common-library.cjs
-          sha256 c2fc14622178c12686656a9399f2340b40eeb76e5b65fea08f410081ba82530f
+          sha256 a9596c7b4bbf8025d5ce7f885a3c50c5a60674fec5caa3c93187eb5e417cd3bd
           reexports
         common-library/common-library.d.mts
-          sha256 9065324a7f3992223403e2f59005f1d59eae30647ff0fdc18261cdffdbceab35
+          sha256 6910d9177ce35344ef239a22a18993aa2d496bae4c6b61b34adbd3a76e7c12e0
           reexports
         common-library/common-library.mjs
-          sha256 844cdfa9220fb998c588be5b925e83644e5a620196f096e43bb0b3191e273d5b
+          sha256 2a26a9addf761e166ec2ed3e4da3f672ed1cd2b77bac5dfc8bcdcc44ecaf2f82
           reexports
         common-library/common-library.ts
-          sha256 7ca56c09f9e43db0560dbbd1f3673d5373ee813a86306fe9778e2c505680d1af
+          sha256 9378ac08c3fe7870958f532d0e3a6f7a4cd6ab31beeb249ddf52f6ffa89bc0d1
           reexports
+            threadStart
+            threadJoin
+            tcpListen
+            tcpConnect
+            tcpLocalPort
+            tcpAccept
+            tcpSend
+            tcpReceive
+            tcpClose
             mapCreate
             mapSet
             mapGet
@@ -51,6 +60,12 @@ modules:
             readFileBytes
             writeFileBytes
             processArguments
+        common-library/system-legacy.cjs
+          sha256 46927c939b2e7d3f277371b63e4be9435fcfa2d69488edff6853978c4b7f5160
+          reexports
+        common-library/system.cjs
+          sha256 273310ba3b640a7a7ec078ef267742bfea36446746888db60557c7b3a310c60a
+          reexports
         js/src/common-library.mjs
           sha256 e90364912a1f28e98e78c5dd4dca266a8605abb15764b109da0a58a842f196ac
           reexports
@@ -68,6 +83,10 @@ modules:
             common-library/common-library.mjs function appendFile 169
           rust
             common-library/common_library.rs function append_file 157
+      compute
+        implementations
+          javascript
+            common-library/system.cjs function compute 142
       endline
         implementations
           javascript
@@ -306,6 +325,10 @@ modules:
             common-library/common-library.mjs function renamePath 229
           rust
             common-library/common_library.rs function rename_path 222
+      serve
+        implementations
+          javascript
+            common-library/system.cjs function serve 13
       stackcreate
         implementations
           javascript
@@ -343,38 +366,67 @@ modules:
             common-library/common_library.rs function stack_size 83
       tcpaccept
         implementations
+          javascript
+            common-library/common-library.d.mts function tcpAccept 51
+            common-library/common-library.mjs function tcpAccept 288
           rust
             common-library/common_library.rs function tcp_accept 293
       tcpclose
         implementations
+          javascript
+            common-library/common-library.d.mts function tcpClose 54
+            common-library/common-library.mjs function tcpClose 297
           rust
             common-library/common_library.rs function tcp_close 321
       tcpconnect
         implementations
+          javascript
+            common-library/common-library.d.mts function tcpConnect 49
+            common-library/common-library.mjs function tcpConnect 282
           rust
             common-library/common_library.rs function tcp_connect 288
       tcplisten
         implementations
+          javascript
+            common-library/common-library.d.mts function tcpListen 48
+            common-library/common-library.mjs function tcpListen 279
           rust
             common-library/common_library.rs function tcp_listen 274
       tcplocalport
         implementations
+          javascript
+            common-library/common-library.d.mts function tcpLocalPort 50
+            common-library/common-library.mjs function tcpLocalPort 285
           rust
             common-library/common_library.rs function tcp_local_port 279
       tcpreceive
         implementations
+          javascript
+            common-library/common-library.d.mts function tcpReceive 53
+            common-library/common-library.mjs function tcpReceive 294
           rust
             common-library/common_library.rs function tcp_receive 306
       tcpsend
         implementations
+          javascript
+            common-library/common-library.d.mts function tcpSend 52
+            common-library/common-library.mjs function tcpSend 291
           rust
             common-library/common_library.rs function tcp_send 300
       threadjoin
         implementations
+          javascript
+            common-library/common-library.d.mts function threadJoin 47
+            common-library/common-library.mjs function threadJoin 276
+            common-library/system.cjs function threadJoin 245
           rust
             common-library/common_library.rs function thread_join 267
       threadstart
         implementations
+          javascript
+            common-library/common-library.d.mts function threadStart 46
+            common-library/common-library.mjs function threadStart 273
+            common-library/system.cjs function threadStart 239
           rust
             common-library/common_library.rs function thread_start 263
       trytruncatefile

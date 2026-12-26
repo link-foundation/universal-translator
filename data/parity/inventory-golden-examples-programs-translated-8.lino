@@ -1,4 +1,280 @@
 modules:
+  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.matlab'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-of-squares/sum-of-squares.matlab
+          sha256 9e4ef470881f27be9cc1185c3c5137095800209796afd906c706d8539b7ae1ba
+  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.nim'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-of-squares/sum-of-squares.nim
+          sha256 427c54c353a8922d1711a059ae96a5e35147e4fff559cb781cda6293c7dd40e6
+  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.pas'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-of-squares/sum-of-squares.pas
+          sha256 d2b211624784b100d1062cb621210e19915b8e715e554d2a5ff74ced950112dc
+  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.php'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-of-squares/sum-of-squares.php
+          sha256 1fe3abcec64194fd130420f0196b190897ada2395640ff3e1f1a95cc105d29c4
+  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.pl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-of-squares/sum-of-squares.pl
+          sha256 cb75bc6395b533fc655bfe3d402a585f31b67b629cf5f1abf3c8f13bb72f16ef
+  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.py'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-of-squares/sum-of-squares.py
+          sha256 0d643c507cdef201d6ed848ec4309bbbde40a4eae28d11a729e9f746a808c625
+  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.rb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-of-squares/sum-of-squares.rb
+          sha256 70b9abbc5c9358d58d47a63491155d8e8c2d043c6cc5205a392a5d9211908e75
+  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.rs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-of-squares/sum-of-squares.rs
+          sha256 4647f6d7595f71f325bf60aa650dafa8da73ad688d631b26ac361437a41dd20a
+  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.s'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-of-squares/sum-of-squares.s
+          sha256 539493b01aef6f9974ae4966b139a007e5029199c8bccad5ede84db61cc8a272
+  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.scala'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-of-squares/sum-of-squares.scala
+          sha256 63d66c494e7537b384d8c22538e4b17342d4479729d317a55836a2c2853d9d0b
+  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.sh'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-of-squares/sum-of-squares.sh
+          sha256 7391e3730585947c756a15c5fd80a0054bcab6a22571f545bd64f9d02cab3a26
+  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.swift'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-of-squares/sum-of-squares.swift
+          sha256 f193989e7a72204793c0c253ddb14ac85459c99a754ef930edbc0c930dc185d1
+  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.ts'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-of-squares/sum-of-squares.ts
+          sha256 04c74495ac86aa79653dac0e1a0483c1c0d364c45d433cf41f1f667ea5a6947e
+  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.v'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-of-squares/sum-of-squares.v
+          sha256 106ce569fec62fbced44a002f93386b964ef81396712cd097465c5c4b8ecd8e4
+  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.vb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-of-squares/sum-of-squares.vb
+          sha256 478a322d6aebbea558be7e9ac91405dc0a283e9bf7fd455a251a579e2062669f
+  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.wat'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-of-squares/sum-of-squares.wat
+          sha256 4b2d58953ef842ea33cf159a30c3033550531248ee1104521d097d1fcbf6ac2a
+  'golden:examples/programs/translated/sum-of-squares/sum-of-squares.zig'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-of-squares/sum-of-squares.zig
+          sha256 dadca1594c8bd2183f04763596702fcde38e533beb2aa3c9ee6104a31b082cd2
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.R'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.R
+          sha256 b0648caa6769bc77ecd88717fd431220283024973a485684e51ae1d8c2f98aee
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.adb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.adb
+          sha256 6dac87313d0c4376eeb9492a99948a1d1e398e9198183691bac7a53180f9a791
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.arm64'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.arm64
+          sha256 a9c9503a9cc5bfaff3df2fc639e54f543ce73cf79fd5323bcca161a90f12342d
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.asm'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.asm
+          sha256 c1543de7e8bf887ff6e65de26efc32bc046ee2ef2f15ad63bd2ea1555451dd5a
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.c'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.c
+          sha256 c35ba4329a0c726be90f33adb0de95f48a388f97df59111fbf62503d78812875
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.cpp'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.cpp
+          sha256 66644ee241f0691381fb26dba39ff346034db046c9ff6c82d9d1fba99139796b
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.cs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.cs
+          sha256 202c786ac52c984cdbd2280d5b58c3282501f5c471f7e23142b48ea39eb4a873
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.d'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.d
+          sha256 40ef307b1bebf84a8819a0bd5d057fdc57786068e4757912d584fd9ee50dc01a
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.dart'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.dart
+          sha256 2893623bb3801d6a7111dc1f33d0e2c4c7de27b2133e5e3228d1143bb4e029ee
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.f90'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.f90
+          sha256 2d9a79d62698bd93016d43a7823f88b34a08706678ed587539ef49c812e74138
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.gml'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.gml
+          sha256 cf112673c814e81f1896f45c0573d8040a304a7df84d4f32100b040e73c93239
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.go'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.go
+          sha256 1a1acf097d6ee2f0da7ebfe0bbe7b134df9c8dae2fb5372da0e8e403986ca29c
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.groovy'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.groovy
+          sha256 682df9475ed9598648c0390ee0ca99aeff0856a1295ba185b147f4ef355f5768
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.il'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.il
+          sha256 16acc3012e34322b8ecc5d751c0160c2911bae3d56b7b612f101a1230e41d656
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.j'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.j
+          sha256 378e209f8ace13b73693ef6bdd19677296fcbb8f870327a2f67274e365aea6f8
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.java'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.java
+          sha256 08e351a18d5df10122c075d77a5c79ee81b63486b3ecb84870eb3b6776793279
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.jl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.jl
+          sha256 e91d580fb4837766f5044bd1d238591b82c853b83422344fb72cd6f355ed6403
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.js'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.js
+          sha256 85af0e8f7bfa6afd7b8c74aca5b0bc1f4c9fc8a38286cdf5e94d138f022e62e7
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.kt'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.kt
+          sha256 97c827a6bb700eac8a7fa1357d4e7476fc15f7700f69791965b23762f8858d7c
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.lean'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.lean
+          sha256 7ce7e8ff095e2c2cf67a83e870008fda6bc4fd3ca30525f1bfb6aac2db427683
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.ll'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.ll
+          sha256 d42b82cbf002cbe97fdc6a42eb8c568cd46d81b7e8067acf6db650dc1a79ef59
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.lua'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.lua
+          sha256 f6f8b975743889a58e2170ea33d18a061fd97df44410cab908b1f98459dfad02
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.m'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.m
+          sha256 16920f297239947c0b13f921aca7445420b2c973bf34648c0970a55246469c1c
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.matlab'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.matlab
+          sha256 680e75de6e6baf4dedda63ff6aec954aabb420ece317618f3926bff99db29ed7
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.nim'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.nim
+          sha256 6a4bb8a77585ebcd250b5878a57aebc90fd38d60fef636d0c666db63df798833
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.pas'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.pas
+          sha256 cb69469973cdf6d6feae7ac6025f4ad749000ea314ae2e198007c919b71ddbdc
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.php'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.php
+          sha256 7d10da618946b7c9706e5f23b77473b00ede5bbf9af807382ddbb187239e1fa6
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.pl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.pl
+          sha256 fc82e1ba578f6ba95209072066ad84f8cb2540b4b475561c0bac2e83f83e7088
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.py'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.py
+          sha256 c06fa4d71f8bd0f9758a92c1f9ecc2353fbbca75d9d882a0be9393df340cb95c
   'golden:examples/programs/translated/temperature-conversion/temperature-conversion.rb'
     kind golden
     files
@@ -23,6 +299,12 @@ modules:
       shared
         examples/programs/translated/temperature-conversion/temperature-conversion.scala
           sha256 22399653554c5835d0d78184393c3f4a01344edf677692f6c58efbf830e8ee43
+  'golden:examples/programs/translated/temperature-conversion/temperature-conversion.sh'
+    kind golden
+    files
+      shared
+        examples/programs/translated/temperature-conversion/temperature-conversion.sh
+          sha256 21926c08fd224e1338fc9d2a2d1b8f09e186b8edd2d64d152858cd6eac5d936d
   'golden:examples/programs/translated/temperature-conversion/temperature-conversion.swift'
     kind golden
     files
@@ -118,7 +400,7 @@ modules:
     files
       shared
         examples/programs/translated/towers-of-hanoi/towers-of-hanoi.f90
-          sha256 724c5681c37d5364d2ad58050eac861d2eb9c37d58624a3c5577a2cc43240cfe
+          sha256 181462cc0634bb34b26bb2d38728de281afb40f15f30306d68fc43d63baeb36d
   'golden:examples/programs/translated/towers-of-hanoi/towers-of-hanoi.gml'
     kind golden
     files

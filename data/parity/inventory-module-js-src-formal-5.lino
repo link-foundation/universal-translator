@@ -157,7 +157,7 @@ modules:
     files
       javascript
         js/src/formal/machine-reader-wasm-binary.js
-          sha256 919e22b61e37c2e04c9ee54326009eb3137a9850f66964b3ab318431c9459182
+          sha256 a5891416eb72797a0fe55bd00612e2da09c4149599f391edc935a44421544386
           reexports
         js/src/formal/machine-reader-wasm-sections.js
           sha256 4c1899d68c50d600cea422fd454ffde5592201ee735db8a050b48db5584d5318
@@ -168,7 +168,7 @@ modules:
             readVector
       rust
         rust/src/formal/machine_reader_wasm_binary.rs
-          sha256 51cb5b0284a1bbf5be72fc1feb4d9887bc089484b77a061091abe0b73c3eb1e6
+          sha256 01150a438b40defe66abbd6842f2d9e0b326a6b5cb07fb02aafc219c4335fb86
           reexports
         rust/src/formal/machine_reader_wasm_numeric.rs
           sha256 2a9e6299559b2d31a2d9a08cffd73402ad26969d866ac7f3f8d2dad85dc140fc
@@ -244,9 +244,9 @@ modules:
       readwasmbinary
         implementations
           javascript
-            js/src/formal/machine-reader-wasm-binary.js function readWasmBinary 1298
+            js/src/formal/machine-reader-wasm-binary.js function readWasmBinary 1317
           rust
-            rust/src/formal/machine_reader_wasm_binary.rs function read_wasm_binary 1199
+            rust/src/formal/machine_reader_wasm_binary.rs function read_wasm_binary 1212
       real
         implementations
           javascript
@@ -491,6 +491,26 @@ modules:
         implementations
           javascript
             js/src/formal/machine-reader-wasm-memory.js ClassDeclaration WasmMemoryAccess 325
+  'module:js/src/formal/machine-reader-wasm-workers.js'
+    kind module
+    files
+      javascript
+        js/src/formal/machine-reader-wasm-workers.js
+          sha256 a2ce0c118091da54eb6012157e2a61a8f48997624eef5e43439711a401a75614
+          reexports
+      rust
+        rust/src/formal/machine_reader_wasm_workers.rs
+          sha256 4c03e6a4c27cc0d63d6a31fa1a7bd32cd7ec7b16a05efa245f260c56fb4c146b
+          reexports
+    api
+      read
+        implementations
+          rust
+            rust/src/formal/machine_reader_wasm_workers.rs function read 6
+      readworkerdispatch
+        implementations
+          javascript
+            js/src/formal/machine-reader-wasm-workers.js function readWorkerDispatch 3
   'module:js/src/formal/machine-reader-wasm.js'
     kind module
     files
@@ -502,14 +522,14 @@ modules:
           sha256 9b7ebc1898af641cdaa6bf85c8d885087f6c1e2dfc5695b1d1d9b03e5978f3e5
           reexports
         js/src/formal/machine-wasm.js
-          sha256 deed1d0420ef673a006d4e0efc7cb5575148a520c9e25e5af608c32557f6e713
+          sha256 99cd5ee817977693bada29b6424934b769c1f3eb8cd5861fcee283d8731b015f
           reexports
       rust
         rust/src/formal/machine_reader_wasm.rs
           sha256 1ca93591e5f953ddb6ef4b2b40a29592272bfabd54ad9172b2505543d3c6e947
           reexports
         rust/src/formal/machine_wasm.rs
-          sha256 f3014b15543ab371a587f9fb2520b2b556ce6a57b2760fcbd5ddfdefac6b55c3
+          sha256 280c06352a64e533dda66725a86938384cfb57b90f296bb7f21813a3c8f4922b
           reexports
     api
       readwat
@@ -828,6 +848,34 @@ modules:
         implementations
           javascript
             js/src/formal/machine-targets.js function supportsMachineArrayParameters 63
+  'module:js/src/formal/machine-workers.js'
+    kind module
+    files
+      javascript
+        js/src/formal/machine-workers.js
+          sha256 f2a45769dad9a8bd6c8c84d1a24dac750d561a425177e784080e6ce1b95f8df2
+          reexports
+      rust
+        rust/src/formal/machine_workers.rs
+          sha256 7c3377de8ae38fbe252bb3b1fd4289950e166312c7b2e0f7b07de5452f96a758
+          reexports
+    api
+      lower
+        implementations
+          rust
+            rust/src/formal/machine_workers.rs function lower 62
+      lowerworkers
+        implementations
+          javascript
+            js/src/formal/machine-workers.js function lowerWorkers 73
+      read
+        implementations
+          rust
+            rust/src/formal/machine_workers.rs function read 111
+      readworkers
+        implementations
+          javascript
+            js/src/formal/machine-workers.js function readWorkers 106
   'module:js/src/formal/machine.js'
     kind module
     files
@@ -897,7 +945,7 @@ modules:
     files
       javascript
         js/src/formal/names.js
-          sha256 f52171aa922b940601647b130dcd153da23345fcd2db6bae1eb9e9ecbc3a4cee
+          sha256 9c44fe05bcd3683d439904d9f8d5f6b24d0c8d123fa1cf54ed4b621110dca428
           reexports
             declaredNames
             nameWords
@@ -907,7 +955,7 @@ modules:
           reexports
       rust
         rust/src/formal/names.rs
-          sha256 5dc75fd8d58770c05aea00459968378831b427ac17817b18dd861aca5370acea
+          sha256 b043ca6890db9f2ffc5e5ca76b21508fd51145340d8d5f9dd6c15bff4d138975
           reexports
     api
       asciiname

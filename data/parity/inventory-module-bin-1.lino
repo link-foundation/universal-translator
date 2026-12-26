@@ -34,7 +34,7 @@ modules:
           sha256 f89a741a55a576bf5d9545c7d81d7aedc21392c9d8c6b21cb753767dada9e787
           reexports
         js/src/live/execution-runtime.js
-          sha256 0dc1e0161ec92a467fe4436092431c6a0bf402ae9ba40e0c91627620f7848e55
+          sha256 db59fd0fad137864fa8fd0b5977a7b7c93b4c5f89e98ae02ffdaa8191650004a
           reexports
         js/src/live/line-map.js
           sha256 257a9864c8dd448549b0c951974ef2fc424ca992038f22b8e0d3d28c02c6f043
@@ -168,7 +168,7 @@ modules:
       execute
         implementations
           javascript
-            js/src/live/execution-runtime.js function execute 97
+            js/src/live/execution-runtime.js function execute 122
       executejson
         implementations
           rust

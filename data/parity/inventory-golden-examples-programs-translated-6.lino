@@ -1,4 +1,160 @@
 modules:
+  'golden:examples/programs/translated/real-array/real-array.cpp'
+    kind golden
+    files
+      shared
+        examples/programs/translated/real-array/real-array.cpp
+          sha256 da9d6dfed9e6c8b16ff8615c1d8829b006b62aaf1426433d6ac8a32c9368c0d6
+  'golden:examples/programs/translated/real-array/real-array.cs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/real-array/real-array.cs
+          sha256 2c82c5bd77a3291d918f9edd4926ced996c1cefc3738c7ce8bb1f7108c0221b2
+  'golden:examples/programs/translated/real-array/real-array.d'
+    kind golden
+    files
+      shared
+        examples/programs/translated/real-array/real-array.d
+          sha256 e54a8d9d8cb962c7bab4e1916dba66e67e4c615440508beb0880685e3e239825
+  'golden:examples/programs/translated/real-array/real-array.dart'
+    kind golden
+    files
+      shared
+        examples/programs/translated/real-array/real-array.dart
+          sha256 32d137d37b9e673abc417f3e3a717fd7d97ec3dd2ecf7214b62a9d41e630c7fe
+  'golden:examples/programs/translated/real-array/real-array.f90'
+    kind golden
+    files
+      shared
+        examples/programs/translated/real-array/real-array.f90
+          sha256 be71f402b8be7fca3b7d869076fd90b37ca24efeffdac0162dcf201fa5d00fe1
+  'golden:examples/programs/translated/real-array/real-array.gml'
+    kind golden
+    files
+      shared
+        examples/programs/translated/real-array/real-array.gml
+          sha256 f051fd348d78657b55170782709628b12b6ca11760dde62d9270ba428af1b505
+  'golden:examples/programs/translated/real-array/real-array.go'
+    kind golden
+    files
+      shared
+        examples/programs/translated/real-array/real-array.go
+          sha256 14564d03fbef9874d1d93a02388a4c24584fa3f22893799249cb4b053833ac78
+  'golden:examples/programs/translated/real-array/real-array.groovy'
+    kind golden
+    files
+      shared
+        examples/programs/translated/real-array/real-array.groovy
+          sha256 574e891cad4c67464bdc4d553519c67b7eb804e90c553e4bb61c678840136184
+  'golden:examples/programs/translated/real-array/real-array.il'
+    kind golden
+    files
+      shared
+        examples/programs/translated/real-array/real-array.il
+          sha256 193778bbb3af86ed11b3186aa2429b98fa15f3708df80c1b7138120df3b2b068
+  'golden:examples/programs/translated/real-array/real-array.j'
+    kind golden
+    files
+      shared
+        examples/programs/translated/real-array/real-array.j
+          sha256 030a42a34d516ed306cd429c2c795d9630316d58a88009118a660017c9fd621c
+  'golden:examples/programs/translated/real-array/real-array.java'
+    kind golden
+    files
+      shared
+        examples/programs/translated/real-array/real-array.java
+          sha256 f85416c7bcbff63204ee1a8da341b7e945d654a5857e5f6a87cf203fca7b9f54
+  'golden:examples/programs/translated/real-array/real-array.jl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/real-array/real-array.jl
+          sha256 2d6e2f6d36f6da2555fee3aa6589c14cad57f14b5fa8717b204195c4b2805c7e
+  'golden:examples/programs/translated/real-array/real-array.js'
+    kind golden
+    files
+      shared
+        examples/programs/translated/real-array/real-array.js
+          sha256 291492a9ab6cb1d0e9062de4fed7a35f5a6eb616c886da69308f6cef9a4f8cc6
+  'golden:examples/programs/translated/real-array/real-array.kt'
+    kind golden
+    files
+      shared
+        examples/programs/translated/real-array/real-array.kt
+          sha256 71abfc874717928f131d3493d45b60b10e01600905d18439f43a612a02756f6b
+  'golden:examples/programs/translated/real-array/real-array.lean'
+    kind golden
+    files
+      shared
+        examples/programs/translated/real-array/real-array.lean
+          sha256 09fdd3756219898aa7f7f00d86be6ff561dbc175897afc8defc5022e14baa21a
+  'golden:examples/programs/translated/real-array/real-array.ll'
+    kind golden
+    files
+      shared
+        examples/programs/translated/real-array/real-array.ll
+          sha256 57994bdb1e49c47e65abdbaccb5adc8324e1f9e1f511624de80bbe03386f91b0
+  'golden:examples/programs/translated/real-array/real-array.lua'
+    kind golden
+    files
+      shared
+        examples/programs/translated/real-array/real-array.lua
+          sha256 a94f63558141366ea17bd5b3173455381abb5491fa20f39c925a51fc43a74447
+  'golden:examples/programs/translated/real-array/real-array.m'
+    kind golden
+    files
+      shared
+        examples/programs/translated/real-array/real-array.m
+          sha256 659054756f9b7ac50e6add491275d9cfd841a898a67d5fdea73bcb29d6527b97
+  'golden:examples/programs/translated/real-array/real-array.matlab'
+    kind golden
+    files
+      shared
+        examples/programs/translated/real-array/real-array.matlab
+          sha256 20d73a966602fb39a07fd1080e631fecbbf7575762678a772951a88fbf93bdb2
+  'golden:examples/programs/translated/real-array/real-array.nim'
+    kind golden
+    files
+      shared
+        examples/programs/translated/real-array/real-array.nim
+          sha256 ebfcf564dcb9872fd5da7e24cae803ac982bbba09215b8908169c0c5801a94f6
+  'golden:examples/programs/translated/real-array/real-array.pas'
+    kind golden
+    files
+      shared
+        examples/programs/translated/real-array/real-array.pas
+          sha256 a14c8cc0a6e40cd758a849e936c82f703f06dcc5b2368269e76e2d89d0aadf03
+  'golden:examples/programs/translated/real-array/real-array.php'
+    kind golden
+    files
+      shared
+        examples/programs/translated/real-array/real-array.php
+          sha256 a55cc355407bc8dd385e82ec389d4260b02ab76372483059c078b793a01a1b01
+  'golden:examples/programs/translated/real-array/real-array.pl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/real-array/real-array.pl
+          sha256 96b6e10342ebd789cd34c2986a43310146a537c31903dcc39d4fd1db318bdc2a
+  'golden:examples/programs/translated/real-array/real-array.py'
+    kind golden
+    files
+      shared
+        examples/programs/translated/real-array/real-array.py
+          sha256 edcb8f87be3edca556f3ad1f1b99f77c158214c82136943b354dd603f0b9157e
+  'golden:examples/programs/translated/real-array/real-array.rb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/real-array/real-array.rb
+          sha256 c6792282d09802f3409467d454e30036a8636a8f23a71a65521a4c26e70bedba
+  'golden:examples/programs/translated/real-array/real-array.rs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/real-array/real-array.rs
+          sha256 aa5ce828173ca79a8838372bfdf98cf880e697f8c8abd18cffd73aa7a864b4f3
   'golden:examples/programs/translated/real-array/real-array.s'
     kind golden
     files
@@ -11,6 +167,12 @@ modules:
       shared
         examples/programs/translated/real-array/real-array.scala
           sha256 c26dcaf1dfc1c3f35af66a60fb0b1e2694170c07b6991b1a41067f8d4505f177
+  'golden:examples/programs/translated/real-array/real-array.sh'
+    kind golden
+    files
+      shared
+        examples/programs/translated/real-array/real-array.sh
+          sha256 02df2f21c05e15e1030f14905e244a4cf00f7541ffe4de91be30306594122a4b
   'golden:examples/programs/translated/real-array/real-array.swift'
     kind golden
     files
@@ -106,7 +268,7 @@ modules:
     files
       shared
         examples/programs/translated/repeat-a-string/repeat-a-string.f90
-          sha256 0cd37525ec0b21bac844a230f23638833000f1b57437b00decdf383a32c62772
+          sha256 6810ca0518395488e8806a9b149d6db68c6f8ae5d9bae05c61617481b96c6db8
   'golden:examples/programs/translated/repeat-a-string/repeat-a-string.gml'
     kind golden
     files
@@ -767,6 +929,18 @@ modules:
       shared
         examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.zig
           sha256 b0217cafcd42c4fc3d368e4e267aef5626510b1b19f47c4c91f8d771b0a14607
+  'golden:examples/programs/translated/sockets/sockets.R'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sockets/sockets.R
+          sha256 2bfae9666bdf26f6976ac0ba046e61a4b23a6b927d11004783f4f87ed1d1d1de
+  'golden:examples/programs/translated/sockets/sockets.adb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sockets/sockets.adb
+          sha256 60847f8d1f0d556b1ec901625f2291f7f20689bda1996ec4ca0eb181a30d92cd
   'golden:examples/programs/translated/sockets/sockets.arm64'
     kind golden
     files
@@ -797,6 +971,30 @@ modules:
       shared
         examples/programs/translated/sockets/sockets.cs
           sha256 f4ff85689c3669d17f4cb3502486f5322b39586d9bea3e35bcfc512defe22104
+  'golden:examples/programs/translated/sockets/sockets.d'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sockets/sockets.d
+          sha256 66075a316d97cf07c711d287fd523b60e4c6b4edd8c6dcd8587c7621ea04d256
+  'golden:examples/programs/translated/sockets/sockets.dart'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sockets/sockets.dart
+          sha256 74edfb780780ff1322cb63b9b891ed3b7d05deae531f106ce782623eec7ce36d
+  'golden:examples/programs/translated/sockets/sockets.f90'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sockets/sockets.f90
+          sha256 76760be6acda812274b421f3c46ab666bd7460ad8d11792c4848b9b43da0bc81
+  'golden:examples/programs/translated/sockets/sockets.gml'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sockets/sockets.gml
+          sha256 fc91d8cced443263126e11587855ef364323b2005df2be0a0c368b1ced88be20
   'golden:examples/programs/translated/sockets/sockets.go'
     kind golden
     files
@@ -827,30 +1025,78 @@ modules:
       shared
         examples/programs/translated/sockets/sockets.java
           sha256 c1dc4ff1b3b00faa78a257982ebec6e542fd932ef2b727f40b7406793a22df31
+  'golden:examples/programs/translated/sockets/sockets.jl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sockets/sockets.jl
+          sha256 36e1a6356f40f7bd2488be773fd852eeeb4e60281c25dab6cb79b14797a497fa
+  'golden:examples/programs/translated/sockets/sockets.js'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sockets/sockets.js
+          sha256 d0c148bfcfb5fcf7a3f89d2b36b32c5c39a7d19eea2d9b53ca9d153220d3ba3f
   'golden:examples/programs/translated/sockets/sockets.kt'
     kind golden
     files
       shared
         examples/programs/translated/sockets/sockets.kt
           sha256 94ea985581b95b72f3d8af7468c157c73d372b457000568bcdb0f6c7eee18863
+  'golden:examples/programs/translated/sockets/sockets.lean'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sockets/sockets.lean
+          sha256 e251b81c029e0638bb0b25eff084e4b04f5e6a7fff81a6b0710c6f7c637a3bec
   'golden:examples/programs/translated/sockets/sockets.ll'
     kind golden
     files
       shared
         examples/programs/translated/sockets/sockets.ll
           sha256 750488a26ed7aa8466ea2abf17e84e159397a4d141bca49716e804f346bbb965
+  'golden:examples/programs/translated/sockets/sockets.lua'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sockets/sockets.lua
+          sha256 987be43dec4776a11d67e5b356658ea2ce30c15e790f8ab78188f507a564f9bf
   'golden:examples/programs/translated/sockets/sockets.m'
     kind golden
     files
       shared
         examples/programs/translated/sockets/sockets.m
           sha256 f800ba21b6640b291423b618df938b47e8c24950fa6bbed794e686f2422f64b8
+  'golden:examples/programs/translated/sockets/sockets.matlab'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sockets/sockets.matlab
+          sha256 5e31d55f4dadede71b71aa1a362c2c8675bea6d1d3fcd35f01bc8589249aea42
+  'golden:examples/programs/translated/sockets/sockets.nim'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sockets/sockets.nim
+          sha256 e270b703ea70daa29864dce72409de3133c05c3c4a961d8ccc2e9249878a3c74
+  'golden:examples/programs/translated/sockets/sockets.pas'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sockets/sockets.pas
+          sha256 4dfe3215278caf9d7604f51fe72cea566e1b45ad8df0c451c459bc62bd7e8fc8
+  'golden:examples/programs/translated/sockets/sockets.php'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sockets/sockets.php
+          sha256 a4aa928e51b803c7af441853831a33b974351626b5e938b8659d5cf57c663188
   'golden:examples/programs/translated/sockets/sockets.pl'
     kind golden
     files
       shared
         examples/programs/translated/sockets/sockets.pl
-          sha256 e84659df8609553b086b544468c6244f89c78081207a70d2f121aabee7ca56f8
+          sha256 b9c4924ca9f6e40383377950f28a8895535838af950331c33c1b401211b28883
   'golden:examples/programs/translated/sockets/sockets.py'
     kind golden
     files
@@ -881,6 +1127,30 @@ modules:
       shared
         examples/programs/translated/sockets/sockets.scala
           sha256 3a55bf668e035c4660f83a8d72f19aa31d62296decb6645bd8e785bfdbb17bdb
+  'golden:examples/programs/translated/sockets/sockets.sh'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sockets/sockets.sh
+          sha256 5316395d6fdb0e9f239e2c722f29966e5356b4ea5fb25e6be4f52a4f47b36d42
+  'golden:examples/programs/translated/sockets/sockets.swift'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sockets/sockets.swift
+          sha256 5fdf89d885823c10df71e47e4d24a7f065b592ec330beb674a8e404f226a50ae
+  'golden:examples/programs/translated/sockets/sockets.ts'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sockets/sockets.ts
+          sha256 05d408a81e80aa05c150e063beed2ab886fd8a1a42a32f3ff1fd4dfc428247e7
+  'golden:examples/programs/translated/sockets/sockets.v'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sockets/sockets.v
+          sha256 bb09483d5c1905d04c979fe93984ca448174a8f6474d937b70262c719dbd5a8d
   'golden:examples/programs/translated/sockets/sockets.vb'
     kind golden
     files
@@ -893,6 +1163,12 @@ modules:
       shared
         examples/programs/translated/sockets/sockets.wat
           sha256 8fa6270f0caba810b86e4f684522fd90124c51ee54c6fc7dcf29a73a3b8f680b
+  'golden:examples/programs/translated/sockets/sockets.zig'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sockets/sockets.zig
+          sha256 3eb8e5868f4af24915c0fe609cb3ff99bbe9364220e8f31242971d3f5590aba6
   'golden:examples/programs/translated/stack/stack.R'
     kind golden
     files
@@ -1217,279 +1493,3 @@ modules:
       shared
         examples/programs/translated/string-comparison/string-comparison.il
           sha256 8a04fa65c9c902fccf85232000b144f9789c07b6a0b3b80b406071f5c3254b4d
-  'golden:examples/programs/translated/string-comparison/string-comparison.j'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.j
-          sha256 ec7732b25d111074cd39f2396dcfd0cb5d2899f2257c58acd18326bc10f7fca5
-  'golden:examples/programs/translated/string-comparison/string-comparison.java'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.java
-          sha256 4cd4979fe0b5c76c9e657689c8eb2399c6380ba089e8e6802c82edef784077c4
-  'golden:examples/programs/translated/string-comparison/string-comparison.jl'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.jl
-          sha256 a690d962b23ce8267e8a88f2c390fca55976d2411bef7e6b74abbfb9f7afc69b
-  'golden:examples/programs/translated/string-comparison/string-comparison.js'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.js
-          sha256 a286ddf6f2eb60571cfc787beaa493145edd8d4c706dbd0cf270e1321e6b845f
-  'golden:examples/programs/translated/string-comparison/string-comparison.kt'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.kt
-          sha256 e50ac3a027cf38fe4a9eef4749b23a47bc749c56870dd41004d02144b1dad2db
-  'golden:examples/programs/translated/string-comparison/string-comparison.lean'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.lean
-          sha256 7d705c4018a2eac4570d3e26b557859c540a3e3e6edd9a381e470686998ad859
-  'golden:examples/programs/translated/string-comparison/string-comparison.ll'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.ll
-          sha256 90dfd489c8cb530ca1aeab643942350f93c3931d729518bc775c7375f80c1a7a
-  'golden:examples/programs/translated/string-comparison/string-comparison.lua'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.lua
-          sha256 d025b29621d70eecd45004afd4ccb5bfbfd709ee363af747f02819c9d3be5bba
-  'golden:examples/programs/translated/string-comparison/string-comparison.m'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.m
-          sha256 0f9a1650e081855273ee804b76c7f294fe5cbd6fd31c9192661c4fbd7798ce23
-  'golden:examples/programs/translated/string-comparison/string-comparison.matlab'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.matlab
-          sha256 e061d9b2b2602e6ac90227cb51d471f08cb02cef84bf6f9758caed7f81840223
-  'golden:examples/programs/translated/string-comparison/string-comparison.nim'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.nim
-          sha256 9b3bedf9c528209f19f33df4cd4f9899a53a1c67a7ea08dbe27ef630eb1167e2
-  'golden:examples/programs/translated/string-comparison/string-comparison.pas'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.pas
-          sha256 8194c051e00555fb271fbfecd82357ef876fe5beaa845cf0f3892b292657be4a
-  'golden:examples/programs/translated/string-comparison/string-comparison.php'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.php
-          sha256 d470492dbd926740895c1c2fd5ef714a7e65e272cc034d539eb9f29662930b33
-  'golden:examples/programs/translated/string-comparison/string-comparison.pl'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.pl
-          sha256 0feaa74e4a3fcf491250678f65c32db435d71be9aba80aef137c727839f11950
-  'golden:examples/programs/translated/string-comparison/string-comparison.py'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.py
-          sha256 9504000bc8091b2092900d759a9bbbc191c52d722295d0440bb21789fbe16dd7
-  'golden:examples/programs/translated/string-comparison/string-comparison.rb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.rb
-          sha256 6e983a9bf9576017245b59d95eda2726175a6031e2a1791c919dfa4aa93167a8
-  'golden:examples/programs/translated/string-comparison/string-comparison.rs'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.rs
-          sha256 75ae2631c78fdbf84a099795363aeb929017e82cbe104a9a677870c4edb8e96c
-  'golden:examples/programs/translated/string-comparison/string-comparison.s'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.s
-          sha256 4c19bb00186cd4a016323e18e3f282294f923beb12b97ce2fbc02720b5131fb3
-  'golden:examples/programs/translated/string-comparison/string-comparison.scala'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.scala
-          sha256 017d010e9c673cf3490786a98df6377f57260f3573c81dfb9f409f7cd5462655
-  'golden:examples/programs/translated/string-comparison/string-comparison.sh'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.sh
-          sha256 630a5dbbb56cb247604b9840eb7aff01156c59016fa9a2d2c30691c16713bb6d
-  'golden:examples/programs/translated/string-comparison/string-comparison.swift'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.swift
-          sha256 b6c13e6cd6331750bec92e8eaf77f44c4b2248b2ccb542d8e28b117e5dbaf516
-  'golden:examples/programs/translated/string-comparison/string-comparison.ts'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.ts
-          sha256 5471823b04f4525961e7d047cb347d58ec3cbec3eed0236ca01b51f33732865d
-  'golden:examples/programs/translated/string-comparison/string-comparison.v'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.v
-          sha256 8c7945610e97afe67279bcd6b79dd036ac56b238f6a191f51a97432419d71dab
-  'golden:examples/programs/translated/string-comparison/string-comparison.vb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.vb
-          sha256 051a8f38e067b53f82eef060d61a1a9167fa0091a1c42c74f20c8d6a7866a198
-  'golden:examples/programs/translated/string-comparison/string-comparison.wat'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.wat
-          sha256 ba037b9b7d1700028a884e1593fef8ebd8b5190a7b503ad2423f7c233d2a9926
-  'golden:examples/programs/translated/string-comparison/string-comparison.zig'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-comparison/string-comparison.zig
-          sha256 ec0f653adc6a50fbd9dd08717b2f9271ca6933a93932007cb214817427cf01a1
-  'golden:examples/programs/translated/string-length/string-length.R'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-length/string-length.R
-          sha256 9f49610f4c1257826c598788fd50d29a92378f7ba0c1e6d0813e2c87c97a5383
-  'golden:examples/programs/translated/string-length/string-length.adb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-length/string-length.adb
-          sha256 927a31fe7e7fc6de458abb013214ffe83ef676002a6d69ba6a5836ae0247a354
-  'golden:examples/programs/translated/string-length/string-length.arm64'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-length/string-length.arm64
-          sha256 de37f1f6bdfe1e7a52fd28211b21c8c4b911efb34b6c0a2b8b1dde7a56fb2b36
-  'golden:examples/programs/translated/string-length/string-length.asm'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-length/string-length.asm
-          sha256 e6d9682cfea840048a89e6d5f3ccd393ede6c03703beb6c4460b994ef8c01fd4
-  'golden:examples/programs/translated/string-length/string-length.c'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-length/string-length.c
-          sha256 f2d083f6708b3e73425fc17af2a610ff04151f9052668df9252fcf6a5e23e88e
-  'golden:examples/programs/translated/string-length/string-length.cpp'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-length/string-length.cpp
-          sha256 c1dd594f01e7829ab4f85d38263437b504572d536206f5bb7f0d84b67519e100
-  'golden:examples/programs/translated/string-length/string-length.cs'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-length/string-length.cs
-          sha256 ccf06d88cb31bac62d41699a45ed734cb684006334dc68cc0d22b1725b1eb89f
-  'golden:examples/programs/translated/string-length/string-length.d'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-length/string-length.d
-          sha256 4d61f898b3b41265c5f29274b569b5ecdeed0885dce36febd5c0e23f5d9f24e7
-  'golden:examples/programs/translated/string-length/string-length.dart'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-length/string-length.dart
-          sha256 a17fdcb2c21bedd22e7d7b6f4d79f7b0e6efb9e7fb80ba01ab6da1b1cf99af6e
-  'golden:examples/programs/translated/string-length/string-length.f90'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-length/string-length.f90
-          sha256 0c5d2c724714784ba24b4ebd556ce8ed913248cad7125654596fef9d7790568e
-  'golden:examples/programs/translated/string-length/string-length.gml'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-length/string-length.gml
-          sha256 29b613f84d28be800c48340ce62222c0ced5cc8241a59ff1f8a500c4c0726a87
-  'golden:examples/programs/translated/string-length/string-length.go'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-length/string-length.go
-          sha256 3afebcac5aae02295f70603e7b57df300b7d69794dca79dab24a4d41bc8d5280
-  'golden:examples/programs/translated/string-length/string-length.groovy'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-length/string-length.groovy
-          sha256 e3ad6d7acd7dfd23a763b34c89d148f207d96b84482919efe96eb31d1c7262eb
-  'golden:examples/programs/translated/string-length/string-length.il'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-length/string-length.il
-          sha256 30542d6566159bf6ccbd2f9d73aa47223a2b7cf5bccbced0cea781f90691b6c6
-  'golden:examples/programs/translated/string-length/string-length.j'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-length/string-length.j
-          sha256 fd08d7aa43ea379e6926acf21f5bb828c59ef3cbe7a9eae3536187d901f58226
-  'golden:examples/programs/translated/string-length/string-length.java'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-length/string-length.java
-          sha256 3814ba0d3b17aa2102987bf273e2615c801233617972db19a4b151fe70db92bf
-  'golden:examples/programs/translated/string-length/string-length.jl'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-length/string-length.jl
-          sha256 96f97ce57e86b99bcbcace49f455989150b77ba3d59d55fc76102132654f0f48
-  'golden:examples/programs/translated/string-length/string-length.js'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-length/string-length.js
-          sha256 b0b1ccb857da3e39d0fe82c1ef23c142f8c7e134557d5aa41c7d312697667532
-  'golden:examples/programs/translated/string-length/string-length.kt'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-length/string-length.kt
-          sha256 7549de1df54a98ab0211209ca0c566ed68cc3a5bfddb708f278b7f77270a6f2e
-  'golden:examples/programs/translated/string-length/string-length.lean'
-    kind golden
-    files
-      shared
-        examples/programs/translated/string-length/string-length.lean
-          sha256 7f038f8aa9dc0e3376f4560c93d3d315d6f233b81d09e634f086b40d71cc67e3

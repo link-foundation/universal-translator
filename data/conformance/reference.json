@@ -143,51 +143,35 @@
   "programs": {
     "ackermann-function.js": {
       "language": "javascript",
-      "refusals": {
-        "non-equational-program": ["agda"]
-      }
+      "refusals": {}
     },
     "associative-array-creation.js": {
       "language": "javascript",
-      "refusals": {
-        "common-collections": ["agda"]
-      }
+      "refusals": {}
     },
     "associative-array-iteration.js": {
       "language": "javascript",
-      "refusals": {
-        "array-operations": ["agda"]
-      }
+      "refusals": {}
     },
     "bubble-sort.js": {
       "language": "javascript",
-      "refusals": {
-        "array-operations": ["agda"]
-      }
+      "refusals": {}
     },
     "command-line-arguments.js": {
       "language": "javascript",
-      "refusals": {
-        "array-operations": ["agda"]
-      }
+      "refusals": {}
     },
     "count-occurrences-of-a-substring.js": {
       "language": "javascript",
-      "refusals": {
-        "non-equational-program": ["agda"]
-      }
+      "refusals": {}
     },
     "factorial.js": {
       "language": "javascript",
-      "refusals": {
-        "non-equational-program": ["agda"]
-      }
+      "refusals": {}
     },
     "fibonacci-sequence.js": {
       "language": "javascript",
-      "refusals": {
-        "non-equational-program": ["agda"]
-      }
+      "refusals": {}
     },
     "fizz-buzz.js": {
       "language": "javascript",
@@ -195,21 +179,15 @@
     },
     "greatest-common-divisor.js": {
       "language": "javascript",
-      "refusals": {
-        "non-equational-program": ["agda"]
-      }
+      "refusals": {}
     },
     "greatest-element-of-a-list.js": {
       "language": "javascript",
-      "refusals": {
-        "array-operations": ["agda"]
-      }
+      "refusals": {}
     },
     "hailstone-sequence.js": {
       "language": "javascript",
-      "refusals": {
-        "non-equational-program": ["agda"]
-      }
+      "refusals": {}
     },
     "hello-world.js": {
       "language": "javascript",
@@ -217,290 +195,143 @@
     },
     "leap-year.js": {
       "language": "javascript",
-      "refusals": {
-        "non-equational-program": ["agda"]
-      }
+      "refusals": {}
     },
     "library-member-resolution.js": {
       "language": "javascript",
-      "refusals": {
-        "absolute-value": ["agda"]
-      }
+      "refusals": {}
     },
     "linear-search.js": {
       "language": "javascript",
-      "refusals": {
-        "array-operations": ["agda"]
-      }
+      "refusals": {}
     },
     "loops-foreach.js": {
       "language": "javascript",
-      "refusals": {
-        "array-operations": ["agda"]
-      }
+      "refusals": {}
     },
     "mutual-recursion.js": {
       "language": "javascript",
-      "refusals": {
-        "non-equational-program": ["agda"]
-      }
+      "refusals": {}
     },
     "ninety-nine-bottles.js": {
       "language": "javascript",
-      "refusals": {
-        "non-equational-program": ["agda"]
-      }
+      "refusals": {}
     },
     "palindrome-detection.js": {
       "language": "javascript",
-      "refusals": {
-        "non-equational-program": ["agda"]
-      }
+      "refusals": {}
     },
     "perfect-numbers.js": {
       "language": "javascript",
-      "refusals": {
-        "non-equational-program": ["agda"]
-      }
+      "refusals": {}
     },
     "primality-by-trial-division.js": {
       "language": "javascript",
-      "refusals": {
-        "non-equational-program": ["agda"]
-      }
+      "refusals": {}
     },
     "queue-definition.js": {
       "language": "javascript",
-      "refusals": {
-        "common-collections": ["agda"]
-      }
+      "refusals": {}
     },
     "read-a-file-line-by-line.js": {
       "language": "javascript",
-      "refusals": {
-        "array-operations": ["agda"]
-      }
+      "refusals": {}
     },
     "real-array.js": {
       "language": "javascript",
-      "refusals": {
-        "real-number": ["bash"],
-        "array-operations": ["agda"]
-      }
+      "refusals": {}
     },
     "repeat-a-string.js": {
       "language": "javascript",
-      "refusals": {
-        "non-equational-program": ["agda"]
-      }
+      "refusals": {}
     },
     "reverse-a-string.js": {
       "language": "javascript",
-      "refusals": {
-        "array-operations": ["agda"]
-      }
+      "refusals": {}
     },
     "sieve-of-eratosthenes.js": {
       "language": "javascript",
-      "refusals": {
-        "array-operations": ["agda"]
-      }
+      "refusals": {}
     },
     "stack.js": {
       "language": "javascript",
-      "refusals": {
-        "common-collections": ["agda"]
-      }
+      "refusals": {}
     },
     "string-comparison.js": {
       "language": "javascript",
-      "refusals": {
-        "text-comparison": ["agda"]
-      }
+      "refusals": {}
     },
     "string-length.js": {
       "language": "javascript",
-      "refusals": {
-        "text-length": ["agda"]
-      }
+      "refusals": {}
     },
     "substring.js": {
       "language": "javascript",
-      "refusals": {
-        "non-equational-program": ["agda"]
-      }
+      "refusals": {}
     },
     "sum-and-product-of-an-array.js": {
       "language": "javascript",
-      "refusals": {
-        "array-operations": ["agda"]
-      }
+      "refusals": {}
     },
     "sum-digits-of-an-integer.js": {
       "language": "javascript",
-      "refusals": {
-        "non-equational-program": ["agda"]
-      }
+      "refusals": {}
     },
     "sum-multiples-of-3-and-5.js": {
       "language": "javascript",
-      "refusals": {
-        "non-equational-program": ["agda"]
-      }
+      "refusals": {}
     },
     "sum-of-squares.js": {
       "language": "javascript",
-      "refusals": {
-        "non-equational-program": ["agda"]
-      }
+      "refusals": {}
     },
     "temperature-conversion.js": {
       "language": "javascript",
-      "refusals": {
-        "real-number": ["bash"],
-        "non-equational-program": ["agda"]
-      }
+      "refusals": {}
     },
     "towers-of-hanoi.js": {
       "language": "javascript",
-      "refusals": {
-        "non-equational-program": ["agda"]
-      }
+      "refusals": {}
     },
     "user-input-text.js": {
       "language": "javascript",
-      "refusals": {
-        "standard-input": ["agda"]
-      }
+      "refusals": {}
     },
     "write-entire-file.js": {
       "language": "javascript",
-      "refusals": {
-        "file-io": ["agda"]
-      }
+      "refusals": {}
     },
     "callables/apply-a-callback-to-an-array.js": {
       "language": "javascript",
-      "refusals": {
-        "array-operations": ["agda"]
-      }
+      "refusals": {}
     },
     "callables/closures-value-capture.js": {
       "language": "javascript",
-      "refusals": {
-        "non-equational-program": ["agda"]
-      }
+      "refusals": {}
     },
     "callables/function-composition.js": {
       "language": "javascript",
-      "refusals": {
-        "non-scalar-program": ["agda"]
-      }
+      "refusals": {}
     },
     "callables/higher-order-functions.js": {
       "language": "javascript",
-      "refusals": {
-        "non-scalar-program": ["agda"]
-      }
+      "refusals": {}
     },
     "objects-and-concurrency/classes.js": {
       "language": "javascript",
-      "refusals": {
-        "non-scalar-program": ["agda"]
-      }
+      "refusals": {}
     },
     "objects-and-concurrency/concurrent-computing.py": {
       "language": "python",
-      "refusals": {
-        "threads": [
-          "javascript",
-          "javascript@es6",
-          "javascript@es5",
-          "typescript",
-          "lua",
-          "lua@5.3",
-          "lua@5.1",
-          "php",
-          "php@7",
-          "php@5",
-          "swift",
-          "swift@2",
-          "swift@1",
-          "dart",
-          "julia",
-          "r",
-          "nim",
-          "d",
-          "matlab",
-          "lean",
-          "rocq"
-        ],
-        "function-value": [
-          "pascal",
-          "fortran",
-          "ada",
-          "bash",
-          "zig",
-          "gml",
-          "nasm",
-          "gas",
-          "arm64",
-          "cil",
-          "jvm",
-          "llvm",
-          "wat"
-        ],
-        "non-scalar-program": [
-          "agda",
-          "blood",
-          "crystal",
-          "elixir",
-          "kova",
-          "rattle"
-        ]
-      }
+      "refusals": {}
     },
     "objects-and-concurrency/polymorphism.js": {
       "language": "javascript",
-      "refusals": {
-        "non-equational-program": ["agda"]
-      }
+      "refusals": {}
     },
     "objects-and-concurrency/sockets.py": {
       "language": "python",
-      "refusals": {
-        "tcp-sockets": [
-          "javascript",
-          "javascript@es6",
-          "javascript@es5",
-          "typescript",
-          "lua",
-          "lua@5.3",
-          "lua@5.1",
-          "php",
-          "php@7",
-          "php@5",
-          "swift",
-          "swift@2",
-          "swift@1",
-          "dart",
-          "julia",
-          "r",
-          "nim",
-          "d",
-          "pascal",
-          "fortran",
-          "ada",
-          "bash",
-          "matlab",
-          "zig",
-          "lean",
-          "rocq",
-          "gml"
-        ],
-        "non-equational-program": ["agda"],
-        "non-scalar-program": ["blood", "crystal", "elixir", "kova", "rattle"]
-      }
+      "refusals": {}
     }
   }
 }

@@ -1,4 +1,160 @@
 modules:
+  'golden:examples/programs/translated/ninety-nine-bottles/ninety-nine-bottles.v'
+    kind golden
+    files
+      shared
+        examples/programs/translated/ninety-nine-bottles/ninety-nine-bottles.v
+          sha256 4e5b70d911a79c2fbf97a8366abd881f95f7bd483f24201c5fcb3e0444ee4a9f
+  'golden:examples/programs/translated/ninety-nine-bottles/ninety-nine-bottles.vb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/ninety-nine-bottles/ninety-nine-bottles.vb
+          sha256 ac882bff3403366cd348a1c79ef2a856e561a4f25e31c3de5fcd714e7c8bf23d
+  'golden:examples/programs/translated/ninety-nine-bottles/ninety-nine-bottles.wat'
+    kind golden
+    files
+      shared
+        examples/programs/translated/ninety-nine-bottles/ninety-nine-bottles.wat
+          sha256 33258cf2a9150a9ef6fd803e7c287d67920952187d41e21559e888b43d995db6
+  'golden:examples/programs/translated/ninety-nine-bottles/ninety-nine-bottles.zig'
+    kind golden
+    files
+      shared
+        examples/programs/translated/ninety-nine-bottles/ninety-nine-bottles.zig
+          sha256 d386c061914d3dcd9dc88b58b4905e486bbd1b1d8ef69738b35df6c8339dd74f
+  'golden:examples/programs/translated/palindrome-detection/palindrome-detection.R'
+    kind golden
+    files
+      shared
+        examples/programs/translated/palindrome-detection/palindrome-detection.R
+          sha256 f1181ddbf46d96c3d3e509223915b0a57bf634cda6a80506ec8abf0465f12c68
+  'golden:examples/programs/translated/palindrome-detection/palindrome-detection.adb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/palindrome-detection/palindrome-detection.adb
+          sha256 1a2cb14c3ba79a660c57b43662dabfff1dce6f73a9d82f8c8782b2ce48323824
+  'golden:examples/programs/translated/palindrome-detection/palindrome-detection.arm64'
+    kind golden
+    files
+      shared
+        examples/programs/translated/palindrome-detection/palindrome-detection.arm64
+          sha256 14ab04fad1f8af62f49300c457c937ad143ce1240bd7ba42e0d0ff8254c6fe83
+  'golden:examples/programs/translated/palindrome-detection/palindrome-detection.asm'
+    kind golden
+    files
+      shared
+        examples/programs/translated/palindrome-detection/palindrome-detection.asm
+          sha256 48d274fe36fabf6ee645855124a705aef30307355e6c4936c87836bd1fc54f5a
+  'golden:examples/programs/translated/palindrome-detection/palindrome-detection.c'
+    kind golden
+    files
+      shared
+        examples/programs/translated/palindrome-detection/palindrome-detection.c
+          sha256 eb480160302bb9ebd0c6e2c44249f352b355ddbc7d7df7a39b9193095d9a0b93
+  'golden:examples/programs/translated/palindrome-detection/palindrome-detection.cpp'
+    kind golden
+    files
+      shared
+        examples/programs/translated/palindrome-detection/palindrome-detection.cpp
+          sha256 b498c43a9da8ecd025a678bc983d15b21cab8c069be08924a4c4673fd15f073e
+  'golden:examples/programs/translated/palindrome-detection/palindrome-detection.cs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/palindrome-detection/palindrome-detection.cs
+          sha256 5fccbc725d8bd58128a0fa924511c3c7b503a3e2c3be95732e574ae95cd41e19
+  'golden:examples/programs/translated/palindrome-detection/palindrome-detection.d'
+    kind golden
+    files
+      shared
+        examples/programs/translated/palindrome-detection/palindrome-detection.d
+          sha256 c840837f5832351679e52c85baf64f24bfa57d0bd14e68bec22a34be5b6f8ac1
+  'golden:examples/programs/translated/palindrome-detection/palindrome-detection.dart'
+    kind golden
+    files
+      shared
+        examples/programs/translated/palindrome-detection/palindrome-detection.dart
+          sha256 08b5688485d26cacc39f9e2871277c55ba96d4dbbfff92a58c2a456654c1c144
+  'golden:examples/programs/translated/palindrome-detection/palindrome-detection.f90'
+    kind golden
+    files
+      shared
+        examples/programs/translated/palindrome-detection/palindrome-detection.f90
+          sha256 d2a2ebb6c1c9a3235f765362a1c6ba2716d429db28497fb965076640462375a8
+  'golden:examples/programs/translated/palindrome-detection/palindrome-detection.gml'
+    kind golden
+    files
+      shared
+        examples/programs/translated/palindrome-detection/palindrome-detection.gml
+          sha256 d3c3b23cb676c4d4636baeb254820a08792d63e25a6a18400d0751d054b706f2
+  'golden:examples/programs/translated/palindrome-detection/palindrome-detection.go'
+    kind golden
+    files
+      shared
+        examples/programs/translated/palindrome-detection/palindrome-detection.go
+          sha256 5d25cee8b6907a572123291a2180f803c7675413544b271c3fdd7e77e2d21f27
+  'golden:examples/programs/translated/palindrome-detection/palindrome-detection.groovy'
+    kind golden
+    files
+      shared
+        examples/programs/translated/palindrome-detection/palindrome-detection.groovy
+          sha256 2dd83a6d102bca3ebba74a45f7be30f0ee82b8d15f46aa67238b6659487e81bc
+  'golden:examples/programs/translated/palindrome-detection/palindrome-detection.il'
+    kind golden
+    files
+      shared
+        examples/programs/translated/palindrome-detection/palindrome-detection.il
+          sha256 957e461fe4a22d5df5f76206faa09c0f44845a15614c6023d86bdc03ef5472ad
+  'golden:examples/programs/translated/palindrome-detection/palindrome-detection.j'
+    kind golden
+    files
+      shared
+        examples/programs/translated/palindrome-detection/palindrome-detection.j
+          sha256 5b8c82ef09edf29af151a6c6556705a042019ff8959cda81c3310d0ed555f230
+  'golden:examples/programs/translated/palindrome-detection/palindrome-detection.java'
+    kind golden
+    files
+      shared
+        examples/programs/translated/palindrome-detection/palindrome-detection.java
+          sha256 09ee9af8ec98b25e7a04b7f0be3a90522153ce8bac6e60dcebe7db5f4a159e55
+  'golden:examples/programs/translated/palindrome-detection/palindrome-detection.jl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/palindrome-detection/palindrome-detection.jl
+          sha256 798dab9fd36ebeb9ef647dd9c9c4a4525184e7dcef0ac1a0170b3c2271b08aee
+  'golden:examples/programs/translated/palindrome-detection/palindrome-detection.js'
+    kind golden
+    files
+      shared
+        examples/programs/translated/palindrome-detection/palindrome-detection.js
+          sha256 83bfbbb47e4760aa8677fb15fe51b69881ab586ed96b202601439684e426b796
+  'golden:examples/programs/translated/palindrome-detection/palindrome-detection.kt'
+    kind golden
+    files
+      shared
+        examples/programs/translated/palindrome-detection/palindrome-detection.kt
+          sha256 b76b2c10add3c28ca460bd0bdab278a236361befa087f9a7c8b26f62323efd64
+  'golden:examples/programs/translated/palindrome-detection/palindrome-detection.lean'
+    kind golden
+    files
+      shared
+        examples/programs/translated/palindrome-detection/palindrome-detection.lean
+          sha256 5d583ba2fd293a7e33c824cad24422952e31ce95278d7f2dc15f7f841aad2cf0
+  'golden:examples/programs/translated/palindrome-detection/palindrome-detection.ll'
+    kind golden
+    files
+      shared
+        examples/programs/translated/palindrome-detection/palindrome-detection.ll
+          sha256 410fdef3d651f429431d2904ab06aa6ed966b9dafdcc482e391704348af97543
+  'golden:examples/programs/translated/palindrome-detection/palindrome-detection.lua'
+    kind golden
+    files
+      shared
+        examples/programs/translated/palindrome-detection/palindrome-detection.lua
+          sha256 60d6b357b79556b65992030a71197e717cb48096840f950d23f297bd66bc1784
   'golden:examples/programs/translated/palindrome-detection/palindrome-detection.m'
     kind golden
     files
@@ -1337,159 +1493,3 @@ modules:
       shared
         examples/programs/translated/real-array/real-array.c
           sha256 9a6bb197eb96c9a4ef7ab369462a3e198754f200edc345661c83a323d9f37ef5
-  'golden:examples/programs/translated/real-array/real-array.cpp'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.cpp
-          sha256 da9d6dfed9e6c8b16ff8615c1d8829b006b62aaf1426433d6ac8a32c9368c0d6
-  'golden:examples/programs/translated/real-array/real-array.cs'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.cs
-          sha256 2c82c5bd77a3291d918f9edd4926ced996c1cefc3738c7ce8bb1f7108c0221b2
-  'golden:examples/programs/translated/real-array/real-array.d'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.d
-          sha256 e54a8d9d8cb962c7bab4e1916dba66e67e4c615440508beb0880685e3e239825
-  'golden:examples/programs/translated/real-array/real-array.dart'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.dart
-          sha256 32d137d37b9e673abc417f3e3a717fd7d97ec3dd2ecf7214b62a9d41e630c7fe
-  'golden:examples/programs/translated/real-array/real-array.f90'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.f90
-          sha256 be71f402b8be7fca3b7d869076fd90b37ca24efeffdac0162dcf201fa5d00fe1
-  'golden:examples/programs/translated/real-array/real-array.gml'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.gml
-          sha256 f051fd348d78657b55170782709628b12b6ca11760dde62d9270ba428af1b505
-  'golden:examples/programs/translated/real-array/real-array.go'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.go
-          sha256 14564d03fbef9874d1d93a02388a4c24584fa3f22893799249cb4b053833ac78
-  'golden:examples/programs/translated/real-array/real-array.groovy'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.groovy
-          sha256 574e891cad4c67464bdc4d553519c67b7eb804e90c553e4bb61c678840136184
-  'golden:examples/programs/translated/real-array/real-array.il'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.il
-          sha256 193778bbb3af86ed11b3186aa2429b98fa15f3708df80c1b7138120df3b2b068
-  'golden:examples/programs/translated/real-array/real-array.j'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.j
-          sha256 030a42a34d516ed306cd429c2c795d9630316d58a88009118a660017c9fd621c
-  'golden:examples/programs/translated/real-array/real-array.java'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.java
-          sha256 f85416c7bcbff63204ee1a8da341b7e945d654a5857e5f6a87cf203fca7b9f54
-  'golden:examples/programs/translated/real-array/real-array.jl'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.jl
-          sha256 2d6e2f6d36f6da2555fee3aa6589c14cad57f14b5fa8717b204195c4b2805c7e
-  'golden:examples/programs/translated/real-array/real-array.js'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.js
-          sha256 291492a9ab6cb1d0e9062de4fed7a35f5a6eb616c886da69308f6cef9a4f8cc6
-  'golden:examples/programs/translated/real-array/real-array.kt'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.kt
-          sha256 71abfc874717928f131d3493d45b60b10e01600905d18439f43a612a02756f6b
-  'golden:examples/programs/translated/real-array/real-array.lean'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.lean
-          sha256 09fdd3756219898aa7f7f00d86be6ff561dbc175897afc8defc5022e14baa21a
-  'golden:examples/programs/translated/real-array/real-array.ll'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.ll
-          sha256 57994bdb1e49c47e65abdbaccb5adc8324e1f9e1f511624de80bbe03386f91b0
-  'golden:examples/programs/translated/real-array/real-array.lua'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.lua
-          sha256 a94f63558141366ea17bd5b3173455381abb5491fa20f39c925a51fc43a74447
-  'golden:examples/programs/translated/real-array/real-array.m'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.m
-          sha256 659054756f9b7ac50e6add491275d9cfd841a898a67d5fdea73bcb29d6527b97
-  'golden:examples/programs/translated/real-array/real-array.matlab'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.matlab
-          sha256 20d73a966602fb39a07fd1080e631fecbbf7575762678a772951a88fbf93bdb2
-  'golden:examples/programs/translated/real-array/real-array.nim'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.nim
-          sha256 ebfcf564dcb9872fd5da7e24cae803ac982bbba09215b8908169c0c5801a94f6
-  'golden:examples/programs/translated/real-array/real-array.pas'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.pas
-          sha256 a14c8cc0a6e40cd758a849e936c82f703f06dcc5b2368269e76e2d89d0aadf03
-  'golden:examples/programs/translated/real-array/real-array.php'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.php
-          sha256 a55cc355407bc8dd385e82ec389d4260b02ab76372483059c078b793a01a1b01
-  'golden:examples/programs/translated/real-array/real-array.pl'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.pl
-          sha256 96b6e10342ebd789cd34c2986a43310146a537c31903dcc39d4fd1db318bdc2a
-  'golden:examples/programs/translated/real-array/real-array.py'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.py
-          sha256 edcb8f87be3edca556f3ad1f1b99f77c158214c82136943b354dd603f0b9157e
-  'golden:examples/programs/translated/real-array/real-array.rb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.rb
-          sha256 c6792282d09802f3409467d454e30036a8636a8f23a71a65521a4c26e70bedba
-  'golden:examples/programs/translated/real-array/real-array.rs'
-    kind golden
-    files
-      shared
-        examples/programs/translated/real-array/real-array.rs
-          sha256 aa5ce828173ca79a8838372bfdf98cf880e697f8c8abd18cffd73aa7a864b4f3

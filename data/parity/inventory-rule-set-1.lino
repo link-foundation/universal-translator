@@ -22,7 +22,7 @@ modules:
     files
       shared
         data/conformance/reference.json
-          sha256 5031432e0fb86ae2109bcdb18463c4da63a66c4b1849a52c75df8e423faf7c08
+          sha256 bd7e543d645bee848d28c467944689b5a0e8b41cfc5c538968b6591ca15ec89c
   'rule-set:data/definitions/operations.lino'
     kind rule-set
     files
@@ -1456,7 +1456,7 @@ modules:
     files
       shared
         data/ontology/definitions.lino
-          sha256 e611605fa3f886e723099afbfa967ec2d239c40f3bfc4d83dad11e5eabafeb7c
+          sha256 5add2e6eb69dffad3a66602a4c9ef2a0def75e5f1c1a973fe8d9a2dab28cf3c5
   'rule-set:data/ontology/natural-syntax.lino'
     kind rule-set
     files
@@ -1469,6 +1469,12 @@ modules:
       shared
         data/real-reductions.json
           sha256 3a7bdad468c2de98c8b6dee08e1f295c14efb9a9b9e5215dde821e2e8a1b5082
+  'rule-set:data/runtime/agda-equations.json'
+    kind rule-set
+    files
+      shared
+        data/runtime/agda-equations.json
+          sha256 e3d7e326a990b59d621ab7fe1aab6df777a9a41d71e1ef53e541b73bb8406044
   'rule-set:data/runtime/c-array-append.json'
     kind rule-set
     files
@@ -1487,9 +1493,3 @@ modules:
       shared
         data/runtime/c-array-replace.json
           sha256 8b11877fe92c72a561506e501af6eefeb027f76c34dba499cff32afabaf91a80
-  'rule-set:data/runtime/c-array-results.json'
-    kind rule-set
-    files
-      shared
-        data/runtime/c-array-results.json
-          sha256 c62ff7368a5f1ebed2e3c5601219cc5a1f647af6fa39dd66832960a9ece8b90b

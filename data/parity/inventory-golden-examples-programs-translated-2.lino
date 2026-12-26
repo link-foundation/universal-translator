@@ -425,6 +425,30 @@ modules:
       shared
         examples/programs/translated/command-line-arguments/command-line-arguments.zig
           sha256 ff80c97b2076f8b98feffca3d232096b399af447822ec90d3e077160f34c2b45
+  'golden:examples/programs/translated/concurrent-computing/concurrent-computing.R'
+    kind golden
+    files
+      shared
+        examples/programs/translated/concurrent-computing/concurrent-computing.R
+          sha256 c57456a14a54c213254647c6d013819b249fe1543a7b67d8bfdfee5436fca6d9
+  'golden:examples/programs/translated/concurrent-computing/concurrent-computing.adb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/concurrent-computing/concurrent-computing.adb
+          sha256 21256a883c92556d43d11f74158c1bb5d97a2fcc4c5686b69ab078643bca47bd
+  'golden:examples/programs/translated/concurrent-computing/concurrent-computing.arm64'
+    kind golden
+    files
+      shared
+        examples/programs/translated/concurrent-computing/concurrent-computing.arm64
+          sha256 0496d79283dd0c9aaaea109ca5b5aeae61dc02b697ee66da8202ad4b933454ad
+  'golden:examples/programs/translated/concurrent-computing/concurrent-computing.asm'
+    kind golden
+    files
+      shared
+        examples/programs/translated/concurrent-computing/concurrent-computing.asm
+          sha256 1796608ae7aadc3eb3fbb4cee0aebfda0417f5fc10740f51a45d8f8eea5a107c
   'golden:examples/programs/translated/concurrent-computing/concurrent-computing.c'
     kind golden
     files
@@ -443,6 +467,30 @@ modules:
       shared
         examples/programs/translated/concurrent-computing/concurrent-computing.cs
           sha256 eaf0a10feaf77faa90f61826c78c5e9ce4644e81e6ccb0dcb7a2d84304ad173c
+  'golden:examples/programs/translated/concurrent-computing/concurrent-computing.d'
+    kind golden
+    files
+      shared
+        examples/programs/translated/concurrent-computing/concurrent-computing.d
+          sha256 93e39f157a1c8f4dffa1797606651cfa6d8e728f6937a2ad983725a7e2b426bc
+  'golden:examples/programs/translated/concurrent-computing/concurrent-computing.dart'
+    kind golden
+    files
+      shared
+        examples/programs/translated/concurrent-computing/concurrent-computing.dart
+          sha256 17e0e38ba2505554fd3fd60aec7173a818fbb795f15858965e3f06a312ad8592
+  'golden:examples/programs/translated/concurrent-computing/concurrent-computing.f90'
+    kind golden
+    files
+      shared
+        examples/programs/translated/concurrent-computing/concurrent-computing.f90
+          sha256 6919fa731699abcc8e91d00c3bc3e5c331e268fb5ae8244bacec2b79750d86a1
+  'golden:examples/programs/translated/concurrent-computing/concurrent-computing.gml'
+    kind golden
+    files
+      shared
+        examples/programs/translated/concurrent-computing/concurrent-computing.gml
+          sha256 c7491c9760ba7c5101348345b12cac5b50ce149d75329d0412714866bb69309c
   'golden:examples/programs/translated/concurrent-computing/concurrent-computing.go'
     kind golden
     files
@@ -455,30 +503,96 @@ modules:
       shared
         examples/programs/translated/concurrent-computing/concurrent-computing.groovy
           sha256 e628d099858d8f5dfc755ff4d29e8d4a4e604c9920828ea05efa926e408b0eb4
+  'golden:examples/programs/translated/concurrent-computing/concurrent-computing.il'
+    kind golden
+    files
+      shared
+        examples/programs/translated/concurrent-computing/concurrent-computing.il
+          sha256 fec41d1b71223e28f89a91cb258b5df03d9830314925c2f5e7024255a5214989
+  'golden:examples/programs/translated/concurrent-computing/concurrent-computing.j'
+    kind golden
+    files
+      shared
+        examples/programs/translated/concurrent-computing/concurrent-computing.j
+          sha256 6939adcbccb15d4a45beb984106f23d81a05e1c5851d6cbb3ecb2b86d63f7c70
   'golden:examples/programs/translated/concurrent-computing/concurrent-computing.java'
     kind golden
     files
       shared
         examples/programs/translated/concurrent-computing/concurrent-computing.java
           sha256 5c24f2c4faf0752ceaf89777e9de89e2f5fdf06490101eb4d3799d4b77c91a09
+  'golden:examples/programs/translated/concurrent-computing/concurrent-computing.jl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/concurrent-computing/concurrent-computing.jl
+          sha256 15aa7635181d18ce4826609a11c5b0591762fac4177e4321f790b49fc5d5b418
+  'golden:examples/programs/translated/concurrent-computing/concurrent-computing.js'
+    kind golden
+    files
+      shared
+        examples/programs/translated/concurrent-computing/concurrent-computing.js
+          sha256 45e8d1cb6a377da7459041a77ec4585ef9a24547311e55751df156c86b6df93e
   'golden:examples/programs/translated/concurrent-computing/concurrent-computing.kt'
     kind golden
     files
       shared
         examples/programs/translated/concurrent-computing/concurrent-computing.kt
           sha256 745784ec4856248a2ebb6b54b80ef86ed038f0f232ad90ee8356b4ac1960a8a0
+  'golden:examples/programs/translated/concurrent-computing/concurrent-computing.lean'
+    kind golden
+    files
+      shared
+        examples/programs/translated/concurrent-computing/concurrent-computing.lean
+          sha256 303e144b8d779053d3f15211224c7f4855f7e82bb7f28eece5cd1cc45daceecc
+  'golden:examples/programs/translated/concurrent-computing/concurrent-computing.ll'
+    kind golden
+    files
+      shared
+        examples/programs/translated/concurrent-computing/concurrent-computing.ll
+          sha256 8091df64a3c9dcb9b5b3e3f85e8dc8010d1cc6c5cd644b2841dda9008566c4e6
+  'golden:examples/programs/translated/concurrent-computing/concurrent-computing.lua'
+    kind golden
+    files
+      shared
+        examples/programs/translated/concurrent-computing/concurrent-computing.lua
+          sha256 ab56b1f3c1fe27aa696abfe65d93c36b1bc58ad57fe665bc3fda78fce85852a2
   'golden:examples/programs/translated/concurrent-computing/concurrent-computing.m'
     kind golden
     files
       shared
         examples/programs/translated/concurrent-computing/concurrent-computing.m
           sha256 8666b0d07a97df3ba41a3214fe5c8504359c124d65f5d0b4bfbba3af0213dcd7
+  'golden:examples/programs/translated/concurrent-computing/concurrent-computing.matlab'
+    kind golden
+    files
+      shared
+        examples/programs/translated/concurrent-computing/concurrent-computing.matlab
+          sha256 5f17eebeca693025b89b7455ffda686b73a744f6fd9bb3fd3e3d19d1efb494f8
+  'golden:examples/programs/translated/concurrent-computing/concurrent-computing.nim'
+    kind golden
+    files
+      shared
+        examples/programs/translated/concurrent-computing/concurrent-computing.nim
+          sha256 a9d2b7417780702336e6b518574274a7206619097c2f51396a01b17c52789066
+  'golden:examples/programs/translated/concurrent-computing/concurrent-computing.pas'
+    kind golden
+    files
+      shared
+        examples/programs/translated/concurrent-computing/concurrent-computing.pas
+          sha256 8d5cb4d5e03413af79af00bd2b9a35aa3bc236415ade52354dff337844b74967
+  'golden:examples/programs/translated/concurrent-computing/concurrent-computing.php'
+    kind golden
+    files
+      shared
+        examples/programs/translated/concurrent-computing/concurrent-computing.php
+          sha256 521cde8c6b51de581993c8042bc4c76e287579f2fc8334bf71c5e17b7c0c0229
   'golden:examples/programs/translated/concurrent-computing/concurrent-computing.pl'
     kind golden
     files
       shared
         examples/programs/translated/concurrent-computing/concurrent-computing.pl
-          sha256 24930b256a618a6a71d934ec212d13a151e3246cb737123939cd175bd1efc781
+          sha256 6dba17e34b783d8a7e89f04ab51a96c436fd7bf63d845c831e6715fd34944115
   'golden:examples/programs/translated/concurrent-computing/concurrent-computing.py'
     kind golden
     files
@@ -497,18 +611,60 @@ modules:
       shared
         examples/programs/translated/concurrent-computing/concurrent-computing.rs
           sha256 22cbecd95e076f6b7c49c6ca147522eb25d0ddcceb2b03fad615150f4bd06cc9
+  'golden:examples/programs/translated/concurrent-computing/concurrent-computing.s'
+    kind golden
+    files
+      shared
+        examples/programs/translated/concurrent-computing/concurrent-computing.s
+          sha256 0f393224f149b74707e218da73fe47bb48f89ecbf4c85aad1913923b80873f93
   'golden:examples/programs/translated/concurrent-computing/concurrent-computing.scala'
     kind golden
     files
       shared
         examples/programs/translated/concurrent-computing/concurrent-computing.scala
           sha256 dcab2ffd58057863d7bb20fbf7cd171f314cbb39097ef716da79923c7965e30a
+  'golden:examples/programs/translated/concurrent-computing/concurrent-computing.sh'
+    kind golden
+    files
+      shared
+        examples/programs/translated/concurrent-computing/concurrent-computing.sh
+          sha256 f08409300cd6587e3c1909cba0b8db11bd862484eb8f57708057064c4c8390c4
+  'golden:examples/programs/translated/concurrent-computing/concurrent-computing.swift'
+    kind golden
+    files
+      shared
+        examples/programs/translated/concurrent-computing/concurrent-computing.swift
+          sha256 68626d6c86ba247c5ec35223cea7cfc5ab9a834a72b9091bc08d398c27a9ff16
+  'golden:examples/programs/translated/concurrent-computing/concurrent-computing.ts'
+    kind golden
+    files
+      shared
+        examples/programs/translated/concurrent-computing/concurrent-computing.ts
+          sha256 7fa8f5003913d0e9a5fe325b347fd91ee6d84dd8c5ae9f634784f538753803d6
+  'golden:examples/programs/translated/concurrent-computing/concurrent-computing.v'
+    kind golden
+    files
+      shared
+        examples/programs/translated/concurrent-computing/concurrent-computing.v
+          sha256 79519aa895420d8f892aabada768e981d45b403b71afa75fe68c6d6818b3988c
   'golden:examples/programs/translated/concurrent-computing/concurrent-computing.vb'
     kind golden
     files
       shared
         examples/programs/translated/concurrent-computing/concurrent-computing.vb
           sha256 d6ee2bc6761c70d38c12a36917b8fd9f750d0b4e6d5adabd1dcf4330d0e71179
+  'golden:examples/programs/translated/concurrent-computing/concurrent-computing.wat'
+    kind golden
+    files
+      shared
+        examples/programs/translated/concurrent-computing/concurrent-computing.wat
+          sha256 4dbd39d183feac5e260e7fe962e57afcf3214a97265ea601fa7bf93e8d83a9da
+  'golden:examples/programs/translated/concurrent-computing/concurrent-computing.zig'
+    kind golden
+    files
+      shared
+        examples/programs/translated/concurrent-computing/concurrent-computing.zig
+          sha256 91045fb419c2058fca91dcc6320fd7b996adf6e20bf9d396819cead57776ea2c
   'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.R'
     kind golden
     files
@@ -568,7 +724,7 @@ modules:
     files
       shared
         examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.f90
-          sha256 00d0ddb80393e2be93356957af6994606c2662a2ef0e1ea34852294b7dabd971
+          sha256 75d88fa05635025189ede4d3d9223aebf85643662e6fcf2c3fe8240ac557cb12
   'golden:examples/programs/translated/count-occurrences-of-a-substring/count-occurrences-of-a-substring.gml'
     kind golden
     files
@@ -1048,7 +1204,7 @@ modules:
     files
       shared
         examples/programs/translated/fibonacci-sequence/fibonacci-sequence.f90
-          sha256 731ab631f9b6be5e108b789da7a9164423c56f44c5827d650d8d275dcf027281
+          sha256 4ca21335fdec1789852072b38b8cce7167e84ceb0df285499a59c555ad888643
   'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.gml'
     kind golden
     files
@@ -1337,159 +1493,3 @@ modules:
       shared
         examples/programs/translated/fizz-buzz/fizz-buzz.js
           sha256 41f5c5a790bd0e7b855d5e0257372f63dde57b2908e36d3a6e9c49196b132673
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.kt'
-    kind golden
-    files
-      shared
-        examples/programs/translated/fizz-buzz/fizz-buzz.kt
-          sha256 d49a1024c1900b22f158db124b9663324f1d893fa4b67b37974b849a3a586397
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.lean'
-    kind golden
-    files
-      shared
-        examples/programs/translated/fizz-buzz/fizz-buzz.lean
-          sha256 cb57686cb4d62cb60b6b5c218b1c1e581554af4d7ce1e5c320109219f2be27d1
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.ll'
-    kind golden
-    files
-      shared
-        examples/programs/translated/fizz-buzz/fizz-buzz.ll
-          sha256 858d8a7df89daff02195c8839028d1e121f0ab39dc978232f33b2b5756219a21
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.lua'
-    kind golden
-    files
-      shared
-        examples/programs/translated/fizz-buzz/fizz-buzz.lua
-          sha256 cde3a140a4493c12d4793657dc55666d4255fb9180f3709f5816d4e0455a8bcd
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.m'
-    kind golden
-    files
-      shared
-        examples/programs/translated/fizz-buzz/fizz-buzz.m
-          sha256 16a265902965a6d2895afc34485e93017d1a6a4b781bf67dff1c2a558f1d81b0
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.matlab'
-    kind golden
-    files
-      shared
-        examples/programs/translated/fizz-buzz/fizz-buzz.matlab
-          sha256 b7609e8bf131cafc96032e4fcd422fe7fcb6ba335e3a00e0fe83323eab77ba5c
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.nim'
-    kind golden
-    files
-      shared
-        examples/programs/translated/fizz-buzz/fizz-buzz.nim
-          sha256 0b694dd557f53de772ff2db2d9a2f3de83a663daf4705b6aad431cdbe8f57483
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.pas'
-    kind golden
-    files
-      shared
-        examples/programs/translated/fizz-buzz/fizz-buzz.pas
-          sha256 8f9b81dfd44bd9be037fd9e3ee46fc22ca4fb489598b58dc98c1ab22149f63b4
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.php'
-    kind golden
-    files
-      shared
-        examples/programs/translated/fizz-buzz/fizz-buzz.php
-          sha256 58aa18a6b31df5b442dd4fe177415d0884bee30c4bfa28929eab57319564c41b
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.pl'
-    kind golden
-    files
-      shared
-        examples/programs/translated/fizz-buzz/fizz-buzz.pl
-          sha256 df0cf5f33f241fddf134b6c46b04d12593cd300713b47590c3ed7ab497f770e6
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.py'
-    kind golden
-    files
-      shared
-        examples/programs/translated/fizz-buzz/fizz-buzz.py
-          sha256 dce265cd22c5161480f1e976639499aa682c1650d3dac2132e06cd7fcc229845
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.rb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/fizz-buzz/fizz-buzz.rb
-          sha256 157685711eded72736f6c09889c3deb83fcebd07f906867cf4256af8a532fc04
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.rs'
-    kind golden
-    files
-      shared
-        examples/programs/translated/fizz-buzz/fizz-buzz.rs
-          sha256 567c8faadde8adba1c3854dad2a7176107ce3bd970988726202f41ce99339af9
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.s'
-    kind golden
-    files
-      shared
-        examples/programs/translated/fizz-buzz/fizz-buzz.s
-          sha256 656193b900e7671280120b6344fe6864044b6e8abd45ffee82c2ea418c277ffe
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.scala'
-    kind golden
-    files
-      shared
-        examples/programs/translated/fizz-buzz/fizz-buzz.scala
-          sha256 9868f20fe2007713f563ff2ccb670c89864321301f9db396e697a40e7a77c84c
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.sh'
-    kind golden
-    files
-      shared
-        examples/programs/translated/fizz-buzz/fizz-buzz.sh
-          sha256 258865da6607fe7b5d7810f70b04c5e82a8d2548f1a6f41896f8631bd801048f
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.swift'
-    kind golden
-    files
-      shared
-        examples/programs/translated/fizz-buzz/fizz-buzz.swift
-          sha256 7e2a2405411c278db867e50ddf0eb4e2aad928fe4a8c814acb69d5f1827ab7b1
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.ts'
-    kind golden
-    files
-      shared
-        examples/programs/translated/fizz-buzz/fizz-buzz.ts
-          sha256 aa5204c0c1236242040e35f941a6df2114e0f808ed31538dc221b785777cc0f8
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.v'
-    kind golden
-    files
-      shared
-        examples/programs/translated/fizz-buzz/fizz-buzz.v
-          sha256 53fb67f03a14ef1eea3bd0f06f5bbc11a878a17387108c749e5cdcb81a0c7a12
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.vb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/fizz-buzz/fizz-buzz.vb
-          sha256 a839fb5b892bf7041e55ed136d5c4c41642f9d61f135c7a01e5b21f23d78e544
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.wat'
-    kind golden
-    files
-      shared
-        examples/programs/translated/fizz-buzz/fizz-buzz.wat
-          sha256 e41756c02f551ce3bdc070a41e0dbd4def3d6d3821237ba1fe4cca71503b8eee
-  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.zig'
-    kind golden
-    files
-      shared
-        examples/programs/translated/fizz-buzz/fizz-buzz.zig
-          sha256 21c52a96108107a45dfbbb9f9de956717d6635c49d721f615d642f1a1644db13
-  'golden:examples/programs/translated/function-composition/function-composition.R'
-    kind golden
-    files
-      shared
-        examples/programs/translated/function-composition/function-composition.R
-          sha256 0a45e0119824e36d44b98f88357cac4110551aaa13dd8a9a3c21c32c0b663729
-  'golden:examples/programs/translated/function-composition/function-composition.adb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/function-composition/function-composition.adb
-          sha256 72cfbffb9b043ed826845263d9a1e5d975c976a36df3d00a7c6a1b0e2569134d
-  'golden:examples/programs/translated/function-composition/function-composition.arm64'
-    kind golden
-    files
-      shared
-        examples/programs/translated/function-composition/function-composition.arm64
-          sha256 82ca02110d1f5365205dd302b610f669c22d877664ee405cba5d8318fa8882c6
-  'golden:examples/programs/translated/function-composition/function-composition.asm'
-    kind golden
-    files
-      shared
-        examples/programs/translated/function-composition/function-composition.asm
-          sha256 e6bfdee9faae968ec6153948480f85c1be4a7f2b9a3631ba5bfffb0a363709fb

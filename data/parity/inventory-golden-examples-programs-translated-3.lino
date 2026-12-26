@@ -1,4 +1,160 @@
 modules:
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.kt'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.kt
+          sha256 d49a1024c1900b22f158db124b9663324f1d893fa4b67b37974b849a3a586397
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.lean'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.lean
+          sha256 cb57686cb4d62cb60b6b5c218b1c1e581554af4d7ce1e5c320109219f2be27d1
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.ll'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.ll
+          sha256 858d8a7df89daff02195c8839028d1e121f0ab39dc978232f33b2b5756219a21
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.lua'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.lua
+          sha256 cde3a140a4493c12d4793657dc55666d4255fb9180f3709f5816d4e0455a8bcd
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.m'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.m
+          sha256 16a265902965a6d2895afc34485e93017d1a6a4b781bf67dff1c2a558f1d81b0
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.matlab'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.matlab
+          sha256 b7609e8bf131cafc96032e4fcd422fe7fcb6ba335e3a00e0fe83323eab77ba5c
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.nim'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.nim
+          sha256 0b694dd557f53de772ff2db2d9a2f3de83a663daf4705b6aad431cdbe8f57483
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.pas'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.pas
+          sha256 8f9b81dfd44bd9be037fd9e3ee46fc22ca4fb489598b58dc98c1ab22149f63b4
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.php'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.php
+          sha256 58aa18a6b31df5b442dd4fe177415d0884bee30c4bfa28929eab57319564c41b
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.pl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.pl
+          sha256 df0cf5f33f241fddf134b6c46b04d12593cd300713b47590c3ed7ab497f770e6
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.py'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.py
+          sha256 dce265cd22c5161480f1e976639499aa682c1650d3dac2132e06cd7fcc229845
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.rb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.rb
+          sha256 157685711eded72736f6c09889c3deb83fcebd07f906867cf4256af8a532fc04
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.rs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.rs
+          sha256 567c8faadde8adba1c3854dad2a7176107ce3bd970988726202f41ce99339af9
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.s'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.s
+          sha256 656193b900e7671280120b6344fe6864044b6e8abd45ffee82c2ea418c277ffe
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.scala'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.scala
+          sha256 9868f20fe2007713f563ff2ccb670c89864321301f9db396e697a40e7a77c84c
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.sh'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.sh
+          sha256 258865da6607fe7b5d7810f70b04c5e82a8d2548f1a6f41896f8631bd801048f
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.swift'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.swift
+          sha256 7e2a2405411c278db867e50ddf0eb4e2aad928fe4a8c814acb69d5f1827ab7b1
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.ts'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.ts
+          sha256 aa5204c0c1236242040e35f941a6df2114e0f808ed31538dc221b785777cc0f8
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.v'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.v
+          sha256 53fb67f03a14ef1eea3bd0f06f5bbc11a878a17387108c749e5cdcb81a0c7a12
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.vb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.vb
+          sha256 a839fb5b892bf7041e55ed136d5c4c41642f9d61f135c7a01e5b21f23d78e544
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.wat'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.wat
+          sha256 e41756c02f551ce3bdc070a41e0dbd4def3d6d3821237ba1fe4cca71503b8eee
+  'golden:examples/programs/translated/fizz-buzz/fizz-buzz.zig'
+    kind golden
+    files
+      shared
+        examples/programs/translated/fizz-buzz/fizz-buzz.zig
+          sha256 21c52a96108107a45dfbbb9f9de956717d6635c49d721f615d642f1a1644db13
+  'golden:examples/programs/translated/function-composition/function-composition.R'
+    kind golden
+    files
+      shared
+        examples/programs/translated/function-composition/function-composition.R
+          sha256 0a45e0119824e36d44b98f88357cac4110551aaa13dd8a9a3c21c32c0b663729
+  'golden:examples/programs/translated/function-composition/function-composition.adb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/function-composition/function-composition.adb
+          sha256 72cfbffb9b043ed826845263d9a1e5d975c976a36df3d00a7c6a1b0e2569134d
+  'golden:examples/programs/translated/function-composition/function-composition.arm64'
+    kind golden
+    files
+      shared
+        examples/programs/translated/function-composition/function-composition.arm64
+          sha256 82ca02110d1f5365205dd302b610f669c22d877664ee405cba5d8318fa8882c6
+  'golden:examples/programs/translated/function-composition/function-composition.asm'
+    kind golden
+    files
+      shared
+        examples/programs/translated/function-composition/function-composition.asm
+          sha256 e6bfdee9faae968ec6153948480f85c1be4a7f2b9a3631ba5bfffb0a363709fb
   'golden:examples/programs/translated/function-composition/function-composition.c'
     kind golden
     files
@@ -1337,159 +1493,3 @@ modules:
       shared
         examples/programs/translated/higher-order-functions/higher-order-functions.php
           sha256 2f97c17430392f44636ac3ed6209a12f4ea2b3aa4b0fa2714a9b2949b4b0035d
-  'golden:examples/programs/translated/higher-order-functions/higher-order-functions.pl'
-    kind golden
-    files
-      shared
-        examples/programs/translated/higher-order-functions/higher-order-functions.pl
-          sha256 c01d59ba6926c035d86036f1ed25a8c0067adb90d6024c02c042212faf18ec71
-  'golden:examples/programs/translated/higher-order-functions/higher-order-functions.py'
-    kind golden
-    files
-      shared
-        examples/programs/translated/higher-order-functions/higher-order-functions.py
-          sha256 303b408f0926877c484b5367bfc080719029a467f12446c1a572c25eaa2dc462
-  'golden:examples/programs/translated/higher-order-functions/higher-order-functions.rb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/higher-order-functions/higher-order-functions.rb
-          sha256 82440bc3aefb0b0cccfc41cdd93d4d07cd234f36468b33effb80fc7727d4c5ec
-  'golden:examples/programs/translated/higher-order-functions/higher-order-functions.rs'
-    kind golden
-    files
-      shared
-        examples/programs/translated/higher-order-functions/higher-order-functions.rs
-          sha256 d943e8525155bbab26adeb2df8e6ff74b2b90e14b5d7df71d936157f9333ee6f
-  'golden:examples/programs/translated/higher-order-functions/higher-order-functions.s'
-    kind golden
-    files
-      shared
-        examples/programs/translated/higher-order-functions/higher-order-functions.s
-          sha256 2e5908011007d08808bc387486bfe89a3dfb7198e12acc0b2af09947a37f2748
-  'golden:examples/programs/translated/higher-order-functions/higher-order-functions.scala'
-    kind golden
-    files
-      shared
-        examples/programs/translated/higher-order-functions/higher-order-functions.scala
-          sha256 53c10998d8b5dcdb85b2d88f92c3f3c5dc2bd39f88abc8b2b43bff142367e351
-  'golden:examples/programs/translated/higher-order-functions/higher-order-functions.sh'
-    kind golden
-    files
-      shared
-        examples/programs/translated/higher-order-functions/higher-order-functions.sh
-          sha256 073cf1f88542ea038e96b5d73c572229a1db71a9e0d951255a0398178fefe9c1
-  'golden:examples/programs/translated/higher-order-functions/higher-order-functions.swift'
-    kind golden
-    files
-      shared
-        examples/programs/translated/higher-order-functions/higher-order-functions.swift
-          sha256 af7b67e31532666d9df8d8f6bf7aa9908c854cafeb0442b4ec5bd248f35f65be
-  'golden:examples/programs/translated/higher-order-functions/higher-order-functions.ts'
-    kind golden
-    files
-      shared
-        examples/programs/translated/higher-order-functions/higher-order-functions.ts
-          sha256 2a3c5c4abb76ea71a10addc3e169248e069e7617c99e6f04dc8ed21fef627733
-  'golden:examples/programs/translated/higher-order-functions/higher-order-functions.v'
-    kind golden
-    files
-      shared
-        examples/programs/translated/higher-order-functions/higher-order-functions.v
-          sha256 1b374e5cb786237dab28feb84e2bb7722ab5275f16ace57d2fcf39286c55a6de
-  'golden:examples/programs/translated/higher-order-functions/higher-order-functions.vb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/higher-order-functions/higher-order-functions.vb
-          sha256 1e970dfb2711ef88aaaccf3ce9d804c05abcf47c82dc79ed96f065910a99ac47
-  'golden:examples/programs/translated/higher-order-functions/higher-order-functions.wat'
-    kind golden
-    files
-      shared
-        examples/programs/translated/higher-order-functions/higher-order-functions.wat
-          sha256 e05ea32e4e57ece781ba49716d153f550966ae77b0f3ca57b281c61c37ee2572
-  'golden:examples/programs/translated/higher-order-functions/higher-order-functions.zig'
-    kind golden
-    files
-      shared
-        examples/programs/translated/higher-order-functions/higher-order-functions.zig
-          sha256 f5a8116ae4448ca56a566a974e2adf181239313b65adfd5c6b9cee78ef488a5e
-  'golden:examples/programs/translated/leap-year/leap-year.R'
-    kind golden
-    files
-      shared
-        examples/programs/translated/leap-year/leap-year.R
-          sha256 d9e833b5fcc4b442860ef64bad25ff82cd455021f4c3ad0c697e843cfbb058fa
-  'golden:examples/programs/translated/leap-year/leap-year.adb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/leap-year/leap-year.adb
-          sha256 448f5da6310b51dbc2a18f7fcc9776c640acd0a6f0032140347c152b85723e6f
-  'golden:examples/programs/translated/leap-year/leap-year.arm64'
-    kind golden
-    files
-      shared
-        examples/programs/translated/leap-year/leap-year.arm64
-          sha256 fc389db0dc2dea785290d3703285c8dc33977d7af445de7de77cae0729d723cb
-  'golden:examples/programs/translated/leap-year/leap-year.asm'
-    kind golden
-    files
-      shared
-        examples/programs/translated/leap-year/leap-year.asm
-          sha256 d00a0f1d46d27fb2d75ee39d29af000f410bb9f2fb0ef9d3f545b84c0501eb47
-  'golden:examples/programs/translated/leap-year/leap-year.c'
-    kind golden
-    files
-      shared
-        examples/programs/translated/leap-year/leap-year.c
-          sha256 0ed7e6d3a64ba17b9c02403ae7e10c0b4516857be73a59845060f0c558c6846d
-  'golden:examples/programs/translated/leap-year/leap-year.cpp'
-    kind golden
-    files
-      shared
-        examples/programs/translated/leap-year/leap-year.cpp
-          sha256 f7128a3a2753304da4412cb48042a2dc1ed5da07380d1b42d8306534fdae1372
-  'golden:examples/programs/translated/leap-year/leap-year.cs'
-    kind golden
-    files
-      shared
-        examples/programs/translated/leap-year/leap-year.cs
-          sha256 754346e401c1ba22410afb9949f4514cdda4bd7dfc3c5685b5bcb1ad5f68b8f7
-  'golden:examples/programs/translated/leap-year/leap-year.d'
-    kind golden
-    files
-      shared
-        examples/programs/translated/leap-year/leap-year.d
-          sha256 793b5d09f1bdad7f5fe06faa053839b2a93874c9e157e548d0c9e3a9add21bd1
-  'golden:examples/programs/translated/leap-year/leap-year.dart'
-    kind golden
-    files
-      shared
-        examples/programs/translated/leap-year/leap-year.dart
-          sha256 8b6516bacdac3241b1f16e598b102b887d1b244c351860d9128815172dd327ec
-  'golden:examples/programs/translated/leap-year/leap-year.f90'
-    kind golden
-    files
-      shared
-        examples/programs/translated/leap-year/leap-year.f90
-          sha256 7529edec181db28cc8bfdd47360085732a6daa30b8b0c351a6da2a7b230ed885
-  'golden:examples/programs/translated/leap-year/leap-year.gml'
-    kind golden
-    files
-      shared
-        examples/programs/translated/leap-year/leap-year.gml
-          sha256 8131d89b86265ad340b06a8b59d4e9ee6f7e5bbab0ba5e525f3195e17ae25398
-  'golden:examples/programs/translated/leap-year/leap-year.go'
-    kind golden
-    files
-      shared
-        examples/programs/translated/leap-year/leap-year.go
-          sha256 08a242621ae7aace2c7d1e73dd9616cd4db6d821742c0aee38e73b986a6738d5
-  'golden:examples/programs/translated/leap-year/leap-year.groovy'
-    kind golden
-    files
-      shared
-        examples/programs/translated/leap-year/leap-year.groovy
-          sha256 95a3d3bf0514b7aadc48cd221cdd303bb212adf47c36c864a26dbc67249d1731

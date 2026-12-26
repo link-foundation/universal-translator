@@ -1018,7 +1018,7 @@ modules:
     files
       shared
         examples/programs/translated/bubble-sort/bubble-sort.f90
-          sha256 86d066ca3dd65a026cbda8b6181de0a39d10943c953ccc3d418eb1bed20400e8
+          sha256 58bf202b4435f5a1f821842ecaee67525481fa8bc9aa94774a4ba9af6230dd10
   'golden:examples/programs/translated/bubble-sort/bubble-sort.gml'
     kind golden
     files
