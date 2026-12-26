@@ -1,3 +1,4 @@
+using Network = global::UniversalTranslator.CommonLibrary.Network;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -257,4 +258,39 @@ public static class MachineHostIO
     public static long queue_enqueue_f64(long h, double x) => queue_enqueue(h, BitConverter.DoubleToInt64Bits(x));
     public static double queue_dequeue_f64(long h) => BitConverter.Int64BitsToDouble(queue_dequeue(h));
     public static double queue_peek_f64(long h) => BitConverter.Int64BitsToDouble(queue_peek(h));
+
+    private static readonly Dictionary<long, object> Sockets = new();
+    private static long NextSocket;
+
+    private static long RegisterSocket(object socket)
+    {
+        Sockets.Add(++NextSocket, socket);
+        return NextSocket;
+    }
+
+    public static long tcp_listen(long host, long port) =>
+        RegisterSocket(Network.TcpListen(Text(host), checked((int)port)));
+    public static long tcp_local_port(long listener) =>
+        Network.TcpLocalPort((UtTcpListener)Sockets[listener]);
+    public static long tcp_connect(long host, long port) =>
+        RegisterSocket(Network.TcpConnect(Text(host), checked((int)port)));
+    public static long tcp_accept(long listener) =>
+        RegisterSocket(Network.TcpAccept((UtTcpListener)Sockets[listener]));
+    public static long tcp_receive(long stream, long count) =>
+        text_value(Network.TcpReceive((UtTcpStream)Sockets[stream], checked((int)count)));
+
+    public static long tcp_send(long stream, long message)
+    {
+        Network.TcpSend((UtTcpStream)Sockets[stream], Text(message));
+        return 0;
+    }
+
+    public static long tcp_close(long handle)
+    {
+        object socket = Sockets[handle];
+        Sockets.Remove(handle);
+        if (socket is UtTcpListener listener) Network.TcpClose(listener);
+        else Network.TcpClose((UtTcpStream)socket);
+        return 0;
+    }
 }

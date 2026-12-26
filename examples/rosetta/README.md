@@ -1006,7 +1006,7 @@ The reference reads two signed decimal integers in the JavaScript safe range on 
 mkdir -p .cache/rosetta-integer-comparison
 wat2wasm examples/rosetta/integer-comparison/compare.wat -o .cache/rosetta-integer-comparison/compare.wasm
 cmp .cache/rosetta-integer-comparison/compare.wasm examples/rosetta/integer-comparison/compare.wasm
-javac --release 11 -g:none -d .cache/rosetta-integer-comparison common-library/MachineHostIO.java examples/rosetta/integer-comparison/IntegerComparison.java
+javac --release 11 -g:none -d .cache/rosetta-integer-comparison common-library/MachineHostIO.java common-library/CommonLibrary.java examples/rosetta/integer-comparison/IntegerComparison.java
 bun experiments/issue-57-session/build-input-programs.mjs --check
 bun experiments/issue-57-session/standard-input.mjs - fortran,pascal
 bash scripts/check-cross-language.sh rosetta-integer-comparison
@@ -1022,7 +1022,7 @@ The program reads one line and prints `yes` or `no` for an exact comparison of U
 mkdir -p .cache/rosetta-palindrome
 wat2wasm examples/rosetta/palindrome/compare.wat -o .cache/rosetta-palindrome/compare.wasm
 cmp .cache/rosetta-palindrome/compare.wasm examples/rosetta/palindrome/compare.wasm
-javac --release 11 -g:none -d .cache/rosetta-palindrome common-library/MachineHostIO.java examples/rosetta/palindrome/Palindrome.java
+javac --release 11 -g:none -d .cache/rosetta-palindrome common-library/MachineHostIO.java common-library/CommonLibrary.java examples/rosetta/palindrome/Palindrome.java
 bash scripts/check-cross-language.sh rosetta-palindrome
 ```
 

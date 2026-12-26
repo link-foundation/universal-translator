@@ -268,4 +268,44 @@ public final class MachineHostIO {
     public static long queue_enqueue_f64(long h, double x) { return queue_enqueue(h, Double.doubleToRawLongBits(x)); }
     public static double queue_dequeue_f64(long h) { return Double.longBitsToDouble(queue_dequeue(h)); }
     public static double queue_peek_f64(long h) { return Double.longBitsToDouble(queue_peek(h)); }
+
+    private static final Map<Long, Object> sockets = new HashMap<>();
+    private static long nextSocket;
+
+    private static long registerSocket(Object socket) {
+        sockets.put(++nextSocket, socket);
+        return nextSocket;
+    }
+
+    public static long tcp_listen(long host, long port) {
+        return registerSocket(CommonLibrary.tcpListen(text(host), Math.toIntExact(port)));
+    }
+
+    public static long tcp_local_port(long listener) {
+        return CommonLibrary.tcpLocalPort((UtTcpListener) sockets.get(listener));
+    }
+
+    public static long tcp_connect(long host, long port) {
+        return registerSocket(CommonLibrary.tcpConnect(text(host), Math.toIntExact(port)));
+    }
+
+    public static long tcp_accept(long listener) {
+        return registerSocket(CommonLibrary.tcpAccept((UtTcpListener) sockets.get(listener)));
+    }
+
+    public static long tcp_send(long stream, long message) {
+        CommonLibrary.tcpSend((UtTcpStream) sockets.get(stream), text(message));
+        return 0;
+    }
+
+    public static long tcp_receive(long stream, long count) {
+        return text_value(CommonLibrary.tcpReceive((UtTcpStream) sockets.get(stream), Math.toIntExact(count)));
+    }
+
+    public static long tcp_close(long handle) {
+        Object socket = sockets.remove(handle);
+        if (socket instanceof UtTcpListener) CommonLibrary.tcpClose((UtTcpListener) socket);
+        else CommonLibrary.tcpClose((UtTcpStream) socket);
+        return 0;
+    }
 }

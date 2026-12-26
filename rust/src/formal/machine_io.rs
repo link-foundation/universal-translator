@@ -33,6 +33,13 @@ pub enum HostIo {
     AbsoluteInteger,
     AbsoluteReal,
     AbsoluteRealF64,
+    TcpListen,
+    TcpLocalPort,
+    TcpConnect,
+    TcpAccept,
+    TcpSend,
+    TcpReceive,
+    TcpClose,
     ReadCharacter,
     ReadLine,
     ReadFile,
@@ -58,7 +65,14 @@ pub enum HostIo {
 }
 
 impl HostIo {
-    const OPERATIONS: [(&'static str, &'static str, Self); 15] = [
+    const OPERATIONS: [(&'static str, &'static str, Self); 22] = [
+        ("tcp_listen", "TcpListen", Self::TcpListen),
+        ("tcp_local_port", "TcpLocalPort", Self::TcpLocalPort),
+        ("tcp_connect", "TcpConnect", Self::TcpConnect),
+        ("tcp_accept", "TcpAccept", Self::TcpAccept),
+        ("tcp_send", "TcpSend", Self::TcpSend),
+        ("tcp_receive", "TcpReceive", Self::TcpReceive),
+        ("tcp_close", "TcpClose", Self::TcpClose),
         ("read_character", "ReadCharacter", Self::ReadCharacter),
         ("read_line", "ReadLine", Self::ReadLine),
         ("read_file", "ReadFile", Self::ReadFile),
@@ -300,7 +314,11 @@ impl HostIo {
         match self {
             Self::Collection { operation, .. } => OPERATIONS[operation].arity,
             Self::ReadCharacter | Self::ReadLine => 0,
-            Self::WriteFile
+            Self::TcpListen
+            | Self::TcpConnect
+            | Self::TcpSend
+            | Self::TcpReceive
+            | Self::WriteFile
             | Self::WriteFileBytes
             | Self::JoinText
             | Self::DecodeFloat64LE

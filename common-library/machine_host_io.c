@@ -501,3 +501,91 @@ double ut_host_queue_dequeue_f64(value h) { return as_double(ut_host_queue_deque
 double ut_host_queue_peek_f64(value h) { return as_double(ut_host_queue_peek(h)); }
 value ut_host_map_set_f64(value h, value key, double x) { return ut_host_map_set(h, key, as_bits(x)); }
 double ut_host_map_get_f64(value h, value key) { return as_double(ut_host_map_get(h, key)); }
+
+/* Keep descriptors private. An arbitrary machine integer must never allow
+   a close operation on stdin, stdout or another host resource. */
+#define UT_SYSTEM_RAW
+#include "common_library_system.h"
+
+typedef struct machine_socket {
+    struct machine_socket *next;
+    int fd;
+    value handle;
+} machine_socket;
+
+static machine_socket *sockets;
+static value last_socket;
+
+static value store_socket(int fd) {
+    if (fd < 0) fail("open TCP socket");
+    machine_socket *entry = allocate(sizeof(*entry));
+    entry->fd = fd;
+    entry->handle = ++last_socket;
+    entry->next = sockets;
+    sockets = entry;
+    return entry->handle;
+}
+
+static machine_socket **find_socket(value handle) {
+    machine_socket **entry = &sockets;
+    while (*entry && (*entry)->handle != handle) entry = &(*entry)->next;
+    if (!*entry) {
+        errno = EBADF;
+        fail("invalid TCP handle");
+    }
+    return entry;
+}
+
+static int socket_fd(value handle) {
+    return (*find_socket(handle))->fd;
+}
+
+static value open_socket(value host, value port, int listening) {
+    if (port > 65535) {
+        errno = EINVAL;
+        fail("invalid TCP port");
+    }
+    return store_socket(ut_tcp_open(as_path(host), (int)port, listening));
+}
+
+value ut_host_tcp_listen(value host, value port) { return open_socket(host, port, 1); }
+value ut_host_tcp_connect(value host, value port) { return open_socket(host, port, 0); }
+
+value ut_host_tcp_local_port(value handle) {
+    int port = ut_tcp_port(socket_fd(handle));
+    if (port < 0) fail("read TCP port");
+    return (value)port;
+}
+
+value ut_host_tcp_accept(value handle) {
+    int fd;
+    do { fd = accept(socket_fd(handle), NULL, NULL); } while (fd < 0 && errno == EINTR);
+    return store_socket(fd);
+}
+
+value ut_host_tcp_send(value handle, value message) {
+    const text *data = as_text(message);
+    if (ut_tcp_send_bytes(socket_fd(handle), data->bytes, data->length)) fail("send TCP data");
+    return 0;
+}
+
+value ut_host_tcp_receive(value handle, value count) {
+    if (count > INT64_MAX) {
+        errno = EINVAL;
+        fail("invalid TCP length");
+    }
+    char *bytes = allocate(count ? count : 1);
+    if (ut_tcp_recv_bytes(socket_fd(handle), bytes, count)) fail("receive TCP data");
+    value result = ut_host_text_value(bytes, count);
+    free(bytes);
+    return result;
+}
+
+value ut_host_tcp_close(value handle) {
+    machine_socket **link = find_socket(handle);
+    machine_socket *entry = *link;
+    if (close(entry->fd)) fail("close TCP socket");
+    *link = entry->next;
+    free(entry);
+    return 0;
+}

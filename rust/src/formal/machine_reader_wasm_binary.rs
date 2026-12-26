@@ -582,7 +582,12 @@ impl Operation {
 
     fn host_io(operation: HostIo) -> Self {
         let (expects, result) = match operation {
-            HostIo::RandomBelow => (Operands::Uniform(Integer), Integer),
+            HostIo::TcpListen | HostIo::TcpConnect => (Operands::Pair(Text, Integer), Integer),
+            HostIo::TcpSend => (Operands::Pair(Integer, Text), Integer),
+            HostIo::TcpReceive => (Operands::Uniform(Integer), Text),
+            HostIo::TcpLocalPort | HostIo::TcpAccept | HostIo::TcpClose | HostIo::RandomBelow => {
+                (Operands::Uniform(Integer), Integer)
+            }
             HostIo::ShowInteger | HostIo::ShowBoolean => (Operands::Uniform(Integer), Text),
             HostIo::ReadFileBytes => (Operands::Uniform(Text), FileBytes),
             HostIo::WriteFileBytes => (Operands::Pair(Text, FileBytes), Integer),

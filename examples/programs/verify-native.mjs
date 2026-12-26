@@ -145,12 +145,15 @@ export function compileJvmHostFixture(file, directory) {
     '-d',
     directory,
     join(libraryFolder, 'MachineHostIO.java'),
+    join(libraryFolder, 'CommonLibrary.java'),
     file,
   ]);
 }
 
 function compileMachineHost(directory, { replay = false } = {}) {
-  const sources = [join(libraryFolder, 'MachineHostIO.java')];
+  const sources = ['MachineHostIO.java', 'CommonLibrary.java'].map((file) =>
+    join(libraryFolder, file)
+  );
   if (replay) {
     sources.push(join(folder, 'drivers', 'ReplayJvmRandom.java'));
   }
@@ -765,6 +768,10 @@ export const runners = {
         copyFileSync(
           join(libraryFolder, 'MachineHostIO.cs'),
           join(project, 'MachineHostIO.cs')
+        );
+        copyFileSync(
+          join(libraryFolder, 'CommonLibrary.cs'),
+          join(project, 'CommonLibrary.cs')
         );
         if (replay) {
           copyFileSync(

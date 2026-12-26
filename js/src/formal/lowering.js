@@ -740,7 +740,14 @@ export function lowerProgram(program, { target } = {}) {
     }
     for (const parameter of item.parameters) {
       const supported = hostIo
-        ? ['integer', 'real', 'text']
+        ? [
+            'integer',
+            'real',
+            'text',
+            'tcp-stream',
+            'tcp-listener',
+            'thread-handle',
+          ]
         : ['integer', 'real'];
       if (
         parameter.type &&

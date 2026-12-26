@@ -1045,7 +1045,11 @@ pub(super) fn lower_for_target(program: &Node, target: &str) -> Result<LoweredPr
             if let Some(kind) = parameter.str("type")
                 && !kind.is_empty()
                 && !matches!(kind, "integer" | "real")
-                && !(host_io && kind == "text")
+                && !(host_io
+                    && matches!(
+                        kind,
+                        "text" | "tcp-stream" | "tcp-listener" | "thread-handle"
+                    ))
                 && !(supports_machine_array_parameters(target) && is_machine_array_type(kind))
             {
                 return Err(unsupported(&format!(

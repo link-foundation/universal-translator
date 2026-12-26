@@ -1,3 +1,4 @@
+import { wasmLoopback } from './wasm-loopback.js';
 import { wasmCollections } from './wasm-collections.js';
 
 export function wasmArray(exports, items, encode) {
@@ -82,6 +83,7 @@ export function wasmValueOperations(text, intern, array, limit) {
   };
   return {
     ...scalars,
+    ...wasmLoopback(text, intern, limit),
     ...wasmCollections(text, array, scalars.text_scalar_compare, limit),
     show_boolean: (value) => intern(value === 0n ? 'false' : 'true'),
     absolute_integer: (value) => (value < 0n ? -value : value),
