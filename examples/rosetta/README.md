@@ -75,11 +75,16 @@ to restore the strict inventory gate earlier.
 The inventory combines the original JSON with independent supplemental
 fixtures in `priority/supplemental.mjs`. The priority recipes supply Hebrew
 and Minimal Hebrew. The integer-search Python references and page 1172
-supply both Hebrew variants plus Blood, Crystal, Elixir, Kova and Rattle. Twenty
+supply both Hebrew variants plus Agda, Blood, Crystal, Elixir, Kova and Rattle. Twenty
 empty or literal-output programs also cover Agda and Elixir. The integer
 renderer passes Elixir bindings through both arms of each conditional and
-through each reduction. It also handles immutable Agda natural-number
-expressions on page 11948. The templates
+through each reduction. The Agda fixtures use immutable natural-number
+expressions on page 11948. For the other 594 integer cases they call the
+shared Agda I/O library using independently assembled local bindings, updates,
+loops and branches. Run `bun --smol experiments/issue-89/verify-agda-integers.mjs`
+to check the input inventory and execute all 595 Agda-to-JavaScript readbacks
+against their pinned observations. This does not run the Agda compiler.
+The templates
 use neither translator output nor expected stdout as source material.
 Each digest in `priority/supplemental.sha256` binds the page ID, revision,
 Python reference and additional inputs. Run

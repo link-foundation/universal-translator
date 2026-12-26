@@ -8,6 +8,7 @@ import {
 } from '../../../experiments/issue-57-session/integer-fixtures.mjs';
 import { naturalLanguage } from '../../../js/src/natural/catalog.js';
 import { elixirInteger } from './elixir.mjs';
+import { agdaInteger } from './agda-integers.mjs';
 import { renderer } from './controlled.mjs';
 
 export const additionalControlled = ['hebrew', 'minimal-hebrew'];
@@ -89,9 +90,10 @@ function straightLine({ statements }) {
 
 export function integerInputs(python) {
   const program = instructions(python);
+  const natural = straightLine(program);
   return Object.fromEntries([
     ['elixir', elixirInteger(program)],
-    ...Object.entries(straightLine(program)),
+    ...Object.entries(natural.agda ? natural : agdaInteger(program)),
     ...additionalControlled.map((id) => [
       id,
       sentences(program, naturalLanguage(id)),

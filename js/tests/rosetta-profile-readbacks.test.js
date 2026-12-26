@@ -100,7 +100,7 @@ describe('Independent Rosetta inputs', () => {
       /Changed supplemental/u
     );
   });
-  for (const pageid of [...literalPages, 1172, 781, 7361, 6845, 11948]) {
+  for (const pageid of [...literalPages, 1172, 781, 7361, 6845, 8460, 11948]) {
     it(`checks every supplemental source for page ${pageid}`, async () => {
       const fixture = JSON.parse(
         await readFile(
@@ -121,7 +121,7 @@ describe('Independent Rosetta inputs', () => {
           : integerInputs(fixture.sources.python);
       const observe = fixtureObserver();
       Object.assign(fixture.sources, inputs);
-      if (literalPages.includes(pageid) || pageid === 11948) {
+      if (pageid !== 7361) {
         assert.deepEqual(
           caseProblems(fixture, { pageid, revision: fixture.revision }),
           []
