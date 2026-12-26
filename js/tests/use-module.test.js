@@ -109,6 +109,11 @@ describe('use-module interop shim', () => {
     expect(describeModule({ a: 1, b: 2 })).toBe('object with keys [a, b]');
   });
 
+  it('loads the installed release shell with its own cross-spawn API', async () => {
+    const shell = await loadCommandStream();
+    expect(typeof shell.$).toBe('function');
+  });
+
   it('loads command-stream through an injected use() implementation', async () => {
     const calls = [];
     const use = async (name) => {
