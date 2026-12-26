@@ -103,6 +103,12 @@ fn reads_callable_examples_back_in_each_supported_callable_reader() {
             "scala@2.9",
             "groovy",
             "dart",
+            "objc",
+            "fortran",
+            "gml",
+            "bash",
+            "elixir",
+            "rattle",
             "wat",
             "llvm",
             "gas",
@@ -200,7 +206,12 @@ fn records_nested_signatures_captures_and_support_reasons() {
         }
     }
     let declines = translator
-        .unsupported_concepts(source, "javascript", "fortran", Options::default())
+        .unsupported_concepts(
+            "function make(n){return ()=>n;} const f=make(1); console.log(f());",
+            "javascript",
+            "fortran",
+            Options::default(),
+        )
         .unwrap();
     assert_eq!(declines[0].0, "function-value");
     let wat = translate(source, "javascript", "wat");

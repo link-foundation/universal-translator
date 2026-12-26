@@ -221,15 +221,18 @@ fn restore(item: &mut Node, constructors: &HashMap<String, (&str, usize)>) -> Re
         } else {
             // Infer which machine words were callable parameters and results.
             for p in &mut params {
-                if p.str("type") == Some("integer") {
+                if matches!(p.str("type"), Some("integer" | "map")) {
                     p.remove("type");
                 }
             }
-            if item.str("returnType") == Some("integer") {
+            if matches!(item.str("returnType"), Some("integer" | "map")) {
                 item.remove("returnType");
             }
         }
         item.set("parameters", params);
+    }
+    if item.str("type") == Some("map") {
+        item.remove("type");
     }
     let Some(&(id, count)) = item.str("callee").and_then(|id| constructors.get(id)) else {
         return restore_slot(item);
@@ -258,11 +261,31 @@ fn branch_id(branch: &Node) -> Result<String> {
         .ok_or_else(invalid)
 }
 
-pub(crate) fn read(program: Node) -> Result<Node> {
+pub(crate) fn lower_formal(program: Node) -> Node {
+    let lowered = lower(program);
+    if !encoded(&lowered) {
+        return lowered;
+    }
+    super::names::rename_declared(lowered, |id, _| {
+        if id.starts_with("ut_fn_") {
+            id.replace('_', "-")
+        } else {
+            id.to_owned()
+        }
+    })
+}
+pub(crate) fn encoded(program: &Node) -> bool {
     let functions = program.nodes("functions");
-    if functions.first().and_then(|f| f.str("name")) != Some("ut-fn-apply")
-        || functions.get(1).and_then(|f| f.str("name")) != Some("ut-fn-make0")
-    {
+    matches!(
+        functions.first().and_then(|f| f.str("name")),
+        Some("ut-fn-apply" | "ut_fn_apply")
+    ) && matches!(
+        functions.get(1).and_then(|f| f.str("name")),
+        Some("ut-fn-make0" | "ut_fn_make0")
+    )
+}
+pub(crate) fn read(program: Node) -> Result<Node> {
+    if !encoded(&program) {
         return Ok(program);
     }
     let normalized = rewrite(program, normalize);

@@ -131,7 +131,7 @@ export function closurePrelude(program, syntax) {
 }
 
 export function closureSource(source, syntax, start) {
-  if (syntax.id !== 'c') {
+  if (!['c', 'objc'].includes(syntax.id)) {
     return;
   }
   const tail = source.slice(start).trimStart();

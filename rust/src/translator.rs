@@ -564,6 +564,13 @@ impl Translator {
         } else {
             typed
         };
+        let typed = if crate::formal::objects::syntax(from).closures
+            && crate::formal::machine_closures::encoded(&typed)
+        {
+            self.infer_formal(crate::formal::machine_closures::read(typed)?, from)
+        } else {
+            typed
+        };
         let typed = if crate::formal::objects::syntax(from).handle.is_some() {
             crate::formal::machine_objects::read(typed)?
         } else {
@@ -761,6 +768,11 @@ impl Translator {
         } else {
             transformed
         };
+        let transformed = if crate::formal::objects::syntax(&settings.target).closures {
+            crate::formal::machine_closures::lower_formal(transformed)
+        } else {
+            transformed
+        };
         let sequenced = crate::meta::evaluation_order::lower(transformed, &settings);
         // Encode the synthetic cursor with the other machine names.
         let sequenced = if languages::supports_machine_array_parameters(&settings.to) {
@@ -772,8 +784,18 @@ impl Translator {
             apply_rules(sequenced, &self.context, &settings),
             &settings,
         );
-        let adapted = if matches!(settings.to.as_str(), "c" | "ada" | "pascal" | "zig") {
-            crate::formal::c_closures::lower(adapted, &settings.to)
+        let adapted = if matches!(
+            settings.to.as_str(),
+            "c" | "objc" | "ada" | "pascal" | "zig"
+        ) {
+            crate::formal::c_closures::lower(
+                adapted,
+                if settings.to == "objc" {
+                    "c"
+                } else {
+                    &settings.to
+                },
+            )
         } else if machine_target_ids().contains(&settings.to.as_str()) {
             crate::formal::machine_closures::lower(crate::formal::machine_objects::lower(adapted)?)
         } else {

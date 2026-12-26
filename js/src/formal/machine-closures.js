@@ -10,6 +10,7 @@ import {
   text,
   walk,
 } from '../meta/tree.js';
+import { renameDeclared } from './names.js';
 import { lowerCClosures, readCClosures } from './c-closures.js';
 
 const env = 'ut_fn_env';
@@ -89,7 +90,7 @@ function erase(item) {
   return item;
 }
 
-export function lowerMachineClosures(program) {
+export function lowerMachineClosures(program, formal = false) {
   const lowered = lowerCClosures(program, 'machine');
   if (lowered === program) {
     return program;
@@ -132,7 +133,11 @@ export function lowerMachineClosures(program) {
     dispatch(ids),
     ...ids.map((id, i) => constructorFor(i, slots.get(id)))
   );
-  return rewritten;
+  return formal
+    ? renameDeclared(rewritten, (id) =>
+        id.startsWith('ut_fn_') ? id.replaceAll('_', '-') : id
+      )
+    : rewritten;
 }
 
 function invalid() {
@@ -171,8 +176,8 @@ function restoreSlot(item) {
 
 export function readMachineClosures(program) {
   if (
-    program.functions[0]?.name !== 'ut-fn-apply' ||
-    program.functions[1]?.name !== 'ut-fn-make0'
+    reserved(program.functions[0]?.name) !== apply ||
+    reserved(program.functions[1]?.name) !== make(0)
   ) {
     return program;
   }
@@ -212,14 +217,17 @@ export function readMachineClosures(program) {
       } else {
         // Infer which machine words were callable parameters and results.
         for (const p of item.parameters) {
-          if (p.type === 'integer') {
+          if (['integer', 'map'].includes(p.type)) {
             delete p.type;
           }
         }
-        if (item.returnType === 'integer') {
+        if (['integer', 'map'].includes(item.returnType)) {
           delete item.returnType;
         }
       }
+    }
+    if (item.type === 'map') {
+      delete item.type;
     }
     if (item.kind !== 'Call' || !constructors.has(item.callee)) {
       return restoreSlot(item);

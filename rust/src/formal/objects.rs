@@ -12,6 +12,7 @@ use crate::source_origins::{attach_comments, inherit};
 #[serde(default)]
 pub(crate) struct ObjectSyntax {
     pub handle: Option<String>,
+    pub closures: bool,
     exclude: Option<String>,
     pub field: Option<String>,
     pub constructor: String,

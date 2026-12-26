@@ -682,8 +682,8 @@ function adaptProgram(program, settings) {
   if (machineTargetIds.includes(settings.to)) {
     return lowerMachineClosures(lowerMachineObjects(original));
   }
-  const native = ['c', 'ada', 'pascal', 'zig'].includes(settings.to)
-    ? lowerCClosures(original, settings.to)
+  const native = ['c', 'objc', 'ada', 'pascal', 'zig'].includes(settings.to)
+    ? lowerCClosures(original, settings.to === 'objc' ? 'c' : settings.to)
     : original;
   if (['ada', 'pascal', 'zig'].includes(settings.to)) {
     return localGrowth(native, settings.to);
@@ -943,9 +943,13 @@ function sourceReader({
     const meta = applyRules(sourceTree, understanding, { from });
     trace('understood', meta);
     const formal = typeFormal(infer, meaning, meta, from, true);
-    const typed = objectSyntax(from).handle
-      ? readMachineObjects(formal)
+    const decoded = objectSyntax(from).closures
+      ? readMachineClosures(formal)
       : formal;
+    const inferred = decoded === formal ? formal : infer(decoded);
+    const typed = objectSyntax(from).handle
+      ? readMachineObjects(inferred)
+      : inferred;
     trace('typed', typed);
     return { typed, syntax: source === text ? sourceTree.syntax : undefined };
   };
@@ -1038,9 +1042,12 @@ function buildTranslator(settings, wrapReader = (read) => read) {
     if (natural) {
       return inCommentLanguage(rounded, options);
     }
-    const handle = objectSyntax(settings.target).handle;
+    const { handle, closures } = objectSyntax(settings.target);
+    const objects = handle
+      ? lowerMachineObjects(rounded, handle, settings.to)
+      : rounded;
     const sequenced = sequenceProgram(
-      handle ? lowerMachineObjects(rounded, handle, settings.to) : rounded,
+      closures ? lowerMachineClosures(objects, true) : objects,
       settings
     );
     const adapted = lowerConditionalRestarts(

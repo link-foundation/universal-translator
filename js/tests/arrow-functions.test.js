@@ -109,6 +109,14 @@ it('restores typed subprogram environments and rejects edited captures', () => {
   }
 });
 
+const environmentReaders = [
+  'objc',
+  'fortran',
+  'gml',
+  'bash',
+  'elixir',
+  'rattle',
+];
 describe('callable values', () => {
   const grammar = createGrammarTranslator();
   const folder = new URL('../../examples/programs/callables/', import.meta.url);
@@ -133,6 +141,7 @@ describe('callable values', () => {
         'd',
         'nim',
         ...managedAndSwiftReaders,
+        ...environmentReaders,
         ...machineTargetIds,
       ]) {
         const translated = grammar.fromMeta(meta, language);
@@ -183,7 +192,11 @@ describe('callable values', () => {
       );
     }
     expect(
-      grammar.unsupportedConcepts(source, 'javascript', 'fortran')[0].concept
+      grammar.unsupportedConcepts(
+        'function make(n){return ()=>n;} const f=make(1); console.log(f());',
+        'javascript',
+        'fortran'
+      )[0].concept
     ).toBe('function-value');
   });
 
