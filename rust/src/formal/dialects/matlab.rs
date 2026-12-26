@@ -257,6 +257,19 @@ impl ParserDialect for Matlab {
 
     /// rem(a, b) is the remainder and sprintf(format, ...) is text.
     fn primary(&self, p: &mut Parser) -> Parsed {
+        if p.accept("@") {
+            if !p.is("(") {
+                return Ok(Node::new("FunctionReference").with("name", p.expect_name()?));
+            }
+            let parameters = p
+                .parameter_list()?
+                .into_iter()
+                .filter_map(|p| p.str("name").map(str::to_owned))
+                .collect::<Vec<_>>();
+            return Ok(Node::new("Lambda")
+                .with("parameters", parameters)
+                .with("body", p.expression()?));
+        }
         if p.is("rem") && p.is_at("(", 1) {
             p.position += 2;
             let left = p.expression()?;

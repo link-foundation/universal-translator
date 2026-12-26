@@ -372,6 +372,39 @@ function raiseInvocations(body, suffix, ids, factories) {
 }
 
 export function readCallbacks(program, id) {
+  if (id === 'matlab' && !program.functions.some((fn) => fn.name === 'feval')) {
+    return rewrite(program, (item) => {
+      if (
+        item.kind === 'Call' &&
+        item.callee === 'feval' &&
+        item.arguments.length &&
+        item.arguments[0].kind !== 'Text'
+      ) {
+        const [target, ...args] = item.arguments;
+        return node('Invoke', { target, arguments: args });
+      }
+      return item;
+    });
+  }
+  // R uses the same assigned function syntax for named functions and local
+  // lambdas. Match a single returned expression to its inline callback form.
+  if (id === 'r') {
+    return rewrite(program, (item) => {
+      if (item.kind === 'Block') {
+        for (const fn of item.statements) {
+          if (
+            fn.kind === 'Function' &&
+            fn.body.statements.length === 1 &&
+            fn.body.statements[0].kind === 'Return' &&
+            fn.body.statements[0].value
+          ) {
+            fn.arrow = 'expression';
+          }
+        }
+      }
+      return item;
+    });
+  }
   if (id === 'php') {
     return phpCallbacks(program);
   }

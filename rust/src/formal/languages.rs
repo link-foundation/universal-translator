@@ -1350,7 +1350,7 @@ pub static LANGUAGES: [Syntax; 32] = [
             style: InterpolationStyle::Braces,
         }],
         declarations: &["let"],
-        symbols: &["...<", "←"],
+        symbols: &["...<", "←", "→"],
         function_keyword: None,
         assignment: Some(":="),
         compound_assignment: false,

@@ -7,6 +7,7 @@
 // Int, so division and remainder truncate with Int.tdiv and Int.tmod, and
 // an array index becomes a natural number with Int.toNat.
 
+import { proofType, proofLambda } from './proof-callbacks.js';
 import {
   block,
   laterCalls,
@@ -267,17 +268,20 @@ const expressionParser = (Base) =>
     // f a b: a name applied to the atoms after it.
     postfix() {
       const head = this.atom();
-      if (head.kind !== 'Name' || !this.startsAtom()) {
+      if (
+        !['Name', 'Call', 'Invoke', 'Lambda'].includes(head.kind) ||
+        !this.startsAtom()
+      ) {
         return head;
       }
       const values = [];
       while (this.startsAtom()) {
         values.push(this.atom());
       }
-      return this.application(
-        head.name,
-        values.filter((value) => value !== unitArgument)
-      );
+      const args = values.filter((value) => value !== unitArgument);
+      return head.kind === 'Name'
+        ? this.application(head.name, args)
+        : node('Invoke', { target: head, arguments: args });
     }
 
     // The library functions the emitter writes for meta operations.
@@ -319,6 +323,9 @@ const expressionParser = (Base) =>
     // A literal, a parenthesized expression (perhaps with a type), an
     // array #[a, b], or a dotted name with an optional index a[i]!.
     atom() {
+      if (this.accept('fun')) {
+        return proofLambda(this);
+      }
       if (this.accept('(')) {
         if (this.accept(')')) {
           return unitArgument;
@@ -523,12 +530,12 @@ const parser = (Base) =>
 
     // The words of a type up to the symbol that ends it.
     typeUntil(stop) {
-      const words = [];
-      while (!this.is(stop) && this.peek().type !== 'end') {
-        words.push(this.next().value);
-      }
-      const spelled = words.join(' ');
-      return metaTypes[spelled] ?? spelled;
+      return proofType(
+        this,
+        stop,
+        '→',
+        (spelled) => metaTypes[spelled] ?? spelled
+      );
     }
 
     // partial def name (a : Int) (b : Int) : Int := Id.run do <block>

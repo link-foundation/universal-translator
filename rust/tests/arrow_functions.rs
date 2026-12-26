@@ -3,7 +3,9 @@
 //! The JavaScript twin is js/tests/arrow-functions.test.js.
 
 use std::{fs, path::Path};
-use universal_translator::{Mode, Options, Translator, meta::meaning_difference};
+use universal_translator::{
+    Mode, Options, Translator, check_equivalence, meta::meaning_difference,
+};
 
 fn translate(source: &str, from: &str, to: &str) -> String {
     Translator::new()
@@ -1094,5 +1096,33 @@ fn reads_machine_callbacks_even_when_only_named_functions_are_passed() {
             None,
             "{target}"
         );
+    }
+}
+
+#[test]
+fn checks_callable_equivalents_in_matlab_r_lean_and_rocq() {
+    let translator = Translator::new();
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/programs/callables");
+    for entry in fs::read_dir(folder).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().and_then(|value| value.to_str()) != Some("js") {
+            continue;
+        }
+        let source = fs::read_to_string(&path).unwrap();
+        for target in ["matlab", "r", "lean", "rocq"] {
+            let check = check_equivalence(
+                &translator,
+                (&source, "javascript"),
+                (None, target),
+                Options::default(),
+            )
+            .unwrap_or_else(|error| panic!("{} -> {target}: {error}", path.display()));
+            assert!(
+                check.equivalent,
+                "{} -> {target}: {:?}",
+                path.display(),
+                check.differences
+            );
+        }
     }
 }

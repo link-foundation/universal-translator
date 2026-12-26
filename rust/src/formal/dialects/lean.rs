@@ -58,11 +58,7 @@ fn meta_type(spelled: &str) -> String {
 
 /// The words of a type up to the symbol that ends it.
 fn type_until(p: &mut Parser, stop: &str) -> Parsed<String> {
-    let mut words = Vec::new();
-    while !p.is(stop) && p.kind(0) != TokenType::End {
-        words.push(p.next_value()?);
-    }
-    Ok(meta_type(&words.join(" ")))
+    super::proof_callbacks::proof_type(p, stop, "→", meta_type)
 }
 
 /// partial def name (a : Int) (b : Int) : Int := Id.run do <block>
@@ -508,6 +504,9 @@ fn application(callee: String, values: Vec<Node>) -> Node {
 /// A literal, a parenthesized expression (perhaps with a type), an array
 /// #[a, b], or a dotted name with an optional index a[i]!.
 fn atom(p: &mut Parser) -> Parsed {
+    if p.accept("fun") {
+        return super::proof_callbacks::proof_lambda(p, type_until);
+    }
     if p.accept("(") {
         if p.accept(")") {
             return Ok(Node::new(UNIT_ARGUMENT));
@@ -618,7 +617,7 @@ impl ParserDialect for Lean {
     /// f a b: a name applied to the atoms after it.
     fn primary(&self, p: &mut Parser) -> Parsed {
         let head = atom(p)?;
-        if !head.is("Name") || !starts_atom(p) {
+        if !matches!(head.kind.as_str(), "Name" | "Call" | "Invoke" | "Lambda") || !starts_atom(p) {
             return Ok(head);
         }
         let mut values = Vec::new();
@@ -627,6 +626,11 @@ impl ParserDialect for Lean {
             if !value.is(UNIT_ARGUMENT) {
                 values.push(value);
             }
+        }
+        if !head.is("Name") {
+            return Ok(Node::new("Invoke")
+                .with("target", head)
+                .with("arguments", values));
         }
         let callee = head.str("name").unwrap_or_default().to_owned();
         if values.is_empty() {

@@ -189,11 +189,7 @@ fn meta_type(spelled: &str) -> String {
 
 /// The words of a type up to the symbol that ends it.
 fn type_until(p: &mut Parser, stop: &str) -> Parsed<String> {
-    let mut words = Vec::new();
-    while !p.is(stop) && p.kind(0) != TokenType::End {
-        words.push(p.next_value()?);
-    }
-    Ok(meta_type(&words.join(" ")))
+    super::proof_callbacks::proof_type(p, stop, "->", meta_type)
 }
 
 /// The words of a command up to the full stop that ends it.
@@ -830,18 +826,15 @@ fn application(callee: String, mut values: Vec<Node>) -> Node {
 
 /// A literal, a parenthesized expression, a list [a; b] or a dotted name.
 fn atom(p: &mut Parser) -> Parsed {
+    if p.accept("fun") {
+        return super::proof_callbacks::proof_lambda(p, type_until);
+    }
     if p.accept("(") {
         let inner = p.expression()?;
         p.expect(")")?;
         return Ok(inner);
     }
-    if p.accept("fun") {
-        let parameter = p.expect_name()?;
-        p.expect("=>")?;
-        return Ok(Node::new("Lambda")
-            .with("parameters", vec![parameter])
-            .with("body", p.expression()?));
-    }
+
     if p.accept("[") {
         let mut elements = Vec::new();
         while !p.accept("]") {
@@ -996,7 +989,7 @@ impl ParserDialect for Rocq {
     /// f a b: a name applied to the atoms after it.
     fn primary(&self, p: &mut Parser) -> Parsed {
         let head = atom(p)?;
-        if !head.is("Name") || !starts_atom(p) {
+        if !matches!(head.kind.as_str(), "Name" | "Call" | "Invoke" | "Lambda") || !starts_atom(p) {
             return Ok(head);
         }
         let mut values = Vec::new();
@@ -1005,6 +998,11 @@ impl ParserDialect for Rocq {
             if !value.is(UNIT_ARGUMENT) {
                 values.push(value);
             }
+        }
+        if !head.is("Name") {
+            return Ok(Node::new("Invoke")
+                .with("target", head)
+                .with("arguments", values));
         }
         let callee = head.str("name").unwrap_or_default().to_owned();
         if values.is_empty() {

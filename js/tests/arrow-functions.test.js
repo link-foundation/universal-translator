@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'test-anywhere';
 import { readdirSync, readFileSync } from 'node:fs';
 
-import { createTranslator } from '../../js/src/index.js';
+import { checkEquivalence, createTranslator } from '../../js/src/index.js';
 import { createGrammarTranslator } from '../src/translator.js';
 import { machineTargetIds } from '../src/formal/machine-targets.js';
 import { meaningDifference, walk } from '../src/meta/tree.js';
@@ -1008,5 +1008,22 @@ it('reads machine callbacks even when only named functions are passed', () => {
         grammar.toMeta(grammar.fromMeta(meta, target), target)
       )
     ).toBeUndefined();
+  }
+});
+
+it('checks callable equivalents in MATLAB, R, Lean and Rocq', () => {
+  const folder = new URL('../../examples/programs/callables/', import.meta.url);
+  for (const file of readdirSync(folder).filter((item) =>
+    item.endsWith('.js')
+  )) {
+    const source = readFileSync(new URL(file, folder), 'utf8');
+    for (const to of ['matlab', 'r', 'lean', 'rocq']) {
+      const result = checkEquivalence(translator, {
+        source,
+        from: 'javascript',
+        to,
+      });
+      expect([file, to, result.equivalent]).toEqual([file, to, true]);
+    }
   }
 });
