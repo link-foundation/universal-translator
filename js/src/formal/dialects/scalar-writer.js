@@ -1,3 +1,4 @@
+import { scalarIO, signature, capabilityCall } from './scalar-io.js';
 import { scalarBorrows } from './scalar-borrows.js';
 import { walk } from '../../meta/tree.js';
 import {
@@ -325,6 +326,9 @@ function scalarParameter(writer, p) {
 
 export const scalarWriter = (Base) =>
   class ScalarEmitter extends withOutputAndControlFlow(Base) {
+    call(item) {
+      return capabilityCall(this, item) ?? super.call(item);
+    }
     scalarType(type) {
       if (type === 'map') {
         return 'UtCollection';
@@ -402,15 +406,13 @@ export const scalarWriter = (Base) =>
       if (this.id === 'elixir') {
         this.line(`def ${f.name}(${params.join(', ')}) do`);
       } else {
-        const args = f.parameters
-          .map((p) => scalarParameter(this, p))
-          .join(', ');
+        const args = f.parameters.map((p) => scalarParameter(this, p));
         const result =
           f.returnType === 'nothing'
             ? ''
             : (this.id === 'kova' ? ' ' : ' -> ') +
               this.scalarType(f.returnType);
-        this.line(`fn ${f.name}(${args})${result} {`);
+        this.line(signature(this.id, f, args, result));
       }
       this.depth += 1;
       this.body(f.body);
@@ -424,7 +426,7 @@ export const scalarWriter = (Base) =>
       this.line(this.id === 'elixir' ? 'end' : '}');
     }
     program(program) {
-      program = scalarBorrows(program, this.id);
+      program = scalarIO(scalarBorrows(program, this.id), this.id);
       this.comments(program, 'comments');
       const main = program.main.statements.length > 0;
       prepareRuntimeOperations(this, program);
@@ -438,7 +440,10 @@ export const scalarWriter = (Base) =>
       if (this.id === 'blood') {
         this.line('namespace main');
       }
-      if (this.id === 'kova' && main) {
+      if (
+        this.id === 'kova' &&
+        (main || program.functions.some((f) => f.stdio || f.fs))
+      ) {
         kovaImports(this, program);
       }
       if (wrapped) {

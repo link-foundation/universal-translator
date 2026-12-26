@@ -119,3 +119,21 @@ it('recovers mixed operations after numeric promotion', () => {
     );
   }
 });
+
+it('threads I/O through calls while preserving ordinary arguments', () => {
+  const source =
+    'function leaf(n) { console.log(n); }\nfunction nested(n) { leaf(n); }\nnested(1);';
+  const meta = translator.toMeta(source, 'javascript');
+  for (const id of ['blood', 'kova']) {
+    const code = translator.fromMeta(meta, id, { from: 'javascript' });
+    expect(code).toContain(
+      id === 'blood'
+        ? 'fn nested(n: i64) needs { std.sys.Stdio } fails { std.sys.IoError }'
+        : 'fn nested(io: std::Io, n: i64) !std::IoError'
+    );
+    expect(code).toContain(id === 'blood' ? 'leaf(n)?' : 'try leaf(io, n)');
+    expect(meaningDifference(meta, translator.toMeta(code, id))).toBe(
+      undefined
+    );
+  }
+});

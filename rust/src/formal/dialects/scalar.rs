@@ -4,12 +4,14 @@ use crate::formal::emitter::{Format, field};
 use crate::meta::{GrammarError, Node, Value};
 
 mod borrows;
+mod io;
 pub(super) struct Scalar;
 
 impl ParserDialect for Scalar {
     fn function_definition(&self, p: &mut Parser) -> Parsed {
         let mut method = p.base_function_definition()?;
         if method.str("name") != Some("main")
+            && (p.syntax.id != "blood" || method.str("returnType").is_some())
             && matches!(p.syntax.id, "blood" | "elixir" | "rattle")
             && let Some(Value::Node(body)) = method.fields.get_mut("body")
         {
@@ -252,6 +254,9 @@ fn comprehension(e: &mut Emitter, s: &Node, items: &str) -> Result<()> {
 }
 
 impl EmitterDialect for Scalar {
+    fn expression_in(&self, e: &mut Emitter, item: &Node, parent: f64) -> Result<String> {
+        io::call(e, item, parent)
+    }
     fn binary(&self, e: &mut Emitter, expr: &Node, parent: f64) -> Result<String> {
         if e.id() == "elixir"
             && let Some(op @ ("divide" | "remainder")) = expr.str("operator")
@@ -448,8 +453,8 @@ impl EmitterDialect for Scalar {
                 )
             });
         }
-        let params = args.join(", ");
         if elixir {
+            let params = args.join(", ");
             e.line(&format!("def {name}({params}) do"));
         } else {
             let ty = f.str("returnType").unwrap_or("nothing");
@@ -458,7 +463,7 @@ impl EmitterDialect for Scalar {
                 result.push_str(if e.id() == "kova" { " " } else { " -> " });
                 result.push_str(scalar_type(e, ty)?);
             }
-            e.line(&format!("fn {name}({params}){result} {{"));
+            e.line(&io::signature(e.id(), f, args, result));
         }
         e.depth += 1;
         e.body(field(f, "body")?)?;
@@ -482,7 +487,7 @@ impl EmitterDialect for Scalar {
     }
 
     fn program(&self, e: &mut Emitter, p: &Node) -> Result<String> {
-        let prepared = matches!(e.id(), "blood" | "kova").then(|| borrows::prepare(p));
+        let prepared = matches!(e.id(), "blood" | "kova").then(|| io::prepare(borrows::prepare(p)));
         let p = prepared.as_ref().unwrap_or(p);
         e.comments(p, "comments");
         let body = field(p, "main")?;
@@ -516,7 +521,12 @@ impl EmitterDialect for Scalar {
                 }
             }
             "blood" => e.line("namespace main"),
-            "kova" if main => {
+            "kova"
+                if main
+                    || p.nodes("functions")
+                        .iter()
+                        .any(|f| f.flag("stdio") == Some(true) || f.flag("fs") == Some(true)) =>
+            {
                 e.line("import std");
                 let mut prints = false;
                 crate::meta::walk(p, |item| prints |= item.is("Print"));

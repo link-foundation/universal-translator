@@ -336,6 +336,7 @@ pub(in crate::formal) fn normalize(mut tokens: Vec<Token>, id: &str) -> Parsed<V
         "kova" | "blood" => {}
         _ => return Ok(tokens),
     }
+    let tokens = super::capabilities::lower(tokens, id)?;
     let ts = &tokens;
     let mut skip = HashSet::new();
     let mut out = Vec::new();
@@ -379,7 +380,11 @@ pub(in crate::formal) fn normalize(mut tokens: Vec<Token>, id: &str) -> Parsed<V
                 skip.insert(after);
             }
         }
-        if id == "blood" && (at(ts, i, &["fails", "{"]) || at(ts, i, &["provide", "{"])) {
+        if id == "blood"
+            && (at(ts, i, &["fails", "{"])
+                || at(ts, i, &["provide", "{"])
+                || at(ts, i, &["needs", "{"]))
+        {
             let end = close(ts, i + 1, "{", "}")?;
             if t.value == "provide" && at(ts, end + 1, &["{"]) {
                 skip.insert(close(ts, end + 1, "{", "}")?);

@@ -4,6 +4,7 @@ use super::languages::{
     language_syntax,
 };
 use crate::meta::GrammarError;
+mod capabilities;
 mod elixir;
 pub(super) mod reader;
 

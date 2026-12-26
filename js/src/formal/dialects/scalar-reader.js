@@ -1,3 +1,4 @@
+import { capabilityTokens } from './scalar-io.js';
 import { earlyReturns, lowerState } from './elixir-state.js';
 // Adapt surface tokens, keeping the original stream and byte spans for the
 // CST. Generated punctuation belongs to the source construct it delimits.
@@ -356,6 +357,7 @@ function elixir(tokens) {
   return out;
 }
 function nativeTokens(tokens, id) {
+  tokens = capabilityTokens(tokens, id, matches, closing);
   const out = [];
   const skip = new Set();
   for (let i = 0; i < tokens.length; i += 1) {
@@ -410,7 +412,7 @@ function blood(tokens, i, out, skip) {
       skip.add(after);
     }
   }
-  if (at('fails', '{') || at('provide', '{')) {
+  if (at('fails', '{') || at('provide', '{') || at('needs', '{')) {
     const end = closing(tokens, i + 1, '{', '}');
     if (at('provide') && matches(tokens, end + 1, '{')) {
       skip.add(closing(tokens, end + 1, '{', '}'));
@@ -525,6 +527,7 @@ export const scalarReader = (Base) =>
       const method = super.functionDefinition();
       if (
         method.name !== 'main' &&
+        (this.syntax.id !== 'blood' || method.returnType) &&
         ['blood', 'elixir', 'rattle'].includes(this.syntax.id)
       ) {
         implicitResult(method.body);

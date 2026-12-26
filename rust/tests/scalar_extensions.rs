@@ -105,3 +105,29 @@ fn mixed_numeric_operations() {
         &["kova", "blood", "rattle"],
     );
 }
+
+#[test]
+fn nested_io_calls() {
+    let source =
+        "function leaf(n) { console.log(n); }\nfunction nested(n) { leaf(n); }\nnested(1);";
+    verify(source, &["blood", "kova"]);
+    let t = Translator::new();
+    let meta = t.to_meta(source, "javascript").unwrap();
+    for (id, signature, call) in [
+        (
+            "blood",
+            "fn nested(n: i64) needs { std.sys.Stdio } fails { std.sys.IoError }",
+            "leaf(n)?",
+        ),
+        (
+            "kova",
+            "fn nested(io: std::Io, n: i64) !std::IoError",
+            "try leaf(io, n)",
+        ),
+    ] {
+        let code = t
+            .from_meta(&meta, id, Some("javascript"), Mode::default())
+            .unwrap();
+        assert!(code.contains(signature) && code.contains(call), "{code}");
+    }
+}
