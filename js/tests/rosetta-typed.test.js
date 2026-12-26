@@ -89,3 +89,27 @@ it('reads typed fixtures for command-line loops and file appends', () => {
     }
   }
 });
+
+it('reads checked C++ vector declarations and detects a missing selection', () => {
+  const id = 10006;
+  const test = contract(id);
+  const map = new Map([[id, test]]);
+  const lines = [line(controlledFile, id)];
+  const selected = line(typedFile, id);
+  const { cpp, ...omitted } = JSON.parse(selected);
+  assert.equal(cpp, true);
+  assert.throws(
+    () => attachTyped(map, lines, JSON.stringify(omitted)),
+    /Changed typed/u
+  );
+  attachTyped(map, lines, selected);
+  assert.match(test.sources.cpp, /std::vector<int>/u);
+  assert.ok(
+    checkedTranslation(
+      javascriptEngine(),
+      test.sources.cpp,
+      'cpp',
+      'javascript'
+    )
+  );
+});

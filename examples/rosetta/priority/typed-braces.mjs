@@ -185,12 +185,19 @@ function infer(rows) {
 
 function expressions(rows, language) {
   const cs = language === 'csharp';
+  const cpp = language === 'cpp';
   const types = infer(rows);
   const helpers = new Map();
   function spelling(term) {
     const type = types(term);
     if (!type) {
       throw new Error('unknown type');
+    }
+    if (cpp) {
+      const base = type
+        .replace('boolean', 'bool')
+        .replace('String', 'std::string');
+      return base.endsWith('[]') ? `std::vector<${base.slice(0, -2)}>` : base;
     }
     return cs
       ? type.replace('boolean', 'bool').replace('String', 'string')
@@ -199,6 +206,12 @@ function expressions(rows, language) {
   function binary(key, a) {
     const left = value(a.left),
       right = value(a.right);
+    if (
+      cpp &&
+      (key === 'join' || (key === 'add' && types(a.left) === 'String'))
+    ) {
+      return `(${text(a.left)} + ${text(a.right)})`;
+    }
     if (key === 'join') {
       return `(${text(a.left)} + ${right})`;
     }
@@ -225,6 +238,17 @@ function expressions(rows, language) {
     return `(${left} ${op} ${right})`;
   }
   function text(term) {
+    if (cpp) {
+      if (term[0] === 'text') {
+        return `std::string(${value(term)})`;
+      }
+      if (types(term) === 'int') {
+        return `std::to_string(${value(term)})`;
+      }
+      if (types(term) !== 'String') {
+        throw new Error('unsupported conversion');
+      }
+    }
     if (types(term) === 'String') {
       return value(term);
     }
@@ -257,22 +281,37 @@ function expressions(rows, language) {
         return complex(term);
     }
   }
+  function allocation(a) {
+    if (cpp) {
+      throw new Error('expected a vector declaration');
+    }
+    if (a.fill[0] !== 'number' || Number(a.fill[1]) !== 0) {
+      throw new Error('nonzero fill');
+    }
+    return `new ${spelling(a.fill)}[${value(a.length)}]`;
+  }
   function complex(term) {
     const [key, a] = term;
     if (Object.hasOwn(system, key)) {
+      if (cpp) {
+        throw new Error('unsupported system call');
+      }
       return linked(key, a, cs, value);
     }
     switch (key) {
       case 'array':
+        if (cpp) {
+          return `{${a.elements[1].map(value).join(', ')}}`;
+        }
         return `new ${spelling(term)} { ${a.elements[1]
           .map(value)
           .join(', ')} }`;
       case 'new-array':
-        if (a.fill[0] !== 'number' || Number(a.fill[1]) !== 0) {
-          throw new Error('nonzero fill');
-        }
-        return `new ${spelling(a.fill)}[${value(a.length)}]`;
+        return allocation(a);
       case 'length':
+        if (cpp) {
+          return `(int) ${value(a.array)}.size()`;
+        }
         return value(a.array) + (cs ? '.Length' : '.length');
       case 'element':
         return `${value(a.array)}[${value(a.index)}]`;
@@ -291,7 +330,8 @@ function expressions(rows, language) {
   return { spelling, value, helpers, cs };
 }
 export function typedSource(rows, language) {
-  if (!['java', 'java@1.4', 'csharp', 'csharp@5'].includes(language)) {
+  const cpp = language === 'cpp';
+  if (!['cpp', 'java', 'java@1.4', 'csharp', 'csharp@5'].includes(language)) {
     throw new Error('Unsupported typed recipe language');
   }
   const { spelling, value, helpers, cs } = expressions(
@@ -303,7 +343,7 @@ export function typedSource(rows, language) {
       const params = (a.parameters?.[1] ?? []).map(
         (p) => `${spelling(p)} ${id(p)}`
       );
-      return `static ${spelling(a.name)} ${id(a.name)}(${params.join(', ')})`;
+      return `${cpp ? '' : 'static '}${spelling(a.name)} ${id(a.name)}(${params.join(', ')})`;
     }
     if (key === 'if' || key === 'while') {
       return `${key} (${value(a.condition)})`;
@@ -315,10 +355,19 @@ export function typedSource(rows, language) {
       return range(a, value, 'int ');
     }
   }
+  function declaration(a) {
+    if (cpp && a.value[0] === 'new-array') {
+      const { length, fill } = a.value[1];
+      return `${spelling(a.name)} ${id(a.name)}(${value(length)}, ${value(
+        fill
+      )})`;
+    }
+    return `${!cs && a.value[0] === 'file-size' ? 'long' : spelling(a.name)} ${id(a.name)} = ${value(a.value)}`;
+  }
   function statement(key, a) {
     switch (key) {
       case 'declare':
-        return `${!cs && a.value[0] === 'file-size' ? 'long' : spelling(a.name)} ${id(a.name)} = ${value(a.value)}`;
+        return declaration(a);
       case 'assign':
         return `${id(a.name)} = ${value(a.value)}`;
       case 'set-element':
@@ -332,6 +381,9 @@ export function typedSource(rows, language) {
       case 'print-line':
       case 'print': {
         const newline = key === 'print-line';
+        if (cpp) {
+          return `std::cout << ${value(a.value)}${newline ? ' << std::endl' : ''}`;
+        }
         const method = cs
           ? newline
             ? 'System.Console.WriteLine'
@@ -357,6 +409,20 @@ export function typedSource(rows, language) {
     body.some((line) => line.includes('CommonLibrary.processArguments('))
   ) {
     body.unshift('CommonLibrary.setProcessArguments(args);');
+  }
+  if (cpp) {
+    return [
+      '#include <iostream>',
+      '#include <string>',
+      '#include <vector>',
+      ...helpers.values(),
+      ...methods,
+      'int main() {',
+      ...body.map((line) => `  ${line}`),
+      '  return 0;',
+      '}',
+      '',
+    ].join('\n');
   }
   const header = cs
     ? 'using System;\npublic class Program {'
