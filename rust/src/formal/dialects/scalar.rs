@@ -11,7 +11,7 @@ impl ParserDialect for Scalar {
     fn function_definition(&self, p: &mut Parser) -> Parsed {
         let mut method = p.base_function_definition()?;
         if method.str("name") != Some("main")
-            && (p.syntax.id != "blood" || method.str("returnType").is_some())
+            && (p.syntax.id == "elixir" || method.str("returnType").is_some())
             && matches!(p.syntax.id, "blood" | "elixir" | "rattle")
             && let Some(Value::Node(body)) = method.fields.get_mut("body")
         {

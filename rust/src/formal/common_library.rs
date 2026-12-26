@@ -106,7 +106,7 @@ pub fn library_imports(language: &str, names: &[String]) -> Vec<String> {
         "zig" => vec!["const common_library = @import(\"common_library.zig\");".into()],
         "lean" => vec!["import CommonLibrary".into()],
         "rocq" => vec!["Load common_library.".into()],
-        "rust" => vec![
+        "rust" | "rattle" => vec![
             "mod common_library;".into(),
             format!("use common_library::{{{names}}};"),
         ],
@@ -547,7 +547,7 @@ pub fn spell_common_library(program: Node, settings: &Settings) -> Node {
         .texts("libraries")
         .iter()
         .any(|library| library == "common");
-    if !COMMON_LIBRARY_LANGUAGES.contains(&settings.to.as_str()) {
+    if settings.to != "rattle" && !COMMON_LIBRARY_LANGUAGES.contains(&settings.to.as_str()) {
         return program;
     }
     let Ok(syntax) = language_syntax(&settings.to) else {
@@ -567,6 +567,11 @@ pub fn spell_common_library(program: Node, settings: &Settings) -> Node {
         Vec::new()
     };
     let operation = |node: &Node| -> Option<String> {
+        if settings.to == "rattle"
+            && !(node.kind.starts_with("Thread") || node.kind.starts_with("Tcp"))
+        {
+            return None;
+        }
         if js && node.flag("native") == Some(true) && node.is("CollectionCall") {
             return None;
         }

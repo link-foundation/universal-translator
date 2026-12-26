@@ -88,5 +88,9 @@
   },
   "crystal": {},
   "elixir": {},
-  "rattle": {}
+  "rattle": {
+    "thread-handle": "common_library::ThreadHandle",
+    "tcp-listener": "common_library::TcpListener",
+    "tcp-stream": "common_library::TcpStream"
+  }
 }

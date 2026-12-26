@@ -432,6 +432,13 @@ const libraryPrint = (value, newline) =>
   node('Print', { value, newline, fromLibrary: true });
 
 function libraryOperation(current, to, useCommon) {
+  // Rattle embeds its own file and collection helpers. Only system handles
+  // use the linked Rust module.
+  if (to === 'rattle') {
+    return /^(Thread|Tcp)/u.test(current.kind)
+      ? ioOperations.get(current.kind)?.name
+      : undefined;
+  }
   if (
     current.kind === 'ProcessArguments' &&
     libraryArguments(to, current.includeProgram)
@@ -447,6 +454,8 @@ function libraryOperation(current, to, useCommon) {
   return to === 'rocq' ? undefined : ioOperations.get(current.kind)?.name;
 }
 
+const targetAccess = (to) => commonLibraryAccess[to === 'rattle' ? 'rust' : to];
+
 // Context rule: spell each library call for the target language and list
 // the lines that make the library available.
 export function spellCommonLibrary(program, { to, target, from }) {
@@ -454,8 +463,7 @@ export function spellCommonLibrary(program, { to, target, from }) {
     from === 'rust' && ['javascript', 'typescript'].includes(to)
       ? moduleImports(program.imports)
       : [];
-  const access =
-    target === 'javascript@es5' ? es5Access : commonLibraryAccess[to];
+  const access = target === 'javascript@es5' ? es5Access : targetAccess(to);
   if (!access) {
     return program;
   }

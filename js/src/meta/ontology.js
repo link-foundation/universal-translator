@@ -492,6 +492,17 @@ function hasNumericArrayParameterLength({ parameters = [], body }) {
   return found;
 }
 
+// Rust-family socket parameters acquire a borrow during lowering, before
+// the scalar shape check. Retain the same handle restrictions on both forms.
+function scalarInput(parameter) {
+  return (
+    member('scalar-input-types', parameter.type) ||
+    [
+      'source:&common_library::TcpStream',
+      'source:&common_library::TcpListener',
+    ].includes(parameter.type)
+  );
+}
 function beyondScalar(node) {
   if (!member('scalar-nodes', node.kind)) {
     return true;
@@ -502,7 +513,7 @@ function beyondScalar(node) {
   if (node.kind === 'Function') {
     return (
       !member('scalar-result-types', node.returnType) ||
-      node.parameters.some((p) => !member('scalar-input-types', p.type))
+      node.parameters.some((p) => !scalarInput(p))
     );
   }
   return false;
@@ -1031,6 +1042,16 @@ function csharpMemberCollision(meta) {
   );
 }
 
+function arithmeticCapabilities(meta, target, route, supported) {
+  if (
+    ['bash', 'sql'].includes(target) &&
+    !route.ways?.length &&
+    (planReduction(meta) || (target === 'bash' && bashArithmetic(meta)))
+  ) {
+    supported.push(target === 'sql' ? 'non-query-program' : 'real-number');
+  }
+}
+
 export function unsupportedConcepts(meta, target, route = {}) {
   const found = [];
   const { present, memberSpellings } = evidenceOf(meta);
@@ -1041,13 +1062,7 @@ export function unsupportedConcepts(meta, target, route = {}) {
   if (nativeNamespace(meta, target, memberSpellings)) {
     supported.push('unknown-member');
   }
-  if (
-    ['bash', 'sql'].includes(target) &&
-    !route.ways?.length &&
-    (planReduction(meta) || (target === 'bash' && bashArithmetic(meta)))
-  ) {
-    supported.push(target === 'sql' ? 'non-query-program' : 'real-number');
-  }
+  arithmeticCapabilities(meta, target, route, supported);
   supported.push(...conditionalCapabilities(meta, target, present));
   for (const term of present) {
     if (supported.includes(term)) {

@@ -636,10 +636,14 @@ fn beyond_scalar(node: &Node) -> bool {
         return !terms.member(
             "scalar-result-types",
             node.str("returnType").unwrap_or_default(),
-        ) || node
-            .nodes("parameters")
-            .iter()
-            .any(|p| !terms.member("scalar-input-types", p.str("type").unwrap_or_default()));
+        ) || node.nodes("parameters").iter().any(|p| {
+            let ty = p.str("type").unwrap_or_default();
+            !terms.member("scalar-input-types", ty)
+                && !matches!(
+                    ty,
+                    "source:&common_library::TcpStream" | "source:&common_library::TcpListener"
+                )
+        });
     }
     false
 }

@@ -651,7 +651,7 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
         }
         "javascript" | "typescript" => &*ECMASCRIPT,
         "python" => &*PYTHON,
-        "rust" => &*RUST,
+        "rust" | "rattle" => &*RUST,
         "php" => {
             return (system_camel(callee)
                 || path_operation(language, callee).is_some()
@@ -1111,7 +1111,7 @@ fn socket_borrows(functions: &[&Node]) -> Borrows {
 }
 
 pub(super) fn lower_socket_parameters(program: Node, settings: &Settings) -> Node {
-    if split_version(&settings.to).0 != "rust" {
+    if !matches!(split_version(&settings.to).0, "rust" | "rattle") {
         return program;
     }
     let functions: Vec<_> = program

@@ -348,11 +348,14 @@ export const libraryArguments = (id, includeProgram = false) =>
   ].includes(id) ||
   (!includeProgram && ['python', 'rust'].includes(id));
 
+const rustBindings =
+  /^use\s+common_library::(?:\{([^}]*)\}|([a-z][\w]*)\s*;?$)/u;
 const bindings = {
   javascript:
     /^import\s*\{([^}]*)\}\s*from\s*['"][^'"]*\/common-library\.(?:mjs|ts)['"]/u,
   python: /^from\s+common_library\s+import\s+(.+)/u,
-  rust: /^use\s+common_library::(?:\{([^}]*)\}|([a-z][\w]*)\s*;?$)/u,
+  rust: rustBindings,
+  rattle: rustBindings,
 };
 
 export const bashLibrary = 'source "$(dirname "$0")/common_library.sh"';
@@ -1002,7 +1005,7 @@ function socketBorrows(functions) {
 }
 
 export function lowerSocketParameters(program, { to }) {
-  if (splitVersion(to).id !== 'rust') {
+  if (!['rust', 'rattle'].includes(splitVersion(to).id)) {
     return program;
   }
   const functions = program.functions.filter(({ kind }) => kind === 'Function');
