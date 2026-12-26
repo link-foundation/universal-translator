@@ -666,6 +666,20 @@ export function writeIntegerValue(expression, binding) {
       return `(-(${render(expression.operand)}))`;
     case 'AbsoluteValue':
       return `abs(${render(expression.arguments[0])})`;
+    case 'NewArray':
+      return `printf('[%s%d]', replace(hex(zeroblob(${render(expression.length)} - 1)), '00', printf('%d,', ${render(expression.fill)})), ${render(expression.fill)})`;
+    case 'ArrayLiteral':
+      return `json_array(${expression.elements.map(render).join(', ')})`;
+    case 'Length':
+      return `json_array_length(${render(expression.array)})`;
+    case 'Index':
+      return `json_extract(${render(
+        expression.array
+      )}, printf('$[%d]', ${render(expression.index)}))`;
+    case 'IndexAssignment':
+      return `json_set(${binding(expression.name)}, printf('$[%d]', ${render(
+        expression.index
+      )}), ${render(expression.value)})`;
     case 'Choice':
       return writeChoice(expression, render);
     default:

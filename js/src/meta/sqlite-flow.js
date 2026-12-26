@@ -7,6 +7,15 @@ import {
   evaluateInteger,
   integerExpression,
 } from './sql-recurrence.js';
+import {
+  newVector,
+  arrayLiteral,
+  vectorTerm,
+  vectorUpdate,
+  vectorMemory,
+  lowerEach,
+  liftEach,
+} from './sqlite-vector.js';
 import { sqliteWritesUnescaped } from './sql-values.js';
 import { block, name, node, number, text, walk } from './tree.js';
 
@@ -90,13 +99,15 @@ export function flowOutput(expr, scope, invalid, sql = true) {
 
 function bounded(steps) {
   const values = new Map();
-  const evaluate = (expr) => evaluateInteger(expr, values, fail);
+  const memory = vectorMemory(steps, values, fail);
+  const evaluate = (expr) =>
+    evaluateInteger(memory ? memory.resolve(expr) : expr, values, fail);
   let pc = 0;
   // Count guards, jumps (including counter increments) and output separately
   // from straight-line assignments. Every arithmetic operation is still
   // evaluated and a second cap bounds the total number of recursive rows.
   let transitions = 600_000;
-  let rows = 2_400_000;
+  let rows = memory ? 20_000 : 2_400_000;
   // A rejected range can reach this more general planner. Retain the
   // projection limits for queries that can emit text.
   const mixed = steps.some(({ value }) =>
@@ -108,7 +119,7 @@ function bounded(steps) {
     const row = steps[pc];
     if (--rows < 0) {
       throw new RangeError(
-        `SQLite flow exceeds 2400000 rows at statement ${pc}`
+        `SQLite flow exceeds ${memory ? 20000 : 2400000} rows at statement ${pc}`
       );
     }
     if ((!row.key || row.next !== pc + 1) && --transitions < 0) {
@@ -119,7 +130,9 @@ function bounded(steps) {
     if (row.guard) {
       pc = evaluateGuard(row.guard, evaluate) ? pc + 1 : row.next;
     } else {
-      if (row.key) {
+      if (memory?.arrays.has(row.key)) {
+        memory.write(row.key, row.value);
+      } else if (row.key) {
         values.set(row.key, evaluate(row.value));
       } else if (row.value) {
         requireFlow(!mixed || --lines >= 0);
@@ -202,7 +215,7 @@ function compile(statements) {
     if (counted) {
       requireFlow(!item.step);
       // Resolve the bound before introducing the counter itself.
-      const end = integerExpression(item.end, scope, fail, false);
+      const end = vectorTerm(item.end, scope, fail, false);
       const value = integerExpression(item.start, scope, fail, false);
       scope = new Map(scope);
       declare(scope, key);
@@ -214,7 +227,7 @@ function compile(statements) {
       test =
         item.condition.kind === 'Boolean'
           ? node('Boolean', { value: item.condition.value })
-          : flowGuard(item.condition, scope, fail, false);
+          : vectorTerm(item.condition, scope, fail, false, flowGuard);
     }
     const start = steps.length;
     add({ guard: test });
@@ -259,10 +272,28 @@ function compile(statements) {
       } else if (item.kind === 'LoopControl') {
         jump(item.action);
       } else if (item.kind === 'Print' && item.newline !== false) {
-        add({ value: flowOutput(item.value, scope, fail, false) });
+        add({ value: vectorTerm(item.value, scope, fail, false, flowOutput) });
+      } else if (
+        item.kind === 'Declaration' &&
+        item.type === 'array' &&
+        ['ArrayLiteral', 'NewArray'].includes(item.value.kind)
+      ) {
+        requireFlow(depth === 0 && !names.has(item.name));
+        const value =
+          item.value.kind === 'NewArray'
+            ? newVector(item.value, scope, fail, false)
+            : arrayLiteral(item.value.elements, scope, fail, false);
+        declare(scope, item.name);
+        add({ key: item.name, value });
+      } else if (item.kind === 'IndexAssignment') {
+        requireFlow(scope.has(item.name));
+        add({
+          key: item.name,
+          value: vectorUpdate(item, item.name, scope, fail, false),
+        });
       } else if (['Declaration', 'Assignment'].includes(item.kind)) {
         const key = item.name;
-        const value = integerExpression(item.value, scope, fail, false);
+        const value = vectorTerm(item.value, scope, fail, false);
         requireFlow(value.kind !== 'Name' || value.name !== key);
         if (item.kind === 'Declaration') {
           requireFlow(item.type === 'integer');
@@ -278,7 +309,7 @@ function compile(statements) {
       }
     }
   }
-  visit(statements, new Map(), 0);
+  visit(lowerEach(statements), new Map(), 0);
   // Closed decisions still need a program counter even with no state columns.
   requireFlow(names.size || steps.some((row) => row.guard));
   requireFlow(steps.some((row) => row.value && !row.key));
@@ -375,6 +406,8 @@ export function readFlowBlock(plan, types = new Map(), returns = false) {
             ? node('Return', { value })
             : node('Print', { value, newline: true })
         );
+      } else if (value.kind === 'IndexAssignment') {
+        items.push(value);
       } else if (declared.has(key)) {
         items.push(node('Assignment', { name: key, operator: '=', value }));
       } else {
@@ -382,7 +415,9 @@ export function readFlowBlock(plan, types = new Map(), returns = false) {
         items.push(
           node('Declaration', {
             name: key,
-            type: types.get(key) ?? 'integer',
+            type: ['ArrayLiteral', 'NewArray'].includes(value.kind)
+              ? 'array'
+              : (types.get(key) ?? 'integer'),
             mutable: true,
             value,
           })
@@ -397,7 +432,7 @@ export function readFlowBlock(plan, types = new Map(), returns = false) {
 
 export function liftIntegerFlow(plan, invalid) {
   try {
-    const { statements } = readFlowBlock(plan);
+    const statements = liftEach(readFlowBlock(plan).statements);
     const checked = compile(statements);
     requireFlow(JSON.stringify(checked) === JSON.stringify(plan));
     return node('Statements', { statements });

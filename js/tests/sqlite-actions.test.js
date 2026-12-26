@@ -18,9 +18,14 @@ function execute(input) {
       '-c',
       `import sqlite3,sys
 db=sqlite3.connect(':memory:')
+statement=''
 for line in sys.stdin:
-    for row in db.execute(line):
-        print(*row)
+    statement+=line
+    if sqlite3.complete_statement(statement):
+        for row in db.execute(statement):
+            print(*row)
+        statement=''
+assert not statement.strip()
 assert not db.in_transaction
 assert not list(db.execute("SELECT name FROM sqlite_temp_master"))
 `,
@@ -29,6 +34,12 @@ assert not list(db.execute("SELECT name FROM sqlite_temp_master"))
   );
 }
 const expected = {
+  'sum-and-product-of-an-array': 'Sum: 15\nProduct: 120\n',
+  'greatest-element-of-a-list': 'The greatest element is 93\n',
+  'linear-search': 'Found 53 at position 4\n',
+  'bubble-sort': '1\n2\n3\n5\n7\n8\n9\n',
+  'sieve-of-eratosthenes':
+    '2\n3\n5\n7\n11\n13\n17\n19\n23\n29\n31\n37\n41\n43\n47\n53\n59\n61\n67\n71\n73\n79\n83\n89\n97\n',
   stack: '2\n2\n1\n0\n',
   'queue-definition': '1\n1\n2\n0\n',
   'associative-array-creation': '2\n3\n',
@@ -89,6 +100,39 @@ describe('SQLite actions', () => {
       ),
     ]) {
       assert.throws(() => translator.translate(source, 'javascript', 'sql'));
+    }
+  });
+});
+
+describe('SQLite integer arrays', () => {
+  it('keeps indexed writes and subsequent reads in separate rows', () => {
+    const source =
+      'const a = [3, 4, 5]; a[1] = a[0] * a[2]; a[0] = a[1] + 8; console.log(a[0]);';
+    const result = checkEquivalence(translator, {
+      from: 'javascript',
+      to: 'sql',
+      source,
+    });
+    assert.ok(result.equivalent);
+    assert.equal(execute(result.translation), '23\n');
+  });
+  it('checks vector initialization, index ranges and every arithmetic step', () => {
+    for (const source of [
+      'const a = [2]; a[1] = 5; console.log(a[0]);',
+      'const a = [2]; console.log(a[-1]);',
+      'const a = [9007199254740991]; a[0] = a[0] + 1; console.log(a[0]);',
+      'const a = new Array(1025).fill(1); console.log(a[2]);',
+    ]) {
+      assert.throws(() => translator.translate(source, 'javascript', 'sql'));
+    }
+    for (const [id, before, after] of [
+      ['sieve-of-eratosthenes', "printf('%d,', 1)", "printf('%d,', 2)"],
+      ['bubble-sort', "printf('$[%d]'", "printf('$[%s]'"],
+      ['bubble-sort', 'json_set(v_numbers', 'json_set(v_count'],
+    ]) {
+      const changed = scripts[id].replace(before, after);
+      assert.notEqual(changed, scripts[id]);
+      assert.throws(() => translator.toMeta(changed, 'sql'));
     }
   });
 });

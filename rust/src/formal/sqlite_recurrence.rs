@@ -736,6 +736,33 @@ pub(super) fn write_integer_value(expression: &Node, binding: fn(&str) -> String
         "Name" => binding(expression.str("name").expect("checked SQLite binding")),
         "Unary" => format!("(-({}))", render(field("operand"))),
         "AbsoluteValue" => format!("abs({})", render(expression.nodes("arguments")[0])),
+        "NewArray" => format!(
+            "printf('[%s%d]', replace(hex(zeroblob({} - 1)), '00', printf('%d,', {})), {})",
+            render(field("length")),
+            render(field("fill")),
+            render(field("fill"))
+        ),
+        "ArrayLiteral" => format!(
+            "json_array({})",
+            expression
+                .nodes("elements")
+                .into_iter()
+                .map(render)
+                .collect::<Vec<_>>()
+                .join(", ")
+        ),
+        "Length" => format!("json_array_length({})", render(field("array"))),
+        "Index" => format!(
+            "json_extract({}, printf('$[%d]', {}))",
+            render(field("array")),
+            render(field("index"))
+        ),
+        "IndexAssignment" => format!(
+            "json_set({}, printf('$[%d]', {}), {})",
+            binding(expression.str("name").unwrap()),
+            render(field("index")),
+            render(field("value"))
+        ),
         "Choice" => write_choice(expression, render),
         _ => {
             let operator = match expression.str("operator").expect("checked SQLite operator") {

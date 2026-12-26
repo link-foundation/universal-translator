@@ -2,11 +2,11 @@
 use super::lexer::TokenType;
 use super::parser::{Parsed, Parser};
 use super::sqlite_recurrence::write_integer_value;
-use crate::meta::Node;
 use crate::meta::sqlite_flow::{
     FLOW_BINDING_LIMIT, FLOW_LIMIT, Flow, Step, guard as flow_guard, output,
 };
-use crate::meta::sqlite_recurrence::{Diagnostic, integer_expression};
+use crate::meta::sqlite_recurrence::Diagnostic;
+use crate::meta::{Node, sqlite_vector as vector};
 use std::collections::BTreeMap;
 
 const PROJECTION: &str = "SELECT ut_row FROM ut_run WHERE ut_row IS NOT NULL ORDER BY ut_tick";
@@ -115,7 +115,7 @@ fn transition(
         {
             Node::new("Boolean").with("value", n == 1.0)
         } else {
-            flow_guard(&expr, scope, fail, true)?
+            vector::term(&expr, scope, fail, true, flow_guard)?
         };
         consume(parser, &format!("THEN {} ELSE", index + 1))?;
         Some(test)
@@ -138,7 +138,13 @@ fn transition(
         ..Step::default()
     };
     if !parser.accept("null") {
-        step.value = Some(output(&parser.expression()?, scope, fail, true)?);
+        step.value = Some(vector::term(
+            &parser.expression()?,
+            scope,
+            fail,
+            true,
+            output,
+        )?);
     }
     Ok(step)
 }
@@ -191,7 +197,10 @@ pub(super) fn read(parser: &mut Parser, columns: &[String], fail: Diagnostic) ->
                 return Err(fail("multiple updates in one transition"));
             }
             step.key = Some(key.clone());
-            step.value = Some(integer_expression(&term, &scope, fail, true)?);
+            step.value = Some(
+                vector::update(&term, key, &scope, fail, true)
+                    .ok_or_else(|| fail("invalid SQLite update"))?,
+            );
         }
         if step.guard.is_some() && step.value.is_some() {
             return Err(fail("unexpected write at a guard"));

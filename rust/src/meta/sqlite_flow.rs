@@ -3,6 +3,7 @@
 use super::sqlite_recurrence::{
     Diagnostic, closed_main, condition, evaluate_condition, evaluate_integer, integer_expression,
 };
+use super::sqlite_vector as vector;
 use super::{GrammarError, Node, binary, block, name, number, text, walk};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -114,12 +115,20 @@ pub(crate) fn output(
 }
 
 fn bounded(steps: &[Step]) -> Option<()> {
+    let mut memory = vector::Memory::new(steps)?;
     let mut values = BTreeMap::new();
     let mut pc = 0;
     // Separate control transfers and outputs from ordinary assignments.
     // The total row cap also bounds straight-line arithmetic.
     let mut transitions = 600_000_usize;
-    let mut rows = 2_400_000_usize;
+    let mut rows = if steps
+        .iter()
+        .any(|s| s.value.as_ref().is_some_and(vector::creates))
+    {
+        20_000_usize
+    } else {
+        2_400_000_usize
+    };
     // Retain projection limits when a range can also use this planner.
     let mixed = steps.iter().any(|row| {
         row.value
@@ -134,7 +143,7 @@ fn bounded(steps: &[Step]) -> Option<()> {
             transitions = transitions.checked_sub(1)?;
         }
         if let Some(guard) = &step.guard {
-            pc = if evaluate_guard(guard, &values)? {
+            pc = if evaluate_guard(memory.resolve(guard, &values)?.as_ref(), &values)? {
                 pc + 1
             } else {
                 step.next
@@ -142,8 +151,13 @@ fn bounded(steps: &[Step]) -> Option<()> {
         } else {
             if let Some(expr) = &step.value {
                 if let Some(key) = &step.key {
-                    let result = evaluate_integer(expr, &values)?;
-                    values.insert(key.as_str(), result);
+                    if vector::creates(expr) || expr.is("IndexAssignment") {
+                        memory.write(key, expr, &values)?;
+                    } else {
+                        let result =
+                            evaluate_integer(memory.resolve(expr, &values)?.as_ref(), &values)?;
+                        values.insert(key.as_str(), result);
+                    }
                 } else {
                     if mixed {
                         lines = lines.checked_sub(1)?;
@@ -154,7 +168,8 @@ fn bounded(steps: &[Step]) -> Option<()> {
                             remaining =
                                 remaining.checked_sub(part.str("value")?.encode_utf16().count())?;
                         } else {
-                            let result = evaluate_integer(part, &values)?;
+                            let result =
+                                evaluate_integer(memory.resolve(part, &values)?.as_ref(), &values)?;
                             if result == 0.0 && result.is_sign_negative() {
                                 return None;
                             }
@@ -284,7 +299,7 @@ impl<'a> Builder<'a> {
                 return None;
             }
             // The new counter is not in scope in its own bound.
-            let end = integer_expression(end, &scope, &fail, false).ok()?;
+            let end = vector::term(end, &scope, &fail, false, integer_expression).ok()?;
             let value = integer_expression(item.node("start")?, &scope, &fail, false).ok()?;
             self.declare(&mut scope, key)?;
             self.counters.insert(key);
@@ -298,7 +313,7 @@ impl<'a> Builder<'a> {
             if test.is("Boolean") {
                 Node::new("Boolean").with("value", test.flag("value")?)
             } else {
-                guard(test, &scope, &fail, false).ok()?
+                vector::term(test, &scope, &fail, false, guard).ok()?
             }
         };
         let start = self.plan.steps.len();
@@ -369,13 +384,35 @@ impl<'a> Builder<'a> {
                 "Print" if item.flag("newline") != Some(false) => {
                     self.add(
                         None,
-                        output(item.node("value")?, &scope, &fail, false).ok()?,
+                        vector::term(item.node("value")?, &scope, &fail, false, output).ok()?,
                     );
+                }
+                "Declaration" if item.str("type") == Some("array") => {
+                    let key = item.str("name")?;
+                    if depth != 0 || self.plan.names.iter().any(|s| s == key) {
+                        return None;
+                    }
+                    let value = vector::init(item.node("value")?, &scope, &fail, false)?;
+                    self.declare(&mut scope, key)?;
+                    self.add(Some(key), value);
+                }
+                "IndexAssignment" => {
+                    let key = item.str("name")?;
+                    if !scope.contains_key(key) {
+                        return None;
+                    }
+                    self.add(Some(key), vector::update(item, key, &scope, &fail, false)?);
                 }
                 "Assignment" | "Declaration" => {
                     let key = item.str("name")?;
-                    let value =
-                        integer_expression(item.node("value")?, &scope, &fail, false).ok()?;
+                    let value = vector::term(
+                        item.node("value")?,
+                        &scope,
+                        &fail,
+                        false,
+                        integer_expression,
+                    )
+                    .ok()?;
                     if value.is("Name") && value.str("name") == Some(key) {
                         return None;
                     }
@@ -401,8 +438,9 @@ impl<'a> Builder<'a> {
 }
 
 fn compile(main: &Node) -> Option<Flow> {
+    let main = vector::lower_each(main)?;
     let mut builder = Builder::default();
-    builder.visit(main, BTreeMap::new(), 0)?;
+    builder.visit(&main, BTreeMap::new(), 0)?;
     let plan = builder.plan;
     if (plan.names.is_empty() && !plan.steps.iter().any(|step| step.guard.is_some()))
         || plan.steps.len() > FLOW_LIMIT
@@ -552,6 +590,12 @@ impl Flow {
             {
                 return None;
             }
+            let value = step.value.as_ref()?;
+            if value.is("IndexAssignment") {
+                items.push(value.clone());
+                index += 1;
+                continue;
+            }
             let item = match &step.key {
                 None if returning => Node::new("Return"),
                 None => Node::new("Print").with("newline", true),
@@ -559,10 +603,14 @@ impl Flow {
                     .with("name", key.as_str())
                     .with(
                         "type",
-                        bindings
-                            .types
-                            .and_then(|ts| ts.get(key))
-                            .map_or("integer", String::as_str),
+                        bindings.types.and_then(|ts| ts.get(key)).map_or(
+                            if vector::creates(value) {
+                                "array"
+                            } else {
+                                "integer"
+                            },
+                            String::as_str,
+                        ),
                     )
                     .with("mutable", true),
                 Some(key) => Node::new("Assignment")
@@ -577,7 +625,7 @@ impl Flow {
     // Rebuilding the transitions checks dominance, branch targets, and
     // both the test and increment on every recovered counting loop.
     pub(crate) fn lift(&self) -> Option<Node> {
-        let main = self.read_block(None, false)?;
+        let main = vector::lift_each(&self.read_block(None, false)?);
         if compile(&main)? != *self {
             return None;
         }

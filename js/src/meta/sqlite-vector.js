@@ -1,0 +1,302 @@
+// Bounded integer arrays for recursive rows. Resolve array operands before
+// delegating to the existing arithmetic, guard and output validators.
+import { integerExpression, evaluateInteger } from './sql-integers.js';
+import { block, name, node, number, rewrite, walk } from './tree.js';
+
+const call = (item, fn) =>
+  item.kind === 'Call' && item.callee.toLowerCase() === fn;
+const sqlPath = (expr, fail) => {
+  if (
+    !call(expr, 'printf') ||
+    expr.arguments.length !== 2 ||
+    expr.arguments[0].kind !== 'Text' ||
+    expr.arguments[0].value !== '$[%d]'
+  ) {
+    fail('invalid array subscript');
+  }
+  return expr.arguments[1];
+};
+
+function readOperand(item, sql, validated, fail) {
+  if (sql && call(item, 'json_array_length') && item.arguments.length === 1) {
+    return node('Length', { array: validated(item.arguments[0]) });
+  }
+  if (sql && call(item, 'json_extract') && item.arguments.length === 2) {
+    return node('Index', {
+      array: validated(item.arguments[0]),
+      index: validated(sqlPath(item.arguments[1], fail)),
+    });
+  }
+  if (!sql && ['Length', 'Index'].includes(item.kind)) {
+    const array = validated(item.array);
+    return item.kind === 'Length'
+      ? node('Length', { array })
+      : node('Index', { array, index: validated(item.index) });
+  }
+}
+
+// All operands in one expression are independent. An impossible source
+// identifier holds their places while validating the surrounding operators.
+export function vectorTerm(expr, scope, fail, sql, parse = integerExpression) {
+  let has = false;
+  walk(expr, (item) => {
+    if (item.kind === 'Name' && item.name.startsWith('@')) {
+      fail('invalid vector identifier');
+    }
+    has ||= sql
+      ? call(item, 'json_extract') || call(item, 'json_array_length')
+      : ['Length', 'Index'].includes(item.kind);
+  });
+  if (!has) {
+    return parse(expr, scope, fail, sql);
+  }
+  const operands = [];
+  const simplified = rewrite(expr, (item) => {
+    const value = readOperand(
+      item,
+      sql,
+      (v) => integerExpression(v, scope, fail, sql),
+      fail
+    );
+    if (!value) {
+      return item;
+    }
+    if (value.array.kind !== 'Name') {
+      fail('array operand requires a binding');
+    }
+    operands.push(value);
+    return name(`@${operands.length - 1}`);
+  });
+  const placeholders = new Map(scope);
+  for (let i = 0; i < operands.length; i++) {
+    placeholders.set(`@${i}`, `@${i}`);
+  }
+  const checked = parse(simplified, placeholders, fail, sql);
+  return rewrite(checked, (item) =>
+    item.kind === 'Name' && item.name.startsWith('@')
+      ? operands[Number(item.name.slice(1))]
+      : item
+  );
+}
+
+export function arrayLiteral(elements, scope, fail, sql) {
+  if (!elements.length || elements.length > 64) {
+    fail('array arity');
+  }
+  const values = elements.map((item) =>
+    integerExpression(item, scope, fail, sql)
+  );
+  if (!values.every((v) => v.kind === 'Number')) {
+    fail('expected constant integers');
+  }
+  return node('ArrayLiteral', { elements: values });
+}
+
+function fillArguments(expr, fail) {
+  function args(item, fn, arity) {
+    if (!call(item, fn) || item.arguments.length !== arity) {
+      fail('invalid filled array');
+    }
+    return item.arguments;
+  }
+  const [format, body, fill] = args(expr, 'printf', 3);
+  const [digits, zero, replacement] = args(body, 'replace', 3);
+  const [repeated] = args(digits, 'hex', 1);
+  const [count] = args(repeated, 'zeroblob', 1);
+  const [element, initial] = args(replacement, 'printf', 2);
+  if (
+    format.kind !== 'Text' ||
+    format.value !== '[%s%d]' ||
+    zero.kind !== 'Text' ||
+    zero.value !== '00' ||
+    element.kind !== 'Text' ||
+    element.value !== '%d,' ||
+    count.kind !== 'SqlBinary' ||
+    count.operator !== 'subtract' ||
+    count.right.kind !== 'Number' ||
+    count.right.type === 'real' ||
+    count.right.value !== 1
+  ) {
+    fail('invalid filled array');
+  }
+  return [count.left, fill, initial];
+}
+export function newVector(expr, scope, fail, sql) {
+  const [size, final, initial] = sql
+    ? fillArguments(expr, fail)
+    : [expr.length, expr.fill, expr.fill];
+  const length = integerExpression(size, scope, fail, sql);
+  const fill = integerExpression(final, scope, fail, sql);
+  if (
+    fill.kind !== 'Number' ||
+    JSON.stringify(fill) !==
+      JSON.stringify(integerExpression(initial, scope, fail, sql))
+  ) {
+    fail('invalid filled array');
+  }
+  return node('NewArray', { length, fill });
+}
+export function vectorUpdate(expr, key, scope, fail, sql) {
+  if (sql && call(expr, 'printf')) {
+    return newVector(expr, scope, fail, true);
+  }
+  if (sql && call(expr, 'json_array')) {
+    return arrayLiteral(expr.arguments, scope, fail, true);
+  }
+  if (sql && call(expr, 'json_set') && expr.arguments.length === 3) {
+    const [array, path, value] = expr.arguments;
+    const target = integerExpression(array, scope, fail, true);
+    if (target.kind !== 'Name' || target.name !== key) {
+      fail('mismatched array write');
+    }
+    return node('IndexAssignment', {
+      name: key,
+      index: integerExpression(sqlPath(path, fail), scope, fail, true),
+      value: vectorTerm(value, scope, fail, true),
+    });
+  }
+  if (!sql && expr.kind === 'IndexAssignment') {
+    return node('IndexAssignment', {
+      name: key,
+      index: integerExpression(expr.index, scope, fail, false),
+      value: vectorTerm(expr.value, scope, fail, false),
+    });
+  }
+  return vectorTerm(expr, scope, fail, sql);
+}
+
+export function vectorMemory(steps, values, fail) {
+  const arrays = new Set(
+    steps
+      .filter(({ value }) => ['ArrayLiteral', 'NewArray'].includes(value?.kind))
+      .map(({ key }) => key)
+  );
+  if (!arrays.size) {
+    for (const row of steps) {
+      walk(row.guard ?? row.value, (item) => {
+        if (['Length', 'Index', 'IndexAssignment'].includes(item.kind)) {
+          fail('missing array');
+        }
+      });
+    }
+    return;
+  }
+  const data = new Map();
+  for (const row of steps) {
+    const writes = ['ArrayLiteral', 'NewArray', 'IndexAssignment'].includes(
+      row.value?.kind
+    );
+    if (arrays.has(row.key) !== writes) {
+      fail('mixed scalar and array types');
+    }
+    let refs = 0;
+    walk(row.guard ?? row.value, (item) => {
+      if (item.kind === 'Name' && arrays.has(item.name)) {
+        refs++;
+      }
+      if (['Length', 'Index'].includes(item.kind)) {
+        if (!arrays.has(item.array.name)) {
+          fail('expected array');
+        }
+        refs--;
+      }
+    });
+    if (refs) {
+      fail('array used as integer');
+    }
+  }
+  function offset(key, index) {
+    const position = evaluateInteger(index, values, fail);
+    if (data.get(key)?.[position] === undefined) {
+      fail('array index out of bounds');
+    }
+    return position;
+  }
+  function resolve(expr) {
+    return rewrite(expr, (item) => {
+      if (item.kind === 'Index') {
+        const key = item.array.name;
+        const position = offset(key, item.index);
+        return number(data.get(key)[position]);
+      }
+      if (item.kind === 'Length') {
+        const vector = data.get(item.array.name);
+        if (!vector) {
+          fail('uninitialized array');
+        }
+        return number(vector.length);
+      }
+      return item;
+    });
+  }
+  function write(key, value) {
+    if (value.kind === 'NewArray') {
+      const length = evaluateInteger(value.length, values, fail);
+      if (length < 1 || length > 1024) {
+        fail('invalid vector length');
+      }
+      data.set(key, Array(length).fill(value.fill.value));
+    } else if (value.kind === 'ArrayLiteral') {
+      data.set(
+        key,
+        value.elements.map((v) => v.value)
+      );
+    } else {
+      const position = offset(key, value.index);
+      data.get(key)[position] = evaluateInteger(
+        resolve(value.value),
+        values,
+        fail
+      );
+    }
+  }
+  return { resolve, write, arrays };
+}
+
+export function lowerEach(statements) {
+  if (!statements.some((item) => item.kind === 'ForEach')) {
+    return statements;
+  }
+  return statements.map((item) => {
+    if (item.kind !== 'ForEach') {
+      return item;
+    }
+    const { array, variable: key } = item;
+    const variable = `uteach-${key}`;
+    const first = node('Declaration', {
+      type: 'integer',
+      name: key,
+      mutable: false,
+      value: node('Index', { array, index: name(variable) }),
+    });
+    return node('CountingLoop', {
+      variable,
+      start: number(0),
+      end: node('Length', { array }),
+      body: block([first, ...item.body.statements]),
+    });
+  });
+}
+export function liftEach(statements) {
+  return statements.map((item) => {
+    if (item.kind !== 'CountingLoop' || item.end.kind !== 'Length') {
+      return item;
+    }
+    const [first, ...rest] = item.body.statements;
+    if (
+      first?.kind !== 'Declaration' ||
+      item.variable !== `uteach-${first.name}` ||
+      first.value.kind !== 'Index' ||
+      first.value.index.name !== item.variable ||
+      first.value.array.name !== item.end.array.name ||
+      item.start.value !== 0
+    ) {
+      return item;
+    }
+    return node('ForEach', {
+      variable: first.name,
+      array: item.end.array,
+      body: block(rest),
+    });
+  });
+}
