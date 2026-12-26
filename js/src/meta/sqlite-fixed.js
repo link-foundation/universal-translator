@@ -96,6 +96,7 @@ const canScale = (first) =>
 const constantIndex = (v) =>
   v.kind === 'Number' && v.type !== 'real' && Number.isSafeInteger(v.value);
 function vector(items) {
+  const refers = (v, key) => v.kind === 'Name' && v.name === key;
   const [first, ...rest] = items;
   if (!canScale(first)) {
     return;
@@ -115,8 +116,7 @@ function vector(items) {
   ];
   const access = (value) =>
     value.kind === 'Index' &&
-    value.array.kind === 'Name' &&
-    value.array.name === key &&
+    refers(value.array, key) &&
     constantIndex(value.index);
   for (const item of rest) {
     const v = item.value;
@@ -139,11 +139,7 @@ function vector(items) {
       return;
     } else if (access(v)) {
       statements.push(output(v));
-    } else if (
-      v.kind === 'Length' &&
-      v.array.kind === 'Name' &&
-      v.array.name === key
-    ) {
+    } else if (v.kind === 'Length' && refers(v.array, key)) {
       statements.push(item);
     } else {
       return;
