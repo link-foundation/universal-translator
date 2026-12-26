@@ -74,3 +74,13 @@ fn process_inputs_and_text_files() {
         );
     }
 }
+
+#[test]
+fn gml_text_files() {
+    for source in [
+        include_str!("../../examples/programs/read-a-file-line-by-line.js"),
+        include_str!("../../examples/programs/write-entire-file.js"),
+    ] {
+        verify(source, &["gml"]);
+    }
+}

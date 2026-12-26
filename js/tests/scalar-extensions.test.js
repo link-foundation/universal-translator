@@ -82,3 +82,8 @@ it('requires a stored Fortran text array for iteration', () => {
     )
   ).toThrow(/named text array/u);
 });
+
+it('round trips UTF-8 files through verified OpenGML buffer helpers', () => {
+  verify('read-a-file-line-by-line', ['gml']);
+  verify('write-entire-file', ['gml']);
+});
