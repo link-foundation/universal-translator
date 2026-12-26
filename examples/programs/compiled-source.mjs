@@ -68,7 +68,7 @@ export function runFortranSource(file, library, execution, dependencies) {
     const folder = fileURLToPath(
       new URL('../../common-library/', import.meta.url)
     );
-    const object = file + '.o';
+    const object = `${file}.o`;
     run('cc', [
       '-std=c11',
       '-pthread',
