@@ -1,0 +1,5 @@
+program = "namespace" name { routine } "pub" "fn" "main" "(" ")" "fails" "{" "std.sys.IoError" "}" "{" "provide" "{" "std.sys.Host" "}" "{" (binding | output)+ "}" "}" ;
+routine = "fn" name "(" [ parameter { "," parameter } ] ")" [ "->" name ] "{" { binding } expression "}" ;
+parameter = name ":" name ;
+binding = [ "let" [ "mut" ] ] name "=" expression ;
+output = "std.sys.Stdio.write_out" "(" string ")" "?" ;

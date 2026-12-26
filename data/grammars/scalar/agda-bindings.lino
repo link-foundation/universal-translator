@@ -1,0 +1,6 @@
+grammar-substitutions:
+  start syntax program
+  replace syntax name lexicon identifier
+  extend syntax atom lexicon number
+  replace syntax string lexicon quoted
+  replace syntax argument lexicon number

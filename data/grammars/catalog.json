@@ -1663,6 +1663,261 @@
           "sha256": "fe9b6d66d4f9df8b99c868f2a72d9e4396442404dc899ac5312a90de3b12f067"
         }
       ]
+    },
+    {
+      "id": "agda",
+      "language": "agda",
+      "format": "composition",
+      "scope": "scalar-subset",
+      "revision": "fc0b1be45f180d35535b401bbe30597f8f147a29d9a958a2a1a9f0d20807fabc",
+      "components": [
+        { "id": "syntax", "format": "ebnf", "parts": ["agda.ebnf"] },
+        { "id": "lexicon", "format": "links", "source": "lexicon.lino" }
+      ],
+      "substitutions": "agda-bindings.lino",
+      "license": "LICENSE",
+      "artifacts": [
+        {
+          "name": "agda.ebnf",
+          "bundled": true,
+          "sha256": "b11bdf57ac97918d37ea40e94650965db5683865f8e7e6475dd24c5ffa3cb766"
+        },
+        {
+          "name": "lexicon.lino",
+          "bundled": true,
+          "sha256": "18337521b3c069792c563649785b5e91eec5866d3f802c6b1ec721a70142eb71"
+        },
+        {
+          "name": "agda-bindings.lino",
+          "bundled": true,
+          "sha256": "0ab78b22a0d5e2661472849d7a7fedb88ecdd9baf1e404431b7a6fd12d414e4a"
+        },
+        {
+          "name": "LICENSE",
+          "bundled": true,
+          "sha256": "6b0382b16279f26ff69014300541967a356a666eb0b91b422f6862f6b7dad17e"
+        }
+      ]
+    },
+    {
+      "id": "blood",
+      "language": "blood",
+      "format": "composition",
+      "scope": "scalar-subset",
+      "revision": "637ac5035bd81f26e9ecf54d528f052750cda59bb345d8b60ee4e51828067e16",
+      "components": [
+        {
+          "id": "syntax",
+          "format": "ebnf",
+          "parts": ["blood.ebnf", "expressions.ebnf"]
+        },
+        { "id": "lexicon", "format": "links", "source": "lexicon.lino" }
+      ],
+      "substitutions": "bindings.lino",
+      "license": "LICENSE",
+      "artifacts": [
+        {
+          "name": "blood.ebnf",
+          "bundled": true,
+          "sha256": "343dd20364ec416334674102bd85e1842c29ba62d59129ec541ab129698298b0"
+        },
+        {
+          "name": "expressions.ebnf",
+          "bundled": true,
+          "sha256": "1d750285478d5b28df4592b6ed360c15465bf67ea68da475c06aa8b9ad1aafd7"
+        },
+        {
+          "name": "lexicon.lino",
+          "bundled": true,
+          "sha256": "18337521b3c069792c563649785b5e91eec5866d3f802c6b1ec721a70142eb71"
+        },
+        {
+          "name": "bindings.lino",
+          "bundled": true,
+          "sha256": "0482e85b1f21a0dc97645793a1fa56c26f9f030037f4c7a14adfe5566dfe5cad"
+        },
+        {
+          "name": "LICENSE",
+          "bundled": true,
+          "sha256": "6b0382b16279f26ff69014300541967a356a666eb0b91b422f6862f6b7dad17e"
+        }
+      ]
+    },
+    {
+      "id": "crystal",
+      "language": "crystal",
+      "format": "composition",
+      "scope": "scalar-subset",
+      "revision": "abd49b319e16a6b594eed7a89dc6315ae14fe7f5ef7bd420c29d638da43becea",
+      "components": [
+        {
+          "id": "syntax",
+          "format": "ebnf",
+          "parts": ["crystal.ebnf", "expressions.ebnf"]
+        },
+        { "id": "lexicon", "format": "links", "source": "lexicon.lino" }
+      ],
+      "substitutions": "bindings.lino",
+      "license": "LICENSE",
+      "artifacts": [
+        {
+          "name": "crystal.ebnf",
+          "bundled": true,
+          "sha256": "3d73eb123ad504d8b0c56dbb7f0d5668c7fdaed3d9680eaa16a579790f0d1f75"
+        },
+        {
+          "name": "expressions.ebnf",
+          "bundled": true,
+          "sha256": "1d750285478d5b28df4592b6ed360c15465bf67ea68da475c06aa8b9ad1aafd7"
+        },
+        {
+          "name": "lexicon.lino",
+          "bundled": true,
+          "sha256": "18337521b3c069792c563649785b5e91eec5866d3f802c6b1ec721a70142eb71"
+        },
+        {
+          "name": "bindings.lino",
+          "bundled": true,
+          "sha256": "0482e85b1f21a0dc97645793a1fa56c26f9f030037f4c7a14adfe5566dfe5cad"
+        },
+        {
+          "name": "LICENSE",
+          "bundled": true,
+          "sha256": "6b0382b16279f26ff69014300541967a356a666eb0b91b422f6862f6b7dad17e"
+        }
+      ]
+    },
+    {
+      "id": "elixir",
+      "language": "elixir",
+      "format": "composition",
+      "scope": "scalar-subset",
+      "revision": "959278a30e6012ff66e4a1bf115900e414dd344a654e806c2b26f919ad464ddd",
+      "components": [
+        {
+          "id": "syntax",
+          "format": "ebnf",
+          "parts": ["elixir.ebnf", "expressions.ebnf"]
+        },
+        { "id": "lexicon", "format": "links", "source": "lexicon.lino" }
+      ],
+      "substitutions": "bindings.lino",
+      "license": "LICENSE",
+      "artifacts": [
+        {
+          "name": "elixir.ebnf",
+          "bundled": true,
+          "sha256": "6f3e607d75c8df8b518fa1c887ae79c39c2e2120b05c49d1f9e88b9cfc6ed7b1"
+        },
+        {
+          "name": "expressions.ebnf",
+          "bundled": true,
+          "sha256": "1d750285478d5b28df4592b6ed360c15465bf67ea68da475c06aa8b9ad1aafd7"
+        },
+        {
+          "name": "lexicon.lino",
+          "bundled": true,
+          "sha256": "18337521b3c069792c563649785b5e91eec5866d3f802c6b1ec721a70142eb71"
+        },
+        {
+          "name": "bindings.lino",
+          "bundled": true,
+          "sha256": "0482e85b1f21a0dc97645793a1fa56c26f9f030037f4c7a14adfe5566dfe5cad"
+        },
+        {
+          "name": "LICENSE",
+          "bundled": true,
+          "sha256": "6b0382b16279f26ff69014300541967a356a666eb0b91b422f6862f6b7dad17e"
+        }
+      ]
+    },
+    {
+      "id": "kova",
+      "language": "kova",
+      "format": "composition",
+      "scope": "scalar-subset",
+      "revision": "219135a27fb3c0e040b6854006834d40d60d3a885ffe1c40617365e7959163c0",
+      "components": [
+        {
+          "id": "syntax",
+          "format": "ebnf",
+          "parts": ["kova.ebnf", "expressions.ebnf"]
+        },
+        { "id": "lexicon", "format": "links", "source": "lexicon.lino" }
+      ],
+      "substitutions": "bindings.lino",
+      "license": "LICENSE",
+      "artifacts": [
+        {
+          "name": "kova.ebnf",
+          "bundled": true,
+          "sha256": "7380978dc17fbf103f5dcd43dc8c63e57d305aa205b6980ae1fc7fafca1243f3"
+        },
+        {
+          "name": "expressions.ebnf",
+          "bundled": true,
+          "sha256": "1d750285478d5b28df4592b6ed360c15465bf67ea68da475c06aa8b9ad1aafd7"
+        },
+        {
+          "name": "lexicon.lino",
+          "bundled": true,
+          "sha256": "18337521b3c069792c563649785b5e91eec5866d3f802c6b1ec721a70142eb71"
+        },
+        {
+          "name": "bindings.lino",
+          "bundled": true,
+          "sha256": "0482e85b1f21a0dc97645793a1fa56c26f9f030037f4c7a14adfe5566dfe5cad"
+        },
+        {
+          "name": "LICENSE",
+          "bundled": true,
+          "sha256": "6b0382b16279f26ff69014300541967a356a666eb0b91b422f6862f6b7dad17e"
+        }
+      ]
+    },
+    {
+      "id": "rattle",
+      "language": "rattle",
+      "format": "composition",
+      "scope": "scalar-subset",
+      "revision": "ac2714e7602fb867091e65da0430e34c48db19f1513fea28bea030f4bc1fa758",
+      "components": [
+        {
+          "id": "syntax",
+          "format": "ebnf",
+          "parts": ["rattle.ebnf", "expressions.ebnf"]
+        },
+        { "id": "lexicon", "format": "links", "source": "lexicon.lino" }
+      ],
+      "substitutions": "bindings.lino",
+      "license": "LICENSE",
+      "artifacts": [
+        {
+          "name": "rattle.ebnf",
+          "bundled": true,
+          "sha256": "97afbfff72eff68916a77bcb28654c74e6fffbc946f98a68fcb9edae8fc5ba28"
+        },
+        {
+          "name": "expressions.ebnf",
+          "bundled": true,
+          "sha256": "1d750285478d5b28df4592b6ed360c15465bf67ea68da475c06aa8b9ad1aafd7"
+        },
+        {
+          "name": "lexicon.lino",
+          "bundled": true,
+          "sha256": "18337521b3c069792c563649785b5e91eec5866d3f802c6b1ec721a70142eb71"
+        },
+        {
+          "name": "bindings.lino",
+          "bundled": true,
+          "sha256": "0482e85b1f21a0dc97645793a1fa56c26f9f030037f4c7a14adfe5566dfe5cad"
+        },
+        {
+          "name": "LICENSE",
+          "bundled": true,
+          "sha256": "6b0382b16279f26ff69014300541967a356a666eb0b91b422f6862f6b7dad17e"
+        }
+      ]
     }
   ],
   "unresolved": []

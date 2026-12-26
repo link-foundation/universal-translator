@@ -53,6 +53,15 @@ import { importSqlTreeSitterGrammar } from './sql-tree-sitter-grammar.mjs';
 
 const json = (value) => `${JSON.stringify(value, null, 2)}\n`;
 
+const generatedNames = new Set([
+  'executable.lino',
+  'translator.LICENSE',
+  'source.json',
+  'conversion.json',
+  'grammar-data.lino',
+  'node-types-data.lino',
+]);
+
 function treeSitterDiagnostics(source) {
   const grammar = JSON.parse(source);
   const fields = Object.keys(grammar).filter(
@@ -106,6 +115,12 @@ async function preserveTreeSitter(source, nodes, directory) {
   await writeFile(join(directory, 'node-types-data.lino'), data.nodeTypes);
 }
 
+function requireLicense(entry, inputs) {
+  if (!entry.license || !inputs.has(entry.license)) {
+    throw new Error('Missing license artifact');
+  }
+}
+
 function grammarParts(entry, inputs) {
   const parts = [];
   for (const name of entry.parts ?? [entry.source]) {
@@ -114,9 +129,7 @@ function grammarParts(entry, inputs) {
     }
     parts.push(inputs.get(name));
   }
-  if (!entry.license || !inputs.has(entry.license)) {
-    throw new Error('Missing license artifact');
-  }
+  requireLicense(entry, inputs);
   return parts;
 }
 
@@ -199,7 +212,74 @@ function importGeneratorSyntax({ format, id }, source, inputs) {
   return importParserGenerator(source, format);
 }
 
+function prepareComposition(entry, inputs, result) {
+  const { language, edition = '', components, substitutions } = entry;
+  if (
+    !Array.isArray(components) ||
+    components.length < 2 ||
+    !inputs.has(substitutions)
+  ) {
+    throw new Error(
+      'Expected multiple grammar components and a substitution artifact'
+    );
+  }
+  requireLicense(entry, inputs);
+  const workspace = createGrammarWorkspace();
+  const ids = new Set();
+  for (const component of components) {
+    if (!safeName(component.id) || ids.has(component.id)) {
+      throw new Error(`Invalid or duplicate component ${component.id}`);
+    }
+    ids.add(component.id);
+    if (
+      (component.language ?? language) !== language ||
+      (component.edition ?? edition) !== edition
+    ) {
+      throw new Error('Cannot compose across languages or editions');
+    }
+    const source = grammarParts(
+      { ...component, license: component.license ?? entry.license },
+      inputs
+    ).join('\n');
+    workspace.import({ ...component, language, edition, source });
+  }
+  const {
+    groups: [group],
+    failures,
+  } = workspace.merge({
+    requiredEquivalences: entry.requiredEquivalences,
+  });
+  result.diagnostics = {
+    components: group.sources,
+    componentLicenses: Object.fromEntries(
+      components.map(({ id, license }) => [id, license ?? entry.license])
+    ),
+    substitutions,
+    shared: group.decisions
+      .filter(({ kind }) => kind === 'merged')
+      .map(({ name, members }) => ({ name, members })),
+    alternatives: group.alternatives,
+    failures,
+  };
+  if (failures.length) {
+    throw new Error('Unresolved required grammar equivalence');
+  }
+  const grammar = workspace.compose(inputs.get(substitutions), {
+    language,
+    edition,
+  });
+  const source = grammarEngine.renderGrammarLinks(grammar);
+  const restored = grammarEngine.parseGrammarLinks(source);
+  if (!isDeepStrictEqual(restored.normalized(), grammar.normalized())) {
+    throw new Error('Composed grammar round-trip changed');
+  }
+  return { ...entry, format: 'links', source };
+}
+
 async function prepareGrammar(entry, inputs, directory, result) {
+  if (entry.format === 'composition') {
+    return prepareComposition(entry, inputs, result);
+  }
   const parts = grammarParts(entry, inputs);
   const source = parts.join('\n');
   if (entry.format === 'antlr') {
@@ -372,11 +452,18 @@ export async function importGrammarCatalog(
       language: entry.language,
       edition: entry.edition ?? '',
       revision: entry.revision,
+      scope: entry.scope,
       semanticLowering: 'unverified',
     };
     try {
       const inputs = new Map();
       for (const file of entry.artifacts) {
+        if (generatedNames.has(file.name)) {
+          throw new Error(`Reserved grammar artifact ${file.name}`);
+        }
+        if (inputs.has(file.name)) {
+          throw new Error(`Duplicate grammar artifact ${file.name}`);
+        }
         inputs.set(file.name, await artifact(file, directory, fetchResponse));
       }
       const descriptor = await prepareGrammar(entry, inputs, directory, result);

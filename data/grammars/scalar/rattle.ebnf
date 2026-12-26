@@ -1,0 +1,5 @@
+program = { routine } "fn" "main" "(" ")" "{" (binding | output)+ "}" ;
+routine = "fn" name "(" [ parameter { "," parameter } ] ")" "->" name "{" { binding } [ "return" ] expression [ ";" ] "}" ;
+parameter = name ":" name ;
+binding = [ "let" [ "mut" ] ] name [ ":" name ] "=" expression ";" ;
+output = ("println!" | "print!") "(" string [ "," expression ] ")" ";" ;

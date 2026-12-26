@@ -180,3 +180,70 @@ procedure against the pinned parser registry. It fetches generated artifacts
 without executing upstream grammar JavaScript or installation hooks. Review
 its output before changing the catalog. See the [case study](case-studies/issue-57/bulk-grammar-conversion.md)
 for the measured source gaps and conversion results.
+
+## Composing and overriding catalog sources
+
+A catalog entry with `format: "composition"` combines separately pinned inputs
+in a fresh workspace. Each component uses a workspace import format, a unique
+ID, and either one source filename or ordered parts. All components inherit
+the entry's language, edition and license. A component with its own license
+can name another artifact. For example, the following fields combine two
+grammar formats and require the two rules for a terminator to agree.
+
+```json
+{
+  "format": "composition",
+  "components": [
+    { "id": "base", "format": "ebnf", "source": "base.ebnf" },
+    { "id": "patch", "format": "bnf", "source": "extra.bnf" }
+  ],
+  "requiredEquivalences": [["base:suffix", "patch:end"]],
+  "substitutions": "overrides.lino"
+}
+```
+
+Pin both grammars, the override document and license files in the entry's
+`artifacts` array. Use the original source IDs and rule names in the document.
+
+```lino
+grammar-substitutions:
+  start base start
+  replace base name patch name
+```
+
+Use `extend` to try the old expression before the new one. The importer
+records shared rules, competing definitions, license filenames and unresolved
+equivalences in `conversion.json`. Different definitions stay separate until
+an explicit override selects one. Missing required equivalences, conflicting
+declarations, duplicate IDs, invalid redirects and mixed editions fail that
+entry and leave no stale executable. Other conversions continue.
+
+## Checking profile coverage offline
+
+The catalog includes the six [scalar profiles](scalar-languages.md) as
+`scalar-subset` compositions. These original adapters pair EBNF productions for
+the translator's program forms with a shared Meta Language lexicon. Pinned
+Links substitutions bind identifiers and escaped strings and extend atoms
+with unsigned integers. Agda uses separate application rules. The grammar
+recognizes quoted interpolation as text and leaves expression interpretation
+to the existing semantic reader. The syntax checks cover a subset of programs
+and do not validate typing, layout, or full upstream language editions.
+
+After editing [the scalar inputs](../data/grammars/scalar), regenerate their
+content revisions and SHA-256 pins. Review the catalog diff before committing.
+
+```sh
+node scripts/update-scalar-grammars.mjs
+node --test js/tests/grammar-compositions.test.js
+```
+
+The test compares the catalog with every programming, query and machine
+language ID and checks source revision paths and artifact metadata. For each
+scalar profile it converts the bundled inputs offline, reloads the executable
+Links, reconstructs accepted and rejected inputs byte for byte, and compares
+the translator's meta output with and without the grammar parser decorator.
+The fixtures include [independent function examples](../examples/scalar/functions.lino),
+Unicode output, booleans, bindings and nested calls. Adding a scalar profile
+requires a grammar, a matching example and regenerated pins. The catalog test
+does not download and execute all external grammars. Use the full bulk command
+above when changing upstream sources.
