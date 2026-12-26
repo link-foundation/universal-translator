@@ -507,7 +507,19 @@ fn output(p: &mut Parser) -> Parsed {
             return Ok(print(parts, true));
         }
         p.expect("(")?;
-        parts.push(p.expression()?);
+        let value = p.expression()?;
+        if value.is("Call")
+            && value
+                .str("callee")
+                .is_some_and(|name| name.eq_ignore_ascii_case("ada.characters.handling.to_lower"))
+            && let [image] = value.nodes("arguments").as_slice()
+            && image.is("AdaTextImage")
+            && let Some(operand) = image.node("value")
+        {
+            parts.push(operand.clone());
+        } else {
+            parts.push(value);
+        }
         // The width of an integer, or the layout of a real.
         while p.accept(",") {
             p.expression()?;
@@ -1174,12 +1186,15 @@ fn put(e: &mut Emitter, part: &Node, last: bool) -> Result<String> {
         let call = if last { "Put_Line" } else { "Put" };
         return Ok(format!("{call} ({});", printed(e, part, 0.0)?));
     }
+    if part.str("type") == Some("boolean") {
+        e.uses.insert("text-handling");
+        let call = if last { "Put_Line" } else { "Put" };
+        return Ok(format!(
+            "{call} (Ada.Characters.Handling.To_Lower (Boolean'Image ({value})));"
+        ));
+    }
     e.uses.insert("integer_io");
-    let written = if part.str("type") == Some("boolean") {
-        format!("Put (Boolean'Image ({value}));")
-    } else {
-        format!("Put ({value}, 0);")
-    };
+    let written = format!("Put ({value}, 0);");
     Ok(if last {
         format!("{written} New_Line;")
     } else {

@@ -150,3 +150,36 @@ fn scalar_control_flow_preserves_bounds_transfers_and_quoted_operands() {
         }
     }
 }
+
+#[test]
+fn all_registered_readers_writers_and_editions_preserve_the_portable_contract() {
+    use universal_translator::translator::natural_languages;
+    use universal_translator::{Options, check_equivalence};
+    let t = Translator::new();
+    let mut profiles = std::collections::BTreeSet::new();
+    for language in languages() {
+        assert!(profiles.insert(language.id.to_owned()));
+        for v in language.versions {
+            assert!(profiles.insert(format!("{}@{}", language.id, v.version)));
+        }
+    }
+    for language in natural_languages() {
+        assert!(profiles.insert(language.id.to_owned()));
+    }
+    let programs: std::collections::BTreeMap<String, String> =
+        serde_json::from_str(include_str!("../../data/conformance/portable.json")).unwrap();
+    assert!(!programs.is_empty() && !profiles.is_empty());
+    for (feature, source) in programs {
+        for to in &profiles {
+            let result =
+                check_equivalence(&t, (&source, "javascript"), (None, to), Options::default())
+                    .unwrap_or_else(|err| panic!("{feature} → {to}: {err}"));
+            assert!(!result.translation.trim().is_empty(), "{to}");
+            assert!(
+                result.equivalent,
+                "{feature} → {to}: {:?}",
+                result.differences
+            );
+        }
+    }
+}

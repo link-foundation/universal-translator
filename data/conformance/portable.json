@@ -1,0 +1,8 @@
+{
+  "output": "console.log(\"Hello\");",
+  "arithmetic": "console.log(2 + 3 * 4);",
+  "unicode": "console.log(\"אמר 😃\");",
+  "integer": "console.log(123456789);",
+  "binding": "let n = 42; console.log(n);",
+  "function": "function square(n) { return n * n; } console.log(square(4));"
+}
