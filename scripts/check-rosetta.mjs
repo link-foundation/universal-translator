@@ -1,5 +1,7 @@
 #!/usr/bin/env node
-import controlledProfiles from '../examples/rosetta/priority/controlled-profiles.mjs';
+import controlledProfiles, {
+  formalProfiles,
+} from '../examples/rosetta/priority/controlled-profiles.mjs';
 import {
   attachControlled,
   controlledFile,
@@ -35,6 +37,7 @@ import { createDirectionTranslator } from '../js/src/translator.js';
 import { readCatalog } from './rosetta-catalog.mjs';
 import {
   auditDate,
+  checkTargetEditions,
   priorityLanguages,
   progressBar,
   selectTaskShard,
@@ -66,9 +69,7 @@ export const rosettaTargets = [
 // The original complete fixtures and native probes require every edition
 // pinned in issue 57. The inventory above still counts every live target.
 export const probeTargets = Object.freeze([
-  ...'javascript typescript python ruby lua php c cpp csharp java go rust kotlin swift perl dart scala julia r groovy objc nim d pascal fortran ada vb bash matlab zig lean rocq gml sql nasm gas arm64 cil jvm llvm wat javascript@es5 python@3.13 python@3.12 python@3.5 python@2 lua@5.1 php@5 csharp@5 java@1.4 swift@1 scala@2.9'.split(
-    ' '
-  ),
+  ...formalProfiles,
   ...controlledProfiles,
 ]);
 if (
@@ -82,35 +83,8 @@ export function probeProblems(test, task) {
   return inputProblems(test, task, probeTargets, binaryFormats);
 }
 
-function listedEditions(languages, naturalLanguages) {
-  return new Set([
-    ...languages.flatMap(({ id, versions = [] }) => [
-      id,
-      ...versions.map(
-        ({ version, default: isDefault }) =>
-          `${id}@${version}${isDefault ? ' (default)' : ''}`
-      ),
-    ]),
-    ...naturalLanguages.map(({ id }) => id),
-  ]);
-}
-
-export function requireMatchingTargets({ languages, naturalLanguages }) {
-  const javascript = listedEditions(languageListing, naturalListing);
-  const rust = listedEditions(languages, naturalLanguages);
-  const differences = [];
-  for (const [actual, expected, name] of [
-    [rust, javascript, 'Rust'],
-    [javascript, rust, 'JavaScript'],
-  ]) {
-    const missing = [...expected].filter((id) => !actual.has(id));
-    if (missing.length) {
-      differences.push(`missing in ${name}: ${missing.join(', ')}`);
-    }
-  }
-  if (differences.length) {
-    throw new Error(`Rosetta Code target mismatch (${differences.join('; ')})`);
-  }
+export function requireMatchingTargets(listing) {
+  checkTargetEditions(languageListing, naturalListing, listing);
 }
 
 const isString = (value) => typeof value === 'string';
