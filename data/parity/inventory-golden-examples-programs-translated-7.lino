@@ -1,4 +1,208 @@
 modules:
+  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.kt'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.kt
+          sha256 7968b6a883a0f3d43469242ce17a6f3afdc24840f6f98d5d2df6c7c9b6b59d9a
+  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.lean'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.lean
+          sha256 805d956b611fd7daa0c08abfeaa84b2ee7a5f16d1d369cb8b357be1d0e8023be
+  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.ll'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.ll
+          sha256 ddffe60d80a019df625fa535bcd0052f9db576a285e79c158b4d23f0b26508d5
+  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.lua'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.lua
+          sha256 7905376ad3b9383f991fb63ff6b46195e8618ab6eed08ec667d9775c80fa2010
+  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.m'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.m
+          sha256 32840ed4b73b2adacf1a4fb588dd125b1bda1fd6fbd5b731ce7c007cab1d557b
+  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.matlab'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.matlab
+          sha256 be3346c15facf1c6dff78f0a1f6058aad882047e9119e283bd341f4ca783614c
+  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.nim'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.nim
+          sha256 dbf89b8d65fef9f55deca44fa278480120b3e12f856d74582b1a99d66293472b
+  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.pas'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.pas
+          sha256 d49f0b1562ef02bc085fede3c10a8aefd867aa34475951d10a79d88e57d39fbe
+  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.php'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.php
+          sha256 ce3adfcd4f540771629dcda3c8f607d4b53e9b2ccf7ce5e0e78d1c9f21f02ee3
+  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.pl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.pl
+          sha256 5199086ecfabfbf33e01a008fffa7fc97b16fd6112f2ff241de381301cd36909
+  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.py'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.py
+          sha256 9d38e50732c7673347ae0f278cd80cfb4ceb4d5c8fb7e7e88cc1ea2cc0d505c8
+  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.rb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.rb
+          sha256 7e2a97038f0433501e71d0b4afee55ea00db39eeb9b78dbd2934c34f8c549b95
+  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.rs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.rs
+          sha256 c5266d83b8f1d847b310639817ec7c9d84c12fe092a0d8e71e9d4eece6f54374
+  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.s'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.s
+          sha256 c15c165e0044d0329c69b3e4f8ca4784c60a635d2f26c7896d7562268e5da7e5
+  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.scala'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.scala
+          sha256 b94662b1bb03647202a92ffbda0502a600b4f406bb8fe7ed8f0037add03aa72e
+  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.sh'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.sh
+          sha256 8dd60c4d47b2680cca76c78799e9eccdc0741bffc1ec5823361aeaafa453394f
+  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.swift'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.swift
+          sha256 f8fcee2c49dc30c6dff8e15fb2f5a1979a2a173e637e09798ca05322cef94ca1
+  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.ts'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.ts
+          sha256 318ceabea8d189732af7531d7a61793a30b2810f532fa208341c46226f40679a
+  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.v'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.v
+          sha256 ba5edb12a4787b8a1c41c14143f2e1b83e04527f9afca7d00acea7ea4a56cd54
+  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.vb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.vb
+          sha256 62e052f71016634588f1b0b57d411e234ec1fcbd3863f17ae4aaf553cbe42fd6
+  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.wat'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.wat
+          sha256 2ddc32bfb8c613248eb48c68795cdac86c0d17df20cd1352a8202c666d0b69cc
+  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.zig'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.zig
+          sha256 997ffff27f06526bd729d4e4cce3d7805950931f399be084ebb24dad7212f08d
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.R'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.R
+          sha256 6821fb2ba190631364dfe1f7a9eb0592d5c04f22cf4b590b1c4aae7a92c39d7a
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.adb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.adb
+          sha256 7b52fa763908e901d4e9a0bde6574d8a70e67bc9e27272f293a268145630299d
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.arm64'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.arm64
+          sha256 5615a83865b33dce79d1c103fea095a62a7e20976892ffe5578959281f17e163
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.asm'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.asm
+          sha256 3bd6bbb3761498b9e8faa4b7f3ba8564ffbe803fb79c2b17ae92bd2aa94b515f
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.c'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.c
+          sha256 907630028d0936609bbc840a5c23205085e25acc56d49a39dc823e02e73e88fc
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.cpp'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.cpp
+          sha256 51e2428b346709a16476236c8bba3539ca7c1aac8ffc8fe0079be2e0e1022c46
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.cs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.cs
+          sha256 32cb9c0ccf816c61bbee0e0d8c77fa54d7f6a66f2a53e392941a2b699ea80a00
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.d'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.d
+          sha256 5273c97418a80b318ec328410a6b60d8b9c716078dd8dffbd5a425dc2b2d7c37
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.dart'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.dart
+          sha256 4aa5e8a7bd70e521b4e800249113e1af93233659ae1c95374bda602a8dbdd549
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.f90'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.f90
+          sha256 d6bb03d923c017733c0d81046888a99edd50c40b71cd9fbf1283180a5f93a320
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.gml'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.gml
+          sha256 516d938dabf090358c7bb551dae5adbe4400e15dca74c9f715a62a89f180291d
+  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.go'
+    kind golden
+    files
+      shared
+        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.go
+          sha256 bf6084466980f9b19e905b07c8f0cf09970ab5111d9851609279786566b7dba0
   'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.groovy'
     kind golden
     files
@@ -1289,207 +1493,3 @@ modules:
       shared
         examples/programs/translated/user-input-text/user-input-text.pl
           sha256 e1a42ecc89ccb0e3663a8391e7fe35f8735fc3f0e825f30b671094cc5cee3c13
-  'golden:examples/programs/translated/user-input-text/user-input-text.py'
-    kind golden
-    files
-      shared
-        examples/programs/translated/user-input-text/user-input-text.py
-          sha256 3505d816d5dfb64bd764ad772aef89aae5a2b9a39e8f6c686a24781d1897feeb
-  'golden:examples/programs/translated/user-input-text/user-input-text.rb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/user-input-text/user-input-text.rb
-          sha256 233ecad47c934277b1fcee26ada5856ef8c3fb3717560402d96397bb3cddfb26
-  'golden:examples/programs/translated/user-input-text/user-input-text.rs'
-    kind golden
-    files
-      shared
-        examples/programs/translated/user-input-text/user-input-text.rs
-          sha256 39a142b0c366b96c821c3184b39d2a71b6c19488beca979bd4b5f4d0a72a33f2
-  'golden:examples/programs/translated/user-input-text/user-input-text.s'
-    kind golden
-    files
-      shared
-        examples/programs/translated/user-input-text/user-input-text.s
-          sha256 04591dfd7154e42a6f85105431ef796e2b33cf388f6bc60e310799db15dabd14
-  'golden:examples/programs/translated/user-input-text/user-input-text.scala'
-    kind golden
-    files
-      shared
-        examples/programs/translated/user-input-text/user-input-text.scala
-          sha256 8f59727f2573233e186ee63ec461b99bf9274e33f4cbc24a80326993f18a11ca
-  'golden:examples/programs/translated/user-input-text/user-input-text.sh'
-    kind golden
-    files
-      shared
-        examples/programs/translated/user-input-text/user-input-text.sh
-          sha256 f2e2e556ede6eb087b24d4826d0ff75fe2120113f3865d793f6584154b3cfb8d
-  'golden:examples/programs/translated/user-input-text/user-input-text.swift'
-    kind golden
-    files
-      shared
-        examples/programs/translated/user-input-text/user-input-text.swift
-          sha256 7444cd66364fd82a3d498351e994ef0dfa92e60371b22ba221e0d8eb8d51a7d5
-  'golden:examples/programs/translated/user-input-text/user-input-text.ts'
-    kind golden
-    files
-      shared
-        examples/programs/translated/user-input-text/user-input-text.ts
-          sha256 6c1b3262855185e32f9b2ef913ccddccb3b856a2f16651b031901fcb9cd8934a
-  'golden:examples/programs/translated/user-input-text/user-input-text.v'
-    kind golden
-    files
-      shared
-        examples/programs/translated/user-input-text/user-input-text.v
-          sha256 cee3c5dfb620eb41fb83cdb42c3c61e405e652bfcf4c0fd64db5c16a524bc8c4
-  'golden:examples/programs/translated/user-input-text/user-input-text.vb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/user-input-text/user-input-text.vb
-          sha256 202b9443c800a6eb3bb5faa42fdbd78b1afd9f838d3e6b5918e4045b9e4ca414
-  'golden:examples/programs/translated/user-input-text/user-input-text.wat'
-    kind golden
-    files
-      shared
-        examples/programs/translated/user-input-text/user-input-text.wat
-          sha256 f766a20a8f519c909646dbf2d122168bcb1fd0c791b9f3df39277c9ab0e61852
-  'golden:examples/programs/translated/user-input-text/user-input-text.zig'
-    kind golden
-    files
-      shared
-        examples/programs/translated/user-input-text/user-input-text.zig
-          sha256 1d5feffcc958f37017f2f35ed246aebc16a268f9e9ae37cc958cdb5489f360ee
-  'golden:examples/programs/translated/write-entire-file/write-entire-file.R'
-    kind golden
-    files
-      shared
-        examples/programs/translated/write-entire-file/write-entire-file.R
-          sha256 920f9db13e4ba0b94270154a5d201fde49d4a5f1b04367df99bccd62cd6bf6b0
-  'golden:examples/programs/translated/write-entire-file/write-entire-file.adb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/write-entire-file/write-entire-file.adb
-          sha256 04d821080294391becf933c81aaf654eb5d4bd82fc737d9ae5d8bffd7264386d
-  'golden:examples/programs/translated/write-entire-file/write-entire-file.arm64'
-    kind golden
-    files
-      shared
-        examples/programs/translated/write-entire-file/write-entire-file.arm64
-          sha256 a5050d044798622f3b5fead9195862a14fc8acbf85b5a96afe40ee66c4dfe278
-  'golden:examples/programs/translated/write-entire-file/write-entire-file.asm'
-    kind golden
-    files
-      shared
-        examples/programs/translated/write-entire-file/write-entire-file.asm
-          sha256 71f6ae747ddab4fed6ea86992a6bdbf56ef5216b7ef98db82369d184906ee7b2
-  'golden:examples/programs/translated/write-entire-file/write-entire-file.c'
-    kind golden
-    files
-      shared
-        examples/programs/translated/write-entire-file/write-entire-file.c
-          sha256 630ea73c98ddf203292922b9c1dd6179ded92bf87a754780f8a29a9385f9da3d
-  'golden:examples/programs/translated/write-entire-file/write-entire-file.cpp'
-    kind golden
-    files
-      shared
-        examples/programs/translated/write-entire-file/write-entire-file.cpp
-          sha256 fa70375ce4dc506ab116b66c9403099652d380afbd4cc437d9ca6733c59725b7
-  'golden:examples/programs/translated/write-entire-file/write-entire-file.cs'
-    kind golden
-    files
-      shared
-        examples/programs/translated/write-entire-file/write-entire-file.cs
-          sha256 2474670b2149cd2ef314ca0bd5118fb3e59f20865f39032d94513f6869ed5c5c
-  'golden:examples/programs/translated/write-entire-file/write-entire-file.d'
-    kind golden
-    files
-      shared
-        examples/programs/translated/write-entire-file/write-entire-file.d
-          sha256 1675a6533183d18bd99bafcca97080be2aee8018aeff19be89f57e71fdd7686a
-  'golden:examples/programs/translated/write-entire-file/write-entire-file.dart'
-    kind golden
-    files
-      shared
-        examples/programs/translated/write-entire-file/write-entire-file.dart
-          sha256 42627ad1ebaf83bc3f53a96a9a09ec8b09922d4b8076275632dd86af7dc38672
-  'golden:examples/programs/translated/write-entire-file/write-entire-file.go'
-    kind golden
-    files
-      shared
-        examples/programs/translated/write-entire-file/write-entire-file.go
-          sha256 fd77a41bd8c11a4820aa43873d85c2c79083494b3e46fc787d349c14c9158a1b
-  'golden:examples/programs/translated/write-entire-file/write-entire-file.groovy'
-    kind golden
-    files
-      shared
-        examples/programs/translated/write-entire-file/write-entire-file.groovy
-          sha256 b16c669c1c638d9634de498c4b6d7af4618fc86a8198bffda75f91f777772561
-  'golden:examples/programs/translated/write-entire-file/write-entire-file.il'
-    kind golden
-    files
-      shared
-        examples/programs/translated/write-entire-file/write-entire-file.il
-          sha256 18e47f4c1bb78fa565f87b7055c9e7a9a41e53aa6d300a9a5028910a6b530613
-  'golden:examples/programs/translated/write-entire-file/write-entire-file.j'
-    kind golden
-    files
-      shared
-        examples/programs/translated/write-entire-file/write-entire-file.j
-          sha256 1004b6d5531d675dbf15da9c5754039fb471ef75bba4e2cd5839979380a29c24
-  'golden:examples/programs/translated/write-entire-file/write-entire-file.java'
-    kind golden
-    files
-      shared
-        examples/programs/translated/write-entire-file/write-entire-file.java
-          sha256 35d63d6c854c9fc8785e476dca97d5a025c7f8cc395ccc7dcaf9253b70a513c4
-  'golden:examples/programs/translated/write-entire-file/write-entire-file.jl'
-    kind golden
-    files
-      shared
-        examples/programs/translated/write-entire-file/write-entire-file.jl
-          sha256 031edf5b04fd0e2860d74bfc978e73f5c89d0de803a24a1d50a7c96cea38b1d2
-  'golden:examples/programs/translated/write-entire-file/write-entire-file.js'
-    kind golden
-    files
-      shared
-        examples/programs/translated/write-entire-file/write-entire-file.js
-          sha256 45d83f8c307a38fbd9ee91edf6d49ae29206e806df996647661a135b27a34ced
-  'golden:examples/programs/translated/write-entire-file/write-entire-file.kt'
-    kind golden
-    files
-      shared
-        examples/programs/translated/write-entire-file/write-entire-file.kt
-          sha256 5b6f222aa6d56965cef210fe3b594d95d46e11c694b4e64be97ac333778af884
-  'golden:examples/programs/translated/write-entire-file/write-entire-file.lean'
-    kind golden
-    files
-      shared
-        examples/programs/translated/write-entire-file/write-entire-file.lean
-          sha256 19864b2b8b3cf37dd8f1561687880e6e6527cc70f75d7b7d4a745801622b1689
-  'golden:examples/programs/translated/write-entire-file/write-entire-file.ll'
-    kind golden
-    files
-      shared
-        examples/programs/translated/write-entire-file/write-entire-file.ll
-          sha256 03aafd2601f557fbea192b2b1a95d33281a3b771d00d42d560799e1d0706f174
-  'golden:examples/programs/translated/write-entire-file/write-entire-file.lua'
-    kind golden
-    files
-      shared
-        examples/programs/translated/write-entire-file/write-entire-file.lua
-          sha256 868b3fce3f3b462551cdf07ca0935f9ac4152b79d8aae0f699583e6a107d904e
-  'golden:examples/programs/translated/write-entire-file/write-entire-file.nim'
-    kind golden
-    files
-      shared
-        examples/programs/translated/write-entire-file/write-entire-file.nim
-          sha256 9e1602966ac7a665772eb0321fa8c3fb0a146ef26aa1727a59a00bd846bc7f77
-  'golden:examples/programs/translated/write-entire-file/write-entire-file.pas'
-    kind golden
-    files
-      shared
-        examples/programs/translated/write-entire-file/write-entire-file.pas
-          sha256 9e5aeae48198decf48b92e7ee16b520cc5aa8cf40f4f2a76f3553b5073466a29

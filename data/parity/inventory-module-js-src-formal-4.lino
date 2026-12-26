@@ -321,33 +321,33 @@ modules:
     files
       javascript
         js/src/formal/machine-objects.js
-          sha256 73216bd329e02657fe90f3e32db993b0505d60b1a6adf539184423966571638d
+          sha256 381c9b6bd503748b05c8d3e1481350eea823de99e0fb4965611d0423012dc64e
           reexports
       rust
         rust/src/formal/machine_objects.rs
-          sha256 205a2fd83a2d1703a2c9f5d431a3c675775dc8d725af232649aa77ac8c05fc04
+          sha256 07f387ad5e46b94936d5b30d87bf437835cf260233b0185da391471d560a23d0
           reexports
     api
       lower
         implementations
           rust
-            rust/src/formal/machine_objects.rs function lower 215
+            rust/src/formal/machine_objects.rs function lower 216
       lowerfor
         implementations
           rust
-            rust/src/formal/machine_objects.rs function lower_for 219
+            rust/src/formal/machine_objects.rs function lower_for 220
       lowermachineobjects
         implementations
           javascript
-            js/src/formal/machine-objects.js function lowerMachineObjects 157
+            js/src/formal/machine-objects.js function lowerMachineObjects 161
       read
         implementations
           rust
-            rust/src/formal/machine_objects.rs function read 384
+            rust/src/formal/machine_objects.rs function read 402
       readmachineobjects
         implementations
           javascript
-            js/src/formal/machine-objects.js function readMachineObjects 265
+            js/src/formal/machine-objects.js function readMachineObjects 276
   'module:js/src/formal/machine-reader-assembly.js'
     kind module
     files

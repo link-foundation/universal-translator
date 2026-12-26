@@ -1,4 +1,184 @@
 modules:
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.arm64'
+    kind golden
+    files
+      shared
+        examples/programs/translated/reverse-a-string/reverse-a-string.arm64
+          sha256 0194dc3d9d5f8c4eace7ec0de821357841209b71c9de465e3e6b587d332ef314
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.asm'
+    kind golden
+    files
+      shared
+        examples/programs/translated/reverse-a-string/reverse-a-string.asm
+          sha256 52fa03b6bdc6773f37d6bbb94301fb6892b55b57839ab1de3ed7c79ec625d56f
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.c'
+    kind golden
+    files
+      shared
+        examples/programs/translated/reverse-a-string/reverse-a-string.c
+          sha256 ef46862d5950097e1520f069b02464e16cb36612fb2c9d267966fd278207ea05
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.cpp'
+    kind golden
+    files
+      shared
+        examples/programs/translated/reverse-a-string/reverse-a-string.cpp
+          sha256 4464dcbae688c39383b69298400d082f3df301c849692eff3a086d977bee7e96
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.cs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/reverse-a-string/reverse-a-string.cs
+          sha256 da931bd56ac6bbb04f81ea528d4d4ac54e20b2661b5dd065f37fec23ce5da281
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.d'
+    kind golden
+    files
+      shared
+        examples/programs/translated/reverse-a-string/reverse-a-string.d
+          sha256 5027eed04fe715fd531fcd5620918aff58fffd1af228ebbdcbaf46e9d33d98d0
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.dart'
+    kind golden
+    files
+      shared
+        examples/programs/translated/reverse-a-string/reverse-a-string.dart
+          sha256 1080d54344ebc20188478bc6d5ef7d4e82aac1d56f90a53e969f46006494136a
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.go'
+    kind golden
+    files
+      shared
+        examples/programs/translated/reverse-a-string/reverse-a-string.go
+          sha256 6de864a403e979ebca769ae2c751e006a27d57fa71e663a23baf48247edd47a2
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.groovy'
+    kind golden
+    files
+      shared
+        examples/programs/translated/reverse-a-string/reverse-a-string.groovy
+          sha256 4520bc07dd8780b560232e338a4811e5cc218374dee4b95bbfaff52d019e6e4c
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.il'
+    kind golden
+    files
+      shared
+        examples/programs/translated/reverse-a-string/reverse-a-string.il
+          sha256 c5df846bf590710ecc0a50b97b5825fcd19a9e5544e89c65e537b4df3d6e8ffb
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.j'
+    kind golden
+    files
+      shared
+        examples/programs/translated/reverse-a-string/reverse-a-string.j
+          sha256 4329d1281c7a0196638c101a2730f8ca8771de21dcb95bf6fd34351c4bce7297
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.java'
+    kind golden
+    files
+      shared
+        examples/programs/translated/reverse-a-string/reverse-a-string.java
+          sha256 beee7f4d166aa17112913c7dc4fca7968d75018be1b374d3ea34ee0439e11a66
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.jl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/reverse-a-string/reverse-a-string.jl
+          sha256 1a29a059dcc6245368940aa499c44604bb7e3e3ab79cf6f3ff4c31a76266ad59
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.js'
+    kind golden
+    files
+      shared
+        examples/programs/translated/reverse-a-string/reverse-a-string.js
+          sha256 723422918443786fd7516b918fcfa0e196e5829867d79ec0189eddb04976dc87
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.kt'
+    kind golden
+    files
+      shared
+        examples/programs/translated/reverse-a-string/reverse-a-string.kt
+          sha256 4a31ab1775e47a6b482c95b6f4e494ec8e13077ff13242d0673fb87a42ccf143
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.ll'
+    kind golden
+    files
+      shared
+        examples/programs/translated/reverse-a-string/reverse-a-string.ll
+          sha256 7189896dcbf070dbd29394d3f523a7a43fef0cfc84bd9c69496499dc172738fc
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.lua'
+    kind golden
+    files
+      shared
+        examples/programs/translated/reverse-a-string/reverse-a-string.lua
+          sha256 7b96f12cf3b7afa7be2aafb5e019034267bf095499061b794affe1ed729560cc
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.nim'
+    kind golden
+    files
+      shared
+        examples/programs/translated/reverse-a-string/reverse-a-string.nim
+          sha256 9f05017ff7542f9473a0c96df8477c1c678af22d3caec0c26a8322c445bea814
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.pas'
+    kind golden
+    files
+      shared
+        examples/programs/translated/reverse-a-string/reverse-a-string.pas
+          sha256 5f76d052f8be71b4ca2443adde3d02c9d64149d84397e942a92c8503a260c1e7
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.php'
+    kind golden
+    files
+      shared
+        examples/programs/translated/reverse-a-string/reverse-a-string.php
+          sha256 68f2353531393278908b463de7d9de191e5bdcb840c0acdaf1aab65595a3aff9
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.pl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/reverse-a-string/reverse-a-string.pl
+          sha256 fc24adbcd31ce36b7271e0ad1e58afaea7bd5817cee7bbb31bae39d18e2e48dd
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.py'
+    kind golden
+    files
+      shared
+        examples/programs/translated/reverse-a-string/reverse-a-string.py
+          sha256 8c0d459928c6ca87212285adaaf6537c659eec607e5b27ca6cbf04ca448f35a5
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.rb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/reverse-a-string/reverse-a-string.rb
+          sha256 f740c1718091a06aebd1405a5e4816694931d5d7fb3761d0c531d4971bee79f7
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.rs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/reverse-a-string/reverse-a-string.rs
+          sha256 29660aef2115ae68b71504c6f61d96720cff3e32e763a37e3ab0cc650b0d4521
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.s'
+    kind golden
+    files
+      shared
+        examples/programs/translated/reverse-a-string/reverse-a-string.s
+          sha256 f728f27b20f971145e9ed849345ac1807a90601d9981603aa9812fc4fbd2b34b
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.scala'
+    kind golden
+    files
+      shared
+        examples/programs/translated/reverse-a-string/reverse-a-string.scala
+          sha256 4a52854ca8cb1ccc01911db089d3524bf8b5135e438ba0a39e7511d477cbe1d8
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.swift'
+    kind golden
+    files
+      shared
+        examples/programs/translated/reverse-a-string/reverse-a-string.swift
+          sha256 1e08a99b0b7a942836e152bc53ecf8945c60f15c63b50cbe2fe553017331793c
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.ts'
+    kind golden
+    files
+      shared
+        examples/programs/translated/reverse-a-string/reverse-a-string.ts
+          sha256 f58f1d87690eaa08e7ef5d75623dfc9fdc022dec5840fed7733c7a5c0046e537
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.vb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/reverse-a-string/reverse-a-string.vb
+          sha256 81b22bd425b02ea9cf1eed43fe8e2fc43bf5ffa06aece8bc28079581933eeb44
+  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.wat'
+    kind golden
+    files
+      shared
+        examples/programs/translated/reverse-a-string/reverse-a-string.wat
+          sha256 9216592d9930aa8794247d56bcbadb8de65a7e27b50270ddeddd9073348e4ccb
   'golden:examples/programs/translated/reverse-a-string/reverse-a-string.zig'
     kind golden
     files
@@ -263,6 +443,12 @@ modules:
       shared
         examples/programs/translated/stack/stack.R
           sha256 def79ef6c5b05dea5feb319840af1063ff0fea25323a931f2cae037c27ca77c6
+  'golden:examples/programs/translated/stack/stack.adb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/stack/stack.adb
+          sha256 2af0789dd004d7e6761a58b4b4d0e643188ae85af46fc964b6da9bc070d9f629
   'golden:examples/programs/translated/stack/stack.arm64'
     kind golden
     files
@@ -305,6 +491,18 @@ modules:
       shared
         examples/programs/translated/stack/stack.dart
           sha256 9f5ac7a51a1882c87505c174436c237796bfe8eb26fb58e17c5d81e631be50ba
+  'golden:examples/programs/translated/stack/stack.f90'
+    kind golden
+    files
+      shared
+        examples/programs/translated/stack/stack.f90
+          sha256 e140a5151092e9c039658dcaf9db3ff196a0b6ea3680e8eb8e98103439e911c8
+  'golden:examples/programs/translated/stack/stack.gml'
+    kind golden
+    files
+      shared
+        examples/programs/translated/stack/stack.gml
+          sha256 7c1ac40297bb6dbdfbf3ddca0d8aebd730c683f550d84590892e1d0e6c2ddfb2
   'golden:examples/programs/translated/stack/stack.go'
     kind golden
     files
@@ -431,6 +629,12 @@ modules:
       shared
         examples/programs/translated/stack/stack.scala
           sha256 1048ae7a637041ef51470f2d473a1278dfeaa891ea7f29d2ceabb1cb5e053117
+  'golden:examples/programs/translated/stack/stack.sh'
+    kind golden
+    files
+      shared
+        examples/programs/translated/stack/stack.sh
+          sha256 af8fe2bb87698412b454453db401430d7f315ac413ad314f11315f9735fdcf07
   'golden:examples/programs/translated/stack/stack.swift'
     kind golden
     files
@@ -1289,207 +1493,3 @@ modules:
       shared
         examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.js
           sha256 b959418caec3cb4e0c9d532966c479b5d545d367355480b1c8f49c637665806f
-  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.kt'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.kt
-          sha256 7968b6a883a0f3d43469242ce17a6f3afdc24840f6f98d5d2df6c7c9b6b59d9a
-  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.lean'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.lean
-          sha256 805d956b611fd7daa0c08abfeaa84b2ee7a5f16d1d369cb8b357be1d0e8023be
-  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.ll'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.ll
-          sha256 ddffe60d80a019df625fa535bcd0052f9db576a285e79c158b4d23f0b26508d5
-  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.lua'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.lua
-          sha256 7905376ad3b9383f991fb63ff6b46195e8618ab6eed08ec667d9775c80fa2010
-  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.m'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.m
-          sha256 32840ed4b73b2adacf1a4fb588dd125b1bda1fd6fbd5b731ce7c007cab1d557b
-  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.matlab'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.matlab
-          sha256 be3346c15facf1c6dff78f0a1f6058aad882047e9119e283bd341f4ca783614c
-  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.nim'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.nim
-          sha256 dbf89b8d65fef9f55deca44fa278480120b3e12f856d74582b1a99d66293472b
-  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.pas'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.pas
-          sha256 d49f0b1562ef02bc085fede3c10a8aefd867aa34475951d10a79d88e57d39fbe
-  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.php'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.php
-          sha256 ce3adfcd4f540771629dcda3c8f607d4b53e9b2ccf7ce5e0e78d1c9f21f02ee3
-  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.pl'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.pl
-          sha256 5199086ecfabfbf33e01a008fffa7fc97b16fd6112f2ff241de381301cd36909
-  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.py'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.py
-          sha256 9d38e50732c7673347ae0f278cd80cfb4ceb4d5c8fb7e7e88cc1ea2cc0d505c8
-  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.rb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.rb
-          sha256 7e2a97038f0433501e71d0b4afee55ea00db39eeb9b78dbd2934c34f8c549b95
-  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.rs'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.rs
-          sha256 c5266d83b8f1d847b310639817ec7c9d84c12fe092a0d8e71e9d4eece6f54374
-  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.s'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.s
-          sha256 c15c165e0044d0329c69b3e4f8ca4784c60a635d2f26c7896d7562268e5da7e5
-  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.scala'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.scala
-          sha256 b94662b1bb03647202a92ffbda0502a600b4f406bb8fe7ed8f0037add03aa72e
-  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.sh'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.sh
-          sha256 8dd60c4d47b2680cca76c78799e9eccdc0741bffc1ec5823361aeaafa453394f
-  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.swift'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.swift
-          sha256 f8fcee2c49dc30c6dff8e15fb2f5a1979a2a173e637e09798ca05322cef94ca1
-  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.ts'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.ts
-          sha256 318ceabea8d189732af7531d7a61793a30b2810f532fa208341c46226f40679a
-  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.v'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.v
-          sha256 ba5edb12a4787b8a1c41c14143f2e1b83e04527f9afca7d00acea7ea4a56cd54
-  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.vb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.vb
-          sha256 62e052f71016634588f1b0b57d411e234ec1fcbd3863f17ae4aaf553cbe42fd6
-  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.wat'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.wat
-          sha256 2ddc32bfb8c613248eb48c68795cdac86c0d17df20cd1352a8202c666d0b69cc
-  'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.zig'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.zig
-          sha256 997ffff27f06526bd729d4e4cce3d7805950931f399be084ebb24dad7212f08d
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.R'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.R
-          sha256 6821fb2ba190631364dfe1f7a9eb0592d5c04f22cf4b590b1c4aae7a92c39d7a
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.adb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.adb
-          sha256 7b52fa763908e901d4e9a0bde6574d8a70e67bc9e27272f293a268145630299d
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.arm64'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.arm64
-          sha256 5615a83865b33dce79d1c103fea095a62a7e20976892ffe5578959281f17e163
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.asm'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.asm
-          sha256 3bd6bbb3761498b9e8faa4b7f3ba8564ffbe803fb79c2b17ae92bd2aa94b515f
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.c'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.c
-          sha256 907630028d0936609bbc840a5c23205085e25acc56d49a39dc823e02e73e88fc
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.cpp'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.cpp
-          sha256 51e2428b346709a16476236c8bba3539ca7c1aac8ffc8fe0079be2e0e1022c46
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.cs'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.cs
-          sha256 32cb9c0ccf816c61bbee0e0d8c77fa54d7f6a66f2a53e392941a2b699ea80a00
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.d'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.d
-          sha256 5273c97418a80b318ec328410a6b60d8b9c716078dd8dffbd5a425dc2b2d7c37
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.dart'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.dart
-          sha256 4aa5e8a7bd70e521b4e800249113e1af93233659ae1c95374bda602a8dbdd549
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.f90'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.f90
-          sha256 d6bb03d923c017733c0d81046888a99edd50c40b71cd9fbf1283180a5f93a320
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.gml'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.gml
-          sha256 516d938dabf090358c7bb551dae5adbe4400e15dca74c9f715a62a89f180291d
-  'golden:examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.go'
-    kind golden
-    files
-      shared
-        examples/programs/translated/sum-digits-of-an-integer/sum-digits-of-an-integer.go
-          sha256 bf6084466980f9b19e905b07c8f0cf09970ab5111d9851609279786566b7dba0

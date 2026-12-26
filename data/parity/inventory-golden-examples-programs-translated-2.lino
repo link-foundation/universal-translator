@@ -1,4 +1,76 @@
 modules:
+  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.lua'
+    kind golden
+    files
+      shared
+        examples/programs/translated/closures-value-capture/closures-value-capture.lua
+          sha256 489cb1fbab352edafe0b9e8f287fffc28d5c30f23bed58767a7df92d62508b4c
+  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.matlab'
+    kind golden
+    files
+      shared
+        examples/programs/translated/closures-value-capture/closures-value-capture.matlab
+          sha256 cb8362315f2daf55e2c2f632b0dc8563b20953cb3d88173ca8fda6b786d89bf6
+  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.nim'
+    kind golden
+    files
+      shared
+        examples/programs/translated/closures-value-capture/closures-value-capture.nim
+          sha256 c81d456c84a6355c18e238f26c39c213e60673227dd153e82dc8f5579d63e9ed
+  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.pas'
+    kind golden
+    files
+      shared
+        examples/programs/translated/closures-value-capture/closures-value-capture.pas
+          sha256 c4aba6968be4567dc4ccfefc51a48a20e54a0c288bfd4adafc90b13ea1dd812b
+  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.php'
+    kind golden
+    files
+      shared
+        examples/programs/translated/closures-value-capture/closures-value-capture.php
+          sha256 35a29aad63a7601294fbd1a6b47c642c423fb36aee4a81b01b9563ed1a3c3103
+  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.pl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/closures-value-capture/closures-value-capture.pl
+          sha256 af9abbe6d106a4e8acb2093c8447314b7ef465f26e6d81cb95344b5cb4268e52
+  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.py'
+    kind golden
+    files
+      shared
+        examples/programs/translated/closures-value-capture/closures-value-capture.py
+          sha256 ee3e5004e4aaf5290fa1422dff6bd2069dedaf1538cb90589da8cdc0efd60488
+  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.rb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/closures-value-capture/closures-value-capture.rb
+          sha256 b69052b4faf6574366f1b20345c641320fc7aa462fc1e0cb11ce55eefa3f373b
+  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.rs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/closures-value-capture/closures-value-capture.rs
+          sha256 16f674052c9834e2e66c75fe6f5ac7a77fe7be8321bf048e48a2ededbefae127
+  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.s'
+    kind golden
+    files
+      shared
+        examples/programs/translated/closures-value-capture/closures-value-capture.s
+          sha256 505231c16ebfee5048c65ea202f7b57f4c36c392db2836e3adaefbc7d35ab358
+  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.scala'
+    kind golden
+    files
+      shared
+        examples/programs/translated/closures-value-capture/closures-value-capture.scala
+          sha256 67643135eb9bc99f54389c668c5bc790cf20dd6cc21737bf0f9e5bdefbbf861d
+  'golden:examples/programs/translated/closures-value-capture/closures-value-capture.swift'
+    kind golden
+    files
+      shared
+        examples/programs/translated/closures-value-capture/closures-value-capture.swift
+          sha256 43170163a31d4fec662d08dc382aade88c83c3e22498573df7f5da0b548761b9
   'golden:examples/programs/translated/closures-value-capture/closures-value-capture.ts'
     kind golden
     files
@@ -1421,75 +1493,3 @@ modules:
       shared
         examples/programs/translated/function-composition/function-composition.vb
           sha256 bb34f07d85fc69202226ec898209253b185ecc2237a0b4476cb632fdbfa28405
-  'golden:examples/programs/translated/function-composition/function-composition.wat'
-    kind golden
-    files
-      shared
-        examples/programs/translated/function-composition/function-composition.wat
-          sha256 b1c82ec6473fa7d9480c023e192b9d4a4360d5cadd47edbd5358f87e3f53bd73
-  'golden:examples/programs/translated/function-composition/function-composition.zig'
-    kind golden
-    files
-      shared
-        examples/programs/translated/function-composition/function-composition.zig
-          sha256 d9e1a8f47d03e3965435ae7b3ccda43d461de93acb8ccdeeff3a9c1c32fe5000
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.R'
-    kind golden
-    files
-      shared
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.R
-          sha256 a68f04ae69efe922ab52b2ee42e37bf840ce9a8b8a2d282f8b1a98291546554b
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.adb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.adb
-          sha256 c7478d1bae02c79fa07e85d2a6f5dcdebf1b2770ac23c13d637ed2341dc6d11f
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.arm64'
-    kind golden
-    files
-      shared
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.arm64
-          sha256 85ef9b007884384cdd737d9c67f8e0d243f7036894b9f694a918ab267bb400ef
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.asm'
-    kind golden
-    files
-      shared
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.asm
-          sha256 44d1e3a3d6c17092027b9329cef64e20838ae18abbcfba17ac1681a64ad83ef3
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.c'
-    kind golden
-    files
-      shared
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.c
-          sha256 9f5d8a28cb5ad62ed68042180c7d44e948a2622342db20561399214d085d0dfe
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.cpp'
-    kind golden
-    files
-      shared
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.cpp
-          sha256 80eb5ea153b92adf0215452bcd3e19dfa39d42f35d1594bc910e90ab8ce9fda6
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.cs'
-    kind golden
-    files
-      shared
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.cs
-          sha256 3f10bdb85c9a7cc39b403ba61ae2de48518c08a9037cc9a354c9bf36ced92906
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.d'
-    kind golden
-    files
-      shared
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.d
-          sha256 ea2394e21c19f6daf0e07a07072aa161cf89cbd1d45bffbabec1433fce8eff4c
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.dart'
-    kind golden
-    files
-      shared
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.dart
-          sha256 ea11e4092fc3753d3c2a1c8e05cb51c12e9c6492c8ed273442c936c77c683223
-  'golden:examples/programs/translated/greatest-common-divisor/greatest-common-divisor.f90'
-    kind golden
-    files
-      shared
-        examples/programs/translated/greatest-common-divisor/greatest-common-divisor.f90
-          sha256 6ff8f97bd436a4867564ef44fb41196e4744e5f8b98a9964d1bc254ed89caa33

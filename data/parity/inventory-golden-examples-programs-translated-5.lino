@@ -1,4 +1,142 @@
 modules:
+  'golden:examples/programs/translated/perfect-numbers/perfect-numbers.matlab'
+    kind golden
+    files
+      shared
+        examples/programs/translated/perfect-numbers/perfect-numbers.matlab
+          sha256 dc927390f6c1b42628586d3a6905dd32673b288680827d0e91dca72566528990
+  'golden:examples/programs/translated/perfect-numbers/perfect-numbers.nim'
+    kind golden
+    files
+      shared
+        examples/programs/translated/perfect-numbers/perfect-numbers.nim
+          sha256 76690c1b1f44a931fb839dfe3af4fbbebac9db376251a08ccf932c14e3bb1dc3
+  'golden:examples/programs/translated/perfect-numbers/perfect-numbers.pas'
+    kind golden
+    files
+      shared
+        examples/programs/translated/perfect-numbers/perfect-numbers.pas
+          sha256 ff119187d5a777d441859f1fd6d6bc526a8a0f73bf0984c023e42659cf556958
+  'golden:examples/programs/translated/perfect-numbers/perfect-numbers.php'
+    kind golden
+    files
+      shared
+        examples/programs/translated/perfect-numbers/perfect-numbers.php
+          sha256 d38096a905a6ba1fb8abfcfacad9a9d152f45d3ebf45de7dc3195918315ab14a
+  'golden:examples/programs/translated/perfect-numbers/perfect-numbers.pl'
+    kind golden
+    files
+      shared
+        examples/programs/translated/perfect-numbers/perfect-numbers.pl
+          sha256 6206a352e8a2ed474a40a18853aa7d3cf500a90665e1a4d2952bb89f7c36de46
+  'golden:examples/programs/translated/perfect-numbers/perfect-numbers.py'
+    kind golden
+    files
+      shared
+        examples/programs/translated/perfect-numbers/perfect-numbers.py
+          sha256 1044d5fafe2d7dadca48995bd7acdaab0bcfb05a6f4581a6e99162231ab93e7c
+  'golden:examples/programs/translated/perfect-numbers/perfect-numbers.rb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/perfect-numbers/perfect-numbers.rb
+          sha256 c00713115b5793bc941d5c11843214b11a597399f5f285b46aee188b1954f157
+  'golden:examples/programs/translated/perfect-numbers/perfect-numbers.rs'
+    kind golden
+    files
+      shared
+        examples/programs/translated/perfect-numbers/perfect-numbers.rs
+          sha256 f95e3f8aaf16f279839392b0d3dab58659ebd164e0de246b41be64d1719674b2
+  'golden:examples/programs/translated/perfect-numbers/perfect-numbers.s'
+    kind golden
+    files
+      shared
+        examples/programs/translated/perfect-numbers/perfect-numbers.s
+          sha256 46d2f5b313eb8b05ce6c33d3a479cc9672c02eee521dba0e8002973b234f09fa
+  'golden:examples/programs/translated/perfect-numbers/perfect-numbers.scala'
+    kind golden
+    files
+      shared
+        examples/programs/translated/perfect-numbers/perfect-numbers.scala
+          sha256 3079faf5661cc68821193cd1c59e6f742025878104faf17492fd40dfadbbdb8c
+  'golden:examples/programs/translated/perfect-numbers/perfect-numbers.sh'
+    kind golden
+    files
+      shared
+        examples/programs/translated/perfect-numbers/perfect-numbers.sh
+          sha256 a87096f4d0449fa9cdbdfcf3062e5d0b7da12370ea31d6d527458880ea7591cd
+  'golden:examples/programs/translated/perfect-numbers/perfect-numbers.swift'
+    kind golden
+    files
+      shared
+        examples/programs/translated/perfect-numbers/perfect-numbers.swift
+          sha256 6b14dd50f4b15f58e4d55695e44562f590893d7551c7e366c230db72b309598d
+  'golden:examples/programs/translated/perfect-numbers/perfect-numbers.ts'
+    kind golden
+    files
+      shared
+        examples/programs/translated/perfect-numbers/perfect-numbers.ts
+          sha256 7d4173598d6163f27f3b13748a5f14413a4a8a6d5594a4d85e52fabaef64e037
+  'golden:examples/programs/translated/perfect-numbers/perfect-numbers.v'
+    kind golden
+    files
+      shared
+        examples/programs/translated/perfect-numbers/perfect-numbers.v
+          sha256 658e9dd50024a7a884ec4a594bf8549dce06b05523bce8b820de4f35ff6a5012
+  'golden:examples/programs/translated/perfect-numbers/perfect-numbers.vb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/perfect-numbers/perfect-numbers.vb
+          sha256 a1861565f5be3363079ad7daa9074aa53a5aaecbbb256f78822f026e6ac383ed
+  'golden:examples/programs/translated/perfect-numbers/perfect-numbers.wat'
+    kind golden
+    files
+      shared
+        examples/programs/translated/perfect-numbers/perfect-numbers.wat
+          sha256 e6d00f53f7e2054f7c70622309c1332d1e574e791a59f72bc0dead35c2a61e90
+  'golden:examples/programs/translated/perfect-numbers/perfect-numbers.zig'
+    kind golden
+    files
+      shared
+        examples/programs/translated/perfect-numbers/perfect-numbers.zig
+          sha256 da92571f55556b7d9d7be8719857669d79efbf93be6a34356e6823df395002f6
+  'golden:examples/programs/translated/polymorphism/polymorphism.R'
+    kind golden
+    files
+      shared
+        examples/programs/translated/polymorphism/polymorphism.R
+          sha256 a80182f82efcc4398edb8e6d5236f87774c40ff94b3e26978b840eeaa3cfef15
+  'golden:examples/programs/translated/polymorphism/polymorphism.adb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/polymorphism/polymorphism.adb
+          sha256 96f170e2f874d2b7d9fbb368751d13f56d30df876115e09ac6fc9c5993cf5594
+  'golden:examples/programs/translated/polymorphism/polymorphism.arm64'
+    kind golden
+    files
+      shared
+        examples/programs/translated/polymorphism/polymorphism.arm64
+          sha256 0712d48c83645a6eeac6c78cd629f89ce5a93791145f87ff884e1f5a1ccf5740
+  'golden:examples/programs/translated/polymorphism/polymorphism.asm'
+    kind golden
+    files
+      shared
+        examples/programs/translated/polymorphism/polymorphism.asm
+          sha256 94915c37a76ecb4a227f28aa6b9f5e57a75456f6f9c3eaabf5b883b607b16db6
+  'golden:examples/programs/translated/polymorphism/polymorphism.c'
+    kind golden
+    files
+      shared
+        examples/programs/translated/polymorphism/polymorphism.c
+          sha256 915c87fb299365236cf7d362dc92a13899b592b81a8748ef59ded1c4e335f34b
+  'golden:examples/programs/translated/polymorphism/polymorphism.cpp'
+    kind golden
+    files
+      shared
+        examples/programs/translated/polymorphism/polymorphism.cpp
+          sha256 ff75c96840e60b6b25ce6fd7a98dbbebca5aedb455d6b8ada553e7fbb533327c
   'golden:examples/programs/translated/polymorphism/polymorphism.cs'
     kind golden
     files
@@ -17,6 +155,18 @@ modules:
       shared
         examples/programs/translated/polymorphism/polymorphism.dart
           sha256 40f985d90e3b3914ee98c8d2807d35919b9c22fc35efd7fdec77af1502959158
+  'golden:examples/programs/translated/polymorphism/polymorphism.f90'
+    kind golden
+    files
+      shared
+        examples/programs/translated/polymorphism/polymorphism.f90
+          sha256 ff6e3d5b5445d1764bbdcad86573e3daf8eed564f9e4de28b24777f778ea983d
+  'golden:examples/programs/translated/polymorphism/polymorphism.gml'
+    kind golden
+    files
+      shared
+        examples/programs/translated/polymorphism/polymorphism.gml
+          sha256 4a2db751618734c89d878a817403d1a56a6ba4b27c3bc2a823f2e1df4878454b
   'golden:examples/programs/translated/polymorphism/polymorphism.go'
     kind golden
     files
@@ -143,6 +293,12 @@ modules:
       shared
         examples/programs/translated/polymorphism/polymorphism.scala
           sha256 becf9f42f43ec287386eace685119df39bc682506a1a9bdf8188974821fa7747
+  'golden:examples/programs/translated/polymorphism/polymorphism.sh'
+    kind golden
+    files
+      shared
+        examples/programs/translated/polymorphism/polymorphism.sh
+          sha256 7ff3738faabf38e91fbd9637e92208163b04371d7d1ed7c239cab4d6f8ce5f85
   'golden:examples/programs/translated/polymorphism/polymorphism.swift'
     kind golden
     files
@@ -419,6 +575,12 @@ modules:
       shared
         examples/programs/translated/queue-definition/queue-definition.R
           sha256 95d0a66a6c47312b66ffdea277d8151219606a868923bfbc3ea0da1cc0a8a62c
+  'golden:examples/programs/translated/queue-definition/queue-definition.adb'
+    kind golden
+    files
+      shared
+        examples/programs/translated/queue-definition/queue-definition.adb
+          sha256 432b6b39093bc479a785d808f7371b936a0553cf4c792073769d510eae1f60d5
   'golden:examples/programs/translated/queue-definition/queue-definition.arm64'
     kind golden
     files
@@ -461,6 +623,18 @@ modules:
       shared
         examples/programs/translated/queue-definition/queue-definition.dart
           sha256 2fb67f545788bedaf7ba7e7f537c36be40479f16da4f5c4182621a59a9558c2e
+  'golden:examples/programs/translated/queue-definition/queue-definition.f90'
+    kind golden
+    files
+      shared
+        examples/programs/translated/queue-definition/queue-definition.f90
+          sha256 d162afad10018d60e910fe2ccc27f7d9fb813d6b3246d95511308052c46576a9
+  'golden:examples/programs/translated/queue-definition/queue-definition.gml'
+    kind golden
+    files
+      shared
+        examples/programs/translated/queue-definition/queue-definition.gml
+          sha256 412dc1a9824fbcfd923cd5909f3ea7f77aade6046ebc2ec6e265dc2600974320
   'golden:examples/programs/translated/queue-definition/queue-definition.go'
     kind golden
     files
@@ -587,6 +761,12 @@ modules:
       shared
         examples/programs/translated/queue-definition/queue-definition.scala
           sha256 faae9007e4dfa37b1b48743cb180306c108100e2bf6d223a3cd2ffd08a61300e
+  'golden:examples/programs/translated/queue-definition/queue-definition.sh'
+    kind golden
+    files
+      shared
+        examples/programs/translated/queue-definition/queue-definition.sh
+          sha256 1defd828a8dbbfd0dddce208f02adcdeb5e9ebd9f6bb16b2e800d61ca63c77ac
   'golden:examples/programs/translated/queue-definition/queue-definition.swift'
     kind golden
     files
@@ -1313,183 +1493,3 @@ modules:
       shared
         examples/programs/translated/reverse-a-string/reverse-a-string.adb
           sha256 2525b603b890d36c06890fc31e293ff7358d5fd6fc87a1b1abf3d127b6df72a7
-  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.arm64'
-    kind golden
-    files
-      shared
-        examples/programs/translated/reverse-a-string/reverse-a-string.arm64
-          sha256 0194dc3d9d5f8c4eace7ec0de821357841209b71c9de465e3e6b587d332ef314
-  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.asm'
-    kind golden
-    files
-      shared
-        examples/programs/translated/reverse-a-string/reverse-a-string.asm
-          sha256 52fa03b6bdc6773f37d6bbb94301fb6892b55b57839ab1de3ed7c79ec625d56f
-  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.c'
-    kind golden
-    files
-      shared
-        examples/programs/translated/reverse-a-string/reverse-a-string.c
-          sha256 ef46862d5950097e1520f069b02464e16cb36612fb2c9d267966fd278207ea05
-  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.cpp'
-    kind golden
-    files
-      shared
-        examples/programs/translated/reverse-a-string/reverse-a-string.cpp
-          sha256 4464dcbae688c39383b69298400d082f3df301c849692eff3a086d977bee7e96
-  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.cs'
-    kind golden
-    files
-      shared
-        examples/programs/translated/reverse-a-string/reverse-a-string.cs
-          sha256 da931bd56ac6bbb04f81ea528d4d4ac54e20b2661b5dd065f37fec23ce5da281
-  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.d'
-    kind golden
-    files
-      shared
-        examples/programs/translated/reverse-a-string/reverse-a-string.d
-          sha256 5027eed04fe715fd531fcd5620918aff58fffd1af228ebbdcbaf46e9d33d98d0
-  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.dart'
-    kind golden
-    files
-      shared
-        examples/programs/translated/reverse-a-string/reverse-a-string.dart
-          sha256 1080d54344ebc20188478bc6d5ef7d4e82aac1d56f90a53e969f46006494136a
-  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.go'
-    kind golden
-    files
-      shared
-        examples/programs/translated/reverse-a-string/reverse-a-string.go
-          sha256 6de864a403e979ebca769ae2c751e006a27d57fa71e663a23baf48247edd47a2
-  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.groovy'
-    kind golden
-    files
-      shared
-        examples/programs/translated/reverse-a-string/reverse-a-string.groovy
-          sha256 4520bc07dd8780b560232e338a4811e5cc218374dee4b95bbfaff52d019e6e4c
-  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.il'
-    kind golden
-    files
-      shared
-        examples/programs/translated/reverse-a-string/reverse-a-string.il
-          sha256 c5df846bf590710ecc0a50b97b5825fcd19a9e5544e89c65e537b4df3d6e8ffb
-  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.j'
-    kind golden
-    files
-      shared
-        examples/programs/translated/reverse-a-string/reverse-a-string.j
-          sha256 4329d1281c7a0196638c101a2730f8ca8771de21dcb95bf6fd34351c4bce7297
-  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.java'
-    kind golden
-    files
-      shared
-        examples/programs/translated/reverse-a-string/reverse-a-string.java
-          sha256 beee7f4d166aa17112913c7dc4fca7968d75018be1b374d3ea34ee0439e11a66
-  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.jl'
-    kind golden
-    files
-      shared
-        examples/programs/translated/reverse-a-string/reverse-a-string.jl
-          sha256 1a29a059dcc6245368940aa499c44604bb7e3e3ab79cf6f3ff4c31a76266ad59
-  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.js'
-    kind golden
-    files
-      shared
-        examples/programs/translated/reverse-a-string/reverse-a-string.js
-          sha256 723422918443786fd7516b918fcfa0e196e5829867d79ec0189eddb04976dc87
-  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.kt'
-    kind golden
-    files
-      shared
-        examples/programs/translated/reverse-a-string/reverse-a-string.kt
-          sha256 4a31ab1775e47a6b482c95b6f4e494ec8e13077ff13242d0673fb87a42ccf143
-  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.ll'
-    kind golden
-    files
-      shared
-        examples/programs/translated/reverse-a-string/reverse-a-string.ll
-          sha256 7189896dcbf070dbd29394d3f523a7a43fef0cfc84bd9c69496499dc172738fc
-  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.lua'
-    kind golden
-    files
-      shared
-        examples/programs/translated/reverse-a-string/reverse-a-string.lua
-          sha256 7b96f12cf3b7afa7be2aafb5e019034267bf095499061b794affe1ed729560cc
-  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.nim'
-    kind golden
-    files
-      shared
-        examples/programs/translated/reverse-a-string/reverse-a-string.nim
-          sha256 9f05017ff7542f9473a0c96df8477c1c678af22d3caec0c26a8322c445bea814
-  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.pas'
-    kind golden
-    files
-      shared
-        examples/programs/translated/reverse-a-string/reverse-a-string.pas
-          sha256 5f76d052f8be71b4ca2443adde3d02c9d64149d84397e942a92c8503a260c1e7
-  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.php'
-    kind golden
-    files
-      shared
-        examples/programs/translated/reverse-a-string/reverse-a-string.php
-          sha256 68f2353531393278908b463de7d9de191e5bdcb840c0acdaf1aab65595a3aff9
-  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.pl'
-    kind golden
-    files
-      shared
-        examples/programs/translated/reverse-a-string/reverse-a-string.pl
-          sha256 fc24adbcd31ce36b7271e0ad1e58afaea7bd5817cee7bbb31bae39d18e2e48dd
-  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.py'
-    kind golden
-    files
-      shared
-        examples/programs/translated/reverse-a-string/reverse-a-string.py
-          sha256 8c0d459928c6ca87212285adaaf6537c659eec607e5b27ca6cbf04ca448f35a5
-  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.rb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/reverse-a-string/reverse-a-string.rb
-          sha256 f740c1718091a06aebd1405a5e4816694931d5d7fb3761d0c531d4971bee79f7
-  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.rs'
-    kind golden
-    files
-      shared
-        examples/programs/translated/reverse-a-string/reverse-a-string.rs
-          sha256 29660aef2115ae68b71504c6f61d96720cff3e32e763a37e3ab0cc650b0d4521
-  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.s'
-    kind golden
-    files
-      shared
-        examples/programs/translated/reverse-a-string/reverse-a-string.s
-          sha256 f728f27b20f971145e9ed849345ac1807a90601d9981603aa9812fc4fbd2b34b
-  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.scala'
-    kind golden
-    files
-      shared
-        examples/programs/translated/reverse-a-string/reverse-a-string.scala
-          sha256 4a52854ca8cb1ccc01911db089d3524bf8b5135e438ba0a39e7511d477cbe1d8
-  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.swift'
-    kind golden
-    files
-      shared
-        examples/programs/translated/reverse-a-string/reverse-a-string.swift
-          sha256 1e08a99b0b7a942836e152bc53ecf8945c60f15c63b50cbe2fe553017331793c
-  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.ts'
-    kind golden
-    files
-      shared
-        examples/programs/translated/reverse-a-string/reverse-a-string.ts
-          sha256 f58f1d87690eaa08e7ef5d75623dfc9fdc022dec5840fed7733c7a5c0046e537
-  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.vb'
-    kind golden
-    files
-      shared
-        examples/programs/translated/reverse-a-string/reverse-a-string.vb
-          sha256 81b22bd425b02ea9cf1eed43fe8e2fc43bf5ffa06aece8bc28079581933eeb44
-  'golden:examples/programs/translated/reverse-a-string/reverse-a-string.wat'
-    kind golden
-    files
-      shared
-        examples/programs/translated/reverse-a-string/reverse-a-string.wat
-          sha256 9216592d9930aa8794247d56bcbadb8de65a7e27b50270ddeddd9073348e4ccb

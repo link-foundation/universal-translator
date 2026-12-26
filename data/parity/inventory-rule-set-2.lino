@@ -76,7 +76,7 @@ modules:
     files
       shared
         data/runtime/runtime-operations.json
-          sha256 41a6bfe1ca3a54c04eb9ebb4f0689d767802044e6397bcead1f26fdcb7ea88ef
+          sha256 50a9f864bf7e3dfe668df82aa9429515b6685afb8e939145ba8adc6bd19e7eaf
   'rule-set:data/runtime/sql-between.json'
     kind rule-set
     files
@@ -95,6 +95,12 @@ modules:
       shared
         data/runtime/sql-values.json
           sha256 630f5b85c80bf1c934c36f93f69a259f62c2264829f41f7de97982a6e274fba7
+  'rule-set:data/runtime/sqlite-actions.json'
+    kind rule-set
+    files
+      shared
+        data/runtime/sqlite-actions.json
+          sha256 ca7d13468a0736768e5d1307d22be52e27bafa0dec1e122c5f1b492ac2fe7ca3
   'rule-set:data/runtime/stateful-closures.json'
     kind rule-set
     files

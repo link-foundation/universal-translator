@@ -262,17 +262,17 @@ modules:
           sha256 4f4b3be53cef7d2ded3684a88ba7a5fcf6c4f6d7405a6498cbf9345f4a504033
           reexports
         js/src/meta/ontology-sources.js
-          sha256 756f3100f385fc8c9287efe3efb3ea45fd3e6b7426f60c7b63ddb0cd11ecf790
+          sha256 75b0ab4adf2ee95ec86de79a7af795516d00423f94bf721995cecdee4c309dd6
           reexports
         js/src/meta/ontology.js
-          sha256 5114935969c5da8d35922b016ddba7a6074f190630b10aa9242d22ecbd1fd8dd
+          sha256 6481b9fefb776fc90f0415337f19980c41a473a9c1c524630dce84fc888c1e67
           reexports
       rust
         rust/src/meta/definitions.rs
           sha256 52b9e76c9999997e25ba44361c803c941f5974d8a14f5dd0fc088c8d055aa289
           reexports
         rust/src/meta/ontology.rs
-          sha256 36c6d40624732f978622b696e285e165121024bfa698d905ca59542cf9b3d386
+          sha256 347ac8d42ec0809883f8cdee938bdebebd0245257d63d2deb8e53b2ab08cc96d
           reexports
         rust/src/natural/schema.rs
           sha256 c9144ce05893f9261c889ce9fd69c03baf65db20cf4592c35a1544e06baf2b95
@@ -293,13 +293,13 @@ modules:
       commonlibrarymember
         implementations
           javascript
-            js/src/meta/ontology.js function commonLibraryMember 372
+            js/src/meta/ontology.js function commonLibraryMember 373
           rust
             rust/src/meta/ontology.rs function common_library_member 384
       definesupportgroup
         implementations
           javascript
-            js/src/meta/ontology.js function defineSupportGroup 906
+            js/src/meta/ontology.js function defineSupportGroup 909
       definitionalgebra
         implementations
           javascript
@@ -323,13 +323,13 @@ modules:
       fieldsof
         implementations
           javascript
-            js/src/meta/ontology.js function fieldsOf 153
+            js/src/meta/ontology.js function fieldsOf 154
           rust
             rust/src/meta/ontology.rs function fields_of 172
       fieldsort
         implementations
           javascript
-            js/src/meta/ontology.js function fieldSort 135
+            js/src/meta/ontology.js function fieldSort 136
           rust
             rust/src/meta/ontology.rs function field_sort 188
       first
@@ -351,11 +351,11 @@ modules:
       issupportgroup
         implementations
           rust
-            rust/src/meta/ontology.rs function is_support_group 1081
+            rust/src/meta/ontology.rs function is_support_group 1084
       libraryspellings
         implementations
           javascript
-            js/src/meta/ontology.js function librarySpellings 360
+            js/src/meta/ontology.js function librarySpellings 361
           rust
             rust/src/meta/ontology.rs function library_spellings 359
       objecttemplates
@@ -365,7 +365,7 @@ modules:
       ontology
         implementations
           javascript
-            js/src/meta/ontology.js function ontology 77
+            js/src/meta/ontology.js function ontology 78
           rust
             rust/src/meta/ontology.rs function ontology 114
       ontologysources
@@ -375,7 +375,7 @@ modules:
       parentof
         implementations
           javascript
-            js/src/meta/ontology.js function parentOf 111
+            js/src/meta/ontology.js function parentOf 112
           rust
             rust/src/meta/ontology.rs function parent_of 144
       productionschema
@@ -385,15 +385,15 @@ modules:
       reaches
         implementations
           javascript
-            js/src/meta/ontology.js function reaches 114
+            js/src/meta/ontology.js function reaches 115
           rust
             rust/src/meta/ontology.rs function reaches 149
       requireconceptsupport
         implementations
           javascript
-            js/src/meta/ontology.js function requireConceptSupport 1048
+            js/src/meta/ontology.js function requireConceptSupport 1062
           rust
-            rust/src/meta/ontology.rs function require_concept_support 1225
+            rust/src/meta/ontology.rs function require_concept_support 1240
       resolve
         implementations
           rust
@@ -405,13 +405,13 @@ modules:
       supportdeclarations
         implementations
           javascript
-            js/src/meta/ontology.js function supportDeclarations 889
+            js/src/meta/ontology.js function supportDeclarations 892
           rust
-            rust/src/meta/ontology.rs function support_declarations 1057
+            rust/src/meta/ontology.rs function support_declarations 1060
       supportways
         implementations
           javascript
-            js/src/meta/ontology.js VariableDeclarator supportWays 915
+            js/src/meta/ontology.js VariableDeclarator supportWays 918
       technical
         implementations
           rust
@@ -427,27 +427,27 @@ modules:
       termsof
         implementations
           javascript
-            js/src/meta/ontology.js function termsOf 736
+            js/src/meta/ontology.js function termsOf 739
           rust
-            rust/src/meta/ontology.rs function terms_of 979
+            rust/src/meta/ontology.rs function terms_of 982
       termsunder
         implementations
           javascript
-            js/src/meta/ontology.js function termsUnder 129
+            js/src/meta/ontology.js function termsUnder 130
           rust
             rust/src/meta/ontology.rs function terms_under 165
       unsupportedconcepts
         implementations
           javascript
-            js/src/meta/ontology.js function unsupportedConcepts 1013
+            js/src/meta/ontology.js function unsupportedConcepts 1027
           rust
-            rust/src/meta/ontology.rs function unsupported_concepts 1139
+            rust/src/meta/ontology.rs function unsupported_concepts 1142
       unsupportedreason
         implementations
           javascript
-            js/src/meta/ontology.js function unsupportedReason 927
+            js/src/meta/ontology.js function unsupportedReason 930
           rust
-            rust/src/meta/ontology.rs function unsupported_reason 1116
+            rust/src/meta/ontology.rs function unsupported_reason 1119
       validate
         implementations
           rust
@@ -455,7 +455,7 @@ modules:
       validateontology
         implementations
           javascript
-            js/src/meta/ontology.js function validateOntology 171
+            js/src/meta/ontology.js function validateOntology 172
       validateproduction
         implementations
           javascript
@@ -465,9 +465,9 @@ modules:
       validatesupport
         implementations
           javascript
-            js/src/meta/ontology.js function validateSupport 1059
+            js/src/meta/ontology.js function validateSupport 1073
           rust
-            rust/src/meta/ontology.rs function validate_support 1239
+            rust/src/meta/ontology.rs function validate_support 1254
       values
         implementations
           rust
@@ -1460,39 +1460,29 @@ modules:
         implementations
           rust
             rust/src/meta/sql_values.rs function writes_unescaped 35
-  'module:js/src/meta/sqlite-draw-loop.js'
+  'module:js/src/meta/sqlite-actions.js'
     kind module
     files
       javascript
-        js/src/meta/sqlite-draw-loop.js
-          sha256 2b41c3b67e1618621dabcfbb10f04ed1700ae6fd4aa496e20c06c4261e4610ca
+        js/src/meta/sqlite-actions.js
+          sha256 4bceb5d76b31ee709bdf12d94c885ccf929e36106ff7cede1c58b06229688291
           reexports
       rust
-        rust/src/meta/sqlite_draw_loop.rs
-          sha256 eac0bd9d4fd2911334d4a6a2a113b749197560951b80a661d498c586d9150414
+        rust/src/meta/sqlite_actions.rs
+          sha256 05de80e7b404466eec6e0ee58acacca7f14516e7bdcc4f9d3302c03f631fa82a
           reexports
     api
-      canstopdrawloop
+      actions
         implementations
           javascript
-            js/src/meta/sqlite-draw-loop.js function canStopDrawLoop 14
-      lift
-        implementations
+            js/src/meta/sqlite-actions.js function actions 57
           rust
-            rust/src/meta/sqlite_draw_loop.rs function lift 74
-      liftdrawloop
-        implementations
-          javascript
-            js/src/meta/sqlite-draw-loop.js function liftDrawLoop 90
+            rust/src/meta/sqlite_actions.rs function actions 179
       plan
         implementations
           rust
-            rust/src/meta/sqlite_draw_loop.rs function plan 42
-      plandrawloop
+            rust/src/meta/sqlite_actions.rs function plan 232
+      planactions
         implementations
           javascript
-            js/src/meta/sqlite-draw-loop.js function planDrawLoop 63
-      stopvalue
-        implementations
-          rust
-            rust/src/meta/sqlite_draw_loop.rs function stop_value 13
+            js/src/meta/sqlite-actions.js function planActions 210

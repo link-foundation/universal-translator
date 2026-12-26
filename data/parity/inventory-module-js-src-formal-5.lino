@@ -729,7 +729,7 @@ modules:
     files
       javascript
         js/src/formal/objpak-expressions.js
-          sha256 8d90eed62369e21b0133a5d4763bca4a24ebaf49f6e1d7f3738a27d7c0e0b451
+          sha256 1e69526df1b09fff9d2fe17e1b386274ae13eb34125bb51e2dcd02308a014f4d
           reexports
       rust
         rust/src/formal/objpak_objc.rs
@@ -759,7 +759,7 @@ modules:
       objpakexpression
         implementations
           javascript
-            js/src/formal/objpak-expressions.js function objpakExpression 127
+            js/src/formal/objpak-expressions.js function objpakExpression 131
   'module:js/src/formal/objpak-reader.js'
     kind module
     files
@@ -837,7 +837,7 @@ modules:
           reexports
       rust
         rust/src/formal/objpak_writer.rs
-          sha256 a953756257b19df4beca9977bf34d1910c91663d4a71496e9e40477d4b182a71
+          sha256 00df61602e866858fd02c2db4e5ad80ccbb0da15fc4040e4c7b3ab822416741a
           reexports
     api
       argumentmain
@@ -851,7 +851,7 @@ modules:
       prelude
         implementations
           rust
-            rust/src/formal/objpak_writer.rs function prelude 247
+            rust/src/formal/objpak_writer.rs function prelude 253
       prepare
         implementations
           rust

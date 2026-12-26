@@ -621,11 +621,11 @@ modules:
     files
       javascript
         js/src/formal/dialects/scalar-reader.js
-          sha256 de80a42ede4fd6396421ce1dd98e4e3d4cd71b62861cda7f44fdf9ffc8bf505e
+          sha256 68785c52aa7d8a831ae68074cc7d04bd3a287067a19e64ca5ea0ef40bfb1965c
           reexports
       rust
         rust/src/formal/scalar/reader.rs
-          sha256 85f926833e4573718e6583ccb4e9831fcf05b7327ccc7aec348dce6b4f1072d0
+          sha256 a961ae6bce9a20c49c4e101bc3e5043b424647998c60fd670336343730a066a3
           reexports
     api
       at
@@ -643,11 +643,11 @@ modules:
       normalize
         implementations
           rust
-            rust/src/formal/scalar/reader.rs function normalize 284
+            rust/src/formal/scalar/reader.rs function normalize 299
       scalarreader
         implementations
           javascript
-            js/src/formal/dialects/scalar-reader.js function scalarReader 432
+            js/src/formal/dialects/scalar-reader.js function scalarReader 460
       symbol
         implementations
           rust
@@ -661,38 +661,38 @@ modules:
     files
       javascript
         js/src/formal/dialects/scalar-writer.js
-          sha256 f1215447ab521c54e7b979701adfcf679691d6cd49d79d9f55729ec458bfc47c
+          sha256 951cc2199fd0028abdbb8b64811c1c0f64c1937b6a4ba65b00a3a3b5a714d1ac
           reexports
       rust
         rust/src/formal/dialects/scalar.rs
-          sha256 4cac7c45bc455d918b35499778a18625563bd17857b8ec7acba259fe45997a52
+          sha256 91769dc7a41289874a43988245aaa30e2734567b5530355a448e7d65a33e834d
           reexports
     api
       binary
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method binary 228
+            rust/src/formal/dialects/scalar.rs trait-method binary 231
       countingloop
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method counting_loop 318
+            rust/src/formal/dialects/scalar.rs trait-method counting_loop 321
       functiondefinition
         implementations
           rust
             rust/src/formal/dialects/scalar.rs trait-method function_definition 9
-            rust/src/formal/dialects/scalar.rs trait-method function_definition 407
+            rust/src/formal/dialects/scalar.rs trait-method function_definition 408
       ifstatement
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method if_statement 275
+            rust/src/formal/dialects/scalar.rs trait-method if_statement 278
       print
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method print 240
+            rust/src/formal/dialects/scalar.rs trait-method print 243
       program
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method program 459
+            rust/src/formal/dialects/scalar.rs trait-method program 460
       scalarrange
         implementations
           javascript
@@ -700,15 +700,15 @@ modules:
       scalarwriter
         implementations
           javascript
-            js/src/formal/dialects/scalar-writer.js function scalarWriter 239
+            js/src/formal/dialects/scalar-writer.js function scalarWriter 256
       statement
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method statement 342
+            rust/src/formal/dialects/scalar.rs trait-method statement 345
       terminator
         implementations
           rust
-            rust/src/formal/dialects/scalar.rs trait-method terminator 271
+            rust/src/formal/dialects/scalar.rs trait-method terminator 274
   'module:js/src/formal/dialects/shared.js'
     kind module
     files
@@ -796,11 +796,11 @@ modules:
     files
       javascript
         js/src/formal/dialects/sql.js
-          sha256 0a68b7e2d9eae14019552b5526caab5f42c9e28f1802aafd6c47a68cb18090f3
+          sha256 e91a9698dcb96bf2c40d75a578c114cdf1425a861526b76dfb306fb6ddacb7d4
           reexports
       rust
         rust/src/formal/dialects/sql.rs
-          sha256 a2d6b85a6dfa44a6240e23f9e932013c7ed605ab0f6a2d7677649425ce19f02d
+          sha256 3160a97a8fca327295548177fcc5655d658d675f3807ec326abdc912edd2e120
           reexports
     api
       expression
@@ -810,7 +810,7 @@ modules:
       expressionin
         implementations
           rust
-            rust/src/formal/dialects/sql.rs trait-method expression_in 719
+            rust/src/formal/dialects/sql.rs trait-method expression_in 722
       item
         implementations
           rust
@@ -818,32 +818,32 @@ modules:
       primary
         implementations
           rust
-            rust/src/formal/dialects/sql.rs trait-method primary 631
+            rust/src/formal/dialects/sql.rs trait-method primary 634
       print
         implementations
           rust
-            rust/src/formal/dialects/sql.rs trait-method print 669
+            rust/src/formal/dialects/sql.rs trait-method print 672
       printerror
         implementations
           rust
-            rust/src/formal/dialects/sql.rs trait-method print_error 695
+            rust/src/formal/dialects/sql.rs trait-method print_error 698
       program
         implementations
           rust
             rust/src/formal/dialects/sql.rs trait-method program 432
-            rust/src/formal/dialects/sql.rs trait-method program 849
+            rust/src/formal/dialects/sql.rs trait-method program 852
       quote
         implementations
           rust
-            rust/src/formal/dialects/sql.rs trait-method quote 715
+            rust/src/formal/dialects/sql.rs trait-method quote 718
       sql
         implementations
           javascript
-            js/src/formal/dialects/sql.js VariableDeclarator sql 869
+            js/src/formal/dialects/sql.js VariableDeclarator sql 879
       unary
         implementations
           rust
-            rust/src/formal/dialects/sql.rs trait-method unary 704
+            rust/src/formal/dialects/sql.rs trait-method unary 707
   'module:js/src/formal/dialects/vb.js'
     kind module
     files
@@ -1468,7 +1468,7 @@ modules:
     files
       javascript
         js/src/formal/evaluation-parser.js
-          sha256 38f9056b23637dba97738398d9f482528c45c90783309dceb8aa08c7bcc31e3d
+          sha256 2c56c469370faaa8886a06296d034c528e0ed90a1ae4356ef2a27084ee79bbfb
           reexports
       rust
         rust/src/formal/parser/evaluation.rs

@@ -153,19 +153,14 @@
       "refusals": {
         "common-collections": [
           "javascript@es5",
-          "fortran",
-          "ada",
-          "bash",
           "lean",
           "rocq",
-          "gml",
           "agda",
           "blood",
           "crystal",
           "elixir",
           "kova",
-          "rattle",
-          "sql"
+          "rattle"
         ]
       }
     },
@@ -174,33 +169,35 @@
       "refusals": {
         "common-collections": [
           "javascript@es5",
-          "fortran",
-          "ada",
-          "bash",
           "lean",
           "rocq",
-          "gml",
+          "blood",
           "crystal",
           "elixir",
-          "rattle",
-          "sql"
+          "kova",
+          "rattle"
         ],
-        "array-operations": ["agda", "blood", "kova"]
+        "array-operations": ["agda"]
       }
     },
     "bubble-sort.js": {
       "language": "javascript",
       "refusals": {
-        "array-operations": ["agda", "blood", "kova"],
-        "non-query-program": ["sql"]
+        "array-operations": ["agda"]
       }
     },
     "command-line-arguments.js": {
       "language": "javascript",
       "refusals": {
-        "process-arguments": ["fortran", "bash", "matlab", "gml"],
-        "array-operations": ["agda", "blood", "kova"],
-        "non-scalar-program": ["crystal", "elixir", "rattle"],
+        "process-arguments": [
+          "fortran",
+          "bash",
+          "matlab",
+          "gml",
+          "blood",
+          "kova"
+        ],
+        "array-operations": ["agda"],
         "non-query-program": ["sql"]
       }
     },
@@ -208,7 +205,6 @@
       "language": "javascript",
       "refusals": {
         "non-equational-program": ["agda"],
-        "text-comparison": ["blood", "kova", "rattle"],
         "non-query-program": ["sql"]
       }
     },
@@ -240,8 +236,7 @@
     "greatest-element-of-a-list.js": {
       "language": "javascript",
       "refusals": {
-        "array-operations": ["agda", "blood", "kova"],
-        "non-query-program": ["sql"]
+        "array-operations": ["agda"]
       }
     },
     "hailstone-sequence.js": {
@@ -264,22 +259,6 @@
     "library-member-resolution.js": {
       "language": "javascript",
       "refusals": {
-        "text-utf16-length": [
-          "lua",
-          "lua@5.3",
-          "lua@5.1",
-          "php",
-          "php@7",
-          "php@5",
-          "perl",
-          "julia",
-          "nim",
-          "d",
-          "pascal",
-          "fortran",
-          "ada",
-          "vb"
-        ],
         "absolute-value": [
           "bash",
           "lean",
@@ -287,22 +266,20 @@
           "agda",
           "blood",
           "kova",
-          "rattle",
-          "sql"
+          "rattle"
         ]
       }
     },
     "linear-search.js": {
       "language": "javascript",
       "refusals": {
-        "array-operations": ["agda", "blood", "kova"],
-        "non-query-program": ["sql"]
+        "array-operations": ["agda"]
       }
     },
     "loops-foreach.js": {
       "language": "javascript",
       "refusals": {
-        "array-operations": ["agda", "blood", "kova"]
+        "array-operations": ["agda"]
       }
     },
     "mutual-recursion.js": {
@@ -322,7 +299,6 @@
       "language": "javascript",
       "refusals": {
         "non-equational-program": ["agda"],
-        "text-comparison": ["blood", "kova", "rattle"],
         "non-query-program": ["sql"]
       }
     },
@@ -345,19 +321,14 @@
       "refusals": {
         "common-collections": [
           "javascript@es5",
-          "fortran",
-          "ada",
-          "bash",
           "lean",
           "rocq",
-          "gml",
           "agda",
           "blood",
           "crystal",
           "elixir",
           "kova",
-          "rattle",
-          "sql"
+          "rattle"
         ]
       }
     },
@@ -370,20 +341,19 @@
           "bash",
           "matlab",
           "gml",
-          "crystal",
-          "elixir",
-          "rattle",
+          "blood",
+          "kova",
           "sql"
         ],
-        "array-operations": ["agda", "blood", "kova"]
+        "array-operations": ["agda"]
       }
     },
     "real-array.js": {
       "language": "javascript",
       "refusals": {
         "real-number": ["bash"],
-        "array-operations": ["agda", "blood", "kova"],
-        "non-scalar-program": ["crystal", "elixir", "rattle"],
+        "array-operations": ["agda"],
+        "non-scalar-program": ["blood", "crystal", "elixir", "kova", "rattle"],
         "non-query-program": ["sql"]
       }
     },
@@ -405,16 +375,14 @@
           "rocq",
           "gml"
         ],
-        "array-operations": ["agda", "blood", "kova"],
-        "non-scalar-program": ["crystal", "elixir", "rattle"],
+        "array-operations": ["agda"],
         "non-query-program": ["sql"]
       }
     },
     "sieve-of-eratosthenes.js": {
       "language": "javascript",
       "refusals": {
-        "array-operations": ["agda", "blood", "kova"],
-        "non-query-program": ["sql"]
+        "array-operations": ["agda"]
       }
     },
     "stack.js": {
@@ -422,49 +390,39 @@
       "refusals": {
         "common-collections": [
           "javascript@es5",
-          "fortran",
-          "ada",
-          "bash",
           "lean",
           "rocq",
-          "gml",
           "agda",
           "blood",
           "crystal",
           "elixir",
           "kova",
-          "rattle",
-          "sql"
+          "rattle"
         ]
       }
     },
     "string-comparison.js": {
       "language": "javascript",
       "refusals": {
-        "text-comparison": ["agda", "blood", "kova", "rattle"],
-        "non-query-program": ["sql"]
+        "text-comparison": ["agda"]
       }
     },
     "string-length.js": {
       "language": "javascript",
       "refusals": {
-        "text-length": ["agda", "blood", "kova", "rattle"],
-        "non-query-program": ["sql"]
+        "text-length": ["agda"]
       }
     },
     "substring.js": {
       "language": "javascript",
       "refusals": {
-        "non-equational-program": ["agda"],
-        "text-substring": ["blood", "kova", "rattle"],
-        "non-query-program": ["sql"]
+        "non-equational-program": ["agda"]
       }
     },
     "sum-and-product-of-an-array.js": {
       "language": "javascript",
       "refusals": {
-        "array-operations": ["agda", "blood", "kova"],
-        "non-query-program": ["sql"]
+        "array-operations": ["agda"]
       }
     },
     "sum-digits-of-an-integer.js": {
@@ -506,14 +464,7 @@
     "user-input-text.js": {
       "language": "javascript",
       "refusals": {
-        "non-scalar-program": [
-          "agda",
-          "blood",
-          "crystal",
-          "elixir",
-          "kova",
-          "rattle"
-        ]
+        "standard-input": ["agda", "blood", "kova"]
       }
     },
     "write-entire-file.js": {
@@ -527,10 +478,7 @@
           "gml",
           "agda",
           "blood",
-          "crystal",
-          "elixir",
           "kova",
-          "rattle",
           "sql"
         ]
       }
@@ -539,8 +487,8 @@
       "language": "javascript",
       "refusals": {
         "function-value": ["objc", "fortran", "bash", "gml", "sql"],
-        "array-operations": ["agda", "blood", "kova"],
-        "non-scalar-program": ["crystal", "elixir", "rattle"]
+        "array-operations": ["agda"],
+        "non-scalar-program": ["blood", "crystal", "elixir", "kova", "rattle"]
       }
     },
     "callables/closures-value-capture.js": {
@@ -582,16 +530,7 @@
     "objects-and-concurrency/classes.js": {
       "language": "javascript",
       "refusals": {
-        "object-methods": [
-          "javascript@es5",
-          "python@2",
-          "fortran",
-          "ada",
-          "bash",
-          "lean",
-          "rocq",
-          "gml"
-        ],
+        "object-methods": ["javascript@es5", "python@2", "lean", "rocq"],
         "non-scalar-program": [
           "agda",
           "blood",
@@ -677,16 +616,7 @@
     "objects-and-concurrency/polymorphism.js": {
       "language": "javascript",
       "refusals": {
-        "object-methods": [
-          "javascript@es5",
-          "python@2",
-          "fortran",
-          "ada",
-          "bash",
-          "lean",
-          "rocq",
-          "gml"
-        ],
+        "object-methods": ["javascript@es5", "python@2", "lean", "rocq"],
         "non-equational-program": ["agda"],
         "non-scalar-program": ["blood", "crystal", "elixir", "kova", "rattle"],
         "non-query-program": ["sql"]

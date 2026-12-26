@@ -1,4 +1,40 @@
 modules:
+  'module:js/src/meta/sqlite-draw-loop.js'
+    kind module
+    files
+      javascript
+        js/src/meta/sqlite-draw-loop.js
+          sha256 2b41c3b67e1618621dabcfbb10f04ed1700ae6fd4aa496e20c06c4261e4610ca
+          reexports
+      rust
+        rust/src/meta/sqlite_draw_loop.rs
+          sha256 eac0bd9d4fd2911334d4a6a2a113b749197560951b80a661d498c586d9150414
+          reexports
+    api
+      canstopdrawloop
+        implementations
+          javascript
+            js/src/meta/sqlite-draw-loop.js function canStopDrawLoop 14
+      lift
+        implementations
+          rust
+            rust/src/meta/sqlite_draw_loop.rs function lift 74
+      liftdrawloop
+        implementations
+          javascript
+            js/src/meta/sqlite-draw-loop.js function liftDrawLoop 90
+      plan
+        implementations
+          rust
+            rust/src/meta/sqlite_draw_loop.rs function plan 42
+      plandrawloop
+        implementations
+          javascript
+            js/src/meta/sqlite-draw-loop.js function planDrawLoop 63
+      stopvalue
+        implementations
+          rust
+            rust/src/meta/sqlite_draw_loop.rs function stop_value 13
   'module:js/src/meta/sqlite-files.js'
     kind module
     files
@@ -32,67 +68,67 @@ modules:
     files
       javascript
         js/src/meta/sqlite-flow.js
-          sha256 08fc58e24c2972beeb40b20fceb4989118332388b4c945e6a4c884adbae8d18a
+          sha256 fda4fc769b705dda66867d899a5808dc5270c159b04b1ec99af096aa09d89878
           reexports
       rust
         rust/src/meta/sqlite_flow.rs
-          sha256 494f27fcc7d4c46a4953051f0b6b2973537ee44c29458304bb7d8d72b209b8f9
+          sha256 2ec9af2e872a97db736a5f957806382a6c71796f5baba2f894a69517b1ac5fa8
           reexports
     api
       evaluateguard
         implementations
           javascript
-            js/src/meta/sqlite-flow.js function evaluateGuard 45
+            js/src/meta/sqlite-flow.js function evaluateGuard 54
           rust
-            rust/src/meta/sqlite_flow.rs function evaluate_guard 53
+            rust/src/meta/sqlite_flow.rs function evaluate_guard 54
       flowbindinglimit
         implementations
           javascript
-            js/src/meta/sqlite-flow.js VariableDeclarator flowBindingLimit 15
+            js/src/meta/sqlite-flow.js VariableDeclarator flowBindingLimit 24
       flowguard
         implementations
           javascript
-            js/src/meta/sqlite-flow.js function flowGuard 31
+            js/src/meta/sqlite-flow.js function flowGuard 40
       flowlimit
         implementations
           javascript
-            js/src/meta/sqlite-flow.js VariableDeclarator flowLimit 14
+            js/src/meta/sqlite-flow.js VariableDeclarator flowLimit 23
       flowoutput
         implementations
           javascript
-            js/src/meta/sqlite-flow.js function flowOutput 59
+            js/src/meta/sqlite-flow.js function flowOutput 68
       guard
         implementations
           rust
-            rust/src/meta/sqlite_flow.rs function guard 33
+            rust/src/meta/sqlite_flow.rs function guard 34
       lift
         implementations
           rust
-            rust/src/meta/sqlite_flow.rs function lift 579
+            rust/src/meta/sqlite_flow.rs function lift 627
       liftintegerflow
         implementations
           javascript
-            js/src/meta/sqlite-flow.js function liftIntegerFlow 398
+            js/src/meta/sqlite-flow.js function liftIntegerFlow 433
       output
         implementations
           rust
-            rust/src/meta/sqlite_flow.rs function output 71
+            rust/src/meta/sqlite_flow.rs function output 72
       plan
         implementations
           rust
-            rust/src/meta/sqlite_flow.rs function plan 420
+            rust/src/meta/sqlite_flow.rs function plan 458
       planintegerflow
         implementations
           javascript
-            js/src/meta/sqlite-flow.js function planIntegerFlow 289
+            js/src/meta/sqlite-flow.js function planIntegerFlow 320
       readblock
         implementations
           rust
-            rust/src/meta/sqlite_flow.rs function read_block 433
+            rust/src/meta/sqlite_flow.rs function read_block 471
       readflowblock
         implementations
           javascript
-            js/src/meta/sqlite-flow.js function readFlowBlock 347
+            js/src/meta/sqlite-flow.js function readFlowBlock 378
   'module:js/src/meta/sqlite-helper.js'
     kind module
     files
@@ -281,6 +317,78 @@ modules:
         implementations
           javascript
             js/src/meta/sqlite-stream.js VariableDeclarator streamOperators 7
+  'module:js/src/meta/sqlite-vector.js'
+    kind module
+    files
+      javascript
+        js/src/meta/sqlite-vector.js
+          sha256 a1d10dcf797c1c874bf3e933e68f77677bfee42154b545f0db1a3e6badc70fcd
+          reexports
+      rust
+        rust/src/meta/sqlite_vector.rs
+          sha256 4745b226df670030fbb441b0dc13a1fe62a5aadc6fb79fe5f44ff7ed590bb08e
+          reexports
+    api
+      arrayliteral
+        implementations
+          javascript
+            js/src/meta/sqlite-vector.js function arrayLiteral 82
+      creates
+        implementations
+          rust
+            rust/src/meta/sqlite_vector.rs function creates 210
+      init
+        implementations
+          rust
+            rust/src/meta/sqlite_vector.rs function init 137
+      lifteach
+        implementations
+          javascript
+            js/src/meta/sqlite-vector.js function liftEach 280
+          rust
+            rust/src/meta/sqlite_vector.rs function lift_each 374
+      lowereach
+        implementations
+          javascript
+            js/src/meta/sqlite-vector.js function lowerEach 256
+          rust
+            rust/src/meta/sqlite_vector.rs function lower_each 312
+      new
+        implementations
+          rust
+            rust/src/meta/sqlite_vector.rs function new 217
+      newvector
+        implementations
+          javascript
+            js/src/meta/sqlite-vector.js function newVector 124
+      resolve
+        implementations
+          rust
+            rust/src/meta/sqlite_vector.rs function resolve 258
+      term
+        implementations
+          rust
+            rust/src/meta/sqlite_vector.rs function term 66
+      update
+        implementations
+          rust
+            rust/src/meta/sqlite_vector.rs function update 174
+      vectormemory
+        implementations
+          javascript
+            js/src/meta/sqlite-vector.js function vectorMemory 168
+      vectorterm
+        implementations
+          javascript
+            js/src/meta/sqlite-vector.js function vectorTerm 40
+      vectorupdate
+        implementations
+          javascript
+            js/src/meta/sqlite-vector.js function vectorUpdate 139
+      write
+        implementations
+          rust
+            rust/src/meta/sqlite_vector.rs function write 286
   'module:js/src/meta/text-repetition.js'
     kind module
     files

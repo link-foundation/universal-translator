@@ -10,19 +10,19 @@ modules:
     files
       shared
         data/collection-targets.json
-          sha256 093374ca82032f5f2e84b1c68c3a2555b7d89962a974657e4484a6fc2ce55d3f
+          sha256 053638400fe3472e7de15abc1ee096806020ede7a901da98b0b63005b553abc0
   'rule-set:data/conformance/portable.json'
     kind rule-set
     files
       shared
         data/conformance/portable.json
-          sha256 0ee6633f40b1dfdf0a7a69831f48810055adb3426e53c23c1aeeb84243f607ef
+          sha256 55c018c8414b135aca8f80808cb7ca9b61b068a2270e1f57e4a7311e526a1da7
   'rule-set:data/conformance/reference.json'
     kind rule-set
     files
       shared
         data/conformance/reference.json
-          sha256 220435bb0ea45bc19f3cc5d7d400dfc2e4da8734b8ac083bcacc3f98b829c8e4
+          sha256 138629d6c5bcc1815715e0e2c62b9aaa24cf7682a515af0a3bf3609d72979f64
   'rule-set:data/definitions/operations.lino'
     kind rule-set
     files
@@ -112,13 +112,13 @@ modules:
     files
       shared
         data/grammars/catalog-mappings.lino
-          sha256 60f17a3173bf8522582b0da9b705fc78a0ceec9b342e840558e20989f03f246d
+          sha256 c0ac0a62158885221c5b4232e535b1ffdbbd52185ea723e15aadb00b84de1fb8
   'rule-set:data/grammars/catalog.json'
     kind rule-set
     files
       shared
         data/grammars/catalog.json
-          sha256 a38c789068d571a7022c3e588c1fae44f35ffa3b956ca16c8d187eddf3fe90f4
+          sha256 b03cd9f0c43c4ab7ebdd6cfbab0d0d449a7140484f15085afc01302a7a965f2c
   'rule-set:data/grammars/catalog/mapping.lino'
     kind rule-set
     files
@@ -1444,19 +1444,19 @@ modules:
     files
       shared
         data/object-targets.json
-          sha256 36f6ab1e1147cef59118696ff69d2b09a6776549105e219a0150ddb69793273a
+          sha256 f44886b0b05ed593177d804e0d798c8888a8300516d59d6524feae5e5ab81c2c
   'rule-set:data/ontology/concepts.lino'
     kind rule-set
     files
       shared
         data/ontology/concepts.lino
-          sha256 476e72c2ce58223b38c73b686acccba4370e98a6434810441b97d2292de03906
+          sha256 655eb5ce17eef651296a1ea0b774b1c7b7d5a4d30d52913fe38ba374fe72108a
   'rule-set:data/ontology/definitions.lino'
     kind rule-set
     files
       shared
         data/ontology/definitions.lino
-          sha256 f80fe8b444a6914a06ef9b0d61aaac3435b8f2fcda845eabb39eed5952a11168
+          sha256 20c78a0ac40b04fb0758eea1c420bc20e2464d7169dbae8974b32620f26632ce
   'rule-set:data/ontology/natural-syntax.lino'
     kind rule-set
     files
