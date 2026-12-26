@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL, URL } from 'node:url';
 import { extensions } from '../examples/programs/verify-native.mjs';
+import functions from '../examples/scalar/functions.mjs';
 import {
   javascriptRuntime,
   javascriptStdinArgs,
@@ -12,12 +13,17 @@ import {
 import {
   createSourceSyntaxCodec,
   queryLanguageIds,
+  scalarLanguageIds,
   writeSourceDocument,
 } from '../js/src/index.js';
 import { linkFields, parseLinks, references } from '../js/src/meta/links.js';
 
 const [modulePath, executable = 'target/debug/universal-translator'] =
-  process.argv.slice(2).filter((argument) => argument !== '--objpak-only');
+  process.argv
+    .slice(2)
+    .filter(
+      (argument) => !['--objpak-only', '--scalar-only'].includes(argument)
+    );
 const { LinkNetwork, LinkType } = modulePath
   ? await import(pathToFileURL(resolve(modulePath)))
   : {
@@ -84,6 +90,32 @@ function verifyObjpakParity() {
   console.log(
     'Both implementations agree on Objpak callers, library definitions and semantic reads in six grammars'
   );
+}
+
+// The scalar profiles have their own handwritten programs. They do not
+// implement the control flow needed by the mutual recursion fixture.
+function verifyScalarParity() {
+  assert.deepEqual(Object.keys(functions), scalarLanguageIds);
+  for (const [id, source] of Object.entries(functions)) {
+    const read = ['translate', id, 'javascript', '--layout', 'target'];
+    const write = ['translate', 'javascript', id, '--layout', 'target'];
+    const js = success(jsCli(read, source));
+    assert.equal(rust(read, source), js, `Read handwritten ${id}`);
+    const written = success(jsCli(write, js));
+    assert.equal(rust(write, js), written, `Write ${id}`);
+    const restored = success(jsCli(read, written));
+    assert.equal(rust(read, written), restored, `Read generated ${id}`);
+    // Handwritten and generated source can have different blank lines.
+    assert.equal(runProgram('javascript', restored), '22\n', `Run ${id}`);
+  }
+  console.log(
+    `Both implementations read and wrote ${scalarLanguageIds.length} scalar profiles`
+  );
+}
+
+if (process.argv.includes('--scalar-only')) {
+  verifyScalarParity();
+  process.exit(0);
 }
 
 if (process.argv.includes('--objpak-only')) {
@@ -225,9 +257,10 @@ assert.deepEqual(
 const languageIds = allLanguageIds.filter((id) => extensions[id]);
 assert.deepEqual(
   allLanguageIds.filter((id) => !extensions[id]).sort(),
-  [...queryLanguageIds].sort(),
-  'Every non-imperative grammar needs dedicated parity cases'
+  [...queryLanguageIds, ...scalarLanguageIds].sort(),
+  'Every grammar without native golden files needs dedicated parity cases'
 );
+verifyScalarParity();
 for (const target of [
   'sql',
   'python',
