@@ -4,6 +4,8 @@
 //! Notation reading ([`links`]), and the
 //! rule and error types that every stage uses.
 
+pub(crate) mod agda_equations;
+pub(crate) mod agda_reader;
 pub(crate) mod callables;
 pub(crate) mod collections;
 pub(crate) mod counted_line_output;

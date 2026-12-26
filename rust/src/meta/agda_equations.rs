@@ -1,0 +1,332 @@
+//! Typed IO actions and continuation bindings. A statement yields Maybe A
+//! so that control can leave nested loops without throwing exceptions.
+use super::{Node, format_number, walk};
+use regex::Regex;
+use serde_json::Value as Json;
+use std::sync::LazyLock;
+
+pub(super) static DATA: LazyLock<Json> = LazyLock::new(|| {
+    serde_json::from_str(include_str!("../../../data/runtime/agda-equations.json"))
+        .expect("Agda IO definitions")
+});
+fn lines(key: &str) -> String {
+    DATA[key]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|s| format!("{}\n", s.as_str().unwrap()))
+        .collect()
+}
+pub(super) static PREFIX: LazyLock<String> = LazyLock::new(|| lines("library"));
+pub(super) static NETWORK: LazyLock<String> = LazyLock::new(|| lines("network"));
+static SOCKET: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"\b(?:Stream|Listener|listen|connect|localPort|accept|send|receive|close)\b")
+        .unwrap()
+});
+pub(super) static IDENT: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new("^[a-zA-Z][a-zA-Z0-9]*(?:-[a-zA-Z0-9]+)*$").unwrap());
+fn id(prefix: &str, key: &str) -> Option<String> {
+    let key = key.replace('_', "-");
+    IDENT.is_match(&key).then(|| format!("{prefix}-{key}"))
+}
+fn ty(key: &str) -> Option<&'static str> {
+    DATA["types"][key].as_str()
+}
+fn number(value: f64, real: bool) -> Option<String> {
+    if !value.is_finite()
+        || value.abs() > 9_007_199_254_740_991.0
+        || value == 0.0 && value.is_sign_negative()
+    {
+        return None;
+    }
+    if real {
+        let s = if value.fract() == 0.0 {
+            format!("{:.1}", value.abs())
+        } else {
+            format_number(value.abs())
+        };
+        if s.contains('e') {
+            return None;
+        }
+        return Some(if value < 0.0 {
+            format!("(decimal (primFloatNegate {s}))")
+        } else {
+            format!("(decimal {s})")
+        });
+    }
+    if value.fract() != 0.0 {
+        return None;
+    }
+    Some(if value < 0.0 {
+        format!("(integer (negsuc {}))", -value - 1.0)
+    } else {
+        format!("(integer (pos {value}))")
+    })
+}
+fn call(x: &Node) -> Option<String> {
+    let args = x.nodes("arguments");
+    let mut terms = if x.is("Call") {
+        vec![id("f", x.str("callee")?)?]
+    } else {
+        let key = if x.is("CollectionCall") {
+            x.str("operation")?
+        } else {
+            &x.kind
+        };
+        let spec = &DATA["calls"][key];
+        if x.flag("includeProgram") == Some(true) || spec[1].as_u64()? != args.len() as u64 {
+            return None;
+        }
+        vec![spec[0].as_str()?.to_owned()]
+    };
+    for arg in args {
+        terms.push(expr(arg)?);
+    }
+    Some(format!("({})", terms.join(" ")))
+}
+fn shown(x: &Node) -> Option<String> {
+    let f = match x.str("type")? {
+        "integer" => "asInt",
+        "real" => "asDecimal",
+        "text" => "asText",
+        _ => return None,
+    };
+    Some(format!("({f} {})", expr(x)?))
+}
+fn binary(x: &Node) -> Option<String> {
+    let mut key = x.str("operator")?.to_owned();
+    let expected = if x.str("type") == Some("real") {
+        if key != "realDivide" {
+            key.push_str("-real");
+        }
+        "real"
+    } else if matches!(key.as_str(), "and" | "or") {
+        "boolean"
+    } else {
+        "integer"
+    };
+    let op = DATA["ops"][&key].as_str()?;
+    let operand = |field: &str| {
+        let v = x.node(field)?;
+        if expected == "real" && v.str("type") == Some("integer") && v.is("Number") {
+            return number(v.number("value")?, true);
+        }
+        if v.str("type")? != expected {
+            return None;
+        }
+        expr(v)
+    };
+    Some(format!("({op} {} {})", operand("left")?, operand("right")?))
+}
+fn list(items: Vec<&Node>, emit: fn(&Node) -> Option<String>) -> Option<String> {
+    items
+        .into_iter()
+        .rev()
+        .try_fold("empty".to_owned(), |tail, x| {
+            Some(format!("(cons {} {tail})", emit(x)?))
+        })
+}
+fn expr(x: &Node) -> Option<String> {
+    let get = |key: &str| expr(x.node(key)?);
+    Some(match x.kind.as_str() {
+        "Number" => return number(x.number("value")?, x.str("type") == Some("real")),
+        "Text" => {
+            let s = x.str("value")?;
+            if s.chars()
+                .any(|c| c.is_control() || matches!(c, '\u{2028}' | '\u{2029}'))
+            {
+                return None;
+            }
+            format!("(string {})", serde_json::to_string(s).ok()?)
+        }
+        "Boolean" => format!("(boolean {})", x.flag("value")?),
+        "Name" => format!("(fetch {})", id("v", x.str("name")?)?),
+        "Binary" => return binary(x),
+        "ArrayLiteral" => return list(x.nodes("elements"), expr),
+        "Length" => format!("(lengthOf {})", get("array")?),
+        "Index" => format!("(indexOf {} {})", get("array")?, get("index")?),
+        "NewArray" => format!("(fill {} {})", get("length")?, get("fill")?),
+        "Interpolation" => format!("(interpolate {})", list(x.nodes("parts"), shown)?),
+        "FunctionReference" => format!(
+            "({} {})",
+            if x.str("type") == Some("function<;integer>") {
+                "worker"
+            } else {
+                "callback"
+            },
+            id("f", x.str("name")?)?
+        ),
+        "Invoke" => {
+            let [arg]: [&Node; 1] = x.nodes("arguments").try_into().ok()?;
+            format!("(invoke {} {})", get("target")?, expr(arg)?)
+        }
+        "Lambda" if x.str("type") == Some("function<integer;integer>") => {
+            let [name]: [String; 1] = x.texts("parameters").try_into().ok()?;
+            format!("(closure (λ {} → {}))", id("v", &name)?, get("body")?)
+        }
+        _ => return call(x),
+    })
+}
+fn statement(s: &Node) -> Option<String> {
+    let get = |key: &str| expr(s.node(key)?);
+    let body = |key: &str| block(s.node(key)?);
+    let var = |field: &str| id("v", s.str(field)?);
+    Some(match s.kind.as_str() {
+        "Print" => format!(
+            "({} {})",
+            if s.flag("newline") == Some(true) {
+                "line"
+            } else {
+                "write"
+            },
+            shown(s.node("value")?)?
+        ),
+        "Evaluate" => format!("(effect {})", get("expression")?),
+        "Return" => format!(
+            "(yield {})",
+            if s.node("value").is_some() {
+                get("value")?
+            } else {
+                "unit".to_owned()
+            }
+        ),
+        "Assignment" if s.str("operator") == Some("=") => {
+            format!("(assign {} {})", var("name")?, get("value")?)
+        }
+        "IndexAssignment" => format!(
+            "(replace {} {} {})",
+            var("name")?,
+            get("index")?,
+            get("value")?
+        ),
+        "While" => format!("(while {} {})", get("condition")?, body("body")?),
+        "If" if s.node("otherwise").is_some() => format!(
+            "(branch {} {} {})",
+            get("condition")?,
+            body("then")?,
+            body("otherwise")?
+        ),
+        "If" => format!("(whenTrue {} {})", get("condition")?, body("then")?),
+        "ForEach" => format!(
+            "(each {} {} (λ {} → {}))",
+            ty(s.str("type")?)?,
+            get("array")?,
+            var("variable")?,
+            body("body")?
+        ),
+        "CountingLoop" if s.get("step").is_none() => format!(
+            "(counting {} {} (λ {} → {}))",
+            get("start")?,
+            get("end")?,
+            var("variable")?,
+            body("body")?
+        ),
+        _ => return None,
+    })
+}
+fn local(s: &Node, value: &str, tail: &str) -> Option<String> {
+    Some(format!(
+        "(local {} {value} (λ {} → {tail}))",
+        ty(s.str("type")?)?,
+        id("v", s.str("name")?)?
+    ))
+}
+fn block(b: &Node) -> Option<String> {
+    let mut tail = "done".to_owned();
+    for s in b.nodes("statements").into_iter().rev() {
+        tail = match s.kind.as_str() {
+            "Blank" | "Comment" => continue,
+            "Declaration" => local(s, &expr(s.node("value")?)?, &tail)?,
+            _ => format!("(next {} {tail})", statement(s)?),
+        };
+    }
+    Some(tail)
+}
+fn equation(f: &Node) -> Option<String> {
+    let name = id("f", f.str("name")?)?;
+    let mut lhs = vec![name.clone()];
+    let mut sig = Vec::new();
+    let mut code = block(f.node("body")?)?;
+    let params = f.nodes("parameters");
+    for p in &params {
+        lhs.push(id("a", p.str("name")?)?);
+        sig.push(ty(p.str("type")?)?);
+    }
+    for (i, p) in params.iter().enumerate().rev() {
+        code = local(p, &lhs[i + 1], &code)?;
+    }
+    let result = f.str("returnType")?;
+    sig.push(ty(result)?);
+    let run = if result == "nothing" {
+        "execute"
+    } else {
+        "valueOf"
+    };
+    Some(format!(
+        "  {name} : IO {}\n  {} = ({run} {code})\n",
+        sig.join(" → IO "),
+        lhs.join(" ")
+    ))
+}
+fn needs_io(program: &Node) -> bool {
+    let mut needed = false;
+    walk(program, |x| {
+        needed |= DATA["calls"].get(&x.kind).is_some()
+            || matches!(
+                x.kind.as_str(),
+                "While"
+                    | "ForEach"
+                    | "ArrayLiteral"
+                    | "CollectionCall"
+                    | "NewArray"
+                    | "Lambda"
+                    | "Invoke"
+                    | "Interpolation"
+                    | "IndexAssignment"
+            )
+            || x.str("type") == Some("real")
+            || x.is("If") && x.node("otherwise").is_none()
+            || x.is("Function")
+                && x.node("body")
+                    .is_some_and(|b| b.nodes("statements").len() > 1);
+    });
+    needed
+}
+pub(crate) fn plan(program: &Node) -> Option<String> {
+    if !program.is("Program")
+        || !program.nodes("imports").is_empty()
+        || !program.nodes("definitions").is_empty()
+        || !needs_io(program)
+    {
+        return None;
+    }
+    let mut body = String::new();
+    let functions = program.nodes("functions");
+    if !functions.is_empty() {
+        body.push_str("{-# NON_TERMINATING #-}\nmutual\n");
+        for f in functions {
+            body.push_str(&equation(f)?);
+        }
+        body.push('\n');
+    }
+    body.push_str(&format!(
+        "main : IO ⊤\nmain = (execute {})\n",
+        block(program.node("main")?)?
+    ));
+    if body.encode_utf16().count() > 64000 {
+        return None;
+    }
+    let net = if SOCKET.is_match(&body) {
+        NETWORK.as_str()
+    } else {
+        ""
+    };
+    Some(format!("{}{net}\n{body}", PREFIX.as_str()))
+}
+pub(super) fn supports(term: &str) -> bool {
+    DATA["capabilities"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|v| v == term)
+}

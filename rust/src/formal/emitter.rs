@@ -1893,6 +1893,11 @@ pub fn emit_program(program: &Node, language: &str) -> Result<String> {
             },
         )?;
     }
+    if language == "agda"
+        && let Some(written) = crate::meta::agda_equations::plan(program)
+    {
+        return Ok(written);
+    }
     if language == "sql"
         && let Some(written) = super::sqlite_lookup::write(program)
     {

@@ -1,0 +1,329 @@
+//! Read parenthesized Agda applications and the lambdas introducing local
+//! variables. Only the typed IO library has a special treatment here.
+use super::{
+    Node,
+    agda_equations::{DATA, IDENT, NETWORK, PREFIX},
+    block, number, text,
+};
+use regex::Regex;
+use std::sync::LazyLock;
+static TOKENS: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r#""(?:[^"\\]|\\["\\])*"|[()]|[^\s()"]+"#).unwrap());
+struct Term<'a> {
+    head: &'a str,
+    args: Vec<Term<'a>>,
+}
+impl<'a> Term<'a> {
+    fn parse(
+        tokens: &mut std::iter::Peekable<impl Iterator<Item = &'a str>>,
+        depth: usize,
+    ) -> Option<Self> {
+        if depth >= 100 {
+            return None;
+        }
+        let mut head = tokens.next()?;
+        let mut args = Vec::new();
+        if head == "(" {
+            head = tokens.next()?;
+            while *tokens.peek()? != ")" {
+                args.push(Self::parse(tokens, depth + 1)?);
+            }
+            tokens.next()?;
+        }
+        if matches!(head, "(" | ")") {
+            return None;
+        }
+        Some(Self { head, args })
+    }
+    fn atom(&self) -> Option<&'a str> {
+        self.args.is_empty().then_some(self.head)
+    }
+    fn lambda(&self) -> Option<String> {
+        match self.args.as_slice() {
+            [v, arrow, _] if self.head == "λ" && arrow.atom()? == "→" => name(v.atom()?, "v"),
+            _ => None,
+        }
+    }
+    fn list(&self, shown: bool) -> Option<Vec<Node>> {
+        let mut term = self;
+        let mut items = Vec::new();
+        while term.head == "cons" {
+            let [x, next] = term.args.as_slice() else {
+                return None;
+            };
+            items.push(if shown { x.shown()? } else { x.expression()? });
+            term = next;
+        }
+        (term.atom()? == "empty").then_some(items)
+    }
+    fn shown(&self) -> Option<Node> {
+        let [x] = self.args.as_slice() else {
+            return None;
+        };
+        if !matches!(self.head, "asInt" | "asDecimal" | "asText") {
+            return None;
+        }
+        x.expression()
+    }
+    fn call(&self) -> Option<Node> {
+        let args = self
+            .args
+            .iter()
+            .map(Self::expression)
+            .collect::<Option<Vec<_>>>()?;
+        if self.head.starts_with("f-") {
+            return Some(
+                Node::new("Call")
+                    .with("callee", name(self.head, "f")?)
+                    .with("arguments", args),
+            );
+        }
+        if let Some(op) = reverse("ops", self.head) {
+            let [left, right]: [Node; 2] = args.try_into().ok()?;
+            return Some(
+                Node::new("Binary")
+                    .with("operator", op.trim_end_matches("-real"))
+                    .with("left", left)
+                    .with("right", right),
+            );
+        }
+        let (kind, spec) = DATA["calls"]
+            .as_object()?
+            .iter()
+            .find(|(_, v)| v[0] == self.head)?;
+        if spec[1].as_u64()? != args.len() as u64 {
+            return None;
+        }
+        if kind == "ProcessArguments" {
+            return Some(Node::new(kind.as_str()).with("includeProgram", false));
+        }
+        let node = if kind.contains('-') {
+            Node::new("CollectionCall").with("operation", kind.as_str())
+        } else {
+            Node::new(kind.as_str())
+        };
+        Some(node.with("arguments", args))
+    }
+    fn expression(&self) -> Option<Node> {
+        Some(match (self.head, self.args.as_slice()) {
+            ("empty" | "cons", _) => Node::new("ArrayLiteral").with("elements", self.list(false)?),
+            ("integer", [value]) => {
+                let [arg] = value.args.as_slice() else {
+                    return None;
+                };
+                let n = arg.atom()?.parse::<u64>().ok()? as f64;
+                number(match value.head {
+                    "pos" => n,
+                    "negsuc" => -1.0 - n,
+                    _ => return None,
+                })
+                .with("type", "integer")
+            }
+            ("decimal", [value]) => {
+                let (sign, token) = match value.args.as_slice() {
+                    [] => (1.0, value.atom()?),
+                    [x] if value.head == "primFloatNegate" => (-1.0, x.atom()?),
+                    _ => return None,
+                };
+                if !token.contains('.') || !token.bytes().all(|c| c == b'.' || c.is_ascii_digit()) {
+                    return None;
+                }
+                number(sign * token.parse::<f64>().ok()?).with("type", "real")
+            }
+            ("string", [s]) => text(serde_json::from_str::<String>(s.atom()?).ok()?),
+            ("boolean", [s]) => Node::new("Boolean").with("value", s.atom()?.parse::<bool>().ok()?),
+            ("fetch", [s]) => Node::new("Name").with("name", name(s.atom()?, "v")?),
+            ("interpolate", [xs]) => Node::new("Interpolation").with("parts", xs.list(true)?),
+            ("lengthOf", [x]) => Node::new("Length").with("array", x.expression()?),
+            ("fill", [n, x]) => Node::new("NewArray")
+                .with("length", n.expression()?)
+                .with("fill", x.expression()?),
+            ("indexOf", [xs, n]) => Node::new("Index")
+                .with("array", xs.expression()?)
+                .with("index", n.expression()?),
+            ("callback" | "worker", [f]) => {
+                Node::new("FunctionReference").with("name", name(f.atom()?, "f")?)
+            }
+            ("invoke", [f, x]) => Node::new("Invoke")
+                .with("target", f.expression()?)
+                .with("arguments", vec![x.expression()?]),
+            ("closure", [f]) => Node::new("Lambda")
+                .with("parameters", vec![f.lambda()?])
+                .with("body", f.args[2].expression()?),
+            _ => return self.call(),
+        })
+    }
+    fn statement(&self) -> Option<Node> {
+        Some(match (self.head, self.args.as_slice()) {
+            ("line" | "write", [x]) => Node::new("Print")
+                .with("value", x.shown()?)
+                .with("newline", self.head == "line"),
+            ("effect", [x]) => Node::new("Evaluate").with("expression", x.expression()?),
+            ("yield", [x]) if x.atom() == Some("unit") => Node::new("Return"),
+            ("yield", [x]) => Node::new("Return").with("value", x.expression()?),
+            ("assign", [n, x]) => Node::new("Assignment")
+                .with("name", name(n.atom()?, "v")?)
+                .with("operator", "=")
+                .with("value", x.expression()?),
+            ("replace", [n, i, x]) => Node::new("IndexAssignment")
+                .with("name", name(n.atom()?, "v")?)
+                .with("index", i.expression()?)
+                .with("value", x.expression()?),
+            ("branch", [test, yes, no]) => Node::new("If")
+                .with("condition", test.expression()?)
+                .with("then", yes.body()?)
+                .with("otherwise", no.body()?),
+            ("whenTrue", [test, yes]) => Node::new("If")
+                .with("condition", test.expression()?)
+                .with("then", yes.body()?),
+            ("while", [test, body]) => Node::new("While")
+                .with("condition", test.expression()?)
+                .with("body", body.body()?),
+            ("each", [t, xs, f]) => Node::new("ForEach")
+                .with("type", reverse("types", t.atom()?)?)
+                .with("variable", f.lambda()?)
+                .with("array", xs.expression()?)
+                .with("body", f.args[2].body()?),
+            ("counting", [x, y, f]) => Node::new("CountingLoop")
+                .with("variable", f.lambda()?)
+                .with("start", x.expression()?)
+                .with("end", y.expression()?)
+                .with("body", f.args[2].body()?),
+            _ => return None,
+        })
+    }
+    fn body(&self) -> Option<Node> {
+        let mut items = Vec::new();
+        let mut term = self;
+        loop {
+            match (term.head, term.args.as_slice()) {
+                ("done", []) => return Some(block(items)),
+                ("local", [ty, value, body]) => {
+                    items.push(
+                        Node::new("Declaration")
+                            .with("name", body.lambda()?)
+                            .with("type", reverse("types", ty.atom()?)?)
+                            .with("value", value.expression()?),
+                    );
+                    term = &body.args[2];
+                }
+                ("next", [statement, tail]) => {
+                    items.push(statement.statement()?);
+                    term = tail;
+                }
+                _ => return None,
+            }
+        }
+    }
+}
+fn name(token: &str, prefix: &str) -> Option<String> {
+    let s = token.strip_prefix(prefix)?.strip_prefix('-')?;
+    IDENT.is_match(s).then(|| s.replace('-', "_"))
+}
+fn reverse(table: &str, token: &str) -> Option<&'static str> {
+    DATA[table]
+        .as_object()?
+        .iter()
+        .find_map(|(k, v)| (v == token).then_some(k.as_str()))
+}
+fn application(source: &str) -> Option<Term<'_>> {
+    let mut end = 0;
+    let mut tokens = Vec::new();
+    for token in TOKENS.find_iter(source) {
+        if !source[end..token.start()].trim().is_empty() {
+            return None;
+        }
+        end = token.end();
+        tokens.push(token.as_str());
+    }
+    if !source[end..].trim().is_empty() {
+        return None;
+    }
+    let mut tokens = tokens.into_iter().peekable();
+    let result = Term::parse(&mut tokens, 0)?;
+    tokens.next().is_none().then_some(result)
+}
+fn equation(signature: &str, line: &str) -> Option<Node> {
+    let (key, sig) = signature.trim().split_once(" : ")?;
+    let mut types = sig
+        .split(" → ")
+        .map(|t| reverse("types", t.strip_prefix("IO ")?))
+        .collect::<Option<Vec<_>>>()?;
+    let result = types.pop()?;
+    let (lhs, rhs) = line.trim().split_once(" = ")?;
+    let mut args = lhs.split_whitespace();
+    if args.next()? != key || args.clone().count() != types.len() {
+        return None;
+    }
+    let code = application(rhs)?;
+    if code.head
+        != if result == "nothing" {
+            "execute"
+        } else {
+            "valueOf"
+        }
+        || code.args.len() != 1
+    {
+        return None;
+    }
+    let mut tail = &code.args[0];
+    let mut parameters = Vec::new();
+    for (arg, ty) in args.zip(types) {
+        let key = name(arg, "a")?;
+        let [t, x, f] = tail.args.as_slice() else {
+            return None;
+        };
+        if tail.head != "local"
+            || reverse("types", t.atom()?)? != ty
+            || x.atom()? != arg
+            || f.lambda()? != key
+        {
+            return None;
+        }
+        parameters.push(Node::new("Parameter").with("name", key).with("type", ty));
+        tail = &f.args[2];
+    }
+    Some(
+        Node::new("Function")
+            .with("name", name(key, "f")?)
+            .with("parameters", parameters)
+            .with("returnType", result)
+            .with("body", tail.body()?)
+            .with("comments", Vec::<String>::new()),
+    )
+}
+pub(crate) fn read(source: &str) -> Option<Node> {
+    let rest = source.strip_prefix(PREFIX.as_str())?;
+    let rest = rest.strip_prefix(NETWORK.as_str()).unwrap_or(rest);
+    if rest.encode_utf16().count() > 64001 {
+        return None;
+    }
+    let mut lines = rest.trim().lines().peekable();
+    let mut items = Vec::new();
+    if lines.peek() == Some(&"{-# NON_TERMINATING #-}") {
+        lines.next();
+        if lines.next()? != "mutual" {
+            return None;
+        }
+        loop {
+            let line = lines.next()?;
+            if line.is_empty() {
+                break;
+            }
+            items.push(equation(line, lines.next()?)?);
+        }
+    }
+    if lines.next()? != "main : IO ⊤" {
+        return None;
+    }
+    let code = application(lines.next()?.strip_prefix("main = ")?)?;
+    if lines.next().is_some() || code.head != "execute" || code.args.len() != 1 {
+        return None;
+    }
+    items.extend(code.args[0].body()?.node_list("statements"));
+    let tree = Node::new("SourceProgram").with("items", items);
+    Some(
+        crate::source_syntax::source_tree(source, "agda", &tree)
+            .with("items", tree.node_list("items")),
+    )
+}

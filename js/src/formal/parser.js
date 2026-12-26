@@ -1,3 +1,4 @@
+import { readAgda } from '../meta/agda-reader.js';
 import {
   bodyParameters,
   callbackPrimary,
@@ -113,6 +114,7 @@ export function parseProgram(source, syntax) {
   return (
     readReduction(source, syntax.id) ??
     readLookup(source, syntax.id) ??
+    readAgda(source, syntax.id) ??
     parseSource(source, syntax, parserFor(syntax))
   );
 }

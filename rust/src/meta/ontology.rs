@@ -1128,6 +1128,8 @@ pub fn unsupported_concepts(
             !words.is_empty() && words.iter().all(|word| word.starts_with("std::"))
         })
         && !contains_node(meta, |n| n.str("unresolvedMember").is_some());
+    let agda_io =
+        target == "agda" && route.ways.is_empty() && super::agda_equations::plan(meta).is_some();
     let sqlite_script =
         target == "sql" && route.ways.is_empty() && present.contains("non-query-program");
     let reduction = matches!(target, "bash" | "sql")
@@ -1159,7 +1161,8 @@ pub fn unsupported_concepts(
     present
         .into_iter()
         .filter_map(|term| {
-            if (native_namespace && term == "unknown-member")
+            if (agda_io && super::agda_equations::supports(&term))
+                || (native_namespace && term == "unknown-member")
                 || (target == "python"
                     && term == "statement-closure"
                     && super::callables::only_conditional_closures(meta))

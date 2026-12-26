@@ -1,3 +1,4 @@
+import { agdaPlan } from '../meta/agda-equations.js';
 import { scalarRange } from './dialects/scalar-writer.js';
 import { writePointerUnit } from './c-pointers.js';
 import { writeLookup } from './sqlite-lookup.js';
@@ -1336,6 +1337,7 @@ export function emitProgram(program, languageId) {
   const reduction =
     writePointerUnit(program, syntax.id) ??
     writeReduction(program, languageId) ??
+    agdaPlan(program, languageId) ??
     writeLookup(program, languageId);
   if (reduction) {
     return reduction;

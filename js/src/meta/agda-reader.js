@@ -1,0 +1,331 @@
+import data from '../../../data/runtime/agda-equations.json' with { type: 'json' };
+import { node, block } from './tree.js';
+import { prefix, network } from './agda-equations.js';
+import { sourceTree } from '../translation/source-syntax.js';
+
+const byName = (table) =>
+  new Map(Object.entries(table).map(([k, v]) => [v, k]));
+const types = byName(data.types);
+const operators = byName(data.ops);
+const calls = new Map(
+  Object.entries(data.calls).map(([k, [id, count]]) => [id, { k, count }])
+);
+function expect(value) {
+  if (!value) {
+    throw new Error('Invalid Agda action');
+  }
+  return value;
+}
+function name(token, prefixName = 'v') {
+  expect(
+    typeof token === 'string' &&
+      token.startsWith(`${prefixName}-`) &&
+      /^[a-zA-Z][a-zA-Z0-9]*(?:-[a-zA-Z0-9]+)*$/u.test(token.slice(2))
+  );
+  return token.slice(2).replaceAll('-', '_');
+}
+function application(source) {
+  const tokens = source.match(/"(?:[^"\\]|\\["\\])*"|[()]|[^\s()"]+/gu) ?? [];
+  expect(
+    tokens.join('') ===
+      source.replace(/"(?:[^"\\]|\\["\\])*"|\s+/gu, (t) =>
+        t.startsWith('"') ? t : ''
+      )
+  );
+  let i = 0;
+  function parse(depth) {
+    expect(depth < 100 && i < tokens.length);
+    const t = tokens[i++];
+    if (t !== '(') {
+      return t;
+    }
+    const parts = [];
+    while (tokens[i] !== ')') {
+      parts.push(parse(depth + 1));
+    }
+    i++;
+    return parts;
+  }
+  const tree = parse(0);
+  expect(i === tokens.length);
+  return tree;
+}
+function arity(term, n) {
+  expect(Array.isArray(term) && term.length === n + 1);
+}
+function lambda(term) {
+  arity(term, 3);
+  expect(term[0] === 'λ' && term[2] === '→');
+  return name(term[1]);
+}
+function list(term, read) {
+  const values = [];
+  while (term !== 'empty') {
+    arity(term, 2);
+    expect(term[0] === 'cons');
+    values.push(read(term[1]));
+    term = term[2];
+  }
+  return values;
+}
+function shown(term) {
+  arity(term, 1);
+  expect(['asInt', 'asDecimal', 'asText'].includes(term[0]));
+  return expression(term[1]);
+}
+function number(term) {
+  arity(term, 1);
+  expect(
+    ['pos', 'negsuc'].includes(term[0]) && /^(?:0|[1-9][0-9]*)$/u.test(term[1])
+  );
+  const n = Number(term[1]);
+  return node('Number', {
+    value: term[0] === 'pos' ? n : -1 - n,
+    type: 'integer',
+  });
+}
+function decimal(term) {
+  const negative = Array.isArray(term);
+  if (negative) {
+    arity(term, 1);
+    expect(term[0] === 'primFloatNegate');
+  }
+  const value = negative ? term[1] : term;
+  expect(/^\d+\.\d+$/u.test(value));
+  return node('Number', {
+    value: Number(value) * (negative ? -1 : 1),
+    type: 'real',
+  });
+}
+function call(term) {
+  const [head, ...args] = term;
+  if (head.startsWith('f-')) {
+    return node('Call', {
+      callee: name(head, 'f'),
+      arguments: args.map(expression),
+    });
+  }
+  if (operators.has(head)) {
+    arity(term, 2);
+    return node('Binary', {
+      operator: operators.get(head).replace(/-real$/u, ''),
+      left: expression(args[0]),
+      right: expression(args[1]),
+    });
+  }
+  const { k, count } = expect(calls.get(head));
+  arity(term, count);
+  if (k === 'ProcessArguments') {
+    return node(k, { includeProgram: false });
+  }
+  const values = args.map(expression);
+  return k.includes('-')
+    ? node('CollectionCall', { operation: k, arguments: values })
+    : node(k, { arguments: values });
+}
+function expression(term) {
+  if (term === 'empty' || term[0] === 'cons') {
+    return node('ArrayLiteral', { elements: list(term, expression) });
+  }
+  expect(Array.isArray(term) && typeof term[0] === 'string');
+  const [head, a] = term;
+  switch (head) {
+    case 'integer':
+      arity(term, 1);
+      return number(a);
+    case 'decimal':
+      arity(term, 1);
+      return decimal(a);
+    case 'string':
+      arity(term, 1);
+      expect(a.startsWith('"'));
+      return node('Text', { value: JSON.parse(a) });
+    case 'boolean':
+      arity(term, 1);
+      expect(['true', 'false'].includes(a));
+      return node('Boolean', { value: a === 'true' });
+    default:
+      return applicationValue(term);
+  }
+}
+function applicationValue(term) {
+  const [head, a, b] = term;
+  switch (head) {
+    case 'fetch':
+      arity(term, 1);
+      return node('Name', { name: name(a) });
+    case 'interpolate':
+      arity(term, 1);
+      return node('Interpolation', { parts: list(a, shown) });
+    case 'lengthOf':
+      arity(term, 1);
+      return node('Length', { array: expression(a) });
+    case 'fill':
+      arity(term, 2);
+      return node('NewArray', { length: expression(a), fill: expression(b) });
+    case 'indexOf':
+      arity(term, 2);
+      return node('Index', { array: expression(a), index: expression(b) });
+    case 'callback':
+    case 'worker':
+      arity(term, 1);
+      return node('FunctionReference', { name: name(a, 'f') });
+    case 'invoke':
+      arity(term, 2);
+      return node('Invoke', {
+        target: expression(a),
+        arguments: [expression(b)],
+      });
+    case 'closure':
+      arity(term, 1);
+      return node('Lambda', {
+        parameters: [lambda(a)],
+        body: expression(a[3]),
+      });
+    default:
+      return call(term);
+  }
+}
+function statement(term) {
+  const [head, a, b, c] = term;
+  switch (head) {
+    case 'line':
+    case 'write':
+      arity(term, 1);
+      return node('Print', { value: shown(a), newline: head === 'line' });
+    case 'effect':
+      arity(term, 1);
+      return node('Evaluate', { expression: expression(a) });
+    case 'yield':
+      arity(term, 1);
+      return node('Return', a === 'unit' ? {} : { value: expression(a) });
+    case 'assign':
+      arity(term, 2);
+      return node('Assignment', {
+        name: name(a),
+        operator: '=',
+        value: expression(b),
+      });
+    case 'replace':
+      arity(term, 3);
+      return node('IndexAssignment', {
+        name: name(a),
+        index: expression(b),
+        value: expression(c),
+      });
+    case 'branch':
+    case 'whenTrue':
+      arity(term, head === 'branch' ? 3 : 2);
+      return node('If', {
+        condition: expression(a),
+        then: body(b),
+        ...(c ? { otherwise: body(c) } : {}),
+      });
+    case 'while':
+      arity(term, 2);
+      return node('While', { condition: expression(a), body: body(b) });
+    case 'each':
+      arity(term, 3);
+      return node('ForEach', {
+        type: expect(types.get(a)),
+        variable: lambda(c),
+        array: expression(b),
+        body: body(c[3]),
+      });
+    case 'counting':
+      arity(term, 3);
+      return node('CountingLoop', {
+        variable: lambda(c),
+        start: expression(a),
+        end: expression(b),
+        body: body(c[3]),
+      });
+    default:
+      throw new Error('Unexpected Agda statement');
+  }
+}
+function body(term) {
+  const statements = [];
+  while (term !== 'done') {
+    if (term[0] === 'local') {
+      arity(term, 3);
+      statements.push(
+        node('Declaration', {
+          name: lambda(term[3]),
+          type: expect(types.get(term[1])),
+          value: expression(term[2]),
+        })
+      );
+      term = term[3][3];
+    } else {
+      arity(term, 2);
+      expect(term[0] === 'next');
+      statements.push(statement(term[1]));
+      term = term[2];
+    }
+  }
+  return block(statements);
+}
+function equation(signature, line) {
+  const [fn, sig] = signature.trim().split(' : ');
+  const parts = sig.split(' → ').map((t) => {
+    expect(t.startsWith('IO '));
+    return expect(types.get(t.slice(3)));
+  });
+  const returnType = parts.pop();
+  const [lhs, ...rhs] = line.trim().split(' = ');
+  const [f, ...args] = lhs.split(' ');
+  expect(f === fn && args.length === parts.length);
+  const code = application(rhs.join(' = '));
+  arity(code, 1);
+  expect(code[0] === (returnType === 'nothing' ? 'execute' : 'valueOf'));
+  let tail = code[1];
+  const parameters = args.map((arg, i) => {
+    const key = name(arg, 'a');
+    arity(tail, 3);
+    expect(
+      tail[0] === 'local' &&
+        types.get(tail[1]) === parts[i] &&
+        tail[2] === arg &&
+        lambda(tail[3]) === key
+    );
+    tail = tail[3][3];
+    return { name: key, type: parts[i] };
+  });
+  return node('Function', {
+    name: name(fn, 'f'),
+    parameters,
+    returnType,
+    body: body(tail),
+    comments: [],
+  });
+}
+export function readAgda(source, target) {
+  if (target !== 'agda' || !source.startsWith(prefix)) {
+    return;
+  }
+  let rest = source.slice(prefix.length);
+  if (rest.startsWith(network)) {
+    rest = rest.slice(network.length);
+  }
+  expect(rest.length <= 64001);
+  const lines = rest.trim().split('\n');
+  const functions = [];
+  if (lines[0] === '{-# NON_TERMINATING #-}') {
+    expect(lines.shift() && lines.shift() === 'mutual');
+    while (lines[0]) {
+      functions.push(equation(lines.shift(), lines.shift()));
+    }
+    expect(lines.shift() === '');
+  }
+  expect(
+    lines.length === 2 &&
+      lines[0] === 'main : IO ⊤' &&
+      lines[1].startsWith('main = ')
+  );
+  const main = application(lines[1].slice(7));
+  arity(main, 1);
+  expect(main[0] === 'execute');
+  const items = [...functions, ...body(main[1]).statements];
+  return { ...sourceTree(source, target, { items }), items };
+}

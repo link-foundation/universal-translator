@@ -24,6 +24,7 @@ import {
 import { parseLinks, readRelations, references } from './links.js';
 import { bindingValues, resolveDefinitions } from './definitions.js';
 import { ontologySources } from './ontology-sources.js';
+import { agdaCapabilities, agdaPlan } from './agda-equations.js';
 import { isSqlOutput, isSqlSelection } from './sql-values.js';
 import { walk } from './tree.js';
 import {
@@ -1034,6 +1035,9 @@ export function unsupportedConcepts(meta, target, route = {}) {
   const found = [];
   const { present, memberSpellings } = evidenceOf(meta);
   const supported = sqliteScriptCapabilities(meta, target, route, present);
+  if (!route.ways?.length && agdaPlan(meta, target)) {
+    supported.push(...agdaCapabilities);
+  }
   if (nativeNamespace(meta, target, memberSpellings)) {
     supported.push('unknown-member');
   }

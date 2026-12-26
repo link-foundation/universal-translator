@@ -1,0 +1,264 @@
+// Agda evaluates expressions in IO, in source order. A block returns
+// Maybe A so loops and branches can propagate a return without exceptions.
+import data from '../../../data/runtime/agda-equations.json' with { type: 'json' };
+import { walk } from './tree.js';
+const { types, ops, calls } = data;
+const prefix = `${data.library.join('\n')}\n`;
+const network = `${data.network.join('\n')}\n`;
+const app = (...args) => `(${args.join(' ')})`;
+const bound = (name, body) => app('λ', id('v', name), '→', body);
+function requireValue(value) {
+  if (!value) {
+    throw new RangeError('Outside Agda IO expressions');
+  }
+  return value;
+}
+function id(prefixName, name) {
+  name = name.replaceAll('_', '-');
+  requireValue(
+    typeof name === 'string' &&
+      /^[a-zA-Z][a-zA-Z0-9]*(?:-[a-zA-Z0-9]+)*$/u.test(name)
+  );
+  return `${prefixName}-${name}`;
+}
+const variable = (name) => id('v', name);
+const type = (t) => requireValue(Object.hasOwn(types, t) && types[t]);
+const list = (values, emit) =>
+  values.reduceRight((tail, v) => app('cons', emit(v), tail), 'empty');
+function number(x) {
+  const n = x.value;
+  requireValue(
+    Number.isFinite(n) &&
+      Math.abs(n) <= Number.MAX_SAFE_INTEGER &&
+      !Object.is(n, -0)
+  );
+  if (x.type === 'real') {
+    const s = Number.isInteger(n)
+      ? Math.abs(n).toFixed(1)
+      : String(Math.abs(n));
+    requireValue(!s.includes('e'));
+    return app('decimal', n < 0 ? app('primFloatNegate', s) : s);
+  }
+  requireValue(Number.isInteger(n));
+  return app('integer', n < 0 ? app('negsuc', -n - 1) : app('pos', n));
+}
+function builtin(x) {
+  const key = x.kind === 'CollectionCall' ? x.operation : x.kind;
+  const spec = requireValue(Object.hasOwn(calls, key) && calls[key]);
+  const args = x.arguments ?? [];
+  requireValue(!x.includeProgram && args.length === spec[1]);
+  return app(spec[0], ...args.map(expr));
+}
+function show(x) {
+  const fn = { integer: 'asInt', real: 'asDecimal', text: 'asText' }[x.type];
+  return app(requireValue(fn), expr(x));
+}
+function binary(x) {
+  const key =
+    x.type === 'real' && x.operator !== 'realDivide'
+      ? `${x.operator}-real`
+      : x.operator;
+  const op = requireValue(Object.hasOwn(ops, key) && ops[key]);
+  const expected =
+    x.type === 'real'
+      ? 'real'
+      : ['and', 'or'].includes(key)
+        ? 'boolean'
+        : 'integer';
+  const operand = (v) => {
+    if (expected === 'real' && v.type === 'integer' && v.kind === 'Number') {
+      return number({ ...v, type: 'real' });
+    }
+    requireValue(v.type === expected);
+    return expr(v);
+  };
+  return app(op, operand(x.left), operand(x.right));
+}
+function expr(x) {
+  switch (x.kind) {
+    case 'Number':
+      return number(x);
+    case 'Text':
+      requireValue(!/[\p{Cc}\p{Cs}\p{Zl}\p{Zp}]/u.test(x.value));
+      return app('string', JSON.stringify(x.value));
+    case 'Boolean':
+      return app('boolean', String(x.value));
+    case 'Name':
+      return app('fetch', variable(x.name));
+    case 'Binary':
+      return binary(x);
+    case 'ArrayLiteral':
+      return list(x.elements, expr);
+    case 'Length':
+      return app('lengthOf', expr(x.array));
+    case 'Index':
+      return app('indexOf', expr(x.array), expr(x.index));
+    case 'NewArray':
+      return app('fill', expr(x.length), expr(x.fill));
+    case 'Interpolation':
+      return app('interpolate', list(x.parts, show));
+    default:
+      return invocation(x);
+  }
+}
+function invocation(x) {
+  switch (x.kind) {
+    case 'Call':
+      return app(id('f', x.callee), ...x.arguments.map(expr));
+    case 'FunctionReference':
+      return app(
+        x.type === 'function<;integer>' ? 'worker' : 'callback',
+        id('f', x.name)
+      );
+    case 'Invoke':
+      requireValue(x.arguments.length === 1);
+      return app('invoke', expr(x.target), expr(x.arguments[0]));
+    case 'Lambda':
+      requireValue(
+        x.parameters.length === 1 && x.type === 'function<integer;integer>'
+      );
+      return app('closure', bound(x.parameters[0], expr(x.body)));
+    default:
+      return builtin(x);
+  }
+}
+function statement(s) {
+  switch (s.kind) {
+    case 'Print':
+      return app(s.newline ? 'line' : 'write', show(s.value));
+    case 'Evaluate':
+      return app('effect', expr(s.expression));
+    case 'Return':
+      return app('yield', s.value ? expr(s.value) : 'unit');
+    case 'Assignment':
+      requireValue(s.operator === '=');
+      return app('assign', variable(s.name), expr(s.value));
+    case 'IndexAssignment':
+      return app('replace', variable(s.name), expr(s.index), expr(s.value));
+    case 'While':
+      return app('while', expr(s.condition), block(s.body));
+    case 'If':
+      return s.otherwise
+        ? app('branch', expr(s.condition), block(s.then), block(s.otherwise))
+        : app('whenTrue', expr(s.condition), block(s.then));
+    case 'ForEach':
+      return app(
+        'each',
+        type(s.type),
+        expr(s.array),
+        bound(s.variable, block(s.body))
+      );
+    case 'CountingLoop':
+      requireValue(!s.step);
+      return app(
+        'counting',
+        expr(s.start),
+        expr(s.end),
+        bound(s.variable, block(s.body))
+      );
+    default:
+      return requireValue(false);
+  }
+}
+function block(b) {
+  return b.statements.reduceRight((tail, s) => {
+    if (['Blank', 'Comment'].includes(s.kind)) {
+      return tail;
+    }
+    if (s.kind === 'Declaration') {
+      return app('local', type(s.type), expr(s.value), bound(s.name, tail));
+    }
+    return app('next', statement(s), tail);
+  }, 'done');
+}
+function equation(f) {
+  const name = id('f', f.name);
+  const signature = [
+    ...f.parameters.map((p) => type(p.type)),
+    type(f.returnType),
+  ]
+    .map((t) => `IO ${t}`)
+    .join(' → ');
+  const params = f.parameters.map((p) => id('a', p.name));
+  const code = f.parameters.reduceRight(
+    (tail, p, i) => app('local', type(p.type), params[i], bound(p.name, tail)),
+    block(f.body)
+  );
+  return [
+    `  ${name} : ${signature}`,
+    `  ${[name, ...params].join(' ')} = ${app(
+      f.returnType === 'nothing' ? 'execute' : 'valueOf',
+      code
+    )}`,
+  ];
+}
+function needsIO(program) {
+  let needed = false;
+  walk(program, (x) => {
+    if (
+      Object.hasOwn(calls, x.kind) ||
+      [
+        'While',
+        'ForEach',
+        'ArrayLiteral',
+        'CollectionCall',
+        'NewArray',
+        'Lambda',
+        'Invoke',
+        'Interpolation',
+        'IndexAssignment',
+      ].includes(x.kind) ||
+      x.type === 'real' ||
+      (x.kind === 'If' && !x.otherwise) ||
+      (x.kind === 'Function' && x.body.statements.length > 1)
+    ) {
+      needed = true;
+    }
+  });
+  return needed;
+}
+export function agdaPlan(program, target) {
+  if (
+    target !== 'agda' ||
+    program.kind !== 'Program' ||
+    program.imports?.length ||
+    program.definitions?.length ||
+    !needsIO(program)
+  ) {
+    return;
+  }
+  try {
+    const lines = program.functions.length
+      ? [
+          '{-# NON_TERMINATING #-}',
+          'mutual',
+          ...program.functions.flatMap(equation),
+          '',
+        ]
+      : [];
+    lines.push(
+      'main : IO ⊤',
+      `main = ${app('execute', block(program.main))}`,
+      ''
+    );
+    const body = lines.join('\n');
+    const result = `${
+      prefix +
+      (/\b(?:Stream|Listener|listen|connect|localPort|accept|send|receive|close)\b/u.test(
+        body
+      )
+        ? network
+        : '')
+    }\n${body}`;
+    if (body.length <= 64000) {
+      return result;
+    }
+  } catch (error) {
+    if (!(error instanceof RangeError)) {
+      throw error;
+    }
+  }
+}
+
+export { prefix, network };
+export const agdaCapabilities = data.capabilities;
