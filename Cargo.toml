@@ -440,3 +440,11 @@ path = "rust/tests/scalar_languages.rs"
 [[test]]
 name = "source_layout"
 path = "rust/tests/source_layout.rs"
+
+[[test]]
+name = "absolute_value"
+path = "rust/tests/absolute_value.rs"
+
+[[test]]
+name = "scalar_extensions"
+path = "rust/tests/scalar_extensions.rs"
