@@ -176,6 +176,87 @@ fn projection(v: &Node, scope: &Scope) -> Option<Node> {
         _ => None,
     }
 }
+fn single_body<'a>(loop_: &'a Node, key: &str, scope: &Scope) -> Option<&'a Node> {
+    let y = loop_.str("variable")?;
+    if !loop_.is("ForEach")
+        || !loop_.node("array")?.is_name(key)
+        || !identifier(y)
+        || scope.contains_key(y)
+        || y == key
+    {
+        return None;
+    }
+    let [stmt]: [&Node; 1] = executable(loop_.node("body")?).try_into().ok()?;
+    Some(stmt)
+}
+fn file_pair(item: &Node, next: &Node, scope: &Scope) -> Option<Node> {
+    let value = item.node("value")?;
+    let [path]: [&Node; 1] = value.nodes("arguments").try_into().ok()?;
+    let c = item.str("name")?;
+    if !literal(path) {
+        return None;
+    }
+    let row = Node::new(&value.kind).with("c", c).with("k", path.clone());
+    match (value.kind.as_str(), item.str("type")?) {
+        ("ReadFileLines", "array<text>") => {
+            let out = single_body(next, c, scope)?;
+            let y = next.str("variable")?;
+            (out.is("Print") && out.flag("newline") == Some(true) && out.node("value")?.is_name(y))
+                .then(|| row.with("y", y))
+        }
+        ("ReadFile", "text") if next.is("Evaluate") => {
+            let write = next.node("expression")?;
+            let [target, contents]: [&Node; 2] = write.nodes("arguments").try_into().ok()?;
+            (write.is("WriteFile") && literal(target) && contents.is_name(c))
+                .then(|| row.with("j", target.clone()))
+        }
+        _ => None,
+    }
+}
+fn prepend<'a>(
+    item: &'a Node,
+    loop_: &'a Node,
+    print: &Node,
+    scope: &mut Scope<'a>,
+) -> Option<Node> {
+    let x = item.str("name")?;
+    let [input]: [&Node; 1] = item.node("value")?.nodes("arguments").try_into().ok()?;
+    let key = reference(input)?;
+    let source = scope.get(key)?;
+    let update = single_body(loop_, x, scope)?;
+    if item.str("type")? != "array<text>"
+        || source.ty != "text"
+        || source.size > 4096
+        || !update.is("Assignment")
+        || update.str("operator")? != "="
+        || !print.is("Print")
+        || print.flag("newline") != Some(true)
+    {
+        return None;
+    }
+    let value = update.node("value")?;
+    let c = update.str("name")?;
+    let y = loop_.str("variable")?;
+    let [first, second]: [&Node; 2] = value.nodes("parts").try_into().ok()?;
+    if scope.get(c)?.ty != "text"
+        || key == c
+        || !value.is("Interpolation")
+        || !first.is_name(y)
+        || !second.is_name(c)
+        || !print.node("value")?.is_name(c)
+    {
+        return None;
+    }
+    bind(scope, x, "characters");
+    bind(scope, c, "result");
+    Some(
+        Node::new("TextCharacters")
+            .with("c", c)
+            .with("x", x)
+            .with("y", y)
+            .with("v", input.clone()),
+    )
+}
 pub(crate) fn actions(items: &[&Node]) -> Option<Vec<Node>> {
     if items.is_empty() || items.len() > 256 {
         return None;
@@ -199,7 +280,14 @@ pub(crate) fn actions(items: &[&Node]) -> Option<Vec<Node>> {
                 return None;
             }
         }
-        if v.is("CollectionCall") {
+        if item.is("Declaration") && matches!(v.kind.as_str(), "ReadFile" | "ReadFileLines") {
+            result.push(file_pair(item, items.next()?, &scope)?);
+            bind(&mut scope, item.str("name")?, "file");
+            useful = true;
+        } else if item.is("Declaration") && v.is("TextCharacters") {
+            result.push(prepend(item, items.next()?, items.next()?, &mut scope)?);
+            useful = true;
+        } else if v.is("CollectionCall") {
             result.push(collection(item, v, &mut scope, &mut items)?);
             useful = true;
         } else if item.is("Declaration") {
@@ -219,6 +307,9 @@ pub(crate) fn actions(items: &[&Node]) -> Option<Vec<Node>> {
                 _ => return None,
             });
             bind(&mut scope, c, ty);
+            if ty == "text" {
+                scope.get_mut(c)?.size = v.str("value")?.encode_utf16().count();
+            }
         } else if item.is("Print") {
             let row = projection(v, &scope)?;
             useful |= !v.is("TextLength") || row.node("v")?.is("Name");

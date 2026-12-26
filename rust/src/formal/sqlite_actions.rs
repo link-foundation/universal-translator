@@ -18,6 +18,7 @@ fn tables(plan: &[Node]) -> Vec<String> {
         .filter_map(|row| {
             let prefix = match row.kind.as_str() {
                 "text" | "integer" | "array" => "v",
+                "ReadFile" | "ReadFileLines" => "file",
                 other => other.strip_suffix("-create")?,
             };
             Some(format!("{prefix}_{}", row.str("c")?))
@@ -94,7 +95,7 @@ fn slot(p: &Parser, i: &mut usize, prefix: &str, key: &str) -> Option<Value> {
         }
         return Some(items.into());
     }
-    if key != "k" && p.is_at("(", *i) {
+    if key != "k" && key != "j" && p.is_at("(", *i) {
         for word in ["(", "select", "value", "from"] {
             if !p.is_at(word, *i) {
                 return None;
@@ -166,6 +167,26 @@ fn lift(row: &Node) -> Option<Vec<Node>> {
             .filter_map(|key| row.node(key).cloned())
             .collect::<Vec<_>>()
     };
+    if op == "TextCharacters" {
+        let (c, x, y) = (row.str("c")?, row.str("x")?, row.str("y")?);
+        let value = Node::new("Interpolation").with("parts", vec![name(y), name(c)]);
+        let update = Node::new("Assignment")
+            .with("name", c)
+            .with("operator", "=")
+            .with("value", value);
+        return Some(vec![
+            declare(
+                x,
+                "array<text>",
+                Node::new(op).with("arguments", args(&["v"])),
+            ),
+            Node::new("ForEach")
+                .with("variable", y)
+                .with("array", name(x))
+                .with("body", block(vec![update])),
+            print(name(c)),
+        ]);
+    }
     if let Some(v) = row.node("v") {
         let value = if op == "Length" {
             Node::new(op).with("array", v.clone())
@@ -176,6 +197,28 @@ fn lift(row: &Node) -> Option<Vec<Node>> {
     }
     let c = row.str("c")?;
     let item = match op {
+        "ReadFile" => {
+            let write =
+                Node::new("WriteFile").with("arguments", vec![row.node("j")?.clone(), name(c)]);
+            return Some(vec![
+                declare(c, "text", Node::new(op).with("arguments", args(&["k"]))),
+                Node::new("Evaluate").with("expression", write),
+            ]);
+        }
+        "ReadFileLines" => {
+            let y = row.str("y")?;
+            return Some(vec![
+                declare(
+                    c,
+                    "array<text>",
+                    Node::new(op).with("arguments", args(&["k"])),
+                ),
+                Node::new("ForEach")
+                    .with("variable", y)
+                    .with("array", name(c))
+                    .with("body", block(vec![print(name(y))])),
+            ]);
+        }
         "array" => declare(
             c,
             op,

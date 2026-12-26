@@ -22,5 +22,8 @@
   "TextLength": "SELECT length ( @v ) ;",
   "TextCompare": "SELECT ( @v > @w ) - ( @v < @w ) ;",
   "TextSlice": "SELECT substr ( @v , max ( 0 , @n ) + 1 , max ( 0 , max ( 0 , @m ) - max ( 0 , @n ) ) ) ;",
-  "TextUtf16Length": "WITH RECURSIVE units ( i , n ) AS ( VALUES ( 0 , 0 ) UNION ALL SELECT i + 1 , n + 1 + ( unicode ( substr ( @v , i + 1 , 1 ) ) > 65535 ) FROM units WHERE i < length ( @v ) ) SELECT max ( n ) FROM units ;"
+  "TextUtf16Length": "WITH RECURSIVE units ( i , n ) AS ( VALUES ( 0 , 0 ) UNION ALL SELECT i + 1 , n + 1 + ( unicode ( substr ( @v , i + 1 , 1 ) ) > 65535 ) FROM units WHERE i < length ( @v ) ) SELECT max ( n ) FROM units ;",
+  "ReadFile": "CREATE TEMP TABLE file_@c ( value TEXT NOT NULL , status INTEGER NOT NULL DEFAULT 0 ) ; INSERT INTO file_@c ( value ) VALUES ( CAST ( readfile ( @k ) AS TEXT ) ) ; UPDATE file_@c SET status = writefile ( @j , value ) ;",
+  "ReadFileLines": "CREATE TEMP TABLE file_@c ( value TEXT NOT NULL ) ; INSERT INTO file_@c VALUES ( CAST ( readfile ( @k ) AS TEXT ) ) ; WITH RECURSIVE lines_@c ( i , rest , v_@y ) AS ( SELECT 0 , replace ( value , char ( 13 , 10 ) , char ( 10 ) ) , '' FROM file_@c UNION ALL SELECT i + 1 , CASE WHEN instr ( rest , char ( 10 ) ) = 0 THEN '' ELSE substr ( rest , instr ( rest , char ( 10 ) ) + 1 ) END , CASE WHEN instr ( rest , char ( 10 ) ) = 0 THEN rest ELSE substr ( rest , 1 , instr ( rest , char ( 10 ) ) - 1 ) END FROM lines_@c WHERE rest <> '' ) SELECT v_@y FROM lines_@c WHERE i > 0 ORDER BY i ;",
+  "TextCharacters": "WITH RECURSIVE list_@x ( i , v_@y , result ) AS ( SELECT 1 , substr ( @v , 1 , 1 ) , value FROM v_@c UNION ALL SELECT i + 1 , substr ( @v , i + 1 , 1 ) , printf ( '%s%s' , v_@y , result ) FROM list_@x WHERE i <= length ( @v ) ) UPDATE v_@c SET value = ( SELECT result FROM list_@x ORDER BY i DESC LIMIT 1 ) ; SELECT value FROM v_@c ;"
 }

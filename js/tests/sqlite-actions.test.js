@@ -11,29 +11,41 @@ const sourceOf = (id) =>
     new URL(`../../examples/programs/${id}.js`, import.meta.url),
     'utf8'
   );
-function execute(input) {
+function execute(input, file = 'hello😀\r\n\nlast') {
   return execFileSync(
     'python3',
     [
       '-c',
       `import sqlite3,sys
 db=sqlite3.connect(':memory:')
+files={'input.txt':sys.argv[1].encode()}
+def writefile(path,text):
+    files[path]=text.encode()
+    return len(files[path])
+db.create_function('readfile',1,files.get)
+db.create_function('writefile',2,writefile)
 statement=''
-for line in sys.stdin:
-    statement+=line
-    if sqlite3.complete_statement(statement):
+for char in sys.stdin.read():
+    statement+=char
+    if char==';' and sqlite3.complete_statement(statement):
         for row in db.execute(statement):
             print(*row)
         statement=''
+if 'output.txt' in files:
+    print(files['output.txt'].decode(),end='')
 assert not statement.strip()
 assert not db.in_transaction
 assert not list(db.execute("SELECT name FROM sqlite_temp_master"))
 `,
+      file,
     ],
     { input, encoding: 'utf8' }
   );
 }
 const expected = {
+  'reverse-a-string': '́e😀a\n',
+  'read-a-file-line-by-line': 'hello😀\n\nlast\n',
+  'write-entire-file': 'hello😀\r\n\nlast',
   'sum-and-product-of-an-array': 'Sum: 15\nProduct: 120\n',
   'greatest-element-of-a-list': 'The greatest element is 93\n',
   'linear-search': 'Found 53 at position 4\n',
@@ -135,4 +147,16 @@ describe('SQLite integer arrays', () => {
       assert.throws(() => translator.toMeta(changed, 'sql'));
     }
   });
+});
+
+it('separates CRLF and LF and preserves unterminated final lines', () => {
+  const sql = scripts['read-a-file-line-by-line'];
+  for (const [input, output] of [
+    ['', ''],
+    ['\n', '\n'],
+    ['a\n\n', 'a\n\n'],
+    ['a\r\nb', 'a\nb\n'],
+  ]) {
+    assert.equal(execute(sql, input), output);
+  }
 });

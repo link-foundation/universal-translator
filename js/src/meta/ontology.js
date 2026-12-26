@@ -964,6 +964,9 @@ function sqliteScriptCapabilities(meta, target, route, present) {
     return [
       'non-query-program',
       'common-collections',
+      'file-io',
+      'file-lines',
+      'text-character-iteration',
       'absolute-value',
       'text-comparison',
       'text-substring',

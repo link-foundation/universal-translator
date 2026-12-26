@@ -24,11 +24,12 @@ function tables(plan) {
   return plan
     .filter(
       ({ op }) =>
-        op.endsWith('-create') || ['text', 'array', 'integer'].includes(op)
+        op.endsWith('-create') ||
+        ['text', 'array', 'integer', 'ReadFile', 'ReadFileLines'].includes(op)
     )
     .map(
       ({ op, c }) =>
-        `${op.endsWith('-create') ? op.split('-')[0] : 'v'}_${identifier(c)}`
+        `${op.endsWith('-create') ? op.split('-')[0] : op.startsWith('ReadFile') ? 'file' : 'v'}_${identifier(c)}`
     );
 }
 export function writeActions(plan) {
@@ -84,7 +85,7 @@ function match(p, op, pattern) {
       } while (take(','));
       return values;
     }
-    if (key !== 'k' && take('(')) {
+    if (key !== 'k' && key !== 'j' && take('(')) {
       if (!take('select') || !take('value') || !take('from')) {
         return;
       }
@@ -131,7 +132,34 @@ const declare = (name, type, value) =>
 const print = (value) => node('Print', { value, newline: true });
 const call = (operation, args, type) =>
   node('CollectionCall', { operation, arguments: args, type });
-function lift({ op, c, k, n, m, v, w, x, y, a }) {
+function lift({ op, c, k, n, m, v, w, x, y, a, j }) {
+  if (op === 'ReadFile') {
+    return [
+      declare(c, 'text', node(op, { arguments: [k] })),
+      node('Evaluate', {
+        expression: node('WriteFile', { arguments: [j, name(c)] }),
+      }),
+    ];
+  }
+  if (op === 'ReadFileLines') {
+    return [
+      declare(c, 'array<text>', node(op, { arguments: [k] })),
+      node('ForEach', {
+        variable: y,
+        array: name(c),
+        body: block([print(name(y))]),
+      }),
+    ];
+  }
+  if (op === 'TextCharacters') {
+    const value = node('Interpolation', { parts: [name(y), name(c)] });
+    const update = node('Assignment', { name: c, operator: '=', value });
+    return [
+      declare(x, 'array<text>', node(op, { arguments: [v] })),
+      node('ForEach', { variable: y, array: name(x), body: block([update]) }),
+      print(name(c)),
+    ];
+  }
   if (op === 'array') {
     return [declare(c, op, node('ArrayLiteral', { elements: a }))];
   }
