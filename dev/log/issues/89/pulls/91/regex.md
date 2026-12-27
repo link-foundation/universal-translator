@@ -40,10 +40,10 @@ original bounds before restoring a predicate.
 | Requirement | Reproduction and evidence |
 | --- | --- |
 | Strict literal and function translation | `bun test js/tests/regex*.test.js` and the paired Rust lexer and literal suites cover standalone bindings, local constants, module declarations in either order, inline tests and diagnostics. |
-| Equivalent Elixir behavior | `bun experiments/issue-89/regex-elixir.mjs` compares four emitted programs with the source. Each accepts `"abc_X-7"` and rejects `""`, `"abc!"`, `"abc\n"` and `"é"`. |
-| Portable behavior | `js/tests/regex-lowering.test.js` compares six patterns on ten inputs in Python and SQLite, including a NUL and repetitions with upper bounds. It also checks nested bindings, helper names and a modified SQL predicate. |
+| Equivalent Elixir behavior | `bun experiments/issue-89/regex-elixir.mjs` checks the standalone literal, the typed validator and four more ways to bind or inline the expression. Each accepts `"abc_X-7"` and rejects `""`, `"abc!"`, `"abc\n"` and `"é"`. |
+| Portable behavior | `js/tests/regex-lowering.test.js` compares six patterns on ten inputs in Python and SQLite, including a NUL and repetitions with upper bounds. It also checks mutable bindings across branches, shadowed names, helper collisions and a modified SQL predicate. |
 | Every registered profile | `bun experiments/issue-89/regex-profiles.mjs` translates both forms to every profile and executes the JavaScript readback against all five values. Use `UT_RUST=target/debug/universal-translator` to run the Rust CLI path. |
-| Native execution | `bun experiments/issue-89/regex-native.mjs typescript javascript python ruby php perl bash r c cpp rocq fortran llvm arm64 wat` runs the translated program with each toolchain and compares all five output lines. |
+| Native execution | `bun experiments/issue-89/regex-native.mjs --target-group=other` and the groups `scala-kotlin` and `groovy-dotnet` check all 40 executable targets. SQLite and Elixir have additional runtime checks. |
 
 The first standalone pass succeeded for 138 of 139 profiles. The translator
 trace showed that Agda's reserved word `pattern` acquired a trailing

@@ -437,3 +437,29 @@ for the independently written programs. The JavaScript engine checked 566
 Ada, 540 Lean and 540 Rocq readbacks. Page 377 also passed a compiled Rocq
 run using the new text-list operations. None of these counts establishes
 every translation direction or native execution for an entire profile.
+
+## Direct translations and runtime checks
+
+- [Run 52143270383](https://github.com/link-foundation/universal-translator/actions/runs/52143270383)
+  exceeded five seconds on the Rust WebAssembly checks for pages 13943,
+  20085 and 20632 (lines 33180–33199 and 33264–33318). Equivalence decoded
+  each input twice. Both engines now reuse the first representation.
+  The [next Rust job](https://github.com/link-foundation/universal-translator/actions/runs/52147174760/job/161250246897)
+  passed the WebAssembly and JVM stages.
+- The [Bun job](https://github.com/link-foundation/universal-translator/actions/runs/52147174760/job/161250246868)
+  at lines 673–680 saw zero calls through the instrumented translator.
+  Text inputs now use the supplied translator. Direct translation workers
+  read only the four sources from their selected pages. The inventory
+  still checks every page. Run `bun test js/tests/rosetta-progress.test.js`.
+- The [native job](https://github.com/link-foundation/universal-translator/actions/runs/52147174760/job/161250246959)
+  at lines 3905–3908 sent a modern Objective-C loop to the Portable
+  Objective-C compiler. The runner now selects that compiler by ObjPak
+  import. Clang passed all five cases locally. Run
+  `bun test js/tests/native-target-groups.test.js` to check the selection.
+- The [first inventory worker](https://github.com/link-foundation/universal-translator/actions/runs/52147174760/job/161249433057)
+  at lines 293–294 found 671 populated, 537 partial and 585 missing contracts.
+  The [second worker](https://github.com/link-foundation/universal-translator/actions/runs/52147174760/job/161249433366)
+  checked the complementary directions. All twelve directions passed on
+  606 and 602 pages respectively. Those results cover four languages.
+  The [requirements check](https://github.com/link-foundation/universal-translator/actions/runs/52147174760/job/161249433613)
+  reports nine unmet parity groups at lines 1035–1037.

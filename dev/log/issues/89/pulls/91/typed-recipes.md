@@ -2,23 +2,37 @@
 
 ## Checking both readers
 
-The Rust parity job checks each of the 401 reviewed pages in 19 source profiles, plus 51 JVM classes. That gives 7,670 independent inputs. Reproduce the job with a built Rust CLI from the same revision.
+The Rust parity job checks each of the 426 reviewed pages in 19 source profiles, plus 51 JVM classes. That gives 8,145 independent inputs. Reproduce the job with a built Rust CLI from the same revision.
 
 ```sh
 UT_RUST=target/debug/universal-translator bun experiments/issue-89/typed-recipes.mjs --paired
 ```
 
-Append `--profile=fortran` to check all 401 Fortran inputs or append page IDs for a smaller selection. Use `ROSETTA_VERBOSE=1` to print the current page. Both engines check translation to JavaScript and equivalence. The runner checks the resulting program against the saved observations, including file writes. It shares execution results only within a page when the program and input fixture are identical. Native source execution remains a separate check.
+Append `--profile=fortran` to check all 426 Fortran inputs or append page IDs for a smaller selection. Use `ROSETTA_VERBOSE=1` to print the current page. Both engines check translation to JavaScript and equivalence. The runner checks the resulting program against the saved observations, including file writes. It shares execution results only within a page when the program and input fixture are identical. Native source execution remains a separate check.
 
 The [Rust job on 75ccabced](https://github.com/link-foundation/universal-translator/actions/runs/52067820091/job/160996181608) spent 100 seconds compiling and 560 seconds testing. Line 14993 records a warning at 504 seconds. The [next build](https://github.com/link-foundation/universal-translator/actions/runs/52070476132/job/161005004622) applied optimization level 1 to the entire development build. Compilation alone took 434 seconds and crossed the 336 second warning. The development profile and its inherited test profile now limit the additional optimization to the regex libraries and JSON parser used in grammar matching and translation batches. The translator and its test executables retain their normal debug settings. CI keeps debug assertions, overflow checks, one build job and the separate 480 and 720 second limits.
 
-The [serial check](https://github.com/link-foundation/universal-translator/actions/runs/52073102487/job/161012902680) completed all 7,670 inputs at log line 15590. The narrower build took 275 seconds and Rust tests took 326 seconds. Checking the typed inputs took another 1,115 seconds, leaving only 80 seconds in the job. Each page has independent input programs and observations, so CI now uses four workers on the same runner. The existing round-robin selector gives them 101, 100, 100 and 100 pages, respectively. The four groups contain 1,932, 1,911, 1,914 and 1,913 inputs. Each worker verifies both readers on every input it receives. A failing worker fails the step.
+The [serial check](https://github.com/link-foundation/universal-translator/actions/runs/52073102487/job/161012902680) completed all 7,670 inputs at log line 15590. The narrower build took 275 seconds and Rust tests took 326 seconds. Checking the typed inputs took another 1,115 seconds, leaving only 80 seconds in the job. Each page has independent input programs and observations, so CI now uses four workers on the same runner. For that revision the round-robin selector gave them 101, 100, 100 and 100 pages, respectively. Those four groups contained 1,932, 1,911, 1,914 and 1,913 inputs. Each worker verifies both readers on every input it receives. A failing worker fails the step.
 
 Local execution is serial. Add `--shard=2/4` to run just the second group. The CLI applies this selection after any explicit page list. The tests in `js/tests/rosetta-typed.test.js` and `js/tests/rust-gates.test.js` previously failed because the script checked the entire selection and CI lacked the four groups. Both suites and the CI budget tests passed under Bun and Node.
 
 ## Fixture selection
 
-Of 567 priority drafts in the pinned controlled recipe file, 401 now have additional Java, Java 1.4, C# and C# 5 source inputs. Fifty-one of these have an independent Main.class fixture. That leaves 166 missing pages per Java and C# profile and 516 missing class files in that group. Drafts remain drafts. The full inventory still requires every source and both binary formats.
+Of 567 pages in the pinned controlled recipe file, 426 now have additional Java, Java 1.4, C# and C# 5 source inputs. Fifty-one of these have an independent Main.class fixture. That leaves 141 missing pages per Java and C# profile and 516 missing class files in this set. The independent JVM manifest is tracked separately. The full inventory still requires every source and both binary formats.
+
+### Array coverage
+
+Five pages (7959, 7961, 12118, 13483, 14395) initialize arrays with a
+nonzero seed. The emitter fills each element before the first read.
+Another twenty pages pass an empty list to a procedure that expects text.
+The compiler propagates that parameter type to the list. See
+`js/tests/rosetta-typed-fill.test.js` and the two input manifests.
+All 475 new sources passed JavaScript readback and the saved observations.
+Native Java, C, Fortran and Visual Basic passed the five seeded cases.
+Native C, Objective-C and Fortran passed the twenty text-list cases.
+These observations cover only the listed runtimes.
+
+### Independent construction
 
 The fixture compiler reads the independent Python recipe extracted with CPython ast. It propagates argument and return types through calls to a fixed point, then expands expressions, declarations, array operations and control flow using the target grammar. The SHA-256 manifest binds a reviewed set of pages to their Python sources, recipes, generated inputs and optional JVM class bytes. The compiler never reads the reference JavaScript or an engine translation. Runtime helper definitions are shared with the existing independent language fixtures.
 
