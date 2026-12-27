@@ -273,3 +273,43 @@ input, priority, byte-array, binary and line-export suites passed locally.
 The five additional signature tests and 55 synchronization and translation
 checks passed too. Rust formatting passed. The hosted Rust job is needed
 to compile and test the latest source within the local memory constraint.
+
+### Resolving the final 58 failures in the sample matrix
+
+The [82fa2acc1 program log](https://github.com/link-foundation/universal-translator/actions/runs/52111759048/job/161136174408)
+at lines 290–322 identified two families of gaps. SQLite lacked 27
+ordinary programs, and the SQL and LINQ selections accounted for 31
+failures. The focused replay ran all 83 programs through SQLite and
+both selections through all 139 profiles. All passed JavaScript semantic
+readback. Reproduce the full matrix with `node scripts/check-program-parity.mjs`.
+
+- SQLite now lowers string repetition, signed floor modulo, closed array
+  calls and bounded growth. Actual SQLite execution checked the collection,
+  loop and [native library examples](sqlite-native.md). The new temporary
+  view reads a field when queried. It requires a stable rowid table and
+  supports one active deferred query at a time.
+- The two query examples now reach the remaining assembly and bytecode
+  targets, Ada, Zig, Bash, MATLAB, GameMaker, Lean, Fortran and Swift 1.
+  The [assembly checks](../../../../../../experiments/issue-89/verify-assembly-selections.mjs)
+  executed all eight projection cases. Historical Swift 1, MATLAB and
+  GameMaker native execution remain unverified. The tested Zig build
+  required its LLVM backend.
+- The WebAssembly host takes the row count, supplies the field value by
+  index and receives an opaque handle through `ut.emit`. The deferred
+  export takes a second argument for the index. Its result distinguishes
+  an emitted null from exhaustion. Both readers check the imported types,
+  branch opcodes, bounds and call operands. The JavaScript tests assemble
+  and execute both modules, alter a cell and reject a corrupted branch.
+- The [Bun log](https://github.com/link-foundation/universal-translator/actions/runs/52111759048/job/161136854301)
+  at lines 14132 and 17564 and [Rust log](https://github.com/link-foundation/universal-translator/actions/runs/52111759048/job/161136854359)
+  at lines 14839 and 15432 exposed a text array fill misread as a literal
+  and test registration gaps. Both engines now retain the allocation and
+  the affected suites are registered. Synchronization found a stale path
+  pairing after splitting out the Wasm section reader. The regenerated
+  5,220 entries have zero unpaired modules. Symbol differences remain a
+  separate metric.
+
+The [inventory job](https://github.com/link-foundation/universal-translator/actions/runs/52111759048/job/161136174354)
+still reported 1,153 incomplete tasks at line 422 and HTTP 403 at line 470.
+The active requirements check at line 334 of the program log listed ten
+open groups. Neither follows from passing the sample matrix.
