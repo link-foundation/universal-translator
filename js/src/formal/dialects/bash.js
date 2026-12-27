@@ -77,6 +77,7 @@ const numericCommands = new Set([
   'TextCompare',
 ]);
 const commands = new Set([
+  'WriteByte',
   'ThreadStart',
   'ThreadJoin',
   'TcpListen',
@@ -1068,7 +1069,11 @@ const commandEmitter = (Base) =>
           })
         );
       }
-      if (['TextItem', 'TextSlice'].includes(expression?.kind)) {
+      if (
+        ['TextItem', 'TextSlice', 'ReadByte', 'WriteByte'].includes(
+          expression?.kind
+        )
+      ) {
         return this.lift(
           node('Call', {
             callee: this.runtimeOperations.get(expression.kind),

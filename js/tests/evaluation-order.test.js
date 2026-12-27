@@ -157,6 +157,14 @@ describe('C standard byte streams', () => {
       'groovy',
       'csharp',
       'go',
+      'swift',
+      'swift@1',
+      'swift@2',
+      'dart',
+      'fortran',
+      'pascal',
+      'ada',
+      'bash',
       'vb',
       'julia',
       'nim',
@@ -169,6 +177,8 @@ describe('C standard byte streams', () => {
       const check = checkEquivalence(t, { source: stream, from: 'c', to });
       assert.ok(check.equivalent, to);
     }
+    const ada = t.translate(stream, 'c', 'ada');
+    assert.equal(ada.match(/:= ut_read_byte;/gu)?.length, 2);
     const python = t.translate(stream, 'c', 'python');
     const changed = python.replace(
       '    byte = ut_read_byte()',
@@ -205,6 +215,12 @@ describe('C standard byte streams', () => {
       run(filter, input),
       Buffer.from([1, 0, 129, 11, 193, 176, 66])
     );
+  });
+
+  it('reads NUL as data and preserves every byte through Bash', () => {
+    const input = Buffer.from(Array.from({ length: 256 }, (_, i) => i));
+    const code = t.translate(stream, 'c', 'bash');
+    assert.deepEqual(execFileSync('bash', ['-c', code], { input }), input);
   });
 
   it('refuses lossy storage, skipped updates, alternate destinations and unrelated calls', () => {

@@ -411,6 +411,14 @@ pub(super) fn recognize(mut program: Node) -> Node {
         .iter()
         .find_map(|(binding, kind)| (*kind == "CollectionCall").then(|| format!("{binding}_")));
     rewrite(program, |node| {
+        if language == "ada"
+            && node.is("Name")
+            && let Some(binding) = node.str("name")
+            && bindings.get(binding.to_ascii_lowercase().as_str()) == Some(&"ReadByte")
+            && let Some(read) = operation("ReadByte").and_then(|op| op.expression(vec![]))
+        {
+            return read;
+        }
         if language == "elixir"
             && node.is("Return")
             && let Some(action) = node.node("value")
@@ -662,8 +670,12 @@ pub(super) fn prepare(emitter: &mut Emitter, program: &Node) -> Result<(), Gramm
     if emitter.id() == "c" && used.contains("TextCharacters") {
         emitter.uses.insert("common_library.h");
     }
-    if emitter.id() == "go" && (used.contains("ReadByte") || used.contains("WriteByte")) {
-        emitter.uses.insert("os");
+    if used.contains("ReadByte") || used.contains("WriteByte") {
+        for (id, import) in [("go", "os"), ("swift", "Foundation"), ("dart", "dart:io")] {
+            if emitter.id() == id {
+                emitter.uses.insert(import);
+            }
+        }
     }
     if emitter.id() == "go" && used.contains("RandomBelow") {
         emitter.uses.insert("math/rand");
@@ -769,6 +781,9 @@ pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, 
                 expression.kind, emitter.syntax.id
             ))
         })?;
+    if emitter.id() == "ada" && expression.is("ReadByte") {
+        return Ok(binding);
+    }
     if expression.is("ThreadStart") {
         let name = expression
             .nodes("arguments")

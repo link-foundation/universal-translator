@@ -423,7 +423,15 @@ export function recognizeRuntimeHelpers(program) {
   const prefix = [...bindings].find(
     ([, kind]) => kind === 'CollectionCall'
   )?.[0];
+  // Parameterless Ada functions use a bare name at the call site.
+  const adaRead = (current) =>
+    program.language === 'ada' &&
+    current.kind === 'Name' &&
+    bindings.get(bindingName(current.name)) === 'ReadByte';
   return rewrite(rest, (current) => {
+    if (adaRead(current)) {
+      return runtimeOperation('ReadByte', []);
+    }
     if (isImplicitAction(program.language, current)) {
       return node('Evaluate', { expression: current.value });
     }
@@ -569,6 +577,10 @@ const operationImports = [
   ['c', 'TextCharacters', 'common_library.h'],
   ['go', 'ParseIntegerRadix', 'strconv'],
   ['go', 'FormatIntegerRadix', 'strconv'],
+  ['swift', 'ReadByte', 'Foundation'],
+  ['swift', 'WriteByte', 'Foundation'],
+  ['dart', 'ReadByte', 'dart:io'],
+  ['dart', 'WriteByte', 'dart:io'],
   ['go', 'ReadByte', 'os'],
   ['go', 'WriteByte', 'os'],
   ['go', 'RandomBelow', 'math/rand'],
@@ -822,6 +834,9 @@ export function writeRuntimeOperation(emitter, expression) {
       : `${text}.${expression.sourceMember.endsWith('.length') ? 'length' : 'size'}()`;
   }
   const binding = runtimeBinding(emitter, expression);
+  if (emitter.id === 'ada' && expression.kind === 'ReadByte') {
+    return binding;
+  }
   if (expression.kind === 'ThreadStart') {
     return threadLaunch(emitter.syntax.id, binding, expression.arguments[0]);
   }

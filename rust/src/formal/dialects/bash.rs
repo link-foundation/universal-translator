@@ -957,14 +957,41 @@ fn word_of(e: &mut Emitter, value: &Node, nested: bool) -> Result<String> {
     })
 }
 
-fn random_call(e: &Emitter, expression: &Node) -> Result<Node> {
-    let (_, binding) = e
-        .runtime_operations
+fn is_command(expression: &Node) -> bool {
+    matches!(
+        expression.kind.as_str(),
+        "Call"
+            | "WriteByte"
+            | "ReadLine"
+            | "ReadFileBytes"
+            | "WriteFileBytes"
+            | "ProcessArguments"
+            | "ReadFile"
+            | "ReadFileLines"
+            | "TextCharacters"
+            | "WriteFile"
+            | "ThreadStart"
+            | "ThreadJoin"
+            | "TcpListen"
+            | "TcpLocalPort"
+            | "TcpConnect"
+            | "TcpAccept"
+            | "TcpSend"
+            | "TcpReceive"
+            | "TcpClose"
+    )
+}
+
+fn runtime_binding(e: &Emitter, kind: &str) -> Result<String> {
+    e.runtime_operations
         .iter()
-        .find(|(kind, _)| *kind == "RandomBelow")
-        .ok_or_else(|| GrammarError::new("Missing Bash bounded random helper"))?;
+        .find_map(|(name, binding)| (*name == kind).then(|| binding.clone()))
+        .ok_or_else(|| GrammarError::new("Missing Bash runtime helper"))
+}
+
+fn runtime_call(e: &Emitter, expression: &Node) -> Result<Node> {
     Ok(Node::new("Call")
-        .with("callee", binding.clone())
+        .with("callee", runtime_binding(e, &expression.kind)?)
         .with("arguments", expression.node_list("arguments")))
 }
 
@@ -972,12 +999,8 @@ fn random_call(e: &Emitter, expression: &Node) -> Result<Node> {
 /// in REPLY, which the next call or the statement reads.
 fn lift(e: &mut Emitter, expression: &Node) -> Result<Node> {
     if let Some(code) = crate::meta::real_reductions::bash_real_helper(expression) {
-        let (_, binding) = e
-            .runtime_operations
-            .iter()
-            .find(|(k, _)| *k == "RealArithmetic")
-            .ok_or_else(|| GrammarError::new("Missing Bash arithmetic helper"))?;
-        let call = Node::new("Call").with("callee", binding.clone()).with(
+        let binding = runtime_binding(e, "RealArithmetic")?;
+        let call = Node::new("Call").with("callee", binding).with(
             "arguments",
             vec![
                 number(code as f64),
@@ -989,15 +1012,8 @@ fn lift(e: &mut Emitter, expression: &Node) -> Result<Node> {
     }
     let mut lifted = expression.clone();
     match expression.kind.as_str() {
-        "TextItem" | "TextSlice" => {
-            let (_, binding) = e
-                .runtime_operations
-                .iter()
-                .find(|(kind, _)| *kind == expression.kind.as_str())
-                .ok_or_else(|| GrammarError::new("Missing Bash scalar text helper"))?;
-            let call = Node::new("Call")
-                .with("callee", binding.clone())
-                .with("arguments", expression.node_list("arguments"));
+        "TextItem" | "TextSlice" | "ReadByte" | "WriteByte" => {
+            let call = runtime_call(e, expression)?;
             return lift(e, &call);
         }
         "AbsoluteValue" | "TextLength" | "TextUtf8Length" | "TextUtf16Length" | "TextCompare"
@@ -1034,12 +1050,7 @@ fn lift(e: &mut Emitter, expression: &Node) -> Result<Node> {
                 lifted.set("arguments", values);
             }
             if expression.is("TextCharacters") {
-                let (_, binding) = e
-                    .runtime_operations
-                    .iter()
-                    .find(|(k, _)| *k == "TextCharacters")
-                    .ok_or_else(|| GrammarError::new("Missing Bash scalar text helper"))?;
-                lifted.set("callee", binding.clone());
+                lifted.set("callee", runtime_binding(e, "TextCharacters")?);
             } else if expression.kind.starts_with("Text") || expression.is("AbsoluteValue") {
                 return Ok(lifted);
             }
@@ -1179,7 +1190,7 @@ impl EmitterDialect for Bash {
         }
         match expression.kind.as_str() {
             "RandomBelow" => {
-                let call = random_call(e, expression)?;
+                let call = runtime_call(e, expression)?;
                 self.expression_in(e, &call, parent)
             }
             "Call" => Ok(format!(
@@ -1253,34 +1264,12 @@ impl EmitterDialect for Bash {
         }
         match statement.kind.as_str() {
             "Evaluate" if field(statement, "expression")?.is("RandomBelow") => {
-                let call = random_call(e, field(statement, "expression")?)?;
+                let call = runtime_call(e, field(statement, "expression")?)?;
                 let line = command_line(e, &call, false)?;
                 e.line(&line);
                 Ok(())
             }
-            "Evaluate"
-                if matches!(
-                    field(statement, "expression")?.kind.as_str(),
-                    "Call"
-                        | "ReadLine"
-                        | "ReadFileBytes"
-                        | "WriteFileBytes"
-                        | "ProcessArguments"
-                        | "ReadFile"
-                        | "ReadFileLines"
-                        | "TextCharacters"
-                        | "WriteFile"
-                        | "ThreadStart"
-                        | "ThreadJoin"
-                        | "TcpListen"
-                        | "TcpLocalPort"
-                        | "TcpConnect"
-                        | "TcpAccept"
-                        | "TcpSend"
-                        | "TcpReceive"
-                        | "TcpClose"
-                ) =>
-            {
+            "Evaluate" if is_command(field(statement, "expression")?) => {
                 lift(e, field(statement, "expression")?)?;
                 e.state::<Script>().pending = None;
                 Ok(())

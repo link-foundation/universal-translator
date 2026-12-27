@@ -151,6 +151,14 @@ fn lowers_standard_byte_streams_to_explicit_reads_and_writes() {
         "groovy",
         "csharp",
         "go",
+        "swift",
+        "swift@1",
+        "swift@2",
+        "dart",
+        "fortran",
+        "pascal",
+        "ada",
+        "bash",
         "vb",
         "julia",
         "nim",
@@ -163,6 +171,8 @@ fn lowers_standard_byte_streams_to_explicit_reads_and_writes() {
         let check = check_equivalence(&t, (stream, "c"), (None, to), Options::default()).unwrap();
         assert!(check.equivalent, "{to}: {:?}", check.differences);
     }
+    let ada = t.translate(stream, "c", "ada", Mode::default()).unwrap();
+    assert_eq!(ada.matches(":= ut_read_byte;").count(), 2);
     let python = t.translate(stream, "c", "python", Mode::default()).unwrap();
     let changed = python.replace("    byte = ut_read_byte()", "    byte = -1");
     assert!(
