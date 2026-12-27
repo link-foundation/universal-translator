@@ -189,8 +189,7 @@ export class WasmDispatch {
   isDeferred([operation, operand]) {
     return (
       operation === 'load' ||
-      (operation === 'arithmetic' &&
-        ['add', 'subtract', 'multiply'].includes(operand)) ||
+      operation === 'arithmetic' ||
       (operation === 'host-io' &&
         [
           'text_scalar_at',

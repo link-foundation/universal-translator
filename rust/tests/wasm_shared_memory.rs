@@ -171,3 +171,33 @@ fn lifts_a_guarded_early_return_and_checks_its_result_type() {
             .contains("instructions after return")
     );
 }
+
+#[test]
+fn preserves_the_accumulator_during_dispatcher_division_and_remainder() {
+    use universal_translator::formal::lifting::lift_program;
+    let bytes = include_bytes!("../../examples/programs/binary/wasm-dispatched-arithmetic.wasm");
+    let machine = read_wasm_binary(bytes).unwrap();
+    lift_program(&machine).unwrap();
+    for op in ["divide", "remainder"] {
+        assert!(
+            machine
+                .main
+                .code
+                .windows(2)
+                .any(|pair| pair == [Instruction::Arithmetic(op), Instruction::Arithmetic("add")])
+        );
+    }
+
+    let mut invalid = bytes.to_vec();
+    let offset = invalid
+        .windows(4)
+        .position(|code| code == [0x42, 10, 0x7f, 0x7c])
+        .unwrap();
+    invalid[offset..offset + 4].copy_from_slice(&[0x21, 0, 1, 1]);
+    assert!(
+        read_wasm_binary(&invalid)
+            .unwrap_err()
+            .message
+            .contains("live operands across dispatcher effects")
+    );
+}

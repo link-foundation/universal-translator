@@ -1115,3 +1115,27 @@ it('lifts a guarded early return and checks its result type', async () => {
   invalid[start + 3] = 0x01;
   assert.throws(() => readWasmBinary(invalid), /instructions after return/);
 });
+
+it('preserves the accumulator during dispatcher division and remainder', async () => {
+  const bytes = readFileSync(
+    new URL(
+      '../../examples/programs/binary/wasm-dispatched-arithmetic.wasm',
+      import.meta.url
+    )
+  );
+  const stdout = await runWasm(bytes);
+  assert.equal(stdout, '18\n');
+  const js = createTranslator().translateWasm(bytes, 'javascript');
+  assertBehavior(observeProgram, js, 'javascript', [{ stdout }]);
+
+  // Replace division and addition with a write to the live accumulator.
+  const invalid = Buffer.from(bytes);
+  const start = invalid.indexOf(Uint8Array.of(0x42, 10, 0x7f, 0x7c));
+  assert.ok(start >= 0);
+  invalid.set([0x21, 0, 1, 1], start);
+  assert.ok(globalThis.WebAssembly.validate(invalid));
+  assert.throws(
+    () => readWasmBinary(invalid),
+    /live operands across dispatcher effects/
+  );
+});

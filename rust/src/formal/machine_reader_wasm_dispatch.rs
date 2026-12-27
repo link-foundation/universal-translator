@@ -266,7 +266,7 @@ impl Dispatch {
         matches!(
             instruction,
             Instruction::Load(_)
-                | Instruction::Arithmetic("add" | "subtract" | "multiply")
+                | Instruction::Arithmetic(_)
                 | Instruction::HostIo(
                     HostIo::TextScalarAt
                         | HostIo::TextScalarSlice
