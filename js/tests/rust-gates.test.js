@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'test-anywhere';
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { getJobBlock, readWorkflow } from './helpers/workflow.js';
 import { itUnless, noPosixShell, sandboxed } from './helpers/skip.js';
 
 const workflow = readFileSync(
@@ -8,11 +9,11 @@ const workflow = readFileSync(
   'utf8'
 ).replaceAll('\r\n', '\n');
 
-function step(name) {
-  const start = workflow.indexOf(`- name: ${name}\n`);
+function step(name, file = workflow) {
+  const start = file.indexOf(`- name: ${name}\n`);
   expect(start).toBeGreaterThan(-1);
-  const end = workflow.indexOf('\n      - ', start + 1);
-  return workflow.slice(start, end === -1 ? undefined : end);
+  const end = file.indexOf('\n      - ', start + 1);
+  return file.slice(start, end === -1 ? undefined : end);
 }
 
 // Runs the checker around a shell snippet that stands in for Cargo.
@@ -122,14 +123,44 @@ describe('Rust warning gates', () => {
   );
 });
 
+const priority = readWorkflow('.github/workflows/priority-inputs.yml');
+
+it('checks the tested build in independent native and readback groups', () => {
+  const caller = getJobBlock(workflow, 'priority-inputs');
+  expect(caller).toContain('needs: [translation]');
+  for (const input of ['artifact-name', 'source-tree']) {
+    expect(caller).toContain(
+      `${input}: \${{ needs.translation.outputs.${input} }}`
+    );
+  }
+  const job = getJobBlock(priority, 'priority-inputs');
+  for (const marker of [
+    'fail-fast: false',
+    'group: [native, readback]',
+    'EXPECTED_TREE: ${{ inputs.source-tree }}',
+    'uses: actions/download-artifact@v8',
+    'name: ${{ inputs.artifact-name }}',
+    'chmod +x target/debug/universal-translator',
+    'UT_PRIORITY_GROUP: ${{ matrix.group }}',
+  ]) {
+    expect(job).toContain(marker);
+  }
+  expect(getJobBlock(workflow, 'pipeline-status')).toContain(
+    "needs.priority-inputs.result != 'success'"
+  );
+});
+
 it('includes every native priority profile and its assembler in the paired checks', () => {
   const script = readFileSync('scripts/check-priority-inputs.sh', 'utf8');
-  const native = step('Check native priority inputs with both engines');
+  const native = step(
+    'Check native priority inputs with both engines',
+    priority
+  );
   expect(native).toContain('UT_RUST: target/debug/universal-translator');
   expect(native).toContain('bash scripts/check-priority-inputs.sh');
-  expect(step('Install the pinned IL assembler for priority inputs')).toContain(
-    'bash scripts/install-ilasm.sh'
-  );
+  expect(
+    step('Install the pinned IL assembler for priority inputs', priority)
+  ).toContain('bash scripts/install-ilasm.sh');
   expect(script).toContain('bun experiments/issue-89/regex-profiles.mjs');
   expect(script).toContain('bun experiments/issue-89/regex-elixir.mjs');
   expect(script).toContain('bash scripts/build-priority-hosts.sh "$host"');

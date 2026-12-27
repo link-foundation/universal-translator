@@ -284,7 +284,6 @@ describe('CI timeout policy', () => {
       'language-parity': 15,
       'rosetta-inventory': 9,
       translation: 45,
-      'priority-inputs': 30,
       'native-translation': 100,
       'rosetta-conformance': 100,
       'validate-docs': 5,
@@ -302,10 +301,22 @@ describe('CI timeout policy', () => {
     };
 
     expect(listWorkflowJobs(releaseWorkflow).sort()).toEqual(
-      [...Object.keys(expectedTimeouts), 'cross-language'].sort()
+      [
+        ...Object.keys(expectedTimeouts),
+        'cross-language',
+        'priority-inputs',
+      ].sort()
     );
     expect(getJobBlock(releaseWorkflow, 'cross-language')).toContain(
       'uses: ./.github/workflows/cross-language.yml'
+    );
+
+    const priority = '.github/workflows/priority-inputs.yml';
+    expect(getJobBlock(releaseWorkflow, 'priority-inputs')).toContain(
+      `uses: ./${priority}`
+    );
+    expect(getTimeoutMinutes(readWorkflow(priority), 'priority-inputs')).toBe(
+      30
     );
 
     for (const [jobName, timeout] of Object.entries(expectedTimeouts)) {

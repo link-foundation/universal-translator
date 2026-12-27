@@ -296,7 +296,8 @@ jobs:
     steps:
       - *read-preview
       - *fresh-merge
-      - uses: actions/setup-node@v7
+      - &node-cached
+        uses: actions/setup-node@v7
         with: { node-version: '24.x', cache: npm }
       - &install-bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -321,8 +322,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - *read-source
-      - uses: actions/setup-node@v7
-        with: { node-version: '24.x', cache: npm }
+      - *node-cached
       - *restore-grammar
       - *install-bun
       - name: Install parity dependencies
@@ -358,8 +358,7 @@ jobs:
       shards: ${{ steps.plan.outputs.shards }}
     steps:
       - *read-source
-      - uses: actions/setup-node@v7
-        with: { node-version: '24.x', cache: npm }
+      - *node-cached
       - *install-bun
       - *restore-grammar
       - name: Install inventory dependencies
@@ -421,8 +420,7 @@ jobs:
     steps:
       - *read-preview
       - *fresh-merge
-      - uses: actions/setup-node@v7
-        with: { node-version: '24.x', cache: npm }
+      - *node-cached
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31
         with:
           toolchain: stable
@@ -505,48 +503,12 @@ jobs:
           retention-days: 7
 
   priority-inputs:
-    name: Paired priority inputs (${{ matrix.group }})
     needs: [translation]
     if: "!cancelled() && needs.translation.result == 'success'"
-    strategy:
-      fail-fast: false
-      matrix:
-        group: [native, readback]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    env:
-      UT_JS_RUNTIME: bun
-    steps:
-      - *read-preview
-      - *fresh-merge
-      - name: Verify the translator and checkout use the same source tree
-        env:
-          EXPECTED_TREE: ${{ needs.translation.outputs.source-tree }}
-        run: |
-          if [[ $(git rev-parse 'HEAD^{tree}') != "$EXPECTED_TREE" ]]; then
-            echo '::error::The base changed after building the translator. Rerun the complete workflow.'
-            exit 1
-          fi
-      - uses: actions/download-artifact@v8
-        env:
-          NODE_OPTIONS: --disable-warning=DEP0005
-        with:
-          name: ${{ needs.translation.outputs.artifact-name }}
-          path: target/debug
-      - run: chmod +x target/debug/universal-translator
-      - uses: actions/setup-node@v7
-        with: { node-version: '24.x', cache: npm }
-      - *install-bun
-      - *restore-grammar
-      - run: npm ci --no-audit --no-fund
-      - name: Install the pinned IL assembler for priority inputs
-        if: matrix.group == 'native'
-        run: bash scripts/install-ilasm.sh
-      - name: Check native priority inputs with both engines
-        env:
-          UT_RUST: target/debug/universal-translator
-          UT_PRIORITY_GROUP: ${{ matrix.group }}
-        run: bash scripts/check-priority-inputs.sh
+    uses: ./.github/workflows/priority-inputs.yml
+    with:
+      artifact-name: ${{ needs.translation.outputs.artifact-name }}
+      source-tree: ${{ needs.translation.outputs.source-tree }}
 
   cross-language:
     needs: [translation]
@@ -618,7 +580,7 @@ jobs:
           INSTALL_OPENGML: ${{ matrix.target-group == 'other' }}
           INSTALL_ROSETTA_LEGACY: ${{ matrix.target-group == 'other' }}
       - name: Run every translation with its native toolchain
-        env:
+        env: &native-group
           LUA: lua5.4
           OGM: ${{ runner.temp }}/opengml-bin/ogm
           NATIVE_TARGET_GROUP: ${{ matrix.target-group }}
@@ -627,14 +589,11 @@ jobs:
             bun examples/programs/verify-native.mjs --require-all --target-group="$NATIVE_TARGET_GROUP"
       - name: Execute the translated regex validator in every native target group
         if: ${{ !cancelled() }}
-        env:
-          LUA: lua5.4
-          OGM: ${{ runner.temp }}/opengml-bin/ogm
-          NATIVE_TARGET_GROUP: ${{ matrix.target-group }}
+        env: *native-group
         run: bun experiments/issue-89/regex-native.mjs --target-group="$NATIVE_TARGET_GROUP"
       - name: Verify native Rosetta Code greeting, empty programs and file I/O
         if: matrix.target-group == 'other'
-        env:
+        env: &native-tools
           LUA: lua5.4
           OGM: ${{ runner.temp }}/opengml-bin/ogm
         run: |
@@ -655,9 +614,7 @@ jobs:
           ROSETTA_FILE_IO_GROUP=other bash scripts/run-with-budget-warning.sh 300 "Rosetta Code file input/output other binaries" bun experiments/issue-57-session/verify-file-input-output.mjs - binaries
       - name: Run native verification for focused examples and experiments
         if: matrix.target-group == 'other'
-        env:
-          LUA: lua5.4
-          OGM: ${{ runner.temp }}/opengml-bin/ogm
+        env: *native-tools
         run: |
           bash scripts/run-with-budget-warning.sh 240 "Native examples and experiments" \
             bash scripts/check-native-examples.sh sources
@@ -671,8 +628,7 @@ jobs:
         run: bash scripts/check-native-examples.sh managed
       - name: Verify independent 100 doors square calculations
         if: matrix.target-group != 'groovy-dotnet'
-        env:
-          NATIVE_TARGET_GROUP: ${{ matrix.target-group }}
+        env: *native-group
         run: bun experiments/issue-57-session/100-doors-squares.mjs
       - name: Verify the Rosetta Code greeting and empty program
         # Both managed groups install the same tools. Run the combined probes once.
@@ -681,9 +637,7 @@ jobs:
           NATIVE_TARGET_GROUP: ${{ matrix.target-group == 'other' && 'other' || 'jvm-dotnet' }}
         run: bash scripts/check-native-examples.sh greetings
       - name: Run every common library translation with its native toolchain
-        env:
-          LUA: lua5.4
-          NATIVE_TARGET_GROUP: ${{ matrix.target-group }}
+        env: *native-group
         run: |
           bash scripts/run-with-budget-warning.sh 540 "Common library translations" \
             bun examples/programs/verify-native.mjs --require-all --common-library --target-group="$NATIVE_TARGET_GROUP"
@@ -705,8 +659,7 @@ jobs:
         run: bun experiments/issue-57-session/string-length.mjs target/debug/universal-translator ada,bash,c,lean,matlab,objc,rocq,sql,zig
       - name: Verify native GameMaker string length
         if: matrix.target-group == 'other'
-        env:
-          OGM: ${{ runner.temp }}/opengml-bin/ogm
+        env: *native-tools
         run: bun experiments/issue-57-session/string-length.mjs target/debug/universal-translator gml
       - name: Verify native machine string length
         if: matrix.target-group == 'other'

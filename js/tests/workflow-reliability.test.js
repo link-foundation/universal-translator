@@ -587,25 +587,6 @@ describe('translation checks', () => {
   });
 });
 
-it('checks the tested build in independent native and readback groups', () => {
-  const workflow = readWorkflow('.github/workflows/release.yml');
-  expectOrdered(getJobBlock(workflow, 'priority-inputs'), [
-    'needs: [translation]',
-    'fail-fast: false',
-    'group: [native, readback]',
-    'EXPECTED_TREE: ${{ needs.translation.outputs.source-tree }}',
-    'uses: actions/download-artifact@v8',
-    'name: ${{ needs.translation.outputs.artifact-name }}',
-    'chmod +x target/debug/universal-translator',
-    'UT_RUST: target/debug/universal-translator',
-    'UT_PRIORITY_GROUP: ${{ matrix.group }}',
-    'bash scripts/check-priority-inputs.sh',
-  ]);
-  expect(getJobBlock(workflow, 'pipeline-status')).toContain(
-    "needs.priority-inputs.result != 'success'"
-  );
-});
-
 describe('translation suites', () => {
   it('checks the golden files and both command lines', () => {
     const workflow = readWorkflow('.github/workflows/release.yml');
@@ -784,9 +765,6 @@ it('checks whole programs and open parity groups independently of Rosetta', () =
     'sqlite)',
     'bun scripts/check-rosetta.mjs probe-text 1541 sql',
   ]);
-  expect(readWorkflow('scripts/check-priority-inputs.sh')).toContain(
-    'bun experiments/issue-89/regex-profiles.mjs'
-  );
   expect(getJobBlock(workflow, 'pipeline-status')).toContain(
     "needs.language-parity.result != 'success'"
   );
@@ -1185,9 +1163,11 @@ describe('native translation tool setup', () => {
     expectOrdered(job, [
       './.github/actions/setup-native-toolchains',
       'name: Run every translation with its native toolchain',
+      'env: &native-group',
+      'NATIVE_TARGET_GROUP: ${{ matrix.target-group }}',
       'bun examples/programs/verify-native.mjs --require-all',
       'name: Execute the translated regex validator in every native target group',
-      'NATIVE_TARGET_GROUP: ${{ matrix.target-group }}',
+      'env: *native-group',
       'bun experiments/issue-89/regex-native.mjs --target-group="$NATIVE_TARGET_GROUP"',
       'PATH="$RUNNER_TEMP/rosetta-legacy/bin:$PATH"',
       'bun experiments/issue-57-session/verify-file-input-output.mjs',
@@ -1242,6 +1222,8 @@ describe('native translation tool setup', () => {
 
     expectOrdered(job, [
       'name: Run every translation with its native toolchain',
+      'env: &native-group',
+      'NATIVE_TARGET_GROUP: ${{ matrix.target-group }}',
       'bun examples/programs/verify-native.mjs --require-all',
       'name: Run native verification for focused examples and experiments',
       'run-with-budget-warning.sh 240 "Native examples and experiments"',
