@@ -120,3 +120,32 @@ it('retains edition names and comment spans on line and token readers', () => {
     ).toBe(true);
   }
 });
+
+it('separates comment ranges across a statement and mixed line endings', () => {
+  for (const [id, input] of [
+    ['javascript', '// π 😀\r\nconst value = 5;\n// 漢字 β'],
+    ['english', 'Note: π 😀\r\nCreate value_ with value 5.\nNote: 漢字 β'],
+    ['sql', '-- π 😀\r\nSELECT age FROM people;\n-- 漢字 β'],
+  ]) {
+    const { syntax } = t.toMeta(input, id).layout;
+    expect(reconstructConcrete(syntax)).toBe(input);
+    const comments = syntax.children.filter((c) => c.type === 'comment');
+    expect(comments.length).toBe(2);
+    const productions = syntax.productions.filter(
+      (p) => p.concept === 'Comment'
+    );
+    for (const [i, label] of ['π 😀', '漢字 β'].entries()) {
+      const token = comments[i];
+      const other = comments[1 - i];
+      expect(token.text).toContain(label);
+      expect(
+        productions.some(
+          (p) =>
+            p.start <= token.start &&
+            p.end >= token.end &&
+            (p.end <= other.start || p.start >= other.end)
+        )
+      ).toBe(true);
+    }
+  }
+});

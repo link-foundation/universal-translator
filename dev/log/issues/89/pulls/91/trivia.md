@@ -3,7 +3,8 @@
 Run from the repository root.
 
 ```sh
-node experiments/issue-89/trivia.mjs > /tmp/trivia.jsonl
+mkdir -p /tmp/ut91
+node experiments/issue-89/trivia.mjs > /tmp/ut91/trivia.jsonl
 node --test --test-concurrency=1 js/tests/{concrete-syntax,source-layout,layout}.test.js
 ```
 
@@ -12,24 +13,27 @@ natural-language profiles (including named variants), and machine targets. Each
 reader receives a Unicode comment and a short program with a binding and a
 print, or a SQL query. The writer supplies each language's spelling for the
 program and comment. Three layouts exercise LF, no final newline, and CRLF
-with a trailing line containing a tab and a space.
+with a trailing line containing a tab and a space. A fourth layout, `paired`,
+puts two distinct Unicode comments around a binding or SQL query, uses CRLF
+for the first line break and LF thereafter, and omits the final newline.
 
 Each JSON line names the profile and layout and lists the observed rules,
 concepts and rules covering the marked comment. An assertion failure sets a
 nonzero exit code. The checks compare every child with the corresponding UTF-8
 byte slice, require contiguous coverage through EOF, bound all production spans,
-and reconstruct both dictionary and sequence CST views. The marked comment must
-be a single comment token inside a Comment production. The requested edition
-must survive materialization.
+and reconstruct both dictionary and sequence CST views. Each marker must
+occur in a single comment token at its original UTF-8 byte position. Paired
+tokens must be in order and each must have a covering Comment production that
+excludes the other token. The requested edition must survive materialization.
 
 | Registry | Profiles | Passing layouts | Distinct rule names | Distinct concepts |
 | --- | ---: | ---: | ---: | ---: |
-| Formal including scalar | 39 | 117 | 32 | 18 |
-| Explicit editions | 19 | 57 | 14 | 14 |
-| Natural | 73 | 219 | 1 | 3 |
-| Query | 1 | 3 | 4 | 5 |
-| Machine | 7 | 21 | 1 | 6 |
-| Combined | 139 | 417 | 34 | 19 |
+| Formal including scalar | 39 | 156 | 32 | 18 |
+| Explicit editions | 19 | 76 | 14 | 14 |
+| Natural | 73 | 292 | 1 | 6 |
+| Query | 1 | 4 | 4 | 5 |
+| Machine | 7 | 28 | 1 | 6 |
+| Combined | 139 | 556 | 34 | 19 |
 
 ## Observations and repairs
 
@@ -45,8 +49,15 @@ expressions does not start a comment.
 
 Pascal, Fortran, Ada, VB, Bash, MATLAB and Rocq retained the token without
 a matching comment production. The new lexical-comment view supplies its byte
-range when the grammar omitted that node. Across all three layouts, 156
-comments used the item rule, 240 used source-lines and 21 used lexical-comment.
+range when the grammar omitted that node. Across all four layouts, 208
+cases used the item rule, 320 used source-lines and 28 used lexical-comment.
+Each case counts once per rule, including cases with two comments. In total
+the audit checked 695 marked tokens.
+
+An additional probe with a whitespace-only line between two consecutive
+natural-language notes exposed a missing Comment origin for the first note.
+The paired layout above includes intervening code, so its counts do not cover
+that adjacent-note case.
 
 These are executed JavaScript observations for the sampled programs. Paired
 source-layout regression tests exercise both implementations. Rust execution

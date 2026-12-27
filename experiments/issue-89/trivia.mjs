@@ -23,6 +23,7 @@ const groups = {
   machine: machineTargetIds,
 };
 const marker = 'π 😀';
+const secondMarker = '漢字 β';
 const sample = `// ${marker}\nconst value = 5;\nconsole.log(value + 2);\n`;
 function samples(group, id) {
   const written =
@@ -30,14 +31,23 @@ function samples(group, id) {
       ? `-- ${marker}\nSELECT age FROM people;\n`
       : translator.translate(sample, 'javascript', id);
   const body = written.trimEnd().replaceAll(/\r?\n/gu, '\n');
+  const paired =
+    group === 'query'
+      ? `-- ${marker}\nSELECT age FROM people;\n-- ${secondMarker}`
+      : translator.translate(
+          sample.replace('console.log', `// ${secondMarker}\nconsole.log`),
+          'javascript',
+          id
+        );
   return {
+    paired: paired.trimEnd().replaceAll('\r\n', '\n').replace('\n', '\r\n'),
     lf: `${body}\n`,
     eof: body,
     crlf: `${body.replaceAll('\n', '\r\n')}\r\n\t \r\n`,
   };
 }
 
-function check(id, source) {
+function check(id, source, layout) {
   const meta = translator.toMeta(source, id);
   const { syntax } = materializeMeta(meta).layout;
   assert.equal(syntax.language, id);
@@ -59,11 +69,23 @@ function check(id, source) {
   }
   assert.equal(position, bytes.length);
   assert.equal(syntax.end, position);
-  const comments = syntax.children.filter(
-    (c) => c.type === 'comment' && c.text.includes(marker)
-  );
-  assert.equal(comments.length, 1, 'expected one marked comment token');
-  const [comment] = comments;
+  const markers = layout === 'paired' ? [marker, secondMarker] : [marker];
+  const comments = markers.map((label) => {
+    const matches = syntax.children.filter(
+      (c) => c.type === 'comment' && c.text.includes(label)
+    );
+    assert.equal(matches.length, 1, 'expected one marked comment token');
+    const [comment] = matches;
+    assert.equal(
+      comment.start +
+        Buffer.byteLength(comment.text.slice(0, comment.text.indexOf(label))),
+      bytes.indexOf(label)
+    );
+    return comment;
+  });
+  if (comments.length === 2) {
+    assert.ok(comments[0].end < comments[1].start, 'expected separate tokens');
+  }
   const rules = new Set();
   const concepts = new Set();
   const commentRules = new Set();
@@ -71,15 +93,21 @@ function check(id, source) {
     assert.ok(p.start >= 0 && p.start <= p.end && p.end <= position);
     rules.add(p.rule);
     concepts.add(p.concept);
-    if (
-      p.concept === 'Comment' &&
-      p.start <= comment.start &&
-      comment.end <= p.end
-    ) {
-      commentRules.add(p.rule);
-    }
   }
-  assert.ok(commentRules.size, 'missing comment production');
+  for (const comment of comments) {
+    const covering = syntax.productions.filter(
+      (p) =>
+        p.concept === 'Comment' &&
+        p.start <= comment.start &&
+        comment.end <= p.end &&
+        comments.every(
+          (other) =>
+            other === comment || other.end <= p.start || p.end <= other.start
+        )
+    );
+    assert.ok(covering.length, 'missing separate comment production');
+    for (const p of covering) commentRules.add(p.rule);
+  }
   assert.ok(concepts.size > 1, 'missing program productions');
   return {
     commentRules: [...commentRules],
@@ -92,7 +120,7 @@ for (const [group, ids] of Object.entries(groups)) {
     for (const [layout, source] of Object.entries(samples(group, id))) {
       try {
         console.log(
-          JSON.stringify({ group, id, layout, ...check(id, source) })
+          JSON.stringify({ group, id, layout, ...check(id, source, layout) })
         );
       } catch (e) {
         console.log(

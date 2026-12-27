@@ -102,3 +102,42 @@ fn edition_names_and_comment_spans_survive_line_and_token_readers() {
         );
     }
 }
+
+#[test]
+fn separates_comment_ranges_across_a_statement_and_mixed_line_endings() {
+    let t = Translator::new();
+    for (id, input) in [
+        ("javascript", "// π 😀\r\nconst value = 5;\n// 漢字 β"),
+        (
+            "english",
+            "Note: π 😀\r\nCreate value_ with value 5.\nNote: 漢字 β",
+        ),
+        ("sql", "-- π 😀\r\nSELECT age FROM people;\n-- 漢字 β"),
+    ] {
+        let meta = t.to_meta(input, id).unwrap();
+        let syntax = meta.concrete().unwrap();
+        assert_eq!(reconstruct_concrete(syntax).unwrap(), input, "{id}");
+        let comments: Vec<_> = syntax
+            .nodes("children")
+            .into_iter()
+            .filter(|c| c.str("type") == Some("comment"))
+            .collect();
+        assert_eq!(comments.len(), 2, "{id}");
+        let productions = syntax.nodes("productions");
+        for (i, label) in ["π 😀", "漢字 β"].into_iter().enumerate() {
+            let token = comments[i];
+            let other = comments[1 - i];
+            assert!(token.str("text").unwrap().contains(label), "{id}");
+            assert!(
+                productions.iter().any(|p| {
+                    p.str("concept") == Some("Comment")
+                        && p.number("start").unwrap() <= token.number("start").unwrap()
+                        && p.number("end").unwrap() >= token.number("end").unwrap()
+                        && (p.number("end").unwrap() <= other.number("start").unwrap()
+                            || p.number("start").unwrap() >= other.number("end").unwrap())
+                }),
+                "{id}: {label}"
+            );
+        }
+    }
+}
