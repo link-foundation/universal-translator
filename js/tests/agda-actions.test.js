@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'test-anywhere';
 import { createTranslator, checkEquivalence } from '../src/index.js';
-import { application } from '../src/meta/agda-equations.js';
+import { application, growth } from '../src/meta/agda-equations.js';
 import samples from '../../rust/tests/fixtures/agda-actions.json' with { type: 'json' };
 const translator = createTranslator();
 for (const [file, body] of Object.entries(samples)) {
@@ -151,3 +151,22 @@ it('preserves C argument indexing and exit status in Agda', () => {
     )
   ).toThrow();
 });
+
+for (const [file, from] of [
+  ['array-growth.js', 'javascript'],
+  ['empty-array-growth.rs', 'rust'],
+]) {
+  it(`round-trips integer append in ${file} and requires its Agda helper`, () => {
+    const source = readFileSync(
+      new URL(`../../examples/programs/collections/${file}`, import.meta.url),
+      'utf8'
+    );
+    const checked = checkEquivalence(translator, { source, from, to: 'agda' });
+    expect(checked.equivalent).toBe(true);
+    expect(checked.translation).toContain(
+      '(appendInt v-values (integer (pos 3)))'
+    );
+    const missing = checked.translation.replace(growth, '');
+    expect(() => translator.toMeta(missing, 'agda')).toThrow();
+  });
+}

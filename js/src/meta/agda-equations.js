@@ -5,6 +5,7 @@ import { walk } from './tree.js';
 const { types, ops, calls } = data;
 const prefix = `${data.library.join('\n')}\n`;
 const random = `${data.random.join('\n')}\n`;
+export const growth = `${data.growth.join('\n')}\n`;
 export const commandLine = `${data.commandLine.join('\n')}\n`;
 const network = `${data.network.join('\n')}\n`;
 const app = (...args) => `(${args.join(' ')})`;
@@ -149,7 +150,26 @@ function printAction(s) {
       : 'write';
   return app(head, show(s.value));
 }
+function mutation(s) {
+  switch (s.kind) {
+    case 'Assignment':
+      requireValue(s.operator === '=');
+      return app('assign', variable(s.name), expr(s.value));
+    case 'ArrayAppend':
+      requireValue(
+        s.array.kind === 'Name' &&
+          s.array.type === 'array' &&
+          s.value.type === 'integer'
+      );
+      return app('appendInt', variable(s.array.name), expr(s.value));
+    case 'IndexAssignment':
+      return app('replace', variable(s.name), expr(s.index), expr(s.value));
+  }
+}
 function statement(s) {
+  if (['Assignment', 'ArrayAppend', 'IndexAssignment'].includes(s.kind)) {
+    return mutation(s);
+  }
   if (s.kind === 'LoopControl') {
     return app({ break: 'stopLoop', continue: 'skipRest' }[s.action], 'unit');
   }
@@ -164,11 +184,6 @@ function statement(s) {
       return app('effect', expr(s.expression));
     case 'Return':
       return app('yield', s.value ? expr(s.value) : 'unit');
-    case 'Assignment':
-      requireValue(s.operator === '=');
-      return app('assign', variable(s.name), expr(s.value));
-    case 'IndexAssignment':
-      return app('replace', variable(s.name), expr(s.index), expr(s.value));
     case 'While':
       return app('while', expr(s.condition), block(s.body));
     case 'If':
@@ -229,19 +244,22 @@ function equation(f) {
     )}`,
   ];
 }
-export function usesCommandLine(program) {
-  let needed = false;
+export function runtimeFeatures(program) {
+  const flags = { cli: false, append: false, random: false };
   walk(program, (x) => {
-    needed ||= x.kind === 'ProcessArguments' && x.includeProgram === true;
+    flags.cli ||= x.kind === 'ProcessArguments' && x.includeProgram === true;
+    flags.append ||= x.kind === 'ArrayAppend';
+    flags.random ||= x.kind === 'RandomBelow';
   });
-  return needed;
+  return flags;
 }
-export function usesRandom(program) {
-  let needed = false;
-  walk(program, (x) => {
-    needed ||= x.kind === 'RandomBelow';
-  });
-  return needed;
+function runtime(flags) {
+  return (
+    prefix +
+    (flags.cli ? commandLine : '') +
+    (flags.append ? growth : '') +
+    (flags.random ? random : '')
+  );
 }
 function needsIO(program) {
   let needed = false;
@@ -258,6 +276,7 @@ function needsIO(program) {
         'Lambda',
         'Invoke',
         'Interpolation',
+        'ArrayAppend',
         'IndexAssignment',
       ].includes(x.kind) ||
       x.type === 'real' ||
@@ -348,7 +367,8 @@ export function agdaPlan(program, target) {
     return;
   }
   try {
-    const cli = usesCommandLine(program);
+    const flags = runtimeFeatures(program);
+    const { cli } = flags;
     requireValue(supportsImports(program.imports, cli));
     const lines = definitions(program);
     lines.push(
@@ -358,9 +378,7 @@ export function agdaPlan(program, target) {
     );
     const body = lines.join('\n');
     const result = `${
-      prefix +
-      (cli ? commandLine : '') +
-      (usesRandom(program) ? random : '') +
+      runtime(flags) +
       (/\b(?:Stream|Listener|listen|connect|localPort|accept|send|receive|close)\b/u.test(
         body
       )

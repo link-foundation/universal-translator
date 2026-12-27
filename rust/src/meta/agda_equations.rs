@@ -18,6 +18,7 @@ fn lines(key: &str) -> String {
         .collect()
 }
 pub(super) static PREFIX: LazyLock<String> = LazyLock::new(|| lines("library"));
+pub(super) static GROWTH: LazyLock<String> = LazyLock::new(|| lines("growth"));
 pub(super) static COMMAND_LINE: LazyLock<String> = LazyLock::new(|| lines("commandLine"));
 pub(super) static RANDOM: LazyLock<String> = LazyLock::new(|| lines("random"));
 pub(super) static NETWORK: LazyLock<String> = LazyLock::new(|| lines("network"));
@@ -227,6 +228,20 @@ fn statement(s: &Node) -> Option<String> {
         "Assignment" if s.str("operator") == Some("=") => {
             format!("(assign {} {})", var("name")?, get("value")?)
         }
+        "ArrayAppend" => {
+            let array = s.node("array")?;
+            if !array.is("Name")
+                || array.str("type") != Some("array")
+                || s.node("value")?.str("type") != Some("integer")
+            {
+                return None;
+            }
+            format!(
+                "(appendInt {} {})",
+                id("v", array.str("name")?)?,
+                get("value")?
+            )
+        }
         "IndexAssignment" => format!(
             "(replace {} {} {})",
             var("name")?,
@@ -310,17 +325,20 @@ fn equation(f: &Node) -> Option<String> {
         lhs.join(" ")
     ))
 }
-pub(super) fn uses_command_line(program: &Node) -> bool {
-    let mut needed = false;
-    walk(program, |x| {
-        needed |= x.is("ProcessArguments") && x.flag("includeProgram") == Some(true)
-    });
-    needed
+#[derive(Default)]
+pub(super) struct RuntimeFeatures {
+    pub cli: bool,
+    pub append: bool,
+    pub random: bool,
 }
-pub(super) fn uses_random(program: &Node) -> bool {
-    let mut needed = false;
-    walk(program, |x| needed |= x.is("RandomBelow"));
-    needed
+pub(super) fn runtime_features(program: &Node) -> RuntimeFeatures {
+    let mut flags = RuntimeFeatures::default();
+    walk(program, |x| {
+        flags.cli |= x.is("ProcessArguments") && x.flag("includeProgram") == Some(true);
+        flags.append |= x.is("ArrayAppend");
+        flags.random |= x.is("RandomBelow");
+    });
+    flags
 }
 fn needs_io(program: &Node) -> bool {
     let mut needed = false;
@@ -337,6 +355,7 @@ fn needs_io(program: &Node) -> bool {
                     | "Lambda"
                     | "Invoke"
                     | "Interpolation"
+                    | "ArrayAppend"
                     | "IndexAssignment"
             )
             || x.str("type") == Some("real")
@@ -369,7 +388,8 @@ pub(crate) fn plan(program: &Node) -> Option<String> {
         }
         body.push('\n');
     }
-    let (cli, execute) = if uses_command_line(program) {
+    let flags = runtime_features(program);
+    let (cli, execute) = if flags.cli {
         let imports = program.texts("imports");
         if !imports.is_empty() && imports != ["#include <stdio.h>"] {
             return None;
@@ -390,12 +410,12 @@ pub(crate) fn plan(program: &Node) -> Option<String> {
     } else {
         ""
     };
-    let random = if uses_random(program) {
-        RANDOM.as_str()
-    } else {
-        ""
-    };
-    Some(format!("{}{cli}{random}{net}\n{body}", PREFIX.as_str()))
+    let growth = if flags.append { GROWTH.as_str() } else { "" };
+    let random = if flags.random { RANDOM.as_str() } else { "" };
+    Some(format!(
+        "{}{cli}{growth}{random}{net}\n{body}",
+        PREFIX.as_str()
+    ))
 }
 pub(super) fn supports(term: &str) -> bool {
     DATA["capabilities"]

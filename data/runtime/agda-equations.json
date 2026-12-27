@@ -566,6 +566,7 @@
     "non-scalar-program",
     "common-collections",
     "array-operations",
+    "array-growth",
     "real-array",
     "real-number",
     "real-printing",
@@ -589,6 +590,13 @@
     "object-methods",
     "file-bytes",
     "random-below"
+  ],
+  "growth": [
+    "snocInt : Ints → Int → Ints",
+    "snocInt [] v = v ∷ []",
+    "snocInt (x ∷ xs) v = x ∷ snocInt xs v",
+    "appendInt : Var Ints → IO Int → Flow A",
+    "appendInt xs value = effect (value >>= λ v → fetch xs >>= λ ys → store xs (snocInt ys v))"
   ],
   "commandLine": [
     "{-# FOREIGN GHC import qualified System.Exit as Exit #-}",

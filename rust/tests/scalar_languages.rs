@@ -367,3 +367,31 @@ fn agda_preserves_c_arguments_and_exit_status() {
             .is_err()
     );
 }
+
+#[test]
+fn agda_integer_array_growth_requires_its_helper() {
+    let t = Translator::new();
+    for (source, language) in [
+        (
+            include_str!("../../examples/programs/collections/array-growth.js"),
+            "javascript",
+        ),
+        (
+            include_str!("../../examples/programs/collections/empty-array-growth.rs"),
+            "rust",
+        ),
+    ] {
+        let checked = universal_translator::check_equivalence(
+            &t,
+            (source, language),
+            (None, "agda"),
+            universal_translator::Options::default(),
+        )
+        .unwrap();
+        assert!(checked.equivalent);
+        let code = checked.translation;
+        assert!(code.contains("(appendInt v-values (integer (pos 3)))"));
+        let missing = code.replace("snocInt [] v = v ∷ []", "");
+        assert!(t.to_meta(&missing, "agda").is_err());
+    }
+}

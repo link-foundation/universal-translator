@@ -3,11 +3,11 @@ import { node, block } from './tree.js';
 import {
   application,
   commandLine,
-  usesCommandLine,
+  runtimeFeatures,
+  growth,
   prefix,
   network,
   random,
-  usesRandom,
 } from './agda-equations.js';
 import { sourceTree } from '../translation/source-syntax.js';
 
@@ -220,7 +220,35 @@ function output(head, term) {
   return node(error ? 'PrintError' : 'Print', { value, newline });
 }
 const outputs = new Set(['line', 'write', 'errorLine', 'errorWrite']);
+function mutation(term) {
+  const [head, a, b, c] = term;
+  switch (head) {
+    case 'assign':
+      arity(term, 2);
+      return node('Assignment', {
+        name: name(a),
+        operator: '=',
+        value: expression(b),
+      });
+    case 'appendInt':
+      arity(term, 2);
+      return node('ArrayAppend', {
+        array: node('Name', { name: name(a) }),
+        value: expression(b),
+      });
+    case 'replace':
+      arity(term, 3);
+      return node('IndexAssignment', {
+        name: name(a),
+        index: expression(b),
+        value: expression(c),
+      });
+  }
+}
 function statement(term) {
+  if (['assign', 'appendInt', 'replace'].includes(term[0])) {
+    return mutation(term);
+  }
   const [head, a, b, c] = term;
   if (['stopLoop', 'skipRest'].includes(head)) {
     arity(term, 1);
@@ -248,20 +276,6 @@ function statement(term) {
     case 'yield':
       arity(term, 1);
       return node('Return', a === 'unit' ? {} : { value: expression(a) });
-    case 'assign':
-      arity(term, 2);
-      return node('Assignment', {
-        name: name(a),
-        operator: '=',
-        value: expression(b),
-      });
-    case 'replace':
-      arity(term, 3);
-      return node('IndexAssignment', {
-        name: name(a),
-        index: expression(b),
-        value: expression(c),
-      });
     case 'branch':
     case 'whenTrue':
       return conditional(term);
@@ -356,6 +370,10 @@ export function readAgda(source, target) {
   if (cli) {
     rest = rest.slice(commandLine.length);
   }
+  const append = rest.startsWith(growth);
+  if (append) {
+    rest = rest.slice(growth.length);
+  }
   const withRandom = rest.startsWith(random);
   if (withRandom) {
     rest = rest.slice(random.length);
@@ -382,8 +400,10 @@ export function readAgda(source, target) {
   arity(main, 1);
   expect(main[0] === (cli ? 'executeStatus' : 'execute'));
   const items = [...functions, ...body(main[1]).statements];
-  expect(usesCommandLine(items) === cli);
-  expect(usesRandom(items) === withRandom);
+  const flags = runtimeFeatures(items);
+  expect(
+    flags.cli === cli && flags.append === append && flags.random === withRandom
+  );
   return { ...sourceTree(source, target, { items }), items };
 }
 

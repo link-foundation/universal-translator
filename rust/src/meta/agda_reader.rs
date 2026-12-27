@@ -2,7 +2,7 @@
 //! variables. Only the typed IO library has a special treatment here.
 use super::{
     Node,
-    agda_equations::{COMMAND_LINE, DATA, IDENT, NETWORK, PREFIX, RANDOM},
+    agda_equations::{COMMAND_LINE, DATA, GROWTH, IDENT, NETWORK, PREFIX, RANDOM},
     block, number, text,
 };
 use regex::Regex;
@@ -220,6 +220,12 @@ impl<'a> Term<'a> {
                 .with("name", name(n.atom()?, "v")?)
                 .with("operator", "=")
                 .with("value", x.expression()?),
+            ("appendInt", [n, x]) => Node::new("ArrayAppend")
+                .with(
+                    "array",
+                    Node::new("Name").with("name", name(n.atom()?, "v")?),
+                )
+                .with("value", x.expression()?),
             ("replace", [n, i, x]) => Node::new("IndexAssignment")
                 .with("name", name(n.atom()?, "v")?)
                 .with("index", i.expression()?)
@@ -368,6 +374,8 @@ pub(crate) fn read(source: &str) -> Option<Node> {
     } else {
         "execute"
     };
+    let append = rest.strip_prefix(GROWTH.as_str());
+    let rest = append.unwrap_or(rest);
     let random = rest.strip_prefix(RANDOM.as_str());
     let rest = random.unwrap_or(rest);
     let rest = rest.strip_prefix(NETWORK.as_str()).unwrap_or(rest);
@@ -398,8 +406,10 @@ pub(crate) fn read(source: &str) -> Option<Node> {
     }
     items.extend(code.args[0].body()?.node_list("statements"));
     let tree = Node::new("SourceProgram").with("items", items);
-    if super::agda_equations::uses_command_line(&tree) != cli.is_some()
-        || super::agda_equations::uses_random(&tree) != random.is_some()
+    let flags = super::agda_equations::runtime_features(&tree);
+    if flags.cli != cli.is_some()
+        || flags.append != append.is_some()
+        || flags.random != random.is_some()
     {
         return None;
     }
