@@ -1632,6 +1632,9 @@ fn rocq_round_trips_host_actions_across_branches_loops_and_calls() {
     for source in [
         include_str!("../../experiments/lean-io-short-circuit.js"),
         include_str!("../../experiments/rocq-io-flow.js"),
+        "function report(n) { console.log(n); return n; }
+function outer(n) { return report(n); }
+console.log(outer(2));",
     ] {
         let meta = translator.to_meta(source, "javascript").unwrap();
         let rocq = translator

@@ -195,10 +195,11 @@ function verifyInputOrder(tree, { inputs, pending }, references) {
 }
 const hostPrimitive = (kind) =>
   kind === 'CollectionCall' || ioBindings.has(kind);
-export const hasHostIo = (program, effects) => {
+export const hasHostIo = (program, effects, includePrint = false) => {
   let usesIo = false;
   walk(program, ({ kind, callee }) => {
     usesIo ||=
+      (includePrint && kind === 'Print') ||
       kind === 'PrintError' ||
       hostPrimitive(kind) ||
       (kind === 'Call' && effects?.has(callee));
@@ -211,8 +212,10 @@ export function hostFunctions(functions) {
   let count;
   do {
     count = effects.size;
-    for (const { name: identifier, body } of functions) {
-      if (!effects.has(identifier) && hasHostIo(body, effects)) {
+    for (const { name: identifier, body, returnType } of functions) {
+      // A pure value discards the output buffer. Procedures already return actions.
+      const returnsValue = Boolean(returnType && returnType !== 'nothing');
+      if (!effects.has(identifier) && hasHostIo(body, effects, returnsValue)) {
         effects.add(identifier);
       }
     }

@@ -1188,13 +1188,22 @@ fn has_host_io(program: &Node, functions: &HashSet<String>) -> bool {
     found
 }
 
+// A pure value discards the output buffer. Procedures already return actions.
+fn prints_value_function(item: &Node) -> bool {
+    let mut prints = false;
+    if !is_procedure(item) {
+        walk(item, |part| prints |= part.is("Print"));
+    }
+    prints
+}
+
 fn host_functions(functions: &[Node]) -> HashSet<String> {
     let mut effects = HashSet::new();
     loop {
         let count = effects.len();
         for item in functions {
             if let Some(name) = item.str("name").filter(|name| !effects.contains(*name))
-                && has_host_io(item, &effects)
+                && (has_host_io(item, &effects) || prints_value_function(item))
             {
                 effects.insert(name.to_owned());
             }
@@ -2094,8 +2103,9 @@ impl EmitterDialect for Rocq {
         });
         let functions = program.node_list("functions");
         let state = e.state::<Writing>();
-        state.host_io = host_io;
         state.io_functions = host_functions(&functions);
+        host_io |= !state.io_functions.is_empty();
+        state.host_io = host_io;
         if host_io {
             walk(program, |part| {
                 for field in ["name", "variable"] {

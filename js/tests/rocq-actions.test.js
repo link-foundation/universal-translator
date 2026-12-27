@@ -148,3 +148,17 @@ if (isFile("log") && tryTruncateFile("log", fileSize("log") - 1)) {
   });
   expect(changed.equivalent).toBe(false);
 });
+
+it('Rocq preserves output through nested value-returning calls', () => {
+  const source = `function report(n) { console.log(n); return n; }
+function outer(n) { return report(n); }
+console.log(outer(2));`;
+  const { equivalent, translation } = checkEquivalence(translator, {
+    source,
+    from: 'javascript',
+    to: 'rocq',
+  });
+  expect(equivalent).toBe(true);
+  expect(translation).toContain('HostIO.result (report n)');
+  expect(translation).toContain('HostIO.result (outer 2)');
+});

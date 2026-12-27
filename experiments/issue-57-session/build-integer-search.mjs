@@ -23,6 +23,7 @@ for (const {
   pageid,
   revision,
   sqlTemporaries,
+  narrowRocqState,
   expected,
   stdoutFormat,
   js,
@@ -37,7 +38,7 @@ for (const {
     `../../examples/rosetta/${pageid}.json`,
     import.meta.url
   );
-  const sources = independentSources(python, sqlTemporaries);
+  const sources = independentSources(python, sqlTemporaries, narrowRocqState);
   const contract = {
     revision,
     source: `${js}\n`,

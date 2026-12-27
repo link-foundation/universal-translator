@@ -98,6 +98,7 @@ describe('pinned integer searches', () => {
     pageid,
     revision,
     sqlTemporaries,
+    narrowRocqState,
     js,
     python,
     expected,
@@ -113,7 +114,7 @@ describe('pinned integer searches', () => {
       expect(fixture.revision).toBe(revision);
       expect(fixture.source).toBe(`${js}\n`);
       expect(fixture.sources).toEqual(
-        independentSources(python, sqlTemporaries)
+        independentSources(python, sqlTemporaries, narrowRocqState)
       );
       expect(fixture.runs).toEqual([
         {

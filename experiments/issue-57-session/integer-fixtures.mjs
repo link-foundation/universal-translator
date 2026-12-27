@@ -538,12 +538,12 @@ function rSyntax() {
   };
 }
 
-export function independentSources(python, sqlTemporaries) {
+export function independentSources(python, sqlTemporaries, narrowRocqState) {
   const program = instructions(python);
   const sources = {
     python: `${python}\n`,
     wat: wat(program),
-    ...machineSources(program, sqlTemporaries),
+    ...machineSources(program, sqlTemporaries, narrowRocqState),
   };
   for (const [id, syntax] of Object.entries(languages)) {
     const profile = id === 'r' ? rSyntax() : syntax;

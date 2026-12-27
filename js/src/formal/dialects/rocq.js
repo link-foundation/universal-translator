@@ -1235,6 +1235,7 @@ const emitter = (Base) =>
           (part.kind === 'IndexAssignment' && part.value.type === 'text');
       });
       this.ioFunctions = hostFunctions(program.functions);
+      this.hostIo ||= this.ioFunctions.size > 0;
       this.usedNames = new Set();
       this.inputCount = 0;
       if (this.hostIo) {
