@@ -978,7 +978,14 @@ function sourceReader({
       trace('typed', typed);
       return typed;
     }
-    const meta = applyRules(sourceTree, understanding, { from });
+    // Keep the edition in the reading settings and the base grammar on the
+    // internal tree, as emitted by the parser before serialization.
+    const language = splitVersion(from).id;
+    const meta = applyRules(
+      language === from ? sourceTree : { ...sourceTree, language },
+      understanding,
+      { from }
+    );
     trace('understood', meta);
     const formal = typeFormal(infer, meaning, meta, from, true);
     const decoded = objectSyntax(from).closures

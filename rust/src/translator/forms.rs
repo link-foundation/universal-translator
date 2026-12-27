@@ -137,6 +137,8 @@ impl Translator {
             return Ok(self.rules.change("generalized", typed, from));
         }
         let syntax = languages::language_syntax(from)?;
+        // Runtime bindings use the base grammar. The settings retain the edition.
+        source_tree.set("language", syntax.id);
         let meta = apply_rules(source_tree, &self.understanding, &settings);
         self.report("understood", &meta);
         let meta = meta.with("memberLanguage", from);
