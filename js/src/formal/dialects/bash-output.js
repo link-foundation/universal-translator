@@ -105,3 +105,33 @@ function readOutputCommand(parser, qualified) {
     ? readRedirectedOutput(parser, value, newline, literal, qualified)
     : node('Print', { value, newline });
 }
+
+export function commandWord(emitter, value, nested) {
+  if (value.kind === 'Name' && value.type === 'array') {
+    return `"\${${value.name}[*]}"`;
+  }
+  if (
+    value.kind === 'ArrayLiteral' &&
+    value.elements.every(
+      (item) => item.kind === 'Number' && Number.isSafeInteger(item.value)
+    )
+  ) {
+    return `'${value.elements.map((item) => item.value).join(' ')}'`;
+  }
+  return emitter.word(value, nested);
+}
+
+export function variableWord(value, nested) {
+  if (nested && value.type === 'array') {
+    return `("\${${value.name}[@]}")`;
+  }
+  return nested ? `$${value.name}` : `"$${value.name}"`;
+}
+
+// Words: how a value is written as an argument, inside text, and inside
+// arithmetic.
+export function bashNumber(value) {
+  return value.type === 'real' && Number.isSafeInteger(value.value)
+    ? `${value.value}.0`
+    : String(value.value);
+}

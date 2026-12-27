@@ -10,7 +10,14 @@ import { runtimeOperation } from '../../meta/runtime-operations.js';
 import { SyntaxError, bashDelimiterEnd, tokenize } from '../lexer.js';
 import { countingLoop } from '../loop-parser.js';
 import { bashLibrary } from '../io.js';
-import { adjacent, atCommandEnd, readOutput } from './bash-output.js';
+import {
+  adjacent,
+  atCommandEnd,
+  bashNumber,
+  commandWord,
+  readOutput,
+  variableWord,
+} from './bash-output.js';
 import { keywordParser } from './shared.js';
 import { inheritOrigin } from '../../translation/source-origins.js';
 import { mappedLine } from '../../translation/emission-map.js';
@@ -889,35 +896,6 @@ function holds(tree, target) {
   return Object.values(tree).some((value) => holds(value, target));
 }
 
-function commandWord(emitter, value, nested) {
-  if (value.kind === 'Name' && value.type === 'array') {
-    return `"\${${value.name}[*]}"`;
-  }
-  if (
-    value.kind === 'ArrayLiteral' &&
-    value.elements.every(
-      (item) => item.kind === 'Number' && Number.isSafeInteger(item.value)
-    )
-  ) {
-    return `'${value.elements.map((item) => item.value).join(' ')}'`;
-  }
-  return emitter.word(value, nested);
-}
-
-function variableWord(value, nested) {
-  if (nested && value.type === 'array') {
-    return `("\${${value.name}[@]}")`;
-  }
-  return nested ? `$${value.name}` : `"$${value.name}"`;
-}
-
-// Words: how a value is written as an argument, inside text, and inside
-// arithmetic.
-function bashNumber(value) {
-  return value.type === 'real' && Number.isSafeInteger(value.value)
-    ? `${value.value}.0`
-    : String(value.value);
-}
 const wordEmitter = (Base) =>
   class BashWordEmitter extends Base {
     terminator() {
