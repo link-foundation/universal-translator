@@ -855,7 +855,7 @@ class Lexer {
       style
     );
     // Doubled quotes are already read, so the text has no escapes left.
-    const identifier = this.syntax.id === 'sql' && quote === '"';
+    const identifier = this.syntax.id === 'sql' && quote !== "'";
     this.push(identifier ? 'name' : 'text', raw, {
       quote,
       style,
@@ -867,10 +867,17 @@ class Lexer {
   }
 
   quotedText(start, quote, doubled, triple, rawGml, style) {
-    if (rawGml) {
-      const end = this.source.indexOf(quote, start + 1);
+    // SQLite bracketed names end at the first closing bracket.
+    const bracket = this.syntax.id === 'sql' && quote === '[';
+    if (rawGml || bracket) {
+      const end = this.source.indexOf(bracket ? ']' : quote, start + 1);
       if (end < 0) {
-        throw new SyntaxError('Unterminated GameMaker text literal', this.line);
+        throw new SyntaxError(
+          bracket
+            ? 'Unterminated SQL identifier'
+            : 'Unterminated GameMaker text literal',
+          this.line
+        );
       }
       return { raw: this.source.slice(start + 1, end), end: end + 1 };
     }

@@ -625,11 +625,12 @@ impl ParserDialect for Sql {
         if !source.is("Name") {
             return Err(GrammarError::syntax("Expected a named SQL relation", line));
         }
-        let alias = if p.accept("as") {
-            Some(p.expect_name()?)
-        } else {
-            None
-        };
+        let alias =
+            if p.accept("as") || (p.kind(0) == TokenType::Name && p.current().quote.is_some()) {
+                Some(p.expect_name()?)
+            } else {
+                None
+            };
         let variable = range_variable(alias.as_deref());
         let parts = identifier_parts(&source);
         let qualifiers = alias.as_ref().map_or_else(
@@ -693,7 +694,7 @@ impl ParserDialect for Sql {
                 .with("operand", operand)
                 .with("target", target));
         }
-        if p.kind(0) == TokenType::Name && !p.is("true") && !p.is("false") {
+        if p.kind(0) == TokenType::Name && (p.is_at(".", 1) || (!p.is("true") && !p.is("false"))) {
             let mut parts = vec![p.expect_name()?];
             while p.accept(".") {
                 parts.push(p.expect_name()?);

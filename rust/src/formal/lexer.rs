@@ -1190,14 +1190,18 @@ impl<'a> Lexer<'a> {
             let end = bash_delimiter_end(indexes, quote)
                 .ok_or_else(|| GrammarError::syntax("Unterminated Bash text literal", self.line))?;
             (self.slice(start + 1, end - 1), end)
-        } else if raw_gml {
+        } else if raw_gml || (self.syntax.id == "sql" && quote == '[') {
+            // SQLite bracketed names end at the first closing bracket.
+            let (close, error) = if raw_gml {
+                (quote, "Unterminated GameMaker text literal")
+            } else {
+                (']', "Unterminated SQL identifier")
+            };
             let contents = &self.source[start + 1..];
             let width = contents
                 .iter()
-                .position(|character| *character == quote)
-                .ok_or_else(|| {
-                    GrammarError::syntax("Unterminated GameMaker text literal", self.line)
-                })?;
+                .position(|character| *character == close)
+                .ok_or_else(|| GrammarError::syntax(error, self.line))?;
             (contents[..width].iter().collect(), start + width + 2)
         } else {
             read_quoted(
@@ -1210,7 +1214,7 @@ impl<'a> Lexer<'a> {
                 multiline,
             )?
         };
-        let kind = if self.syntax.id == "sql" && quote == '"' {
+        let kind = if self.syntax.id == "sql" && quote != '\'' {
             TokenType::Name
         } else {
             TokenType::Text

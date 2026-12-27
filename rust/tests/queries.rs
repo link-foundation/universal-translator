@@ -1,5 +1,7 @@
 #[path = "queries/continuations.rs"]
 mod continuations;
+#[path = "queries/identifiers.rs"]
+mod identifiers;
 
 use universal_translator::formal::query_languages::query_language_ids;
 use universal_translator::meta::{Node, same_meaning};

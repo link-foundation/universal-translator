@@ -634,8 +634,7 @@ const parser = (Base) =>
       }
       if (
         this.peek().type === 'name' &&
-        !this.is('true') &&
-        !this.is('false')
+        (this.is('.', 1) || (!this.is('true') && !this.is('false')))
       ) {
         const parts = [this.expectName()];
         while (this.accept('.')) {
@@ -717,7 +716,10 @@ const parser = (Base) =>
       if (relation.kind !== 'Name') {
         throw new SyntaxError('Expected a named SQL relation', line);
       }
-      const alias = this.accept('as') ? this.expectName() : undefined;
+      const alias =
+        this.accept('as') || (this.peek().type === 'name' && this.peek().quote)
+          ? this.expectName()
+          : undefined;
       const variable =
         alias && /^[A-Za-z_][A-Za-z0-9_]*$/u.test(alias) ? alias : 'row';
       const parts = identifierParts(relation);

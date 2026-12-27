@@ -30,7 +30,7 @@ export const languages = {
     blocks: 'braces',
     lineComment: '--',
     blockComment: ['/*', '*/'],
-    quotes: ["'", '"'],
+    quotes: ["'", '"', '`', '['],
     doubledQuotes: true,
     caseInsensitive: true,
     symbols: ['<>'],
