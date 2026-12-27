@@ -117,6 +117,18 @@ describe('file buffers', () => {
   }
 });
 
+function readStdin(source, input) {
+  const evaluate = process.versions.deno
+    ? ['eval']
+    : ['--input-type=module', '-e'];
+  const result = spawnSync(process.execPath, [...evaluate, source], {
+    input,
+    encoding: 'utf8',
+  });
+  expect(result.status).toBe(0);
+  return JSON.parse(result.stdout);
+}
+
 describe('program input and output', () => {
   for (const target of ['lean', 'rocq', 'fortran', 'pascal', 'ada']) {
     it(`round-trips byte copies and Unicode indexing in ${target}`, () => {
@@ -235,26 +247,27 @@ describe('program input and output', () => {
     );
   });
 
+  for (const [extension, binding] of [
+    ['mjs', '* as io'],
+    ['cjs', 'io'],
+  ]) {
+    it(`shares stdin across line, byte and character reads in ${extension}`, () => {
+      const values = readStdin(
+        `import ${binding} from "./common-library/common-library.${extension}";
+        console.log(JSON.stringify([io.readLine(), io.readByte(), io.readByte(),
+          io.readCharacter(), io.readByte()]));`,
+        Uint8Array.of(65, 10, 0, 255, 195, 169)
+      );
+      expect(values).toEqual(['A', 0, 255, 'é', -1]);
+    });
+  }
+
   it('retains unread stdin, including empty lines, a bare CR and EOF', () => {
-    const evaluate = process.versions.deno
-      ? ['eval']
-      : ['--input-type=module', '-e'];
-    const result = spawnSync(
-      process.execPath,
-      [
-        ...evaluate,
-        'import { readLine } from "./common-library/common-library.mjs"; console.log(JSON.stringify(Array.from({ length: 5 }, readLine)));',
-      ],
-      { input: '\r\ncafé\nfirst\rsecond\rlast\r', encoding: 'utf8' }
+    const lines = readStdin(
+      'import { readLine } from "./common-library/common-library.mjs"; console.log(JSON.stringify(Array.from({ length: 5 }, readLine)));',
+      '\r\ncafé\nfirst\rsecond\rlast\r'
     );
-    expect(result.status).toBe(0);
-    expect(JSON.parse(result.stdout)).toEqual([
-      '',
-      'café',
-      'first\rsecond\rlast\r',
-      '',
-      '',
-    ]);
+    expect(lines).toEqual(['', 'café', 'first\rsecond\rlast\r', '', '']);
   });
 });
 

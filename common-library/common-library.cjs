@@ -8,6 +8,11 @@ function bufferOf(bytes) {
   return Buffer.from ? Buffer.from(bytes) : new Buffer(bytes);
 }
 
+function readByte() {
+  var byte = bufferOf([0]);
+  return fs.readSync(0, byte, 0, 1, null) ? byte[0] : -1;
+}
+
 function readCharacter() {
   var bytes = bufferOf([0, 0, 0, 0]);
   if (!fs.readSync(0, bytes, 0, 1, null)) {
@@ -244,6 +249,7 @@ module.exports = {
     return items.length;
   },
 
+  readByte: readByte,
   readCharacter: readCharacter,
   readLine: readLine,
   readFile: readFile,

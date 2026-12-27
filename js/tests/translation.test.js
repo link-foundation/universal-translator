@@ -59,6 +59,7 @@ describe('public translation API', () => {
       'queueEnqueue',
       'queuePeek',
       'queueSize',
+      'readByte',
       'readCharacter',
       'readFile',
       'readFileBytes',

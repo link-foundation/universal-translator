@@ -89,8 +89,8 @@ export function queuePeek(queue) {
 }
 export const queueSize = stackSize;
 
-// Line reads may fetch part of the next character, so both operations
-// consume the same buffer. A character read never needs another line.
+// A line read may fetch bytes past its newline. Byte, character and line
+// reads must all consume the same pending input.
 function inputReader(fd) {
   let pending = Buffer.alloc(0);
   const buffer = Buffer.alloc(4096);

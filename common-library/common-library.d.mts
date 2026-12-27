@@ -22,6 +22,8 @@ export function queueDequeue<T>(queue: T[]): T;
 export function queuePeek<T>(queue: T[]): T;
 export function queueSize<T>(queue: T[]): number;
 
+/** Reads one unsigned byte from standard input, or -1 at EOF. */
+export function readByte(): number;
 export function readCharacter(): string;
 export function readLine(): string;
 export function readFile(path: string): string;
