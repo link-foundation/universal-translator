@@ -3,6 +3,24 @@
 export function loopResult(body) {
   const loop = body.at(-2),
     fallback = body.at(-1);
+  // A packed slice has no SQLite text value until its scalars are decoded.
+  // Use the same bounded append loop as an explicit string accumulator.
+  if (
+    fallback?.kind === 'return-value' &&
+    fallback.value[1]?.callee?.[1] === 'scalar-slice'
+  ) {
+    const output = ['name', Symbol('sliceOutput')];
+    return [
+      ...body.slice(0, -1),
+      { kind: 'declare', name: output, value: ['text', ''] },
+      {
+        kind: 'assign',
+        name: output,
+        value: ['add', { left: output, right: fallback.value }],
+      },
+      { kind: 'return-value', value: output },
+    ];
+  }
   if (
     !['for', 'while'].includes(loop?.kind) ||
     fallback.kind !== 'return-value' ||

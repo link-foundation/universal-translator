@@ -56,18 +56,18 @@ export function scalarTables(flow, body) {
   };
 }
 
-// SQLite stores each scalar as a Unicode code point. Only lower comparisons
-// with known single-scalar operands. Longer strings require lexicographic order.
+// Slices support equality by content. Ordering requires both operands to
+// be single Unicode scalars so their integer code points suffice.
 function scalarComparison(flow, scope, args, operator, sub) {
   if (!['=', '<>', '<', '>', '<=', '>='].includes(operator)) {
     return;
   }
   let { left, right } = args;
-  if (
+  const compare =
     left[1]?.callee?.[1] === 'scalar-compare' &&
     right[0] === 'number' &&
-    right[1] === '0'
-  ) {
+    right[1] === '0';
+  if (compare) {
     [left, right] = left[1].arguments[1];
   }
   if (
@@ -76,7 +76,7 @@ function scalarComparison(flow, scope, args, operator, sub) {
   ) {
     return sliceEquality(flow, left, right, operator, sub);
   }
-  if (args.left === left && left[0] !== 'text' && right[0] !== 'text') {
+  if (!compare && left[0] !== 'text' && right[0] !== 'text') {
     return;
   }
   const scalar = (arg) => {

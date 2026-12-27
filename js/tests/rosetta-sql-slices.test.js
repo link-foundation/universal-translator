@@ -1,0 +1,78 @@
+import { it } from 'test-anywhere';
+import { sqlSource } from '../../examples/rosetta/priority/recipe-sql.mjs';
+import {
+  assertBehavior,
+  checkedTranslation,
+  fixtureObserver,
+  javascriptEngine,
+} from '../../scripts/check-rosetta.mjs';
+
+const name = (value) => ['name', value];
+const call = (fn, ...args) => [
+  'call',
+  { callee: name(fn), arguments: ['items', args] },
+];
+const parameters = ['input', 'start', 'end', 'expected'].map(name);
+const slice = call('scalar-slice', ...parameters.slice(0, 3));
+const cases = [
+  ['😀ab', -2, 2, '😀a'],
+  ['é', 0, 9, 'é'],
+  ['next', 2, 1, ''],
+  ['', 1, 4, ''],
+  ['abc', 0, 2, 'az'],
+  ['abc', 0, 3, 'ab'],
+];
+
+function check(body, stdout) {
+  const sql = sqlSource([
+    [
+      0,
+      'function',
+      { name: name('check'), parameters: ['params', parameters] },
+    ],
+    ...body,
+    ...cases.map(([input, start, end, expected]) => [
+      0,
+      'print-line',
+      {
+        value: call(
+          'check',
+          ['text', input],
+          ['number', String(start)],
+          ['number', String(end)],
+          ['text', expected]
+        ),
+      },
+    ]),
+  ]);
+  const js = checkedTranslation(javascriptEngine(), sql, 'sql', 'javascript');
+  const observe = fixtureObserver();
+  assertBehavior(observe, sql, 'sql', [{ stdout }]);
+  assertBehavior(observe, js, 'javascript', [{ stdout }]);
+}
+
+it('compares packed slices by scalar content and length', () => {
+  const left = call('scalar-compare', slice, name('expected'));
+  const value = ['equal', { left, right: ['number', '0'] }];
+  check([[1, 'return-value', { value }]], '1\n1\n1\n1\n0\n0\n');
+});
+
+it('clamps both slice bounds without reading adjacent packed inputs', () => {
+  const output = name('output');
+  check(
+    [
+      [1, 'declare', { name: output, value: ['text', '>'] }],
+      [
+        1,
+        'assign',
+        { name: output, value: ['add', { left: output, right: slice }] },
+      ],
+      [1, 'return-value', { value: output }],
+    ],
+    '>😀a\n>é\n>\n>\n>ab\n>abc\n'
+  );
+});
+
+it('decodes a returned slice into fresh text for every call', () => {
+  check([[1, 'return-value', { value: slice }]], '😀a\né\n\n\nab\nabc\n');
+});
