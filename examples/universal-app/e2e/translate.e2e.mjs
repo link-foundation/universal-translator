@@ -236,6 +236,52 @@ async function detectsAndTranslatesPartially() {
   assert.ok((await output().inputValue()).includes('console.log(x)'));
 }
 
+async function editsMetaRules() {
+  await page.click('#tab-rules');
+  const stages = ['parsed', 'generalized', 'adapted'];
+  for (const stage of stages) {
+    await page.click(`#add-${stage}`);
+    const id = `#rule-${stage}-0`;
+    await page.selectOption(
+      `${id}-language`,
+      stage === 'adapted' ? 'python' : 'javascript'
+    );
+    await page.fill(`${id}-concept`, 'Call');
+    assert.equal(
+      await page.locator(`${id}-fields option[value="callee"]`).count(),
+      1
+    );
+    assert.equal(
+      await page.locator(`${id}-fields option[value="arguments"]`).count(),
+      0
+    );
+    await page.fill(`${id}-field`, 'callee');
+    await page.fill(`${id}-find`, 'log');
+    await page.fill(`${id}-replace`, 'console.log');
+    assert.equal(await page.locator(`${id}-regex`).count(), 0);
+  }
+  const saved = await page.inputValue('#rules-text');
+  await page.fill(
+    '#rules-text',
+    saved.replace('field callee', 'field arguments')
+  );
+  await page.click('#apply-rules');
+  assert.equal(await page.locator('#rules-text-error').count(), 1);
+  assert.equal(await page.inputValue('#rule-parsed-0-field'), 'callee');
+  await page.fill('#rules-text', saved.replace('find log', 'find write'));
+  await page.click('#apply-rules');
+  assert.equal(await page.inputValue('#rule-parsed-0-find'), 'write');
+  for (const stage of stages) {
+    assert.equal(
+      await page.inputValue(`#rule-${stage}-0-replace`),
+      'console.log'
+    );
+    await page.click(`#stage-${stage} button[data-action="remove-rule"]`);
+  }
+  assert.equal(await page.inputValue('#rules-text'), '');
+  await page.click('#tab-translate');
+}
+
 // The rules as text are indented Links Notation, saved as such; a text
 // that is not rules says why and changes nothing.
 async function editsRulesAsLinksNotation() {
@@ -244,7 +290,7 @@ async function editsRulesAsLinksNotation() {
   await page.click('#apply-rules');
   assert.match(
     await page.locator('#rules-text-error').textContent(),
-    /source:, templates:, names:, output:/
+    /source:, templates:, parsed:, generalized:, names:, adapted:, output:/
   );
   await page.fill(
     '#rules-text',
@@ -1262,6 +1308,7 @@ try {
   await translatesBetweenVersions();
   await translatesLeanFragment();
   await detectsAndTranslatesPartially();
+  await editsMetaRules();
   await editsRulesAsLinksNotation();
   await keepsTheLayoutStill();
   await wrapsLongLines();

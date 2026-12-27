@@ -95,6 +95,8 @@ te
     output
       title "రాసిన తర్వాత (లక్ష్యం)"
       hint "అనువాదం రాసిన తర్వాత పాఠ్యం మార్చు."
+    field "ఫీల్డ్"
+    exact "సరిగ్గా సరిపోలితే ఫీల్డ్ విలువ మొత్తాన్ని మార్చండి."
     anyLanguage "ఏ భాషైనా"
     naturalLanguage "సహజ భాష"
     chooseLanguage "భాష…"

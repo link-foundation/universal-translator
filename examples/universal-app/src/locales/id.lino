@@ -95,6 +95,8 @@ id
     output
       title "Setelah menulis (tujuan)"
       hint "Ganti teks setelah terjemahan ditulis."
+    field "Bidang"
+    exact "Ganti seluruh nilai bidang jika sama persis."
     anyLanguage "Bahasa apa pun"
     naturalLanguage "Bahasa alami"
     chooseLanguage "Bahasa…"

@@ -96,6 +96,8 @@ en
     output
       title "After writing (target text)"
       hint "Replace text in the translation after it is written."
+    field "Field"
+    exact "Replace the entire field value on an exact match."
     anyLanguage "Any language"
     naturalLanguage "Natural language"
     chooseLanguage "Language…"
@@ -316,6 +318,8 @@ ru
     output
       title "После записи (текст перевода)"
       hint "Заменить текст в переводе после того, как он записан."
+    field "Поле"
+    exact "Заменить значение поля целиком при точном совпадении."
     anyLanguage "Любой язык"
     naturalLanguage "Естественный язык"
     chooseLanguage "Язык…"
@@ -536,6 +540,8 @@ de
     output
       title "Nach dem Schreiben (Zieltext)"
       hint "Text in der Übersetzung ersetzen, nachdem sie geschrieben wurde."
+    field "Feld"
+    exact "Bei genauer Übereinstimmung den gesamten Feldwert ersetzen."
     anyLanguage "Jede Sprache"
     naturalLanguage "Natürliche Sprache"
     chooseLanguage "Sprache…"
@@ -756,6 +762,8 @@ fr
     output
       title "Après l’écriture (texte cible)"
       hint "Remplacer du texte dans la traduction après son écriture."
+    field "Champ"
+    exact "Remplacer toute la valeur du champ en cas de correspondance exacte."
     anyLanguage "Toute langue"
     naturalLanguage "Langue naturelle"
     chooseLanguage "Langue…"
@@ -976,6 +984,8 @@ es
     output
       title "Después de escribir (texto de destino)"
       hint "Reemplazar texto en la traducción después de escribirla."
+    field "Campo"
+    exact "Reemplazar el valor completo del campo si coincide exactamente."
     anyLanguage "Cualquier idioma"
     naturalLanguage "Lengua natural"
     chooseLanguage "Idioma…"
@@ -1196,6 +1206,8 @@ zh
     output
       title "写出之后（目标文本）"
       hint "在译文写出之后替换其中的文本。"
+    field "字段"
+    exact "完全匹配时替换整个字段值。"
     anyLanguage "任意语言"
     naturalLanguage "自然语言"
     chooseLanguage "语言…"

@@ -95,6 +95,8 @@ fa
     output
       title "پس از نوشتن (مقصد)"
       hint "جایگزینی متن پس از نوشتن ترجمه."
+    field "فیلد"
+    exact "در صورت تطابق دقیق، کل مقدار فیلد را جایگزین کنید."
     anyLanguage "هر زبان"
     naturalLanguage "زبان طبیعی"
     chooseLanguage "زبان…"

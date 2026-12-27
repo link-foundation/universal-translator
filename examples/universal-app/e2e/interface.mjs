@@ -13,6 +13,11 @@ import {
 } from '../src/i18n.js';
 import { exampleKinds } from '../src/examples.js';
 import { settingsSchema } from '../src/settings.js';
+import { ruleCount, stages, toRows, toRules } from '../src/RulesEditor.js';
+import {
+  formatRules,
+  readRules,
+} from '../../../js/src/translation/rules-notation.js';
 import { modes } from '../src/Options.js';
 
 const locales = new URL('../src/locales/', import.meta.url);
@@ -107,4 +112,33 @@ it('offers every natural language under its localized and native names without c
     ({ id }) => id === 'german'
   );
   assert.match(spanish.option, /alemán.*Deutsch/iu);
+});
+
+it('keeps mixed rule sets when editing Meta rows and exporting Links Notation', () => {
+  const call = {
+    concept: 'Call',
+    field: 'callee',
+    find: 'log',
+    replace: 'console.log',
+  };
+  const rules = {
+    source: [{ find: 'x', replace: 'a', regex: true }],
+    templates: { english: { print: ['Say {value}.'] } },
+    parsed: [{ ...call, language: 'javascript' }],
+    generalized: [call],
+    names: [{ find: 'a', replace: 'b' }],
+    adapted: [{ ...call, language: 'python' }],
+    output: [{ find: 'b', replace: 'c', regex: true }],
+  };
+  assert.deepEqual(stages, Object.keys(rules));
+  const rows = toRows(readRules(formatRules(rules)));
+  rows.parsed.push({ concept: 'Call', field: 'callee', find: 'unfinished' });
+  assert.equal(ruleCount(rows), 7);
+  assert.deepEqual(toRules(rows), rules);
+  rows.generalized[0].replace = 'print-line';
+  const edited = toRules(rows);
+  assert.deepEqual(readRules(formatRules(edited)), {
+    ...rules,
+    generalized: [{ ...call, replace: 'print-line' }],
+  });
 });

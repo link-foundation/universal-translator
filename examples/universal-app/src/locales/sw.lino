@@ -95,6 +95,8 @@ sw
     output
       title "Baada ya kuandika (lengwa)"
       hint "Badili maandishi baada ya kuandika tafsiri."
+    field "Sehemu"
+    exact "Badilisha thamani yote ya sehemu ikiwa inalingana kikamilifu."
     anyLanguage "Lugha yoyote"
     naturalLanguage "Lugha asili"
     chooseLanguage "Lugha…"

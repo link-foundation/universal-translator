@@ -33,6 +33,19 @@ shows the operations shared across languages. **Specialized** shows how
 the selected language expresses them. Both forms keep concrete syntax and
 layout. Switching forms leaves the editors and execution results unchanged.
 
+On the **Rules** tab, `parsed` matches specialized source nodes and
+`generalized` matches shared nodes. Both use the source language filter.
+`adapted` matches specialized target nodes and uses the target language
+filter. Choose a concept such as `Call`, then a word field such as `callee`.
+The editor suggests fields from the ontology. These three stages replace
+only exact, nonempty field values. Regex remains available for source and
+output text.
+
+To try all three stages, paste the [sample rules](../rules/meta-stages.lino)
+into the text editor and choose **Apply**. Applying a valid rule set replaces
+the current rules, so copy any existing rules first. Translating JavaScript
+`say("greeting");` to Python now gives `print("hi", end="")`.
+
 The interface is available in all 31 base natural languages. Translation
 modes, version labels and example notes follow the selected interface
 language. Changing the interface keeps the current source and translation. The

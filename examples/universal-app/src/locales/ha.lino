@@ -95,6 +95,8 @@ ha
     output
       title "Bayan rubutu (manufa)"
       hint "Sauya rubutu bayan rubuta fassara."
+    field "Fili"
+    exact "Sauya dukan ƙimar filin idan ta yi daidai gaba ɗaya."
     anyLanguage "Kowane harshe"
     naturalLanguage "Harshen halitta"
     chooseLanguage "Harshe…"

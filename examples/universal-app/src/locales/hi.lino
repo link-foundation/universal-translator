@@ -95,6 +95,8 @@ hi
     output
       title "लिखने के बाद (लक्ष्य पाठ)"
       hint "अनुवाद लिखे जाने के बाद उसमें पाठ बदलें।"
+    field "फ़ील्ड"
+    exact "पूरी तरह मेल खाने पर फ़ील्ड का पूरा मान बदलें।"
     anyLanguage "कोई भी भाषा"
     naturalLanguage "प्राकृतिक भाषा"
     chooseLanguage "भाषा…"

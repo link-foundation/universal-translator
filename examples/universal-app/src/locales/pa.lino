@@ -95,6 +95,8 @@ pa
     output
       title "ਲਿਖਣ ਮਗਰੋਂ (ਟੀਚਾ)"
       hint "ਅਨੁਵਾਦ ਲਿਖਣ ਮਗਰੋਂ ਲਿਖਤ ਬਦਲੋ।"
+    field "ਖੇਤਰ"
+    exact "ਪੂਰਾ ਮੇਲ ਹੋਣ ਤੇ ਖੇਤਰ ਦਾ ਸਾਰਾ ਮੁੱਲ ਬਦਲੋ।"
     anyLanguage "ਕੋਈ ਵੀ ਭਾਸ਼ਾ"
     naturalLanguage "ਕੁਦਰਤੀ ਭਾਸ਼ਾ"
     chooseLanguage "ਭਾਸ਼ਾ…"

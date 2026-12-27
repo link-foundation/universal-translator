@@ -95,6 +95,8 @@ ur
     output
       title "لکھنے کے بعد (ہدف)"
       hint "ترجمہ لکھنے کے بعد متن بدلیں۔"
+    field "فیلڈ"
+    exact "مکمل مطابقت کی صورت میں فیلڈ کی پوری قدر بدلیں۔"
     anyLanguage "کوئی بھی زبان"
     naturalLanguage "قدرتی زبان"
     chooseLanguage "زبان…"

@@ -1,31 +1,59 @@
-import { createElement as h, useEffect, useState } from 'react';
+import { createElement as h, memo, useEffect, useState } from 'react';
 import { templateKeys } from '../../../js/src/natural/catalog.js';
+import {
+  fieldsOf,
+  fieldSort,
+  reaches,
+  termsUnder,
+} from '../../../js/src/meta/ontology.js';
+import { compileCustomRules } from '../../../js/src/translation/custom-rules.js';
 import {
   formatRules,
   readRules,
+  ruleStages as stages,
 } from '../../../js/src/translation/rules-notation.js';
 import { CodeEditor } from './CodeEditor.js';
 import { linoLexicon } from './highlight.js';
 
 // A visual editor for translation rules given as data, on a tab of its
 // own: one table per stage of the pipeline, and the same rules as indented
-// Links Notation, the text the command line (--rules) and the server read. Every label is in the interface language (rules.* in
-// locales/*.lino); each stage has a title and a hint there.
-export const stages = ['source', 'templates', 'names', 'output'];
+// Links Notation, the text the command line (--rules) and the server read.
+export { stages };
+
+const rowStages = stages.filter((stage) => stage !== 'templates');
+const metaStages = new Set(['parsed', 'generalized', 'adapted']);
+
+function rulesForStage(stage, rows) {
+  if (metaStages.has(stage)) {
+    return rows
+      .filter(
+        ({ concept, field, find, replace }) =>
+          concept && field && find && replace
+      )
+      .map(({ concept, field, find, replace, language }) => ({
+        concept,
+        field,
+        find,
+        replace,
+        ...(language ? { language } : {}),
+      }));
+  }
+  return rows
+    .filter((row) => row.find)
+    .map(({ find, replace = '', regex, language }) => ({
+      find,
+      replace,
+      ...(stage === 'names' ? {} : { regex: Boolean(regex) }),
+      ...(language && stage !== 'names' ? { language } : {}),
+    }));
+}
 
 // The editor keeps templates as rows; the translator wants
 // { language: { key: [templates] } }.
 export function toRules(rows) {
   const rules = {};
-  for (const stage of ['source', 'names', 'output']) {
-    const list = (rows[stage] ?? [])
-      .filter((row) => row.find)
-      .map(({ find, replace = '', regex, language }) => ({
-        find,
-        replace,
-        ...(stage === 'names' ? {} : { regex: Boolean(regex) }),
-        ...(language && stage !== 'names' ? { language } : {}),
-      }));
+  for (const stage of rowStages) {
+    const list = rulesForStage(stage, rows[stage] ?? []);
     if (list.length) {
       rules[stage] = list;
     }
@@ -47,10 +75,7 @@ export function toRules(rows) {
 export function ruleCount(rows) {
   const rules = toRules(rows);
   return (
-    ['source', 'names', 'output'].reduce(
-      (sum, stage) => sum + (rules[stage]?.length ?? 0),
-      0
-    ) +
+    rowStages.reduce((sum, stage) => sum + (rules[stage]?.length ?? 0), 0) +
     Object.values(rules.templates ?? {})
       .flatMap((keys) => Object.values(keys))
       .flat().length
@@ -58,12 +83,10 @@ export function ruleCount(rows) {
 }
 
 export function toRows(rules) {
-  const rows = {
-    source: rules.source ?? [],
-    names: rules.names ?? [],
-    output: rules.output ?? [],
-    templates: [],
-  };
+  const rows = Object.fromEntries(
+    rowStages.map((stage) => [stage, rules[stage] ?? []])
+  );
+  rows.templates = [];
   for (const [language, keys] of Object.entries(rules.templates ?? {})) {
     for (const [key, texts] of Object.entries(keys)) {
       for (const text of [texts].flat()) {
@@ -86,6 +109,55 @@ function select(props, options) {
   );
 }
 
+const wordFields = (kind) =>
+  fieldsOf(kind).filter((field) => fieldSort(kind, field) === 'word');
+
+function suggestions(id, values) {
+  return h(
+    'datalist',
+    { id },
+    values.map((value) => h('option', { key: value, value }))
+  );
+}
+
+const ConceptSuggestions = memo(() => {
+  const kinds = termsUnder('node').filter(
+    (kind) => !reaches(kind, 'reading') && wordFields(kind).length
+  );
+  return suggestions('rule-concepts', kinds.sort());
+});
+
+function metaCells({ id, row, set, t }, languages) {
+  const fields = [
+    ['concept', t('standards.concept'), 'rule-concepts'],
+    ['field', t('rules.field'), `${id}-fields`],
+    ['find', t('rules.find')],
+    ['replace', t('rules.replace')],
+  ];
+  return [
+    select(
+      {
+        'aria-label': t('rules.language'),
+        id: `${id}-language`,
+        value: row.language ?? '',
+        onChange: set('language'),
+      },
+      languages
+    ),
+    ...fields.map(([field, label, list]) =>
+      input({
+        list,
+        'aria-label': label,
+        id: `${id}-${field}`,
+        placeholder: label,
+        value: row[field] ?? '',
+        onChange: set(field),
+      })
+    ),
+    suggestions(`${id}-fields`, wordFields(row.concept)),
+  ];
+}
+
 function RuleRow({ stage, row, index, update, remove, languages, t }) {
   const id = `rule-${stage}-${index}`;
   const set = (field) => (event) =>
@@ -100,8 +172,9 @@ function RuleRow({ stage, row, index, update, remove, languages, t }) {
     { value: '', label: t('rules.anyLanguage') },
     ...languages,
   ];
-  const cells =
-    stage === 'templates'
+  const cells = metaStages.has(stage)
+    ? metaCells({ id, row, set, t }, anyLanguage)
+    : stage === 'templates'
       ? [
           select(
             {
@@ -210,7 +283,10 @@ function TextView({ rows, onChange, engine, wrap, t }) {
   }, [current, edited]);
   const apply = () => {
     try {
-      onChange(toRows(readRules(draft)));
+      const rules = readRules(draft);
+      // Reject invalid imports before incomplete rows can be filtered out.
+      compileCustomRules(rules);
+      onChange(toRows(rules));
       setProblem('');
       setEdited(false);
     } catch (error) {
@@ -277,6 +353,16 @@ function TextView({ rows, onChange, engine, wrap, t }) {
   );
 }
 
+function stageTitle(stage, t) {
+  if (!metaStages.has(stage)) {
+    return t(`rules.${stage}.title`);
+  }
+  const side = stage === 'adapted' ? t('text.translation') : t('text.source');
+  const form =
+    stage === 'generalized' ? t('text.generalized') : t('text.specialized');
+  return `${side} · ${form} (${stage})`;
+}
+
 export function RulesEditor({
   rows,
   onChange,
@@ -292,12 +378,17 @@ export function RulesEditor({
     { className: 'rules-editor', 'aria-labelledby': 'rules-title' },
     h('h2', { id: 'rules-title' }, t('rules.title')),
     h('p', null, t('rules.intro')),
+    h(ConceptSuggestions),
     stages.map((id) =>
       h(
         'fieldset',
         { key: id, className: 'rule-stage', id: `stage-${id}` },
-        h('legend', null, t(`rules.${id}.title`)),
-        h('p', { className: 'hint' }, t(`rules.${id}.hint`)),
+        h('legend', null, stageTitle(id, t)),
+        h(
+          'p',
+          { className: 'hint' },
+          metaStages.has(id) ? t('rules.exact') : t(`rules.${id}.hint`)
+        ),
         (rows[id] ?? []).map((row, index) =>
           h(RuleRow, {
             key: index,

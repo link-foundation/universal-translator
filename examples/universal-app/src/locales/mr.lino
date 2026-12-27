@@ -95,6 +95,8 @@ mr
     output
       title "लिहिल्यानंतर (लक्ष्य)"
       hint "अनुवाद लिहिल्यानंतर मजकूर बदला."
+    field "फील्ड"
+    exact "तंतोतंत जुळल्यास फील्डचे संपूर्ण मूल्य बदला."
     anyLanguage "कोणतीही भाषा"
     naturalLanguage "नैसर्गिक भाषा"
     chooseLanguage "भाषा…"

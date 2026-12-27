@@ -95,6 +95,8 @@ nl
     output
       title "Na schrijven (doel)"
       hint "Vervang tekst na het schrijven van de vertaling."
+    field "Veld"
+    exact "Vervang de hele veldwaarde bij een exacte overeenkomst."
     anyLanguage "Elke taal"
     naturalLanguage "Natuurlijke taal"
     chooseLanguage "Taal…"

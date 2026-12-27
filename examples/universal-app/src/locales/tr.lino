@@ -95,6 +95,8 @@ tr
     output
       title "Yazdıktan sonra (hedef)"
       hint "Çeviri yazıldıktan sonra metni değiştir."
+    field "Alan"
+    exact "Tam eşleşme olduğunda alan değerinin tamamını değiştirin."
     anyLanguage "Herhangi bir dil"
     naturalLanguage "Doğal dil"
     chooseLanguage "Dil…"

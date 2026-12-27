@@ -95,6 +95,8 @@ ko
     output
       title "작성 후 (대상)"
       hint "번역문 작성 후 텍스트를 바꿉니다."
+    field "필드"
+    exact "정확히 일치하면 필드 값 전체를 바꿉니다."
     anyLanguage "모든 언어"
     naturalLanguage "자연어"
     chooseLanguage "언어…"

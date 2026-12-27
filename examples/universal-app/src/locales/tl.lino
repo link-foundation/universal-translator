@@ -95,6 +95,8 @@ tl
     output
       title "Matapos isulat (patutunguhan)"
       hint "Palitan ang teksto matapos isulat ang salin."
+    field "Patlang"
+    exact "Palitan ang buong halaga ng patlang kung eksaktong tumutugma."
     anyLanguage "Anumang wika"
     naturalLanguage "Likas na wika"
     chooseLanguage "Wika…"

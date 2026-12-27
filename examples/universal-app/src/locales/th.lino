@@ -95,6 +95,8 @@ th
     output
       title "หลังเขียน (ปลายทาง)"
       hint "แทนที่ข้อความหลังเขียนคำแปล"
+    field "ฟิลด์"
+    exact "แทนค่าทั้งฟิลด์เมื่อตรงกันทุกประการ"
     anyLanguage "ภาษาใดก็ได้"
     naturalLanguage "ภาษาธรรมชาติ"
     chooseLanguage "ภาษา…"

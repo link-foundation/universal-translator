@@ -95,6 +95,8 @@ pl
     output
       title "Po zapisie (cel)"
       hint "Zamień tekst po zapisaniu tłumaczenia."
+    field "Pole"
+    exact "Zastąp całą wartość pola w przypadku dokładnego dopasowania."
     anyLanguage "Dowolny język"
     naturalLanguage "Język naturalny"
     chooseLanguage "Język…"

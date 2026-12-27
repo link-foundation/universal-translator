@@ -95,6 +95,8 @@ it
     output
       title "Dopo la scrittura (destinazione)"
       hint "Sostituisci il testo dopo la scrittura della traduzione."
+    field "Campo"
+    exact "Sostituisci l’intero valore del campo in caso di corrispondenza esatta."
     anyLanguage "Qualsiasi lingua"
     naturalLanguage "Lingua naturale"
     chooseLanguage "Lingua…"

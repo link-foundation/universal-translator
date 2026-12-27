@@ -95,6 +95,8 @@ he
     output
       title "לאחר הכתיבה (טקסט היעד)"
       hint "החלפת טקסט בתרגום לאחר הכתיבה."
+    field "שדה"
+    exact "החלפת ערך השדה כולו במקרה של התאמה מדויקת."
     anyLanguage "כל שפה"
     naturalLanguage "שפה טבעית"
     chooseLanguage "שפה…"

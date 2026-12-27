@@ -95,6 +95,8 @@ gu
     output
       title "લખ્યા પછી (લક્ષ્ય)"
       hint "અનુવાદ લખ્યા પછી લખાણ બદલો."
+    field "ફીલ્ડ"
+    exact "ચોક્કસ મેળ મળે ત્યારે ફીલ્ડનું આખું મૂલ્ય બદલો."
     anyLanguage "કોઈ પણ ભાષા"
     naturalLanguage "કુદરતી ભાષા"
     chooseLanguage "ભાષા…"

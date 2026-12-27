@@ -95,6 +95,8 @@ ar
     output
       title "بعد الكتابة (الهدف)"
       hint "استبدل النص في الترجمة بعد كتابتها."
+    field "الحقل"
+    exact "استبدال قيمة الحقل بالكامل عند التطابق التام."
     anyLanguage "أي لغة"
     naturalLanguage "لغة طبيعية"
     chooseLanguage "لغة…"

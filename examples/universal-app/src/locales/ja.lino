@@ -95,6 +95,8 @@ ja
     output
       title "書き出し後（訳文）"
       hint "書き出した訳文を置換します。"
+    field "フィールド"
+    exact "完全に一致した場合にフィールドの値全体を置換します。"
     anyLanguage "すべての言語"
     naturalLanguage "自然言語"
     chooseLanguage "言語…"

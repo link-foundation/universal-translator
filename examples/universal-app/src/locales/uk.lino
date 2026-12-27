@@ -95,6 +95,8 @@ uk
     output
       title "Після запису (ціль)"
       hint "Замінити текст після запису перекладу."
+    field "Поле"
+    exact "Замінити все значення поля за точного збігу."
     anyLanguage "Будь-яка мова"
     naturalLanguage "Природна мова"
     chooseLanguage "Мова…"

@@ -95,6 +95,8 @@ vi
     output
       title "Sau khi viết (đích)"
       hint "Thay văn bản sau khi viết bản dịch."
+    field "Trường"
+    exact "Thay toàn bộ giá trị của trường khi khớp chính xác."
     anyLanguage "Ngôn ngữ bất kỳ"
     naturalLanguage "Ngôn ngữ tự nhiên"
     chooseLanguage "Ngôn ngữ…"

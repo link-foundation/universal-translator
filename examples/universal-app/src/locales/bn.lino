@@ -95,6 +95,8 @@ bn
     output
       title "লেখার পরে (লক্ষ্য)"
       hint "অনুবাদ লেখার পরে লেখা বদলান।"
+    field "ক্ষেত্র"
+    exact "হুবহু মিললে ক্ষেত্রের সম্পূর্ণ মান প্রতিস্থাপন করুন।"
     anyLanguage "যেকোনো ভাষা"
     naturalLanguage "প্রাকৃতিক ভাষা"
     chooseLanguage "ভাষা…"
