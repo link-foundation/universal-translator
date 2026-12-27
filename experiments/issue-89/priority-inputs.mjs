@@ -6,7 +6,9 @@ import { typedFile } from '../../examples/rosetta/priority/typed-inputs.mjs';
 import {
   assertBehavior,
   checkedTranslation,
+  fixtureObserver,
   javascriptEngine,
+  prepareReadbacks,
   rustEngine,
 } from '../../scripts/check-rosetta.mjs';
 import { observeProgram } from '../../examples/programs/verify-native.mjs';
@@ -34,31 +36,43 @@ if (
   throw new Error('Expected distinct IDs from the typed manifest');
 }
 let passed = 0;
-for (const { pageid, rows } of entries(controlledFile)) {
-  if (!selected.includes(pageid)) {
-    continue;
-  }
-  const { runs } = JSON.parse(
-    readFileSync(
-      new URL(`../../examples/rosetta/${pageid}.json`, import.meta.url),
-      'utf8'
+const recipes = entries(controlledFile).filter(({ pageid }) =>
+  selected.includes(pageid)
+);
+for (let index = 0; index < recipes.length; index += 16) {
+  const chunk = recipes
+    .slice(index, index + 16)
+    .map(({ pageid, rows }) => ({ pageid, source: render(rows) }));
+  const readers = engines.map((engine) =>
+    prepareReadbacks(
+      engine,
+      profile,
+      chunk.map((item) => item.source)
     )
   );
-  let stage = 'recipe';
-  try {
-    const source = render(rows);
-    stage = 'read';
-    for (const engine of engines) {
-      const js = checkedTranslation(engine, source, profile, 'javascript');
-      assertBehavior(observeProgram, js, 'javascript', runs);
+  for (const { pageid, source } of chunk) {
+    const { runs } = JSON.parse(
+      readFileSync(
+        new URL(`../../examples/rosetta/${pageid}.json`, import.meta.url),
+        'utf8'
+      )
+    );
+    const observe = fixtureObserver();
+    let stage = 'read';
+    try {
+      for (const engine of readers) {
+        stage = engine.name;
+        const js = checkedTranslation(engine, source, profile, 'javascript');
+        assertBehavior(observe, js, 'javascript', runs);
+      }
+      stage = 'native';
+      assertBehavior(observeProgram, source, profile, runs);
+      console.log('ok', pageid);
+      passed++;
+    } catch (error) {
+      process.exitCode = 1;
+      console.error(stage, pageid, error.message.split('\n')[0].slice(0, 180));
     }
-    stage = 'native';
-    assertBehavior(observeProgram, source, profile, runs);
-    console.log('ok', pageid);
-    passed++;
-  } catch (error) {
-    process.exitCode = 1;
-    console.error(stage, pageid, error.message.split('\n')[0].slice(0, 180));
   }
 }
 console.log('Verified', passed);

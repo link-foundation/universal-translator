@@ -467,6 +467,50 @@ export function prepareChecked(
   if (!engine.translateBatch) {
     return engine;
   }
+  const { batch, results, key, reader } = checkedBatches(engine);
+  const forward = targets.map((to) => ({
+    source: test.source,
+    from: 'javascript',
+    to,
+  }));
+  batch(forward);
+  const reverse = [];
+  for (const request of forward) {
+    const { translation } = results.get(key(request));
+    const from = request.to;
+    if (isString(translation)) {
+      reverse.push({ source: translation, from, to: 'javascript' });
+    }
+  }
+  for (const from of inputs) {
+    const source = sourceFor(test, from);
+    if (from !== 'javascript' && isString(source)) {
+      reverse.push({ source, from, to: 'javascript' });
+      if (direct && priorityLanguages.includes(from)) {
+        for (const to of priorityLanguages) {
+          if (to !== 'javascript' && to !== from && targets.includes(to)) {
+            reverse.push({ source, from, to });
+          }
+        }
+      }
+    }
+  }
+  batch(reverse);
+  return reader;
+}
+
+// Check independent programs from several pages in one CLI invocation.
+// Only exact (source, from, to) matches may reuse a checked row.
+export function prepareReadbacks(engine, from, sources) {
+  if (!engine.translateBatch) {
+    return engine;
+  }
+  const { batch, reader } = checkedBatches(engine);
+  batch(sources.map((source) => ({ source, from, to: 'javascript' })));
+  return reader;
+}
+
+function checkedBatches(engine) {
   const results = new Map();
   const key = ({ source, from, to }) => JSON.stringify([from, to, source]);
   function batch(inputs) {
@@ -500,35 +544,7 @@ export function prepareChecked(
       }
     }
   }
-  const forward = targets.map((to) => ({
-    source: test.source,
-    from: 'javascript',
-    to,
-  }));
-  batch(forward);
-  const reverse = [];
-  for (const request of forward) {
-    const { translation } = results.get(key(request));
-    const from = request.to;
-    if (isString(translation)) {
-      reverse.push({ source: translation, from, to: 'javascript' });
-    }
-  }
-  for (const from of inputs) {
-    const source = sourceFor(test, from);
-    if (from !== 'javascript' && isString(source)) {
-      reverse.push({ source, from, to: 'javascript' });
-      if (direct && priorityLanguages.includes(from)) {
-        for (const to of priorityLanguages) {
-          if (to !== 'javascript' && to !== from && targets.includes(to)) {
-            reverse.push({ source, from, to });
-          }
-        }
-      }
-    }
-  }
-  batch(reverse);
-  return {
+  const reader = {
     ...engine,
     translateChecked(source, from, to) {
       if (!isString(source)) {
@@ -543,6 +559,7 @@ export function prepareChecked(
       return row.translation;
     },
   };
+  return { batch, results, key, reader };
 }
 
 function verifyBinaryFixtures(

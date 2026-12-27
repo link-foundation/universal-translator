@@ -6,6 +6,7 @@ import { priorityInputs } from '../../examples/rosetta/priority/supplemental.mjs
 import { profiles } from '../../examples/rosetta/priority/verified-recipes.mjs';
 import {
   javascriptEngine,
+  prepareReadbacks,
   verifySource,
 } from '../../scripts/check-rosetta.mjs';
 
@@ -94,3 +95,31 @@ for (const profile of ['gas', 'nasm']) {
     );
   });
 }
+
+it('batches distinct native inputs and keeps individual checked results', () => {
+  const calls = [];
+  const reader = prepareReadbacks(
+    {
+      translateBatch(requests) {
+        calls.push(requests.length);
+        return requests.map(({ source }) =>
+          source === 'bad'
+            ? { error: 'unreadable' }
+            : { translation: source.toUpperCase() }
+        );
+      },
+    },
+    'gas',
+    ['one', 'two', 'bad', 'one']
+  );
+  assert.deepEqual(calls, [3]);
+  assert.equal(reader.translateChecked('two', 'gas', 'javascript'), 'TWO');
+  assert.throws(
+    () => reader.translateChecked('bad', 'gas', 'javascript'),
+    /unreadable/u
+  );
+  assert.throws(
+    () => reader.translateChecked('one', 'nasm', 'javascript'),
+    /Missing checked/u
+  );
+});
