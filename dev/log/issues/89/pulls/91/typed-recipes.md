@@ -252,3 +252,13 @@ the selector through. The native and translated observations passed on
 an element by index before appending to the same array. Losing the array
 binding on that write made the append fail. Page 13705 is outside
 that set because its native execution did not finish during the probe.
+
+### Unicode slices in SQLite
+
+Run `bun --smol experiments/issue-89/sql-recipes.mjs` to check 99
+observations on 93 programs. The survey gained pages 424, 6120, 7293,
+8617, 9549, 9670, 13641 and 20275 after supporting sliced text in
+comparisons, appends and returns. JavaScript and SQLite agreed with the
+pinned observations. The four SQLite batches in
+`js/tests/rosetta-priority-inputs.test.js` also passed. The focused
+`rosetta-sql-slices.test.js` exercises non-ASCII character boundaries.
