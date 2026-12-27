@@ -976,7 +976,7 @@ modules:
     files
       shared
         data/integer-arithmetic.json
-          sha256 d7f349d892e7b3b49faaa48e2dba27bd415187733ac4577d61b00e62d682f997
+          sha256 9d3291f8e73e47bb87a2a338c9a68f0f46b3ef7f18fc4bb03dbc9d28622108f0
   'rule-set:data/io-operations.json'
     kind rule-set
     files
