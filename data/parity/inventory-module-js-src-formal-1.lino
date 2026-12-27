@@ -1218,12 +1218,15 @@ modules:
         implementations
           rust
             rust/src/formal/dialects/ada.rs trait-method while_statement 1085
-  'module:js/src/formal/dialects/bash.js'
+  'module:js/src/formal/dialects/bash-output.js'
     kind module
     files
       javascript
+        js/src/formal/dialects/bash-output.js
+          sha256 501e34eb6fba163f9ffbd78e98912396bb30d19ce4cde1dce7fb011ba0f2ad2d
+          reexports
         js/src/formal/dialects/bash.js
-          sha256 cc03c9e9bdb988c687901e4561fb965cf138adbfd264547c6c6a09b42543b2b8
+          sha256 d77a3be99903bb92269c78327171035ab49d213d63f1c9d1e1097bcf73bea854
           reexports
       rust
         rust/src/formal/dialects/bash.rs
@@ -1233,14 +1236,22 @@ modules:
           sha256 23949557eb68a215f58a0f8cb9218c6a7232223b4a008d4807186f8667dc84a9
           reexports
     api
+      adjacent
+        implementations
+          javascript
+            js/src/formal/dialects/bash-output.js function adjacent 10
       assignment
         implementations
           rust
             rust/src/formal/dialects/bash.rs trait-method assignment 1398
+      atcommandend
+        implementations
+          javascript
+            js/src/formal/dialects/bash-output.js function atCommandEnd 4
       bash
         implementations
           javascript
-            js/src/formal/dialects/bash.js VariableDeclarator bash 1384
+            js/src/formal/dialects/bash.js VariableDeclarator bash 1280
       countingloop
         implementations
           rust
@@ -1273,7 +1284,7 @@ modules:
       joinreplies
         implementations
           javascript
-            js/src/formal/dialects/bash.js function joinReplies 235
+            js/src/formal/dialects/bash.js function joinReplies 236
       primary
         implementations
           rust
@@ -1299,6 +1310,10 @@ modules:
         implementations
           rust
             rust/src/formal/dialects/bash/words.rs function quoted 85
+      readoutput
+        implementations
+          javascript
+            js/src/formal/dialects/bash-output.js function readOutput 81
       setrandomdrawbindings
         implementations
           rust
@@ -1452,40 +1467,3 @@ modules:
         implementations
           rust
             rust/src/formal/dialects/fortran.rs trait-method while_statement 1189
-  'module:js/src/formal/dialects/gml.js'
-    kind module
-    files
-      javascript
-        js/src/formal/dialects/gml.js
-          sha256 ca597c14e1804e69148fe310b45ad13d149dbea41c4be92291a40a26722b04bf
-          reexports
-      rust
-        rust/src/formal/dialects/gml.rs
-          sha256 e04ad95d05ca346807271140fc82d370859e00525ed4bb17fddbb38c5167215c
-          reexports
-    api
-      countingloop
-        implementations
-          rust
-            rust/src/formal/dialects/gml.rs trait-method counting_loop 259
-      gml
-        implementations
-          javascript
-            js/src/formal/dialects/gml.js VariableDeclarator gml 276
-      interpolation
-        implementations
-          rust
-            rust/src/formal/dialects/gml.rs trait-method interpolation 304
-      print
-        implementations
-          rust
-            rust/src/formal/dialects/gml.rs trait-method print 286
-      program
-        implementations
-          rust
-            rust/src/formal/dialects/gml.rs trait-method program 243
-            rust/src/formal/dialects/gml.rs trait-method program 253
-      quote
-        implementations
-          rust
-            rust/src/formal/dialects/gml.rs trait-method quote 277

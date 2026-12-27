@@ -1,4 +1,64 @@
 modules:
+  'module:js/src/formal/pointer-aliases.js'
+    kind module
+    files
+      javascript
+        js/src/formal/pointer-aliases.js
+          sha256 0bbf82f6ee248205b1f637caf4e358903a79a3ddbf88a8b2eebc5a2634b708f2
+          reexports
+      rust
+        rust/src/formal/pointer_aliases.rs
+          sha256 6f56a2878b551aba99b98c11cbe956e422a872159cfeea7e019f96b3e8936013
+          reexports
+    api
+      fragment
+        implementations
+          rust
+            rust/src/formal/pointer_aliases.rs function fragment 126
+      lower
+        implementations
+          rust
+            rust/src/formal/pointer_aliases.rs function lower 88
+      pointeraliases
+        implementations
+          javascript
+            js/src/formal/pointer-aliases.js function pointerAliases 88
+      referencefragment
+        implementations
+          javascript
+            js/src/formal/pointer-aliases.js function referenceFragment 165
+      write
+        implementations
+          rust
+            rust/src/formal/pointer_aliases.rs function write 185
+      writereferencefragment
+        implementations
+          javascript
+            js/src/formal/pointer-aliases.js function writeReferenceFragment 182
+  'module:js/src/formal/power.js'
+    kind module
+    files
+      javascript
+        js/src/formal/power.js
+          sha256 dd3950d988925cf2aaad8cc2e7151c5843da4841bd8d6aa17b30d697dd0e7ca0
+          reexports
+      rust
+        rust/src/formal/power.rs
+          sha256 e6f47589e2a967b881d2a645876db3c2973904720a3ae5b51f6345b8cb76c3f7
+          reexports
+    api
+      powersymbol
+        implementations
+          javascript
+            js/src/formal/power.js function powerSymbol 18
+          rust
+            rust/src/formal/power.rs function power_symbol 6
+      writepower
+        implementations
+          javascript
+            js/src/formal/power.js function writePower 22
+          rust
+            rust/src/formal/power.rs function write_power 15
   'module:js/src/formal/print-rules.js'
     kind module
     files

@@ -1,4 +1,41 @@
 modules:
+  'module:js/src/formal/dialects/gml.js'
+    kind module
+    files
+      javascript
+        js/src/formal/dialects/gml.js
+          sha256 ca597c14e1804e69148fe310b45ad13d149dbea41c4be92291a40a26722b04bf
+          reexports
+      rust
+        rust/src/formal/dialects/gml.rs
+          sha256 e04ad95d05ca346807271140fc82d370859e00525ed4bb17fddbb38c5167215c
+          reexports
+    api
+      countingloop
+        implementations
+          rust
+            rust/src/formal/dialects/gml.rs trait-method counting_loop 259
+      gml
+        implementations
+          javascript
+            js/src/formal/dialects/gml.js VariableDeclarator gml 276
+      interpolation
+        implementations
+          rust
+            rust/src/formal/dialects/gml.rs trait-method interpolation 304
+      print
+        implementations
+          rust
+            rust/src/formal/dialects/gml.rs trait-method print 286
+      program
+        implementations
+          rust
+            rust/src/formal/dialects/gml.rs trait-method program 243
+            rust/src/formal/dialects/gml.rs trait-method program 253
+      quote
+        implementations
+          rust
+            rust/src/formal/dialects/gml.rs trait-method quote 277
   'module:js/src/formal/dialects/go.js'
     kind module
     files

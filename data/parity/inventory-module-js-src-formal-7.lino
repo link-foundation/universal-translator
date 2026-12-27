@@ -4,7 +4,7 @@ modules:
     files
       javascript
         js/src/formal/stepped-range.js
-          sha256 72208902b5659893ed8b2492c9c84d4ce774283262ca63d0ced62c3c3dfcf6ff
+          sha256 6ef1093223f92cc8c913f6b8ab18eefbc4aaf6fb2e4ef9bfa145c64d59638199
           reexports
       rust
         rust/src/formal/stepped_range.rs
@@ -69,6 +69,10 @@ modules:
             js/src/formal/stepped-range.js function literalRangeBound 54
           rust
             rust/src/formal/stepped_range.rs function literal_range_bound 56
+      literalsteppedheader
+        implementations
+          javascript
+            js/src/formal/stepped-range.js function literalSteppedHeader 387
       literalsteppedtarget
         implementations
           javascript
