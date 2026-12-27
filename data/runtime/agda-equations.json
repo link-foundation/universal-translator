@@ -592,6 +592,27 @@
     "file-bytes",
     "random-below"
   ],
+  "standardImports": [
+    "use strict",
+    "use warnings",
+    "package main",
+    "import \"fmt\"",
+    "#include <algorithm>",
+    "#include <array>",
+    "#include <iostream>",
+    "#include <optional>",
+    "#include <string>",
+    "#include <string_view>",
+    "#include <tuple>",
+    "using namespace std",
+    "using std::string"
+  ],
+  "booleanComparison": [
+    "postulate notEqualBOp : Bool → Bool → Bool",
+    "{-# COMPILE GHC notEqualBOp = (/=) #-}",
+    "notEqualB : IO Bool → IO Bool → IO Bool",
+    "notEqualB = lift₂ notEqualBOp"
+  ],
   "predicates": [
     "invert : Bool → IO Bool",
     "invert true = return false",

@@ -5,6 +5,7 @@ import {
   commandLine,
   runtimeFeatures,
   growth,
+  booleanComparison,
   predicates,
   prefix,
   network,
@@ -92,6 +93,14 @@ function call(term) {
     return node('Call', {
       callee: name(head, 'f'),
       arguments: args.map(expression),
+    });
+  }
+  if (head === 'notEqualB') {
+    arity(term, 2);
+    return node('Binary', {
+      operator: 'notEqual',
+      left: { ...expression(args[0]), type: 'boolean' },
+      right: { ...expression(args[1]), type: 'boolean' },
     });
   }
   if (operators.has(head)) {
@@ -367,32 +376,29 @@ function equation(signature, line) {
 }
 function readRuntime(source) {
   let rest = source.slice(prefix.length);
-  const cli = rest.startsWith(commandLine);
-  if (cli) {
-    rest = rest.slice(commandLine.length);
-  }
-  const append = rest.startsWith(growth);
-  if (append) {
-    rest = rest.slice(growth.length);
-  }
-  const withPredicates = rest.startsWith(predicates);
-  if (withPredicates) {
-    rest = rest.slice(predicates.length);
-  }
-  const withRandom = rest.startsWith(random);
-  if (withRandom) {
-    rest = rest.slice(random.length);
+  const flags = {};
+  for (const [key, body] of Object.entries({
+    cli: commandLine,
+    append: growth,
+    predicates,
+    booleanComparison,
+    random,
+  })) {
+    flags[key] = rest.startsWith(body);
+    if (flags[key]) {
+      rest = rest.slice(body.length);
+    }
   }
   if (rest.startsWith(network)) {
     rest = rest.slice(network.length);
   }
-  return { rest, cli, append, withPredicates, withRandom };
+  return { rest, flags };
 }
 export function readAgda(source, target) {
   if (target !== 'agda' || !source.startsWith(prefix)) {
     return;
   }
-  const { rest, cli, append, withPredicates, withRandom } = readRuntime(source);
+  const { rest, flags } = readRuntime(source);
   expect(rest.length <= 64001);
   const lines = rest.trim().split('\n');
   const functions = [];
@@ -410,15 +416,10 @@ export function readAgda(source, target) {
   );
   const main = application(lines[1].slice(7));
   arity(main, 1);
-  expect(main[0] === (cli ? 'executeStatus' : 'execute'));
+  expect(main[0] === (flags.cli ? 'executeStatus' : 'execute'));
   const items = [...functions, ...body(main[1]).statements];
-  const flags = runtimeFeatures(items);
-  expect(
-    flags.cli === cli &&
-      flags.append === append &&
-      flags.predicates === withPredicates &&
-      flags.random === withRandom
-  );
+  const needed = runtimeFeatures(items);
+  expect(Object.keys(flags).every((key) => flags[key] === needed[key]));
   return { ...sourceTree(source, target, { items }), items };
 }
 

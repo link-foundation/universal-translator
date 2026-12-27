@@ -414,3 +414,28 @@ fn agda_negated_map_membership_preserves_the_lookup_key() {
             .contains(r#"(notB (mapHas (fetch v-colors) (string "blue")))"#)
     );
 }
+
+#[test]
+fn agda_preserves_lowered_arithmetic_and_standard_io() {
+    let t = Translator::new();
+    let programs: std::collections::BTreeMap<String, String> =
+        serde_json::from_str(include_str!("fixtures/agda-programs.json")).unwrap();
+    for (file, language) in programs {
+        let source = std::fs::read_to_string(format!(
+            "{}/examples/programs/{file}",
+            env!("CARGO_MANIFEST_DIR")
+        ))
+        .unwrap();
+        let checked = universal_translator::check_equivalence(
+            &t,
+            (&source, &language),
+            (None, "agda"),
+            universal_translator::Options::default(),
+        )
+        .unwrap();
+        assert!(checked.equivalent, "{file}: {:?}", checked.differences);
+        if matches!(language.as_str(), "ruby" | "perl" | "python") {
+            assert!(checked.translation.contains("(notEqualB (lessI "));
+        }
+    }
+}

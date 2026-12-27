@@ -2,7 +2,9 @@
 //! variables. Only the typed IO library has a special treatment here.
 use super::{
     Node,
-    agda_equations::{COMMAND_LINE, DATA, GROWTH, IDENT, NETWORK, PREDICATES, PREFIX, RANDOM},
+    agda_equations::{
+        BOOLEAN_COMPARISON, COMMAND_LINE, DATA, GROWTH, IDENT, NETWORK, PREDICATES, PREFIX, RANDOM,
+    },
     block, number, text,
 };
 use regex::Regex;
@@ -102,6 +104,15 @@ impl<'a> Term<'a> {
                 Node::new("Call")
                     .with("callee", name(self.head, "f")?)
                     .with("arguments", args),
+            );
+        }
+        if self.head == "notEqualB" {
+            let [left, right]: [Node; 2] = args.try_into().ok()?;
+            return Some(
+                Node::new("Binary")
+                    .with("operator", "notEqual")
+                    .with("left", left.with("type", "boolean"))
+                    .with("right", right.with("type", "boolean")),
             );
         }
         if let Some(op) = reverse("ops", self.head) {
@@ -381,6 +392,8 @@ pub(crate) fn read(source: &str) -> Option<Node> {
     let rest = append.unwrap_or(rest);
     let predicates = rest.strip_prefix(PREDICATES.as_str());
     let rest = predicates.unwrap_or(rest);
+    let comparison = rest.strip_prefix(BOOLEAN_COMPARISON.as_str());
+    let rest = comparison.unwrap_or(rest);
     let random = rest.strip_prefix(RANDOM.as_str());
     let rest = random.unwrap_or(rest);
     let rest = rest.strip_prefix(NETWORK.as_str()).unwrap_or(rest);
@@ -415,6 +428,7 @@ pub(crate) fn read(source: &str) -> Option<Node> {
     if flags.cli != cli.is_some()
         || flags.append != append.is_some()
         || flags.predicates != predicates.is_some()
+        || flags.boolean_comparison != comparison.is_some()
         || flags.random != random.is_some()
     {
         return None;

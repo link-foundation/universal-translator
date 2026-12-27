@@ -3,6 +3,7 @@ import { expect, it } from 'test-anywhere';
 import { createTranslator, checkEquivalence } from '../src/index.js';
 import { application, growth } from '../src/meta/agda-equations.js';
 import samples from '../../rust/tests/fixtures/agda-actions.json' with { type: 'json' };
+import programs from '../../rust/tests/fixtures/agda-programs.json' with { type: 'json' };
 const translator = createTranslator();
 for (const [file, body] of Object.entries(samples)) {
   it(`reads and writes typed Agda expressions for ${file}`, () => {
@@ -192,3 +193,27 @@ it('preserves negated Agda map membership and the lookup key', () => {
     }).equivalent
   ).toBe(false);
 });
+
+for (const [file, from] of Object.entries(programs)) {
+  it(`round-trips lowered arithmetic and standard IO through Agda for ${file}`, () => {
+    const source = readFileSync(
+      new URL(`../../examples/programs/${file}`, import.meta.url),
+      'utf8'
+    );
+    const { equivalent, translation } = checkEquivalence(translator, {
+      source,
+      from,
+      to: 'agda',
+    });
+    expect(equivalent).toBe(true);
+    if (['perl', 'ruby', 'python'].includes(from)) {
+      expect(translation).toContain('(notEqualB (lessI ');
+      expect(() =>
+        translator.toMeta(
+          translation.replace('notEqualBOp = (/=)', 'notEqualBOp = (==)'),
+          'agda'
+        )
+      ).toThrow();
+    }
+  });
+}

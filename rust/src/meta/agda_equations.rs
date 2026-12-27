@@ -18,6 +18,8 @@ fn lines(key: &str) -> String {
         .collect()
 }
 pub(super) static PREFIX: LazyLock<String> = LazyLock::new(|| lines("library"));
+pub(super) static BOOLEAN_COMPARISON: LazyLock<String> =
+    LazyLock::new(|| lines("booleanComparison"));
 pub(super) static PREDICATES: LazyLock<String> = LazyLock::new(|| lines("predicates"));
 pub(super) static GROWTH: LazyLock<String> = LazyLock::new(|| lines("growth"));
 pub(super) static COMMAND_LINE: LazyLock<String> = LazyLock::new(|| lines("commandLine"));
@@ -91,7 +93,7 @@ fn call(x: &Node) -> Option<String> {
     Some(format!("({})", terms.join(" ")))
 }
 fn shown(x: &Node) -> Option<String> {
-    let f = match x.str("type")? {
+    let f = match if x.is("Text") { "text" } else { x.str("type")? } {
         "integer" => "asInt",
         "real" => "asDecimal",
         "text" => "asText",
@@ -99,7 +101,21 @@ fn shown(x: &Node) -> Option<String> {
     };
     Some(format!("({f} {})", expr(x)?))
 }
+fn boolean_inequality(x: &Node) -> bool {
+    x.is("Binary")
+        && x.str("operator") == Some("notEqual")
+        && ["left", "right"]
+            .iter()
+            .all(|field| x.node(field).and_then(|v| v.str("type")) == Some("boolean"))
+}
 fn binary(x: &Node) -> Option<String> {
+    if boolean_inequality(x) {
+        return Some(format!(
+            "(notEqualB {} {})",
+            expr(x.node("left")?)?,
+            expr(x.node("right")?)?
+        ));
+    }
     let mut key = x.str("operator")?.to_owned();
     let expected = if x.str("type") == Some("real") {
         if key != "realDivide" {
@@ -337,6 +353,7 @@ pub(super) struct RuntimeFeatures {
     pub cli: bool,
     pub append: bool,
     pub predicates: bool,
+    pub boolean_comparison: bool,
     pub random: bool,
 }
 pub(super) fn runtime_features(program: &Node) -> RuntimeFeatures {
@@ -345,6 +362,7 @@ pub(super) fn runtime_features(program: &Node) -> RuntimeFeatures {
         flags.cli |= x.is("ProcessArguments") && x.flag("includeProgram") == Some(true);
         flags.append |= x.is("ArrayAppend");
         flags.predicates |= x.is("Unary") || x.str("operation") == Some("map-has");
+        flags.boolean_comparison |= boolean_inequality(x);
         flags.random |= x.is("RandomBelow");
     });
     flags
@@ -378,9 +396,12 @@ fn needs_io(program: &Node) -> bool {
     needed
 }
 pub(crate) fn plan(program: &Node) -> Option<String> {
+    let imports = program.texts("imports");
     if !program.is("Program")
         || !program.nodes("imports").is_empty()
-        || (program.nodes("definitions").is_empty() && !needs_io(program))
+        || (program.nodes("definitions").is_empty()
+            && !imports.iter().any(|s| s == "#include <iostream>")
+            && !needs_io(program))
     {
         return None;
     }
@@ -398,11 +419,15 @@ pub(crate) fn plan(program: &Node) -> Option<String> {
         body.push('\n');
     }
     let flags = runtime_features(program);
+    let standard = DATA["standardImports"].as_array()?;
+    if !(flags.cli && imports == ["#include <stdio.h>"])
+        && imports
+            .iter()
+            .any(|item| !standard.iter().any(|v| v == item.as_str()))
+    {
+        return None;
+    }
     let (cli, execute) = if flags.cli {
-        let imports = program.texts("imports");
-        if !imports.is_empty() && imports != ["#include <stdio.h>"] {
-            return None;
-        }
         (COMMAND_LINE.as_str(), "executeStatus")
     } else {
         ("", "execute")
@@ -425,9 +450,14 @@ pub(crate) fn plan(program: &Node) -> Option<String> {
     } else {
         ""
     };
+    let comparison = if flags.boolean_comparison {
+        BOOLEAN_COMPARISON.as_str()
+    } else {
+        ""
+    };
     let random = if flags.random { RANDOM.as_str() } else { "" };
     Some(format!(
-        "{}{cli}{growth}{predicates}{random}{net}\n{body}",
+        "{}{cli}{growth}{predicates}{comparison}{random}{net}\n{body}",
         PREFIX.as_str()
     ))
 }

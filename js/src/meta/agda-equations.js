@@ -5,6 +5,7 @@ import { walk } from './tree.js';
 const { types, ops, calls } = data;
 const prefix = `${data.library.join('\n')}\n`;
 const random = `${data.random.join('\n')}\n`;
+export const booleanComparison = `${data.booleanComparison.join('\n')}\n`;
 export const predicates = `${data.predicates.join('\n')}\n`;
 export const growth = `${data.growth.join('\n')}\n`;
 export const commandLine = `${data.commandLine.join('\n')}\n`;
@@ -54,10 +55,23 @@ function builtin(x) {
   return app(spec[0], ...args.map(expr));
 }
 function show(x) {
-  const fn = { integer: 'asInt', real: 'asDecimal', text: 'asText' }[x.type];
+  const fn = { integer: 'asInt', real: 'asDecimal', text: 'asText' }[
+    x.kind === 'Text' ? 'text' : x.type
+  ];
   return app(requireValue(fn), expr(x));
 }
+function booleanInequality(x) {
+  return (
+    x.kind === 'Binary' &&
+    x.operator === 'notEqual' &&
+    x.left.type === 'boolean' &&
+    x.right.type === 'boolean'
+  );
+}
 function binary(x) {
+  if (booleanInequality(x)) {
+    return app('notEqualB', expr(x.left), expr(x.right));
+  }
   const key =
     x.type === 'real' && x.operator !== 'realDivide'
       ? `${x.operator}-real`
@@ -249,11 +263,18 @@ function equation(f) {
   ];
 }
 export function runtimeFeatures(program) {
-  const flags = { cli: false, append: false, predicates: false, random: false };
+  const flags = {
+    cli: false,
+    append: false,
+    booleanComparison: false,
+    predicates: false,
+    random: false,
+  };
   walk(program, (x) => {
     flags.cli ||= x.kind === 'ProcessArguments' && x.includeProgram === true;
     flags.append ||= x.kind === 'ArrayAppend';
     flags.predicates ||= x.kind === 'Unary' || x.operation === 'map-has';
+    flags.booleanComparison ||= booleanInequality(x);
     flags.random ||= x.kind === 'RandomBelow';
   });
   return flags;
@@ -264,6 +285,7 @@ function runtime(flags) {
     (flags.cli ? commandLine : '') +
     (flags.append ? growth : '') +
     (flags.predicates ? predicates : '') +
+    (flags.booleanComparison ? booleanComparison : '') +
     (flags.random ? random : '')
   );
 }
@@ -361,6 +383,7 @@ export function application(source) {
 function supportsImports(imports, cli) {
   return (
     !imports?.length ||
+    imports.every((item) => data.standardImports.includes(item)) ||
     (cli && imports.length === 1 && imports[0] === '#include <stdio.h>')
   );
 }
@@ -368,7 +391,9 @@ export function agdaPlan(program, target) {
   if (
     target !== 'agda' ||
     program.kind !== 'Program' ||
-    (!program.definitions?.length && !needsIO(program))
+    (!program.definitions?.length &&
+      !program.imports?.includes('#include <iostream>') &&
+      !needsIO(program))
   ) {
     return;
   }
