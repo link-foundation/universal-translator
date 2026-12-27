@@ -1,0 +1,65 @@
+// SQLite can evaluate both operands of a boolean expression. Preserve the
+// source's short-circuit order before an indexed read by using separate rows.
+function indexed(value) {
+  if (!value || typeof value !== 'object') {
+    return false;
+  }
+  return (
+    value[0] === 'element' ||
+    value.callee?.[1] === 'scalar-at' ||
+    Object.values(value).some(indexed)
+  );
+}
+
+function guarded([kind, args]) {
+  return (
+    ['and', 'or'].includes(kind) && (indexed(args.right) || guarded(args.left))
+  );
+}
+
+function test(flow, condition, term) {
+  const [kind, args] = condition;
+  if (!guarded(condition)) {
+    const expression = term(condition);
+    return ['name', 'not', 'call'].includes(kind)
+      ? `(${expression} <> 0)`
+      : expression;
+  }
+  const and = kind === 'and';
+  const key = flow.bind('0');
+  const left = flow.emit({ test: test(flow, args.left, term) });
+  if (!and) {
+    flow.emit({ key, value: '1' });
+    const jump = flow.emit({});
+    left.next = flow.steps.length;
+    const right = flow.emit({ test: test(flow, args.right, term) });
+    flow.emit({ key, value: '1' });
+    right.next = flow.steps.length;
+    jump.next = flow.steps.length;
+  } else {
+    const right = flow.emit({ test: test(flow, args.right, term) });
+    flow.emit({ key, value: '1' });
+    left.next = right.next = flow.steps.length;
+  }
+  return `(${key} = 1)`;
+}
+
+export function branchTest(flow, item, term) {
+  return test(flow, item.condition, term);
+}
+
+// Recompute a guarded right operand on each iteration. A failed test
+// exits the loop before the original body can observe a missing element.
+export function splitLoop(item) {
+  if (item.kind !== 'while' || !guarded(item.condition)) {
+    return item;
+  }
+  return {
+    ...item,
+    condition: ['equal', { left: ['number', '1'], right: ['number', '1'] }],
+    body: [
+      { kind: 'if', condition: item.condition, body: item.body },
+      { kind: 'else', body: [{ kind: 'break-loop' }] },
+    ],
+  };
+}

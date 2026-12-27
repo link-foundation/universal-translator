@@ -135,6 +135,17 @@ export function textComparison(flow, scope, kind, args, operator, sub) {
       return `(${flag} ${operator} 0)`;
     }
   }
+  if (
+    flow.scalars &&
+    ['equal', 'not-equal'].includes(kind) &&
+    args.right[0] === 'name' &&
+    args.left[1]?.callee?.[1] === 'scalar-at'
+  ) {
+    const right = sub(args.right);
+    if (right.alphabet && right.length === '1') {
+      return `(${sub(args.left)} ${operator} ${flow.element(right, '0')})`;
+    }
+  }
   if (flow.scalars) {
     return scalarComparison(flow.scalars, scope, args, operator, sub);
   }

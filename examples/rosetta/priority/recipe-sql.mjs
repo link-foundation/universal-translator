@@ -1,3 +1,10 @@
+import { branchTest, splitLoop } from './recipe-sql-guards.mjs';
+import {
+  indexedText,
+  lookupAlphabet,
+  scalarOutput,
+} from './recipe-sql-scalars.mjs';
+import { loopResult } from './recipe-sql-returns.mjs';
 import {
   textComparison,
   scalarTables,
@@ -42,7 +49,18 @@ function numeric(value) {
   return value;
 }
 
-function modifiesTable(items, key) {
+function joinsText(kind, a) {
+  return kind === 'add' && (a.right[0] === 'text' || a.left[0] === 'text');
+}
+
+function assigns(items = [], key) {
+  return items.some(
+    (row) =>
+      (row.kind === 'assign' && row.name[1] === key) || assigns(row.body, key)
+  );
+}
+
+function modifiesTable(items = [], key) {
   return items.some(
     (row) => row.name?.[1] === key || modifiesTable(row.body, key)
   );
@@ -79,47 +97,6 @@ function decreasingLoop(fn) {
   );
 }
 
-// Convert an early boolean return inside a final loop to a flag and
-// break. The fallback return is a literal, so initialization is pure.
-function loopResult(body) {
-  const loop = body.at(-2),
-    fallback = body.at(-1);
-  if (
-    loop?.kind !== 'while' ||
-    fallback.kind !== 'return-value' ||
-    fallback.value[0] !== 'bool'
-  ) {
-    return body;
-  }
-  const name = ['name', Symbol('resultFlag')];
-  let changed = false;
-  const items = loop.body.map((item) => {
-    if (
-      item.kind !== 'if' ||
-      item.body.length !== 1 ||
-      item.body[0].kind !== 'return-value'
-    ) {
-      return item;
-    }
-    changed = true;
-    return {
-      ...item,
-      body: [
-        { kind: 'assign', name, value: item.body[0].value },
-        { kind: 'break-loop' },
-      ],
-    };
-  });
-  if (!changed) {
-    return body;
-  }
-  return [
-    ...body.slice(0, -2),
-    { kind: 'declare', name, value: fallback.value },
-    { ...loop, body: items },
-    { kind: 'return-value', value: name },
-  ];
-}
 function numericElements([kind, a]) {
   if (kind === 'new-array' && a.length[0] === 'number' && a.length[1] === '0') {
     return [];
@@ -150,6 +127,7 @@ class Flow {
   columns = [];
   active = new Set();
   strings = new Set();
+  domains = new Map();
   flags = new Map();
   integers = new Set();
   emit(fields) {
@@ -190,7 +168,10 @@ class Flow {
     if (['array', 'element', 'length', 'new-array'].includes(kind)) {
       return this.vector(kind, a, sub);
     }
-    if (kind === 'add' && a.right[0] === 'text') {
+    return this.operation(kind, a, scope, sub);
+  }
+  operation(kind, a, scope, sub) {
+    if (joinsText(kind, a)) {
       return this.join(a, sub);
     }
     const comparison = textComparison(
@@ -313,12 +294,19 @@ class Flow {
       this.tables.set(text, this.column(codePoints(text)));
     }
     scalars?.prepare();
+    if (scalars) {
+      this.indexed = indexedText(this, items, filledArray);
+    }
     const constants = this.batchTables(items, projection, inputs);
     const statements = items.filter((item) => !constants.has(item.name?.[1]));
     this.inputLoop(body.length, (select, index) => {
       const scope = new Map(constants);
       for (const [param, input] of inputs) {
-        scope.set(param, input.read(select, index));
+        const value = input.read(select, index);
+        scope.set(param, value);
+        if (input.numbers && !modifiesTable(items, param)) {
+          this.domains.set(value, input.numbers);
+        }
       }
       const result = this.block(loopResult(statements), scope);
       if (!projection) {
@@ -697,6 +685,18 @@ class Flow {
       return this.element(source, sub(index));
     }
   }
+  argument(fn, name, arg) {
+    if (arg.startsWith?.("'")) {
+      return this.textBinding(arg);
+    }
+    if (
+      typeof arg === 'object' ||
+      (arg.startsWith('v_') && !assigns(fn.body, name))
+    ) {
+      return arg;
+    }
+    return this.bind(arg);
+  }
   invoke(a, sub) {
     const fn = a.target ? sub(a.target) : this.functions.get(a.callee[1]);
     if (!fn || this.active.has(fn)) {
@@ -714,14 +714,7 @@ class Flow {
     }
     for (const [i, param] of params.entries()) {
       const arg = args[i];
-      local.set(
-        param[1],
-        arg.startsWith?.("'")
-          ? this.textBinding(arg)
-          : typeof arg === 'object' || arg.startsWith('v_')
-            ? arg
-            : this.bind(arg)
-      );
+      local.set(param[1], this.argument(fn, param[1], arg));
     }
     this.active.add(fn);
     const result = this.block(loopResult(fn.body), local);
@@ -778,14 +771,14 @@ class Flow {
 
   join(a, sub) {
     const parts = [];
-    function flatten(term) {
+    const flatten = (term) => {
       if (term[0] === 'join') {
         flatten(term[1].left);
         flatten(term[1].right);
       } else {
-        parts.push(scalarTerm(sub(term)));
+        parts.push(scalarTerm(scalarOutput(this, sub(term), quote)));
       }
-    }
+    };
     flatten(['join', a]);
     if (parts.every((v) => v.startsWith("'") || v.startsWith('(SELECT'))) {
       return parts.join(' || ');
@@ -844,16 +837,30 @@ class Flow {
     branch.next = this.steps.length;
     return { array: key, length };
   }
-  declare(item, scope, term) {
-    const { name, value } = item;
+  vectorBinding(item, scope, term) {
+    const { name } = item;
+    if (this.indexed?.has(item)) {
+      const source = this.indexed.get(item);
+      scope.set(
+        name[1],
+        source.mutable ? { ...source, length: this.bind('0') } : source
+      );
+      return true;
+    }
     if (this.helperArrays?.has(item)) {
       const { array, values } = this.helperArrays.get(item);
       values.forEach((n, i) => this.arrayWrite(array, String(i), n));
       scope.set(name[1], array);
-      return;
+      return true;
     }
     if (this.tables?.has(item)) {
       scope.set(name[1], this.resetArray(item, term));
+      return true;
+    }
+  }
+  declare(item, scope, term) {
+    const { name, value } = item;
+    if (this.vectorBinding(item, scope, term)) {
       return;
     }
     const initial = term(value);
@@ -878,7 +885,9 @@ class Flow {
     }
     if (kind === 'call' && arg.callee[1] === 'scalar-at') {
       const source = arg.arguments[1][0];
-      return source[0] === 'text' ? new Set(source[1]) : term(source).alphabet;
+      return source[0] === 'text'
+        ? new Set(source[1])
+        : lookupAlphabet(term(source), arg.arguments[1][1], term, this.domains);
     }
   }
 
@@ -911,12 +920,28 @@ class Flow {
     return true;
   }
 
+  appendScalar(key, value, term) {
+    const { left, right } = value[1];
+    if (value[0] !== 'add' || left[0] !== 'name' || term(left) !== key) {
+      unsupported('scalar assignment');
+    }
+    const alphabet = this.alphabet(right, term) ?? unsupported('scalar append');
+    for (const ch of alphabet) {
+      key.alphabet.add(ch);
+    }
+    this.arrayWrite(key, key.length, term(right));
+    this.emit({ key: key.length, value: `(${key.length} + 1)` });
+  }
   write(item, scope, term) {
     const { kind, name, value } = item;
     if (kind === 'declare') {
       this.declare(item, scope, term);
     } else if (kind === 'assign') {
       const key = term(name);
+      if (key.mutable && key.alphabet) {
+        this.appendScalar(key, value, term);
+        return;
+      }
       if (key.startsWith?.('(SELECT')) {
         const next = term(value);
         if (!next.includes(' || ')) {
@@ -956,16 +981,16 @@ class Flow {
       ) {
         unsupported('range');
       }
-      counter = this.bind(term(item.start));
+      const start = term(item.start);
+      const upper = item.last[1].left;
+      const end = upper[0] === 'element' ? this.bind(term(upper)) : term(upper);
+      counter = this.bind(start);
       this.integers.add(counter);
       local.set(variable[1], counter);
-      test = `(${counter} < ${term(item.last[1].left)})`;
+      test = `(${counter} < ${end})`;
     } else {
       const before = this.steps.length;
-      test = term(item.condition);
-      if (['name', 'not', 'call'].includes(item.condition[0])) {
-        test = `(${test} <> 0)`;
-      }
+      test = branchTest(this, item, term);
       if (loop && this.steps.length !== before) {
         unsupported('while call');
       }
@@ -974,7 +999,7 @@ class Flow {
   }
 
   control(items, i, scope, exits, term) {
-    const item = items[i];
+    const item = splitLoop(items[i]);
     const { kind } = item;
     const { local, loop, breaks, counter, test } = this.guard(
       item,
