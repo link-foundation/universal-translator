@@ -7,7 +7,18 @@ export { byteOffsets } from './source-spans.js';
 // Observe the grammar's existing methods, including dialect overrides. Only
 // nodes reachable from the accepted parse become productions in the CST.
 export function concreteParser(parser, source) {
-  const locate = sourceLocator(source);
+  return observeParser(parser, sourceLocator(source));
+}
+
+// Nested expression parsers share the source index of the enclosing parse.
+const locators = new WeakMap();
+
+export function nestedParser(parent, parser) {
+  const locate = locators.get(parent);
+  return locate ? observeParser(parser, locate).parser : parser;
+}
+
+function observeParser(parser, locate) {
   for (const token of parser.tokens) {
     if (token.rawSpan) {
       withOrigin(token, locate(...token.rawSpan));
@@ -44,6 +55,7 @@ export function concreteParser(parser, source) {
       return methods.get(key);
     },
   });
+  locators.set(proxy, locate);
   return { parser: proxy, locations };
 }
 

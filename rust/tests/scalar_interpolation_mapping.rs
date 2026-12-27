@@ -1,0 +1,48 @@
+use universal_translator::{ByteRange, Options, TextLayout, Translator};
+
+fn references(text: &str) -> Vec<ByteRange> {
+    text.match_indices("alpha")
+        .skip(1)
+        .map(|(start, name)| ByteRange {
+            start,
+            end: start + name.len(),
+        })
+        .collect()
+}
+
+#[test]
+fn repeated_arguments_in_blood_and_kova_output_fields() {
+    let translator = Translator::new();
+    let source = "function delta(a, b) { return a - b; }\n\
+        const label = \"🍀é\";\n\
+        const alpha = 17;\n\
+        console.log(delta(alpha, alpha));\n\
+        console.log(alpha - alpha);\n";
+    for language in ["blood", "kova"] {
+        let options = || Options {
+            layout: TextLayout::Target,
+            ..Options::default()
+        };
+        let emitted = translator
+            .translate_partial(source, "javascript", language, options(), false)
+            .unwrap();
+        let input = emitted.text.replace('\n', "\r\n");
+        let result = translator
+            .translate_partial(&input, language, "javascript", options(), false)
+            .unwrap();
+        assert!(result.complete);
+        let before = references(&input);
+        let after = references(&result.text);
+        assert_eq!(before.len(), 4);
+        assert_eq!(after.len(), 4);
+        for (origin, target) in before.into_iter().zip(after) {
+            let matches = result
+                .region_map
+                .iter()
+                .filter(|pair| pair.source == origin)
+                .map(|pair| pair.target)
+                .collect::<Vec<_>>();
+            assert_eq!(matches, [target], "{language}");
+        }
+    }
+}

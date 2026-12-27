@@ -1,8 +1,10 @@
 import { bracedDelimiterEnd, hasNestedQuotes } from './lexer/interpolation.js';
 import { decodeEscapes, SyntaxError, tokenize } from './lexer.js';
 import { node, text } from '../meta/tree.js';
+import { nestedParser } from '../translation/concrete-syntax.js';
 
-export function parseTextLiteral(token, syntax, DialectParser) {
+export function parseTextLiteral(token, parent) {
+  const { syntax } = parent;
   const style =
     token.quote === "'" && ['php', 'ruby'].includes(syntax.id)
       ? 'plain'
@@ -25,11 +27,7 @@ export function parseTextLiteral(token, syntax, DialectParser) {
     if (typeof piece === 'string') {
       parts.push(text(decode(piece)));
     } else {
-      const innerSyntax = { ...syntax, variableSigil: '$' };
-      const parser = new DialectParser(
-        fieldTokens(piece.code, innerSyntax, style),
-        innerSyntax
-      );
+      const parser = fieldParser(parent, token, piece, style);
       const expression = parser.expression();
       while (parser.peek().type === 'newline') {
         parser.next();
@@ -55,6 +53,24 @@ export function parseTextLiteral(token, syntax, DialectParser) {
     return parts[0];
   }
   return node('Interpolation', { parts });
+}
+
+function fieldParser(parent, token, piece, style) {
+  const { syntax, constructor: DialectParser } = parent;
+  const innerSyntax = { ...syntax, variableSigil: '$' };
+  const tokens = fieldTokens(piece.code, innerSyntax, style);
+  const located = style === 'quoted-dollar-braces' && token.rawSpan;
+  if (located) {
+    // The lexer counts from the opening quote, the splitter from its content.
+    const base = token.rawSpan[0] + 1 + piece.start;
+    for (const item of tokens) {
+      if (item.rawSpan) {
+        item.rawSpan = item.rawSpan.map((offset) => base + offset);
+      }
+    }
+  }
+  const inner = new DialectParser(tokens, innerSyntax);
+  return located ? nestedParser(parent, inner) : inner;
 }
 
 // Within an expression a comment separates tokens without introducing
@@ -118,7 +134,7 @@ function splitInterpolation(value, style, nim) {
     const code = embeddedCode(value, index, style);
     if (code) {
       flush();
-      pieces.push({ code: code.code });
+      pieces.push(code);
       index = code.end;
       continue;
     }
@@ -182,7 +198,11 @@ function embeddedCode(value, index, style) {
       0
     );
   }
-  return { code: keep + value.slice(index + open.length, end - 1), end };
+  return {
+    code: keep + value.slice(index + open.length, end - 1),
+    start: index + open.length - keep.length,
+    end,
+  };
 }
 
 // The index just after the bracket that closes one already opened.

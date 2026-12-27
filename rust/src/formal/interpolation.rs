@@ -51,21 +51,35 @@ pub fn split_interpolation(
     style: InterpolationStyle,
     nim: bool,
 ) -> Parsed<Vec<Piece>> {
+    Ok(positioned_pieces(value, style, nim)?
+        .into_iter()
+        .map(|(piece, _)| piece)
+        .collect())
+}
+
+// Character offsets in the original literal, before decoding its escapes.
+pub(super) fn positioned_pieces(
+    value: &str,
+    style: InterpolationStyle,
+    nim: bool,
+) -> Parsed<Vec<(Piece, usize)>> {
     let characters: Vec<char> = value.chars().collect();
     let mut pieces = Vec::new();
     let mut literal = String::new();
     let mut index = 0;
+    let mut literal_start = 0;
     while index < characters.len() {
         if nim && characters[index] == '\\' {
             literal.push('\\');
             index += 1;
             continue;
         }
-        if let Some((code, end)) = embedded_code(&characters, index, style)? {
+        if let Some((code, start, end)) = embedded_code(&characters, index, style)? {
             if !literal.is_empty() {
-                pieces.push(Piece::Literal(std::mem::take(&mut literal)));
+                pieces.push((Piece::Literal(std::mem::take(&mut literal)), literal_start));
             }
-            pieces.push(Piece::Code(code));
+            pieces.push((Piece::Code(code), start));
+            literal_start = end;
             index = end;
             continue;
         }
@@ -79,7 +93,7 @@ pub fn split_interpolation(
         index += length;
     }
     if !literal.is_empty() {
-        pieces.push(Piece::Literal(literal));
+        pieces.push((Piece::Literal(literal), literal_start));
     }
     Ok(pieces)
 }
@@ -122,7 +136,7 @@ fn embedded_code(
     value: &[char],
     index: usize,
     style: InterpolationStyle,
-) -> Parsed<Option<(String, usize)>> {
+) -> Parsed<Option<(String, usize, usize)>> {
     if literal_length(value, index, style) == 2 {
         return Ok(None);
     }
@@ -150,7 +164,7 @@ fn embedded_code(
                 .take_while(|c| c.is_ascii_alphanumeric() || **c == '_')
                 .count();
             let code = value[index + 1..index + 1 + length].iter().collect();
-            return Ok(Some((code, index + 1 + length)));
+            return Ok(Some((code, index + 1, index + 1 + length)));
         }
         return Ok(None);
     };
@@ -170,7 +184,11 @@ fn embedded_code(
         closing_index(value, start, *close)?
     };
     let code: String = value[start..end - 1].iter().collect();
-    Ok(Some((format!("{keep}{code}"), end)))
+    Ok(Some((
+        format!("{keep}{code}"),
+        start - keep.chars().count(),
+        end,
+    )))
 }
 
 /// The index just after the bracket that closes one already opened.

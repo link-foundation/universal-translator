@@ -1,0 +1,49 @@
+import { expect, it } from 'test-anywhere';
+import { createTranslator } from '../src/index.js';
+
+function references(text) {
+  return [...text.matchAll(/alpha/gu)].slice(1).map(({ index }) => {
+    const start = Buffer.byteLength(text.slice(0, index));
+    return { start, end: start + 5 };
+  });
+}
+
+it('locates repeated arguments in Blood and Kova output fields', () => {
+  const translator = createTranslator();
+  const source = [
+    'function delta(a, b) { return a - b; }',
+    'const label = "🍀é";',
+    'const alpha = 17;',
+    'console.log(delta(alpha, alpha));',
+    'console.log(alpha - alpha);',
+    '',
+  ].join('\n');
+  for (const language of ['blood', 'kova']) {
+    const options = { layout: 'target' };
+    const emitted = translator.translatePartial(
+      source,
+      'javascript',
+      language,
+      options
+    );
+    const input = emitted.text.replaceAll('\n', '\r\n');
+    const result = translator.translatePartial(
+      input,
+      language,
+      'javascript',
+      options
+    );
+    expect(result.complete).toBe(true);
+    const before = references(input);
+    const after = references(result.text);
+    expect(before.length).toBe(4);
+    expect(after.length).toBe(4);
+    for (const [i, origin] of before.entries()) {
+      const matches = result.regionMap.filter(
+        ({ source }) =>
+          source.start === origin.start && source.end === origin.end
+      );
+      expect(matches.map(({ target }) => target)).toEqual([after[i]]);
+    }
+  }
+});

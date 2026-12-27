@@ -1,5 +1,5 @@
 use super::{Parsed, Parser};
-use crate::formal::interpolation::{Piece, field_tokens, split_interpolation};
+use crate::formal::interpolation::{Piece, field_tokens, positioned_pieces};
 use crate::formal::languages::Syntax;
 use crate::formal::lexer::{InterpolationStyle, Token, TokenType, decode_escapes_for, zig_text};
 use crate::meta::{GrammarError, Node, text};
@@ -110,7 +110,7 @@ impl Parser {
             }));
         }
         let mut parts = Vec::new();
-        for piece in split_interpolation(&token.value, style, self.syntax.id == "nim")? {
+        for (piece, start) in positioned_pieces(&token.value, style, self.syntax.id == "nim")? {
             match piece {
                 Piece::Literal(literal) => parts.push(text(decode(&literal))),
                 Piece::Code(code) => {
@@ -118,9 +118,22 @@ impl Parser {
                         variable_sigil: Some('$'),
                         ..self.syntax.clone()
                     };
-                    let tokens = field_tokens(&code, &inner, style)?;
+                    let mut tokens = field_tokens(&code, &inner, style)?;
+                    // The splitter counts characters after the opening quote.
+                    let field = token
+                        .raw_span
+                        .filter(|_| style == InterpolationStyle::QuotedDollarBraces);
+                    if let Some((quote, _)) = field {
+                        let base = quote + 1 + start;
+                        for item in &mut tokens {
+                            item.raw_span = item.raw_span.map(|(a, b)| (base + a, base + b));
+                        }
+                    }
                     let tokens = crate::formal::scalar::reader::normalize_field(tokens, inner.id)?;
                     let mut parser = Parser::new(tokens, inner);
+                    if field.is_some() {
+                        parser.source = self.source.clone();
+                    }
                     let expression = parser.expression()?;
                     parser.skip_newlines();
                     if parser.current().kind != TokenType::End {

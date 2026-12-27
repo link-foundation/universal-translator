@@ -361,6 +361,10 @@ name = "evaluation_order"
 path = "rust/tests/evaluation_order.rs"
 
 [[test]]
+name = "scalar_interpolation_mapping"
+path = "rust/tests/scalar_interpolation_mapping.rs"
+
+[[test]]
 name = "semantic_mapping"
 path = "rust/tests/semantic_mapping.rs"
 

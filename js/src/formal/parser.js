@@ -1308,7 +1308,7 @@ class BaseParser extends FunctionParser {
   }
 
   textLiteral(token) {
-    return parseTextLiteral(token, this.syntax, this.constructor);
+    return parseTextLiteral(token, this);
   }
 }
 

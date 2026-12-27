@@ -33,7 +33,7 @@ impl Parser {
     }
 
     pub(super) fn with_source(mut self, source: &str) -> Self {
-        self.source = Some(crate::source_origins::SourceLocator::new(source));
+        self.source = Some(crate::source_origins::SourceLocator::new(source).into());
         self
     }
 
