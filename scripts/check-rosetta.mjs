@@ -464,8 +464,19 @@ function checkedBatches(engine) {
     const requests = [...distinct.values()].filter(
       (item) => !results.has(key(item))
     );
-    for (let i = 0; i < requests.length; i += 16) {
-      const chunk = requests.slice(i, i + 16);
+    // Assembly can be hundreds of KiB for a single program. Bound the
+    // work per CLI invocation and send oversized inputs on their own.
+    for (let i = 0; i < requests.length;) {
+      const chunk = [];
+      let bytes = 0;
+      while (i < requests.length && chunk.length < 16) {
+        const size = Buffer.byteLength(requests[i].source);
+        if (chunk.length && bytes + size > 256 * 1024) {
+          break;
+        }
+        bytes += size;
+        chunk.push(requests[i++]);
+      }
       let rows;
       try {
         rows = engine.translateBatch(chunk);

@@ -159,6 +159,30 @@ for (const profile of ['gas', 'nasm']) {
   });
 }
 
+it('isolates large assembly inputs without dropping later readbacks', () => {
+  const calls = [];
+  const sources = ['first', 'Δ'.repeat(131073), 'third', 'last'];
+  const reader = prepareReadbacks(
+    {
+      translateBatch(requests) {
+        calls.push(requests.length);
+        return requests.map(({ source }) => ({
+          translation: source.length.toString(),
+        }));
+      },
+    },
+    'arm64',
+    sources
+  );
+  assert.deepEqual(calls, [1, 1, 2]);
+  for (const source of sources) {
+    assert.equal(
+      reader.translateChecked(source, 'arm64', 'javascript'),
+      String(source.length)
+    );
+  }
+});
+
 it('batches distinct native inputs and keeps individual checked results', () => {
   const calls = [];
   const reader = prepareReadbacks(
