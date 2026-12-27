@@ -111,7 +111,8 @@ describe('release-preflight workflow wiring', () => {
     const dockerConfigBlock = getJobBlock(WORKFLOW, 'docker-publish-config');
 
     expect(releaseBlock).toContain('        release-preflight,');
-    expect(instantBlock).toContain('        release-preflight,');
+    expect(releaseBlock).toContain('&publish-checks [');
+    expect(instantBlock).toContain('needs: *publish-checks');
     expect(dockerConfigBlock).toContain(
       'needs: [release, instant-release, release-preflight]'
     );

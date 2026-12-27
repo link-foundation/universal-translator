@@ -643,10 +643,7 @@ describe('translation suites', () => {
       'cargo build --locked --bin universal-translator',
       '"Rust test suite" cargo test --locked',
       'UT_RUST: target/debug/universal-translator',
-      'LLI: lli-18',
-      'node experiments/issue-89/priority-inputs.mjs bash || status=1',
-      'node experiments/issue-89/priority-inputs.mjs llvm || status=1',
-      'exit "$status"',
+      'bash scripts/check-priority-inputs.sh',
       'uses: actions/upload-artifact@v7',
     ]);
     expectOrdered(getJobBlock(workflow, 'cross-language'), [
@@ -1054,7 +1051,7 @@ describe('manual release quality gates', () => {
         context
       )
     ).toBe(true);
-    expect(instantReleaseJob).toContain('        release-preflight,');
+    expect(instantReleaseJob).toContain('needs: *publish-checks');
     expect(
       evaluateWorkflowIf(getMultilineIfExpression(instantReleaseJob), context)
     ).toBe(true);
@@ -1291,26 +1288,23 @@ describe('npm user config cleanup', () => {
   }
 });
 
-describe('install-from-package smoke test', () => {
-  for (const jobName of ['release', 'instant-release']) {
-    it(`smoke-tests the published npm package in the ${jobName} job`, () => {
-      const workflow = readWorkflow('.github/workflows/release.yml');
-      const job = getJobBlock(workflow, jobName);
-
-      expectOrdered(job, [
-        '- name: Publish to npm',
-        '- name: Smoke-test published npm package',
-        '- name: Create GitHub Release',
-      ]);
-      // The version reaches the smoke test through an environment variable,
-      // never through an inline template expression in the run block.
-      expectOrdered(job, [
-        'PACKAGE_VERSION: ${{ steps.publish.outputs.published_version }}',
-        `SMOKE_TEST_CLI_ARGS: '["--version"]'`,
-        'node scripts/smoke-test-package.mjs --package-version "$PACKAGE_VERSION"',
-      ]);
-    });
-  }
+it('smoke-tests the published version before creating either release', () => {
+  const workflow = readWorkflow('.github/workflows/release.yml');
+  expectOrdered(getJobBlock(workflow, 'release'), [
+    '- name: Publish to npm',
+    '- &smoke-package',
+    'PACKAGE_VERSION: ${{ steps.publish.outputs.published_version }}',
+    `SMOKE_TEST_CLI_ARGS: '["--version"]'`,
+    'node scripts/smoke-test-package.mjs --package-version "$PACKAGE_VERSION"',
+    '- &create-release',
+    '- &format-release',
+  ]);
+  expectOrdered(getJobBlock(workflow, 'instant-release'), [
+    '- name: Publish to npm',
+    '- *smoke-package',
+    '- *create-release',
+    '- *format-release',
+  ]);
 });
 
 describe('Pages delivery across skipped dependencies', () => {

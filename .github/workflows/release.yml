@@ -261,7 +261,7 @@ jobs:
     name: Test (bun)
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    needs:
+    needs: &test-checks
       - detect-changes
       - changeset-check
       - test-compilation
@@ -364,12 +364,7 @@ jobs:
     name: Rust translation and parity
     runs-on: ubuntu-24.04
     timeout-minutes: 35
-    needs:
-      - detect-changes
-      - changeset-check
-      - test-compilation
-      - lint
-      - check-file-line-limits
+    needs: *test-checks
     if: |
       !cancelled() &&
       (
@@ -446,19 +441,9 @@ jobs:
       - run: WASM_RUST_TRANSLATOR=target/debug/universal-translator bun experiments/issue-89/wasm-readback.mjs
       - run: WASM_RUST_TRANSLATOR=target/debug/universal-translator bun test js/tests/rosetta-wasm.test.js
       - run: echo --shard={1..4}/4 | UT_RUST=target/debug/universal-translator xargs -n1 -P4 bun experiments/issue-89/typed-recipes.mjs --paired
-      - name: Check priority Bash and LLVM inputs with both engines
-        env:
-          UT_RUST: target/debug/universal-translator
-          LLI: lli-18
-        run: |
-          if ! command -v "$LLI"; then
-            sudo apt-get update
-            sudo apt-get install -y llvm-18
-          fi
-          status=0
-          node experiments/issue-89/priority-inputs.mjs bash || status=1
-          node experiments/issue-89/priority-inputs.mjs llvm || status=1
-          exit "$status"
+      - name: Check native priority inputs with both engines
+        env: { UT_RUST: target/debug/universal-translator }
+        run: bash scripts/check-priority-inputs.sh
       - name: Identify the translator for the CLI checks
         id: cross-binary
         run: |
@@ -785,7 +770,7 @@ jobs:
   release:
     name: Release
     needs:
-      [
+      &publish-checks [
         detect-changes,
         test-compilation,
         check-file-line-limits,
@@ -880,20 +865,23 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: bash scripts/run-with-budget-warning.sh 1800 "npm publish and registry verification" node scripts/publish-to-npm.mjs
-      - name: Smoke-test published npm package
+      - &smoke-package
+        name: Smoke-test published npm package
         if: steps.publish.outputs.published == 'true'
         env:
           PACKAGE_VERSION: ${{ steps.publish.outputs.published_version }}
           SMOKE_TEST_CLI_ARGS: '["--version"]'
         run: bash scripts/run-with-budget-warning.sh 600 "npm package smoke test" node scripts/smoke-test-package.mjs --package-version "$PACKAGE_VERSION"
-      - name: Create GitHub Release
+      - &create-release
+        name: Create GitHub Release
         if: steps.publish.outputs.published == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PACKAGE_VERSION: ${{ steps.publish.outputs.published_version }}
           REPOSITORY: ${{ github.repository }}
         run: node scripts/create-github-release.mjs --release-version "$PACKAGE_VERSION" --repository "$REPOSITORY"
-      - name: Format GitHub release notes
+      - &format-release
+        name: Format GitHub release notes
         if: steps.publish.outputs.published == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -904,25 +892,7 @@ jobs:
 
   instant-release:
     name: Instant Release
-    needs:
-      [
-        detect-changes,
-        test-compilation,
-        check-file-line-limits,
-        version-check,
-        changeset-check,
-        lint,
-        test,
-        language-parity,
-        rosetta-inventory,
-        translation,
-        cross-language,
-        native-translation,
-        rosetta-conformance,
-        docker-build,
-        validate-docs,
-        release-preflight,
-      ]
+    needs: *publish-checks
     if: |
       !cancelled() &&
       github.event_name == 'workflow_dispatch' &&
@@ -983,27 +953,9 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: bash scripts/run-with-budget-warning.sh 1800 "npm publish and registry verification" node scripts/publish-to-npm.mjs
-      - name: Smoke-test published npm package
-        if: steps.publish.outputs.published == 'true'
-        env:
-          PACKAGE_VERSION: ${{ steps.publish.outputs.published_version }}
-          SMOKE_TEST_CLI_ARGS: '["--version"]'
-        run: bash scripts/run-with-budget-warning.sh 600 "npm package smoke test" node scripts/smoke-test-package.mjs --package-version "$PACKAGE_VERSION"
-      - name: Create GitHub Release
-        if: steps.publish.outputs.published == 'true'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PACKAGE_VERSION: ${{ steps.publish.outputs.published_version }}
-          REPOSITORY: ${{ github.repository }}
-        run: node scripts/create-github-release.mjs --release-version "$PACKAGE_VERSION" --repository "$REPOSITORY"
-      - name: Format GitHub release notes
-        if: steps.publish.outputs.published == 'true'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PACKAGE_VERSION: ${{ steps.publish.outputs.published_version }}
-          REPOSITORY: ${{ github.repository }}
-          COMMIT_SHA: ${{ github.sha }}
-        run: node scripts/format-github-release.mjs --release-version "$PACKAGE_VERSION" --repository "$REPOSITORY" --commit-sha "$COMMIT_SHA"
+      - *smoke-package
+      - *create-release
+      - *format-release
 
   # Version commits and release events made with GITHUB_TOKEN don't trigger
   # another push workflow. Build the actual tag, including for instant releases.
