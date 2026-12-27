@@ -8,7 +8,7 @@ before it can be checked off. Completed groups are stored in
 
 ## UT-16.2 Complete concrete layout and comment coverage
 
-- [ ] Audit grammar productions that carry comments and trivia across formal, natural, query and machine grammars.
+- [ ] Audit grammar productions that carry comments and trivia across formal, natural, query and machine grammars. The [registry audit](../dev/log/issues/89/pulls/91/trivia.md) exercises three layouts per profile. Nested and grammar-specific cases remain open.
 - [ ] Verify lossless source bytes around translated comments in every applicable production and edition.
 - [ ] Verify terminology, grammatical agreement and distinct source regions for comments split or reordered by a target.
 
@@ -43,11 +43,6 @@ before it can be checked off. Completed groups are stored in
 - [ ] Preserve scoped source declarations, calls and imports when translating standard and other libraries.
 - [ ] Read binary machine formats and implement supported machine and bytecode editions with finite native fixtures. Straight-line WebAssembly 1.0 and JVM class files from Java 8 through 21 are covered.
 
-## UT-16.10 Measure competing readings
-
-- [ ] Expand measured prose frequencies beyond the Russian noun family verified in `case-studies/issue-16/CORPUS-FREQUENCIES.md`.
-- [ ] Extend code statistics beyond task presence and verify competing grammatical meanings within individual formal languages.
-
 ## UT-16.12 Complete questions and query contracts
 
 - [ ] Preserve introspection across remaining programming, natural, SQL and LINQ targets.
@@ -56,7 +51,7 @@ before it can be checked off. Completed groups are stored in
 
 ## UT-16.18 Expand inherited program coverage
 
-- [ ] Increase verified Rosetta Code coverage by more than 100 distinct task types against the existing baseline. The paired native comparisons cover 52 distinct tasks, including [Standard error](../dev/log/issues/89/pulls/91/rosetta-originals.md), stream input, vector insertion, Boost matrix construction, Qt URL encoding, case-sensitive identifiers, newline omission and loop variants. [Task list and output evidence](case-studies/issue-16/ROSETTA-CODE.md#verified-rosetta-tasks-beyond-the-baseline)
+- [ ] Increase verified Rosetta Code coverage by more than 100 distinct task types against the existing baseline. The paired native comparisons cover 54 distinct tasks, including [Standard error](../dev/log/issues/89/pulls/91/rosetta-originals.md), stream input, vector insertion, Boost matrix construction, Qt URL encoding, case-sensitive identifiers, newline omission and loop variants. [Task list and output evidence](case-studies/issue-16/ROSETTA-CODE.md#verified-rosetta-tasks-beyond-the-baseline)
 - [ ] Extend original-source round trips and behavioral equivalence through all 1,758 historical Rosetta Code tasks, including strings, data structures, I/O, objects and concurrency.
 - [ ] Finish native Portable Object Compiler collection translations through the remaining target families.
 - [x] Deliver the verified portable Meta Language commands in the default JavaScript package. The npm artifact includes the pinned 1.0.0 engine, and the JavaScript, Rust, Lean and Rocq fixtures pass direct and CST-mediated interoperability checks.

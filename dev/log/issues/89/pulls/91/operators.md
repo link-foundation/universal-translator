@@ -44,3 +44,23 @@ Rust rotates its target permutation per signature during ordinary tests. The ful
 ### Real remainder
 
 On PHP, `-7.5 % 3` truncated the operands and produced -1. The corresponding C, Go and Swift infix operators rejected real operands. The writers now select the native signed floating-point operation and preserve it in compound assignments. Run `bun test js/tests/signed-real-remainder.test.js` and `cargo test --locked --test integer_arithmetic signed_real_remainder`. The native comparisons covered PHP, C, C++, Objective-C, Go and Swift. PHP 5 and Swift 1 received structural checks only.
+
+### Ordered translations on b652a437a
+
+The first full public-API run reported 690 failures in 1,101,299 translations.
+The four shard totals were [228](https://github.com/link-foundation/universal-translator/actions/runs/52124279496/job/161176084561),
+[239](https://github.com/link-foundation/universal-translator/actions/runs/52124279496/job/161176084614),
+[107](https://github.com/link-foundation/universal-translator/actions/runs/52124279496/job/161176084651)
+and [116](https://github.com/link-foundation/universal-translator/actions/runs/52124279496/job/161176084499).
+Use this focused replay to print the original programs, parsed trees and failing targets.
+
+```sh
+node experiments/issue-89/operator-directions.mjs ada,c,cpp,d,objc,zig,swift,swift@1,swift@2,nim,dart,pascal,go,perl agda,sql,bash,javascript,javascript@es5,javascript@es6,typescript
+bun test js/tests/{scalar-imports,abstract-text-comparison,operator-inventory}.test.js
+```
+
+- The SQLite planner treated a scalar program with a standard header as dependent on an external definition. Agda rejected some of the same imports. Both engines now inspect the complete tree and source profile before dropping the known runtime imports. Unknown imports and calls still prevent the reduction. This addressed 371 SQLite and 283 Agda failures.
+- Abstract text equality became pointer equality in generated C. Source-free typed comparisons now compare text contents for C, C++ and Objective-C. Native source retains its original semantics. This addresses the remaining six Agda and six Bash failures. Two distinct character arrays holding the same bytes compare equal in the generated C and Objective-C code.
+- JavaScript and TypeScript can represent negative zero. For division and remainder from the three C-family sources, the translators already added an integer zero to normalize the sign. The inventory expected an unwrapped expression in 24 cases. It now checks the outer correction, the inner operation and the ordered operand types.
+
+The focused replay exited successfully without any failing rows. It checks structure and types. It cannot establish the native behavior of every emitted operation.

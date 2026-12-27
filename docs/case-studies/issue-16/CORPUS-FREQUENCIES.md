@@ -59,9 +59,9 @@ probability calculation still multiplies frequency by how much meaning the
 translation retains on the round trip. The alternate “peace” interpretation
 has a frequency of `0.077519` and round-trip similarity of zero for the
 standalone word. Phrases without observations for all available readings
-continue to use dictionary order and a Zipf prior. Code statistics currently
-rank language candidates. They do not model conflicting meanings inside one
-grammar or relative code/prose prevalence.
+continue to use dictionary order and a Zipf prior. Task counts rank language candidates. Separate [formal readings](FORMAL-READINGS.md)
+measure grammatical meanings within JavaScript and Python. Neither sample
+estimates the relative prevalence of code and prose.
 
 To regenerate the aggregate, download the pinned `.txt.gz` listed in
 [`corpus-frequencies.json`](../../../data/translation/corpus-frequencies.json)
