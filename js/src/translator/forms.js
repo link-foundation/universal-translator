@@ -8,6 +8,9 @@ import {
 import { generalize } from '../meta/library.js';
 import { markImprecision } from '../meta/imprecision.js';
 
+// Internal path for writing a tree already typed by this translator.
+export const writeTyped = Symbol('writeTyped');
+
 export function metaForms({
   toMeta,
   parseMeta,

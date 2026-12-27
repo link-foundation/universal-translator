@@ -145,7 +145,7 @@ import { createLanguageDetector } from './translation/detect.js';
 import { compileCustomRules } from './translation/custom-rules.js';
 import { transferLayout } from './translation/layout.js';
 import { applyStyle, checkStyle, hasStyle } from './translation/style.js';
-import { metaForms } from './translator/forms.js';
+import { metaForms, writeTyped } from './translator/forms.js';
 import { specialize } from './meta/library.js';
 import { absoluteValueSpelling } from './meta/library-members.js';
 import {
@@ -777,6 +777,9 @@ function binaryMethods(typeMachine, typeLifted, writeMeta) {
   const toMetaJvmClass = (bytes) =>
     markImprecision(typeMachine(readJvmClass(bytes), 'jvm'));
   return {
+    [writeTyped]: styledText((meta, from, to, options) =>
+      writeMeta(meta, to, { ...options, from })
+    ),
     toMetaWasm,
     toMetaJvmClass,
     translateWasm: createBinaryTranslator(toMetaWasm, 'wat', writeMeta),

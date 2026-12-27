@@ -326,8 +326,7 @@ async function printReport(
   }
 }
 
-// A CLI can translate and check the same program in one process. Keep the
-// separate steps for in-process engines and for checking supplied output.
+// Prefer one pass when the engine can verify the same program it emits.
 export function checkedTranslation(engine, source, from, to) {
   if (engine.translateChecked) {
     return engine.translateChecked(source, from, to);
@@ -383,22 +382,28 @@ function command(binary, args, input) {
 }
 
 export function javascriptEngine(reader = translator) {
+  const checked = (source, from, to, translation) => {
+    const result = checkEquivalence(reader, {
+      source,
+      from,
+      to,
+      translation,
+      options: { mode: 'literal' },
+    });
+    if (!result.equivalent) {
+      throw new Error(
+        `Ontology read-back differs: ${JSON.stringify(result.differences)}`
+      );
+    }
+    return result.translation;
+  };
   return {
     name: 'JavaScript',
     translate: (source, from, to) =>
       reader.translate(source, from, to, { mode: 'literal' }),
+    translateChecked: (source, from, to) => checked(source, from, to),
     assertMeaning(source, translation, from = 'javascript', to = 'javascript') {
-      const { equivalent, differences } = checkEquivalence(reader, {
-        source,
-        from,
-        to,
-        translation,
-      });
-      if (!equivalent) {
-        throw new Error(
-          `Ontology read-back differs: ${JSON.stringify(differences)}`
-        );
-      }
+      checked(source, from, to, translation);
     },
     binary(source, from, to = 'javascript') {
       return from === 'wasm'

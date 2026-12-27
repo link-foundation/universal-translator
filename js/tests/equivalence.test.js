@@ -103,19 +103,27 @@ describe('Equivalence of a translation', () => {
   for (const [file, from] of [
     ['wasm-stack.wasm', 'wasm'],
     ['StackArithmetic.class', 'jvm-class'],
+    [undefined, 'wat'],
   ]) {
     it(`compares ${from} with its own decoded program`, () => {
-      const source = readFileSync(
-        new URL(`../../examples/programs/binary/${file}`, import.meta.url)
-      );
+      const source = file
+        ? readFileSync(
+            new URL(`../../examples/programs/binary/${file}`, import.meta.url)
+          )
+        : translate(SUM, 'javascript', 'wat');
       const request = { source, from, to: 'javascript' };
-      expect(checkEquivalence(translator, request).equivalent).toBe(true);
+      const stages = [];
+      const traced = createTranslator({ trace: (stage) => stages.push(stage) });
+      expect(checkEquivalence(traced, request).equivalent).toBe(true);
+      expect(stages.filter((stage) => stage === 'lifted').length).toBe(1);
+      stages.length = 0;
       expect(
-        checkEquivalence(translator, {
+        checkEquivalence(traced, {
           ...request,
           translation: 'console.log(0);',
         }).equivalent
       ).toBe(false);
+      expect(stages.filter((stage) => stage === 'lifted').length).toBe(1);
     });
   }
 

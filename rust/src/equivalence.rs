@@ -193,15 +193,22 @@ pub fn check_equivalence(
     (translation, to): (Option<&str>, &str),
     options: Options,
 ) -> Result<Equivalence, GrammarError> {
-    let translation = match translation {
-        Some(text) => text.to_owned(),
-        None => translator.translate_with(source, from, to, options)?,
+    let (translation, program) = match translation {
+        Some(text) => (text.to_owned(), translator.to_meta(source, from)?),
+        None if matches!(from, "wat" | "jvm") && from != to => {
+            let program = translator.to_meta(source, from)?;
+            (
+                translator.write_typed(&program, from, to, options)?,
+                program,
+            )
+        }
+        None => (
+            translator.translate_with(source, from, to, options)?,
+            translator.to_meta(source, from)?,
+        ),
     };
-    let program = normalize_source_integer_zero(
-        translator.to_meta(source, from)?,
-        split_version(from).0,
-        split_version(to).0,
-    );
+    let program =
+        normalize_source_integer_zero(program, split_version(from).0, split_version(to).0);
     let program = crate::formal::record_scalars::lower(program, to);
     let program = crate::formal::cpp_library::lower_cpp_program(program, split_version(to).0);
     let program = crate::formal::c_entry::lower(program, split_version(to).0, false);
@@ -235,27 +242,21 @@ pub fn check_binary_equivalence(
     (translation, to): (Option<&str>, &str),
     options: Options,
 ) -> Result<Equivalence, GrammarError> {
-    let program = match from {
-        "wasm" => translator.to_meta_wasm(source)?,
-        "jvm-class" => translator.to_meta_jvm_class(source)?,
+    let (program, syntax) = match from {
+        "wasm" => (translator.to_meta_wasm(source)?, "wat"),
+        "jvm-class" => (translator.to_meta_jvm_class(source)?, "jvm"),
         _ => {
             return Err(GrammarError::new(format!(
                 "Unsupported binary input {from}"
             )));
         }
     };
+    let program = normalize_machine_integer_zero(program, split_version(to).0);
     let translation = match translation {
         Some(text) => text.to_owned(),
-        None if from == "wasm" => translator.translate_wasm(source, to, options)?,
-        None => translator.translate_jvm_class(source, to, options)?,
+        None => translator.write_typed(&program, syntax, to, options)?,
     };
-    check_read_back(
-        translator,
-        normalize_machine_integer_zero(program, split_version(to).0),
-        translation,
-        from,
-        to,
-    )
+    check_read_back(translator, program, translation, from, to)
 }
 
 fn check_read_back(

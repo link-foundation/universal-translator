@@ -1,3 +1,4 @@
+import { writeTyped } from '../translator/forms.js';
 import { boundedGrowth } from '../formal/c-array-growth.js';
 import { lowerLocalRecords } from '../formal/record-scalars.js';
 import { lowerCEntry } from '../formal/c-entry.js';
@@ -159,36 +160,57 @@ function normalizeIntegerPredicates(program, target) {
   return program;
 }
 
-// Compares a source with a translation of it, written by the translator
-// when none is given (a hand-written one is checked the same way).
-// { equivalent, translation, metaLines, differences: [{ line, source, target }] }
-export function checkEquivalence(
+function readBinary(translator, source, from, to, options, target) {
+  const wasm = from === 'wasm';
+  const program = normalizeMachineIntegerZero(
+    wasm ? translator.toMetaWasm(source) : translator.toMetaJvmClass(source),
+    splitVersion(to).id
+  );
+  target ??= translator[writeTyped]
+    ? translator[writeTyped](program, wasm ? 'wat' : 'jvm', to, options)
+    : wasm
+      ? translator.translateWasm(source, to, options)
+      : translator.translateJvmClass(source, to, options);
+  return { target, program };
+}
+
+function readPrograms(
   translator,
   { source, from, to, translation, options = {} }
 ) {
   let target = translation;
+  if (from === 'wasm' || from === 'jvm-class') {
+    return readBinary(translator, source, from, to, options, target);
+  }
   let program;
-  if (from === 'wasm') {
-    program = normalizeMachineIntegerZero(
-      translator.toMetaWasm(source),
-      splitVersion(to).id
-    );
-    target ??= translator.translateWasm(source, to, options);
-  } else if (from === 'jvm-class') {
-    program = normalizeMachineIntegerZero(
-      translator.toMetaJvmClass(source),
-      splitVersion(to).id
-    );
-    target ??= translator.translateJvmClass(source, to, options);
+  if (
+    (from === 'wat' || from === 'jvm') &&
+    from !== to &&
+    translator[writeTyped]
+  ) {
+    program = translator.toMeta(source, from);
+    target ??= translator[writeTyped](program, from, to, options);
   } else {
     target ??= translator.translate(source, from, to, options);
-    program = normalizeSourceIntegerZero(
-      translator.toMeta(source, from),
+    program = translator.toMeta(source, from);
+  }
+  return {
+    target,
+    program: normalizeSourceIntegerZero(
+      program,
       splitVersion(from).id,
       splitVersion(to).id
-    );
-  }
-  program = lowerLocalRecords(program, to);
+    ),
+  };
+}
+
+// Compares a source with a translation of it, written by the translator
+// when none is given (a hand-written one is checked the same way).
+// { equivalent, translation, metaLines, differences: [{ line, source, target }] }
+export function checkEquivalence(translator, request) {
+  const { from, to } = request;
+  const { target, program: original } = readPrograms(translator, request);
+  let program = lowerLocalRecords(original, to);
   program = lowerCppProgram(program, splitVersion(to).id);
   program = lowerCEntry(program, splitVersion(to).id);
   program = lowerBranchLocals(

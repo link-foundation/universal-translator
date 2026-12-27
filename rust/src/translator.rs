@@ -1063,7 +1063,18 @@ impl Translator {
     ) -> Result<String, GrammarError> {
         let meta =
             meta::integer_arithmetic::normalize_machine_integer_zero(meta, split_version(to).0);
-        let adapted = self.adapt(&meta, to, Some(from), options)?;
+        self.write_typed(&meta, from, to, options)
+    }
+
+    /// Write a program already read by this translator, without repeating the lift.
+    pub(crate) fn write_typed(
+        &self,
+        meta: &Node,
+        from: &str,
+        to: &str,
+        options: Options,
+    ) -> Result<String, GrammarError> {
+        let adapted = self.adapt(meta, to, Some(from), options)?;
         styled(
             self.write_with(&adapted, to, Some(from), options)?,
             to,

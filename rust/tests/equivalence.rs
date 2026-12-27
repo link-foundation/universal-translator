@@ -97,7 +97,25 @@ fn reads_back_the_generated_carrier_of_a_thrown_text_literal() {
 
 #[test]
 fn compares_binary_inputs_with_their_own_decoded_programs() {
-    let translator = Translator::new();
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    let seen = Arc::new(AtomicUsize::new(0));
+    let count = seen.clone();
+    let translator = Translator::new().with_trace(move |stage, _| {
+        if stage == "lifted" {
+            count.fetch_add(1, Ordering::Relaxed);
+        }
+    });
+    let wat = translate(SUM, "javascript", "wat", Mode::Literal).unwrap();
+    let checked = check_equivalence(
+        &translator,
+        (&wat, "wat"),
+        (None, "javascript"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(checked.equivalent);
+    assert_eq!(seen.swap(0, Ordering::Relaxed), 1, "wat");
     let fixtures: [(&[u8], &str); 2] = [
         (
             include_bytes!("../../examples/programs/binary/wasm-stack.wasm"),
@@ -121,6 +139,7 @@ fn compares_binary_inputs_with_their_own_decoded_programs() {
             "{from}: {:?}",
             translated.differences
         );
+        assert_eq!(seen.swap(0, Ordering::Relaxed), 1, "{from}");
         let changed = check_binary_equivalence(
             &translator,
             (source, from),
@@ -129,6 +148,7 @@ fn compares_binary_inputs_with_their_own_decoded_programs() {
         )
         .expect("read both programs");
         assert!(!changed.equivalent, "{from}");
+        assert_eq!(seen.swap(0, Ordering::Relaxed), 1, "{from}");
     }
 }
 
