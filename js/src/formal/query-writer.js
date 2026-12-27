@@ -1,7 +1,7 @@
 // A declarative selection has a source, scoped row, predicate and projection.
 import { name, rewrite, walk } from '../meta/tree.js';
 import { mapProjection } from '../meta/map-selections.js';
-import { pureQueryExpression as pure, rewriteFree } from '../meta/queries.js';
+import { rewriteFree } from '../meta/queries.js';
 
 // An eager source must finish before its consumer starts. Only deferred
 // sources can become preceding clauses of the same LINQ query.
@@ -300,16 +300,13 @@ function scriptMap(emitter, expression, from, selected, row, predicate) {
   ) {
     return callbackMap(emitter, expression, from, selected, row);
   }
-  if (
-    predicate &&
-    (!pure(expression.condition) || !pure(expression.projection))
-  ) {
+  // Even an ordinary field access can run a getter and affect the next row.
+  if (predicate) {
     const callback = `${row} => (${predicate}) ? [${selected}] : []`;
     // Both JavaScript profiles using arrows must also run on ES2015.
     return `(${from}).map(${callback}).filter(chunk => chunk.length).map(chunk => chunk[0])`;
   }
-  const base = `(${from})${predicate ? `.filter(${row} => ${predicate})` : ''}`;
-  return `${base}.map(${row} => ${selected})`;
+  return `(${from}).map(${row} => ${selected})`;
 }
 
 export function writeQuery(emitter, expression) {

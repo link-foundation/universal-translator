@@ -508,18 +508,14 @@ pub(crate) fn write_query(e: &mut Emitter, expression: &Node) -> Result<String> 
             ))
         }
         "javascript" | "typescript" => {
-            if filtered && (!pure(condition) || !pure(projection)) {
+            // Even an ordinary field access can run a getter and affect the next row.
+            if filtered {
                 let callback = format!("{row} => ({predicate}) ? [{selected}] : []");
                 return Ok(format!(
                     "({from}).map({callback}).filter(chunk => chunk.length).map(chunk => chunk[0])"
                 ));
             }
-            let filter = if filtered {
-                format!(".filter({row} => {predicate})")
-            } else {
-                String::new()
-            };
-            Ok(format!("({from}){filter}.map({row} => {selected})"))
+            Ok(format!("({from}).map({row} => {selected})"))
         }
         _ => Err(GrammarError::new(format!(
             "{} has no query emitter",

@@ -114,3 +114,27 @@ it('binds qualified SQL stars to the visible range before a LINQ continuation', 
     /Unknown SQL column qualifier people/u
   );
 });
+
+it('reads projected fields before testing the next row', () => {
+  const source = '[[r.a, r.b] for r in rows if r.a > 0 if r.b < 4]';
+  const meta = translator.toMeta(source, 'python');
+  for (const target of ['javascript', 'javascript@es6', 'typescript']) {
+    const written = translator.fromMeta(meta, target);
+    assert.ok(sameMeaning(meta, translator.toMeta(written, target)), written);
+    const script = `
+      const events = [];
+      const rows = [1, 0, 2].map((value, index) => ({
+        get a() { events.push('a' + index); return value; },
+        get b() { events.push('b' + index); return index + 2; }
+      }));
+      const result = ${written}
+      console.log(JSON.stringify([result, events]));`;
+    const output = execFileSync(process.execPath, ['-e', script], {
+      encoding: 'utf8',
+    });
+    assert.deepEqual(JSON.parse(output), [
+      [[1, 2]],
+      ['a0', 'b0', 'a0', 'b0', 'a1', 'a2', 'b2'],
+    ]);
+  }
+});

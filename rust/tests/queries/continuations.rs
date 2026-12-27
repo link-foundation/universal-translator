@@ -133,3 +133,18 @@ fn qualified_sql_stars_bind_to_the_visible_range_before_continuation() {
             .is_err()
     );
 }
+
+#[test]
+fn projected_fields_are_read_before_testing_the_next_row() {
+    let t = Translator::new();
+    let source = "[[r.a, r.b] for r in rows if r.a > 0 if r.b < 4]";
+    let meta = t.to_meta(source, "python").unwrap();
+    for target in ["javascript", "javascript@es6", "typescript"] {
+        let written = t
+            .from_meta(&meta, target, None, Mode::ContextDependent)
+            .unwrap();
+        assert!(written.contains(" ? [["), "{written}");
+        assert!(written.contains("]] : []).filter("), "{written}");
+        assert!(same_meaning(&meta, &t.to_meta(&written, target).unwrap()));
+    }
+}
