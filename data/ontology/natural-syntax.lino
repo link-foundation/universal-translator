@@ -6,12 +6,12 @@ natural-syntax:
     sequence syntax-sequence
     choice syntax-choice
   derivations
-    real-divide:
+    real-divide
       sequence
         capture left
         literal ' ÷ '
         capture right
-    power:
+    power
       sequence
         capture left
         literal ' ^ '
