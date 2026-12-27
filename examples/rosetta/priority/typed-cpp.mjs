@@ -1,4 +1,4 @@
-// Both C++ and Nim need declarations for functions called before their definitions.
+// C++, Pascal and Nim need declarations for functions called before their definitions.
 export function scanBindings(rows, functions) {
   const names = new Set();
   const calls = new Set();
@@ -30,9 +30,9 @@ export function scanBindings(rows, functions) {
   return { names, prototypes, writes, argumentsUsed };
 }
 
-// The C++ reader recognizes counted allocations in vector declarations.
-// Only lift pure, zero-filled arrays passed to a function or returned.
-export function prepareCpp(rows, functions) {
+// C++ and Pascal use named variables to set the length of an array.
+// Only lift pure initializers so evaluation order is preserved.
+export function nameTemporaries(rows, functions, bindLiteral = () => false) {
   const { names, prototypes, writes, argumentsUsed } = scanBindings(
     rows,
     functions
@@ -50,6 +50,8 @@ export function prepareCpp(rows, functions) {
         ) {
           throw new Error('Expected a pure zero-filled vector');
         }
+      }
+      if (kind === 'new-array' || bindLiteral(kind, data)) {
         while (names.has(`pos${index}`)) {
           index++;
         }
@@ -68,7 +70,10 @@ export function prepareCpp(rows, functions) {
       );
     }
     const data =
-      key === 'declare' && args.value[0] === 'new-array' ? args : fields(args);
+      key === 'declare' &&
+      (args.value[0] === 'new-array' || bindLiteral(...args.value))
+        ? args
+        : fields(args);
     return [...before, [depth, key, data]];
   });
   return { statements, prototypes, writes, argumentsUsed };

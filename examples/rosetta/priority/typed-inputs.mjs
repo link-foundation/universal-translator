@@ -19,6 +19,7 @@ export const typedProfiles = [
   'cpp',
   'd',
   'nim',
+  'pascal',
 ];
 const digest = (data) => createHash('sha256').update(data).digest('hex');
 

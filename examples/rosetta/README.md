@@ -110,7 +110,7 @@ for the scope of native execution checks.
 
 The [typed recipe audit](../../dev/log/issues/89/pulls/91/typed-recipes.md)
 covers 401 priority pages in Java, Java 1.4, C#, C# 5, Kotlin, Swift,
-Swift 1, Scala, Scala 2.9, Groovy, Visual Basic .NET, C++, D and Nim.
+Swift 1, Scala, Scala 2.9, Groovy, Visual Basic .NET, C++, D, Nim and Pascal.
 Seventeen also have compiled JVM fixtures. To recheck one
 page run `node experiments/issue-89/typed-recipes.mjs 11503`. Use
 `node experiments/issue-89/kotlin-inputs.mjs 5187` to compile and execute
@@ -129,6 +129,8 @@ Run `node experiments/issue-89/cpp-inputs.mjs 889 1975 2337 403 7796`
 to check C++ vector copies, mutual recursion, arguments and file appends.
 Run `node experiments/issue-89/nim-inputs.mjs 1975 2337 403 7796`
 to check forward declarations, mutable copies and I/O in Nim.
+Run `node experiments/issue-89/pascal-inputs.mjs 475 889 13066`
+to check UTF-8 file paths, shared array writes and loop counters in Free Pascal.
 Run `node experiments/issue-89/d-inputs.mjs 2257` to check D array initialization.
 
 The [OpenGML checks](../../dev/log/issues/89/pulls/91/opengml.md)

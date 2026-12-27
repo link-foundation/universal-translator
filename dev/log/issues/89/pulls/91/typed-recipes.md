@@ -71,3 +71,11 @@ Run `node experiments/issue-89/native-regressions.mjs dArrayReturns` with `gdc` 
 All 401 Nim programs passed the JavaScript equivalence and behavior checks and ran with Nim 1.6.14. The recipe compiler declares procedures used before their definitions and copies immutable parameters before mutation. It uses Nim sequences for arrays and preserves integer division, remainder and string interpolation. Page 1975 exercises mutual recursion. Page 2337 sorts a copy of its argument.
 
 Run `node experiments/issue-89/nim-inputs.mjs 1975 2337 403 7796` to include command-line arguments and a file append. Omit the page numbers to check all 401 programs. The runner compiles batches of 32 modules with one compiler job and runtime checks enabled. The C++, D, Visual Basic and Nim runners use the same process harness. An environment variable selects the page so each program receives its original arguments.
+
+## Free Pascal inputs
+
+Free Pascal 3.2.2 compiled all 401 programs with range and overflow checks and warnings treated as errors. Both the compiled programs and their JavaScript translations passed the fixtures. The recipe compiler declares named array types, emits forward declarations for mutual recursion and binds non-ASCII literals to UTF8String before concatenation. This last change removed implicit conversions through wide strings on pages 475, 14298 and 18653.
+
+Pages 889 and 2337 exposed a mismatch between the engines' treatment of indexed writes and the behavior of Free Pascal. A dynamic array passed by value shares its elements with the caller. Resizing it with SetLength can detach the parameter. The two translators now propagate indexed writes through calls without treating an append alone as a write to the caller. Before this change the round-trip test lost the reference when reading the Pascal program. Run `node experiments/issue-89/native-regressions.mjs pascalArrayWrites` to check that writing zero into the first element changes the caller's output from 5 to 0.
+
+Run `node experiments/issue-89/pascal-inputs.mjs 475 889 1975 7581 13066` with `fpc` on the path. Omit the page numbers to check all 401. Page 7581 parses command-line switches and uses System.Break to disambiguate the loop exit when units are imported. Page 13066 reuses a loop variable. Private counters keep its lifetime independent of subsequent loops.

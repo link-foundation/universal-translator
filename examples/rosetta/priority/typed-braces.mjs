@@ -1,7 +1,8 @@
 // Compile the CPython fixture grammar independently of either translator.
 // Bind the recipe's local variable names and function results
 // by propagating types through calls until the declarations stabilize.
-import { prepareCpp, scanBindings } from './typed-cpp.mjs';
+import { nameTemporaries, scanBindings } from './typed-cpp.mjs';
+import { pascalExpression, pascalProgram, pascalIo } from './typed-pascal.mjs';
 import { vbProgram } from './typed-vb.mjs';
 import { nimProgram, nimExpression } from './typed-nim.mjs';
 import { scalaProgram, scalaType, scalaIndex } from './typed-scala.mjs';
@@ -43,6 +44,9 @@ function linked(key, a, language, value, helpers) {
     return `${key.replaceAll('-', '_')}(${Object.values(a).map(value).join(', ')})`;
   }
 
+  if (language === 'pascal') {
+    return pascalIo(key, a, system[key][1], value, helpers);
+  }
   const method = key.replace(/(^|-)([a-z])/gu, (_, sep, l) => l.toUpperCase());
   const name = method[0].toLowerCase() + method.slice(1);
   const prefix =
@@ -403,11 +407,9 @@ function expressions(rows, language) {
     }
     return `("" + ${value(term)})`;
   }
+  const specialize = { nim: nimExpression, pascal: pascalExpression }[language];
   function value(term) {
-    if (language === 'nim') {
-      return nimExpression(term, value, types, helpers) ?? basic(term);
-    }
-    return basic(term);
+    return specialize?.(term, value, types, helpers) ?? basic(term);
   }
   function basic(term) {
     const [key, a] = term;
@@ -506,8 +508,25 @@ function initializeD(rows) {
 }
 
 export function typedSource(rows, language) {
+  if (language === 'pascal') {
+    // Pascal loop variables live in the enclosing procedure. Use private
+    // counters even for constant bounds when the recipe reuses a name.
+    const expanded = expandSteps(rows, language);
+    // A Unicode literal can widen Concat to WideString. Bind it as
+    // UTF8String to avoid an implicit, lossy conversion back to bytes.
+    const { statements, prototypes } = nameTemporaries(
+      expanded,
+      functions,
+      (kind, text) => kind === 'text' && /[^\p{ASCII}]/u.test(text)
+    );
+    return pascalProgram(
+      statements,
+      expressions(statements, language),
+      prototypes
+    );
+  }
   if (language === 'nim') {
-    const expanded = expandSteps(rows, true, true);
+    const expanded = expandSteps(rows, language);
     const { prototypes } = scanBindings(expanded, functions);
     return nimProgram(expanded, expressions(expanded, language), prototypes);
   }
@@ -515,19 +534,19 @@ export function typedSource(rows, language) {
     return otherSource(initializeD(rows), language);
   }
   if (language === 'cpp') {
-    const cpp = prepareCpp(rows, functions);
+    const cpp = nameTemporaries(rows, functions);
     return otherSource(cpp.statements, language, cpp);
   }
   if (language === 'vb') {
-    const expanded = expandSteps(rows, true, true);
+    const expanded = expandSteps(rows, language);
     return vbProgram(expanded, { type: infer(expanded), system, id, literal });
   }
   if (language === 'scala' || language === 'scala@2.9') {
-    const expanded = expandSteps(rows, true);
+    const expanded = expandSteps(rows, language);
     return scalaProgram(expanded, expressions(expanded, 'scala'));
   }
   return otherSource(
-    language === 'groovy' ? expandSteps(rows, true, true) : rows,
+    language === 'groovy' ? expandSteps(rows, language) : rows,
     language
   );
 }
@@ -576,7 +595,7 @@ function otherSource(rows, language, cpp) {
     language === 'csharp@5' ? 'csharp' : language
   );
   if (kotlin || swift) {
-    rows = expandSteps(rows, swift);
+    rows = expandSteps(rows, language);
   }
   const mutable = new Set(
     rows
@@ -768,7 +787,9 @@ function wrapped({ language, kotlin, cpp, cs, helpers, methods, body }) {
 // Python evaluates each range argument once. Retain that behavior for
 // non-literal strides using a loop with private bounds. These typed recipes
 // have no continue statements that could skip the final update.
-function expandSteps(rows, expandAll, privateCounter = false) {
+function expandSteps(rows, language) {
+  const expandAll = language !== 'kotlin';
+  const privateCounter = ['groovy', 'nim', 'vb', 'pascal'].includes(language);
   const output = [];
   const pending = [];
   const close = (depth) => {
@@ -783,6 +804,7 @@ function expandSteps(rows, expandAll, privateCounter = false) {
     if (expandAll && key === 'for') {
       const end = a.end ?? a.last[1].left;
       if (
+        language === 'pascal' ||
         a.start[0] !== 'number' ||
         end[0] !== 'number' ||
         Number(a.start[1]) > Number(end[1])

@@ -42,6 +42,7 @@ it('reads the independent array function in all typed profiles and javac bytecod
   for (const profile of typedProfiles) {
     const signatures = {
       nim: /proc var0\(var1: seq\[int\]\): int =/u,
+      pascal: /function var0\(var1: ValuesOfInt64\): Int64;/u,
       d: /long var0\(long\[\] var1\)/u,
       cpp: /int var0\(std::vector<int> var1\)/u,
       vb: /Function var0\(var1 As Long\(\)\) As Long/u,
@@ -140,6 +141,25 @@ it('reads C++ forward calls, named vectors and mutable vector copies', () => {
       engine,
       test.sources.cpp,
       'cpp',
+      'javascript'
+    );
+    assertBehavior(observeProgram, js, 'javascript', test.runs);
+  }
+});
+
+it('preserves Pascal array writes, loop exits, reused counters and UTF-8 paths', () => {
+  const engine = javascriptEngine();
+  for (const id of [889, 7581, 13066, 475]) {
+    const test = contract(id);
+    attachTyped(
+      new Map([[id, test]]),
+      [line(controlledFile, id)],
+      line(typedFile, id)
+    );
+    const js = checkedTranslation(
+      engine,
+      test.sources.pascal,
+      'pascal',
       'javascript'
     );
     assertBehavior(observeProgram, js, 'javascript', test.runs);
