@@ -114,6 +114,10 @@ function check(id, call) {
     translate(forward.text, id, 'javascript')
   );
   assert.ok(inverse.complete, 'incomplete reader');
+  // SQL expands this side-effect-free helper in the query. Keep checking
+  // the original argument positions and lines against the inlined uses.
+  const inline = call && queryLanguageIds.includes(id);
+  const statements = inline ? probe(false).trim().split('\n') : null;
   const out = inverse.text.split('\n');
   let previous = -1;
   const expansion = [];
@@ -122,7 +126,10 @@ function check(id, call) {
     if (call && i < 3) {
       continue;
     }
-    const expected = out.indexOf(line, previous + 1);
+    const expected = out.indexOf(
+      inline ? statements[i - 3] : line,
+      previous + 1
+    );
     assert.ok(expected > previous, `missing statement ${line}`);
     previous = expected;
     const intermediate = forward.lineMap
@@ -146,10 +153,7 @@ function check(id, call) {
     expansion.push(intermediate.length);
   }
   const references = referenceCount(source, forward, inverse);
-  assert.ok(references === 0 || references === pairs.length * 2);
-  if (machineTargetIds.includes(id)) {
-    assert.equal(references, pairs.length * 2);
-  }
+  assert.equal(references, pairs.length * 2, 'missing exact argument mappings');
   return {
     shared,
     expansion,
@@ -200,10 +204,8 @@ for (const [group, ids] of Object.entries(groups)) {
     const cases = {
       arithmetic: () => check(id, false),
       partial: () => partial(id, group),
+      call: () => check(id, true),
     };
-    if (group !== 'query') {
-      cases.call = () => check(id, true);
-    }
     for (const [sample, run] of Object.entries(cases)) {
       const key = { group, id, sample };
       try {

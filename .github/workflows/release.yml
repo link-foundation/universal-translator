@@ -334,6 +334,9 @@ jobs:
         env:
           UT_OPERATOR_SHARD: ${{ matrix.shard }}
         run: bash scripts/run-with-budget-warning.sh 450 "Typed operators" node scripts/parity/operators.mjs --directions --summary
+      - name: Check source regions through every registered profile
+        if: ${{ !cancelled() && matrix.shard == 'programs' }}
+        run: node experiments/issue-89/regions.mjs
       - name: Check active parity requirements and their archive
         if: ${{ !cancelled() && matrix.shard == 'programs' }}
         run: node scripts/check-active-requirements.mjs --parity

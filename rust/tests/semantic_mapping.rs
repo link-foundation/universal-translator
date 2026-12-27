@@ -314,7 +314,7 @@ fn repeated_sql_recovery_comments_keep_their_original_byte_ranges() {
 }
 
 #[test]
-fn equal_argument_occurrences_stay_distinct_in_machine_and_natural_languages() {
+fn equal_argument_occurrences_stay_distinct_in_every_registered_profile() {
     fn references(text: &str) -> Vec<universal_translator::ByteRange> {
         text.match_indices("alpha")
             .skip(1)
@@ -325,11 +325,16 @@ fn equal_argument_occurrences_stay_distinct_in_machine_and_natural_languages() {
             .collect()
     }
     let translator = Translator::new();
-    let source = "function delta(a, b) { return a - b; }\nconst alpha = 17;\nconsole.log(delta(alpha, alpha));\n";
-    for language in machine_target_ids()
-        .into_iter()
-        .chain(natural_language_ids())
-    {
+    let source = "function delta(a, b) { return a - b; }\nconst alpha = 17;\nconsole.log(delta(19, 12));\nconsole.log(delta(alpha, alpha));\n";
+    let mut profiles = Vec::new();
+    for language in universal_translator::translator::languages() {
+        profiles.push(language.id.to_owned());
+        for version in language.versions {
+            profiles.push(format!("{}@{}", language.id, version.version));
+        }
+    }
+    profiles.extend(natural_language_ids().into_iter().map(str::to_owned));
+    for language in profiles.iter().map(String::as_str) {
         let forward = translator
             .translate_partial(source, "javascript", language, options(), false)
             .unwrap();
