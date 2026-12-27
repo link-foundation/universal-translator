@@ -364,7 +364,8 @@ jobs:
   translation:
     name: Rust translation and parity
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    # The paired inputs alone took 19 minutes before adding GAS and NASM.
+    timeout-minutes: 45
     needs: *test-checks
     if: |
       !cancelled() &&
