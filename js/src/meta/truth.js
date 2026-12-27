@@ -177,17 +177,68 @@ export function raiseTruthFunctions(program, { zeroOnly = false } = {}) {
   });
 }
 
+// An integer inferred for an array element or an unresolved call is a
+// fallback. A missing element or a failed match can still be nullish.
+function dynamicValue(value, names) {
+  return (
+    value.kind === 'Index' ||
+    (value.kind === 'Call' && !value.type) ||
+    (value.kind === 'Name' && names.has(value.name))
+  );
+}
+
+function dynamicNames(scope) {
+  const names = new Set(['undefined', 'null']);
+  const aliases = new Map();
+  walk(scope, (item) => {
+    if (!['Declaration', 'Assignment'].includes(item.kind) || !item.value) {
+      return;
+    }
+    const { value, name } = item;
+    if (dynamicValue(value, names)) {
+      names.add(name);
+    } else if (value.kind === 'Name') {
+      const list = aliases.get(value.name) ?? [];
+      list.push(name);
+      aliases.set(value.name, list);
+    }
+  });
+  // Set iteration includes newly discovered aliases and terminates on cycles.
+  for (const name of names) {
+    for (const alias of aliases.get(name) ?? []) {
+      names.add(alias);
+    }
+  }
+  return names;
+}
+
+export function normalizeNumericTests(program, language) {
+  if (!['javascript', 'typescript'].includes(language)) {
+    return normalizeScope(program, language);
+  }
+  const normalize = (scope) =>
+    normalizeScope(scope, language, dynamicNames(scope));
+  const { functions } = program;
+  if (!functions?.length) {
+    return normalize(program);
+  }
+  const main = normalize(inheritOrigin({ ...program, functions: [] }, program));
+  main.functions = functions.map(normalize);
+  return main;
+}
+
 // Test each operand only in a truth context. Replacing the operands of
 // an ordinary Python or JavaScript `a or b` would change its returned value.
-export function normalizeNumericTests(program, language) {
+function normalizeScope(program, language, names) {
   function predicate(value) {
     if (value.kind === 'Binary' && ['and', 'or'].includes(value.operator)) {
       value.left = predicate(value.left);
       value.right = predicate(value.right);
     }
     if (
-      value.type !== 'integer' &&
-      !(language === 'objc' && value.type === 'real')
+      (names && dynamicValue(value, names)) ||
+      (value.type !== 'integer' &&
+        !(language === 'objc' && value.type === 'real'))
     ) {
       return value;
     }

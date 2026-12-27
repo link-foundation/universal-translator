@@ -235,19 +235,84 @@ fn raise_return(mut current: Node) -> Node {
     current
 }
 
+// An integer inferred for an array element or an unresolved call is a
+// fallback. A missing element or a failed match can still be nullish.
+fn dynamic_value(value: &Node, names: &HashSet<String>) -> bool {
+    value.is("Index")
+        || (value.is("Call") && value.str("type").is_none())
+        || (value.is("Name") && value.str("name").is_some_and(|name| names.contains(name)))
+}
+
+fn dynamic_names(scope: &Node) -> HashSet<String> {
+    let mut names = HashSet::from(["undefined".to_owned(), "null".to_owned()]);
+    let mut aliases: HashMap<String, Vec<String>> = HashMap::new();
+    walk(scope, |item| {
+        if !matches!(item.kind.as_str(), "Declaration" | "Assignment") {
+            return;
+        }
+        let (Some(value), Some(name)) = (item.node("value"), item.str("name")) else {
+            return;
+        };
+        if dynamic_value(value, &names) {
+            names.insert(name.to_owned());
+        } else if value.is("Name")
+            && let Some(source) = value.str("name")
+        {
+            aliases
+                .entry(source.to_owned())
+                .or_default()
+                .push(name.to_owned());
+        }
+    });
+    let mut pending: Vec<_> = names.iter().cloned().collect();
+    while let Some(name) = pending.pop() {
+        for alias in aliases.remove(&name).unwrap_or_default() {
+            if names.insert(alias.clone()) {
+                pending.push(alias);
+            }
+        }
+    }
+    names
+}
+
+pub(crate) fn normalize_numeric_tests(mut program: Node, language: &str) -> Node {
+    if !matches!(language, "javascript" | "typescript") {
+        return normalize_scope(program, language, None);
+    }
+    let normalize = |scope: Node| {
+        let names = dynamic_names(&scope);
+        normalize_scope(scope, language, Some(&names))
+    };
+    let functions = program.remove("functions");
+    let mut main = normalize(program);
+    if let Some(Value::List(items)) = functions {
+        let functions = items
+            .into_iter()
+            .map(|item| match item {
+                Value::Node(function) => Value::Node(normalize(function)),
+                other => other,
+            })
+            .collect();
+        main.set("functions", Value::List(functions));
+    }
+    main
+}
+
 // Python and JavaScript short-circuit operators return operands. Only
 // convert their operands where the surrounding expression tests truth.
-pub(crate) fn normalize_numeric_tests(program: Node, language: &str) -> Node {
-    fn predicate(parent: &mut Node, key: &str, language: &str) {
+fn normalize_scope(program: Node, language: &str, names: Option<&HashSet<String>>) -> Node {
+    fn predicate(parent: &mut Node, key: &str, language: &str, names: Option<&HashSet<String>>) {
         let Some(Value::Node(mut value)) = parent.remove(key) else {
             return;
         };
         if is_logical(&value) {
-            predicate(&mut value, "left", language);
-            predicate(&mut value, "right", language);
+            predicate(&mut value, "left", language, names);
+            predicate(&mut value, "right", language, names);
         }
         let kind = value.str("type");
-        if kind == Some("integer") || (language == "objc" && kind == Some("real")) {
+        if (kind == Some("integer") || (language == "objc" && kind == Some("real")))
+            && !names.is_some_and(|names| dynamic_value(&value, names))
+        {
             let origin = value.origin.clone();
             value = binary("notEqual", value, number(0.0).with("type", "integer"))
                 .with("type", "boolean");
@@ -257,9 +322,9 @@ pub(crate) fn normalize_numeric_tests(program: Node, language: &str) -> Node {
     }
     rewrite(program, |mut current| {
         if matches!(current.kind.as_str(), "While" | "If" | "Query") {
-            predicate(&mut current, "condition", language);
+            predicate(&mut current, "condition", language, names);
         } else if current.is("Unary") && current.str("operator") == Some("not") {
-            predicate(&mut current, "operand", language);
+            predicate(&mut current, "operand", language, names);
         }
         current
     })

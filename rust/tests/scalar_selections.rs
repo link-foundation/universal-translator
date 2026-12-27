@@ -40,3 +40,6 @@ fn scalar_selections_preserve_fields_and_timing() {
         );
     }
 }
+
+#[path = "scalar_selections/dynamic_truth.rs"]
+mod dynamic_truth;
