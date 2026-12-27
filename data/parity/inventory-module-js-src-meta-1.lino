@@ -32,28 +32,28 @@ modules:
     files
       javascript
         js/src/meta/agda-equations.js
-          sha256 640c5ed56c074f945caf257499b797191530526cfb141335e8707b5ccc6196dd
+          sha256 64a5fa010faac667e57678f1c94e8f41f3010557caa932091e1425b4e4fb4922
           reexports
             prefix
             network
             random
       rust
         rust/src/meta/agda_equations.rs
-          sha256 b227d0379fc3ff09ae49808c2dfdacce60f9871f4f57dbfb46ffc4db513ee673
+          sha256 89d9a04d2230317c199e5346c4901373bffb207e8df34ddd79e98c0d750b7ae5
           reexports
     api
       agdacapabilities
         implementations
           javascript
-            js/src/meta/agda-equations.js VariableDeclarator agdaCapabilities 541
+            js/src/meta/agda-equations.js VariableDeclarator agdaCapabilities 549
       agdaplan
         implementations
           javascript
-            js/src/meta/agda-equations.js function agdaPlan 489
+            js/src/meta/agda-equations.js function agdaPlan 497
       application
         implementations
           javascript
-            js/src/meta/agda-equations.js function application 448
+            js/src/meta/agda-equations.js function application 456
       booleancomparison
         implementations
           javascript
@@ -101,7 +101,7 @@ modules:
       plan
         implementations
           rust
-            rust/src/meta/agda_equations.rs function plan 473
+            rust/src/meta/agda_equations.rs function plan 478
       predicates
         implementations
           javascript
@@ -123,7 +123,7 @@ modules:
       supports
         implementations
           rust
-            rust/src/meta/agda_equations.rs function supports 568
+            rust/src/meta/agda_equations.rs function supports 573
   'module:js/src/meta/agda-reader.js'
     kind module
     files
@@ -1246,11 +1246,11 @@ modules:
     files
       javascript
         js/src/meta/names.js
-          sha256 de678f64b5415e8392daf1c98d96a128d99d3c8df2b111da98a72e525c84f5dd
+          sha256 e46f1291a6331f6107ae8d91e327542e272139b893e1bc7b2d8e74207b534671
           reexports
       rust
         rust/src/meta/names.rs
-          sha256 dba60e33076ad1a848b8f3054fdd2f3de65b41aa6a42f977fb4837259f832deb
+          sha256 03eb1e6ec8c9205c2519b24962f8ca4063180927d57c3a10e3f28c425f031d47
           reexports
     api
       asciilowercase

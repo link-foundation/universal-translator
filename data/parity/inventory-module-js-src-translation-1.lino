@@ -77,7 +77,7 @@ modules:
           sha256 3cdf86abf13e805844598ba59a7c74945a3329fd3f81948309d793ce0013ba30
           reexports
         js/src/translation/concrete-syntax.js
-          sha256 9c919f639bd04ed12dd707b003256b114f0a71099ac6f504f6721290b72f7202
+          sha256 30a420900497b006de6a2b99e76391a5e7a12b78d48aea9c6f07fd1377472574
           reexports
             byteOffsets
       rust
@@ -101,7 +101,7 @@ modules:
         implementations
           javascript
             js/src/translation/concrete-syntax.d.ts TSInterfaceDeclaration ConcreteSyntax 9
-            js/src/translation/concrete-syntax.js function concreteSyntax 86
+            js/src/translation/concrete-syntax.js function concreteSyntax 104
           rust
             rust/src/concrete_syntax.rs function concrete_syntax 6
       end
@@ -125,7 +125,7 @@ modules:
       nestedparser
         implementations
           javascript
-            js/src/translation/concrete-syntax.js function nestedParser 16
+            js/src/translation/concrete-syntax.js function nestedParser 24
       productions
         implementations
           javascript
@@ -134,13 +134,17 @@ modules:
         implementations
           javascript
             js/src/translation/concrete-syntax.d.ts function reconstructConcrete 33
-            js/src/translation/concrete-syntax.js function reconstructConcrete 146
+            js/src/translation/concrete-syntax.js function reconstructConcrete 164
           rust
             rust/src/concrete_syntax.rs function reconstruct_concrete 84
       record
         implementations
           rust
             rust/src/concrete_syntax.rs function record 67
+      recordbinary
+        implementations
+          javascript
+            js/src/translation/concrete-syntax.js function recordBinary 18
       start
         implementations
           javascript
