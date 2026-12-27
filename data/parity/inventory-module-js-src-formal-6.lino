@@ -1,4 +1,78 @@
 modules:
+  'module:js/src/formal/objects.js'
+    kind module
+    files
+      javascript
+        js/src/formal/objects.js
+          sha256 69d1ef33ff6bc594de4f3333277bc807369d032928dc8451990e489b6b007a2a
+          reexports
+      rust
+        rust/src/formal/objects.rs
+          sha256 892b320173b9c1ec838e53a485f942aa95b481f85f1ea624348b19cf71e0718f
+          reexports
+    api
+      classdefinition
+        implementations
+          javascript
+            js/src/formal/objects.js function classDefinition 137
+          rust
+            rust/src/formal/objects.rs function class_definition 140
+      memberseparator
+        implementations
+          rust
+            rust/src/formal/objects.rs function member_separator 41
+      normalizemethod
+        implementations
+          rust
+            rust/src/formal/objects.rs function normalize_method 59
+      objectsyntax
+        implementations
+          javascript
+            js/src/formal/objects.js function objectSyntax 19
+      portablemember
+        implementations
+          javascript
+            js/src/formal/objects.js function portableMember 26
+          rust
+            rust/src/formal/objects.rs function portable_member 52
+      readinstancemethods
+        implementations
+          javascript
+            js/src/formal/objects.js function readInstanceMethods 35
+      recognize
+        implementations
+          rust
+            rust/src/formal/objects.rs function recognize 242
+      recognizeobjects
+        implementations
+          javascript
+            js/src/formal/objects.js function recognizeObjects 212
+      supports
+        implementations
+          rust
+            rust/src/formal/objects.rs function supports 45
+      supportsobjects
+        implementations
+          javascript
+            js/src/formal/objects.js function supportsObjects 12
+      syntax
+        implementations
+          rust
+            rust/src/formal/objects.rs function syntax 33
+      writeclass
+        implementations
+          javascript
+            js/src/formal/objects.js function writeClass 317
+          rust
+            rust/src/formal/objects.rs function write_class 324
+      writeexpression
+        implementations
+          rust
+            rust/src/formal/objects.rs function write_expression 437
+      writeobjectexpression
+        implementations
+          javascript
+            js/src/formal/objects.js function writeObjectExpression 356
   'module:js/src/formal/objpak-expressions.js'
     kind module
     files
@@ -465,11 +539,11 @@ modules:
     files
       javascript
         js/src/formal/query-parser.js
-          sha256 ec81e5b39e7eb4116a77c2c980826e76500288a46a1fab66d3afc0885afae5b4
+          sha256 50015e61ee523b2e2b999e944b88d29d8c08df39bd584db5270a4dea7ed86f0e
           reexports
       rust
         rust/src/formal/parser/queries.rs
-          sha256 f3f4e74258e3e105d8b15a1fb597a29d2eb9a1cf3e3000695f6f17d1ec625637
+          sha256 1e3d00e25c49d5dd86d443d470d744b02f1ce23dc2cfbf56e8021921cd37f7e3
           reexports
     api
       mergepurequeries
@@ -487,21 +561,21 @@ modules:
       queryprimary
         implementations
           rust
-            rust/src/formal/parser/queries.rs function query_primary 640
+            rust/src/formal/parser/queries.rs function query_primary 699
       withqueryparser
         implementations
           javascript
-            js/src/formal/query-parser.js function withQueryParser 712
+            js/src/formal/query-parser.js function withQueryParser 794
   'module:js/src/formal/query-writer.js'
     kind module
     files
       javascript
         js/src/formal/query-writer.js
-          sha256 f68d879b0304718d4848d459e2fd522da72b6097954accae4a181c255b9fc91f
+          sha256 4a149d8e93e6f688217a32ae993f7423a821bafbcd03265bf5f0dbf04358508e
           reexports
       rust
         rust/src/formal/query_writer.rs
-          sha256 12585d81950aedacc6818de3ea86f5a41040e42e92a2b503ce03ac9a281987f5
+          sha256 d0e49ba5aedb40a8dad97b3c688ae650ad87b6328a0d31b323c219ebac8e4388
           reexports
     api
       csharpquerynames
@@ -519,17 +593,17 @@ modules:
       withquerywriter
         implementations
           javascript
-            js/src/formal/query-writer.js function withQueryWriter 294
+            js/src/formal/query-writer.js function withQueryWriter 320
       writelambda
         implementations
           rust
-            rust/src/formal/query_writer.rs function write_lambda 471
+            rust/src/formal/query_writer.rs function write_lambda 486
       writequery
         implementations
           javascript
-            js/src/formal/query-writer.js function writeQuery 251
+            js/src/formal/query-writer.js function writeQuery 276
           rust
-            rust/src/formal/query_writer.rs function write_query 316
+            rust/src/formal/query_writer.rs function write_query 332
   'module:js/src/formal/question-parser.js'
     kind module
     files
@@ -927,11 +1001,11 @@ modules:
     files
       javascript
         js/src/formal/runtime-operations.js
-          sha256 5ff36ce8c23f2ec928cd46e7499337a0f78864dfe1d2ecc7a01f2719aea9338d
+          sha256 737fa13be588e5e6b805f64a1a5404efe8ed335886f720e2582471ab08bd57d3
           reexports
       rust
         rust/src/formal/runtime_operations.rs
-          sha256 43e6469bac26695989116e44d39308b543257246ede4a8ecea5cc9d57b5df149
+          sha256 30b50e83285687cf25b2399914c313f03ad4644ddf488706899cbe460001db90
           reexports
     api
       abshelper
@@ -999,7 +1073,7 @@ modules:
       lowertextequality
         implementations
           javascript
-            js/src/formal/runtime-operations.js function lowerTextEquality 1016
+            js/src/formal/runtime-operations.js function lowerTextEquality 1019
       prepare
         implementations
           rust
@@ -1272,29 +1346,29 @@ modules:
     files
       javascript
         js/src/formal/sqlite-actions.js
-          sha256 b6ab4fbb5c6dbac277cc5c01c7e9129d7dd1ce0f446598d1f5f2d3fd6f853ff6
+          sha256 73f4ad57aa1daaa38a0789b3b312c10fa72fa7e53338dc86ebad413ff5c8742c
           reexports
       rust
         rust/src/formal/sqlite_actions.rs
-          sha256 51f795c4b3a2b7f0f38bc9d8830f11cfb5b4e3b0bfac298874d9c8d52cb2003f
+          sha256 46d092873dc8e27af9939ec8dc4b8ee99db4a8c53fa83bf72eaad26706670a7e
           reexports
     api
       read
         implementations
           rust
-            rust/src/formal/sqlite_actions.rs function read 264
+            rust/src/formal/sqlite_actions.rs function read 343
       readactions
         implementations
           javascript
-            js/src/formal/sqlite-actions.js function readActions 198
+            js/src/formal/sqlite-actions.js function readActions 272
       write
         implementations
           rust
-            rust/src/formal/sqlite_actions.rs function write 41
+            rust/src/formal/sqlite_actions.rs function write 58
       writeactions
         implementations
           javascript
-            js/src/formal/sqlite-actions.js function writeActions 35
+            js/src/formal/sqlite-actions.js function writeActions 43
   'module:js/src/formal/sqlite-draw-loop.js'
     kind module
     files
@@ -1356,17 +1430,17 @@ modules:
     files
       javascript
         js/src/formal/sqlite-flow.js
-          sha256 c0b8ad04f15802bf7e563dcbab954c48afd79cbf0eba3a08d2df2b0bdd6a5293
+          sha256 130538abdf539cdd6a1a54f9f40c6905ae951bbf98ce0c0a30b01c9b703b9c48
           reexports
       rust
         rust/src/formal/sqlite_flow.rs
-          sha256 a4e545c8dcfd1f7ac8a7b634fd1be48f9437f83b675e4309ca736b419387a8ab
+          sha256 53badb644b655df49a78182083227376c0ff8966a1274a1cbae8a11a56e3bd15
           reexports
     api
       read
         implementations
           rust
-            rust/src/formal/sqlite_flow.rs function read 157
+            rust/src/formal/sqlite_flow.rs function read 160
       readintegerflow
         implementations
           javascript
@@ -1415,31 +1489,3 @@ modules:
         implementations
           javascript
             js/src/formal/sqlite-indexed-array.js function writeIndexedArray 84
-  'module:js/src/formal/sqlite-lookup.js'
-    kind module
-    files
-      javascript
-        js/src/formal/sqlite-lookup.js
-          sha256 6f01446626c981a19efe942f07d6feab0ad9a827589aaf0a70a2460165e4f1f0
-          reexports
-      rust
-        rust/src/formal/sqlite_lookup.rs
-          sha256 22814cf2ed45b2e4c499c3e0be1f71af988d2e003a00d1cf6a132d5894a2e289
-          reexports
-    api
-      read
-        implementations
-          rust
-            rust/src/formal/sqlite_lookup.rs function read 58
-      readlookup
-        implementations
-          javascript
-            js/src/formal/sqlite-lookup.js function readLookup 48
-      write
-        implementations
-          rust
-            rust/src/formal/sqlite_lookup.rs function write 17
-      writelookup
-        implementations
-          javascript
-            js/src/formal/sqlite-lookup.js function writeLookup 11

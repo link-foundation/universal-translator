@@ -1073,11 +1073,11 @@ modules:
     files
       javascript
         js/src/formal/cpp-library.js
-          sha256 06c79ab1816b6b249cc98dc98276e40b8d3d86da2f3ed013e6061962eeeee730
+          sha256 7053c407641bbf095e64d5c7fa8547f9f3aff6b0f94cfadb6beded9376fe6035
           reexports
       rust
         rust/src/formal/cpp_library.rs
-          sha256 235828f8a56beed7d0d86e925165b35fe57dc38c9aabdebfddab2d83eedf4ba3
+          sha256 c08f6205469e130352ff4eeff762c9fc7b766ddf7cce4db56e097c7df58bae9f
           reexports
         rust/src/formal/parser/cpp_template.rs
           sha256 8e134112a8c017044072233cc003b406e4c372e0ad7b493e5f47cb61ff1aeaf1
@@ -1086,7 +1086,7 @@ modules:
       adaptnativecprogram
         implementations
           javascript
-            js/src/formal/cpp-library.js function adaptNativeCProgram 701
+            js/src/formal/cpp-library.js function adaptNativeCProgram 702
           rust
             rust/src/formal/cpp_library.rs function adapt_native_c_program 210
       copyinitializer
@@ -1096,7 +1096,7 @@ modules:
       cppdecimaltext
         implementations
           javascript
-            js/src/formal/cpp-library.js function cppDecimalText 94
+            js/src/formal/cpp-library.js function cppDecimalText 95
       cppdeclarationtype
         implementations
           rust
@@ -1104,49 +1104,49 @@ modules:
       cppdirectinitializer
         implementations
           javascript
-            js/src/formal/cpp-library.js function cppDirectInitializer 275
+            js/src/formal/cpp-library.js function cppDirectInitializer 276
           rust
             rust/src/formal/parser/cpp_template.rs function cpp_direct_initializer 222
       cppfileitems
         implementations
           javascript
-            js/src/formal/cpp-library.js function cppFileItems 754
+            js/src/formal/cpp-library.js function cppFileItems 755
           rust
             rust/src/formal/cpp_library.rs function cpp_file_items 255
       cppfirstargumentisexpression
         implementations
           javascript
-            js/src/formal/cpp-library.js function cppFirstArgumentIsExpression 251
+            js/src/formal/cpp-library.js function cppFirstArgumentIsExpression 252
           rust
             rust/src/formal/parser/cpp_template.rs function cpp_first_argument_is_expression 194
       cppintegercalls
         implementations
           javascript
-            js/src/formal/cpp-library.js function cppIntegerCalls 57
+            js/src/formal/cpp-library.js function cppIntegerCalls 58
       cpplistinitializer
         implementations
           javascript
-            js/src/formal/cpp-library.js function cppListInitializer 184
+            js/src/formal/cpp-library.js function cppListInitializer 185
           rust
             rust/src/formal/parser/cpp_template.rs function cpp_list_initializer 164
       cppqualifiedparameter
         implementations
           javascript
-            js/src/formal/cpp-library.js function cppQualifiedParameter 612
+            js/src/formal/cpp-library.js function cppQualifiedParameter 613
       cppstringinitializer
         implementations
           javascript
-            js/src/formal/cpp-library.js function cppStringInitializer 317
+            js/src/formal/cpp-library.js function cppStringInitializer 318
           rust
             rust/src/formal/parser/cpp_template.rs function cpp_string_initializer 260
       cppstringparts
         implementations
           javascript
-            js/src/formal/cpp-library.js function cppStringParts 106
+            js/src/formal/cpp-library.js function cppStringParts 107
       cppstringpointerargument
         implementations
           javascript
-            js/src/formal/cpp-library.js function cppStringPointerArgument 395
+            js/src/formal/cpp-library.js function cppStringPointerArgument 396
           rust
             rust/src/formal/parser/cpp_template.rs function cpp_string_pointer_argument 336
       cppstringvector
@@ -1156,13 +1156,13 @@ modules:
       cpptemplatearguments
         implementations
           javascript
-            js/src/formal/cpp-library.js function cppTemplateArguments 465
+            js/src/formal/cpp-library.js function cppTemplateArguments 466
           rust
             rust/src/formal/parser/cpp_template.rs function cpp_template_arguments 389
       cppusingstatement
         implementations
           javascript
-            js/src/formal/cpp-library.js function cppUsingStatement 562
+            js/src/formal/cpp-library.js function cppUsingStatement 563
           rust
             rust/src/formal/cpp_library.rs function cpp_using_statement 138
       decimaltext
@@ -1172,11 +1172,11 @@ modules:
       declarationtypefields
         implementations
           javascript
-            js/src/formal/cpp-library.js function declarationTypeFields 550
+            js/src/formal/cpp-library.js function declarationTypeFields 551
       defaultcppstring
         implementations
           javascript
-            js/src/formal/cpp-library.js function defaultCppString 430
+            js/src/formal/cpp-library.js function defaultCppString 431
       integercalls
         implementations
           rust
@@ -1188,67 +1188,67 @@ modules:
       iscppcharacterconcat
         implementations
           javascript
-            js/src/formal/cpp-library.js function isCppCharacterConcat 117
+            js/src/formal/cpp-library.js function isCppCharacterConcat 118
       iscppfixedarray
         implementations
           javascript
-            js/src/formal/cpp-library.js function isCppFixedArray 167
+            js/src/formal/cpp-library.js function isCppFixedArray 168
           rust
             rust/src/formal/parser/cpp_template.rs function is_cpp_fixed_array 150
       iscppstringvector
         implementations
           javascript
-            js/src/formal/cpp-library.js function isCppStringVector 126
+            js/src/formal/cpp-library.js function isCppStringVector 127
       iscpptemplatedeclaration
         implementations
           javascript
-            js/src/formal/cpp-library.js function isCppTemplateDeclaration 180
+            js/src/formal/cpp-library.js function isCppTemplateDeclaration 181
           rust
             rust/src/formal/parser/cpp_template.rs function is_cpp_template_declaration 28
       lowercppprogram
         implementations
           javascript
-            js/src/formal/cpp-library.js function lowerCppProgram 767
+            js/src/formal/cpp-library.js function lowerCppProgram 768
           rust
             rust/src/formal/cpp_library.rs function lower_cpp_program 266
       markcppfileitems
         implementations
           javascript
-            js/src/formal/cpp-library.js function markCppFileItems 661
+            js/src/formal/cpp-library.js function markCppFileItems 662
           rust
             rust/src/formal/cpp_library.rs function mark_cpp_file_items 176
       nativeimportkey
         implementations
           javascript
-            js/src/formal/cpp-library.js function nativeImportKey 630
+            js/src/formal/cpp-library.js function nativeImportKey 631
           rust
             rust/src/formal/cpp_library.rs function native_import_key 142
       readcppdirectinitializer
         implementations
           javascript
-            js/src/formal/cpp-library.js function readCppDirectInitializer 289
+            js/src/formal/cpp-library.js function readCppDirectInitializer 290
           rust
             rust/src/formal/parser/cpp_template.rs function read_cpp_direct_initializer 235
       readcppinitializerlist
         implementations
           javascript
-            js/src/formal/cpp-library.js function readCppInitializerList 195
+            js/src/formal/cpp-library.js function readCppInitializerList 196
           rust
             rust/src/formal/parser/cpp_template.rs function read_cpp_initializer_list 170
       readcppstringcopy
         implementations
           javascript
-            js/src/formal/cpp-library.js function readCppStringCopy 366
+            js/src/formal/cpp-library.js function readCppStringCopy 367
       readcppstringinitializer
         implementations
           javascript
-            js/src/formal/cpp-library.js function readCppStringInitializer 348
+            js/src/formal/cpp-library.js function readCppStringInitializer 349
           rust
             rust/src/formal/parser/cpp_template.rs function read_cpp_string_initializer 289
       recordcppbinding
         implementations
           javascript
-            js/src/formal/cpp-library.js function recordCppBinding 223
+            js/src/formal/cpp-library.js function recordCppBinding 224
           rust
             rust/src/formal/parser/cpp_template.rs function record_cpp_binding 116
       stringpart
@@ -1258,11 +1258,11 @@ modules:
       withcpplibrary
         implementations
           javascript
-            js/src/formal/cpp-library.js function withCppLibrary 573
+            js/src/formal/cpp-library.js function withCppLibrary 574
       withcppvaluescope
         implementations
           javascript
-            js/src/formal/cpp-library.js function withCppValueScope 210
+            js/src/formal/cpp-library.js function withCppValueScope 211
           rust
             rust/src/formal/parser/cpp_template.rs function with_cpp_value_scope 97
       writecharacterexpression

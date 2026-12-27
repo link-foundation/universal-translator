@@ -1481,15 +1481,15 @@ modules:
       shared
         data/real-reductions.json
           sha256 3a7bdad468c2de98c8b6dee08e1f295c14efb9a9b9e5215dde821e2e8a1b5082
+  'rule-set:data/runtime/ada-zig-selections.json'
+    kind rule-set
+    files
+      shared
+        data/runtime/ada-zig-selections.json
+          sha256 146564d47fdaa5b3ecbf14320f49cb9afe6bb9e59cbf18a94d4b6bc0668c8c7d
   'rule-set:data/runtime/agda-equations.json'
     kind rule-set
     files
       shared
         data/runtime/agda-equations.json
           sha256 73eeeea9a3113f71acce37a4601df478dcc5f518474a6d8afbc45a7a6269fe3b
-  'rule-set:data/runtime/c-array-append.json'
-    kind rule-set
-    files
-      shared
-        data/runtime/c-array-append.json
-          sha256 4750f7bd2c9e343d81c4f99bfb5977f77b832f2bb17536a8a9217aeb6c0b0aa8

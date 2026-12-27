@@ -34,10 +34,6 @@ const portPaths = new Map([
   ['questions/identities.js', ['questions/catalog.rs']],
   ['meta/sql-integers.js', ['meta/sqlite_recurrence.rs']],
   [
-    'formal/machine-reader-wasm-sections.js',
-    ['formal/machine_reader_wasm_binary.rs'],
-  ],
-  [
     'formal/machine-reader-jvm-array-ops.js',
     ['formal/machine_reader_jvm_class.rs'],
   ],

@@ -1,4 +1,16 @@
 modules:
+  'rule-set:data/runtime/assembly-selections.json'
+    kind rule-set
+    files
+      shared
+        data/runtime/assembly-selections.json
+          sha256 fb123560791adc679435c288044eecd3b9a8a4e85ffd61807a19173311f1f424
+  'rule-set:data/runtime/c-array-append.json'
+    kind rule-set
+    files
+      shared
+        data/runtime/c-array-append.json
+          sha256 4750f7bd2c9e343d81c4f99bfb5977f77b832f2bb17536a8a9217aeb6c0b0aa8
   'rule-set:data/runtime/c-array-grow.json'
     kind rule-set
     files
@@ -47,6 +59,12 @@ modules:
       shared
         data/runtime/managed-real-printing.json
           sha256 b7f674f605fd9b9bec8832fd542b6c79b08aa120a3a83dc3fc338597fc47756a
+  'rule-set:data/runtime/managed-selection.json'
+    kind rule-set
+    files
+      shared
+        data/runtime/managed-selection.json
+          sha256 be43ada63ebda1f0b92f81de1224253246fa240e3e6ba5118f452ec45349db1a
   'rule-set:data/runtime/named-parameters.json'
     kind rule-set
     files
@@ -124,7 +142,13 @@ modules:
     files
       shared
         data/runtime/sqlite-actions.json
-          sha256 e0f951dc111d6f2e95e813e166967fd8535d0a35824287cd1ee8da4a1b6468ff
+          sha256 98b2d44c286150b11d0a1505afde684f3a83a9b5836d247ebe9bac2856c49ab6
+  'rule-set:data/runtime/sqlite-native.json'
+    kind rule-set
+    files
+      shared
+        data/runtime/sqlite-native.json
+          sha256 aa89010e427a2c96136561d07d32f9454be67dfd61d92e35c466c80dcb3fe4a3
   'rule-set:data/runtime/sqlite-recursions.json'
     kind rule-set
     files
@@ -173,6 +197,12 @@ modules:
       shared
         data/runtime/wasm-remainder.json
           sha256 18e23d01bfcfe768e15af07ee8118cf546f0830563f844d5d6247d4586964ddd
+  'rule-set:data/runtime/wasm-selection.json'
+    kind rule-set
+    files
+      shared
+        data/runtime/wasm-selection.json
+          sha256 4ebd953099e6abb782901e4adc1260387a95e803c083b4d67c4c8ba70226ac66
   'rule-set:data/sqlite-draw-loop.json'
     kind rule-set
     files

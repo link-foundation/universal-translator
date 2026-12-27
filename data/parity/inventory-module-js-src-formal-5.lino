@@ -251,11 +251,15 @@ modules:
     files
       javascript
         js/src/formal/machine-reader-wasm-binary.js
-          sha256 b533fe187ced85d3e024e5f7f6d219a16f501250bf44d5ecea1105262e84522d
+          sha256 b488b3ef9e90cb9f2604261815ffb3e4b438868698e6c10966659c05bacff88b
           reexports
         js/src/formal/machine-reader-wasm-imports.js
-          sha256 012e06f7b764f17b8a14031bdcbc3f3e8bc7a5c4c6b114abf452be53b8f2bf19
+          sha256 6853ecb95a78ef5d0dbb1a221b423252e0341adef9e41cacdfe46070a5be84fb
           reexports
+            readNumericType
+            readType
+            signature
+            readImport
             integerValue
             i32Value
             realValue
@@ -263,16 +267,9 @@ modules:
             isHandle
             hostImports
             narrowPrint
-        js/src/formal/machine-reader-wasm-sections.js
-          sha256 4c1899d68c50d600cea422fd454ffde5592201ee735db8a050b48db5584d5318
-          reexports
-            maxItems
-            BinaryReader
-            sections
-            readVector
       rust
         rust/src/formal/machine_reader_wasm_binary.rs
-          sha256 aa46fb21c8f88770ab1424a99d6c2dae05ed4c0a804edb4181a6e5dc087c32c1
+          sha256 826d50fb7897538750f48213148d7403e8e209ea0485dddf7406458dc40d7385
           reexports
         rust/src/formal/machine_reader_wasm_numeric.rs
           sha256 2a9e6299559b2d31a2d9a08cffd73402ad26969d866ac7f3f8d2dad85dc140fc
@@ -281,42 +278,10 @@ modules:
           sha256 f2dee5789a69387af53f62c75089a69c86fd073b46e51b2ea5ce2d86b7dcc5dd
           reexports
     api
-      address
-        implementations
-          javascript
-            js/src/formal/machine-reader-wasm-sections.js ClassMethod BinaryReader.address 65
       applyannotation
         implementations
           rust
             rust/src/formal/machine_reader_wasm_signature.rs function apply_annotation 145
-      binaryreader
-        implementations
-          javascript
-            js/src/formal/machine-reader-wasm-sections.js ClassDeclaration BinaryReader 6
-      byte
-        implementations
-          javascript
-            js/src/formal/machine-reader-wasm-sections.js ClassMethod BinaryReader.byte 19
-      constructor
-        implementations
-          javascript
-            js/src/formal/machine-reader-wasm-sections.js ClassMethod BinaryReader.constructor 7
-      error
-        implementations
-          javascript
-            js/src/formal/machine-reader-wasm-sections.js ClassMethod BinaryReader.error 13
-      expect
-        implementations
-          javascript
-            js/src/formal/machine-reader-wasm-sections.js ClassMethod BinaryReader.expect 86
-      finish
-        implementations
-          javascript
-            js/src/formal/machine-reader-wasm-sections.js ClassMethod BinaryReader.finish 120
-      fork
-        implementations
-          javascript
-            js/src/formal/machine-reader-wasm-sections.js ClassMethod BinaryReader.fork 34
       hostimports
         implementations
           javascript
@@ -335,10 +300,6 @@ modules:
             js/src/formal/machine-reader-wasm-imports.js function isHandle 11
           rust
             rust/src/formal/machine_reader_wasm_signature.rs function is_handle 50
-      leb
-        implementations
-          javascript
-            js/src/formal/machine-reader-wasm-sections.js ClassMethod BinaryReader.leb 38
       localslots
         implementations
           rust
@@ -347,14 +308,8 @@ modules:
         implementations
           rust
             rust/src/formal/machine_reader_wasm_signature.rs function machine_type 40
-      maxitems
-        implementations
-          javascript
-            js/src/formal/machine-reader-wasm-sections.js VariableDeclarator maxItems 1
       name
         implementations
-          javascript
-            js/src/formal/machine-reader-wasm-sections.js ClassMethod BinaryReader.name 111
           rust
             rust/src/formal/machine_reader_wasm_signature.rs function name 25
       narrowprint
@@ -365,60 +320,42 @@ modules:
         implementations
           rust
             rust/src/formal/machine_reader_wasm_numeric.rs function operation 52
+      readimport
+        implementations
+          javascript
+            js/src/formal/machine-reader-wasm-imports.js function readImport 222
       readnumerictype
         implementations
+          javascript
+            js/src/formal/machine-reader-wasm-imports.js function readNumericType 185
           rust
             rust/src/formal/machine_reader_wasm_signature.rs function read_numeric_type 64
       readtype
         implementations
+          javascript
+            js/src/formal/machine-reader-wasm-imports.js function readType 200
           rust
             rust/src/formal/machine_reader_wasm_signature.rs function read_type 111
-      readvector
-        implementations
-          javascript
-            js/src/formal/machine-reader-wasm-sections.js function readVector 146
       readwasmbinary
         implementations
           javascript
-            js/src/formal/machine-reader-wasm-binary.js function readWasmBinary 1331
+            js/src/formal/machine-reader-wasm-binary.js function readWasmBinary 1271
           rust
-            rust/src/formal/machine_reader_wasm_binary.rs function read_wasm_binary 1276
-      real
-        implementations
-          javascript
-            js/src/formal/machine-reader-wasm-sections.js ClassMethod BinaryReader.real 69
+            rust/src/formal/machine_reader_wasm_binary.rs function read_wasm_binary 1127
       realvalue
         implementations
           javascript
             js/src/formal/machine-reader-wasm-imports.js VariableDeclarator realValue 7
-      sections
-        implementations
-          javascript
-            js/src/formal/machine-reader-wasm-sections.js function sections 127
       signature
         implementations
+          javascript
+            js/src/formal/machine-reader-wasm-imports.js function signature 214
           rust
             rust/src/formal/machine_reader_wasm_signature.rs function signature 128
-      slice
-        implementations
-          javascript
-            js/src/formal/machine-reader-wasm-sections.js ClassMethod BinaryReader.slice 100
-      takeif
-        implementations
-          javascript
-            js/src/formal/machine-reader-wasm-sections.js ClassMethod BinaryReader.takeIf 26
       textvalue
         implementations
           javascript
             js/src/formal/machine-reader-wasm-imports.js VariableDeclarator textValue 8
-      uint
-        implementations
-          javascript
-            js/src/formal/machine-reader-wasm-sections.js ClassMethod BinaryReader.uint 61
-      vector
-        implementations
-          javascript
-            js/src/formal/machine-reader-wasm-sections.js ClassMethod BinaryReader.vector 92
   'module:js/src/formal/machine-reader-wasm-control.js'
     kind module
     files
@@ -659,6 +596,140 @@ modules:
         implementations
           javascript
             js/src/formal/machine-reader-wasm-memory.js ClassDeclaration WasmMemoryAccess 325
+  'module:js/src/formal/machine-reader-wasm-sections.js'
+    kind module
+    files
+      javascript
+        js/src/formal/machine-reader-wasm-sections.js
+          sha256 4c1899d68c50d600cea422fd454ffde5592201ee735db8a050b48db5584d5318
+          reexports
+            maxItems
+            BinaryReader
+            sections
+            readVector
+      rust
+        rust/src/formal/machine_reader_wasm_sections.rs
+          sha256 d4c5e60163b1fb29c1a25349f391e04f3fbdcd9a3ee4f40626bc842b3288706e
+          reexports
+    api
+      address
+        implementations
+          javascript
+            js/src/formal/machine-reader-wasm-sections.js ClassMethod BinaryReader.address 65
+          rust
+            rust/src/formal/machine_reader_wasm_sections.rs function address 69
+      binaryreader
+        implementations
+          javascript
+            js/src/formal/machine-reader-wasm-sections.js ClassDeclaration BinaryReader 6
+      byte
+        implementations
+          javascript
+            js/src/formal/machine-reader-wasm-sections.js ClassMethod BinaryReader.byte 19
+          rust
+            rust/src/formal/machine_reader_wasm_sections.rs function byte 20
+      constructor
+        implementations
+          javascript
+            js/src/formal/machine-reader-wasm-sections.js ClassMethod BinaryReader.constructor 7
+      error
+        implementations
+          javascript
+            js/src/formal/machine-reader-wasm-sections.js ClassMethod BinaryReader.error 13
+          rust
+            rust/src/formal/machine_reader_wasm_sections.rs function error 12
+      expect
+        implementations
+          javascript
+            js/src/formal/machine-reader-wasm-sections.js ClassMethod BinaryReader.expect 86
+          rust
+            rust/src/formal/machine_reader_wasm_sections.rs function expect 87
+      finish
+        implementations
+          javascript
+            js/src/formal/machine-reader-wasm-sections.js ClassMethod BinaryReader.finish 120
+          rust
+            rust/src/formal/machine_reader_wasm_sections.rs function finish 125
+      fork
+        implementations
+          javascript
+            js/src/formal/machine-reader-wasm-sections.js ClassMethod BinaryReader.fork 34
+      leb
+        implementations
+          javascript
+            js/src/formal/machine-reader-wasm-sections.js ClassMethod BinaryReader.leb 38
+          rust
+            rust/src/formal/machine_reader_wasm_sections.rs function leb 37
+      maxitems
+        implementations
+          javascript
+            js/src/formal/machine-reader-wasm-sections.js VariableDeclarator maxItems 1
+      name
+        implementations
+          javascript
+            js/src/formal/machine-reader-wasm-sections.js ClassMethod BinaryReader.name 111
+          rust
+            rust/src/formal/machine_reader_wasm_sections.rs function name 119
+      readvector
+        implementations
+          javascript
+            js/src/formal/machine-reader-wasm-sections.js function readVector 146
+          rust
+            rust/src/formal/machine_reader_wasm_sections.rs function read_vector 152
+      real
+        implementations
+          javascript
+            js/src/formal/machine-reader-wasm-sections.js ClassMethod BinaryReader.real 69
+          rust
+            rust/src/formal/machine_reader_wasm_sections.rs function real 73
+      sections
+        implementations
+          javascript
+            js/src/formal/machine-reader-wasm-sections.js function sections 127
+          rust
+            rust/src/formal/machine_reader_wasm_sections.rs function sections 133
+      slice
+        implementations
+          javascript
+            js/src/formal/machine-reader-wasm-sections.js ClassMethod BinaryReader.slice 100
+          rust
+            rust/src/formal/machine_reader_wasm_sections.rs function slice 105
+      takeif
+        implementations
+          javascript
+            js/src/formal/machine-reader-wasm-sections.js ClassMethod BinaryReader.takeIf 26
+          rust
+            rust/src/formal/machine_reader_wasm_sections.rs function take_if 29
+      uint
+        implementations
+          javascript
+            js/src/formal/machine-reader-wasm-sections.js ClassMethod BinaryReader.uint 61
+          rust
+            rust/src/formal/machine_reader_wasm_sections.rs function uint 65
+      vector
+        implementations
+          javascript
+            js/src/formal/machine-reader-wasm-sections.js ClassMethod BinaryReader.vector 92
+          rust
+            rust/src/formal/machine_reader_wasm_sections.rs function vector 94
+  'module:js/src/formal/machine-reader-wasm-selection.js'
+    kind module
+    files
+      javascript
+        js/src/formal/machine-reader-wasm-selection.js
+          sha256 7f259a74cedf6870d7584eafdc79f5f4b7513a308bc2ae6698d263de03635062
+          reexports
+      rust
+        rust/src/formal/machine_reader_wasm_selection.rs
+          sha256 0c9e24f3c421c1f1e9c55bda95f6998d5a24d3c3df207374a1c4420675e362a5
+          reexports
+    api
+      readselectionbinary
+        implementations
+          javascript
+            js/src/formal/machine-reader-wasm-selection.js function readSelectionBinary 67
+          rust
+            rust/src/formal/machine_reader_wasm_selection.rs function read_selection_binary 65
   'module:js/src/formal/machine-reader-wasm-workers.js'
     kind module
     files
@@ -1081,47 +1152,47 @@ modules:
     files
       javascript
         js/src/formal/machine.js
-          sha256 ac29fd5ff65da1dcdce3ca5b8ac44bb860df8d22282aec0c03eaf9b9161a72ef
+          sha256 57ec2131c8f0503a5c12d5ea543a732e5743f829ebdf44f363c649bab0e4538d
           reexports
             machineTargetIds
             machineTargets
       rust
         rust/src/formal/machine.rs
-          sha256 f174896b536df9abb252e5c68e43156784fa2bfc7e9d2629a973bd6e55b38124
+          sha256 cc1d7454238ef111c99ca04d6dc72d66db08d3eb695ac6ad90037f0fd46e2d0d
           reexports
     api
       cilexit
         implementations
           javascript
-            js/src/formal/machine.js VariableDeclarator cilExit 456
+            js/src/formal/machine.js VariableDeclarator cilExit 457
       emitmachine
         implementations
           javascript
-            js/src/formal/machine.js function emitMachine 836
+            js/src/formal/machine.js function emitMachine 837
           rust
             rust/src/formal/machine.rs function emit_machine 1099
       isjasminword
         implementations
           javascript
-            js/src/formal/machine.js function isJasminWord 77
+            js/src/formal/machine.js function isJasminWord 78
       jasminname
         implementations
           javascript
-            js/src/formal/machine.js function jasminName 79
+            js/src/formal/machine.js function jasminName 80
       jasminvariable
         implementations
           javascript
-            js/src/formal/machine.js function jasminVariable 81
+            js/src/formal/machine.js function jasminVariable 82
           rust
             rust/src/formal/machine.rs function jasmin_variable 847
       jvmexit
         implementations
           javascript
-            js/src/formal/machine.js VariableDeclarator jvmExit 462
+            js/src/formal/machine.js VariableDeclarator jvmExit 463
       jvmparameterlayout
         implementations
           javascript
-            js/src/formal/machine.js function jvmParameterLayout 408
+            js/src/formal/machine.js function jvmParameterLayout 409
           rust
             rust/src/formal/machine.rs function jvm_parameter_layout 461
       writemachine
@@ -1153,34 +1224,34 @@ modules:
     files
       javascript
         js/src/formal/names.js
-          sha256 f0ad76232096a08dcff1de917153dd7298195147644159ae8452ad753bf7bcee
+          sha256 26d8c82ef38f579897a482fba1734337fa7b0159b9e95e1947ff5b8f981a2c6f
           reexports
             declaredNames
             nameWords
             neutralName
       rust
         rust/src/formal/names.rs
-          sha256 1b31a690f7f313fd30dd65d8ade3ea70ccb741e9d25418419ebd85f594908486
+          sha256 e67a4bf1d5c433f440c6e3623ea8ce53c485ddb49dd442d509a92219b3089a3e
           reexports
     api
       asciiname
         implementations
           javascript
-            js/src/formal/names.js function asciiName 321
+            js/src/formal/names.js function asciiName 320
           rust
-            rust/src/formal/names.rs function ascii_name 396
+            rust/src/formal/names.rs function ascii_name 393
       asciinames
         implementations
           javascript
-            js/src/formal/names.js function asciiNames 284
+            js/src/formal/names.js function asciiNames 283
           rust
-            rust/src/formal/names.rs function ascii_names 343
+            rust/src/formal/names.rs function ascii_names 340
       avoidreserved
         implementations
           javascript
-            js/src/formal/names.js function avoidReserved 225
+            js/src/formal/names.js function avoidReserved 224
           rust
-            rust/src/formal/names.rs function avoid_reserved 267
+            rust/src/formal/names.rs function avoid_reserved 264
       conventions
         implementations
           javascript
@@ -1190,29 +1261,29 @@ modules:
           javascript
             js/src/formal/names.js function encodedSymbol 54
           rust
-            rust/src/formal/names.rs function encoded_symbol 421
+            rust/src/formal/names.rs function encoded_symbol 418
       foreachnamepart
         implementations
           javascript
-            js/src/formal/names.js function forEachNamePart 331
+            js/src/formal/names.js function forEachNamePart 330
           rust
-            rust/src/formal/names.rs function for_each_name_part 457
+            rust/src/formal/names.rs function for_each_name_part 454
       isreserved
         implementations
           rust
-            rust/src/formal/names.rs function is_reserved 313
+            rust/src/formal/names.rs function is_reserved 310
       machinesymbol
         implementations
           javascript
             js/src/formal/names.js function machineSymbol 43
           rust
-            rust/src/formal/names.rs function machine_symbol 414
+            rust/src/formal/names.rs function machine_symbol 411
       readmachinesymbol
         implementations
           javascript
             js/src/formal/names.js function readMachineSymbol 58
           rust
-            rust/src/formal/names.rs function read_machine_symbol 430
+            rust/src/formal/names.rs function read_machine_symbol 427
       renamedeclared
         implementations
           javascript
@@ -1226,13 +1297,13 @@ modules:
       reservedwords
         implementations
           javascript
-            js/src/formal/names.js VariableDeclarator reservedWords 214
+            js/src/formal/names.js VariableDeclarator reservedWords 213
       restorereserved
         implementations
           javascript
-            js/src/formal/names.js function restoreReserved 253
+            js/src/formal/names.js function restoreReserved 252
           rust
-            rust/src/formal/names.rs function restore_reserved 295
+            rust/src/formal/names.rs function restore_reserved 292
       spellname
         implementations
           javascript
@@ -1391,77 +1462,3 @@ modules:
         implementations
           javascript
             js/src/formal/numbers.js function withReals 346
-  'module:js/src/formal/objects.js'
-    kind module
-    files
-      javascript
-        js/src/formal/objects.js
-          sha256 69d1ef33ff6bc594de4f3333277bc807369d032928dc8451990e489b6b007a2a
-          reexports
-      rust
-        rust/src/formal/objects.rs
-          sha256 892b320173b9c1ec838e53a485f942aa95b481f85f1ea624348b19cf71e0718f
-          reexports
-    api
-      classdefinition
-        implementations
-          javascript
-            js/src/formal/objects.js function classDefinition 137
-          rust
-            rust/src/formal/objects.rs function class_definition 140
-      memberseparator
-        implementations
-          rust
-            rust/src/formal/objects.rs function member_separator 41
-      normalizemethod
-        implementations
-          rust
-            rust/src/formal/objects.rs function normalize_method 59
-      objectsyntax
-        implementations
-          javascript
-            js/src/formal/objects.js function objectSyntax 19
-      portablemember
-        implementations
-          javascript
-            js/src/formal/objects.js function portableMember 26
-          rust
-            rust/src/formal/objects.rs function portable_member 52
-      readinstancemethods
-        implementations
-          javascript
-            js/src/formal/objects.js function readInstanceMethods 35
-      recognize
-        implementations
-          rust
-            rust/src/formal/objects.rs function recognize 242
-      recognizeobjects
-        implementations
-          javascript
-            js/src/formal/objects.js function recognizeObjects 212
-      supports
-        implementations
-          rust
-            rust/src/formal/objects.rs function supports 45
-      supportsobjects
-        implementations
-          javascript
-            js/src/formal/objects.js function supportsObjects 12
-      syntax
-        implementations
-          rust
-            rust/src/formal/objects.rs function syntax 33
-      writeclass
-        implementations
-          javascript
-            js/src/formal/objects.js function writeClass 317
-          rust
-            rust/src/formal/objects.rs function write_class 324
-      writeexpression
-        implementations
-          rust
-            rust/src/formal/objects.rs function write_expression 437
-      writeobjectexpression
-        implementations
-          javascript
-            js/src/formal/objects.js function writeObjectExpression 356
