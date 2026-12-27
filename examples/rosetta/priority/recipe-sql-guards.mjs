@@ -6,7 +6,7 @@ function indexed(value) {
   }
   return (
     value[0] === 'element' ||
-    value.callee?.[1] === 'scalar-at' ||
+    ['scalar-at', 'scalar-slice'].includes(value.callee?.[1]) ||
     Object.values(value).some(indexed)
   );
 }

@@ -1,3 +1,5 @@
+import { sliceEquality } from './recipe-sql-scalars.mjs';
+
 function scalarLiterals(body, functions, helpers) {
   const literals = new Set();
   let reads = false;
@@ -10,7 +12,7 @@ function scalarLiterals(body, functions, helpers) {
       helpers.add(fn);
       visit(fn.body);
     }
-    if (node.callee?.[1] === 'scalar-at') {
+    if (['scalar-at', 'scalar-slice'].includes(node.callee?.[1])) {
       reads = true;
       const [kind, text] = node.arguments[1][0];
       if (kind === 'text') {
@@ -56,7 +58,7 @@ export function scalarTables(flow, body) {
 
 // SQLite stores each scalar as a Unicode code point. Only lower comparisons
 // with known single-scalar operands. Longer strings require lexicographic order.
-function scalarComparison(scalars, scope, args, operator, sub) {
+function scalarComparison(flow, scope, args, operator, sub) {
   if (!['=', '<>', '<', '>', '<=', '>='].includes(operator)) {
     return;
   }
@@ -67,16 +69,27 @@ function scalarComparison(scalars, scope, args, operator, sub) {
     right[1] === '0'
   ) {
     [left, right] = left[1].arguments[1];
-  } else if (left[0] !== 'text' && right[0] !== 'text') {
+  }
+  if (
+    ['=', '<>'].includes(operator) &&
+    [left, right].some((arg) => arg[1]?.callee?.[1] === 'scalar-slice')
+  ) {
+    return sliceEquality(flow, left, right, operator, sub);
+  }
+  if (args.left === left && left[0] !== 'text' && right[0] !== 'text') {
     return;
   }
   const scalar = (arg) => {
+    const source = arg[0] === 'name' && scope.get(arg[1]);
+    if (source?.alphabet && source.length === '1') {
+      return flow.element(source, '0');
+    }
     if (arg[0] === 'text' && Array.from(arg[1]).length === 1) {
       return String(arg[1].codePointAt(0));
     }
     if (
       arg[1]?.callee?.[1] === 'scalar-at' ||
-      (arg[0] === 'name' && scalars.has(scope.get(arg[1])))
+      (arg[0] === 'name' && flow.scalars.has(scope.get(arg[1])))
     ) {
       return sub(arg);
     }
@@ -147,7 +160,7 @@ export function textComparison(flow, scope, kind, args, operator, sub) {
     }
   }
   if (flow.scalars) {
-    return scalarComparison(flow.scalars, scope, args, operator, sub);
+    return scalarComparison(flow, scope, args, operator, sub);
   }
 }
 

@@ -79,3 +79,63 @@ export function scalarOutput(flow, key, quote) {
   }
   return text;
 }
+
+// Keep slices as views into the packed input. Clamp the bounds independently
+// so a reversed interval is empty and cannot read into the next argument.
+function sliceView(flow, term, sub) {
+  const sliced = term[1]?.callee?.[1] === 'scalar-slice';
+  const [input, start, end] = sliced ? term[1].arguments[1] : [term];
+  const source = sub(input);
+  if (!source?.alphabet || source.mutable) {
+    throw new Error('Unsupported SQL recipe: slice source');
+  }
+  if (!sliced) {
+    return source;
+  }
+  const index = flow.bind(sub(start));
+  const limit = flow.bind(sub(end));
+  const clamp = (key, operator, bound) => {
+    flow.emit({
+      test: `(${key} ${operator} ${bound})`,
+      next: flow.steps.length + 2,
+    });
+    flow.emit({ key, value: bound });
+  };
+  clamp(index, '<', '0');
+  clamp(limit, '>', source.length);
+  clamp(limit, '<', index);
+  return {
+    ...source,
+    offset: source.offset ? `(${source.offset} + ${index})` : index,
+    length: `(${limit} - ${index})`,
+  };
+}
+
+export function sliceEquality(flow, left, right, operator, sub) {
+  const a = sliceView(flow, left, sub);
+  const b = sliceView(flow, right, sub);
+  const equal = flow.bind('0');
+  const size = flow.emit({ test: `(${a.length} = ${b.length})` });
+  flow.emit({ key: equal, value: '1' });
+  const index = flow.bind('0');
+  const start = flow.steps.length;
+  const more = flow.emit({ test: `(${index} < ${a.length})` });
+  const mismatch = flow.emit({
+    test: `(${flow.element(a, index)} <> ${flow.element(b, index)})`,
+  });
+  flow.emit({ key: equal, value: '0' });
+  mismatch.next = flow.steps.length;
+  flow.emit({ key: index, value: `(${index} + 1)`, next: start });
+  more.next = size.next = flow.steps.length;
+  return `(${equal} ${operator} 1)`;
+}
+
+export function appendSlice(flow, key, term, sub) {
+  const view = sliceView(flow, term, sub);
+  const index = flow.bind('0');
+  const start = flow.steps.length;
+  const more = flow.emit({ test: `(${index} < ${view.length})` });
+  flow.appendCharacter(key, flow.element(view, index), view.alphabet);
+  flow.emit({ key: index, value: `(${index} + 1)`, next: start });
+  more.next = flow.steps.length;
+}

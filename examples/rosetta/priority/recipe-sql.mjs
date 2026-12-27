@@ -1,5 +1,6 @@
 import { branchTest, splitLoop } from './recipe-sql-guards.mjs';
 import {
+  appendSlice,
   indexedText,
   lookupAlphabet,
   scalarOutput,
@@ -909,11 +910,19 @@ class Flow {
       this.emit({ key, value: this.join(value[1], term) });
       return true;
     }
+    if (right[1]?.callee?.[1] === 'scalar-slice') {
+      appendSlice(this, key, right, term);
+      return true;
+    }
     const alphabet = this.alphabet(right, term);
     if (!alphabet) {
       return false;
     }
-    const scalar = term(right);
+    this.appendCharacter(key, term(right), alphabet);
+    return true;
+  }
+
+  appendCharacter(key, scalar, alphabet) {
     for (const ch of alphabet) {
       this.emit({
         test: `(${scalar} = ${ch.codePointAt(0)})`,
@@ -921,7 +930,6 @@ class Flow {
       });
       this.emit({ key, value: `printf('%s%s', ${key}, ${quote(ch)})` });
     }
-    return true;
   }
 
   appendScalar(key, value, term) {
