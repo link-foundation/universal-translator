@@ -179,7 +179,9 @@ function rebind(variable, value) {
   }
   if (
     value.kind === 'Call' &&
-    ['with_item', 'real_with_item'].includes(value.callee) &&
+    ['with_item', 'real_with_item', 'HostIO.text_with_item'].includes(
+      value.callee
+    ) &&
     value.arguments[0]?.name === variable
   ) {
     const [, index, element] = value.arguments;
@@ -339,6 +341,27 @@ const statementParser = (Base) =>
     }
   };
 
+// Validate the original arguments before discarding unit or recursion markers.
+function checkTextListCall(parser, head, values) {
+  if (
+    head.kind !== 'Name' ||
+    !['HostIO.text_filled', 'HostIO.text_with_item'].includes(head.name)
+  ) {
+    return;
+  }
+  const arity = head.name === 'HostIO.text_filled' ? 2 : 3;
+  if (
+    !parser.hostLibraryLoaded ||
+    values.length !== arity ||
+    values.includes(unitArgument) ||
+    ['ut_struct', 'ut_struct_zero'].includes(values[0]?.name)
+  ) {
+    throw new Error(
+      `${head.name} requires Load common_library_io and ${arity} arguments`
+    );
+  }
+}
+
 // Applications, literals and lists.
 const expressionParser = (Base) =>
   class RocqExpressionParser extends statementParser(Base) {
@@ -392,6 +415,7 @@ const expressionParser = (Base) =>
       while (this.startsAtom()) {
         values.push(this.atom());
       }
+      checkTextListCall(this, head, values);
       if (['ut_struct', 'ut_struct_zero'].includes(values[0]?.name)) {
         values.shift();
       }
@@ -443,6 +467,12 @@ const expressionParser = (Base) =>
           return node('Length', { array: first });
         case 'filled':
           return node('NewArray', { length: first, fill: second });
+        case 'HostIO.text_filled':
+          return node('NewArray', {
+            length: first,
+            fill: second,
+            type: 'array<text>',
+          });
         case 'real_filled':
           return node('NewArray', {
             length: first,
@@ -966,8 +996,14 @@ const statementEmitter = (Base) =>
     }
 
     indexAssignment({ name: array, index, value }) {
-      const real = this.variables.get(array) === 'array<real>';
-      const operation = real ? 'real_with_item' : 'with_item';
+      const type = this.variables.get(array);
+      const real = type === 'array<real>';
+      const operation =
+        type === 'array<text>'
+          ? 'HostIO.text_with_item'
+          : real
+            ? 'real_with_item'
+            : 'with_item';
       const item = real ? realValue(value, 'real', this.syntax) : value;
       return this.line(
         `let ${array} := ${operation} ${array} ${this.expression(index, 8)} ${this.expression(item, 8)} in`
@@ -1032,7 +1068,7 @@ const applicationEmitter = (Base) =>
           return `[${expression.elements.map((element) => this.expression(realValue(element, realArray(expression) ? 'real' : undefined, this.syntax))).join('; ')}]`;
         case 'NewArray':
           return this.application(
-            realArray(expression) ? 'real_filled' : 'filled',
+            arrayHelper(this, expression, 'filled'),
             [
               expression.length,
               realValue(
@@ -1280,7 +1316,12 @@ const emitter = (Base) =>
       this.hostIo = hasHostIo(program);
       this.loopExits = [];
       walk(program, (part) => {
-        this.hostIo ||= realPower(part) || Boolean(breaksWhile(part));
+        this.hostIo ||=
+          realPower(part) ||
+          Boolean(breaksWhile(part)) ||
+          (['ArrayLiteral', 'NewArray'].includes(part.kind) &&
+            part.type === 'array<text>') ||
+          (part.kind === 'IndexAssignment' && part.value.type === 'text');
       });
       this.ioFunctions = hostFunctions(program.functions);
       this.usedNames = new Set();

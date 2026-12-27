@@ -696,7 +696,10 @@ fn let_statement(p: &mut Parser) -> Parsed {
             .with("value", (*element).clone()));
     }
     if value.is("Call")
-        && matches!(value.str("callee"), Some("with_item" | "real_with_item"))
+        && matches!(
+            value.str("callee"),
+            Some("with_item" | "real_with_item" | "HostIO.text_with_item")
+        )
         && arguments
             .first()
             .and_then(|array| array.str("name"))
@@ -885,11 +888,13 @@ fn application(callee: String, mut values: Vec<Node>) -> Node {
             .with("array", first)
             .with("index", second()),
         "size" | "real_size" | "HostIO.text_size" => Node::new("Length").with("array", first),
-        "filled" | "real_filled" => {
+        "filled" | "real_filled" | "HostIO.text_filled" => {
             let array = Node::new("NewArray")
                 .with("length", first)
                 .with("fill", second());
-            if callee == "real_filled" {
+            if callee == "HostIO.text_filled" {
+                array.with("type", "array<text>")
+            } else if callee == "real_filled" {
                 array.with("type", "array<real>")
             } else {
                 array
@@ -1081,10 +1086,13 @@ impl ParserDialect for Rocq {
             return Ok(head);
         }
         let mut values = Vec::new();
+        let mut has_unit = false;
         while starts_atom(p) {
             let value = atom(p)?;
             if !value.is(UNIT_ARGUMENT) {
                 values.push(value);
+            } else {
+                has_unit = true;
             }
         }
         if !head.is("Name") {
@@ -1093,6 +1101,24 @@ impl ParserDialect for Rocq {
                 .with("arguments", values));
         }
         let callee = head.str("name").unwrap_or_default().to_owned();
+        if matches!(
+            callee.as_str(),
+            "HostIO.text_filled" | "HostIO.text_with_item"
+        ) {
+            let arity = if callee == "HostIO.text_filled" { 2 } else { 3 };
+            let structural = values
+                .first()
+                .is_some_and(|arg| arg.is_name("ut_struct") || arg.is_name("ut_struct_zero"));
+            if !p.state::<Reading>().host_library_loaded
+                || values.len() != arity
+                || has_unit
+                || structural
+            {
+                return Err(GrammarError::new(format!(
+                    "{callee} requires Load common_library_io and {arity} arguments"
+                )));
+            }
+        }
         if callee == "HostIO.real_power" {
             if !p.state::<Reading>().host_library_loaded || values.len() != 2 {
                 return Err(GrammarError::new(
@@ -1760,7 +1786,9 @@ impl EmitterDialect for Rocq {
                 } else {
                     None
                 };
-                let operation = if real_array(expression) {
+                let operation = if expression.str("type") == Some("array<text>") {
+                    "HostIO.text_filled"
+                } else if real_array(expression) {
                     "real_filled"
                 } else {
                     "filled"
@@ -1985,18 +2013,17 @@ impl EmitterDialect for Rocq {
             "IndexAssignment" => {
                 let array = statement.str("name").unwrap_or_default();
                 let index = e.expression_in(field(statement, "index")?, 8.0)?;
-                let real = e
+                let (operation, kind) = match e
                     .state::<Writing>()
                     .variables
                     .get(array)
-                    .is_some_and(|kind| kind == "array<real>");
-                let value = argument(
-                    e,
-                    field(statement, "value")?,
-                    if real { "real" } else { "integer" },
-                    8.0,
-                )?;
-                let operation = if real { "real_with_item" } else { "with_item" };
+                    .map(String::as_str)
+                {
+                    Some("array<text>") => ("HostIO.text_with_item", "text"),
+                    Some("array<real>") => ("real_with_item", "real"),
+                    _ => ("with_item", "integer"),
+                };
+                let value = argument(e, field(statement, "value")?, kind, 8.0)?;
                 e.line(&format!(
                     "let {array} := {operation} {array} {index} {value} in"
                 ));
@@ -2052,7 +2079,14 @@ impl EmitterDialect for Rocq {
         e.unit = "  ";
         let mut host_io = has_host_io(program, &HashSet::new());
         walk(program, |part| {
-            host_io |= real_power(part) || breaks_while(part)
+            host_io |= real_power(part)
+                || breaks_while(part)
+                || ((part.is("ArrayLiteral") || part.is("NewArray"))
+                    && part.str("type") == Some("array<text>"))
+                || (part.is("IndexAssignment")
+                    && part
+                        .node("value")
+                        .is_some_and(|v| v.str("type") == Some("text")))
         });
         let functions = program.node_list("functions");
         let state = e.state::<Writing>();

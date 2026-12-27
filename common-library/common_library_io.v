@@ -160,6 +160,17 @@ Fixpoint for_each_text {Result State} (items : list string)
 
 #[export] Instance default_text_array : Default (list string) := [].
 
+Definition text_filled (length : Z) (value : string) : list string :=
+  List.repeat value (Z.to_nat length).
+Fixpoint text_with_item_at (array : list string) (index : nat) (value : string)
+    : list string :=
+  match array, index with
+  | nil, _ => nil
+  | cons _ rest, O => cons value rest
+  | cons first rest, S next => cons first (text_with_item_at rest next value)
+  end.
+Definition text_with_item (array : list string) (index : Z) (value : string) :=
+  text_with_item_at array (Z.to_nat index) value.
 Definition text_item (array : list string) (index : Z) : string :=
   List.nth (Z.to_nat index) array EmptyString.
 Definition text_size (array : list string) : Z := Z.of_nat (List.length array).

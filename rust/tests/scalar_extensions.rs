@@ -550,3 +550,30 @@ removeDirectory("docs");
         }
     }
 }
+
+#[test]
+fn rocq_text_list_allocation_and_update_require_the_loaded_runtime() {
+    let t = Translator::new();
+    let source =
+        r#"let words = new Array(3).fill("old"); words[1] = "new"; console.log(words[1]);"#;
+    let code = t
+        .translate(source, "javascript", "rocq", Mode::default())
+        .unwrap();
+    assert!(code.contains(r#"HostIO.text_filled 3 "old""#));
+    assert!(code.contains(r#"HostIO.text_with_item words 1 "new""#));
+    assert!(code.contains("HostIO.text_item words 1"));
+    let model = t.to_meta(source, "javascript").unwrap();
+    let readback = t.to_meta(&code, "rocq").unwrap();
+    assert!(same_meaning(&model, &readback));
+    for invalid in [
+        code.replace("Load common_library_io.", ""),
+        code.replace(r#"3 "old""#, "3"),
+        code.replace(r#"3 "old""#, r#"ut_struct_zero 3 "old""#),
+        code.replace(r#"1 "new""#, "1"),
+        code.replace(r#"1 "new""#, r#"1 "new" tt"#),
+    ] {
+        assert!(t.to_meta(&invalid, "rocq").is_err());
+    }
+    let changed = t.to_meta(&code.replace("new", "changed"), "rocq").unwrap();
+    assert!(!same_meaning(&model, &changed));
+}

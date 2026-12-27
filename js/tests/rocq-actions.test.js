@@ -98,3 +98,29 @@ it('extracts real powers with explicit conversions for integer operands', () => 
     )
   ).toThrow(/real_power/);
 });
+
+it('fills and updates Rocq text lists through the loaded host runtime', () => {
+  const source =
+    'let words = new Array(3).fill("old"); words[1] = "new"; console.log(words[1]);';
+  const options = { source, from: 'javascript', to: 'rocq' };
+  const { equivalent, translation } = checkEquivalence(translator, options);
+  expect(equivalent).toBe(true);
+  expect(translation).toContain('HostIO.text_filled 3 "old"');
+  expect(translation).toContain('HostIO.text_with_item words 1 "new"');
+  expect(translation).toContain('HostIO.text_item words 1');
+  for (const invalid of [
+    translation.replace('Load common_library_io.', ''),
+    translation.replace('3 "old"', '3'),
+    translation.replace('3 "old"', 'ut_struct_zero 3 "old"'),
+    translation.replace('1 "new"', '1'),
+    translation.replace('1 "new"', '1 "new" tt'),
+  ]) {
+    expect(() => translator.toMeta(invalid, 'rocq')).toThrow(/HostIO.text_/);
+  }
+  expect(
+    checkEquivalence(translator, {
+      ...options,
+      translation: translation.replace('"new"', '"changed"'),
+    }).equivalent
+  ).toBe(false);
+});
