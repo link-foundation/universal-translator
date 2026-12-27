@@ -38,6 +38,8 @@ it('separates the dialect readers and writers from the shared lexer', () => {
     'function-parser.js',
     'array-parser.js',
     'record-writer.js',
+    'sqlite-lookup.js',
+    'sqlite-recurrence.js',
   ]) {
     const file = resolve('js/src/formal', entry);
     assert.equal(chunkFor(file), 'translator-dialects');

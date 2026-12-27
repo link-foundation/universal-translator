@@ -41,11 +41,11 @@ const chunkGroups = [
     /[\\/]data[\\/]runtime[\\/].*\.json$|[\\/]js[\\/]src[\\/]meta[\\/]ontology-sources\.js$/,
   ],
   ['translator-ontology', /[\\/]js[\\/]src[\\/]meta[\\/]/],
-  // Parser-only helpers can share the dialect registry chunk. The shared
-  // lexer imports the Objective-C runtime header, so keep those together.
+  // SQLite readers and writers can share the dialect registry chunk.
+  // Keep the shared lexer with the Objective-C runtime header it imports.
   [
     'translator-dialects',
-    /[\\/]js[\\/]src[\\/]formal[\\/](parser|emitter|function-forms|(?:array|evaluation|exception|function|question|record|source)-parser|record-writer|dialects[\\/](?!objc\.)[^\\/]+)\.js$/,
+    /[\\/]js[\\/]src[\\/]formal[\\/](parser|emitter|function-forms|(?:array|evaluation|exception|function|question|record|source)-parser|record-writer|sqlite-[^\\/]+|dialects[\\/](?!objc\.)[^\\/]+)\.js$/,
   ],
   ['translator-formal', /[\\/]js[\\/]src[\\/]formal[\\/]/],
   [
