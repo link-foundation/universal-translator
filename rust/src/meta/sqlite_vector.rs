@@ -2,7 +2,7 @@
 //! and scalar calculation to the same checked integer grammar.
 use super::sqlite_flow::Step;
 use super::sqlite_recurrence::{Diagnostic, evaluate_integer, integer_expression};
-use super::{GrammarError, Node, block, name, number, rewrite, walk};
+use super::{GrammarError, Node, block, name, number, rewrite, text, walk};
 use std::collections::{BTreeMap, BTreeSet};
 
 type Scope<'a> = BTreeMap<&'a str, &'a str>;
@@ -167,6 +167,16 @@ pub(crate) fn init(expr: &Node, scope: &Scope, fail: Diagnostic, sql: bool) -> O
     if elements.len() > 64 {
         return None;
     }
+    if elements.iter().all(|item| item.is("Text")) {
+        let literals = elements
+            .into_iter()
+            .map(|item| {
+                let value = item.str("value")?;
+                super::sql_values::writes_unescaped(value).then(|| text(value))
+            })
+            .collect::<Option<Vec<_>>>()?;
+        return Some(Node::new("ArrayLiteral").with("elements", literals));
+    }
     let elements = elements
         .into_iter()
         .map(|item| term(item, scope, fail, sql, integer_expression).ok())
@@ -213,10 +223,65 @@ pub(crate) fn creates(expr: &Node) -> bool {
     matches!(expr.kind.as_str(), "ArrayLiteral" | "NewArray")
 }
 
+pub(crate) fn words(expr: &Node) -> bool {
+    expr.is("ArrayLiteral") && expr.nodes("elements").first().is_some_and(|n| n.is("Text"))
+}
+
+pub(crate) fn array_type(expr: &Node) -> &'static str {
+    if words(expr) { "array<text>" } else { "array" }
+}
+
+// An indexed word may only be printed directly or interpolated. Check
+// every branch before simulating the program with lengths in place of text.
+fn text_vectors(steps: &[Step]) -> Option<BTreeSet<&str>> {
+    let keys = steps
+        .iter()
+        .filter(|s| s.value.as_ref().is_some_and(words))
+        .filter_map(|s| s.key.as_deref())
+        .collect::<BTreeSet<_>>();
+    if keys.is_empty() {
+        return Some(keys);
+    }
+    let word = |n: &Node| {
+        n.is("Index")
+            && n.node("array")
+                .and_then(|a| a.str("name"))
+                .is_some_and(|k| keys.contains(k))
+    };
+    for row in steps {
+        if row.key.as_deref().is_some_and(|k| keys.contains(k))
+            != row.value.as_ref().is_some_and(words)
+        {
+            return None;
+        }
+        let Some(expr) = row.guard.as_ref().or(row.value.as_ref()) else {
+            continue;
+        };
+        let printable = row.guard.is_none() && (row.key.is_none() || expr.is("Interpolation"));
+        let parts = if expr.is("Interpolation") {
+            expr.nodes("parts")
+        } else {
+            vec![expr]
+        };
+        for part in parts {
+            if !printable || !word(part) {
+                let mut valid = true;
+                walk(part, |term| valid &= !word(term));
+                if !valid {
+                    return None;
+                }
+            }
+        }
+    }
+    Some(keys)
+}
+
 type Values<'a> = BTreeMap<&'a str, f64>;
 pub(crate) struct Memory<'a> {
     data: BTreeMap<&'a str, Vec<f64>>,
     width: usize,
+    pub(crate) strings: BTreeSet<&'a str>,
+    pub(crate) carried: usize,
 }
 impl<'a> Memory<'a> {
     pub(crate) fn new(steps: &'a [Step]) -> Option<Self> {
@@ -257,6 +322,8 @@ impl<'a> Memory<'a> {
         Some(Self {
             data: BTreeMap::new(),
             width: 0,
+            strings: text_vectors(steps)?,
+            carried: 0,
         })
     }
     pub(crate) fn width(&self) -> usize {
@@ -296,6 +363,18 @@ impl<'a> Memory<'a> {
     }
     pub(crate) fn write(&mut self, key: &'a str, value: &Node, values: &Values) -> Option<()> {
         let data = match value.kind.as_str() {
+            "ArrayLiteral" if words(value) => {
+                let sizes = value
+                    .nodes("elements")
+                    .into_iter()
+                    .map(|e| Some(e.str("value")?.encode_utf16().count() as f64))
+                    .collect::<Option<Vec<_>>>()?;
+                self.carried += sizes.iter().sum::<f64>() as usize;
+                if let Some(old) = self.data.get(key) {
+                    self.carried -= old.iter().sum::<f64>() as usize;
+                }
+                sizes
+            }
             "ArrayLiteral" => value
                 .nodes("elements")
                 .into_iter()

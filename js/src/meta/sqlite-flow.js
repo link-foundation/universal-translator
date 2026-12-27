@@ -13,6 +13,7 @@ import {
   vectorTerm,
   vectorUpdate,
   vectorMemory,
+  words,
   lowerEach,
   liftEach,
 } from './sqlite-vector.js';
@@ -159,10 +160,11 @@ function textColumns(steps) {
   return keys;
 }
 
-function textMemory(steps, evaluate) {
+function textMemory(steps, evaluate, memory) {
   // A rejected range can reach this more general planner. Retain the
   // projection limits for queries that can emit text.
-  const mixed = steps.some(({ value }) => textValue(value));
+  const mixed =
+    memory?.strings.size || steps.some(({ value }) => textValue(value));
   const columns = textColumns(steps);
   const sizes = new Map();
   let lines = 20_000;
@@ -174,6 +176,10 @@ function textMemory(steps, evaluate) {
   function width(expr) {
     let length = 0;
     for (const part of expr.parts ?? [expr]) {
+      if (part.kind === 'Index' && memory?.strings.has(part.array.name)) {
+        length += memory.textWidth(part);
+        continue;
+      }
       if (part.kind === 'Name' && columns.has(part.name)) {
         requireFlow(sizes.has(part.name));
         length += sizes.get(part.name);
@@ -192,7 +198,7 @@ function textMemory(steps, evaluate) {
   return {
     columns,
     advance() {
-      storage -= carried;
+      storage -= carried + (memory?.carried() ?? 0);
       requireFlow(storage >= 0);
     },
     write(key, value) {
@@ -243,7 +249,7 @@ function bounded(steps) {
   // evaluated and a second cap bounds the total number of recursive rows.
   let transitions = 600_000;
   const chargeRow = rowBudget(memory);
-  const strings = textMemory(steps, evaluate);
+  const strings = textMemory(steps, evaluate, memory);
   while (pc < steps.length) {
     const row = steps[pc];
     chargeRow(pc);
@@ -440,7 +446,10 @@ function compile(statements) {
         ? newVector(value, scope, fail, false)
         : arrayLiteral(value.elements, scope, fail, false);
     if (item.kind === 'Declaration') {
-      requireFlow(item.type === 'array' && !names.has(key));
+      requireFlow(
+        item.type === (words(initial) ? 'array<text>' : 'array') &&
+          !names.has(key)
+      );
       declare(scope, key);
     } else {
       requireFlow(item.operator === '=' && scope.has(key));
@@ -544,7 +553,9 @@ export function readFlowBlock(plan, types = new Map(), returns = false) {
   const { steps } = plan;
   const typeOf = (value, key) =>
     ['ArrayLiteral', 'NewArray'].includes(value.kind)
-      ? 'array'
+      ? words(value)
+        ? 'array<text>'
+        : 'array'
       : (types.get(key) ?? (textValue(value) ? 'text' : 'integer'));
   function read(start, end, depth = 0, declared = new Set(), targets) {
     requireFlow(depth <= 16);

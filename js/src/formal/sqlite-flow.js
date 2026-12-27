@@ -17,8 +17,12 @@ const projection =
 const fields = ['ut_tick', 'ut_pc', 'ut_row'];
 
 export function writeIntegerFlow({ names, steps }, render, quote) {
-  const part = (item) =>
-    item.kind === 'Text' ? quote(item.value) : render(item, column);
+  const part = (item) => {
+    if (item.kind === 'ArrayLiteral' && item.elements[0]?.kind === 'Text') {
+      return `json_array(${item.elements.map((v) => quote(v.value)).join(', ')})`;
+    }
+    return item.kind === 'Text' ? quote(item.value) : render(item, column);
+  };
   const output = (item) =>
     item.operator === 'realDivide'
       ? `printf('%.14g', (${part(item.left)} / 16.0))`

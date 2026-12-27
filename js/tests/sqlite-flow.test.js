@@ -1,4 +1,8 @@
 import { describe, it } from 'test-anywhere';
+import {
+  assertBehavior,
+  fixtureObserver,
+} from '../../scripts/check-rosetta.mjs';
 import assert from 'node:assert/strict';
 import { observePortableOutput } from '../../experiments/issue-57-session/observe-portable-output.mjs';
 import { checkEquivalence, createTranslator } from '../src/index.js';
@@ -926,4 +930,35 @@ it('bounds text accumulators independently from integer columns', () => {
   assert.throws(() =>
     check(source.replace('n < 4', 'n < 32').replace(' ${n}', '${word}'))
   );
+});
+
+it('round trips literal text arrays, indexed output and interpolation', () => {
+  const source = `const words = ["it's", "100%", "😀", ""];
+for (let i = 0; i < words.length; i++) {
+  console.log(words[i]);
+  console.log(\`[\${words[i]}]\`);
+}`;
+  const report = check(source);
+  assert.ok(report.equivalent, JSON.stringify(report.differences));
+  const sql = report.translation;
+  assert.match(sql, /json_array\('it''s', '100%', '😀', ''\)/u);
+  const back = translator.translate(sql, 'sql', 'javascript');
+  const runs = [{ stdout: "it's\n[it's]\n100%\n[100%]\n😀\n[😀]\n\n[]\n" }];
+  for (const [language, program] of [
+    ['sql', sql],
+    ['javascript', back],
+  ]) {
+    assertBehavior(fixtureObserver(), program, language, runs);
+  }
+  for (const changed of [
+    sql.replace("'100%'", '100'),
+    sql.replace('v_i < json_array_length(v_words)', 'v_i < 5'),
+    sql.replace(
+      '(v_i + 1)',
+      "(v_i + json_extract(v_words, printf('$[%d]', v_i)))"
+    ),
+  ]) {
+    assert.notEqual(changed, sql);
+    assert.throws(() => translator.toMeta(changed, 'sql'));
+  }
 });

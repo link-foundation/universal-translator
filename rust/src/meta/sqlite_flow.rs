@@ -188,9 +188,10 @@ fn bounded(steps: &[Step]) -> Option<()> {
     let mut cells = 0_usize;
     let mut rows = row_limit;
     // Retain projection limits when a range can also use this planner.
-    let mixed = steps
-        .iter()
-        .any(|row| row.value.as_ref().is_some_and(text_value));
+    let mixed = !memory.strings.is_empty()
+        || steps
+            .iter()
+            .any(|row| row.value.as_ref().is_some_and(text_value));
     let columns = text_columns(steps)?;
     let mut sizes = BTreeMap::new();
     let mut lines = 20_000_usize;
@@ -200,7 +201,7 @@ fn bounded(steps: &[Step]) -> Option<()> {
     let mut carried = 0_usize;
     let mut storage = 64_000_000_usize;
     while let Some(step) = steps.get(pc) {
-        storage = storage.checked_sub(carried)?;
+        storage = storage.checked_sub(carried)?.checked_sub(memory.carried)?;
         cells += memory.width();
         if cells > 20_000 * 1024 && row_limit - rows >= 20_000 {
             return None;
@@ -240,6 +241,11 @@ fn bounded(steps: &[Step]) -> Option<()> {
                             memory.resolve(real.unwrap_or(part), &values)?.as_ref(),
                             &values,
                         )?;
+                        if part.is("Index")
+                            && memory.strings.contains(part.node("array")?.str("name")?)
+                        {
+                            return Some(result as usize);
+                        }
                         if real.is_some() && result.abs() > 1_600_000_000.0
                             || result == 0.0 && result.is_sign_negative()
                         {
@@ -506,7 +512,8 @@ impl<'a> Builder<'a> {
                     // Reuse the state column. Vector memory checks the column
                     // type and the active allocation at every indexed access.
                     if item.is("Declaration") {
-                        if item.str("type")? != "array" || self.plan.names.iter().any(|s| s == key)
+                        if item.str("type")? != vector::array_type(&value)
+                            || self.plan.names.iter().any(|s| s == key)
                         {
                             return None;
                         }
@@ -724,7 +731,7 @@ impl Flow {
                         "type",
                         bindings.types.and_then(|ts| ts.get(key)).map_or(
                             if vector::creates(value) {
-                                "array"
+                                vector::array_type(value)
                             } else if text_value(value) {
                                 "text"
                             } else {

@@ -25,6 +25,13 @@ pub(super) fn write(flow: &Flow, quote: impl Fn(&str) -> String) -> SourceLines 
                     column
                 )
             )
+        } else if vector::words(item) {
+            let words = item
+                .nodes("elements")
+                .into_iter()
+                .map(|n| quote(n.str("value").expect("checked SQLite text")))
+                .collect::<Vec<_>>();
+            format!("json_array({})", words.join(", "))
         } else if item.is("Text") {
             quote(item.str("value").expect("checked SQLite text"))
         } else {

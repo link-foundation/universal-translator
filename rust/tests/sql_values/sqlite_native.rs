@@ -44,3 +44,26 @@ fn sqlite_native_values_and_repeated_slots() {
     let sql = check(&translator, &source, "cpp");
     assert!(sql.contains("-15 & 4294967295"));
 }
+
+#[test]
+fn sqlite_literal_text_vectors_require_printable_uses_and_valid_indices() {
+    let translator = Translator::new();
+    let source = r#"const words = ["it's", "100%", "😀", ""];
+for (let i = 0; i < words.length; i++) {
+  console.log(words[i]);
+  console.log(`[${words[i]}]`);
+}"#;
+    let sql = check(&translator, source, "javascript");
+    assert!(sql.contains("json_array('it''s', '100%', '😀', '')"));
+    for changed in [
+        sql.replace("'100%'", "100"),
+        sql.replace("v_i < json_array_length(v_words)", "v_i < 5"),
+        sql.replace(
+            "(v_i + 1)",
+            "(v_i + json_extract(v_words, printf('$[%d]', v_i)))",
+        ),
+    ] {
+        assert_ne!(sql, changed);
+        assert!(translator.to_meta(&changed, "sql").is_err());
+    }
+}

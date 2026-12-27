@@ -1,7 +1,8 @@
 // Bounded integer arrays for recursive rows. Resolve array operands before
 // delegating to the existing arithmetic, guard and output validators.
 import { integerExpression, evaluateInteger } from './sql-integers.js';
-import { block, name, node, number, rewrite, walk } from './tree.js';
+import { sqliteWritesUnescaped } from './sql-values.js';
+import { block, name, node, number, rewrite, text, walk } from './tree.js';
 
 const call = (item, fn) =>
   item.kind === 'Call' && item.callee.toLowerCase() === fn;
@@ -83,7 +84,14 @@ export function arrayLiteral(elements, scope, fail, sql) {
   if (elements.length > 64) {
     fail('array arity');
   }
-  const values = elements.map((item) => vectorTerm(item, scope, fail, sql));
+  const values = elements.every((item) => item.kind === 'Text')
+    ? elements.map((item) => {
+        if (!sqliteWritesUnescaped(item.value)) {
+          fail('unsafe text in SQLite array');
+        }
+        return text(item.value);
+      })
+    : elements.map((item) => vectorTerm(item, scope, fail, sql));
   return node('ArrayLiteral', { elements: values });
 }
 
@@ -164,6 +172,39 @@ export function vectorUpdate(expr, key, scope, fail, sql) {
   return vectorTerm(expr, scope, fail, sql);
 }
 
+export const words = (value) =>
+  value?.kind === 'ArrayLiteral' && value.elements[0]?.kind === 'Text';
+
+// An indexed word may be printed directly or inside an interpolation.
+// Even unreachable arithmetic must never interpret its width as a number.
+function textVectors(steps, fail) {
+  const keys = new Set(steps.filter((s) => words(s.value)).map((s) => s.key));
+  if (!keys.size) {
+    return keys;
+  }
+  const word = (v) => v.kind === 'Index' && keys.has(v.array.name);
+  for (const { key, guard, value } of steps) {
+    if (keys.has(key) !== words(value)) {
+      fail('mixed SQLite vector types');
+    }
+    const expr = guard ?? value;
+    if (!expr) {
+      continue;
+    }
+    const printable = !guard && (!key || value.kind === 'Interpolation');
+    for (const part of expr.parts ?? [expr]) {
+      if (!printable || !word(part)) {
+        walk(part, (term) => {
+          if (word(term)) {
+            fail('text element used as integer');
+          }
+        });
+      }
+    }
+  }
+  return keys;
+}
+
 export function vectorMemory(steps, values, fail) {
   const arrays = new Set(
     steps
@@ -181,6 +222,8 @@ export function vectorMemory(steps, values, fail) {
     return;
   }
   const data = new Map();
+  const strings = textVectors(steps, fail);
+  let carried = 0;
   // Each recursive row carries the current arrays, including dynamic
   // allocations. Track their combined width as columns are replaced.
   let width = 0;
@@ -242,6 +285,12 @@ export function vectorMemory(steps, values, fail) {
         fail('invalid vector length');
       }
       store(key, Array(length).fill(value.fill.value));
+    } else if (words(value)) {
+      // Only lengths are needed to check the total recursive row budget.
+      const sizes = value.elements.map((v) => v.value.length);
+      const sum = (a) => a.reduce((n, size) => n + size, 0);
+      carried += sum(sizes) - sum(data.get(key) ?? []);
+      store(key, sizes);
     } else if (value.kind === 'ArrayLiteral') {
       store(
         key,
@@ -256,7 +305,20 @@ export function vectorMemory(steps, values, fail) {
       );
     }
   }
-  return { resolve, write, arrays, width: () => width };
+  return {
+    resolve,
+    write,
+    arrays,
+    width: () => width,
+    strings,
+    carried: () => carried,
+    textWidth({ array, index }) {
+      return (
+        data.get(array.name)?.[offset(array.name, index)] ??
+        fail('uninitialized text array')
+      );
+    },
+  };
 }
 
 export function lowerEach(statements) {
