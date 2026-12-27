@@ -22,27 +22,30 @@ and directly above a function respectively for each profile except SQL.
 The eighth layout, `ownership`, separates a file header from the
 function comment with a blank line in the JavaScript input. A third
 comment precedes the print statement. All three markers are checked
-in each writer's CRLF output. The SQL sample is a standalone query
-and uses only the five layouts without a function.
+in each writer's CRLF output. The ninth layout, `repeated`, uses ten
+copies of the same Unicode comment. Two belong to the file and each
+of two functions has two declaration comments and two body comments.
+The SQL sample is a standalone query and uses only the five layouts
+without a function.
 CI runs the audit on the programs shard even if a program fails.
 
 Each JSON line names the profile and layout and lists the observed rules,
 concepts and rules covering the marked comment. An assertion failure sets a
 nonzero exit code. The checks compare every child with the corresponding UTF-8
 byte slice, require contiguous coverage through EOF, bound all production spans,
-and reconstruct both dictionary and sequence CST views. Each marker must
-occur in a single comment token at its original UTF-8 byte position. Paired
-tokens must be in order and each must have a covering Comment production that
-excludes the other token. The requested edition must survive materialization.
+and reconstruct both dictionary and sequence CST views. Each occurrence
+of a marker must have its own token at the original UTF-8 byte position
+and a covering Comment production that excludes the other marked tokens.
+The requested edition must survive materialization.
 
 | Registry | Profiles | Passing layouts | Distinct rule names | Distinct concepts |
 | --- | ---: | ---: | ---: | ---: |
-| Formal including scalar | 39 | 312 | 36 | 18 |
-| Explicit editions | 19 | 152 | 15 | 15 |
-| Natural | 73 | 584 | 1 | 9 |
+| Formal including scalar | 39 | 351 | 36 | 18 |
+| Explicit editions | 19 | 171 | 15 | 15 |
+| Natural | 73 | 657 | 1 | 9 |
 | Query | 1 | 5 | 4 | 5 |
-| Machine | 7 | 56 | 1 | 8 |
-| Combined | 139 | 1,109 | 37 | 19 |
+| Machine | 7 | 63 | 1 | 8 |
+| Combined | 139 | 1,247 | 37 | 19 |
 
 ## Observations and repairs
 
@@ -58,10 +61,10 @@ expressions does not start a comment.
 
 Pascal, Fortran, Ada, VB, Bash, MATLAB and Rocq retained the token without
 a matching comment production. The new lexical-comment view supplies its byte
-range when the grammar omitted that node. Across all layouts, 412
-cases used the item rule, 643 used source-lines and 55 used lexical-comment.
+range when the grammar omitted that node. Across all layouts, 463
+cases used the item rule, 724 used source-lines and 62 used lexical-comment.
 Each case counts once per rule, including cases with multiple comments. In total
-the audit checked 1,939 marked tokens.
+the audit checked 3,319 marked tokens.
 
 The first nested probe found missing byte ranges in all 73 natural
 and seven machine profiles. When the reader uses physical line numbers,
@@ -94,6 +97,18 @@ undocumented functions in order. The audit compares sequence order with
 the actual token positions, including Fortran's main program before
 its contained function. The paired tests add an undocumented sibling.
 The fallback requires at least one positioned declaration comment.
+
+The repeated layout checked 1,380 copies across 138 profiles. The audit
+advances through the original bytes one occurrence at a time and compares
+the ten token spans with the corresponding owner ranges. It serializes
+the sequence as JSON, changes the first statement comment in the first
+function (the fifth copy), emits the same language and reads it again.
+All profiles retained nine unchanged copies and the new text appeared
+once, on the selected statement. The paired regression tests use the
+fifth token's byte offset to select the edit in a six-copy sample and
+check that the retained CST still reconstructs the unedited input.
+These checks cover comment ownership and content after editing. They
+do not require the writer to reproduce the original formatting.
 
 The adjacent layout exposed missing origins for the first of two natural
 language notes. Both readers now keep grouped origins on the program.

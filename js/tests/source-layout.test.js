@@ -264,3 +264,38 @@ console.log(plus(first(2)));`;
     ).toEqual(['comments[0]', ...order.flat()]);
   }
 });
+
+it('edits one repeated comment by byte range in the sequence', () => {
+  const input = `// π 😀
+// π 😀
+
+// π 😀
+// π 😀
+function plus(a) {
+  // π 😀
+  const value = 5;
+  // π 😀
+  return a + value;
+}
+console.log(plus(2));`;
+  for (const id of ['javascript', 'english', 'agda', ...machineTargetIds]) {
+    const written = t
+      .translate(input, 'javascript', id)
+      .replaceAll(/\r?\n/gu, '\r\n');
+    const sequence = t.toMeta(written, id, { representation: 'sequence' });
+    const tokens = sequence.layout.syntax.children.filter(
+      (c) => c.type === 'comment' && c.text.includes('π 😀')
+    );
+    expect(tokens.length).toBe(6);
+    const fn = sequence.items.find((item) => item.field === 'functions').value;
+    const target = fn.body.statements.find(
+      (item) => item.kind === 'Comment' && item.layout.start === tokens[4].start
+    );
+    target.text = '漢字 β';
+    const output = t.fromMeta(sequence, id, { from: id });
+    expect(output.split('π 😀').length - 1).toBe(5);
+    const reread = t.toMeta(output, id);
+    expect(reread.functions[0].body.statements[0].text).toBe('漢字 β');
+    expect(reconstructConcrete(sequence.layout.syntax)).toBe(written);
+  }
+});

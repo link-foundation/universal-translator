@@ -56,6 +56,32 @@ console.log(plus(2));
   return written.replaceAll(/\r?\n/gu, '\r\n');
 }
 
+function repeatedSample(id) {
+  const source = `// ${marker}
+// ${marker}
+
+// ${marker}
+// ${marker}
+function plus(a) {
+  // ${marker}
+  const value = 5;
+  // ${marker}
+  return a + value;
+}
+// ${marker}
+// ${marker}
+function also(a) {
+  // ${marker}
+  const value = 6;
+  // ${marker}
+  return a + value;
+}
+console.log(also(plus(2)));`;
+  return translator
+    .translate(source, 'javascript', id)
+    .replaceAll(/\r?\n/gu, '\r\n');
+}
+
 function samples(group, id) {
   const written =
     group === 'query'
@@ -80,6 +106,7 @@ function samples(group, id) {
           declaration: declarationSample(id),
           ownership: declarationSample(id, true),
           nested: nestedSample(id),
+          repeated: repeatedSample(id),
         }),
     adjacent,
     paired: paired.trimEnd().replaceAll('\r\n', '\n').replace('\n', '\r\n'),
@@ -136,6 +163,72 @@ function markersFor(layout) {
     : [marker];
 }
 
+function markedComments(syntax, bytes, markers, layout) {
+  const count = layout === 'repeated' ? 10 : 1;
+  return markers.flatMap((label) => {
+    const matches = syntax.children.filter(
+      (c) => c.type === 'comment' && c.text.includes(label)
+    );
+    assert.equal(matches.length, count, 'unexpected marked token count');
+    let offset = 0;
+    for (const comment of matches) {
+      assert.ok(!comment.text.endsWith('\r'), 'line ending inside comment');
+      const found = bytes.indexOf(label, offset);
+      assert.equal(
+        comment.start +
+          Buffer.byteLength(comment.text.slice(0, comment.text.indexOf(label))),
+        found
+      );
+      offset = found + Buffer.byteLength(label);
+    }
+    assert.equal(bytes.indexOf(label, offset), -1, 'extra marker');
+    return matches;
+  });
+}
+
+function checkRepeated(meta, sequence, comments, id) {
+  const ranges = [];
+  const header = (owner) => {
+    assert.deepEqual(owner.comments, [marker, marker]);
+    for (const index of [0, 1]) {
+      ranges.push(
+        owner.layout.references.find(
+          (ref) => ref.field === 'comments' && ref.index === index
+        )
+      );
+    }
+  };
+  header(meta);
+  assert.equal(meta.functions.length, 2);
+  for (const fn of meta.functions) {
+    header(fn);
+    for (const index of [0, 2]) {
+      const note = fn.body.statements[index];
+      assert.equal(note.kind, 'Comment');
+      assert.equal(note.text, marker);
+      ranges.push(note.layout);
+    }
+  }
+  const span = ({ start, end }) => [start, end];
+  assert.deepEqual(ranges.map(span), comments.map(span));
+  const saved = JSON.parse(JSON.stringify(sequence));
+  const file = saved.items.filter((item) => item.field === 'comments');
+  assert.deepEqual(file.map(span), comments.slice(0, 2).map(span));
+
+  // Edit the fifth copy in the saved sequence and locate it after re-reading.
+  const first = saved.items.find(
+    (item) => item.field === 'functions' && item.index === 0
+  );
+  first.value.body.statements[0].text = secondMarker;
+  const output = translator.fromMeta(saved, id, { from: id });
+  const reread = translator.toMeta(output, id);
+  assert.equal(reread.functions[0].body.statements[0].text, secondMarker);
+  const copies = output
+    .split(secondMarker)
+    .map((part) => part.split(marker).length - 1);
+  assert.deepEqual(copies, [4, 5]);
+}
+
 function check(id, source, layout) {
   const meta = translator.toMeta(source, id);
   const { syntax } = materializeMeta(meta).layout;
@@ -159,20 +252,10 @@ function check(id, source, layout) {
   assert.equal(position, bytes.length);
   assert.equal(syntax.end, position);
   const markers = markersFor(layout);
-  const comments = markers.map((label) => {
-    const matches = syntax.children.filter(
-      (c) => c.type === 'comment' && c.text.includes(label)
-    );
-    assert.equal(matches.length, 1, 'expected one marked comment token');
-    const [comment] = matches;
-    assert.ok(!comment.text.endsWith('\r'), 'line ending inside comment');
-    assert.equal(
-      comment.start +
-        Buffer.byteLength(comment.text.slice(0, comment.text.indexOf(label))),
-      bytes.indexOf(label)
-    );
-    return comment;
-  });
+  const comments = markedComments(syntax, bytes, markers, layout);
+  if (layout === 'repeated') {
+    checkRepeated(meta, sequence, comments, id);
+  }
   if (comments.length === 2) {
     assert.ok(comments[0].end < comments[1].start, 'expected separate tokens');
   }

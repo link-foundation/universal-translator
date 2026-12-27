@@ -353,3 +353,63 @@ console.log(plus(first(2)));";
         assert_eq!(positions, expected, "{id}");
     }
 }
+
+#[test]
+fn edits_one_repeated_comment_by_byte_range_in_the_sequence() {
+    let input = "// π 😀
+// π 😀
+
+// π 😀
+// π 😀
+function plus(a) {
+  // π 😀
+  const value = 5;
+  // π 😀
+  return a + value;
+}
+console.log(plus(2));";
+    let t = Translator::new();
+    for id in ["javascript", "english", "agda"]
+        .into_iter()
+        .chain(universal_translator::translator::machine_target_ids())
+    {
+        let written = t
+            .translate(input, "javascript", id, Mode::default())
+            .unwrap()
+            .replace("\r\n", "\n")
+            .replace('\n', "\r\n");
+        let program = t.to_meta(&written, id).unwrap();
+        let tokens: Vec<_> = program
+            .concrete()
+            .unwrap()
+            .nodes("children")
+            .into_iter()
+            .filter(|child| {
+                child.str("type") == Some("comment")
+                    && child.str("text").is_some_and(|s| s.contains("π 😀"))
+            })
+            .collect();
+        assert_eq!(tokens.len(), 6, "{id}");
+        let start = tokens[4].number("start").unwrap();
+        let edited = universal_translator::meta::rewrite(program.to_sequence(), |mut item| {
+            if item.is("Comment") && item.layout().number("start") == Some(start) {
+                item.set("text", "漢字 β");
+            }
+            item
+        });
+        let output = t.from_meta(&edited, id, Some(id), Mode::default()).unwrap();
+        assert_eq!(output.matches("π 😀").count(), 5, "{id}");
+        let reread = t.to_meta(&output, id).unwrap();
+        let body = reread.nodes("functions")[0].node("body").unwrap();
+        assert_eq!(
+            body.nodes("statements")[0].str("text"),
+            Some("漢字 β"),
+            "{id}"
+        );
+        assert_eq!(
+            reconstruct_concrete(edited.concrete().unwrap()).unwrap(),
+            written,
+            "{id}"
+        );
+    }
+}
