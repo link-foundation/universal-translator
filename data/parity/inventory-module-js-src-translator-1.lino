@@ -4,7 +4,7 @@ modules:
     files
       javascript
         js/src/translator/forms.js
-          sha256 bb04eeb8642e9d77de8e9f6e8454efc7c889dd3f9f8280ab7c9b33f088c25052
+          sha256 01b893d07f5df126f518a7c52871e40715db7672ef4af7ac15c7c871b92a674d
           reexports
       rust
         rust/src/translator/forms.rs
@@ -22,7 +22,7 @@ modules:
       metaforms
         implementations
           javascript
-            js/src/translator/forms.js function metaForms 11
+            js/src/translator/forms.js function metaForms 14
       parsemeta
         implementations
           rust
@@ -39,3 +39,7 @@ modules:
         implementations
           rust
             rust/src/translator/forms.rs function type_reading 38
+      writetyped
+        implementations
+          javascript
+            js/src/translator/forms.js VariableDeclarator writeTyped 12
