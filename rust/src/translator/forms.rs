@@ -74,7 +74,7 @@ impl Translator {
         let wrap = |reading: Node| {
             Node::new("SourceProgram")
                 .with("language", from)
-                .with("program", reading)
+                .with("program", self.rules.change("parsed", reading, from))
         };
         if let Some(lookup) = crate::questions::read_source(source, from, self.trace.as_ref()) {
             return Ok(wrap(lookup));
@@ -111,7 +111,10 @@ impl Translator {
         {
             parsed.syntax = Some(Arc::new(syntax));
         }
-        Ok(parsed.with("language", from))
+        Ok(self
+            .rules
+            .change("parsed", parsed, from)
+            .with("language", from))
     }
 
     fn understand(&self, mut source_tree: Node) -> Result<Node, GrammarError> {
@@ -131,7 +134,7 @@ impl Translator {
                 self.type_reading(read, &settings)
             };
             typed.syntax = concrete;
-            return Ok(typed);
+            return Ok(self.rules.change("generalized", typed, from));
         }
         let syntax = languages::language_syntax(from)?;
         let meta = apply_rules(source_tree, &self.understanding, &settings);
@@ -168,6 +171,6 @@ impl Translator {
         self.report("typed", &typed);
         let mut typed = typed;
         typed.syntax = concrete;
-        Ok(typed)
+        Ok(self.rules.change("generalized", typed, from))
     }
 }

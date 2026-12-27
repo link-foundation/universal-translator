@@ -703,7 +703,7 @@ const listNaturalLanguages = () =>
     return { id, label, ...(base ? { base } : {}) };
   });
 
-function createMachineTyper({ lift, infer }, meaning, trace) {
+function createMachineTyper({ lift, infer }, meaning, trace, custom) {
   return (machine, from, source, stopAfterLift = false) => {
     // Lifted instructions have no declaration annotations before inference.
     const raw = boundedGrowth(
@@ -723,9 +723,11 @@ function createMachineTyper({ lift, infer }, meaning, trace) {
     if (stopAfterLift) {
       return lifted;
     }
-    const typed = applyRules(infer(lifted), meaning, { from });
+    const typed = applyRules(infer(custom.parsed(lifted, from)), meaning, {
+      from,
+    });
     trace('typed', typed);
-    return typed;
+    return custom.generalized(typed, from);
   };
 }
 
@@ -933,7 +935,11 @@ function sourceReader({
         );
       trace.source(source, from, reading);
       trace(isNaturalLanguage(from) ? 'read' : 'understood', reading);
-      return { kind: 'SourceProgram', language: from, program: reading };
+      return {
+        kind: 'SourceProgram',
+        language: from,
+        program: custom.parsed(reading, from),
+      };
     }
     const syntax = languageSyntax(from);
     if (syntax.machine) {
@@ -943,14 +949,19 @@ function sourceReader({
         source,
         true
       );
-      return { kind: 'SourceProgram', language: from, program: reading };
+      return {
+        kind: 'SourceProgram',
+        language: from,
+        program: custom.parsed(reading, from),
+      };
     }
     const tree = parse(source, syntax);
     trace('parsed', tree);
+    const { syntax: concrete, ...parsed } = tree;
     return {
-      ...tree,
+      ...custom.parsed(parsed, from),
       language: from,
-      syntax: source === text ? tree.syntax : undefined,
+      syntax: source === text ? concrete : undefined,
     };
   }
 
@@ -981,7 +992,10 @@ function sourceReader({
     return typed;
   }
 
-  return { parseMeta, understand };
+  return {
+    parseMeta,
+    understand: (tree) => custom.generalized(understand(tree), tree.language),
+  };
 }
 
 function metaWriter({ complete, writeFragment, writeMeta }) {
@@ -1008,9 +1022,9 @@ function buildTranslator(settings, wrapReader = (read) => read) {
   const { trace, withoutTrace } = scopedTrace(reportTrace);
   const stages = buildStages(settings);
   const { parse, infer, emit } = stages;
-  const typeMachine = createMachineTyper(stages, meaning, trace);
   // Rules given as data (see translation/custom-rules.js).
   const custom = compileCustomRules(rules);
+  const typeMachine = createMachineTyper(stages, meaning, trace, custom);
   const metaLayers = [...layers, ...custom.layers];
 
   // The typed meta program of a text, with what its reading lost marked.
@@ -1047,7 +1061,9 @@ function buildTranslator(settings, wrapReader = (read) => read) {
   // Run the custom layers and the context rules for a target. A natural
   // target receives the transformed program, since it has no syntax to
   // adapt to.
-  function adapt(meta, to, options = {}) {
+  const adapt = (meta, to, options) =>
+    custom.adapted(adaptToTarget(meta, to, options), to);
+  function adaptToTarget(meta, to, options = {}) {
     const { commonLibrary = false } = options;
     if (lookupDialect(to) && (!lookupOf(meta) || commonLibrary)) {
       throw new Error(`Expected one lookup question for ${to}`);

@@ -474,8 +474,10 @@ impl Translator {
             mode: Mode::default(),
         };
         let lifted = self.lift_machine(machine, None, &settings)?;
+        let parsed = self.rules.change("parsed", lifted, from);
+        let typed = self.type_reading(parsed, &settings);
         Ok(crate::meta::imprecision::mark_imprecision(
-            self.type_reading(lifted, &settings),
+            self.rules.change("generalized", typed, from),
         ))
     }
 
@@ -618,6 +620,17 @@ impl Translator {
     /// target receives the transformed program, since it has no syntax to
     /// adapt to.
     pub fn adapt(
+        &self,
+        meta: &Node,
+        to: &str,
+        from: Option<&str>,
+        options: Options,
+    ) -> Result<Node, GrammarError> {
+        let tree = self.adapt_to_target(meta, to, from, options)?;
+        Ok(self.rules.change("adapted", tree, to))
+    }
+
+    fn adapt_to_target(
         &self,
         meta: &Node,
         to: &str,

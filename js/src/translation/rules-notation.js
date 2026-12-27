@@ -31,9 +31,21 @@ import {
 } from '../natural/definitions.js';
 import { productionSchema } from '../meta/natural-syntax.js';
 
-export const ruleStages = ['source', 'templates', 'names', 'output'];
+export const ruleStages = [
+  'source',
+  'templates',
+  'parsed',
+  'generalized',
+  'names',
+  'adapted',
+  'output',
+];
 
+const nodeFields = ['concept', 'field', 'find', 'replace', 'language'];
 const ruleFields = {
+  parsed: nodeFields,
+  generalized: nodeFields,
+  adapted: nodeFields,
   source: ['find', 'replace', 'regex', 'language'],
   output: ['find', 'replace', 'regex', 'language'],
   names: ['find', 'replace'],
@@ -147,7 +159,14 @@ export function readRules(text = '') {
 }
 
 function formatRule(rule, stage) {
-  const fields = [['find', rule.find]];
+  const fields =
+    ruleFields[stage] === nodeFields
+      ? [
+          ['concept', rule.concept],
+          ['field', rule.field],
+        ]
+      : [];
+  fields.push(['find', rule.find]);
   if (rule.replace !== undefined && rule.replace !== null) {
     fields.push(['replace', rule.replace]);
   }

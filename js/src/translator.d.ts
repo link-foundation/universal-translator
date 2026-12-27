@@ -53,9 +53,21 @@ export interface TextRule {
   language?: string;
 }
 
+/** Replace an exact word field on every matching Meta concept. */
+export interface MetaRule {
+  concept: string;
+  field: string;
+  find: string;
+  replace: string;
+  language?: string;
+}
+
 /** Rules given as data, one list per stage of the pipeline. */
 export interface TranslationRules {
   source?: TextRule[];
+  parsed?: MetaRule[];
+  generalized?: MetaRule[];
+  adapted?: MetaRule[];
   /** More wordings a natural language reads: language -> key -> templates. */
   templates?: Record<string, Record<string, string | string[]>>;
   names?: { find: string; replace: string }[];
