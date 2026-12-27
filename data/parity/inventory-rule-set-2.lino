@@ -94,7 +94,7 @@ modules:
     files
       shared
         data/runtime/runtime-operations.json
-          sha256 174145d564c456df5372b15dbf298effc0a487e170a0a6b13b6dea9a03292da5
+          sha256 55170ef9a25a7572f07ff8f612b22b4cd7c0da6de062abd4815e8aca2376353a
   'rule-set:data/runtime/scalar-selections.json'
     kind rule-set
     files
@@ -155,6 +155,12 @@ modules:
       shared
         data/runtime/text-building.json
           sha256 f710b588127f9f22b9de92813a6e5600358b1620cbe00ea9a47005b26837e9c9
+  'rule-set:data/runtime/vb-pascal-selections.json'
+    kind rule-set
+    files
+      shared
+        data/runtime/vb-pascal-selections.json
+          sha256 346096ae4a07fd64c6157263fd76bed9bc1e7508732675d88f1f8ebbadb92b80
   'rule-set:data/runtime/wasm-array.json'
     kind rule-set
     files

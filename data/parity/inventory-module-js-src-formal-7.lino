@@ -1,4 +1,76 @@
 modules:
+  'module:js/src/formal/sqlite-recurrence.js'
+    kind module
+    files
+      javascript
+        js/src/formal/sqlite-recurrence.js
+          sha256 b7750a249cdd07e2db8ee2d6363307490087e5175b9991b0e3de96fc42be65ee
+          reexports
+      rust
+        rust/src/formal/sqlite_recurrence.rs
+          sha256 2d6898d12f8f13830dbf04a397208bb0f013acc0e2d3be569d29879640814dc9
+          reexports
+    api
+      read
+        implementations
+          rust
+            rust/src/formal/sqlite_recurrence.rs function read 500
+      readsqliterecurrence
+        implementations
+          javascript
+            js/src/formal/sqlite-recurrence.js function readSqliteRecurrence 436
+      write
+        implementations
+          rust
+            rust/src/formal/sqlite_recurrence.rs function write 793
+      writecountedoutput
+        implementations
+          rust
+            rust/src/formal/sqlite_recurrence.rs function write_counted_output 648
+      writeintegerlist
+        implementations
+          javascript
+            js/src/formal/sqlite-recurrence.js function writeIntegerList 554
+      writeintegervalue
+        implementations
+          javascript
+            js/src/formal/sqlite-recurrence.js function writeIntegerValue 658
+          rust
+            rust/src/formal/sqlite_recurrence.rs function write_integer_value 728
+      writelist
+        implementations
+          rust
+            rust/src/formal/sqlite_recurrence.rs function write_list 622
+      writeperiodicoutput
+        implementations
+          rust
+            rust/src/formal/sqlite_recurrence.rs function write_periodic_output 695
+      writeprojection
+        implementations
+          rust
+            rust/src/formal/sqlite_recurrence.rs function write_projection 688
+      writerepetitions
+        implementations
+          javascript
+            js/src/formal/sqlite-recurrence.js function writeRepetitions 789
+          rust
+            rust/src/formal/sqlite_recurrence.rs function write_repetitions 904
+      writesqlitecountedoutput
+        implementations
+          javascript
+            js/src/formal/sqlite-recurrence.js function writeSqliteCountedOutput 601
+      writesqliteperiodicoutput
+        implementations
+          javascript
+            js/src/formal/sqlite-recurrence.js function writeSqlitePeriodicOutput 584
+      writesqliteprojection
+        implementations
+          javascript
+            js/src/formal/sqlite-recurrence.js function writeSqliteProjection 572
+      writesqliterecurrence
+        implementations
+          javascript
+            js/src/formal/sqlite-recurrence.js function writeSqliteRecurrence 690
   'module:js/src/formal/sqlite-stream.js'
     kind module
     files
@@ -710,10 +782,10 @@ modules:
           reexports
       rust
         rust/src/formal/mod.rs
-          sha256 d17eb2ffc23771f10ffb0c6e885ea8e454d13794749deeccf9bc045771070be1
+          sha256 e5b3d7bff5fae1d2aaaad9062d63b503e3c0954c44b9336fe24941a9f97cdcb3
           reexports
         rust/src/meta/mod.rs
-          sha256 b7775581f20ecc5b6d0e1ba9c0b0a307c6d3e0811d2f8c9296c43e1cad78a500
+          sha256 179f8cf413a5b12ffa0ba86996f3513ee7a6a0ca783d39321b5c160499351130
           reexports
         rust/src/translator.rs
           sha256 6dba093167205579c54591818a2936d619f38270fddccb56babe93e92ae16435
@@ -730,7 +802,7 @@ modules:
       applyrules
         implementations
           rust
-            rust/src/meta/mod.rs function apply_rules 135
+            rust/src/meta/mod.rs function apply_rules 141
       braces
         implementations
           javascript
@@ -882,8 +954,8 @@ modules:
       fmt
         implementations
           rust
-            rust/src/meta/mod.rs trait-method fmt 90
-            rust/src/meta/mod.rs trait-method fmt 122
+            rust/src/meta/mod.rs trait-method fmt 96
+            rust/src/meta/mod.rs trait-method fmt 128
       fragment
         implementations
           javascript
@@ -1023,7 +1095,7 @@ modules:
       new
         implementations
           rust
-            rust/src/meta/mod.rs function new 73
+            rust/src/meta/mod.rs function new 79
             rust/src/translator.rs function new 265
       output
         implementations
@@ -1166,7 +1238,7 @@ modules:
           javascript
             js/src/translator.d.ts TSPropertySignature PartialReading.syntax 140
           rust
-            rust/src/meta/mod.rs function syntax 81
+            rust/src/meta/mod.rs function syntax 87
       target
         implementations
           javascript

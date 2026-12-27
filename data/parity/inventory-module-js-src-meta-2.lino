@@ -1,4 +1,60 @@
 modules:
+  'module:js/src/meta/source-layout.js'
+    kind module
+    files
+      javascript
+        js/src/meta/source-layout.js
+          sha256 32a4401174a52db55e3967f2726270991dd0818605b9ad37c586e72c3a568804
+          reexports
+      rust
+        rust/src/meta/source_layout.rs
+          sha256 3d025d686a5d6b7cc53e3cfbd1b7c6df879142ef9004de8be53e408830f2e210
+          reexports
+    api
+      concrete
+        implementations
+          rust
+            rust/src/meta/source_layout.rs function concrete 134
+      dictionarymeta
+        implementations
+          javascript
+            js/src/meta/source-layout.js function dictionaryMeta 229
+      fragment
+        implementations
+          rust
+            rust/src/meta/source_layout.rs function fragment 20
+      layout
+        implementations
+          rust
+            rust/src/meta/source_layout.rs function layout 139
+      materializemeta
+        implementations
+          javascript
+            js/src/meta/source-layout.js function materializeMeta 195
+      retain
+        implementations
+          rust
+            rust/src/meta/source_layout.rs function retain 8
+      retainlayout
+        implementations
+          javascript
+            js/src/meta/source-layout.js function retainLayout 113
+      toast
+        implementations
+          rust
+            rust/src/meta/source_layout.rs function to_ast 163
+      todictionary
+        implementations
+          rust
+            rust/src/meta/source_layout.rs function to_dictionary 204
+      tosequence
+        implementations
+          rust
+            rust/src/meta/source_layout.rs function to_sequence 170
+      withlayout
+        implementations
+          rust
+            rust/src/meta/source_layout.rs function with_layout 153
   'module:js/src/meta/sql-integers.js'
     kind module
     files
@@ -1198,3 +1254,31 @@ modules:
             js/src/meta/types.js function inferTypes 760
           rust
             rust/src/meta/types.rs function infer_types 1189
+  'module:js/src/meta/vb-pascal-selections.js'
+    kind module
+    files
+      javascript
+        js/src/meta/vb-pascal-selections.js
+          sha256 52792308ba039932542d163e313d7e9fccff0840276b3a1318305eeadc5538b4
+          reexports
+      rust
+        rust/src/meta/vb_pascal_selections.rs
+          sha256 3e917a3e69a8b4e9d20a36fc19744e9af13bd6ecdf88f28c59565f8a7a2523fb
+          reexports
+    api
+      read
+        implementations
+          rust
+            rust/src/meta/vb_pascal_selections.rs function read 30
+      readvbpascalselection
+        implementations
+          javascript
+            js/src/meta/vb-pascal-selections.js function readVbPascalSelection 23
+      render
+        implementations
+          rust
+            rust/src/meta/vb_pascal_selections.rs function render 19
+      vbpascalselection
+        implementations
+          javascript
+            js/src/meta/vb-pascal-selections.js function vbPascalSelection 4

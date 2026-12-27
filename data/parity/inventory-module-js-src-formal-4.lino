@@ -338,20 +338,20 @@ modules:
     files
       javascript
         js/src/formal/lifting.js
-          sha256 5ad6dbd9faa2c8598e4367e90f04b7f4231939fcd6f819592644d3cba56e618c
+          sha256 7de308fcaaa0879df2b79409b158f9d726030a59c3b67b97599da8ae7cf03a2e
           reexports
             countingLoops
       rust
         rust/src/formal/lifting.rs
-          sha256 3fa800fa6b2189061e00a9882ec94c92e045508bad4c3ebbb473db02213a70c5
+          sha256 5ae61d060f1fbf765b46be2a2732ec1b0267b6ac2e199281b64b1360d54923c1
           reexports
     api
       liftprogram
         implementations
           javascript
-            js/src/formal/lifting.js function liftProgram 1014
+            js/src/formal/lifting.js function liftProgram 1016
           rust
-            rust/src/formal/lifting.rs function lift_program 1256
+            rust/src/formal/lifting.rs function lift_program 1259
   'module:js/src/formal/loop-control.js'
     kind module
     files
@@ -487,11 +487,11 @@ modules:
     files
       javascript
         js/src/formal/lowering.js
-          sha256 0d8350f7383f5c01ff21c098578809c0ce15f036cdd1645feb19ba630a8ab698
+          sha256 9a8b4949cddbf9fcca26e72d891c7b6458f6719c79e0c059c3dd103ea3fc28a2
           reexports
       rust
         rust/src/formal/lowering.rs
-          sha256 b334b2294019287260b10fe0eaf552b08c3796719328179084cbead17dbd1963
+          sha256 e13904e75a7feacd27206d2f8719a19f3507dc39496b92f185d829b00a00fd52
           reexports
     api
       isrelation
@@ -501,13 +501,13 @@ modules:
       lowerfortarget
         implementations
           rust
-            rust/src/formal/lowering.rs function lower_for_target 1026
+            rust/src/formal/lowering.rs function lower_for_target 1029
       lowerprogram
         implementations
           javascript
-            js/src/formal/lowering.js function lowerProgram 735
+            js/src/formal/lowering.js function lowerProgram 741
           rust
-            rust/src/formal/lowering.rs function lower_program 1022
+            rust/src/formal/lowering.rs function lower_program 1025
       requireplatformio
         implementations
           rust

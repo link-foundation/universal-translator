@@ -801,7 +801,7 @@ modules:
             arrowLanguages
             modifiers
         js/src/formal/parser.js
-          sha256 f4e61da71c610889def49af7d315892531c072bf825b0e10af3abb330ced7e1b
+          sha256 e828e265460fdd8bbcc27a73ab0eed026da55b18d510b044ad848aea663a16d3
           reexports
         js/src/formal/source-parser.js
           sha256 a5c2bfb7e7e261e10fb0663049bbd3cc8f1d9d8898c69374d3cc7d8605e15dd7
@@ -811,7 +811,7 @@ modules:
           sha256 36d34dd52f0797efbb07454033853c31af8965b375b35df305fe4240d00e23c0
           reexports
         rust/src/formal/parser/mod.rs
-          sha256 76bba6c4b79bed80ebdbc832c67afea655f4e4cfce48e03a87c39c368a935de4
+          sha256 b0aa56815af6c80bb66e8c6c0b187d09521a183a727212d22e2cafeea9999a80
           reexports
     api
       accept

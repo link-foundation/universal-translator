@@ -152,6 +152,34 @@ modules:
             js/src/meta/bound-operations.js function streamOperation 49
           rust
             rust/src/meta/bound_operations.rs function stream_operation 70
+  'module:js/src/meta/c-selection.js'
+    kind module
+    files
+      javascript
+        js/src/meta/c-selection.js
+          sha256 959267ec76934a817ab60fd260ffd81f438cc94f741b88f921e4ac2569b57241
+          reexports
+      rust
+        rust/src/meta/c_selection.rs
+          sha256 ffb3ea809179087591143ada1815b74b69df59bc13091fbbb260806ffc30523a
+          reexports
+    api
+      cprojection
+        implementations
+          javascript
+            js/src/meta/c-selection.js function cProjection 20
+      read
+        implementations
+          rust
+            rust/src/meta/c_selection.rs function read 72
+      readcprojection
+        implementations
+          javascript
+            js/src/meta/c-selection.js function readCProjection 69
+      render
+        implementations
+          rust
+            rust/src/meta/c_selection.rs function render 26
   'module:js/src/meta/callables.js'
     kind module
     files
@@ -809,6 +837,42 @@ modules:
         implementations
           javascript
             js/src/meta/io.js VariableDeclarator systemRustTypes 5
+  'module:js/src/meta/java-selection.js'
+    kind module
+    files
+      javascript
+        js/src/meta/java-selection.js
+          sha256 00b0ebc2c7427204b70c9c9e70bc9a867eb8f55f0874de8059d8fb9b3d947896
+          reexports
+      rust
+        rust/src/meta/java_selection.rs
+          sha256 bc23277e97181dc64d320b3f14e2bce3f3b90029034967264c8c5b6251c2411f
+          reexports
+    api
+      javaprojection
+        implementations
+          javascript
+            js/src/meta/java-selection.js function javaProjection 6
+      javatargets
+        implementations
+          javascript
+            js/src/meta/java-selection.js VariableDeclarator javaTargets 4
+      read
+        implementations
+          rust
+            rust/src/meta/java_selection.rs function read 50
+      readjavaprojection
+        implementations
+          javascript
+            js/src/meta/java-selection.js function readJavaProjection 36
+      render
+        implementations
+          rust
+            rust/src/meta/java_selection.rs function render 17
+      supports
+        implementations
+          rust
+            rust/src/meta/java_selection.rs function supports 13
   'module:js/src/meta/language-id.js'
     kind module
     files
@@ -1012,11 +1076,11 @@ modules:
     files
       javascript
         js/src/meta/map-selections.js
-          sha256 49dc406b8c90543358dd1dbb08f9638809c4816cc90c3b54efd8e29268a53bf8
+          sha256 83145ce8f16013953116b01691b7705fbda5b6cbb0aa00dd0981a793156a0ed4
           reexports
       rust
         rust/src/meta/map_selections.rs
-          sha256 f1bf152bb32110ca2705eb2470ad81668c9d6072123f95bede16c52477eb0588
+          sha256 884f034c893757c6d5c26424e9eca0e778d1d12c68014129bc4368978d76138b
           reexports
     api
       mapprojection
@@ -1028,19 +1092,19 @@ modules:
       mapselections
         implementations
           javascript
-            js/src/meta/map-selections.js function mapSelections 54
+            js/src/meta/map-selections.js function mapSelections 60
           rust
-            rust/src/meta/map_selections.rs function map_selections 60
+            rust/src/meta/map_selections.rs function map_selections 62
   'module:js/src/meta/names.js'
     kind module
     files
       javascript
         js/src/meta/names.js
-          sha256 09ccf2c9f026023006c00c1fa032ad8c1d533f1b9a699386a44dc995120dcc85
+          sha256 92bc0aae0fc9c750671ed23a5814bae67fbc3d15c1184c2490c0db865d1640fe
           reexports
       rust
         rust/src/meta/names.rs
-          sha256 c58375652ec9d8ed985fa937928a2cea3a730843f8a5b03cd7b604f4bd53b974
+          sha256 0f30593a6a347bbc3b7dbb835f0ec9d3c91a2a21d78daab95b868497a89a48bf
           reexports
     api
       asciilowercase
@@ -1189,6 +1253,42 @@ modules:
             js/src/meta/questions.js function questionKey 4
           rust
             rust/src/meta/question_keys.rs function question_key 4
+  'module:js/src/meta/range-selection.js'
+    kind module
+    files
+      javascript
+        js/src/meta/range-selection.js
+          sha256 cf76cf432f669d87642a9c1574e55b815ebf07360fb61e8a4661c1caac6aaf20
+          reexports
+      rust
+        rust/src/meta/range_selection.rs
+          sha256 1f85c2cf7dd2e98cac9df8cf10f6e8bb41b94b8bb487a9605feb105386f15ed7
+          reexports
+    api
+      rangeprojection
+        implementations
+          javascript
+            js/src/meta/range-selection.js function rangeProjection 32
+      rangetargets
+        implementations
+          javascript
+            js/src/meta/range-selection.js VariableDeclarator rangeTargets 3
+      read
+        implementations
+          rust
+            rust/src/meta/range_selection.rs function read 76
+      readrangeprojection
+        implementations
+          javascript
+            js/src/meta/range-selection.js function readRangeProjection 49
+      render
+        implementations
+          rust
+            rust/src/meta/range_selection.rs function render 50
+      supports
+        implementations
+          rust
+            rust/src/meta/range_selection.rs function supports 12
   'module:js/src/meta/real-reductions.js'
     kind module
     files
@@ -1245,6 +1345,34 @@ modules:
         implementations
           javascript
             js/src/meta/real-reductions.js function validVectors 65
+  'module:js/src/meta/rocq-selection.js'
+    kind module
+    files
+      javascript
+        js/src/meta/rocq-selection.js
+          sha256 daf6faae030b39bcc18a518dae22a0db12d172180c01c5d0cd5eb43d7744791a
+          reexports
+      rust
+        rust/src/meta/rocq_selection.rs
+          sha256 a766820e653b25fbd92d755796ea6490d115bc5f7f37a3a86bf20694adb08be4
+          reexports
+    api
+      read
+        implementations
+          rust
+            rust/src/meta/rocq_selection.rs function read 21
+      readrocqprojection
+        implementations
+          javascript
+            js/src/meta/rocq-selection.js function readRocqProjection 22
+      render
+        implementations
+          rust
+            rust/src/meta/rocq_selection.rs function render 11
+      rocqprojection
+        implementations
+          javascript
+            js/src/meta/rocq-selection.js function rocqProjection 7
   'module:js/src/meta/runtime-operations.js'
     kind module
     files
@@ -1289,91 +1417,55 @@ modules:
             js/src/meta/runtime-operations.js function usesNativeByteText 135
           rust
             rust/src/meta/runtime_operations.rs function uses_native_byte_text 147
+  'module:js/src/meta/scalar-keywords.js'
+    kind module
+    files
+      javascript
+        js/src/meta/scalar-keywords.js
+          sha256 a5de4c12a08f44f93b9cbfad1ae81ef4ba1cb97a8921f794923ce6149598787a
+          reexports
+      rust
+        rust/src/meta/scalar_keywords.rs
+          sha256 ffeef01001b0d8bba89e3e9371063b5f77930dbcba941d045bda9c8c371ef405
+          reexports
+    api
+      isreserved
+        implementations
+          rust
+            rust/src/meta/scalar_keywords.rs function is_reserved 29
+      scalarkeywords
+        implementations
+          javascript
+            js/src/meta/scalar-keywords.js VariableDeclarator scalarKeywords 3
   'module:js/src/meta/scalar-selections.js'
     kind module
     files
       javascript
         js/src/meta/scalar-selections.js
-          sha256 78664fbbc1374800cc62572e9d4f3185982ed9c4fc8e07e6869f9ad4b99e5b85
+          sha256 714750f79ba4b2821f41e90e8c7389a0411c158b3331dfe065d618f598f97296
           reexports
       rust
         rust/src/meta/scalar_selections.rs
-          sha256 6d988a4154cfbc441cf751e837cce3421d736c9ad40b13ce0838d62b1cd1b825
+          sha256 edb776a389d4f1175b34323bab1e6678149da447e528163a0c44aa985446ee1f
           reexports
     api
       plan
         implementations
           rust
-            rust/src/meta/scalar_selections.rs function plan 24
+            rust/src/meta/scalar_selections.rs function plan 26
       read
         implementations
           rust
-            rust/src/meta/scalar_selections.rs function read 104
+            rust/src/meta/scalar_selections.rs function read 127
       readscalarselection
         implementations
           javascript
-            js/src/meta/scalar-selections.js function readScalarSelection 108
+            js/src/meta/scalar-selections.js function readScalarSelection 165
       scalarselection
         implementations
           javascript
-            js/src/meta/scalar-selections.js function scalarSelection 30
+            js/src/meta/scalar-selections.js function scalarSelection 66
       scalarselectioncapabilities
         implementations
           javascript
-            js/src/meta/scalar-selections.js function scalarSelectionCapabilities 19
-  'module:js/src/meta/source-layout.js'
-    kind module
-    files
-      javascript
-        js/src/meta/source-layout.js
-          sha256 32a4401174a52db55e3967f2726270991dd0818605b9ad37c586e72c3a568804
-          reexports
-      rust
-        rust/src/meta/source_layout.rs
-          sha256 3d025d686a5d6b7cc53e3cfbd1b7c6df879142ef9004de8be53e408830f2e210
-          reexports
-    api
-      concrete
-        implementations
-          rust
-            rust/src/meta/source_layout.rs function concrete 134
-      dictionarymeta
-        implementations
-          javascript
-            js/src/meta/source-layout.js function dictionaryMeta 229
-      fragment
-        implementations
-          rust
-            rust/src/meta/source_layout.rs function fragment 20
-      layout
-        implementations
-          rust
-            rust/src/meta/source_layout.rs function layout 139
-      materializemeta
-        implementations
-          javascript
-            js/src/meta/source-layout.js function materializeMeta 195
-      retain
-        implementations
-          rust
-            rust/src/meta/source_layout.rs function retain 8
-      retainlayout
-        implementations
-          javascript
-            js/src/meta/source-layout.js function retainLayout 113
-      toast
-        implementations
-          rust
-            rust/src/meta/source_layout.rs function to_ast 163
-      todictionary
-        implementations
-          rust
-            rust/src/meta/source_layout.rs function to_dictionary 204
-      tosequence
-        implementations
-          rust
-            rust/src/meta/source_layout.rs function to_sequence 170
-      withlayout
-        implementations
-          rust
-            rust/src/meta/source_layout.rs function with_layout 153
+            js/src/meta/scalar-selections.js function scalarSelectionCapabilities 55

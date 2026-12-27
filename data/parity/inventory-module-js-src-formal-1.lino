@@ -122,11 +122,11 @@ modules:
     files
       javascript
         js/src/formal/array-growth.js
-          sha256 bcf1e97bb0c55152e013b3a43b75a15451cb5823a94b8930fac8f576cb44b823
+          sha256 2ec6032146ed83c19c615d0726e2a16c3fef290b5506e22bd80b624a068db2e8
           reexports
       rust
         rust/src/formal/array_growth.rs
-          sha256 781d586d14054fb7ef8a78f9e7d8d44b6a85fbba7cf2c812c455bd665d589be8
+          sha256 b45dfefcd7bb1e6c8df7aafafe0dfb5b871d285743b3e4b79d2145e47295de93
           reexports
     api
       recognize
@@ -595,21 +595,21 @@ modules:
     files
       javascript
         js/src/formal/c-entry.js
-          sha256 74dd9e3182ac759004b6619351a55cc7ac6dfa38cb06f47888f1e93d800c9e01
+          sha256 a5bceaeb1fa8d20714f991f018ac9f58de59cad6a2d5a1bdf600260ce876c117
           reexports
       rust
         rust/src/formal/c_entry.rs
-          sha256 07abd971e9ced9f9a3dd2572f1a362bc57064abec82f8af9e631b7a3a78d1847
+          sha256 19a5607cde0ba70b2f9d7caa4b001e31d67e264071af6e65f6b73469f4c41af3
           reexports
     api
       lower
         implementations
           rust
-            rust/src/formal/c_entry.rs function lower 264
+            rust/src/formal/c_entry.rs function lower 277
       lowercentry
         implementations
           javascript
-            js/src/formal/c-entry.js function lowerCEntry 255
+            js/src/formal/c-entry.js function lowerCEntry 270
   'module:js/src/formal/c-exceptions.js'
     kind module
     files
