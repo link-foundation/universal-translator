@@ -7,9 +7,11 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { translate } from '../../js/src/index.js';
 
 const [baselineModule, ...args] = process.argv.slice(2);
-const pythonOnly = args[0] === '--python';
+const languageFilter = ['--python', '--javascript'].includes(args[0])
+  ? args[0].slice(2)
+  : undefined;
 const extended = args[0] === '--extended';
-const [rust, directory] = pythonOnly || extended ? args.slice(1) : args;
+const [rust, directory] = languageFilter || extended ? args.slice(1) : args;
 const baseline =
   baselineModule === '--current'
     ? undefined
@@ -149,8 +151,8 @@ function observe(program, expected, pageid, language) {
   }
   return stdout;
 }
-const rows = pythonOnly
-  ? cases.filter((row) => row.language === 'python')
+const rows = languageFilter
+  ? cases.filter((row) => (row.language ?? 'javascript') === languageFilter)
   : cases;
 assert.ok(rows.length, 'No matching mirror cases');
 for (const row of rows) {
