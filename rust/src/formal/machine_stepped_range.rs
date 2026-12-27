@@ -22,8 +22,8 @@ pub(super) fn slot_mentions(tree: &Node) -> HashMap<String, usize> {
 }
 
 pub(super) struct SlotSpan {
-    first: usize,
-    last: usize,
+    pub first: usize,
+    pub last: usize,
     count: usize,
     writes: usize,
 }

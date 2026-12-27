@@ -16,6 +16,9 @@
 //! "and", for example). The condition is rebuilt from the last comparison
 //! back to the first.
 
+#[path = "machine_power.rs"]
+mod machine_power;
+use machine_power::fold_powers;
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -1270,7 +1273,9 @@ pub fn lift_program(machine: &LoweredProgram) -> Result<Node> {
         machine
             .functions
             .iter()
-            .map(|item| FunctionLifting::new(item, &functions, boolean_functions).lift())
+            .map(|item| {
+                FunctionLifting::new(&fold_powers(item), &functions, boolean_functions).lift()
+            })
             .collect()
     };
     let mut lifted = lift_all(&boolean_functions)?;
@@ -1313,7 +1318,8 @@ pub fn lift_program(machine: &LoweredProgram) -> Result<Node> {
             &item.comments,
         ));
     }
-    let (_, main) = FunctionLifting::new(&machine.main, &functions, &boolean_functions).lift()?;
+    let (_, main) =
+        FunctionLifting::new(&fold_powers(&machine.main), &functions, &boolean_functions).lift()?;
     Ok(raise_truth_functions(
         crate::source_origins::attach_comment_texts(
             crate::source_origins::attach_comment_texts(

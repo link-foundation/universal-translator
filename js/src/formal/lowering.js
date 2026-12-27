@@ -35,6 +35,7 @@ import {
   machineTargetIds,
   supportsMachineArrayParameters,
 } from './machine-targets.js';
+import { powerCode } from './machine-power.js';
 import { neutralName } from './names.js';
 
 const relations = [
@@ -364,19 +365,23 @@ class FunctionLowering {
         'stepped ranges with an iteration variable shared outside the loop'
       );
     }
+    return this.privateSlot('machineRangeCursor', 'integer');
+  }
+
+  privateSlot(prefix, type) {
+    this.bindings ??= slotMentions(this.body);
     this.usedBindings ??= new Set([
       ...[...this.bindings.keys()].map(neutralName),
       ...[...this.slots.keys()].map(neutralName),
     ]);
     let suffix = this.slots.size;
-    let name = `machineRangeCursor${suffix}`;
+    let name = `${prefix}${suffix}`;
     while (this.usedBindings.has(neutralName(name))) {
       suffix += 1;
-      name = `machineRangeCursor${suffix}`;
+      name = `${prefix}${suffix}`;
     }
     this.usedBindings.add(neutralName(name));
-    // Inside the bounds all terms are safe integers. The final rejected
-    // cursor can be larger and still fits in the signed 64-bit machine slot.
+    this.types.set(name, type);
     return this.slot(name);
   }
 
@@ -609,6 +614,24 @@ class FunctionLowering {
       this.textPart(node.left);
       this.textPart(node.right);
       this.emit('host-io', 'join_text');
+    } else if (
+      node.operator === 'power' &&
+      node.right.kind === 'Number' &&
+      node.right.type === 'integer' &&
+      Number.isSafeInteger(node.right.value) &&
+      node.right.value > 0 &&
+      ['integer', 'real'].includes(node.left.type)
+    ) {
+      this.value(node.left);
+      const slot = this.privateSlot('machinePower', node.left.type);
+      for (const [op, operand] of powerCode(
+        slot,
+        this.privateSlot('machineFactor', node.left.type),
+        node.right.value,
+        node.left.type === 'real'
+      )) {
+        this.emit(op, operand);
+      }
     } else if (Object.hasOwn(arithmetic, node.operator)) {
       this.valueAs(node.left, node.type);
       this.valueAs(node.right, node.type);

@@ -15,6 +15,7 @@
 // back to the first.
 
 import { isLiteralEmptyArray, walk } from '../meta/tree.js';
+import { foldPowers } from './machine-power.js';
 import { readMachineSymbol } from './names.js';
 import { raiseTruthFunctions } from '../meta/truth.js';
 import {
@@ -413,10 +414,10 @@ class BlockLifting {
 
 class FunctionLifting {
   constructor(item, functions, booleanFunctions = new Set()) {
-    this.item = item;
+    this.item = foldPowers(item);
     this.functions = functions;
     this.booleanFunctions = booleanFunctions;
-    this.code = item.code;
+    this.code = this.item.code;
     this.slotSpans = slotSpans(this.code);
     this.names = item.slotNames.map(readMachineSymbol);
     this.labels = new Map();

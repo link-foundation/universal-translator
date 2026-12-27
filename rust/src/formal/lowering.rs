@@ -609,6 +609,12 @@ impl<'a> FunctionLowering<'a> {
                 "stepped ranges with an iteration variable shared outside the loop",
             ));
         }
+        Ok(self.private_slot("machineRangeCursor", "integer"))
+    }
+
+    fn private_slot(&mut self, prefix: &str, kind: &str) -> usize {
+        self.bindings
+            .get_or_insert_with(|| slot_mentions(self.body));
         let used = self.used_bindings.get_or_insert_with(|| {
             self.bindings
                 .iter()
@@ -619,15 +625,14 @@ impl<'a> FunctionLowering<'a> {
         });
         let mut suffix = self.slots.len();
         let cursor = loop {
-            let name = format!("machineRangeCursor{suffix}");
+            let name = format!("{prefix}{suffix}");
             if used.insert(neutral_name(&name)) {
                 break name;
             }
             suffix += 1;
         };
-        // The rejected cursor can be larger than a safe integer and still
-        // fits in the signed 64-bit machine slot.
-        Ok(self.slot(&cursor))
+        self.types.insert(cursor.clone(), kind.to_owned());
+        self.slot(&cursor)
     }
 
     fn print(&mut self, node: &Node) -> Result<()> {
@@ -840,7 +845,24 @@ impl<'a> FunctionLowering<'a> {
             }
             "Binary" => {
                 let operator = node.str("operator").unwrap_or_default();
-                if let Some(operation) = arithmetic(operator) {
+                if operator == "power" {
+                    let left = field(node, "left")?;
+                    let right = field(node, "right")?;
+                    let Some(exponent) = super::stepped_range::integer_literal(right).filter(|n| {
+                        *n > 0
+                            && right.str("type") == Some("integer")
+                            && matches!(left.str("type"), Some("integer" | "real"))
+                    }) else {
+                        return Err(unsupported("the binary operator \"power\""));
+                    };
+                    self.value(left)?;
+                    let kind = left.str("type").unwrap_or("integer");
+                    let base = self.private_slot("machinePower", kind);
+                    let result = self.private_slot("machineFactor", kind);
+                    for instruction in power_code(base, result, exponent, kind == "real") {
+                        self.emit(instruction);
+                    }
+                } else if let Some(operation) = arithmetic(operator) {
                     let real = node.str("type") == Some("real");
                     self.value_as(field(node, "left")?, real)?;
                     self.value_as(field(node, "right")?, real)?;
@@ -1104,4 +1126,30 @@ pub(super) fn lower_for_target(program: &Node, target: &str) -> Result<LoweredPr
         functions: lowered,
         main: main.finish(crate::emission_map::comment_texts(program, "mainComments")),
     })
+}
+
+// Keep the original base immutable. Each bit squares the running result
+// and a set bit multiplies it once more by the base.
+pub(super) fn power_code(
+    base: usize,
+    result: usize,
+    exponent: i64,
+    real: bool,
+) -> Vec<Instruction> {
+    use Instruction::{Arithmetic, Load, RealArithmetic, Store};
+    let multiply = if real {
+        RealArithmetic("multiply")
+    } else {
+        Arithmetic("multiply")
+    };
+    let mut code = vec![Store(base), Load(base), Store(result)];
+    for bit in format!("{exponent:b}").bytes().skip(1) {
+        code.extend([Load(result), Load(result), multiply.clone()]);
+        if bit == b'1' {
+            code.extend([Load(base), multiply.clone()]);
+        }
+        code.push(Store(result));
+    }
+    code.push(Load(result));
+    code
 }

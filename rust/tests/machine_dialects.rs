@@ -2368,3 +2368,6 @@ fn lifts_only_checked_binary_worker_dispatchers() {
     input[tag + 3] = 0;
     assert!(translator.to_meta_wasm(&input).is_err());
 }
+
+#[path = "machine_dialects/power.rs"]
+mod power;
