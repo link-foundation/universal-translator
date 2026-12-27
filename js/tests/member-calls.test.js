@@ -699,3 +699,31 @@ int main() {
     ).toBe('cpp-file-scope-state');
   }
 });
+
+it('resolves unsigned ordering and literal tuple positions without dropping effects', () => {
+  const source = `#include <algorithm>
+#include <tuple>
+#include <iostream>
+int main() {
+    if (std::min<unsigned>(-2, 9) < std::max<unsigned>(5, -4)) {
+        std::cout << std::get<0>(std::make_tuple(11, 8)) << std::endl;
+    }
+}`;
+  const result = checkEquivalence(translator, {
+    source,
+    from: 'cpp',
+    to: 'python',
+  });
+  expect(result.differences).toEqual([]);
+  expect(result.translation).toContain('print(11)');
+  for (const changed of [
+    source.replace('11, 8', '11, side_effect()'),
+    source.replace('get<0>', 'get<2>'),
+    source.replace('-2, 9', 'n, 9'),
+    source.replace('std::min', 'other::min'),
+  ]) {
+    expect(() => translator.translate(changed, 'cpp', 'python')).toThrow(
+      'cpp-template-call'
+    );
+  }
+});

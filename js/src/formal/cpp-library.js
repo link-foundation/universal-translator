@@ -1,3 +1,4 @@
+import { lowerCppConstants } from './cpp-constants.js';
 import { lowerCppGlobals } from './cpp-globals.js';
 import { lowerCppScoped } from './cpp-scoped.js';
 import { inheritOrigin } from '../translation/source-origins.js';
@@ -721,5 +722,8 @@ export function cppFileItems(program) {
 // Apply the same semantic lowering before target adaptation and when
 // comparing an independently read translation against its source.
 export function lowerCppProgram(program, to) {
-  return lowerCppGlobals(lowerCppScoped(program, to), to);
+  return lowerCppGlobals(
+    lowerCppScoped(lowerCppConstants(program, to), to),
+    to
+  );
 }

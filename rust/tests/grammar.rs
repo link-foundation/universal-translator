@@ -1892,3 +1892,30 @@ fn cpp_integer_updates_pass_the_previous_value_at_each_call() {
         assert!(refusal.to_string().contains("cpp-file-scope-state"));
     }
 }
+
+#[test]
+fn cpp_constant_template_calls_require_known_pure_arguments() {
+    let source = include_str!("../../examples/programs/library/cpp-template.cpp");
+    let t = Translator::new();
+    for to in ["javascript", "python", "wat"] {
+        let report = universal_translator::check_equivalence(
+            &t,
+            (source, "cpp"),
+            (None, to),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(report.equivalent, "{to}: {:?}", report.differences);
+    }
+    for changed in [
+        source.replace("2, 7", "side_effect(), 7"),
+        source.replace("get<1>", "get<2>"),
+        source.replace("1, -2", "n, -2"),
+        source.replace("max<unsigned>", "other::max<unsigned>"),
+    ] {
+        let refusal = t
+            .translate(&changed, "cpp", "python", Mode::default())
+            .unwrap_err();
+        assert!(refusal.to_string().contains("cpp-template-call"));
+    }
+}
