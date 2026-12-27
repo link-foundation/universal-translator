@@ -16,7 +16,7 @@ import {
 } from './recipe-sql-operations.mjs';
 // SQLite scripts from the controlled recipe tree. Each recursive row performs
 // one test, write or output. Calls are specialized at their binding sites.
-import { largeArray } from './recipe-sql-arrays.mjs';
+import { largeArray, packedNumbers } from './recipe-sql-arrays.mjs';
 import { symbols } from './recipe-operations.mjs';
 import { vectorProjection, vectorWidths } from './recipe-sql-projection.mjs';
 import { recipeTree } from './recipe-range.mjs';
@@ -247,9 +247,9 @@ class Flow {
 
   // Batch calls with the same signature. A parameter can be an integer,
   // a mutable numeric vector, or an immutable slice of Unicode scalars.
-  batchFunction(body) {
+  batchFunction(body, maxCalls) {
     const first = body[0]?.value;
-    if (first?.[0] !== 'call' || body.length > 64) {
+    if (first?.[0] !== 'call' || body.length > maxCalls) {
       return false;
     }
     const name = first[1].callee[1];
@@ -271,7 +271,7 @@ class Flow {
   }
 
   packedCalls(body, numericBatch = false) {
-    const fn = this.batchFunction(body);
+    const fn = this.batchFunction(body, numericBatch ? 1024 : 64);
     if (!fn) {
       return false;
     }
@@ -351,8 +351,7 @@ class Flow {
       if (!numbers.every(Number.isSafeInteger)) {
         unsupported('integer argument');
       }
-      const key = this.column(numbers);
-      return { numbers, read: (select) => select(key) };
+      return packedNumbers(this, numbers);
     }
     // SQLite can evaluate both arms of a guard. Reserve space for an
     // look-behind on strings and look-ahead on either input type.
@@ -588,6 +587,27 @@ class Flow {
     branch.next = this.steps.length;
   }
 
+  // Keep adjacent batches in source order even if they use different
+  // functions. Each call group owns its parameter and workspace columns.
+  numericCalls(body) {
+    let start = 0;
+    while (start < body.length) {
+      const name = body[start].value?.[1]?.callee?.[1];
+      if (!name) {
+        return false;
+      }
+      let end = start + 1;
+      while (end < body.length && body[end].value?.[1]?.callee?.[1] === name) {
+        end++;
+      }
+      if (!this.packedCalls(body.slice(start, end), true)) {
+        return false;
+      }
+      start = end;
+    }
+    return true;
+  }
+
   inlineCalls(body) {
     try {
       this.block(body, new Map());
@@ -602,7 +622,7 @@ class Flow {
         throw error;
       }
       const batch = new Flow(this.functions, this.tested);
-      if (!batch.packedCalls(body, true)) {
+      if (!batch.numericCalls(body)) {
         throw error;
       }
       return render(batch.steps, batch.columns, batch.textTables);
@@ -655,7 +675,7 @@ class Flow {
         table.value[0] !== 'array' ||
         modifiesTable(rest, table.name[1])
       ) {
-        unsupported('shared table');
+        return this.inlineCalls(body);
       }
       this.block([table], scope);
       const key = this.bind(numeric(input[0][1]));

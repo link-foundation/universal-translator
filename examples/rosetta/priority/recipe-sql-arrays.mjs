@@ -35,3 +35,35 @@ export function largeArray(flow, values, filledArray) {
   }
   return target;
 }
+
+// A batch can enumerate the Cartesian product of two columns. Retain
+// each run or cycle once and derive the position from the input cursor.
+export function packedNumbers(flow, numbers) {
+  if (numbers.length > 64) {
+    if (numbers.every((n, i) => n === numbers[0] + i)) {
+      return {
+        numbers,
+        read: (_, i) => flow.bind(`(${i} + ${numbers[0]})`),
+      };
+    }
+    for (let size = 1; size <= 64; size++) {
+      if (numbers.every((n, i) => n === numbers[i % size])) {
+        const column = flow.column(numbers.slice(0, size));
+        return {
+          numbers,
+          read: (_, i) => flow.bind(flow.element(column, `(${i} % ${size})`)),
+        };
+      }
+    }
+    const run = numbers.findIndex((n) => n !== numbers[0]);
+    if (run > 1 && numbers.every((n, i) => n === numbers[i - (i % run)])) {
+      const column = flow.column(numbers.filter((_, i) => i % run === 0));
+      return {
+        numbers,
+        read: (_, i) => flow.bind(flow.element(column, `(${i} / ${run})`)),
+      };
+    }
+  }
+  const column = flow.column(numbers);
+  return { numbers, read: (select) => select(column) };
+}
