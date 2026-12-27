@@ -543,21 +543,21 @@ modules:
     files
       javascript
         js/src/formal/c-closures.js
-          sha256 7001070ab56ab6fde0822897b9e2345791f840b5b646df5d4a4d56c260b3b3bc
+          sha256 c42a5ca8f34268580fce229d514dcfbdf449a738b61fd34ed8ed85ddefb9e9b3
           reexports
       rust
         rust/src/formal/c_closures.rs
-          sha256 d59ce7eb1b3a66d3811ca91d7c17299c9ef17a27004578e48506855db5f6cff5
+          sha256 dc58eea0730f9a95c01494e7bcf89d6e308b09c5a3bbfd7957595b66dfd184cf
           reexports
     api
       closureprelude
         implementations
           javascript
-            js/src/formal/c-closures.js function closurePrelude 129
+            js/src/formal/c-closures.js function closurePrelude 138
       closuresource
         implementations
           javascript
-            js/src/formal/c-closures.js function closureSource 133
+            js/src/formal/c-closures.js function closureSource 142
       lower
         implementations
           rust
@@ -565,31 +565,31 @@ modules:
       lowercclosures
         implementations
           javascript
-            js/src/formal/c-closures.js function lowerCClosures 105
+            js/src/formal/c-closures.js function lowerCClosures 114
       prelude
         implementations
           rust
-            rust/src/formal/c_closures.rs function prelude 166
+            rust/src/formal/c_closures.rs function prelude 179
       prepare
         implementations
           rust
-            rust/src/formal/c_closures.rs function prepare 174
+            rust/src/formal/c_closures.rs function prepare 187
       read
         implementations
           rust
-            rust/src/formal/c_closures.rs function read 308
+            rust/src/formal/c_closures.rs function read 321
       readcclosures
         implementations
           javascript
-            js/src/formal/c-closures.js function readCClosures 230
+            js/src/formal/c-closures.js function readCClosures 239
       restore
         implementations
           rust
-            rust/src/formal/c_closures.rs function restore 315
+            rust/src/formal/c_closures.rs function restore 328
       restorevalues
         implementations
           rust
-            rust/src/formal/c_closures.rs function restore_values 319
+            rust/src/formal/c_closures.rs function restore_values 332
   'module:js/src/formal/c-exceptions.js'
     kind module
     files

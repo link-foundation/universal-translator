@@ -160,7 +160,7 @@ modules:
     files
       shared
         examples/programs/translated/function-composition/function-composition.c
-          sha256 b0d374ec99d8429797c2bee97b08ad0b1437921dcd2294f4949e62e187c90cdd
+          sha256 b79adb141a59323da4a634d8cbb1bda0e6d12ff439478cf149dc398c8e90eced
   'golden:examples/programs/translated/function-composition/function-composition.cpp'
     kind golden
     files
@@ -268,7 +268,7 @@ modules:
     files
       shared
         examples/programs/translated/function-composition/function-composition.m
-          sha256 2feb9b0c3f4f60d59cc5c9613f0d484b216e0c1af9c448c11731817b09efe387
+          sha256 db86584e55245b0f999e3f8a89892adb5a0766355abe3417321417e3ab4a8f2c
   'golden:examples/programs/translated/function-composition/function-composition.matlab'
     kind golden
     files
@@ -1360,7 +1360,7 @@ modules:
     files
       shared
         examples/programs/translated/higher-order-functions/higher-order-functions.c
-          sha256 d433236e45bf8ba486be109f8a5940b02184cea522e8e2e542b322fecb419915
+          sha256 e44f50b48c1b92617a7b1a718bcc709cb2a664122836fb849a35c595af66dad7
   'golden:examples/programs/translated/higher-order-functions/higher-order-functions.cpp'
     kind golden
     files
@@ -1390,7 +1390,7 @@ modules:
     files
       shared
         examples/programs/translated/higher-order-functions/higher-order-functions.f90
-          sha256 7c6128a88b6fe1964585863cda7bdc788e2653e7fcddf88ef8d5ef0e1387eebb
+          sha256 d10186eb2d1418aef7824ff3dbcf021466a898d7ff967084afab9972f06a3c75
   'golden:examples/programs/translated/higher-order-functions/higher-order-functions.gml'
     kind golden
     files
@@ -1468,7 +1468,7 @@ modules:
     files
       shared
         examples/programs/translated/higher-order-functions/higher-order-functions.m
-          sha256 012e4bf1d33f315a2013b03e8947ea4b766ae229e9665d8e384d03452d049d65
+          sha256 8d80f0cc2b161a59f4eb700b7497fae4d54e4fb743fbe50ba49aee6ccb8ce072
   'golden:examples/programs/translated/higher-order-functions/higher-order-functions.matlab'
     kind golden
     files

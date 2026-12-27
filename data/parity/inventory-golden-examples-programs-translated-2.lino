@@ -82,7 +82,7 @@ modules:
     files
       shared
         examples/programs/translated/closures-value-capture/closures-value-capture.m
-          sha256 8ba7701b704bccc5ef08273137ae3a7b2c3e84100321fa7295215d95f802582d
+          sha256 225ca58b674c35cf8b8514e78ede15999033e93e7c81629b89a5da6e69f43aa0
   'golden:examples/programs/translated/closures-value-capture/closures-value-capture.matlab'
     kind golden
     files

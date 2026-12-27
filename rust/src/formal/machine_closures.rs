@@ -97,10 +97,10 @@ fn constructor(index: usize, count: usize, types: &[&str], handle: &str) -> Node
     function.with("parameters", args)
 }
 
-fn dispatch(ids: &[String], handle: &str) -> Node {
+fn dispatch(ids: &[String], unary: &HashSet<&str>, handle: &str) -> Node {
     let mut branches = Vec::new();
     for (i, id) in ids.iter().enumerate() {
-        let args = if evaluator(id) {
+        let args = if evaluator(id) && !unary.contains(id.as_str()) {
             vec![name(ENV), name(ARG)]
         } else {
             vec![name(ARG)]
@@ -158,9 +158,9 @@ fn erase(mut item: Node, indices: &HashMap<&str, usize>, handle: &str) -> Node {
 }
 
 pub(crate) fn lower(program: Node) -> Node {
-    lower_with(program, "integer")
+    lower_with(program, "integer", false)
 }
-fn lower_with(program: Node, handle: &str) -> Node {
+fn lower_with(program: Node, handle: &str, omit_empty: bool) -> Node {
     let mut lowered = c_closures::lower(program, "machine");
     if lowered.remove("subprogramClosures").is_none() {
         return lowered;
@@ -197,13 +197,26 @@ fn lower_with(program: Node, handle: &str) -> Node {
         .map(|(i, id)| (id.as_str(), i))
         .collect();
     let rewritten = rewrite(lowered, |item| erase(item, &indices, handle));
-    let mut functions = vec![dispatch(&ids, handle)];
+    // Fortran diagnoses unused dummy arguments, even in internal functions.
+    let unary: HashSet<_> = ids
+        .iter()
+        .filter(|id| omit_empty && evaluator(id) && slots[*id].is_empty())
+        .map(String::as_str)
+        .collect();
+    let mut functions = vec![dispatch(&ids, &unary, handle)];
     functions.extend(
         ids.iter()
             .enumerate()
             .map(|(i, id)| constructor(i, slots[id].len(), &slots[id], handle)),
     );
-    functions.extend(rewritten.node_list("functions"));
+    for mut function in rewritten.node_list("functions") {
+        if function.str("name").is_some_and(|id| unary.contains(id)) {
+            let mut parameters = function.node_list("parameters");
+            parameters.remove(0);
+            function.set("parameters", parameters);
+        }
+        functions.push(function);
+    }
     rewritten.with("functions", functions)
 }
 
@@ -245,6 +258,9 @@ fn restore(item: &mut Node, constructors: &HashMap<String, (&str, usize)>) -> Re
     if item.is("Function") {
         let mut params = item.node_list("parameters");
         if evaluator(item.str("name").ok_or_else(invalid)?) {
+            if params.len() == 1 {
+                params.insert(0, Node::new("Parameter").with("name", ENV));
+            }
             params.first_mut().ok_or_else(invalid)?.set("type", HANDLE);
         } else {
             // Infer which machine words were callable parameters and results.
@@ -289,8 +305,8 @@ fn branch_id(branch: &Node) -> Result<String> {
         .ok_or_else(invalid)
 }
 
-pub(crate) fn lower_formal(program: Node, handle: &str) -> Node {
-    let lowered = lower_with(program, handle);
+pub(crate) fn lower_formal(program: Node, handle: &str, target: &str) -> Node {
+    let lowered = lower_with(program, handle, target == "fortran");
     if !encoded(&lowered) {
         return lowered;
     }
@@ -334,9 +350,14 @@ pub(crate) fn read(program: Node) -> Result<Node> {
         .iter()
         .filter_map(|f| f.str("name"))
         .collect::<HashSet<_>>();
+    let unary = functions
+        .iter()
+        .filter(|f| f.nodes("parameters").len() == 1)
+        .filter_map(|f| f.str("name").filter(|id| evaluator(id)))
+        .collect::<HashSet<_>>();
     if ids.is_empty()
         || ids.iter().any(|id| !available.remove(id.as_str()))
-        || !same_meaning(dispatcher, &dispatch(&ids, "integer"))
+        || !same_meaning(dispatcher, &dispatch(&ids, &unary, "integer"))
     {
         return Err(invalid());
     }
@@ -344,7 +365,7 @@ pub(crate) fn read(program: Node) -> Result<Node> {
     let mut constructors = HashMap::new();
     for (i, id) in ids.iter().enumerate() {
         let count = rest[i].nodes("parameters").len();
-        if (count != 0 && !evaluator(id))
+        if (count != 0 && (!evaluator(id) || unary.contains(id.as_str())))
             || !same_meaning(rest[i], &constructor(i, count, &[], "integer"))
         {
             return Err(invalid());

@@ -11,7 +11,7 @@ contains
         integer(8), value :: ut_fn_arg
 
         if (map_get(ut_fn_env, 'tag') == 0) then
-            ut_fn_apply_result = ut_fn_eval0(ut_fn_env, ut_fn_arg)
+            ut_fn_apply_result = ut_fn_eval0(ut_fn_arg)
             return
         end if
         ut_fn_apply_result = 0
@@ -27,8 +27,7 @@ contains
         return
     end function ut_fn_make0
 
-    recursive integer(8) function ut_fn_eval0(ut_fn_env, value_) result(ut_fn_eval0_result)
-        integer(8), value :: ut_fn_env
+    recursive integer(8) function ut_fn_eval0(value_) result(ut_fn_eval0_result)
         integer(8), value :: value_
 
         ut_fn_eval0_result = value_ * 3

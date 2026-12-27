@@ -449,11 +449,11 @@ modules:
     files
       javascript
         js/src/formal/machine-closures.js
-          sha256 44cd2d257b479d43f7e2a657fe942a060b64f3bbbd216b111799d5db30649ed2
+          sha256 3880bc8bf0918e7ceab90968edb17ce2d57f43ffccb5a523e6e8f64affd6f5b9
           reexports
       rust
         rust/src/formal/machine_closures.rs
-          sha256 6f3bc38726bdf4bfdb8769a909db71c325064e520fc2c7429b422d0ec729513d
+          sha256 77ea0808b2d72ba566ea4c1d7e2f8f92015ad8b4a9b42c56aabec65fef940546
           reexports
     api
       call
@@ -463,7 +463,7 @@ modules:
       encoded
         implementations
           rust
-            rust/src/formal/machine_closures.rs function encoded 305
+            rust/src/formal/machine_closures.rs function encoded 321
       helper
         implementations
           rust
@@ -475,11 +475,11 @@ modules:
       lowerformal
         implementations
           rust
-            rust/src/formal/machine_closures.rs function lower_formal 292
+            rust/src/formal/machine_closures.rs function lower_formal 308
       lowermachineclosures
         implementations
           javascript
-            js/src/formal/machine-closures.js function lowerMachineClosures 96
+            js/src/formal/machine-closures.js function lowerMachineClosures 103
       map
         implementations
           rust
@@ -487,11 +487,11 @@ modules:
       read
         implementations
           rust
-            rust/src/formal/machine_closures.rs function read 315
+            rust/src/formal/machine_closures.rs function read 331
       readmachineclosures
         implementations
           javascript
-            js/src/formal/machine-closures.js function readMachineClosures 189
+            js/src/formal/machine-closures.js function readMachineClosures 206
       result
         implementations
           rust

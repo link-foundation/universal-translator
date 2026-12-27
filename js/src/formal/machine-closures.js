@@ -61,7 +61,7 @@ function constructorFor(index, count, types = [], handle = 'integer') {
   return fn;
 }
 
-function dispatch(ids, handle = 'integer') {
+function dispatch(ids, unary, handle = 'integer') {
   const branches = ids.map((id, i) =>
     node('If', {
       condition: node('Binary', {
@@ -71,7 +71,14 @@ function dispatch(ids, handle = 'integer') {
         type: 'boolean',
       }),
       then: block([
-        result(call(id, evaluator(id) ? [name(env), name(arg)] : [name(arg)])),
+        result(
+          call(
+            id,
+            evaluator(id) && !unary.has(id)
+              ? [name(env), name(arg)]
+              : [name(arg)]
+          )
+        ),
       ]),
     })
   );
@@ -93,7 +100,7 @@ function erase(item, handle) {
   return item;
 }
 
-export function lowerMachineClosures(program, formal) {
+export function lowerMachineClosures(program, formal, target) {
   const handle = formal ?? 'integer';
   const lowered = lowerCClosures(program, 'machine');
   if (lowered === program) {
@@ -139,8 +146,18 @@ export function lowerMachineClosures(program, formal) {
     return erase(item, handle);
   });
   delete rewritten.subprogramClosures;
+  // Fortran diagnoses unused dummy arguments, even in internal functions.
+  const unary = new Set();
+  if (target === 'fortran') {
+    for (const fn of rewritten.functions) {
+      if (evaluator(fn.name) && slots.get(fn.name)?.length === 0) {
+        fn.parameters.shift();
+        unary.add(fn.name);
+      }
+    }
+  }
   rewritten.functions.unshift(
-    dispatch(ids, handle),
+    dispatch(ids, unary, handle),
     ...ids.map((id, i) =>
       constructorFor(i, slots.get(id).length, slots.get(id), handle)
     )
@@ -200,10 +217,15 @@ export function readMachineClosures(program) {
     .map((branch) => branch.then?.statements[0]?.value?.callee);
   const functions = rest.slice(ids.length);
   const available = new Set(functions.map((f) => f.name));
+  const unary = new Set(
+    functions
+      .filter((f) => evaluator(f.name) && f.parameters.length === 1)
+      .map((f) => f.name)
+  );
   if (
     !ids.length ||
     ids.some((id) => !available.delete(id)) ||
-    !sameMeaning(dispatcher, dispatch(ids))
+    !sameMeaning(dispatcher, dispatch(ids, unary))
   ) {
     return invalid();
   }
@@ -212,7 +234,7 @@ export function readMachineClosures(program) {
   for (const [i, id] of ids.entries()) {
     const count = rest[i].parameters.length;
     if (
-      (count && !evaluator(id)) ||
+      (count && (!evaluator(id) || unary.has(id))) ||
       !sameMeaning(rest[i], constructorFor(i, count))
     ) {
       return invalid();
@@ -222,6 +244,9 @@ export function readMachineClosures(program) {
   const items = rewrite([...functions, normalized.main], (item) => {
     if (item.kind === 'Function') {
       if (evaluator(item.name)) {
+        if (unary.has(item.name)) {
+          item.parameters.unshift({ name: env });
+        }
         if (!item.parameters.length) {
           return invalid();
         }

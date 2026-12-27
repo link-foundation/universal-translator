@@ -163,12 +163,25 @@ pub(crate) fn lower(program: Node, target: &str) -> Node {
     result.with("functions", functions).with(flag, true)
 }
 
+// The shared prelude contains helpers a particular closure may not need.
+fn header(integer: &str, annotate: bool) -> String {
+    let text = HEADER.replace("$INTEGER$", integer);
+    if annotate {
+        text.replace(
+            "static inline ",
+            "#ifdef __GNUC__\n__attribute__((unused))\n#endif\nstatic inline ",
+        )
+    } else {
+        text
+    }
+}
+
 pub(super) fn prelude(program: &Node, syntax: &Syntax) -> String {
     if program.flag("cClosures") != Some(true) {
         return String::new();
     }
     let integer = syntax.types.expect("C scalar types").integer;
-    HEADER.replace("$INTEGER$", integer) + "\n\n"
+    header(integer, true) + "\n\n"
 }
 
 pub(super) fn prepare(source: &str, library: &mut LibrarySource) -> Result<()> {
@@ -178,7 +191,7 @@ pub(super) fn prepare(source: &str, library: &mut LibrarySource) -> Result<()> {
         return Ok(());
     }
     for ty in ["int", "long long"] {
-        let mut header = HEADER.replace("$INTEGER$", ty);
+        let mut header = header(ty, tail.contains("__attribute__((unused))"));
         if tail.contains("\r\n") {
             header = header.replace('\n', "\r\n");
         }

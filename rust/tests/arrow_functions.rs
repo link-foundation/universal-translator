@@ -70,6 +70,29 @@ fn calls_a_function_of_the_program_by_its_own_name() {
 }
 
 #[test]
+fn omits_empty_fortran_environments_and_reads_earlier_c_closure_headers() {
+    let translator = Translator::new();
+    let source = include_str!("../../examples/programs/callables/higher-order-functions.js");
+    let meta = translator.to_meta(source, "javascript").unwrap();
+    let code = translate(source, "javascript", "fortran");
+    assert!(code.contains("ut_fn_eval0(ut_fn_arg)"));
+    assert!(!code.contains("ut_fn_eval0(ut_fn_env,"));
+    assert_eq!(
+        meaning_difference(&meta, &translator.to_meta(&code, "fortran").unwrap()),
+        None
+    );
+    for target in ["c", "objc"] {
+        let output = translate(source, "javascript", target);
+        let earlier = output.replace("#ifdef __GNUC__\n__attribute__((unused))\n#endif\n", "");
+        assert_ne!(earlier, output);
+        assert_eq!(
+            meaning_difference(&meta, &translator.to_meta(&earlier, target).unwrap()),
+            None
+        );
+    }
+}
+
+#[test]
 fn reads_callable_examples_back_in_each_supported_callable_reader() {
     let translator = Translator::new();
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/programs/callables");

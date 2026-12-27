@@ -141,6 +141,30 @@ const environmentReaders = [
   'elixir',
   'rattle',
 ];
+it('omits empty Fortran environments and reads earlier C closure headers', () => {
+  const source = readFileSync(
+    'examples/programs/callables/higher-order-functions.js',
+    'utf8'
+  );
+  const meta = translator.toMeta(source, 'javascript');
+  const code = translator.fromMeta(meta, 'fortran', { from: 'javascript' });
+  expect(code).toContain('ut_fn_eval0(ut_fn_arg)');
+  expect(code).not.toContain('ut_fn_eval0(ut_fn_env,');
+  expect(
+    meaningDifference(meta, translator.toMeta(code, 'fortran'))
+  ).toBeUndefined();
+  for (const target of ['c', 'objc']) {
+    const output = translator.fromMeta(meta, target, { from: 'javascript' });
+    const earlier = output.replaceAll(
+      '#ifdef __GNUC__\n__attribute__((unused))\n#endif\n',
+      ''
+    );
+    expect(earlier).not.toEqual(output);
+    expect(
+      meaningDifference(meta, translator.toMeta(earlier, target))
+    ).toBeUndefined();
+  }
+});
 describe('callable values', () => {
   const grammar = createGrammarTranslator();
   const folder = new URL('../../examples/programs/callables/', import.meta.url);

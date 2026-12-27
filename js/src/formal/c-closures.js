@@ -13,7 +13,16 @@ const call = (callee, args, type = handle) =>
 const invalid = () => {
   throw new Error('Invalid C closure environment');
 };
-const header = (integer) => lines.join('\n').replaceAll('$INTEGER$', integer);
+// The shared prelude contains helpers a particular closure may not need.
+const optional = '#ifdef __GNUC__\n__attribute__((unused))\n#endif\n';
+const header = (integer, annotate = true) =>
+  lines
+    .join('\n')
+    .replaceAll('$INTEGER$', integer)
+    .replaceAll(
+      'static inline ',
+      annotate ? `${optional}static inline ` : 'static inline '
+    );
 
 function supported(program, target) {
   let found = false;
@@ -139,10 +148,10 @@ export function closureSource(source, syntax, start) {
     return;
   }
   for (const type of ['int', 'long long']) {
-    const expected = header(type).replaceAll(
-      '\n',
-      tail.includes('\r\n') ? '\r\n' : '\n'
-    );
+    const expected = header(
+      type,
+      tail.includes('__attribute__((unused))')
+    ).replaceAll('\n', tail.includes('\r\n') ? '\r\n' : '\n');
     if (
       tail.startsWith(expected) &&
       /^\r?\n/u.test(tail.slice(expected.length))

@@ -1056,7 +1056,7 @@ function buildTranslator(settings, wrapReader = (read) => read) {
       ? lowerMachineObjects(rounded, handle, settings.to)
       : rounded;
     const sequenced = sequenceProgram(
-      closures ? lowerMachineClosures(objects, handle) : objects,
+      closures ? lowerMachineClosures(objects, handle, settings.to) : objects,
       settings
     );
     const adapted = lowerConditionalRestarts(

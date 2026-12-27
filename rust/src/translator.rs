@@ -768,7 +768,7 @@ impl Translator {
             let objects =
                 crate::formal::machine_objects::lower_for(transformed, handle, &settings.to)?;
             if object_syntax.closures {
-                crate::formal::machine_closures::lower_formal(objects, handle)
+                crate::formal::machine_closures::lower_formal(objects, handle, &settings.to)
             } else {
                 objects
             }
