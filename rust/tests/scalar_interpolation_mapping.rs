@@ -46,3 +46,43 @@ fn repeated_arguments_in_blood_and_kova_output_fields() {
         }
     }
 }
+
+#[test]
+fn projects_embedded_names_after_unicode_prefixes_and_triple_quotes() {
+    let translator = Translator::new();
+    for (language, input) in [
+        (
+            "javascript",
+            "const alpha = 17;\r\nconsole.log(String.raw`🍀${alpha}.${alpha}`);\r\n",
+        ),
+        (
+            "python",
+            "alpha = 17\r\nprint(f\"\"\"🍀{alpha}.{alpha}\"\"\")\r\n",
+        ),
+    ] {
+        let result = translator
+            .translate_partial(
+                input,
+                language,
+                "javascript",
+                Options {
+                    layout: TextLayout::Target,
+                    ..Options::default()
+                },
+                false,
+            )
+            .unwrap();
+        assert!(result.complete);
+        let targets = references(&result.text);
+        assert_eq!(targets.len(), 2);
+        for (i, source) in references(input).into_iter().enumerate() {
+            let matches = result
+                .region_map
+                .iter()
+                .filter(|pair| pair.source == source)
+                .map(|pair| pair.target)
+                .collect::<Vec<_>>();
+            assert_eq!(matches, [targets[i]], "{language}");
+        }
+    }
+}

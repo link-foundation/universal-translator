@@ -2,6 +2,7 @@ import { bracedDelimiterEnd, hasNestedQuotes } from './lexer/interpolation.js';
 import { decodeEscapes, SyntaxError, tokenize } from './lexer.js';
 import { node, text } from '../meta/tree.js';
 import { nestedParser } from '../translation/concrete-syntax.js';
+import { inheritOrigin, sourceOrigin } from '../translation/source-origins.js';
 
 export function parseTextLiteral(token, parent) {
   const { syntax } = parent;
@@ -19,6 +20,7 @@ export function parseTextLiteral(token, parent) {
     );
   }
   const parts = [];
+  const start = literalStart(token);
   for (const piece of splitInterpolation(
     token.value,
     style,
@@ -27,7 +29,7 @@ export function parseTextLiteral(token, parent) {
     if (typeof piece === 'string') {
       parts.push(text(decode(piece)));
     } else {
-      const parser = fieldParser(parent, token, piece, style);
+      const parser = fieldParser(parent, start, piece, style);
       const expression = parser.expression();
       while (parser.peek().type === 'newline') {
         parser.next();
@@ -55,22 +57,40 @@ export function parseTextLiteral(token, parent) {
   return node('Interpolation', { parts });
 }
 
-function fieldParser(parent, token, piece, style) {
+// Account for prefixes and triple quotes. A decoded or rewritten string
+// can have a different length, so only project fields over matching text.
+function literalStart(token) {
+  const source = sourceOrigin(token)?.source;
+  if (!source || !token.rawSpan || !token.quote) {
+    return undefined;
+  }
+  const [start, end] = token.rawSpan;
+  const raw = source.slice(start, end);
+  const quote = raw.indexOf(token.quote);
+  if (quote < 0) {
+    return undefined;
+  }
+  const width = (raw.length - quote - token.value.length) / 2;
+  if (
+    (width === 1 || width === 3) &&
+    raw.startsWith(token.quote.repeat(width), quote) &&
+    raw.endsWith(token.quote.repeat(width)) &&
+    raw.startsWith(token.value, quote + width)
+  ) {
+    return start + quote + width;
+  }
+  return undefined;
+}
+
+function fieldParser(parent, start, piece, style) {
   const { syntax, constructor: DialectParser } = parent;
   const innerSyntax = { ...syntax, variableSigil: '$' };
   const tokens = fieldTokens(piece.code, innerSyntax, style);
-  const located = style === 'quoted-dollar-braces' && token.rawSpan;
-  if (located) {
-    // The lexer counts from the opening quote, the splitter from its content.
-    const base = token.rawSpan[0] + 1 + piece.start;
-    for (const item of tokens) {
-      if (item.rawSpan) {
-        item.rawSpan = item.rawSpan.map((offset) => base + offset);
-      }
-    }
-  }
+  const located =
+    start !== undefined &&
+    !(syntax.id === 'nim' && /\\[{}:]/u.test(piece.code));
   const inner = new DialectParser(tokens, innerSyntax);
-  return located ? nestedParser(parent, inner) : inner;
+  return located ? nestedParser(parent, inner, start + piece.start) : inner;
 }
 
 // Within an expression a comment separates tokens without introducing
@@ -185,7 +205,11 @@ function embeddedCode(value, index, style) {
     const variable =
       dollarStyles.has(style) && /^\$[A-Za-z_]\w*/.exec(value.slice(index));
     return variable
-      ? { code: variable[0].slice(1), end: index + variable[0].length }
+      ? {
+          code: variable[0].slice(1),
+          start: index + 1,
+          end: index + variable[0].length,
+        }
       : undefined;
   }
   const [open, close, keep = ''] = opener;
@@ -257,12 +281,17 @@ function nimTemplate(parser) {
   parser.expect('(');
   const template = parser.next();
   parser.expect(')');
-  return parser.textLiteral({
-    ...template,
-    style: 'braces',
-    decoded: true,
-    value: decodeEscapes(template.value, 'nim'),
-  });
+  return parser.textLiteral(
+    inheritOrigin(
+      {
+        ...template,
+        style: 'braces',
+        decoded: true,
+        value: decodeEscapes(template.value, 'nim'),
+      },
+      template
+    )
+  );
 }
 
 // String.raw keeps the literal segments of a template, including backslashes.
@@ -294,11 +323,16 @@ function rawTemplate(parser) {
   parser.expect('.');
   parser.expect('raw');
   const template = parser.next();
-  return parser.textLiteral({
-    ...template,
-    decoded: true,
-    value: template.value.replace(/\r\n?/gu, '\n'),
-  });
+  return parser.textLiteral(
+    inheritOrigin(
+      {
+        ...template,
+        decoded: true,
+        value: template.value.replace(/\r\n?/gu, '\n'),
+      },
+      template
+    )
+  );
 }
 
 export function builtinTemplate(parser, value) {

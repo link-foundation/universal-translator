@@ -47,3 +47,28 @@ it('locates repeated arguments in Blood and Kova output fields', () => {
     }
   }
 });
+
+it('projects embedded names after Unicode, prefixes and triple quotes', () => {
+  const translator = createTranslator();
+  for (const [language, input] of [
+    [
+      'javascript',
+      'const alpha = 17;\r\nconsole.log(String.raw`🍀${alpha}.${alpha}`);\r\n',
+    ],
+    ['python', 'alpha = 17\r\nprint(f"""🍀{alpha}.{alpha}""")\r\n'],
+  ]) {
+    const result = translator.translatePartial(input, language, 'javascript', {
+      layout: 'target',
+    });
+    expect(result.complete).toBe(true);
+    const after = references(result.text);
+    expect(after.length).toBe(2);
+    for (const [i, origin] of references(input).entries()) {
+      const matches = result.regionMap.filter(
+        ({ source }) =>
+          source.start === origin.start && source.end === origin.end
+      );
+      expect(matches.map(({ target }) => target)).toEqual([after[i]]);
+    }
+  }
+});

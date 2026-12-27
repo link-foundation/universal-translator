@@ -5,6 +5,51 @@ use crate::formal::lexer::{InterpolationStyle, Token, TokenType, decode_escapes_
 use crate::meta::{GrammarError, Node, text};
 
 impl Parser {
+    // Only project fields onto matching source text. Prefixes and triple
+    // quotes move the content, and decoding escapes can change its length.
+    pub(in crate::formal) fn literal_start(&self, token: &Token) -> Option<usize> {
+        let (start, end) = token.raw_span?;
+        let raw = self.source.as_ref()?.slice(start, end)?;
+        let quote = token.quote?;
+        let prefix = raw.find(quote)?;
+        let body = &raw[prefix..];
+        for width in [1, 3] {
+            let delimiter = quote.to_string().repeat(width);
+            if body
+                .strip_prefix(&delimiter)
+                .and_then(|rest| rest.strip_suffix(&delimiter))
+                == Some(token.value.as_str())
+            {
+                return Some(start + raw[..prefix].chars().count() + width);
+            }
+        }
+        None
+    }
+
+    pub(in crate::formal) fn field_origin(
+        &self,
+        start: usize,
+        length: usize,
+    ) -> Option<std::sync::Arc<crate::source_origins::SourceOrigin>> {
+        self.source
+            .as_ref()
+            .map(|source| source.range(start, start + length))
+    }
+
+    pub(in crate::formal) fn nested_parser(
+        &self,
+        mut inner: Parser,
+        base: Option<usize>,
+    ) -> Parser {
+        if let Some(offset) = base {
+            for item in &mut inner.tokens {
+                item.raw_span = item.raw_span.map(|(a, b)| (offset + a, offset + b));
+            }
+            inner.source = self.source.clone();
+        }
+        inner
+    }
+
     // Ordinary calls have escaped arguments. Only the imported macro
     // interprets them as format patterns.
     pub(super) fn nim_template(&mut self) -> Parsed<Option<Node>> {
@@ -110,6 +155,7 @@ impl Parser {
             }));
         }
         let mut parts = Vec::new();
+        let content = self.literal_start(token);
         for (piece, start) in positioned_pieces(&token.value, style, self.syntax.id == "nim")? {
             match piece {
                 Piece::Literal(literal) => parts.push(text(decode(&literal))),
@@ -118,22 +164,16 @@ impl Parser {
                         variable_sigil: Some('$'),
                         ..self.syntax.clone()
                     };
-                    let mut tokens = field_tokens(&code, &inner, style)?;
-                    // The splitter counts characters after the opening quote.
-                    let field = token
-                        .raw_span
-                        .filter(|_| style == InterpolationStyle::QuotedDollarBraces);
-                    if let Some((quote, _)) = field {
-                        let base = quote + 1 + start;
-                        for item in &mut tokens {
-                            item.raw_span = item.raw_span.map(|(a, b)| (base + a, base + b));
-                        }
-                    }
+                    let tokens = field_tokens(&code, &inner, style)?;
                     let tokens = crate::formal::scalar::reader::normalize_field(tokens, inner.id)?;
-                    let mut parser = Parser::new(tokens, inner);
-                    if field.is_some() {
-                        parser.source = self.source.clone();
-                    }
+                    let field = content.filter(|_| {
+                        inner.id != "nim"
+                            || ![r"\{", r"\}", r"\:"]
+                                .iter()
+                                .any(|&escape| code.contains(escape))
+                    });
+                    let mut parser = self
+                        .nested_parser(Parser::new(tokens, inner), field.map(|pos| pos + start));
                     let expression = parser.expression()?;
                     parser.skip_newlines();
                     if parser.current().kind != TokenType::End {

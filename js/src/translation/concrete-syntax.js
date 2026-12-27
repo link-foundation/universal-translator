@@ -21,9 +21,17 @@ export function recordBinary(parser, start, node) {
   }
 }
 
-export function nestedParser(parent, parser) {
+export function nestedParser(parent, parser, base) {
   const locate = observers.get(parent)?.locate;
-  return locate ? observeParser(parser, locate).parser : parser;
+  if (!locate || base === undefined) {
+    return parser;
+  }
+  for (const item of parser.tokens) {
+    if (item.rawSpan) {
+      item.rawSpan = item.rawSpan.map((offset) => base + offset);
+    }
+  }
+  return observeParser(parser, locate).parser;
 }
 
 function observeParser(parser, locate) {

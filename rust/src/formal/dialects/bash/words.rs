@@ -155,8 +155,11 @@ pub(super) fn quoted(p: &mut Parser, token: &Token) -> Parsed {
             parts.push(text(std::mem::take(literal)));
         }
     };
+    let content = p.literal_start(token);
+    let mut offset = 0;
     let mut index = 0;
     while index < value.len() {
+        let before = index;
         let rest = &value[index..];
         let mut characters = rest.chars();
         let first = characters.next().unwrap_or_default();
@@ -182,18 +185,25 @@ pub(super) fn quoted(p: &mut Parser, token: &Token) -> Parsed {
             };
             flush(&mut literal, &mut parts);
             let syntax = p.syntax.clone();
-            let mut inner = Parser::new(tokenize(&value[index..end], &syntax)?, syntax);
+            let tokens = tokenize(&value[index..end], &syntax)?;
+            let mut inner =
+                p.nested_parser(Parser::new(tokens, syntax), content.map(|pos| pos + offset));
             *inner.state::<ReadScope>() = p.state::<ReadScope>().clone();
-            parts.push(substitution(&mut inner)?);
+            parts.push(inner.concrete_rule("substitution", substitution)?);
             index = end;
         } else if let Some((identifier, length)) = variable_reference(rest) {
             flush(&mut literal, &mut parts);
-            parts.push(name(identifier));
+            let mut variable = name(identifier);
+            if let Some(start) = content {
+                variable.origin = p.field_origin(start + offset, length);
+            }
+            parts.push(variable);
             index += length;
         } else {
             literal.push(first);
             index += first.len_utf8();
         }
+        offset += value[before..index].chars().count();
     }
     flush(&mut literal, &mut parts);
     if parts.len() <= 1 {

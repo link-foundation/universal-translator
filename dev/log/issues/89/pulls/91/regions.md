@@ -10,7 +10,7 @@ bun --smol test js/tests/{comment-mapping,region-mapping,semantic-mapping,issue-
 The audit enumerates profiles from the language, edition, natural-language,
 machine and query registries. It prints one JSON object per case and exits
 with a failure status if any assertion fails. The JavaScript run produced
-559 rows for 139 profiles. The expanded suite, including layout and style, passed 53 tests.
+698 rows for 139 profiles. The six focused mapping and recovery suites passed 48 tests.
 
 ## What the checks establish
 
@@ -82,7 +82,7 @@ The check covers repeated uses of the second argument and a single use
 of the first. Nested calls and unused parameters still failed translation
 in the probes.
 
-The programs job runs all 559 checks. It now fails on missing references,
+The programs job runs all 698 checks. It now fails on missing references,
 even when an entire sample has lost its detailed regions. This covers
 the tested programs and does not establish precision for every production
 or source-target pair.
@@ -126,4 +126,18 @@ last expression range but lost inner binary ranges. Before the change,
 81 of the 119 non-SQL base profiles lost at least one operand link.
 Both engines retain the intermediate ranges. The JavaScript audit now
 checks all four references through translation and back on every profile.
-Template interpolations still need separate expression ranges.
+
+## Interpolated expressions
+
+The same audit now follows four occurrences inside a string, including
+two arguments of a subtraction. Initially all 139 profiles lost the source
+references because only one quoting style connected its field parser to
+the enclosing source. The nested parsers now shift token positions by
+the field offset. Bash also records simple variables and substitutions.
+Both engines have regression tests for Unicode, CRLF, tagged JavaScript
+strings and triple-quoted Python strings. The JavaScript audit matched
+all four occurrences on the return trip through every profile.
+
+When decoding changes the spelling, the parser avoids projecting
+offsets from a rewritten string onto unrelated source bytes. Such
+fields still need a mapping through the escape decoder.

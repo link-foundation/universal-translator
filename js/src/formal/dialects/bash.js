@@ -22,6 +22,7 @@ import {
   variableWord,
 } from './bash-output.js';
 import { keywordParser } from './shared.js';
+import { nestedParser } from '../../translation/concrete-syntax.js';
 import { inheritOrigin } from '../../translation/source-origins.js';
 import { mappedLine } from '../../translation/emission-map.js';
 
@@ -315,7 +316,8 @@ function booleanWord(parser) {
 const words = (Base) =>
   class BashWords extends Base {
     // A parser for code embedded in text.
-    inner(code) {
+    inner(token, start, end) {
+      const code = token.value.slice(start, end);
       const parser = new this.constructor(
         tokenize(code, this.syntax),
         this.syntax
@@ -323,7 +325,8 @@ const words = (Base) =>
       parser.scalarParameters = this.scalarParameters;
       parser.vectorPositions = this.vectorPositions;
       parser.randomDrawBindings = this.randomDrawBindings;
-      return parser;
+      const base = token.rawSpan && token.rawSpan[0] + 1 + start;
+      return nestedParser(this, parser, base);
     }
 
     primary() {
@@ -438,7 +441,7 @@ const words = (Base) =>
             throw new SyntaxError('Unclosed Bash array length', token.line);
           }
           flush();
-          parts.push(this.inner(value.slice(index, end)).substitution());
+          parts.push(this.inner(token, index, end).substitution());
           index = end;
         } else if (rest.startsWith('$(')) {
           const end = bashDelimiterEnd(value, index + 2, ')');
@@ -446,12 +449,14 @@ const words = (Base) =>
             throw new SyntaxError('Unclosed "(" in Bash text', token.line);
           }
           flush();
-          parts.push(this.inner(value.slice(index, end)).substitution());
+          parts.push(this.inner(token, index, end).substitution());
           index = end;
-        } else if (/^\$\{?[A-Za-z_]/.test(rest)) {
-          const [found, braced, plain] = /^\$(?:\{(\w+)\}|(\w+))/.exec(rest);
+        } else if (/^\$[A-Za-z_]/.test(rest)) {
+          const [found] = /^\$\w+/.exec(rest);
           flush();
-          parts.push(node('Name', { name: braced ?? plain }));
+          parts.push(
+            this.inner(token, index, index + found.length).substitution()
+          );
           index += found.length;
         } else {
           literal += rest[0];

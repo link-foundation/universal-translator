@@ -134,6 +134,11 @@ impl SourceLocator {
         }
     }
 
+    pub(crate) fn slice(&self, start: usize, end: usize) -> Option<&str> {
+        self.source
+            .get(*self.offsets.get(start)?..*self.offsets.get(end)?)
+    }
+
     pub(crate) fn line_start(&self, index: usize) -> usize {
         self.starts[index]
     }
