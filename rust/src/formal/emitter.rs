@@ -1072,7 +1072,8 @@ impl Emitter {
                 ));
             }
         }
-        if statement.node("value").is_none() && statement.flag("uninitializedScalar") == Some(true) {
+        if statement.node("value").is_none() && statement.flag("uninitializedScalar") == Some(true)
+        {
             let ty = super::wide_accumulators::type_name(self.id(), statement)
                 .map(str::to_owned)
                 .unwrap_or_else(|| self.type_name(kind));
