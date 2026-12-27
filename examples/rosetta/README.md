@@ -82,7 +82,7 @@ Page 1185 guards the rest of the loop body instead of using an explicit
 continue statement. Binary file copying (16) checks the bytes written. Page
 1623 checks stderr separately from stdout. Pages 2206 and 22873 replay
 bounded random draws so the loop exits and products are reproducible.
-Page 10023 brings the total to 641 populated contracts. The integer
+Page 10023 is one of the populated contracts. The integer
 renderer passes Elixir bindings through both arms of each conditional and
 through each reduction. The Agda fixtures use immutable natural-number
 expressions on page 11948. For the other 595 integer cases they call the

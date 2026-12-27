@@ -209,11 +209,8 @@ function expressions(rows, emit, helpers) {
       if (printed.has(a.callee[1])) {
         return `"$(${command(a)})"`;
       }
-      if (vector(term)) {
-        throw new Error('Unsupported Bash array result');
-      }
       emit(command(a));
-      return '"$REPLY"';
+      return vector(term) ? '("${REPLY[@]}")' : '"$REPLY"';
     }
     if (key === 'array') {
       return `(${a.elements[1].map(argument).join(' ')})`;

@@ -2,7 +2,8 @@
 
 See the [generation and verification commands](more-examples.md#four-language-functions).
 Each row records the behavior checked by programs in Python, JavaScript, Rust and Go.
-The full inventory still counts every priority-only task as incomplete.
+The inventory counts a task as populated once it has every required source,
+binary and run. Translation and native behavior are checked separately.
 
 The 48 priority jobs use [measured seconds per page](../../scripts/rosetta-priority-seconds.json)
 to distribute slow probes across runners. A new page starts at 50 seconds.
@@ -37,8 +38,9 @@ for Unicode input, filesystem operations and numeric conversions.
 
 ## SQLite scripts
 
-Run `bun experiments/issue-89/priority-inputs.mjs sql` for the 23 reviewed
-SQLite programs. They include argument handling and recursive queries.
+Run `bun experiments/issue-89/priority-inputs.mjs sql` for the 30 reviewed
+SQLite programs and 36 runs. They include argument handling, early returns
+and recursive queries.
 Each source comes from the controlled recipe. The check runs the SQLite
 script and its JavaScript readback against the pinned observations.
 It requires the SQLite CLI, its development headers and a C compiler.
@@ -53,7 +55,7 @@ JavaScript reader and runs both the translated and native programs.
 
 ```sh
 node experiments/issue-89/priority-inputs.mjs bash
-node experiments/issue-89/priority-inputs.mjs bash 250 423 889 11503
+node experiments/issue-89/priority-inputs.mjs bash 250 403 423 889 2330 7194 7921 10848 11503
 node experiments/issue-89/priority-inputs.mjs llvm
 node experiments/issue-89/priority-inputs.mjs arm64
 node experiments/issue-89/priority-inputs.mjs gas
@@ -61,6 +63,11 @@ node experiments/issue-89/priority-inputs.mjs nasm
 node experiments/issue-89/priority-inputs.mjs jvm
 node experiments/issue-89/priority-inputs.mjs cil
 ```
+
+The 176 Bash inputs include file operations and numeric array results.
+Page [7921](7921.json) checks both elements after two function calls.
+Copying only `$REPLY` used to lose the second value before destructuring.
+The emitters now copy all elements with `("${REPLY[@]}")`.
 
 The Jasmin and IL inputs share the same recipe tree, control flow and stack
 operations as the native assembly profiles. Each uses its own calling

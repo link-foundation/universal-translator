@@ -46,24 +46,23 @@ for (const [profile, { render, excluded }] of Object.entries(
 }
 
 it('checks independent SQLite scripts with loops, text, files and arguments', () => {
-  for (const pageid of [1216, 5351, 7194, 14299, 22236]) {
+  for (const pageid of [
+    657, 1216, 1390, 5351, 7194, 9740, 9920, 11503, 14299, 22236,
+  ]) {
     checkInput('sql', pageid);
   }
 });
 
 it('checks recursive calls, Unicode operations and dense vectors in Bash', () => {
-  for (const pageid of [250, 423, 889, 11503]) {
+  for (const pageid of [250, 403, 423, 889, 2330, 7194, 10848, 11503]) {
     checkInput('bash', pageid);
   }
 });
 
-it('rejects array results that cannot travel through a scalar Bash return', () => {
+it('copies the full Bash result array before a subsequent call', () => {
   const rows = recipe(7921);
-  assert.throws(
-    () => profiles.bash.render(rows),
-    /Unsupported Bash array result/u
-  );
-  assert.equal(Object.hasOwn(priorityInputs(rows, 7921), 'bash'), false);
+  assert.equal(profiles.bash.render(rows).split('=("${REPLY[@]}")').length, 3);
+  checkInput('bash', 7921);
 });
 
 it('keeps Bash arithmetic separate from untrusted text', () => {
