@@ -14,10 +14,10 @@ use super::numbers::{
 };
 use super::power::write_power;
 use super::stepped_range::{
-    JULIA_RANGE_ERROR, KOTLIN_RANGE_ERROR, LUA_RANGE_ERROR, R_DYNAMIC_RANGE, R_RANGE_ERROR,
-    RUBY_RANGE_ERROR, RUST_RANGE_ERROR, SCALA_RANGE_ERROR, SWIFT_DYNAMIC_RANGE, SWIFT_RANGE_ERROR,
-    kotlin_range_bound, literal_range_bound, lua_range_bound, r_stepped_sequence, rust_stride,
-    scala_range_end,
+    GROOVY_DYNAMIC_RANGE, JULIA_RANGE_ERROR, KOTLIN_RANGE_ERROR, LUA_RANGE_ERROR, R_DYNAMIC_RANGE,
+    R_RANGE_ERROR, RUBY_RANGE_ERROR, RUST_RANGE_ERROR, SCALA_RANGE_ERROR, SWIFT_DYNAMIC_RANGE,
+    SWIFT_RANGE_ERROR, kotlin_range_bound, literal_range_bound, lua_range_bound,
+    r_stepped_sequence, rust_stride, scala_range_end,
 };
 use crate::meta::GrammarError;
 use crate::meta::{Node, add, later_calls, layout, number, text};
@@ -1426,7 +1426,10 @@ impl Emitter {
                     format!("for ({identifier} in {range})")
                 }
             }
-            "groovy" => format!("for ({identifier} in {from}..<{to})"),
+            "groovy" if is_literal_range(start, end) && !to.starts_with('-') => {
+                format!("for ({identifier} in {from}..<{to})")
+            }
+            "groovy" => format!("for ({identifier} in {GROOVY_DYNAMIC_RANGE}([{from}, {to}]))"),
             "nim" => format!("for {identifier} in {from} ..< {to}"),
             "d" => c_style("long"),
             _ => "undefined".to_owned(),

@@ -46,24 +46,47 @@ function compiled(source, to) {
   return run('./main');
 }
 
-function swiftRanges() {
-  const source = `limit = 0
-for term in range(1, limit):
+function rangeProgram(to) {
+  const source = `lo = 1
+hi = 0
+it = 2
+for term in range(lo, hi):
     print(term)
 for term in range(3, 1):
     print(term)
 for term in range(-2, -1):
     print(term)
-for term in range(limit, 2):
+for term in range(hi, it):
     print(term)
 `;
   const result = checkEquivalence(translator, {
     source,
     from: 'python',
-    to: 'swift',
+    to,
   });
   assert.deepEqual(result.differences, []);
-  writeFileSync(join(cwd, 'main.swift'), result.translation);
+  return result.translation;
+}
+
+function groovyRanges() {
+  writeFileSync(join(cwd, 'Main.groovy'), rangeProgram('groovy'));
+  const result = process.env.GROOVY_JAR
+    ? run(
+        'java',
+        '-XX:ActiveProcessorCount=1',
+        '-Xmx128m',
+        '-XX:MaxMetaspaceSize=128m',
+        '-cp',
+        resolve(process.env.GROOVY_JAR),
+        'groovy.ui.GroovyMain',
+        'Main.groovy'
+      )
+    : run('groovy', 'Main.groovy');
+  assert.equal(result, '-2\n0\n1\n');
+}
+
+function swiftRanges() {
+  writeFileSync(join(cwd, 'main.swift'), rangeProgram('swift'));
   run('swiftc', '-j', '1', 'main.swift', '-o', 'main');
   assert.equal(run('./main'), '-2\n0\n1\n');
 }
@@ -147,6 +170,7 @@ try {
     absolute,
     collections,
     swiftRanges,
+    groovyRanges,
   ]) {
     if (process.argv.length === 2 || process.argv.includes(check.name)) {
       check();

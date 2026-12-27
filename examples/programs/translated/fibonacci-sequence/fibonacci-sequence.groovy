@@ -3,7 +3,7 @@
 long fibonacci(long count) {
     long previous = 0
     long current = 1
-    for (step in 0..<count) {
+    for (step in ({ it[0]..<it.max() })([0, count])) {
         long next = previous + current
         previous = current
         current = next

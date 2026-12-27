@@ -24,6 +24,7 @@ import {
   rustRangeError,
   scalaRangeEnd,
   scalaRangeError,
+  groovyDynamicRange,
   swiftDynamicRange,
   swiftRangeError,
 } from './stepped-range.js';
@@ -198,8 +199,38 @@ function dynamicRangePrefix(parser) {
   if (parser.syntax.id === 'r' && parser.is('function', 1)) {
     return rDynamicRange;
   }
-  if (parser.syntax.id === 'swift' && parser.is('{', 1)) {
-    return swiftDynamicRange;
+  if (parser.is('{', 1)) {
+    return { swift: swiftDynamicRange, groovy: groovyDynamicRange }[
+      parser.syntax.id
+    ];
+  }
+}
+
+function dynamicRange(parser) {
+  const prefix = dynamicRangePrefix(parser);
+  if (prefix) {
+    const pattern = tokenize(`${prefix}(`, parser.syntax).filter(
+      ({ type }) => !['newline', 'end'].includes(type)
+    );
+    if (
+      pattern.every(
+        ({ type, value }, i) =>
+          parser.peek(i).type === type && parser.peek(i).value === value
+      )
+    ) {
+      parser.position += pattern.length;
+      if (prefix === groovyDynamicRange) {
+        parser.expect('[');
+      }
+      const start = parser.expression();
+      parser.expect(',');
+      const end = parser.expression();
+      if (prefix === groovyDynamicRange) {
+        parser.expect(']');
+      }
+      parser.expect(')');
+      return { start, end };
+    }
   }
 }
 
@@ -841,24 +872,9 @@ const withRanges = (Base) =>
       if (isArray) {
         return { array: this.expression() };
       }
-      const prefix = dynamicRangePrefix(this);
-      if (prefix) {
-        const pattern = tokenize(`${prefix}(`, this.syntax).filter(
-          ({ type }) => !['newline', 'end'].includes(type)
-        );
-        if (
-          pattern.every(
-            ({ type, value }, i) =>
-              this.peek(i).type === type && this.peek(i).value === value
-          )
-        ) {
-          this.position += pattern.length;
-          const start = this.expression();
-          this.expect(',');
-          const end = this.expression();
-          this.expect(')');
-          return { start, end };
-        }
+      const dynamic = dynamicRange(this);
+      if (dynamic) {
+        return dynamic;
       }
       const guardedRSequence = rSequenceGuard(this);
       if (guardedRSequence !== undefined) {

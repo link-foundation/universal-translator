@@ -24,6 +24,9 @@ pub(super) const RUST_RANGE_ERROR: &str = "Rust stepped ranges require literal s
 // Swift traps for reversed half-open ranges. Bind each expression
 // once before clamping the upper bound.
 pub(super) const SWIFT_DYNAMIC_RANGE: &str = "({ (lo: Int, hi: Int) in lo..<Swift.max(lo, hi) })";
+// Groovy reverses a range whose end precedes its start. The implicit
+// list parameter avoids colliding with the enclosing scope's names.
+pub(super) const GROOVY_DYNAMIC_RANGE: &str = "({ it[0]..<it.max() })";
 // R's colon operator counts down on reversed bounds. Evaluate each
 // argument once and preserve the empty case of an exclusive range.
 pub(super) const R_DYNAMIC_RANGE: &str =

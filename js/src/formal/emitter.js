@@ -82,6 +82,7 @@ import {
   rustSteppedHeader,
   scalaRangeEnd,
   scalaRangeError,
+  groovyDynamicRange,
   swiftDynamicRange,
   swiftRangeError,
   emitSteppedLoop,
@@ -879,7 +880,7 @@ class BaseEmitter {
       lua: `for ${identifier} = ${from}, ${this.expression(add(end, number(-1)))} do`,
       rust: `for ${identifier} in ${from}..${to}`,
       kotlin: `for (${identifier} in ${from} until ${to})`,
-      swift: `for ${identifier} in ${swiftRange(start, end, from, to)}`,
+      swift: `for ${identifier} in ${halfOpenRange(start, end, from, to, swiftDynamicRange)}`,
       perl: `for my ${target} (${from} .. ${last})`,
       dart: `for (var ${identifier} = ${from}; ${identifier} < ${to}; ${identifier}++)`,
       // A Long start makes the range Long, so a Long end fits.
@@ -892,7 +893,7 @@ class BaseEmitter {
           : `${rDynamicRange}(${from}, ${to})`,
         this.syntax
       ),
-      groovy: `for (${identifier} in ${from}..<${to})`,
+      groovy: `for (${identifier} in ${halfOpenRange(start, end, from, to, groovyDynamicRange)})`,
       nim: `for ${identifier} in ${from} ..< ${to}`,
       d: `for (long ${identifier} = ${from}; ${identifier} < ${to}; ${identifier}++)`,
     };
@@ -1305,10 +1306,12 @@ const isLiteralRange = (start, end) =>
   Number(start.value) < Number(end.value);
 
 // With a negative upper bound, Swift can read ..<- as one operator.
-const swiftRange = (start, end, from, to) =>
+const halfOpenRange = (start, end, from, to, prefix) =>
   isLiteralRange(start, end) && !to.startsWith('-')
     ? `${from}..<${to}`
-    : `${swiftDynamicRange}(${from}, ${to})`;
+    : prefix === groovyDynamicRange
+      ? `${prefix}([${from}, ${to}])`
+      : `${prefix}(${from}, ${to})`;
 
 // A word operator such as Mod has no corresponding %= assignment.
 function compoundOperator(syntax, value) {

@@ -910,10 +910,10 @@ fn round_trips_signed_scala_steps_in_both_editions_and_enforces_range_size() {
 }
 
 #[test]
-fn preserves_empty_and_dynamic_half_open_swift_ranges_in_both_editions() {
+fn preserves_empty_and_dynamic_half_open_ranges_in_swift_and_groovy() {
     let translator = Translator::new();
     let source = "limit = 0\nfor term in range(1, limit):\n    print(term)\nfor term in range(3, 1):\n    print(term)\n";
-    for edition in ["swift", "swift@1"] {
+    for edition in ["swift", "swift@1", "groovy"] {
         let result = check_equivalence(
             &translator,
             (source, "python"),
@@ -922,13 +922,10 @@ fn preserves_empty_and_dynamic_half_open_swift_ranges_in_both_editions() {
         )
         .unwrap();
         assert!(result.equivalent, "{:?}", result.differences);
-        assert_eq!(result.translation.matches("Swift.max").count(), 2);
+        assert_eq!(result.translation.matches(".max").count(), 2);
         assert!(
             translator
-                .to_meta(
-                    &result.translation.replace("Swift.max", "Swift.min"),
-                    edition
-                )
+                .to_meta(&result.translation.replace(".max", ".min"), edition)
                 .is_err()
         );
     }

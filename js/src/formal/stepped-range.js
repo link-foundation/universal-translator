@@ -79,6 +79,10 @@ export const emptyRRange = (start, last, step) =>
 export const swiftDynamicRange =
   '({ (lo: Int, hi: Int) in lo..<Swift.max(lo, hi) })';
 
+// Groovy reverses a range whose end precedes its start. The implicit
+// list parameter avoids colliding with the enclosing scope's names.
+export const groovyDynamicRange = '({ it[0]..<it.max() })';
+
 // R's colon operator counts down on reversed bounds. Evaluate both
 // arguments once and produce an empty sequence when the interval is empty.
 export const rDynamicRange =
