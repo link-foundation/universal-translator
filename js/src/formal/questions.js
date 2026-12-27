@@ -1,8 +1,8 @@
-import { name, node, rewrite, walk } from '../meta/tree.js';
+import { name, node, walk } from '../meta/tree.js';
 import { librarySpellings } from '../meta/ontology.js';
 import { inheritOrigin } from '../translation/source-origins.js';
 
-const [documentationProperty] = librarySpellings(
+export const [documentationProperty] = librarySpellings(
   'library-question-documentation',
   'property'
 );
@@ -168,6 +168,28 @@ function javascriptQuestion(current, shadowed) {
   return current;
 }
 
+// A range variable is visible inside the predicate and projection but
+// never in its own source. Nested lambdas introduce their own bindings.
+function scopedQuestions(tree, visit, locals = []) {
+  if (Array.isArray(tree)) {
+    return tree.map((item) => scopedQuestions(item, visit, locals));
+  }
+  if (!tree?.kind) {
+    return tree;
+  }
+  const copy = {};
+  for (const [key, value] of Object.entries(tree)) {
+    let scope = locals;
+    if (tree.kind === 'Query' && ['projection', 'condition'].includes(key)) {
+      scope = [...locals, tree.variable];
+    } else if (tree.kind === 'Lambda' && key === 'body') {
+      scope = [...locals, ...tree.parameters];
+    }
+    copy[key] = scopedQuestions(value, visit, scope);
+  }
+  return inheritOrigin(visit(inheritOrigin(copy, tree), locals), tree);
+}
+
 export function recognizeQuestions(program, { from } = {}) {
   const python = from?.split('@')[0] === 'python';
   if (!python && !['javascript', 'typescript'].includes(from?.split('@')[0])) {
@@ -183,14 +205,25 @@ export function recognizeQuestions(program, { from } = {}) {
       ...shadowed,
       ...importedBindings(program.imports).keys(),
     ]);
-    return rewrite(
-      tree,
-      (current) =>
-        documentationQuestion(current) ??
-        (python
-          ? pythonQuestion(current, builtinShadowed, readers)
-          : javascriptQuestion(current, shadowed))
-    );
+    return scopedQuestions(tree, (current, locals) => {
+      const documentation = documentationQuestion(current);
+      if (documentation) {
+        return documentation;
+      }
+      const call = current.kind === 'Method' ? current.receiver : current;
+      if (call?.kind === 'Call') {
+        const root =
+          call.callee === '.run_line_magic'
+            ? 'get_ipython'
+            : call.callee.split('.')[0];
+        if (locals.includes(root)) {
+          return current;
+        }
+      }
+      return python
+        ? pythonQuestion(current, builtinShadowed, readers)
+        : javascriptQuestion(current, shadowed);
+    });
   };
   const result = program;
   return inheritOrigin(

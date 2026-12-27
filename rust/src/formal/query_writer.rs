@@ -1,7 +1,7 @@
 //! Query emitters compose ordinary expressions, keeping deferred evaluation.
 use super::emitter::{Emitter, Result, field};
 use crate::meta::map_selections::map_projection;
-use crate::meta::queries::rewrite_free;
+use crate::meta::queries::{captures_range, rewrite_free};
 use crate::meta::{GrammarError, Node, name, rewrite, walk};
 use std::collections::HashSet;
 
@@ -61,6 +61,9 @@ pub(crate) fn merge_pure_queries(program: Node) -> Node {
         ) else {
             return current;
         };
+        if captures_range(projection, variable, &range) {
+            return current;
+        }
         let projection = rewrite_free(projection.clone(), variable, &mut |part| {
             if part.is_name(variable) {
                 name(&range)

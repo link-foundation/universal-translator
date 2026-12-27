@@ -71,17 +71,36 @@ pub(crate) fn query(
 }
 
 /// A range variable owns its row fields; a member is not part of its name.
-pub(crate) fn row_members(expression: Node, variable: &str) -> Node {
+pub(crate) fn row_members(expression: Node, variable: &str, property: Option<&str>) -> Node {
     let prefix = format!("{variable}.");
     rewrite_free(expression, variable, &mut |current| {
         let Some(identifier) = current.str("name").filter(|_| current.is("Name")) else {
             return current;
         };
         match identifier.strip_prefix(&prefix) {
+            Some(field) if Some(field) == property => Node::new("Method")
+                .with("receiver", name(variable))
+                .with("name", field),
             Some(field) => Node::new("Index")
                 .with("array", name(variable))
                 .with("index", text(field)),
             None => current,
         }
     })
+}
+
+// A filter's range name must not bind an unrelated free reference in a
+// following map. Both callers have already ruled out nested binders.
+pub(crate) fn captures_range(projection: &Node, variable: &str, range: &str) -> bool {
+    if variable == range {
+        return false;
+    }
+    let mut captured = false;
+    super::walk(projection, |part| {
+        captured |= part.is("Name")
+            && part
+                .str("name")
+                .is_some_and(|id| id.split('.').next() == Some(range));
+    });
+    captured
 }

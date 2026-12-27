@@ -4,7 +4,7 @@ use std::sync::LazyLock;
 
 use super::emitter::Emitter;
 use crate::meta::ontology::library_spellings;
-use crate::meta::{GrammarError, Node, Settings, name, rewrite, walk};
+use crate::meta::{GrammarError, Node, Settings, Value, name, walk};
 
 fn binding(term: &str, form: &str, language: Option<&str>) -> &'static str {
     library_spellings(term, form, language)
@@ -13,7 +13,7 @@ fn binding(term: &str, form: &str, language: Option<&str>) -> &'static str {
         .unwrap_or_default()
 }
 
-static DOCUMENTATION_PROPERTY: LazyLock<&str> =
+pub(crate) static DOCUMENTATION_PROPERTY: LazyLock<&str> =
     LazyLock::new(|| binding("library-question-documentation", "property", None));
 static PYTHON_TYPE: LazyLock<&str> =
     LazyLock::new(|| binding("library-question-type", "call", Some("python")));
@@ -158,6 +158,51 @@ fn javascript_question(current: Node, shadowed: &HashSet<String>) -> Node {
     current
 }
 
+// The input collection is evaluated outside the new range binding.
+fn scoped_questions(
+    mut tree: Node,
+    locals: &mut Vec<String>,
+    visit: &impl Fn(Node, &[String]) -> Node,
+) -> Node {
+    fn child(
+        value: Value,
+        locals: &mut Vec<String>,
+        visit: &impl Fn(Node, &[String]) -> Node,
+    ) -> Value {
+        match value {
+            Value::Node(node) => Value::Node(scoped_questions(node, locals, visit)),
+            Value::List(items) => {
+                Value::List(items.into_iter().map(|v| child(v, locals, visit)).collect())
+            }
+            other => other,
+        }
+    }
+    let depth = locals.len();
+    let variable = tree
+        .is("Query")
+        .then(|| tree.str("variable").unwrap_or_default().to_owned());
+    let parameters = tree.is("Lambda").then(|| tree.texts("parameters"));
+    for (key, value) in std::mem::take(&mut tree.fields) {
+        if matches!(key.as_str(), "projection" | "condition")
+            && let Some(range) = &variable
+        {
+            locals.push(range.clone());
+        } else if key == "body"
+            && let Some(names) = &parameters
+        {
+            locals.extend_from_slice(names);
+        }
+        tree.fields.insert(key, child(value, locals, visit));
+        locals.truncate(depth);
+    }
+    let origin = tree.origin.clone();
+    let mut result = visit(tree, locals);
+    if result.origin.is_none() {
+        result.origin = origin;
+    }
+    result
+}
+
 pub(crate) fn recognize_questions(mut program: Node, settings: &Settings) -> Node {
     let language = settings.from.split('@').next().unwrap_or_default();
     let python = language == "python";
@@ -184,7 +229,22 @@ pub(crate) fn recognize_questions(mut program: Node, settings: &Settings) -> Nod
             })
             .collect();
         let builtin_shadowed = shadowed.iter().chain(imports.keys()).cloned().collect();
-        rewrite(tree, |current| {
+        scoped_questions(tree, &mut Vec::new(), &|current, locals| {
+            let call = if current.is("Method") {
+                current.node("receiver")
+            } else {
+                Some(&current)
+            };
+            if let Some(callee) = call.filter(|c| c.is("Call")).and_then(|c| c.str("callee")) {
+                let root = if callee == ".run_line_magic" {
+                    "get_ipython"
+                } else {
+                    callee.split('.').next().unwrap_or_default()
+                };
+                if locals.iter().any(|name| name == root) {
+                    return current;
+                }
+            }
             if let Some(question) = documentation_question(&current) {
                 question
             } else if python {

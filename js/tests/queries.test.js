@@ -849,3 +849,97 @@ it('distinguishes a Perl iterator yielding undef from list-context exhaustion', 
     [],
   ]);
 });
+
+describe('scoped questions and successive filters', () => {
+  const roundTrips = (meta, targets) => {
+    for (const target of targets) {
+      const written = translator.fromMeta(meta, target);
+      assert.ok(
+        sameMeaning(meta, translator.toMeta(written, target)),
+        `${target}: ${written}`
+      );
+    }
+  };
+
+  it('keeps ordered projected fields and short-circuits repeated conditions', () => {
+    const python = '[[r.a, r.b] for r in rows if r.a > 1 if r.b < 4]';
+    const linq =
+      '(from r in rows where r.a > 1 where r.b < 4 select new object[] {r.a, r.b}).ToArray();';
+    const meta = translator.toMeta(python, 'python');
+    assert.ok(sameMeaning(meta, translator.toMeta(linq, 'csharp')));
+    const targets = ['python', 'javascript', 'typescript', 'csharp'];
+    roundTrips(meta, [...targets, ...naturalLanguageIds()]);
+    const sqlMeta = translator.toMeta(
+      'SELECT a, b FROM rows AS r WHERE a > 1 AND b < 4;',
+      'sql'
+    );
+    roundTrips(sqlMeta, ['sql', ...targets, 'english']);
+    // The first row has no b field. Evaluating the second predicate on it fails.
+    const output = translator.fromMeta(meta, 'python');
+    assert.equal(
+      execFileSync(
+        'python3',
+        [
+          '-c',
+          `rows = [{"a":0},{"a":3,"b":2},{"a":4,"b":8}]\nprint(${output.trim()})`,
+        ],
+        { encoding: 'utf8' }
+      ),
+      '[[3, 2]]\n'
+    );
+  });
+
+  it('keeps reflection inside scoped predicates and projections distinct from string keys', () => {
+    const source = '[p.__doc__ for p in people if type(p) if p.age > 2]';
+    const value = query(source, 'python');
+    assert.equal(value.projection.aspect, 'documentation');
+    assert.equal(value.condition.left.aspect, 'type');
+    assert.equal(
+      query('[p["__doc__"] for p in people]', 'python').projection.kind,
+      'Index'
+    );
+    const meta = translator.toMeta(source, 'python');
+    roundTrips(meta, ['python', ...naturalLanguageIds()]);
+    for (const target of ['sql', 'csharp']) {
+      assert.throws(
+        () => translator.fromMeta(meta, target),
+        /does not support question/u
+      );
+    }
+    for (const projection of ['type(p)', 'p.__doc__']) {
+      roundTrips(
+        translator.toMeta(`[${projection} for p in people]`, 'python'),
+        ['javascript', 'typescript']
+      );
+    }
+  });
+
+  it('introduces range bindings after the source and avoids capturing free names in maps', () => {
+    for (const [prefix, variable, aspect] of [
+      ['', 'type', 'type'],
+      ['from inspect import getsource as read\n', 'read', 'source'],
+    ]) {
+      const result = query(
+        `${prefix}[${variable}(x) for ${variable} in ${variable}(items) if ${variable}(x)]`,
+        'python'
+      );
+      assert.equal(result.source.aspect, aspect);
+      assert.equal(result.condition.kind, 'Call');
+      assert.equal(result.projection.kind, 'Call');
+    }
+    const source = 'items.filter(x => x > 1).map(y => y + x);';
+    const value = query(source, 'javascript');
+    assert.equal(value.source.kind, 'Query');
+    assert.equal(value.variable, 'y');
+    assert.equal(value.projection.right.name, 'x');
+    const output = translator.translate(source, 'javascript', 'python');
+    assert.equal(
+      execFileSync(
+        'python3',
+        ['-c', `x = 10\nitems = [0, 2, 3]\nprint(${output.trim()})`],
+        { encoding: 'utf8' }
+      ),
+      '[12, 13]\n'
+    );
+  });
+});

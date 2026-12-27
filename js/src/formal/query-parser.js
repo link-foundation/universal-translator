@@ -1,3 +1,4 @@
+import { documentationProperty } from './questions.js';
 import { sigiled } from './callbacks.js';
 // Query clauses retain ordinary expressions and a scoped range variable.
 import { name, node, text, walk, rewrite } from '../meta/tree.js';
@@ -14,9 +15,19 @@ export const query = (source, variable, projection, condition, eager = true) =>
   });
 
 // A row member is represented by an indexed record field.
-function rowMembers(expression, variable) {
+function rowMembers(expression, variable, reflect = true) {
   return rewriteFree(expression, variable, (current) => {
     const prefix = `${variable}.`;
+    if (
+      reflect &&
+      current.kind === 'Name' &&
+      current.name === prefix + documentationProperty
+    ) {
+      return node('Method', {
+        receiver: name(variable),
+        name: documentationProperty,
+      });
+    }
     return current.kind === 'Name' && current.name.startsWith(prefix)
       ? node('Index', {
           array: name(variable),
@@ -41,10 +52,14 @@ const memberCall = (expression) => {
       };
 };
 
-function pure(expression) {
+function pure(expression, forbidden) {
   let result = true;
   walk(expression, (current) => {
     if (
+      (current.kind === 'Name' &&
+        forbidden &&
+        (current.name === forbidden ||
+          current.name.startsWith(`${forbidden}.`))) ||
       ![
         'Number',
         'Text',
@@ -68,6 +83,11 @@ function pure(expression) {
   return result;
 }
 
+// Substituting the filter variable must not capture an unrelated outer
+// reference in the map. Pure projections cannot contain nested binders.
+const safeProjection = (body, variable, range) =>
+  pure(body, variable === range ? undefined : range);
+
 // Verified value-library calls become pure operations after understanding.
 export function mergePureQueries(program) {
   return rewrite(program, (current) => {
@@ -82,7 +102,7 @@ export function mergePureQueries(program) {
       inner.projection.kind !== 'Name' ||
       inner.projection.name !== inner.variable ||
       !pure(inner.condition) ||
-      !pure(current.projection)
+      !safeProjection(current.projection, current.variable, inner.variable)
     ) {
       return current;
     }
@@ -132,7 +152,7 @@ function queryCall(expression) {
     call.source.projection.kind !== 'Name' ||
     call.source.projection.name !== call.source.variable ||
     !pure(call.source.condition) ||
-    !pure(body)
+    !safeProjection(body, variable, call.source.variable)
   ) {
     return query(call.source, variable, body);
   }
@@ -144,13 +164,26 @@ function queryCall(expression) {
   return { ...call.source, projection };
 }
 
+// A second filter is evaluated only for rows that passed all earlier ones.
+// Python's bare 'if' here starts a clause, not a conditional expression.
+function filters(parser, keyword) {
+  let condition;
+  while (parser.accept(keyword)) {
+    const next = parser.expression(keyword === 'if');
+    condition = condition
+      ? node('Binary', { operator: 'and', left: condition, right: next })
+      : next;
+  }
+  return condition;
+}
+
 function comprehension(parser, closing, eager) {
   const projection = parser.expression();
   parser.expect('for');
   const variable = parser.expectName();
   parser.expect('in');
   const source = parser.expression(true);
-  const condition = parser.accept('if') ? parser.expression() : undefined;
+  const condition = filters(parser, 'if');
   parser.expect(closing);
   return query(
     source,
@@ -813,14 +846,14 @@ export const withQueryParser = (Base) =>
         const variable = this.expectName();
         this.expect('in');
         const source = this.expression();
-        const condition = this.accept('where') ? this.expression() : undefined;
+        const condition = filters(this, 'where');
         this.expect('select');
         const projection = linqProjection(this);
         return query(
           source,
           variable,
-          rowMembers(projection, variable),
-          condition && rowMembers(condition, variable),
+          rowMembers(projection, variable, false),
+          condition && rowMembers(condition, variable, false),
           false
         );
       }

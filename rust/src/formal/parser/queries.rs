@@ -1,8 +1,9 @@
 //! Comprehensions, LINQ clauses and expression lambdas retain their scopes.
 use super::{Parsed, Parser};
 use crate::formal::lexer::TokenType;
+use crate::formal::questions::DOCUMENTATION_PROPERTY;
 use crate::meta::map_selections::map_projection;
-use crate::meta::queries::{query, rewrite_free, row_members};
+use crate::meta::queries::{captures_range, query, rewrite_free, row_members};
 use crate::meta::{GrammarError, Node, name, walk};
 
 fn pure(expression: &Node) -> bool {
@@ -61,7 +62,7 @@ pub(super) fn query_call(expression: Node) -> Node {
     let Some(body) = lambda.node("body") else {
         return expression;
     };
-    let body = row_members(body.clone(), variable);
+    let body = row_members(body.clone(), variable, Some(*DOCUMENTATION_PROPERTY));
     if method == "filter" {
         return query(source, variable, name(variable), Some(body), true);
     }
@@ -73,6 +74,7 @@ pub(super) fn query_call(expression: Node) -> Node {
         || !identity
         || !source.node("condition").is_some_and(pure)
         || !pure(&body)
+        || captures_range(&body, variable, &range)
     {
         return query(source, variable, body, None, true);
     }
@@ -87,6 +89,23 @@ pub(super) fn query_call(expression: Node) -> Node {
 }
 
 impl Parser {
+    // Keep the short-circuit order of successive Python and LINQ filters.
+    fn query_filters(&mut self, keyword: &str) -> Parsed<Option<Node>> {
+        let mut condition = None;
+        while self.accept(keyword) {
+            let next = if keyword == "if" {
+                self.concrete_rule("expression", |p| p.value_expression(true))?
+            } else {
+                self.expression()?
+            };
+            condition = Some(match condition {
+                None => next,
+                Some(previous) => crate::meta::binary("and", previous, next),
+            });
+        }
+        Ok(condition)
+    }
+
     fn linq_projection(&mut self) -> Parsed {
         let initializer = ["new", "object", "[", "]", "{"];
         if initializer
@@ -723,18 +742,14 @@ impl Parser {
             let variable = self.expect_name()?;
             self.expect("in")?;
             let source = self.expression()?;
-            let condition = if self.accept("where") {
-                Some(self.expression()?)
-            } else {
-                None
-            };
+            let condition = self.query_filters("where")?;
             self.expect("select")?;
             let projection = self.linq_projection()?;
             return Ok(Some(query(
                 source,
                 &variable,
-                row_members(projection, &variable),
-                condition.map(|c| row_members(c, &variable)),
+                row_members(projection, &variable, None),
+                condition.map(|c| row_members(c, &variable, None)),
                 false,
             )));
         }
@@ -748,17 +763,13 @@ impl Parser {
                 let variable = self.expect_name()?;
                 self.expect("in")?;
                 let source = self.concrete_rule("expression", |p| p.value_expression(true))?;
-                let condition = if self.accept("if") {
-                    Some(self.expression()?)
-                } else {
-                    None
-                };
+                let condition = self.query_filters("if")?;
                 self.expect(closing)?;
                 return Ok(Some(query(
                     source,
                     &variable,
-                    row_members(projection, &variable),
-                    condition.map(|c| row_members(c, &variable)),
+                    row_members(projection, &variable, Some(*DOCUMENTATION_PROPERTY)),
+                    condition.map(|c| row_members(c, &variable, Some(*DOCUMENTATION_PROPERTY))),
                     eager,
                 )));
             }

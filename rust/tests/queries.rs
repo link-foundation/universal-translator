@@ -816,3 +816,117 @@ fn keyed_maps_keep_ordered_columns_and_evaluation_strategy() {
             .is_err()
     );
 }
+
+fn scoped_round_trip(t: &Translator, meta: &Node, target: &str) {
+    let written = t
+        .from_meta(meta, target, None, Mode::ContextDependent)
+        .unwrap();
+    assert!(
+        same_meaning(meta, &t.to_meta(&written, target).unwrap()),
+        "{target}: {written}"
+    );
+}
+
+#[test]
+fn successive_conditions_keep_ordered_fields_and_scoped_predicates() {
+    let t = Translator::new();
+    let python = "[[r.a, r.b] for r in rows if r.a > 1 if r.b < 4]";
+    let linq =
+        "(from r in rows where r.a > 1 where r.b < 4 select new object[] {r.a, r.b}).ToArray();";
+    let meta = t.to_meta(python, "python").unwrap();
+    assert!(same_meaning(&meta, &t.to_meta(linq, "csharp").unwrap()));
+    assert_eq!(
+        expression(python, "python")
+            .node("condition")
+            .unwrap()
+            .str("operator"),
+        Some("and")
+    );
+    let sql_meta = t
+        .to_meta("SELECT a, b FROM rows AS r WHERE a > 1 AND b < 4;", "sql")
+        .unwrap();
+    for target in ["python", "javascript", "typescript", "csharp"] {
+        scoped_round_trip(&t, &meta, target);
+        scoped_round_trip(&t, &sql_meta, target);
+    }
+    for target in ["sql", "english"] {
+        scoped_round_trip(&t, &sql_meta, target);
+    }
+    for target in natural_language_ids() {
+        scoped_round_trip(&t, &meta, target);
+    }
+}
+
+#[test]
+fn reflection_inside_queries_stays_distinct_from_string_keys() {
+    let t = Translator::new();
+    let source = "[p.__doc__ for p in people if type(p) if p.age > 2]";
+    let value = expression(source, "python");
+    assert_eq!(
+        value.node("projection").unwrap().str("aspect"),
+        Some("documentation")
+    );
+    assert_eq!(
+        value
+            .node("condition")
+            .unwrap()
+            .node("left")
+            .unwrap()
+            .str("aspect"),
+        Some("type")
+    );
+    assert!(
+        expression(r#"[p["__doc__"] for p in people]"#, "python")
+            .node("projection")
+            .unwrap()
+            .is("Index")
+    );
+    let meta = t.to_meta(source, "python").unwrap();
+    scoped_round_trip(&t, &meta, "python");
+    for target in natural_language_ids() {
+        scoped_round_trip(&t, &meta, target);
+    }
+    for target in ["sql", "csharp"] {
+        assert!(
+            t.from_meta(&meta, target, None, Mode::ContextDependent)
+                .is_err()
+        );
+    }
+    for projection in ["type(p)", "p.__doc__"] {
+        let meta = t
+            .to_meta(&format!("[{projection} for p in people]"), "python")
+            .unwrap();
+        for target in ["javascript", "typescript"] {
+            scoped_round_trip(&t, &meta, target);
+        }
+    }
+}
+
+#[test]
+fn range_names_bind_after_the_source_and_preserve_free_map_names() {
+    for (prefix, variable, aspect) in [
+        ("", "type", "type"),
+        ("from inspect import getsource as read\n", "read", "source"),
+    ] {
+        let q = expression(
+            &format!(
+                "{prefix}[{variable}(x) for {variable} in {variable}(items) if {variable}(x)]"
+            ),
+            "python",
+        );
+        assert_eq!(q.node("source").unwrap().str("aspect"), Some(aspect));
+        assert!(q.node("condition").unwrap().is("Call"));
+        assert!(q.node("projection").unwrap().is("Call"));
+    }
+    let q = expression("items.filter(x => x > 1).map(y => y + x);", "javascript");
+    assert!(q.node("source").unwrap().is("Query"));
+    assert_eq!(q.str("variable"), Some("y"));
+    assert_eq!(
+        q.node("projection")
+            .unwrap()
+            .node("right")
+            .unwrap()
+            .str("name"),
+        Some("x")
+    );
+}
