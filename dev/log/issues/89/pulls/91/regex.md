@@ -1,0 +1,55 @@
+# Regex validators across profiles
+
+[Issue 97](issue-97.json) isolates the TypeScript lexer from a much larger
+route. The [issue comment](issues-97-comments.json) and [PR request](issues-91-comments.json)
+extend the validator to every language. The issue had [no children](issues-97-sub_issues.json).
+
+## Reproduce the source failure
+
+```sh
+printf '%s\n' 'const pattern = /^[A-Za-z0-9_-]+$/u;' |
+  node bin/universal-translator.js translate typescript elixir - --all-or-nothing
+```
+
+On the base commit the first caret was an unexpected character on line 1.
+The same failure with TypeScript output ruled out the Elixir writer. The
+scanner now distinguishes a literal at the start of an expression from
+division and comments. It keeps the raw token and its span. Both readers
+construct a `RegexLiteral` and translate the boolean operation via `RegexTest`.
+Unsupported patterns such as `/a/g` retain the spelling and line in the error.
+
+## Preserve the final newline distinction
+
+The expected output is `pattern = ~r/\A[A-Za-z0-9_-]+\z/u`. JavaScript
+[input boundary assertions](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Regular_expressions/Input_boundary_assertion)
+apply to the whole input without multiline mode. In an
+[Elixir regex](https://hexdocs.pm/elixir/Regex.html), a dollar anchor can
+also match before a final newline. The [PCRE2 absolute anchors](https://www.pcre.org/current/doc/html/pcre2pattern.html)
+preserve the requested distinction between `"abc"` and `"abc\n"`.
+
+The supported grammar accepts one ASCII atom or positive character class,
+optional anchors, a repetition and the optional Unicode flag. Stateful
+matching, alternation, groups and arbitrary escapes are outside this subset.
+Other targets can use a function over text. It counts matching runs and
+applies the parsed bounds. The SQL query walks bytes of the UTF-8 blob so an
+embedded NUL cannot hide a suffix. The reader checks the query against the
+original bounds before restoring a predicate.
+
+## Acceptance checks
+
+| Requirement | Reproduction and evidence |
+| --- | --- |
+| Strict literal and function translation | `bun test js/tests/regex*.test.js` and the paired Rust lexer and literal suites cover standalone bindings, local constants, module declarations in either order, inline tests and diagnostics. |
+| Equivalent Elixir behavior | `bun experiments/issue-89/regex-elixir.mjs` compares four emitted programs with the source. Each accepts `"abc_X-7"` and rejects `""`, `"abc!"`, `"abc\n"` and `"é"`. |
+| Portable behavior | `js/tests/regex-lowering.test.js` compares six patterns on ten inputs in Python and SQLite, including a NUL and repetitions with upper bounds. It also checks nested bindings, helper names and a modified SQL predicate. |
+| Every registered profile | `bun experiments/issue-89/regex-profiles.mjs` translates both forms to every profile and executes the JavaScript readback against all five values. Use `UT_RUST=target/debug/universal-translator` to run the Rust CLI path. |
+| Native execution | `bun experiments/issue-89/regex-native.mjs typescript javascript python ruby php perl bash r c cpp rocq fortran llvm arm64 wat` runs the translated program with each toolchain and compares all five output lines. |
+
+The first standalone pass succeeded for 138 of 139 profiles. The translator
+trace showed that Agda's reserved word `pattern` acquired a trailing
+underscore, which produced an invalid trailing separator in an Agda name.
+Both adapters now use a reversible `Value` suffix there. The JavaScript
+engine passed both forms for 139 of 139 profiles after the change.
+Readback alone cannot establish native behavior. The native checks cover
+the listed toolchains and the validator, leaving other runtimes and the
+full application unverified.

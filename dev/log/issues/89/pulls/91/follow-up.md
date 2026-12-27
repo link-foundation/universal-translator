@@ -404,3 +404,36 @@ The seven line-count warnings at 5811, 7674, 7707, 7747, 7789, 7894 and
   filtered projection. The runtime regression checks getter order and
   distinguishes a projected null or array from a skipped row. Unsupported
   reflection targets still reject the operation.
+
+## Hosted regressions after the region fixes
+
+- [Run 52131550814](https://github.com/link-foundation/universal-translator/actions/runs/52131550814)
+  reported a missing Lean argument region at lines 31797–31798 and a Node
+  invocation in a Bun-only CI step at 43314–43317. Both proof readers now
+  preserve argument identity. The region step uses the pinned Bun runtime.
+  The warning at 46653 prompted a refresh of the per-suite timing estimates.
+- [Run 52137902196](https://github.com/link-foundation/universal-translator/actions/runs/52137902196)
+  verified live membership for all 1,793 tasks at line 2914. Lines 23236
+  and 52021 identified oversized ontology modules. The new regex scanner
+  also misread a nested comment terminator and invalidated a test which
+  expected a valid literal to fail at 32336 and 35491. Both scanners now
+  distinguish the terminator. The location test uses an unsupported XOR
+  expression. The [web build](https://github.com/link-foundation/universal-translator/actions/runs/52137902091)
+  reported a chunk above 500 kB. Query, object and regex code now load with
+  the dialects that use them.
+- [Run 52140572943](https://github.com/link-foundation/universal-translator/actions/runs/52140572943)
+  passed Bun and all eleven Rust region tests at lines 32458–32470.
+  The [web build](https://github.com/link-foundation/universal-translator/actions/runs/52140572762)
+  also passed. Line 13552 flagged the Rosetta README length, so the detailed
+  input checks moved to [the priority guide](../../../../../../examples/rosetta/priority.md#controlled-input-checks).
+  Lines 31347–31348 identified an unregistered Elixir callback suite.
+  Cargo's offline metadata now lists all 93 integration files.
+  Lines 427 and 3607 still report incomplete Rosetta coverage and nine open
+  parity groups. Line 475 records an HTTP 403 on live membership. The earlier
+  successful live check cannot establish membership for a later run.
+
+See [the validator checks](regex.md) for issue 97 and [the input guide](../../../../../../examples/rosetta/priority.md)
+for the independently written programs. The JavaScript engine checked 566
+Ada, 540 Lean and 540 Rocq readbacks. Page 377 also passed a compiled Rocq
+run using the new text-list operations. None of these counts establishes
+every translation direction or native execution for an entire profile.

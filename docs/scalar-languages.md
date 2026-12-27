@@ -40,6 +40,13 @@ The name writer reads [pinned compiler keywords](../data/grammars/scalar/keyword
 
 Use `translator.unsupportedConcepts(source, from, to)` to check a program before translating it. The tests exercise parsing, source reconstruction and semantic round trips. Running the output still requires the target toolchain and any referenced libraries.
 
+## Regex predicates
+
+Elixir reads and writes the [portable validator subset](translation.md#translate-a-regex-validator)
+using `~r/.../` and `Regex.match?`. The other scalar profiles can express
+the same test with comparisons and counters. The generated function takes
+one text argument and returns a boolean.
+
 ## Hebrew
 
 The `hebrew` and `minimal-hebrew` profiles use controlled sentences, with the latter using a smaller vocabulary based on semantic primes. Both keep quoted text, including its original spelling. For example, each of these sentences prints שלום followed by a line break.

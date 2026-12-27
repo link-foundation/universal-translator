@@ -14,6 +14,7 @@
 | Enforce future parity in CI | Drive conformance from the registry and shared programs. Keep semantic evidence separate from implementation fingerprints. | Exercise new profile, new feature and changed meaning failures. |
 | Make every demo control produce runnable output | Reproduce the failure with a deterministic seed. Exercise both texts with isolated fixtures before offering a program. | Browser replay, real Wasm instantiation and expected output checks. |
 | Research, preserve data and execute in a single PR | Use three concurrent workstreams for grammars, Wasm and the app alongside engine and CI work. | Keep reproductions, sources, limitations and verification in this directory. |
+| Translate TypeScript regex literals and tests across languages ([issue 97](issue-97.json)) | Parse a portable regex subset and lower boolean tests through the shared ontology. Keep unsupported input and line information. | [Standalone and function checks](regex.md) exercise all registered profiles and selected native toolchains. |
 
 ## Design constraints from earlier work
 
