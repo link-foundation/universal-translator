@@ -685,7 +685,7 @@ impl Emitter {
 
     pub(crate) fn base_binary(&mut self, expression: &Node, parent: f64) -> Result<String> {
         if super::runtime_operations::needs_real_remainder(self, expression) {
-            let call = Node::new("RealRemainder").with(
+            let call = Node::new("RealRemainder").with("type", "real").with(
                 "arguments",
                 vec![
                     field(expression, "left")?.clone(),

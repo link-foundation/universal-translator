@@ -828,11 +828,14 @@ fn compile(description: Description) -> Result<Language, String> {
     super::query_templates::derive(&mut language);
     super::collection_templates::derive(&mut language);
     derive_evaluation_templates(&mut language);
-    for key in ["power", "real-divide"] {
+    for (key, derivation) in [
+        ("power", "infix-power"),
+        ("real-divide", "infix-real-divide"),
+    ] {
         if language.templates.get(key).is_none() {
             language
                 .templates
-                .insert(key, vec![super::schema::derive(key, &[])]);
+                .insert(key, vec![super::schema::derive(derivation, &[])]);
         }
     }
     if language.templates.get("for-stepped").is_none() {

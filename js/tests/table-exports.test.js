@@ -56,10 +56,10 @@ describe('closed, ordered lookup tables', () => {
       'unaryTemplate',
     ]);
     assert.equal(api.levelIndex('comparison'), 4);
-    assert.equal(api.levelIndex('missing'), 8);
+    assert.equal(api.levelIndex('missing'), 9);
     assert.equal(api.levelOfTemplate('greater-or-equal'), 4);
     assert.equal(api.levelOfTemplate('missing'), undefined);
-    assert.equal(api.binaryTemplate('realDivide'), 'divide');
+    assert.equal(api.binaryTemplate('realDivide'), 'real-divide');
     assert.equal(api.operatorOfTemplate('divide'), 'divide');
     assert.equal(api.operatorOfTemplate('not'), 'not');
     assert.equal(api.unaryTemplate('divide'), undefined);
@@ -97,7 +97,7 @@ pub fn skin_color(fruit: &str) -> Option<&'static str> {
       source
         .replace('BINARY.iter()', 'NOTHING.iter()')
         .replace('UNARY.iter()', 'NOTHING.iter()'),
-      source.replace('(&str, &str); 14', '(&str, &str); 11'),
+      source.replace('(&str, &str); 15', '(&str, &str); 11'),
       source.replace('unwrap_or(LEVELS.len() - 1)', 'unwrap_or(0)'),
       source.replaceAll('Associativity', 'Object'),
       source

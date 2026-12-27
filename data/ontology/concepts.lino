@@ -1035,6 +1035,57 @@ ontology:
   library-utf8-byte:
     is library-member
     means TextUtf8Byte
+  library-power:
+    is library-member
+    means power
+    binding
+      form bind-call
+      literal Math.pow
+      languages javascript typescript java
+    binding
+      form bind-call
+      literal Math.Pow
+      languages csharp
+    binding
+      form bind-call
+      literal math.pow
+      languages scala
+    binding
+      form bind-call
+      literal java.lang.Math.pow
+      languages kotlin
+    binding
+      form bind-call
+      literal math.Pow
+      languages go
+    binding
+      form bind-call
+      literal pow
+      languages c objc swift nim dart
+    binding
+      form bind-call
+      literal 'std::pow'
+      languages cpp
+    binding
+      form bind-call
+      literal power
+      languages gml pascal
+    binding
+      form bind-call
+      literal Float.pow
+      languages lean
+    binding
+      form bind-call
+      literal std.math.pow
+      languages zig
+    binding
+      form bind-call
+      literal std.f64.pow
+      languages blood
+    binding
+      form bind-call
+      literal 'math::pow'
+      languages kova
   library-absolute-value:
     is library-member
     means AbsoluteValue
@@ -2071,6 +2122,14 @@ ontology:
     carries array type
     array expression
     type integer
+  RealRemainder:
+    is expression
+    signatureParameters number number
+    carries arguments type
+    arguments expressions
+    type real
+    yields real
+    gloss 'binary64 remainder after truncating the quotient, with the sign of the dividend'
   AbsoluteValue:
     is expression
     signatureParameters number

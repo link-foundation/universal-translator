@@ -373,6 +373,7 @@ class BaseEmitter {
     if (needsRealRemainder(this.syntax, expression)) {
       return writeRuntimeOperation(this, {
         kind: 'RealRemainder',
+        type: 'real',
         arguments: [expression.left, expression.right],
       });
     }
