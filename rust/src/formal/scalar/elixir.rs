@@ -20,16 +20,13 @@ fn same(ts: &[Token], i: usize, words: &[&str]) -> bool {
     })
 }
 
-pub(super) fn lower(ts: &[Token]) -> Parsed<Vec<Token>> {
-    let ts = &list_operations(ts)?;
-    let mut stack: Vec<State<'_>> = vec![];
-    let mut out = vec![];
-    let mut i = 0;
+// Reduction headers copy the range as a whole. Lower arithmetic afterwards
+// so calls inside the range get the same treatment as calls in the body.
+fn arithmetic(ts: &[Token]) -> Parsed<Vec<Token>> {
+    let mut out = Vec::with_capacity(ts.len());
     let mut commas = HashMap::new();
     let mut stops = HashSet::new();
-    while i < ts.len() {
-        let t = &ts[i];
-        let invalid = || GrammarError::syntax("Invalid Elixir state tuple".to_string(), t.line);
+    for (i, t) in ts.iter().enumerate() {
         if let Some(op) = commas.remove(&i) {
             out.extend([symbol(t, ")"), symbol(t, op), symbol(t, "(")]);
         } else if stops.remove(&i) {
@@ -52,7 +49,22 @@ pub(super) fn lower(ts: &[Token]) -> Parsed<Vec<Token>> {
             } else {
                 out.push(t.clone());
             }
-        } else if at(ts, i, &["throw", "(", "{", ":", "ut_loop", ",", "{", ":"]) {
+        } else {
+            out.push(t.clone());
+        }
+    }
+    Ok(out)
+}
+
+pub(super) fn lower(ts: &[Token]) -> Parsed<Vec<Token>> {
+    let ts = &list_operations(ts)?;
+    let mut stack: Vec<State<'_>> = vec![];
+    let mut out = vec![];
+    let mut i = 0;
+    while i < ts.len() {
+        let t = &ts[i];
+        let invalid = || GrammarError::syntax("Invalid Elixir state tuple".to_string(), t.line);
+        if at(ts, i, &["throw", "(", "{", ":", "ut_loop", ",", "{", ":"]) {
             let state = stack
                 .iter()
                 .rev()
@@ -242,7 +254,14 @@ pub(super) fn lower(ts: &[Token]) -> Parsed<Vec<Token>> {
     if !stack.is_empty() {
         return Err(GrammarError::new("Incomplete Elixir state tuple"));
     }
-    Ok(out)
+    if out
+        .iter()
+        .any(|t| matches!(t.value.as_str(), "div" | "rem"))
+    {
+        arithmetic(&out)
+    } else {
+        Ok(out)
+    }
 }
 
 // Preserve function-local early returns through nested reducers.

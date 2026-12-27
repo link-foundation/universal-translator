@@ -276,7 +276,7 @@ modules:
           reexports
       rust
         rust/src/formal/scalar/elixir.rs
-          sha256 675f6cb60d3f1e6e467c4b5feb6e78ae19bff4a671a60703faacdfabdba7f970
+          sha256 5b899807de34ad42771fd93b1e18f7a5e24135f3e2ad606db266182015705e0c
           reexports
     api
       comprehension
@@ -292,11 +292,11 @@ modules:
           javascript
             js/src/formal/dialects/elixir-state.js function earlyReturns 288
           rust
-            rust/src/formal/scalar/elixir.rs function early_returns 249
+            rust/src/formal/scalar/elixir.rs function early_returns 268
       lower
         implementations
           rust
-            rust/src/formal/scalar/elixir.rs function lower 23
+            rust/src/formal/scalar/elixir.rs function lower 59
       lowerstate
         implementations
           javascript

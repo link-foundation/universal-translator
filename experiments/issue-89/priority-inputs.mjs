@@ -97,7 +97,9 @@ for (let index = 0; index < recipes.length; index += 16) {
         profile,
         stage,
         pageid,
-        error.message.split('\n')[0].slice(0, 180)
+        process.env.ROSETTA_VERBOSE === '1'
+          ? error.message.slice(0, 2000)
+          : error.message.split('\n')[0].slice(0, 180)
       );
     }
   }

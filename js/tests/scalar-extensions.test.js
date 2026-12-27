@@ -4,6 +4,21 @@ import { createTranslator, checkEquivalence } from '../src/index.js';
 import { writeRuntimeOperation } from '../src/formal/runtime-operations.js';
 import { meaningDifference } from '../src/meta/tree.js';
 const translator = createTranslator();
+it('lowers nested integer arithmetic in Elixir reduction bounds', () => {
+  const source = `items = [14, 4]
+total = 0
+{total} = for n <- 0..((rem(div(Enum.fetch!(items, 0), 2), 5) - 1))//1, reduce: {total} do
+  {total} ->
+    total = total + n
+    {total}
+end
+IO.puts(total)
+`;
+  expect(translator.translate(source, 'elixir', 'javascript')).toContain(
+    'Math.trunc(items[0] / 2) % 5'
+  );
+});
+
 it('lowers list indices and integer arithmetic inside Elixir interpolation', () => {
   const source =
     'items = [2, 4]\nIO.puts("n=#{Enum.fetch!(items, rem(div(6, 2), 2))}")\n';

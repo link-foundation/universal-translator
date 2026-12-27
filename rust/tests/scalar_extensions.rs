@@ -2,6 +2,23 @@ use universal_translator::meta::same_meaning;
 use universal_translator::{Mode, Translator};
 
 #[test]
+fn elixir_reduction_bounds_lower_nested_integer_arithmetic() {
+    let source = "items = [14, 4]
+total = 0
+{total} = for n <- 0..((rem(div(Enum.fetch!(items, 0), 2), 5) - 1))//1, reduce: {total} do
+  {total} ->
+    total = total + n
+    {total}
+end
+IO.puts(total)
+";
+    let code = Translator::new()
+        .translate(source, "elixir", "javascript", Mode::default())
+        .unwrap();
+    assert!(code.contains("Math.trunc(items[0] / 2) % 5"), "{code}");
+}
+
+#[test]
 fn elixir_interpolation_lowers_list_indices_and_integer_arithmetic() {
     let source = "items = [2, 4]\nIO.puts(\"n=#{Enum.fetch!(items, rem(div(6, 2), 2))}\")\n";
     let code = Translator::new()
