@@ -42,7 +42,7 @@ function check(pageid, rows) {
 }
 
 check(12786);
-const pending = new Set([11965, 13569]);
+const pending = new Set([1090, 11965, 13299, 13569]);
 const input = createReadStream(new URL('priority/controlled.jsonl', base));
 for await (const line of createInterface({ input })) {
   const { pageid, rows } = JSON.parse(line);
