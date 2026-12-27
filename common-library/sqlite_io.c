@@ -2,6 +2,8 @@
  * via .read so the process input stream remains available to ut_read_line. */
 #include <sqlite3ext.h>
 #include <stdio.h>
+#include <ctype.h>
+#include <limits.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -18,8 +20,10 @@ static void read_line(sqlite3_context *ctx, int argc, sqlite3_value **args) {
         sqlite3_result_error_nomem(ctx);
         return;
     }
-    int ch;
-    while ((ch = getchar()) != EOF && ch != '\n') {
+    const int token = sqlite3_user_data(ctx) != NULL;
+    int ch = getchar();
+    if (token) while (ch != EOF && isspace(ch)) ch = getchar();
+    for (; ch != EOF && !(token ? isspace(ch) : ch == '\n'); ch = getchar()) {
         if (used == limit) {
             sqlite3_free(bytes);
             sqlite3_result_error_toobig(ctx);
@@ -45,6 +49,44 @@ static void read_line(sqlite3_context *ctx, int argc, sqlite3_value **args) {
     if (ch == '\n' && used && bytes[used - 1] == '\r') --used;
     sqlite3_result_text64(ctx, bytes, used, sqlite3_free, SQLITE_UTF8);
 }
+
+/* Copy arbitrary bytes, including invalid UTF-8 and embedded zeroes. */
+static void copy_stdin(sqlite3_context *ctx, int argc, sqlite3_value **args) {
+    (void)argc;
+    (void)args;
+    int ch;
+    while ((ch = getchar()) != EOF && putchar(ch) != EOF) {}
+    if (ferror(stdin) || ferror(stdout) || fflush(stdout))
+        sqlite3_result_error(ctx, "stdio copy failed", -1);
+}
+
+/* Decimal formatted extraction saturates at the signed int bounds. */
+static void read_integer(sqlite3_context *ctx, int argc, sqlite3_value **args) {
+    (void)argc;
+    (void)args;
+    int ch;
+    do ch = getchar(); while (ch != EOF && isspace(ch));
+    const int negative = ch == '-';
+    if (negative || ch == '+') ch = getchar();
+    sqlite3_int64 value = 0, limit = negative ? -(sqlite3_int64)INT_MIN : INT_MAX;
+    while (ch >= '0' && ch <= '9') {
+        value = value * 10 + ch - '0';
+        if (value > limit) value = limit;
+        ch = getchar();
+    }
+    if (ch != EOF) ungetc(ch, stdin);
+    if (ferror(stdin)) sqlite3_result_error(ctx, "cannot read stdin", -1);
+    else sqlite3_result_int64(ctx, negative ? -value : value);
+}
+
+/* Only the standalone process runner may terminate the SQLite shell. */
+#ifdef UT_SQLITE_PROCESS
+static void exit_process(sqlite3_context *ctx, int argc, sqlite3_value **args) {
+    (void)ctx;
+    (void)argc;
+    exit(sqlite3_value_int(args[0]));
+}
+#endif
 
 static void emit(sqlite3_context *ctx, int argc, sqlite3_value **args) {
     (void)argc;
@@ -106,6 +148,13 @@ int sqlite3_ut_io_init(sqlite3 *db, char **error, const sqlite3_api_routines *ap
     const int io = SQLITE_UTF8 | SQLITE_DIRECTONLY;
     const int pure = SQLITE_UTF8 | SQLITE_DETERMINISTIC | SQLITE_INNOCUOUS;
     int rc = sqlite3_create_function(db, "ut_read_line", 0, io, NULL, read_line, NULL, NULL);
+    static int token;
+    if (rc == SQLITE_OK) rc = sqlite3_create_function(db, "ut_copy_stdin", 0, io, NULL, copy_stdin, NULL, NULL);
+    if (rc == SQLITE_OK) rc = sqlite3_create_function(db, "ut_token", 0, io, &token, read_line, NULL, NULL);
+    if (rc == SQLITE_OK) rc = sqlite3_create_function(db, "ut_integer", 0, io, NULL, read_integer, NULL, NULL);
+#ifdef UT_SQLITE_PROCESS
+    if (rc == SQLITE_OK) rc = sqlite3_create_function(db, "ut_exit", 1, io, NULL, exit_process, NULL, NULL);
+#endif
     if (rc == SQLITE_OK) rc = sqlite3_create_function(db, "ut_emit", 1, io, NULL, emit, NULL, NULL);
     if (rc == SQLITE_OK) rc = sqlite3_create_function(db, "ut_compare", 2, pure, NULL, compare, NULL, NULL);
     if (rc == SQLITE_OK) rc = sqlite3_create_function(db, "ut_scalar_at", 2, pure, NULL, scalar, NULL, NULL);

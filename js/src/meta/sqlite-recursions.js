@@ -1,10 +1,36 @@
 // Match the complete typed body. Only declared bounds, text constants and
 // names are variable, and every extra operation rejects the specialization.
+import native from '../../../data/runtime/sqlite-native.json' with { type: 'json' };
 import rules from '../../../data/runtime/sqlite-recursions.json' with { type: 'json' };
 import { capture, liftPattern } from './sqlite-lookup.js';
 import { sameMeaning } from './tree.js';
 const slot = /(@[a-z]+)/gu;
+function validLiteral(v, range) {
+  return (
+    typeof v === 'string' &&
+    /^[ -~]+$/u.test(v) &&
+    !v.includes('\\') &&
+    (range === 'char'
+      ? v.length === 1 && v !== "'"
+      : v.length <= 256 && !v.includes('"'))
+  );
+}
+function validReceivers(values) {
+  // Member calls must refer to the same receiver as its declaration.
+  for (const [key, name] of Object.entries(values)) {
+    if (key.startsWith('$') && key.includes('.')) {
+      const dot = key.indexOf('.');
+      if (name !== values[key.slice(0, dot)] + key.slice(dot)) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
 function valid(rule, values) {
+  if (!validReceivers(values)) {
+    return false;
+  }
   if (Object.hasOwn(rule.ranges, '@request')) {
     const encoder = new globalThis.TextEncoder();
     if (
@@ -14,10 +40,24 @@ function valid(rule, values) {
       return false;
     }
   }
+  if (
+    (Object.hasOwn(rule.ranges, '@argc') &&
+      Math.max(values['@first'], values['@second']) >= values['@argc']) ||
+    (Object.hasOwn(rule.ranges, '@position') &&
+      values['@position'] > values['@message']?.length) ||
+    (Object.hasOwn(rule.ranges, '@index') &&
+      Object.hasOwn(rule.ranges, '@count') &&
+      values['@index'] >= values['@count'])
+  ) {
+    return false;
+  }
   return Object.entries(rule.ranges).every(([k, range]) => {
     const v = values[k];
     if (range === 'operation') {
       return ['multiply', 'add', 'subtract'].includes(v);
+    }
+    if (range === 'char' || range === 'ascii') {
+      return validLiteral(v, range);
     }
     if (range === 'text') {
       return (
@@ -56,7 +96,7 @@ function assemble(rule, rows) {
   if (sql.length > 1000000) {
     return;
   }
-  return { program, sql, capabilities: rule.capabilities };
+  return { program, sql, capabilities: [...rule.capabilities] };
 }
 function match(rule, program) {
   if (program.functions.length !== rule.program.functions.length) {
@@ -89,18 +129,18 @@ export function planRecursion(program) {
   if (
     !program.functions ||
     !program.main?.statements ||
-    program.main.statements.length > 64 ||
-    program.imports?.length
+    program.main.statements.length > 64
   ) {
     return;
   }
   if (
+    !program.imports?.length &&
     !program.functions.length &&
     program.main.statements[0]?.value?.kind !== 'ProcessArguments'
   ) {
     return;
   }
-  for (const rule of rules) {
+  for (const rule of program.imports?.length ? native : rules) {
     const result = match(rule, program);
     if (result) {
       return result;
@@ -119,7 +159,7 @@ function readRow(source, rule) {
     }
     const text = typeof rule.ranges[token] === 'string';
     const literal = (
-      text ? /^'(?:[^']|'')*'/u : /^(?:0|[1-9][0-9]{0,6})/u
+      text ? /^'(?:[^']|'')*'/u : /^-?(?:0|[1-9][0-9]{0,6})/u
     ).exec(source)?.[0];
     if (!literal) {
       return;
@@ -141,7 +181,9 @@ export function readRecursion(source) {
   if (source.length > 1000000) {
     return;
   }
-  const rule = rules.find((r) => source.startsWith(r.query[0]));
+  const rule =
+    native.find((r) => source.startsWith(r.query[0])) ??
+    rules.find((r) => source.startsWith(r.query[0]));
   if (!rule) {
     return;
   }

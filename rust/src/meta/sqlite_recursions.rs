@@ -23,8 +23,12 @@ static RULES: LazyLock<Vec<Rule>> = LazyLock::new(|| {
     let rules: Vec<Json> =
         serde_json::from_str(include_str!("../../../data/runtime/sqlite-recursions.json"))
             .expect("SQLite recursion rules");
+    let native: Vec<Json> =
+        serde_json::from_str(include_str!("../../../data/runtime/sqlite-native.json"))
+            .expect("SQLite native rules");
     rules
         .into_iter()
+        .chain(native)
         .map(|r| Rule {
             ranges: r["ranges"].clone(),
             query: r["query"]
@@ -43,6 +47,26 @@ static SLOT: LazyLock<Regex> = LazyLock::new(|| Regex::new("@[a-z]+").unwrap());
 static QUOTED: LazyLock<Regex> = LazyLock::new(|| Regex::new("^'(?:[^']|'')*'").unwrap());
 impl Rule {
     fn valid(&self, values: &Bindings) -> bool {
+        for (key, name) in values {
+            if key.starts_with('$')
+                && let Some((receiver, member)) = key.split_once('.')
+                && !matches!((values.get(receiver),name), (Some(Value::Text(id)),Value::Text(callee)) if *callee == format!("{id}.{member}"))
+            {
+                return false;
+            }
+        }
+        if let Some(Value::Number(count)) = values.get("@argc") {
+            for index in ["@first", "@second"] {
+                if !matches!(values.get(index),Some(Value::Number(n)) if n < count) {
+                    return false;
+                }
+            }
+        }
+        if matches!((values.get("@position"),values.get("@message")), (Some(Value::Number(n)), Some(Value::Text(s))) if *n > s.len() as f64)
+            || matches!((values.get("@index"),values.get("@count")), (Some(Value::Number(i)), Some(Value::Number(n))) if i >= n)
+        {
+            return false;
+        }
         if self.ranges.get("@request").is_some() {
             for (text, width) in [("@request", "@received"), ("@response", "@replied")] {
                 if !matches!((values.get(text),values.get(width)),(Some(Value::Text(s)),Some(Value::Number(n))) if s.len() as f64==*n)
@@ -56,6 +80,15 @@ impl Rule {
             .unwrap()
             .iter()
             .all(|(key, range)| match values.get(key) {
+                Some(Value::Text(s)) if range == "char" || range == "ascii" => {
+                    !s.is_empty()
+                        && s.bytes().all(|b| (32..=126).contains(&b) && b != b'\\')
+                        && if range == "char" {
+                            s.len() == 1 && s != "'"
+                        } else {
+                            s.len() <= 256 && !s.contains('"')
+                        }
+                }
                 Some(Value::Text(s)) if range == "operation" => {
                     matches!(s.as_str(), "add" | "subtract" | "multiply")
                 }
@@ -66,7 +99,7 @@ impl Rule {
                 }
                 Some(Value::Number(n)) => {
                     range.is_array()
-                        && !n.is_sign_negative()
+                        && (*n != 0.0 || !n.is_sign_negative())
                         && n.fract() == 0.0
                         && *n >= range[0].as_f64().unwrap()
                         && *n <= range[1].as_f64().unwrap()
@@ -161,10 +194,15 @@ impl Rule {
                 source = &source[literal.len()..];
                 Value::Text(literal[1..literal.len() - 1].replace("''", "'"))
             } else {
-                let count = source.bytes().take_while(u8::is_ascii_digit).count();
+                let sign = usize::from(source.starts_with('-'));
+                let count = source[sign..]
+                    .bytes()
+                    .take_while(u8::is_ascii_digit)
+                    .count();
                 if !(1..=7).contains(&count) {
                     return None;
                 }
+                let count = count + sign;
                 let n = source[..count].parse::<f64>().ok()?;
                 source = &source[count..];
                 Value::Number(n)
@@ -181,7 +219,8 @@ impl Rule {
     }
 }
 pub(crate) fn plan(program: &Node) -> Option<Script> {
-    if program.nodes("functions").is_empty()
+    if program.texts("imports").is_empty()
+        && program.nodes("functions").is_empty()
         && !program
             .node("main")?
             .nodes("statements")

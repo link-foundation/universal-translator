@@ -1004,7 +1004,10 @@ export function recognizeTextReceivers(program, { from } = {}) {
     if (current.kind === 'Length') {
       return runtimeOperation('TextLength', [current.array]);
     }
-    if (current.kind === 'Index') {
+    if (
+      current.kind === 'Index' &&
+      !(from === 'sql' && current.type === 'integer')
+    ) {
       return runtimeOperation('TextItem', [current.array, current.index]);
     }
     return current;

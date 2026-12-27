@@ -1,0 +1,2200 @@
+[
+  {
+    "ranges": {
+      "@argc": [2, 256],
+      "@message": "text",
+      "@status": [1, 255],
+      "@first": [1, 255],
+      "@second": [1, 255]
+    },
+    "capabilities": ["native-entry", "non-query-program"],
+    "query": [
+      "WITH ut_argv(args) AS (",
+      "  SELECT coalesce(:ut_arguments, '[]')",
+      ")",
+      "SELECT 1 FROM ut_argv WHERE CASE WHEN json_array_length(args) + 1 <> @argc THEN ut_emit(@message) END IS NOT NULL;",
+      "SELECT ut_exit(@status) WHERE json_array_length(coalesce(:ut_arguments, '[]')) + 1 <> @argc;",
+      "SELECT 1 WHERE ut_emit(json_extract(:ut_arguments, '$[' || (@first - 1) || ']')) IS NOT NULL;",
+      "SELECT 1 WHERE ut_emit(json_extract(:ut_arguments, '$[' || (@second - 1) || ']')) IS NOT NULL;"
+    ],
+    "program": {
+      "kind": "Program",
+      "comments": [],
+      "imports": ["#include <stdio.h>"],
+      "functions": [],
+      "main": {
+        "kind": "Block",
+        "statements": [
+          {
+            "kind": "If",
+            "condition": {
+              "kind": "Binary",
+              "operator": "notEqual",
+              "left": {
+                "kind": "Name",
+                "name": "$argument-count",
+                "type": "integer"
+              },
+              "right": {
+                "kind": "Number",
+                "value": "@argc",
+                "type": "integer"
+              },
+              "type": "boolean"
+            },
+            "then": {
+              "kind": "Block",
+              "statements": [
+                {
+                  "kind": "Print",
+                  "value": {
+                    "kind": "Text",
+                    "value": "@message",
+                    "type": "text"
+                  },
+                  "newline": true
+                },
+                {
+                  "kind": "Return",
+                  "value": {
+                    "kind": "Number",
+                    "value": "@status",
+                    "type": "integer"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "kind": "Print",
+            "value": {
+              "kind": "Index",
+              "array": {
+                "kind": "Name",
+                "name": "$argument-values",
+                "type": "array<text>"
+              },
+              "index": {
+                "kind": "Number",
+                "value": "@first",
+                "type": "integer"
+              },
+              "type": "text"
+            },
+            "newline": true
+          },
+          {
+            "kind": "Print",
+            "value": {
+              "kind": "Index",
+              "array": {
+                "kind": "Name",
+                "name": "$argument-values",
+                "type": "array<text>"
+              },
+              "index": {
+                "kind": "Number",
+                "value": "@second",
+                "type": "integer"
+              },
+              "type": "text"
+            },
+            "newline": true
+          }
+        ]
+      },
+      "mainComments": [],
+      "mainParameters": [
+        {
+          "kind": "Parameter",
+          "name": "$argument-count",
+          "type": "integer"
+        },
+        {
+          "kind": "Parameter",
+          "name": "$argument-values",
+          "type": "array<text>"
+        }
+      ]
+    }
+  },
+  {
+    "ranges": {},
+    "capabilities": ["native-c-expression", "non-query-program"],
+    "query": ["SELECT 1 WHERE ut_copy_stdin() IS NOT NULL;"],
+    "program": {
+      "kind": "Program",
+      "comments": [],
+      "imports": ["#include <stdio.h>"],
+      "functions": [],
+      "main": {
+        "kind": "Block",
+        "statements": [
+          {
+            "kind": "Declaration",
+            "name": "$byte",
+            "type": "integer",
+            "mutable": true
+          },
+          {
+            "kind": "While",
+            "condition": {
+              "kind": "Binary",
+              "operator": "notEqual",
+              "left": {
+                "kind": "AssignmentExpression",
+                "name": "$byte",
+                "value": {
+                  "kind": "Call",
+                  "callee": "getchar",
+                  "arguments": []
+                }
+              },
+              "right": {
+                "kind": "Name",
+                "name": "EOF"
+              },
+              "type": "boolean"
+            },
+            "body": {
+              "kind": "Block",
+              "statements": [
+                {
+                  "kind": "Evaluate",
+                  "expression": {
+                    "kind": "Call",
+                    "callee": "putchar",
+                    "arguments": [
+                      {
+                        "kind": "Name",
+                        "name": "$byte",
+                        "type": "integer"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "mainComments": []
+    }
+  },
+  {
+    "ranges": {
+      "@label": "text",
+      "@dimension": [-1000000, 1000000]
+    },
+    "capabilities": [
+      "cpp-character-operation",
+      "cpp-direct-initialization",
+      "cpp-template-type",
+      "non-query-program"
+    ],
+    "query": [
+      "WITH ut_report(label, dimension) AS (",
+      "  VALUES (@label, @dimension)",
+      ")",
+      "SELECT label || ' ' || dimension FROM ut_report;"
+    ],
+    "program": {
+      "kind": "Program",
+      "comments": [],
+      "imports": [
+        "#include <iostream>",
+        "#include <optional>",
+        "#include <string>"
+      ],
+      "functions": [
+        {
+          "kind": "Function",
+          "name": "$report",
+          "parameters": [
+            {
+              "name": "$input",
+              "type": "text"
+            },
+            {
+              "name": "$dimension",
+              "type": "integer"
+            }
+          ],
+          "returnType": "nothing",
+          "body": {
+            "kind": "Block",
+            "statements": [
+              {
+                "kind": "Declaration",
+                "name": "$copy",
+                "type": "text",
+                "cppType": "source:std :: string",
+                "value": {
+                  "kind": "CppDirectInitializer",
+                  "arguments": [
+                    {
+                      "kind": "Name",
+                      "name": "$input",
+                      "type": "text"
+                    }
+                  ]
+                },
+                "mutable": false
+              },
+              {
+                "kind": "Declaration",
+                "name": "$display-size",
+                "type": "source:std :: optional < int >",
+                "cppTemplateType": true,
+                "cppType": "source:std :: optional < int >",
+                "value": {
+                  "kind": "CppDirectInitializer",
+                  "arguments": [
+                    {
+                      "kind": "Name",
+                      "name": "$dimension",
+                      "type": "integer"
+                    }
+                  ]
+                },
+                "mutable": false
+              },
+              {
+                "kind": "Print",
+                "value": {
+                  "kind": "Interpolation",
+                  "parts": [
+                    {
+                      "kind": "Name",
+                      "name": "$copy",
+                      "type": "text"
+                    },
+                    {
+                      "kind": "CppCharacter",
+                      "raw": " "
+                    },
+                    {
+                      "kind": "Call",
+                      "callee": "$display-size.value",
+                      "arguments": []
+                    },
+                    {
+                      "kind": "CppCharacter",
+                      "raw": "\\n"
+                    }
+                  ],
+                  "type": "text"
+                },
+                "newline": false
+              }
+            ]
+          },
+          "comments": [],
+          "blankAfter": true
+        }
+      ],
+      "main": {
+        "kind": "Block",
+        "statements": [
+          {
+            "kind": "Declaration",
+            "name": "$original",
+            "type": "text",
+            "value": {
+              "kind": "Text",
+              "value": "@label",
+              "type": "text"
+            },
+            "mutable": false
+          },
+          {
+            "kind": "Declaration",
+            "name": "$copy",
+            "type": "text",
+            "cppType": "source:std :: string",
+            "value": {
+              "kind": "CppDirectInitializer",
+              "arguments": [
+                {
+                  "kind": "Name",
+                  "name": "$original",
+                  "type": "text"
+                }
+              ]
+            },
+            "mutable": false
+          },
+          {
+            "kind": "Evaluate",
+            "expression": {
+              "kind": "Call",
+              "callee": "$report",
+              "arguments": [
+                {
+                  "kind": "Name",
+                  "name": "$copy",
+                  "type": "text"
+                },
+                {
+                  "kind": "Number",
+                  "value": "@dimension",
+                  "type": "integer"
+                }
+              ],
+              "type": "nothing"
+            }
+          }
+        ]
+      },
+      "mainComments": []
+    }
+  },
+  {
+    "ranges": {
+      "@suffix": "char",
+      "@letter": "char",
+      "@code": [32, 126],
+      "@left": [0, 64],
+      "@right": [0, 63],
+      "@prefix": "ascii",
+      "@word": "text",
+      "@x": [-1000000, 1000000],
+      "@y": [-1000000, 1000000],
+      "@base": [0, 1000000],
+      "@shift": [0, 15],
+      "@offset": [0, 15]
+    },
+    "capabilities": [
+      "cpp-character-operation",
+      "cpp-shift-or-stream",
+      "native-c-expression",
+      "non-query-program"
+    ],
+    "query": [
+      "WITH ut_char(code) AS (",
+      "  VALUES (unicode(@letter))",
+      ")",
+      "SELECT code FROM ut_char",
+      "UNION ALL SELECT char(@code)",
+      "UNION ALL SELECT char(0x41, 92, 39)",
+      "UNION ALL SELECT @left + @right",
+      "UNION ALL SELECT length(X'00') || ' ' || length(X'00')",
+      "UNION ALL SELECT substr(@prefix, 1, 1) || @word || @suffix",
+      "UNION ALL SELECT (@x + @y) || ' ' || (@base >> (@shift + @offset));"
+    ],
+    "program": {
+      "kind": "Program",
+      "comments": [],
+      "imports": ["#include <iostream>", "#include <string>"],
+      "functions": [
+        {
+          "kind": "Function",
+          "name": "$decorate",
+          "parameters": [
+            {
+              "name": "$prefix",
+              "type": "source:std :: string &",
+              "cppType": "source:const std :: string &"
+            },
+            {
+              "name": "$word",
+              "type": "text"
+            }
+          ],
+          "returnType": "text",
+          "body": {
+            "kind": "Block",
+            "statements": [
+              {
+                "kind": "Return",
+                "value": {
+                  "kind": "CppCharacterConcat",
+                  "operator": "add",
+                  "left": {
+                    "kind": "CppCharacterConcat",
+                    "operator": "add",
+                    "left": {
+                      "kind": "Index",
+                      "array": {
+                        "kind": "Name",
+                        "name": "$prefix",
+                        "type": "source:std :: string &"
+                      },
+                      "index": {
+                        "kind": "Number",
+                        "value": 0,
+                        "type": "integer"
+                      },
+                      "type": "integer"
+                    },
+                    "right": {
+                      "kind": "Name",
+                      "name": "$word",
+                      "type": "text"
+                    },
+                    "type": "text"
+                  },
+                  "right": {
+                    "kind": "CppCharacter",
+                    "raw": "@suffix"
+                  },
+                  "type": "text"
+                }
+              }
+            ]
+          },
+          "comments": [],
+          "blankAfter": true
+        }
+      ],
+      "main": {
+        "kind": "Block",
+        "statements": [
+          {
+            "kind": "Print",
+            "value": {
+              "kind": "CppIntegralCast",
+              "castType": "int",
+              "operand": {
+                "kind": "CppCharacter",
+                "raw": "@letter"
+              }
+            },
+            "newline": true
+          },
+          {
+            "kind": "Print",
+            "value": {
+              "kind": "CppIntegralCast",
+              "castType": "char",
+              "operand": {
+                "kind": "Number",
+                "value": "@code",
+                "type": "integer"
+              }
+            },
+            "newline": true
+          },
+          {
+            "kind": "Print",
+            "value": {
+              "kind": "Interpolation",
+              "parts": [
+                {
+                  "kind": "CppCharacter",
+                  "raw": "\\x41"
+                },
+                {
+                  "kind": "CppCharacter",
+                  "raw": "\\\\"
+                },
+                {
+                  "kind": "CppCharacter",
+                  "raw": "\\'"
+                },
+                {
+                  "kind": "CppCharacter",
+                  "raw": "\\n"
+                }
+              ],
+              "type": "text"
+            },
+            "newline": false
+          },
+          {
+            "kind": "Print",
+            "value": {
+              "kind": "CppIntegralCast",
+              "castType": "int",
+              "operand": {
+                "kind": "CppIntegralCast",
+                "castType": "char",
+                "operand": {
+                  "kind": "Binary",
+                  "operator": "add",
+                  "left": {
+                    "kind": "Number",
+                    "value": "@left",
+                    "type": "integer"
+                  },
+                  "right": {
+                    "kind": "Number",
+                    "value": "@right",
+                    "type": "integer"
+                  },
+                  "type": "integer"
+                }
+              }
+            },
+            "newline": true
+          },
+          {
+            "kind": "Print",
+            "value": {
+              "kind": "Interpolation",
+              "parts": [
+                {
+                  "kind": "SizeOf",
+                  "operand": {
+                    "kind": "Name",
+                    "name": "char"
+                  }
+                },
+                {
+                  "kind": "Text",
+                  "value": " ",
+                  "type": "text"
+                },
+                {
+                  "kind": "SizeOf",
+                  "operand": {
+                    "kind": "CppCharacter",
+                    "raw": "a"
+                  }
+                }
+              ],
+              "type": "text"
+            },
+            "newline": true
+          },
+          {
+            "kind": "Print",
+            "value": {
+              "kind": "Call",
+              "callee": "$decorate",
+              "arguments": [
+                {
+                  "kind": "Text",
+                  "value": "@prefix",
+                  "type": "text"
+                },
+                {
+                  "kind": "Text",
+                  "value": "@word",
+                  "type": "text"
+                }
+              ],
+              "type": "text"
+            },
+            "newline": true
+          },
+          {
+            "kind": "Print",
+            "value": {
+              "kind": "Interpolation",
+              "parts": [
+                {
+                  "kind": "Binary",
+                  "operator": "add",
+                  "left": {
+                    "kind": "Number",
+                    "value": "@x",
+                    "type": "integer"
+                  },
+                  "right": {
+                    "kind": "Number",
+                    "value": "@y",
+                    "type": "integer"
+                  },
+                  "type": "integer"
+                },
+                {
+                  "kind": "Text",
+                  "value": " ",
+                  "type": "text"
+                },
+                {
+                  "kind": "Binary",
+                  "operator": "rightShift",
+                  "left": {
+                    "kind": "Number",
+                    "value": "@base",
+                    "type": "integer"
+                  },
+                  "right": {
+                    "kind": "Binary",
+                    "operator": "add",
+                    "left": {
+                      "kind": "Number",
+                      "value": "@shift",
+                      "type": "integer"
+                    },
+                    "right": {
+                      "kind": "Number",
+                      "value": "@offset",
+                      "type": "integer"
+                    },
+                    "type": "integer"
+                  },
+                  "type": "integer"
+                }
+              ],
+              "type": "text"
+            },
+            "newline": true
+          }
+        ]
+      },
+      "mainComments": []
+    }
+  },
+  {
+    "ranges": {
+      "@count": [-1000000, 1000000],
+      "@yes": [-1000000, 1000000],
+      "@no": [-1000000, 1000000]
+    },
+    "capabilities": ["cpp-template-type", "non-query-program"],
+    "query": [
+      "WITH ut_optional(nested, value) AS (",
+      "  VALUES (NULL, @count & 4294967295)",
+      ")",
+      "SELECT CASE WHEN nested IS NOT NULL THEN @yes ELSE @no END FROM ut_optional",
+      "UNION ALL SELECT value FROM ut_optional WHERE value IS NOT NULL;"
+    ],
+    "program": {
+      "kind": "Program",
+      "comments": [],
+      "imports": ["#include <iostream>", "#include <optional>"],
+      "functions": [],
+      "main": {
+        "kind": "Block",
+        "statements": [
+          {
+            "kind": "Declaration",
+            "name": "$empty",
+            "type": "source:std :: optional < std :: optional < unsigned >>",
+            "cppTemplateType": true,
+            "mutable": false
+          },
+          {
+            "kind": "Declaration",
+            "name": "$count",
+            "type": "source:std :: optional < unsigned >",
+            "cppTemplateType": true,
+            "value": {
+              "kind": "Number",
+              "value": "@count",
+              "type": "integer"
+            },
+            "mutable": false
+          },
+          {
+            "kind": "If",
+            "condition": {
+              "kind": "Call",
+              "callee": "$empty.has_value",
+              "arguments": []
+            },
+            "then": {
+              "kind": "Block",
+              "statements": [
+                {
+                  "kind": "Print",
+                  "value": {
+                    "kind": "Number",
+                    "value": "@yes",
+                    "type": "integer"
+                  },
+                  "newline": true
+                }
+              ]
+            },
+            "otherwise": {
+              "kind": "Block",
+              "statements": [
+                {
+                  "kind": "Print",
+                  "value": {
+                    "kind": "Number",
+                    "value": "@no",
+                    "type": "integer"
+                  },
+                  "newline": true
+                }
+              ]
+            }
+          },
+          {
+            "kind": "If",
+            "condition": {
+              "kind": "Call",
+              "callee": "$count.has_value",
+              "arguments": []
+            },
+            "then": {
+              "kind": "Block",
+              "statements": [
+                {
+                  "kind": "Print",
+                  "value": {
+                    "kind": "Call",
+                    "callee": "$count.value",
+                    "arguments": []
+                  },
+                  "newline": true
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "mainComments": []
+    }
+  },
+  {
+    "ranges": {
+      "@message": "ascii",
+      "@position": [0, 256],
+      "@count": [-1000000, 1000000]
+    },
+    "capabilities": [
+      "cpp-character-operation",
+      "cpp-direct-initialization",
+      "cpp-scoped-using",
+      "non-query-program"
+    ],
+    "query": [
+      "WITH ut_view(message, start, n) AS (",
+      "  VALUES (@message, @position, @count)",
+      ")",
+      "SELECT substr(message, start + 1) || char(0x61) || ' ' || n FROM ut_view;"
+    ],
+    "program": {
+      "kind": "Program",
+      "comments": [],
+      "imports": ["#include <iostream>", "#include <string_view>"],
+      "functions": [],
+      "main": {
+        "kind": "Block",
+        "statements": [
+          {
+            "kind": "Declaration",
+            "name": "$message",
+            "type": "source:std :: string_view",
+            "cppType": "source:const std :: string_view",
+            "value": {
+              "kind": "CppDirectInitializer",
+              "arguments": [
+                {
+                  "kind": "CppStringLiteral",
+                  "raw": "@message"
+                }
+              ]
+            },
+            "mutable": false,
+            "cppFileOrder": 0
+          },
+          {
+            "kind": "Import",
+            "text": "using std::string_view"
+          },
+          {
+            "kind": "Declaration",
+            "name": "$suffix",
+            "type": "source:string_view",
+            "cppType": "source:string_view",
+            "value": {
+              "kind": "CppDirectInitializer",
+              "arguments": [
+                {
+                  "kind": "Call",
+                  "callee": "$message.substr",
+                  "arguments": [
+                    {
+                      "kind": "Number",
+                      "value": "@position",
+                      "type": "integer"
+                    }
+                  ]
+                }
+              ]
+            },
+            "mutable": false
+          },
+          {
+            "kind": "Declaration",
+            "name": "$escaped",
+            "type": "source:std :: string_view",
+            "cppType": "source:std :: string_view",
+            "value": {
+              "kind": "CppDirectInitializer",
+              "arguments": [
+                {
+                  "kind": "CppStringLiteral",
+                  "raw": "\\x61"
+                }
+              ]
+            },
+            "mutable": false
+          },
+          {
+            "kind": "Declaration",
+            "name": "$count",
+            "type": "integer",
+            "cppType": "source:int",
+            "value": {
+              "kind": "CppDirectInitializer",
+              "arguments": [
+                {
+                  "kind": "Number",
+                  "value": "@count",
+                  "type": "integer"
+                }
+              ]
+            },
+            "mutable": false
+          },
+          {
+            "kind": "Print",
+            "value": {
+              "kind": "Interpolation",
+              "parts": [
+                {
+                  "kind": "Name",
+                  "name": "$suffix",
+                  "type": "source:string_view"
+                },
+                {
+                  "kind": "Name",
+                  "name": "$escaped",
+                  "type": "source:std :: string_view"
+                },
+                {
+                  "kind": "CppCharacter",
+                  "raw": " "
+                },
+                {
+                  "kind": "Name",
+                  "name": "$count",
+                  "type": "integer"
+                },
+                {
+                  "kind": "CppCharacter",
+                  "raw": "\\n"
+                }
+              ],
+              "type": "text"
+            },
+            "newline": false
+          }
+        ]
+      },
+      "mainComments": []
+    }
+  },
+  {
+    "ranges": {
+      "@a": [-1000000, 1000000],
+      "@b": [-1000000, 1000000],
+      "@step": [-1000000, 1000000]
+    },
+    "capabilities": ["non-query-program"],
+    "query": [
+      "WITH RECURSIVE ut_advance(value, calls) AS (",
+      "  VALUES (@a + @b, 0)",
+      "  UNION ALL SELECT value + @step, calls + 1 FROM ut_advance WHERE calls < 2",
+      ")",
+      "SELECT value FROM ut_advance WHERE calls > 0 ORDER BY calls;"
+    ],
+    "program": {
+      "kind": "Program",
+      "comments": [],
+      "imports": ["#include <iostream>"],
+      "functions": [
+        {
+          "kind": "Function",
+          "name": "$first-seed",
+          "parameters": [],
+          "returnType": "integer",
+          "body": {
+            "kind": "Block",
+            "statements": [
+              {
+                "kind": "Return",
+                "value": {
+                  "kind": "Number",
+                  "value": "@a",
+                  "type": "integer"
+                }
+              }
+            ]
+          },
+          "cppFileOrder": 0,
+          "comments": [],
+          "blankAfter": true
+        },
+        {
+          "kind": "Function",
+          "name": "$seed",
+          "parameters": [],
+          "returnType": "integer",
+          "body": {
+            "kind": "Block",
+            "statements": [
+              {
+                "kind": "Return",
+                "value": {
+                  "kind": "Number",
+                  "value": "@b",
+                  "type": "integer"
+                }
+              }
+            ]
+          },
+          "cppFileOrder": 2,
+          "comments": [],
+          "blankAfter": true
+        },
+        {
+          "kind": "Function",
+          "name": "$advance",
+          "parameters": [],
+          "returnType": "integer",
+          "body": {
+            "kind": "Block",
+            "statements": [
+              {
+                "kind": "Assignment",
+                "name": "$shared-value",
+                "operator": "=",
+                "value": {
+                  "kind": "Binary",
+                  "operator": "add",
+                  "left": {
+                    "kind": "Name",
+                    "name": "$shared-value"
+                  },
+                  "right": {
+                    "kind": "Number",
+                    "value": "@step",
+                    "type": "integer"
+                  },
+                  "type": "integer"
+                }
+              },
+              {
+                "kind": "Return",
+                "value": {
+                  "kind": "Name",
+                  "name": "$shared-value"
+                }
+              }
+            ]
+          },
+          "cppFileOrder": 3,
+          "comments": [],
+          "blankAfter": true
+        }
+      ],
+      "main": {
+        "kind": "Block",
+        "statements": [
+          {
+            "kind": "Declaration",
+            "name": "$shared-value",
+            "type": "integer",
+            "value": {
+              "kind": "Binary",
+              "operator": "add",
+              "left": {
+                "kind": "Call",
+                "callee": "$first-seed",
+                "arguments": [],
+                "type": "integer"
+              },
+              "right": {
+                "kind": "Call",
+                "callee": "$seed",
+                "arguments": [],
+                "type": "integer"
+              },
+              "type": "integer"
+            },
+            "mutable": false,
+            "cppFileOrder": 1
+          },
+          {
+            "kind": "Print",
+            "value": {
+              "kind": "Call",
+              "callee": "$advance",
+              "arguments": [],
+              "type": "integer"
+            },
+            "newline": true
+          },
+          {
+            "kind": "Print",
+            "value": {
+              "kind": "Call",
+              "callee": "$advance",
+              "arguments": [],
+              "type": "integer"
+            },
+            "newline": true
+          }
+        ]
+      },
+      "mainComments": []
+    }
+  },
+  {
+    "ranges": {
+      "@a": "text",
+      "@b": "text",
+      "@x": [-1000000, 1000000],
+      "@y": [-1000000, 1000000],
+      "@z": [-1000000, 1000000],
+      "@w": [-1000000, 1000000],
+      "@first": [0, 2],
+      "@second": [0, 2],
+      "@row": [0, 1],
+      "@col": [0, 1]
+    },
+    "capabilities": [
+      "cpp-list-initialization",
+      "cpp-template-type",
+      "non-query-program"
+    ],
+    "query": [
+      "WITH ut_array(words, matrix, empty) AS (",
+      "  VALUES (json_array(@a, @b, ''), json_array(json_array(@x, @y), json_array(@z, @w)), json_array())",
+      ")",
+      "SELECT json_array_length(words) || ' ' || json_extract(words, '$[' || @first || ']') ||",
+      "  '[' || json_extract(words, '$[' || @second || ']') || '] ' || json_array_length(matrix) ||",
+      "  ' ' || json_extract(matrix, '$[' || @row || '][' || @col || ']') || ' ' || json_array_length(empty)",
+      "FROM ut_array;"
+    ],
+    "program": {
+      "kind": "Program",
+      "comments": [],
+      "imports": [
+        "#include <array>",
+        "#include <iostream>",
+        "#include <string>"
+      ],
+      "functions": [],
+      "main": {
+        "kind": "Block",
+        "statements": [
+          {
+            "kind": "Declaration",
+            "name": "$fall-fruit",
+            "type": "source:const std :: array < std :: string , 3 >",
+            "cppTemplateType": true,
+            "cppFixedArray": true,
+            "value": {
+              "kind": "CppInitializerList",
+              "elements": [
+                {
+                  "kind": "Text",
+                  "value": "@a",
+                  "type": "text"
+                },
+                {
+                  "kind": "Text",
+                  "value": "@b",
+                  "type": "text"
+                }
+              ],
+              "direct": true
+            },
+            "mutable": false
+          },
+          {
+            "kind": "Declaration",
+            "name": "$numbers",
+            "type": "source:std :: array < std :: array < int , 2 > , 2 >",
+            "cppTemplateType": true,
+            "cppFixedArray": true,
+            "value": {
+              "kind": "CppInitializerList",
+              "elements": [
+                {
+                  "kind": "CppInitializerList",
+                  "elements": [
+                    {
+                      "kind": "CppInitializerList",
+                      "elements": [
+                        {
+                          "kind": "Number",
+                          "value": "@x",
+                          "type": "integer"
+                        },
+                        {
+                          "kind": "Number",
+                          "value": "@y",
+                          "type": "integer"
+                        }
+                      ],
+                      "direct": false
+                    },
+                    {
+                      "kind": "CppInitializerList",
+                      "elements": [
+                        {
+                          "kind": "Number",
+                          "value": "@z",
+                          "type": "integer"
+                        },
+                        {
+                          "kind": "Number",
+                          "value": "@w",
+                          "type": "integer"
+                        }
+                      ],
+                      "direct": false
+                    }
+                  ],
+                  "direct": false
+                }
+              ],
+              "direct": false
+            },
+            "mutable": false
+          },
+          {
+            "kind": "Declaration",
+            "name": "$empty",
+            "type": "source:std :: array < int , 0 >",
+            "cppTemplateType": true,
+            "cppFixedArray": true,
+            "value": {
+              "kind": "CppInitializerList",
+              "elements": [],
+              "direct": true
+            },
+            "mutable": false
+          },
+          {
+            "kind": "Print",
+            "value": {
+              "kind": "Interpolation",
+              "parts": [
+                {
+                  "kind": "Call",
+                  "callee": ".size",
+                  "arguments": [
+                    {
+                      "kind": "Name",
+                      "name": "$fall-fruit",
+                      "type": "source:const std :: array < std :: string , 3 >"
+                    }
+                  ]
+                },
+                {
+                  "kind": "Text",
+                  "value": " ",
+                  "type": "text"
+                },
+                {
+                  "kind": "Index",
+                  "array": {
+                    "kind": "Name",
+                    "name": "$fall-fruit",
+                    "type": "source:const std :: array < std :: string , 3 >"
+                  },
+                  "index": {
+                    "kind": "Number",
+                    "value": "@first",
+                    "type": "integer"
+                  },
+                  "type": "integer"
+                },
+                {
+                  "kind": "Text",
+                  "value": "[",
+                  "type": "text"
+                },
+                {
+                  "kind": "Index",
+                  "array": {
+                    "kind": "Name",
+                    "name": "$fall-fruit",
+                    "type": "source:const std :: array < std :: string , 3 >"
+                  },
+                  "index": {
+                    "kind": "Number",
+                    "value": "@second",
+                    "type": "integer"
+                  },
+                  "type": "integer"
+                },
+                {
+                  "kind": "Text",
+                  "value": "] ",
+                  "type": "text"
+                }
+              ],
+              "type": "text"
+            },
+            "newline": false
+          },
+          {
+            "kind": "Print",
+            "value": {
+              "kind": "Interpolation",
+              "parts": [
+                {
+                  "kind": "Call",
+                  "callee": ".size",
+                  "arguments": [
+                    {
+                      "kind": "Name",
+                      "name": "$numbers",
+                      "type": "source:std :: array < std :: array < int , 2 > , 2 >"
+                    }
+                  ]
+                },
+                {
+                  "kind": "Text",
+                  "value": " ",
+                  "type": "text"
+                },
+                {
+                  "kind": "Call",
+                  "callee": ".at",
+                  "arguments": [
+                    {
+                      "kind": "Call",
+                      "callee": ".at",
+                      "arguments": [
+                        {
+                          "kind": "Name",
+                          "name": "$numbers",
+                          "type": "source:std :: array < std :: array < int , 2 > , 2 >"
+                        },
+                        {
+                          "kind": "Number",
+                          "value": "@row",
+                          "type": "integer"
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "Number",
+                      "value": "@col",
+                      "type": "integer"
+                    }
+                  ]
+                }
+              ],
+              "type": "text"
+            },
+            "newline": false
+          },
+          {
+            "kind": "Print",
+            "value": {
+              "kind": "Interpolation",
+              "parts": [
+                {
+                  "kind": "Text",
+                  "value": " ",
+                  "type": "text"
+                },
+                {
+                  "kind": "Call",
+                  "callee": ".size",
+                  "arguments": [
+                    {
+                      "kind": "Name",
+                      "name": "$empty",
+                      "type": "source:std :: array < int , 0 >"
+                    }
+                  ]
+                }
+              ],
+              "type": "text"
+            },
+            "newline": true
+          }
+        ]
+      },
+      "mainComments": []
+    }
+  },
+  {
+    "ranges": {
+      "@yes": [-1000000, 1000000],
+      "@no": [-1000000, 1000000],
+      "@text": "text",
+      "@needle": "text"
+    },
+    "capabilities": ["cpp-scoped-using", "non-query-program", "unknown-member"],
+    "query": [
+      "WITH ut_find(haystack, needle) AS (",
+      "  VALUES (@text, @needle)",
+      ")",
+      "SELECT CASE WHEN instr(haystack, needle) > 0 THEN @yes ELSE @no END FROM ut_find;"
+    ],
+    "program": {
+      "kind": "Program",
+      "comments": [],
+      "imports": ["#include <iostream>", "#include <string>"],
+      "functions": [
+        {
+          "kind": "Function",
+          "name": "$contains",
+          "parameters": [
+            {
+              "name": "$text",
+              "type": "source:std :: string &",
+              "cppType": "source:const std :: string &"
+            },
+            {
+              "name": "$needle",
+              "type": "text",
+              "cppType": "source:const char *"
+            }
+          ],
+          "returnType": "integer",
+          "body": {
+            "kind": "Block",
+            "statements": [
+              {
+                "kind": "If",
+                "condition": {
+                  "kind": "Binary",
+                  "operator": "notEqual",
+                  "left": {
+                    "kind": "Call",
+                    "callee": "$text.find",
+                    "arguments": [
+                      {
+                        "kind": "Name",
+                        "name": "$needle",
+                        "type": "text"
+                      }
+                    ]
+                  },
+                  "right": {
+                    "kind": "Name",
+                    "name": "std::string::npos"
+                  },
+                  "type": "boolean"
+                },
+                "then": {
+                  "kind": "Block",
+                  "statements": [
+                    {
+                      "kind": "Return",
+                      "value": {
+                        "kind": "Number",
+                        "value": "@yes",
+                        "type": "integer"
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "kind": "Return",
+                "value": {
+                  "kind": "Number",
+                  "value": "@no",
+                  "type": "integer"
+                }
+              }
+            ]
+          },
+          "comments": [],
+          "blankAfter": true
+        }
+      ],
+      "main": {
+        "kind": "Block",
+        "statements": [
+          {
+            "kind": "Import",
+            "text": "using namespace std"
+          },
+          {
+            "kind": "If",
+            "condition": {
+              "kind": "Boolean",
+              "value": true,
+              "type": "boolean"
+            },
+            "then": {
+              "kind": "Block",
+              "statements": [
+                {
+                  "kind": "Import",
+                  "text": "using std::endl"
+                },
+                {
+                  "kind": "Print",
+                  "value": {
+                    "kind": "Call",
+                    "callee": "$contains",
+                    "arguments": [
+                      {
+                        "kind": "Text",
+                        "value": "@text",
+                        "type": "text"
+                      },
+                      {
+                        "kind": "Text",
+                        "value": "@needle",
+                        "type": "text"
+                      }
+                    ],
+                    "type": "integer"
+                  },
+                  "newline": true
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "mainComments": []
+    }
+  },
+  {
+    "ranges": {
+      "@guard": [-1000000, 1000000]
+    },
+    "capabilities": [
+      "cpp-character-operation",
+      "cpp-shift-or-stream",
+      "non-query-program",
+      "unknown-member"
+    ],
+    "query": [
+      "WITH ut_word(label) AS MATERIALIZED (",
+      "  SELECT ut_token()",
+      "), ut_extract(label, n) AS MATERIALIZED (",
+      "  SELECT label, ut_integer() FROM ut_word",
+      ")",
+      "SELECT CASE WHEN n = @guard THEN label ELSE label || ' ' || n END FROM ut_extract;"
+    ],
+    "program": {
+      "kind": "Program",
+      "comments": [],
+      "imports": [
+        "#include <iostream>",
+        "#include <stdexcept>",
+        "#include <string>",
+        "using std::string"
+      ],
+      "functions": [],
+      "main": {
+        "kind": "Block",
+        "statements": [
+          {
+            "kind": "Declaration",
+            "name": "$label",
+            "type": "text",
+            "value": {
+              "kind": "Text",
+              "value": "",
+              "type": "text"
+            },
+            "mutable": false
+          },
+          {
+            "kind": "Declaration",
+            "name": "$count",
+            "type": "integer",
+            "value": {
+              "kind": "Number",
+              "value": 0,
+              "type": "integer"
+            },
+            "mutable": false
+          },
+          {
+            "kind": "Evaluate",
+            "expression": {
+              "kind": "Binary",
+              "operator": "rightShift",
+              "left": {
+                "kind": "Binary",
+                "operator": "rightShift",
+                "left": {
+                  "kind": "Name",
+                  "name": "std::cin"
+                },
+                "right": {
+                  "kind": "Name",
+                  "name": "$label",
+                  "type": "text"
+                },
+                "type": "integer"
+              },
+              "right": {
+                "kind": "Name",
+                "name": "$count",
+                "type": "integer"
+              },
+              "type": "integer"
+            }
+          },
+          {
+            "kind": "Try",
+            "body": {
+              "kind": "Block",
+              "statements": [
+                {
+                  "kind": "If",
+                  "condition": {
+                    "kind": "Binary",
+                    "operator": "equal",
+                    "left": {
+                      "kind": "Name",
+                      "name": "$count",
+                      "type": "integer"
+                    },
+                    "right": {
+                      "kind": "Number",
+                      "value": "@guard",
+                      "type": "integer"
+                    },
+                    "type": "boolean"
+                  },
+                  "then": {
+                    "kind": "Block",
+                    "statements": [
+                      {
+                        "kind": "Throw",
+                        "value": {
+                          "kind": "Call",
+                          "callee": "std::invalid_argument",
+                          "arguments": [
+                            {
+                              "kind": "Name",
+                              "name": "$label",
+                              "type": "text"
+                            }
+                          ]
+                        },
+                        "mode": "value"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "kind": "Print",
+                  "value": {
+                    "kind": "Interpolation",
+                    "parts": [
+                      {
+                        "kind": "Name",
+                        "name": "$label",
+                        "type": "text"
+                      },
+                      {
+                        "kind": "CppCharacter",
+                        "raw": " "
+                      },
+                      {
+                        "kind": "Name",
+                        "name": "$count",
+                        "type": "integer"
+                      },
+                      {
+                        "kind": "CppCharacter",
+                        "raw": "\\n"
+                      }
+                    ],
+                    "type": "text"
+                  },
+                  "newline": false
+                }
+              ]
+            },
+            "handlers": [
+              {
+                "kind": "Catch",
+                "name": "$error",
+                "type": "source:std :: invalid_argument &",
+                "body": {
+                  "kind": "Block",
+                  "statements": [
+                    {
+                      "kind": "Print",
+                      "value": {
+                        "kind": "Interpolation",
+                        "parts": [
+                          {
+                            "kind": "Call",
+                            "callee": "$error.what",
+                            "arguments": []
+                          },
+                          {
+                            "kind": "CppCharacter",
+                            "raw": "\\n"
+                          }
+                        ],
+                        "type": "text"
+                      },
+                      "newline": false
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "mainComments": []
+    }
+  },
+  {
+    "ranges": {
+      "@prefix": "text",
+      "@count": [1, 1000000],
+      "@index": [0, 999999],
+      "@suffix": "text"
+    },
+    "capabilities": [
+      "cpp-character-operation",
+      "non-query-program",
+      "unknown-member"
+    ],
+    "query": [
+      "WITH ut_buffer(initial, empty, bytes) AS (",
+      "  VALUES (@prefix, '', zeroblob(@count))",
+      ")",
+      "SELECT initial || @suffix FROM ut_buffer",
+      "WHERE length(empty) = 0 AND length(bytes) = @count AND substr(bytes, @index + 1, 1) = X'00';"
+    ],
+    "program": {
+      "kind": "Program",
+      "comments": [],
+      "imports": ["#include <iostream>", "#include <string>"],
+      "functions": [],
+      "main": {
+        "kind": "Block",
+        "statements": [
+          {
+            "kind": "Declaration",
+            "name": "$greeting",
+            "type": "text",
+            "value": {
+              "kind": "Text",
+              "value": "@prefix",
+              "type": "text"
+            },
+            "mutable": false,
+            "elementsAssigned": true
+          },
+          {
+            "kind": "Declaration",
+            "name": "$suffix",
+            "type": "text",
+            "value": {
+              "kind": "Text",
+              "value": "",
+              "type": "text"
+            },
+            "mutable": false
+          },
+          {
+            "kind": "If",
+            "condition": {
+              "kind": "Unary",
+              "operator": "not",
+              "operand": {
+                "kind": "Call",
+                "callee": "$suffix.empty",
+                "arguments": []
+              },
+              "type": "boolean"
+            },
+            "then": {
+              "kind": "Block",
+              "statements": [
+                {
+                  "kind": "Return",
+                  "value": {
+                    "kind": "Number",
+                    "value": 7,
+                    "type": "integer"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "kind": "Declaration",
+            "name": "$repeated",
+            "type": "text",
+            "value": {
+              "kind": "Call",
+              "callee": "std::string",
+              "arguments": [
+                {
+                  "kind": "Number",
+                  "value": "@count",
+                  "type": "integer"
+                },
+                {
+                  "kind": "CppCharacter",
+                  "raw": "\\0"
+                }
+              ]
+            },
+            "mutable": false
+          },
+          {
+            "kind": "If",
+            "condition": {
+              "kind": "Binary",
+              "operator": "or",
+              "left": {
+                "kind": "Binary",
+                "operator": "notEqual",
+                "left": {
+                  "kind": "TextUtf8Length",
+                  "arguments": [
+                    {
+                      "kind": "Name",
+                      "name": "$repeated",
+                      "type": "text"
+                    }
+                  ],
+                  "type": "integer",
+                  "sourceMember": "$repeated.size"
+                },
+                "right": {
+                  "kind": "Number",
+                  "value": "@count",
+                  "type": "integer"
+                },
+                "type": "boolean"
+              },
+              "right": {
+                "kind": "Binary",
+                "operator": "notEqual",
+                "left": {
+                  "kind": "Index",
+                  "array": {
+                    "kind": "Name",
+                    "name": "$repeated",
+                    "type": "text"
+                  },
+                  "index": {
+                    "kind": "Number",
+                    "value": "@index",
+                    "type": "integer"
+                  },
+                  "type": "integer"
+                },
+                "right": {
+                  "kind": "CppCharacter",
+                  "raw": "\\0"
+                },
+                "type": "boolean"
+              },
+              "type": "boolean"
+            },
+            "then": {
+              "kind": "Block",
+              "statements": [
+                {
+                  "kind": "Return",
+                  "value": {
+                    "kind": "Number",
+                    "value": 8,
+                    "type": "integer"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "kind": "Evaluate",
+            "expression": {
+              "kind": "Call",
+              "callee": "$greeting.append",
+              "arguments": [
+                {
+                  "kind": "Text",
+                  "value": "@suffix",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          {
+            "kind": "Print",
+            "value": {
+              "kind": "Name",
+              "name": "$greeting",
+              "type": "text"
+            },
+            "newline": true
+          }
+        ]
+      },
+      "mainComments": []
+    }
+  },
+  {
+    "ranges": {
+      "@calls": [-1000000, 1000000],
+      "@text": "text"
+    },
+    "capabilities": [
+      "native-c-expression",
+      "non-query-program",
+      "unknown-member"
+    ],
+    "query": [
+      "WITH ut_size(bytes, calls) AS (",
+      "  VALUES (CAST(@text AS BLOB), @calls)",
+      ")",
+      "SELECT length(bytes) || ' ' || length(bytes) || ' ' || (length(bytes) * length(X'00')) ||",
+      "  ' ' || (length(X'00000000') = length(X'00000000')) || ' ' || calls FROM ut_size;"
+    ],
+    "program": {
+      "kind": "Program",
+      "comments": [],
+      "imports": [
+        "#include <iostream>",
+        "#include <string>",
+        "using std::string"
+      ],
+      "functions": [
+        {
+          "kind": "Function",
+          "name": "$next",
+          "parameters": [],
+          "returnType": "integer",
+          "body": {
+            "kind": "Block",
+            "statements": [
+              {
+                "kind": "Assignment",
+                "name": "$calls",
+                "operator": "=",
+                "value": {
+                  "kind": "Binary",
+                  "operator": "add",
+                  "left": {
+                    "kind": "Name",
+                    "name": "$calls"
+                  },
+                  "right": {
+                    "kind": "Number",
+                    "value": 1,
+                    "type": "integer"
+                  },
+                  "type": "integer"
+                }
+              },
+              {
+                "kind": "Return",
+                "value": {
+                  "kind": "Name",
+                  "name": "$calls"
+                }
+              }
+            ]
+          },
+          "cppFileOrder": 1,
+          "comments": [],
+          "blankAfter": true
+        }
+      ],
+      "main": {
+        "kind": "Block",
+        "statements": [
+          {
+            "kind": "Declaration",
+            "name": "$calls",
+            "type": "integer",
+            "value": {
+              "kind": "Number",
+              "value": "@calls",
+              "type": "integer"
+            },
+            "mutable": false,
+            "cppFileOrder": 0
+          },
+          {
+            "kind": "Declaration",
+            "name": "$s",
+            "type": "text",
+            "value": {
+              "kind": "Text",
+              "value": "@text",
+              "type": "text"
+            },
+            "mutable": false
+          },
+          {
+            "kind": "Declaration",
+            "name": "$length",
+            "type": "source:string :: size_type",
+            "value": {
+              "kind": "TextUtf8Length",
+              "arguments": [
+                {
+                  "kind": "Name",
+                  "name": "$s",
+                  "type": "text"
+                }
+              ],
+              "type": "integer",
+              "sourceMember": "$s.length"
+            },
+            "mutable": false
+          },
+          {
+            "kind": "Declaration",
+            "name": "$size",
+            "type": "source:string :: size_type",
+            "value": {
+              "kind": "TextUtf8Length",
+              "arguments": [
+                {
+                  "kind": "Name",
+                  "name": "$s",
+                  "type": "text"
+                }
+              ],
+              "type": "integer",
+              "sourceMember": "$s.size"
+            },
+            "mutable": false
+          },
+          {
+            "kind": "Declaration",
+            "name": "$bytes",
+            "type": "source:string :: size_type",
+            "value": {
+              "kind": "Binary",
+              "operator": "multiply",
+              "left": {
+                "kind": "Name",
+                "name": "$length",
+                "type": "source:string :: size_type"
+              },
+              "right": {
+                "kind": "SizeOf",
+                "operand": {
+                  "kind": "Name",
+                  "name": "string::value_type"
+                }
+              },
+              "type": "integer"
+            },
+            "mutable": false
+          },
+          {
+            "kind": "Print",
+            "value": {
+              "kind": "Interpolation",
+              "parts": [
+                {
+                  "kind": "Name",
+                  "name": "$length",
+                  "type": "source:string :: size_type"
+                },
+                {
+                  "kind": "Text",
+                  "value": " ",
+                  "type": "text"
+                },
+                {
+                  "kind": "Name",
+                  "name": "$size",
+                  "type": "source:string :: size_type"
+                },
+                {
+                  "kind": "Text",
+                  "value": " ",
+                  "type": "text"
+                },
+                {
+                  "kind": "Name",
+                  "name": "$bytes",
+                  "type": "source:string :: size_type"
+                }
+              ],
+              "type": "text"
+            },
+            "newline": false
+          },
+          {
+            "kind": "Print",
+            "value": {
+              "kind": "Interpolation",
+              "parts": [
+                {
+                  "kind": "Text",
+                  "value": " ",
+                  "type": "text"
+                },
+                {
+                  "kind": "Binary",
+                  "operator": "equal",
+                  "left": {
+                    "kind": "SizeOf",
+                    "operand": {
+                      "kind": "Call",
+                      "callee": "$next",
+                      "arguments": [],
+                      "type": "integer"
+                    }
+                  },
+                  "right": {
+                    "kind": "SizeOf",
+                    "operand": {
+                      "kind": "Name",
+                      "name": "int"
+                    }
+                  },
+                  "type": "boolean"
+                },
+                {
+                  "kind": "Text",
+                  "value": " ",
+                  "type": "text"
+                },
+                {
+                  "kind": "Name",
+                  "name": "$calls",
+                  "type": "integer"
+                }
+              ],
+              "type": "text"
+            },
+            "newline": true
+          }
+        ]
+      },
+      "mainComments": []
+    }
+  },
+  {
+    "ranges": {
+      "@left": [-1000000, 1000000],
+      "@right": [-1000000, 1000000],
+      "@limit": [-1000000, 1000000],
+      "@yes": [-1000000, 1000000],
+      "@no": [-1000000, 1000000],
+      "@a": [-1000000, 1000000],
+      "@b": [-1000000, 1000000]
+    },
+    "capabilities": [
+      "cpp-template-call",
+      "non-query-program",
+      "unknown-member"
+    ],
+    "query": [
+      "WITH ut_unsigned(a, b, pair) AS (",
+      "  VALUES (@left & 4294967295, @right & 4294967295, json_array(@a, @b))",
+      ")",
+      "SELECT CASE WHEN max(a, b) > (@limit & 4294967295) THEN @yes ELSE @no END FROM ut_unsigned",
+      "UNION ALL SELECT json_extract(pair, '$[1]') FROM ut_unsigned;"
+    ],
+    "program": {
+      "kind": "Program",
+      "comments": [],
+      "imports": [
+        "#include <algorithm>",
+        "#include <iostream>",
+        "#include <tuple>",
+        "using namespace std"
+      ],
+      "functions": [],
+      "main": {
+        "kind": "Block",
+        "statements": [
+          {
+            "kind": "If",
+            "condition": {
+              "kind": "Binary",
+              "operator": "greater",
+              "left": {
+                "kind": "CppTemplateCall",
+                "callee": "max",
+                "arguments": [
+                  {
+                    "kind": "Number",
+                    "value": "@left",
+                    "type": "integer"
+                  },
+                  {
+                    "kind": "Number",
+                    "value": "@right",
+                    "type": "integer"
+                  }
+                ],
+                "typeArguments": "unsigned"
+              },
+              "right": {
+                "kind": "Number",
+                "value": "@limit",
+                "type": "integer"
+              },
+              "type": "boolean"
+            },
+            "then": {
+              "kind": "Block",
+              "statements": [
+                {
+                  "kind": "Print",
+                  "value": {
+                    "kind": "Number",
+                    "value": "@yes",
+                    "type": "integer"
+                  },
+                  "newline": true
+                }
+              ]
+            },
+            "otherwise": {
+              "kind": "Block",
+              "statements": [
+                {
+                  "kind": "Print",
+                  "value": {
+                    "kind": "Number",
+                    "value": "@no",
+                    "type": "integer"
+                  },
+                  "newline": true
+                }
+              ]
+            }
+          },
+          {
+            "kind": "Print",
+            "value": {
+              "kind": "CppTemplateCall",
+              "callee": "std::get",
+              "arguments": [
+                {
+                  "kind": "Call",
+                  "callee": "std::make_tuple",
+                  "arguments": [
+                    {
+                      "kind": "Number",
+                      "value": "@a",
+                      "type": "integer"
+                    },
+                    {
+                      "kind": "Number",
+                      "value": "@b",
+                      "type": "integer"
+                    }
+                  ]
+                }
+              ],
+              "typeArguments": "1"
+            },
+            "newline": true
+          }
+        ]
+      },
+      "mainComments": []
+    }
+  }
+]

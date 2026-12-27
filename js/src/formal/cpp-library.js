@@ -1,3 +1,4 @@
+import { planRecursion } from '../meta/sqlite-recursions.js';
 import { lowerCppExtraction } from './cpp-extraction.js';
 import { lowerCStdio } from './c-stdio.js';
 import { lowerCppCharacters } from './cpp-characters.js';
@@ -765,6 +766,9 @@ export function cppFileItems(program) {
 // Apply the same semantic lowering before target adaptation and when
 // comparing an independently read translation against its source.
 export function lowerCppProgram(program, to) {
+  if (to === 'sql' && program.imports?.length && planRecursion(program)) {
+    return program;
+  }
   const stdio = lowerCStdio(program, to);
   const characters = lowerCppCharacters(stdio, to);
   const strings = lowerCppStrings(characters, to);

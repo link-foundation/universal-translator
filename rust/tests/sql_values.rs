@@ -2,6 +2,8 @@
 mod sqlite_actions;
 #[path = "sql_values/sqlite_loops.rs"]
 mod sqlite_loops;
+#[path = "sql_values/sqlite_native.rs"]
+mod sqlite_native;
 
 use universal_translator::formal::{
     emitter::emit_program, languages::language_syntax, parser::parse_program,

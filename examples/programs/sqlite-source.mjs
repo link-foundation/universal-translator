@@ -11,7 +11,7 @@ const randomDrawName =
   /^(?:ut_random_below|"ut_random_below"|`ut_random_below`|\[ut_random_below\])$/iu;
 
 const ioName =
-  /^(?:["`[])?ut_(?:read_line|emit|compare|scalar_at|scalar_length|utf16_length)(?:["`\]])?$/iu;
+  /^(?:["`[])?ut_(?:read_line|copy_stdin|token|integer|emit|compare|scalar_at|scalar_length|utf16_length)(?:["`\]])?$/iu;
 
 function usesOperation(source, operation) {
   if (!/\but_/iu.test(source)) {
@@ -63,7 +63,8 @@ export function createSqliteRunner({
     run(file, _library, execution) {
       const input = readFileSync(file, 'utf8');
       const streams = usesOperation(input, ioName);
-      const argumentsOnly = input.trim() === argumentScript;
+      const nativeArguments = input.startsWith('WITH ut_argv(args) AS (');
+      const argumentsOnly = input.trim() === argumentScript || nativeArguments;
       if (
         (execution?.input && !streams) ||
         (execution?.args.length && !argumentsOnly)
@@ -71,7 +72,7 @@ export function createSqliteRunner({
         throw new Error('SQL scripts do not accept process input or arguments');
       }
       const args = ['-batch', '-bail', '-init', devNull, '-noheader', '-list'];
-      if (argumentsOnly) {
+      if (input.trim() === argumentScript) {
         return runArguments(executeNativeReplay, file, args, input, execution);
       }
       if (usesOperation(input, systemName)) {
@@ -114,14 +115,23 @@ export function createSqliteRunner({
           '-fPIC',
           '-o',
           extension,
+          ...(nativeArguments ? ['-DUT_SQLITE_PROCESS'] : []),
           join(dirname(source), 'sqlite_io.c'),
         ]);
         args.push(
           '-cmd',
-          `.load ${JSON.stringify(extension)} sqlite3_ut_io_init`,
-          ':memory:',
-          `.read ${JSON.stringify(file)}`
+          `.load ${JSON.stringify(extension)} sqlite3_ut_io_init`
         );
+        if (nativeArguments) {
+          return runArguments(
+            executeNativeReplay,
+            file,
+            args,
+            input,
+            execution
+          );
+        }
+        args.push(':memory:', `.read ${JSON.stringify(file)}`);
         return executeNativeReplay(file, 'sqlite3', args, execution);
       }
       args.push(':memory:');

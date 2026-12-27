@@ -1010,7 +1010,7 @@ pub(super) fn recognize_receivers(program: Node, from: &str) -> Node {
         };
         let (kind, args) = match node.kind.as_str() {
             "Length" => ("TextLength", vec![array.clone()]),
-            "Index" => {
+            "Index" if from != "sql" || node.str("type") != Some("integer") => {
                 let Some(index) = node.node("index") else {
                     return node;
                 };

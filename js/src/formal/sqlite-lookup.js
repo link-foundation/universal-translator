@@ -68,6 +68,9 @@ export function readLookup(source, target) {
 function parsed(source, target, program) {
   return {
     ...sourceTree(source, target, program),
+    ...(program.imports?.length
+      ? { program: { ...program, nativeByteText: true } }
+      : {}),
     items: [...program.functions, ...program.main.statements],
   };
 }

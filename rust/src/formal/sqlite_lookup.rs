@@ -68,5 +68,9 @@ pub(super) fn read(source: &str) -> Option<Node> {
 fn parsed(source: &str, program: Node) -> Option<Node> {
     let mut items = program.node_list("functions");
     items.extend(program.node("main")?.node_list("statements"));
-    Some(crate::source_syntax::source_tree(source, "sql", &program).with("items", items))
+    let mut tree = crate::source_syntax::source_tree(source, "sql", &program).with("items", items);
+    if !program.texts("imports").is_empty() {
+        tree.set("program", program.with("nativeByteText", true));
+    }
+    Some(tree)
 }
