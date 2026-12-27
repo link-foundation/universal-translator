@@ -47,3 +47,51 @@ fn repetition_forwarding_preserves_parameter_order_and_effects() {
             .is_err()
     );
 }
+
+#[test]
+fn sqlite_initializers_and_repeated_operands_exclude_state_copies() {
+    use universal_translator::{ByteRange, TextLayout};
+    let translator = Translator::new();
+    let translate = |text: &str, from: &str, to: &str| {
+        let options = Options {
+            layout: TextLayout::Target,
+            ..Options::default()
+        };
+        translator
+            .translate_partial(text, from, to, options, false)
+            .unwrap()
+    };
+    let source = "const alpha = 17;\nconsole.log(alpha - alpha);\n";
+    let sql = translate(source, "javascript", "sql");
+    let back = translate(&sql.text, "sql", "javascript");
+    assert_eq!(back.text, source);
+    let range = |start: usize, length: usize| ByteRange {
+        start,
+        end: start + length,
+    };
+    let value = sql.text.find("v_alpha - v_alpha").unwrap();
+    for (left, right) in [
+        (
+            range(source.find("17").unwrap(), 2),
+            range(sql.text.find("17").unwrap(), 2),
+        ),
+        (range(source.find("alpha -").unwrap(), 5), range(value, 7)),
+        (
+            range(source.rfind("alpha").unwrap(), 5),
+            range(value + 10, 7),
+        ),
+    ] {
+        let forward = sql
+            .region_map
+            .iter()
+            .filter(|p| p.source == left)
+            .map(|p| p.target);
+        let inverse = back
+            .region_map
+            .iter()
+            .filter(|p| p.target == left)
+            .map(|p| p.source);
+        assert!(forward.eq([right]));
+        assert!(inverse.eq([right]));
+    }
+}

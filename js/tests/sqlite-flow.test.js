@@ -833,3 +833,30 @@ it('executes a closed conditional without a dummy variable or trailing comma', (
     assert.doesNotMatch(result.translation, /,\s+FROM ut_run/u);
   }
 });
+
+it('maps SQL initializers and repeated operands without selecting state copies', () => {
+  const source = 'const alpha = 17;\nconsole.log(alpha - alpha);\n';
+  const translate = (text, from, to) =>
+    translator.translatePartial(text, from, to, { layout: 'target' });
+  const sql = translate(source, 'javascript', 'sql');
+  const back = translate(sql.text, 'sql', 'javascript');
+  assert.equal(back.text, source);
+  const range = (start, length) => ({ start, end: start + length });
+  const value = sql.text.indexOf('v_alpha - v_alpha');
+  assert.ok(value >= 0);
+  for (const [left, right] of [
+    [range(source.indexOf('17'), 2), range(sql.text.indexOf('17'), 2)],
+    [range(source.indexOf('alpha -'), 5), range(value, 7)],
+    [range(source.lastIndexOf('alpha'), 5), range(value + 10, 7)],
+  ]) {
+    const exact = (span) => span.start === left.start && span.end === left.end;
+    assert.deepEqual(
+      sql.regionMap.filter((p) => exact(p.source)),
+      [{ source: left, target: right }]
+    );
+    assert.deepEqual(
+      back.regionMap.filter((p) => exact(p.target)),
+      [{ source: right, target: left }]
+    );
+  }
+});
