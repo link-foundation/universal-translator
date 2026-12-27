@@ -200,14 +200,14 @@ modules:
     files
       javascript
         js/src/formal/names.js
-          sha256 26d8c82ef38f579897a482fba1734337fa7b0159b9e95e1947ff5b8f981a2c6f
+          sha256 d87a5e7d54a7a0533601a7d7769a622f8cd8237106c27abe6fb95c9103b8d2b0
           reexports
             declaredNames
             nameWords
             neutralName
       rust
         rust/src/formal/names.rs
-          sha256 e67a4bf1d5c433f440c6e3623ea8ce53c485ddb49dd442d509a92219b3089a3e
+          sha256 c33f69b71da07e66509dd5f02c8835a315b397225b8b675bff34431e0bd5a71d
           reexports
     api
       asciiname

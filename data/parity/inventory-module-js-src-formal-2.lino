@@ -1052,32 +1052,36 @@ modules:
     files
       javascript
         js/src/formal/dialects/rocq-actions.js
-          sha256 5af3675827b79e37bc0ada6c55d7de16af61d11db0e523356b871cc3d0b0ea83
+          sha256 ab6fc9b0e98d8d7890b1866152754b4617f465774c32f37bcd49b96ec8a5e2df
           reexports
         js/src/formal/dialects/rocq-control.js
           sha256 1ce2cf1592cae13b7852ed9435283889233b1837c2a7636097e0588c43230aa5
           reexports
             controlParser
         js/src/formal/dialects/rocq.js
-          sha256 0d1f68fe3764b9e5be0be444307d23d3c4131c595f72bbab406750686aa03f66
+          sha256 bd7bc9ea21dadec6bc236c561791b3573ef61cdbe13429399f04a3ae628451ce
           reexports
       rust
         rust/src/formal/dialects/rocq.rs
-          sha256 9ec9aed6e0af0430e7a59a3fe8cc93bad9d880f5c94d2f806e6276435f15e794
+          sha256 6cb5d52bec4e5c562b478f9e70d012911babbbd0ef833febf60f77e90589be6d
           reexports
     api
       actionscope
         implementations
           javascript
-            js/src/formal/dialects/rocq-actions.js function actionScope 23
+            js/src/formal/dialects/rocq-actions.js function actionScope 109
       binary
         implementations
           rust
-            rust/src/formal/dialects/rocq.rs trait-method binary 1818
+            rust/src/formal/dialects/rocq.rs trait-method binary 1846
       call
         implementations
           rust
-            rust/src/formal/dialects/rocq.rs function call 1559
+            rust/src/formal/dialects/rocq.rs function call 1585
+      checktextlistcall
+        implementations
+          javascript
+            js/src/formal/dialects/rocq-actions.js function checkTextListCall 8
       comparison
         implementations
           rust
@@ -1089,64 +1093,76 @@ modules:
       expressionin
         implementations
           rust
-            rust/src/formal/dialects/rocq.rs trait-method expression_in 1689
+            rust/src/formal/dialects/rocq.rs trait-method expression_in 1715
       functiondefinition
         implementations
           rust
-            rust/src/formal/dialects/rocq.rs trait-method function_definition 2013
+            rust/src/formal/dialects/rocq.rs trait-method function_definition 2040
       hashostio
         implementations
           javascript
-            js/src/formal/dialects/rocq-actions.js function hasHostIo 99
+            js/src/formal/dialects/rocq-actions.js function hasHostIo 185
       hostfunctions
         implementations
           javascript
-            js/src/formal/dialects/rocq-actions.js function hostFunctions 110
+            js/src/formal/dialects/rocq-actions.js function hostFunctions 196
       interpolation
         implementations
           rust
-            rust/src/formal/dialects/rocq.rs trait-method interpolation 1862
+            rust/src/formal/dialects/rocq.rs trait-method interpolation 1890
       ioemitter
         implementations
           javascript
-            js/src/formal/dialects/rocq-actions.js function ioEmitter 271
+            js/src/formal/dialects/rocq-actions.js function ioEmitter 357
       ioparser
         implementations
           javascript
-            js/src/formal/dialects/rocq-actions.js function ioParser 124
+            js/src/formal/dialects/rocq-actions.js function ioParser 210
       item
         implementations
           rust
-            rust/src/formal/dialects/rocq.rs trait-method item 966
+            rust/src/formal/dialects/rocq.rs trait-method item 971
+      listapplication
+        implementations
+          javascript
+            js/src/formal/dialects/rocq-actions.js function listApplication 61
       main
         implementations
           rust
-            rust/src/formal/dialects/rocq.rs trait-method main 2122
+            rust/src/formal/dialects/rocq.rs trait-method main 2156
       notequal
         implementations
           rust
-            rust/src/formal/dialects/rocq.rs function not_equal 953
+            rust/src/formal/dialects/rocq.rs function not_equal 958
       primary
         implementations
           rust
-            rust/src/formal/dialects/rocq.rs trait-method primary 1078
+            rust/src/formal/dialects/rocq.rs trait-method primary 1083
       program
         implementations
           rust
-            rust/src/formal/dialects/rocq.rs trait-method program 2051
+            rust/src/formal/dialects/rocq.rs trait-method program 2078
       quote
         implementations
           rust
-            rust/src/formal/dialects/rocq.rs trait-method quote 1685
+            rust/src/formal/dialects/rocq.rs trait-method quote 1711
+      rebind
+        implementations
+          javascript
+            js/src/formal/dialects/rocq-actions.js function rebind 28
       rocq
         implementations
           javascript
-            js/src/formal/dialects/rocq.js VariableDeclarator rocq 1347
+            js/src/formal/dialects/rocq.js VariableDeclarator rocq 1301
       statement
         implementations
           rust
-            rust/src/formal/dialects/rocq.rs trait-method statement 1011
-            rust/src/formal/dialects/rocq.rs trait-method statement 1876
+            rust/src/formal/dialects/rocq.rs trait-method statement 1016
+            rust/src/formal/dialects/rocq.rs trait-method statement 1904
+      unitargument
+        implementations
+          javascript
+            js/src/formal/dialects/rocq-actions.js VariableDeclarator unitArgument 6
   'module:js/src/formal/dialects/ruby.js'
     kind module
     files
