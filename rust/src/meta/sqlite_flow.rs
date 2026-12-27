@@ -433,19 +433,30 @@ impl<'a> Builder<'a> {
             self.counters.remove(key);
         }
         if item.is("While") {
-            // Preserve the independent cursor advances required by the
-            // indexed recurrence validator.
+            // Permit read-only lookup tables, but reject feedback into a
+            // cursor from a vector modified in the same loop.
             let mut tested = BTreeSet::new();
             walk(self.plan.steps[start].guard.as_ref()?, |n| {
                 if n.is("Name") {
                     tested.insert(n.str("name").unwrap_or_default().to_owned());
                 }
             });
-            for step in &self.plan.steps[start + 1..] {
+            let body = &self.plan.steps[start + 1..];
+            let written: BTreeSet<_> = body.iter().filter_map(|s| s.key.as_deref()).collect();
+            for step in body {
                 if step.key.as_ref().is_some_and(|k| tested.contains(k)) {
-                    let mut indexed = false;
-                    walk(step.value.as_ref()?, |n| indexed |= n.is("Index"));
-                    if indexed {
+                    let value = step.value.as_ref()?;
+                    if value.is("IndexAssignment") {
+                        continue;
+                    }
+                    let mut feedback = false;
+                    walk(value, |n| {
+                        feedback |= n.is("Index")
+                            && n.node("array")
+                                .and_then(|a| a.str("name"))
+                                .is_some_and(|key| written.contains(key));
+                    });
+                    if feedback {
                         return None;
                     }
                 }
@@ -480,7 +491,7 @@ impl<'a> Builder<'a> {
                 }
                 "Declaration" | "Assignment" if item.node("value").is_some_and(vector::creates) => {
                     let key = item.str("name")?;
-                    if depth != 0 {
+                    if depth != 0 && !item.is("Declaration") {
                         return None;
                     }
                     let value = vector::init(item.node("value")?, &scope, &fail, false)?;

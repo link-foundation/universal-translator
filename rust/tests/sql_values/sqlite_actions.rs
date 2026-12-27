@@ -1,5 +1,5 @@
 use std::collections::BTreeMap;
-use universal_translator::{Options, Translator, check_equivalence};
+use universal_translator::{Mode, Options, Translator, check_equivalence};
 
 fn scripts() -> BTreeMap<String, String> {
     serde_json::from_str(include_str!("../fixtures/sqlite-actions.json")).unwrap()
@@ -258,4 +258,37 @@ console.log(xs[0]);";
     let smaller = sql.replace("json_array(8, 9, 10)", "json_array(8)");
     assert_ne!(sql, smaller);
     assert!(translator.to_meta(&smaller, "sql").is_err());
+}
+
+#[test]
+fn loop_local_arrays_and_read_only_cursor_lookups() {
+    let translator = Translator::new();
+    let source = "const next = [2, 3, 1];
+let cursor = 0;
+while (cursor < 3) {
+  const seen = [7, 8, 9];
+  console.log(seen[cursor]);
+  seen[2] = 0;
+  cursor = next[cursor];
+}";
+    let checked = check_equivalence(
+        &translator,
+        (source, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(checked.equivalent, "{:?}", checked.differences);
+    for changed in [
+        source.replace("2, 3, 1", "2, 3, 0"),
+        source.replace("7, 8, 9", "7, 8"),
+        source.replace("seen[2] = 0;", "next[1] = 3;"),
+        format!("{source}\nconsole.log(seen[0]);"),
+    ] {
+        assert!(
+            translator
+                .translate(&changed, "javascript", "sql", Mode::Literal)
+                .is_err()
+        );
+    }
 }

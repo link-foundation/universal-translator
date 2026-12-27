@@ -549,3 +549,29 @@ console.log(xs[0]);`;
     translator.translate(`${source}\nconsole.log(xs[1]);`, 'javascript', 'sql')
   );
 });
+
+it('resets loop-local vectors and follows read-only SQLite cursor tables', () => {
+  const source = `const next = [2, 3, 1];
+let cursor = 0;
+while (cursor < 3) {
+  const seen = [7, 8, 9];
+  console.log(seen[cursor]);
+  seen[2] = 0;
+  cursor = next[cursor];
+}`;
+  const checked = checkEquivalence(translator, {
+    source,
+    from: 'javascript',
+    to: 'sql',
+  });
+  assert.ok(checked.equivalent, JSON.stringify(checked.differences));
+  assert.equal(execute(checked.translation), '7\n9\n8\n');
+  for (const changed of [
+    source.replace('2, 3, 1', '2, 3, 0'),
+    source.replace('7, 8, 9', '7, 8'),
+    source.replace('seen[2] = 0;', 'next[1] = 3;'),
+    `${source}\nconsole.log(seen[0]);`,
+  ]) {
+    assert.throws(() => translator.translate(changed, 'javascript', 'sql'));
+  }
+});

@@ -263,17 +263,23 @@ function requireStableEnd(steps, start) {
 }
 
 function requireIndependentCursor(test, steps, start) {
-  // Keep cursor advances independent of array contents, as required
-  // by the indexed recurrence validator.
+  // A read-only lookup can advance a cursor. Keep the indexed recurrence
+  // restriction on feedback from a vector modified in the same loop.
   const tested = new Set();
   walk(test, (part) => {
     if (part.kind === 'Name') {
       tested.add(part.name);
     }
   });
-  for (const row of steps.slice(start + 1)) {
-    if (tested.has(row.key)) {
-      walk(row.value, (part) => requireFlow(part.kind !== 'Index'));
+  const body = steps.slice(start + 1);
+  const written = new Set(body.map((row) => row.key));
+  for (const row of body) {
+    if (tested.has(row.key) && row.value.kind !== 'IndexAssignment') {
+      walk(row.value, (part) => {
+        if (part.kind === 'Index') {
+          requireFlow(!written.has(part.array.name));
+        }
+      });
     }
   }
 }
@@ -409,7 +415,7 @@ function compile(statements) {
   // each allocation in order and rejects scalar columns and stale indices.
   function allocate(item, scope, depth) {
     const { name: key, value } = item;
-    requireFlow(depth === 0);
+    requireFlow(depth === 0 || item.kind === 'Declaration');
     const initial =
       value.kind === 'NewArray'
         ? newVector(value, scope, fail, false)
