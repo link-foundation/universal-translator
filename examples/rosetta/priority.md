@@ -287,10 +287,33 @@ the meaning and output of the translation into JavaScript. Append page
 numbers to check a subset. The priority jobs also check the reverse
 direction and run both translation engines.
 
+## Compile-time calculation and Code Golf
+
+Run `bun --smol experiments/issue-89/compile-and-golf.mjs` with Python 3
+available to check the task requirements beyond the shared output runs.
+
+[Compile-time calculation](3157.json) uses a product of ten integer
+literals. The probe checks that Bun with syntax minification enabled emits
+only a call that prints the folded constant. It also inspects the compiled
+Python instructions for the value of `math.factorial(10)` and checks that
+no multiplication remains. These checks depend on the compiler and its
+settings. JavaScript does not require this optimization, and this example
+does not establish folding for loops, arbitrary calls or runtime inputs.
+The other profiles check the numerical result only.
+
+[Code Golf](14052.json) checks the exact nine bytes with no trailing
+newline. The shared inputs use literals. The probe also runs two compact
+Bun programs with empty environments and no input, one with a string and
+one using only numeric bytes for the message. It reports their source
+sizes without claiming a minimum. The numeric variant uses Bun and Buffer
+APIs outside the shared translation cases.
+
 ## Programs
 
 | Page                | Required behavior and input choices                                                                                                                                                         |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [3157](3157.json)   | Compute 10! from literal factors. Check constant folding with the separate Bun and Python probe.                                                                                            |
+| [14052](14052.json) | Emit Code Golf without a newline. Check the literal-free Bun variant separately.                                                                                                            |
 | [657](657.json)     | Return a boolean by trial division. Print 1 or 0 for each result, including negative inputs, zero, one, two, squares of primes and a product of distinct primes.                            |
 | [1216](1216.json)   | Find the greatest element of a nonempty collection of runtime length. Include a singleton, negative values, ties and both endpoints.                                                        |
 | [1390](1390.json)   | Compute the Ackermann function on nonnegative arguments through (3, 2). The expected rows for levels 0 through 3 are n+1, n+2, 2n+3 and 2^(n+3)−3.                                          |
