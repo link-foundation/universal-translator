@@ -146,3 +146,36 @@ it('respects PHP copies before and after conditional stores', () => {
     execFileSync(process.execPath, ['-e', output], { encoding: 'utf8' })
   ).toBe('2\n7\n');
 });
+
+it('counts only executed append sites across both conditional branches', () => {
+  const source =
+    'const xs = [1, 2]; const ys = xs; if (ys[0] === 1) { ys[0] = 7; if (xs[0] === 7) ys.push(ys[0]); } else { ys.push(5); } console.log(xs[0]); console.log(xs.length);';
+  const expected =
+    'const xs = [1, 2, 0, 0]; let utcount0 = 2; if (xs[0] === 1) { xs[0] = 7; if (xs[0] === 7) { xs[utcount0] = xs[0]; utcount0 = utcount0 + 1; } } else { xs[utcount0] = 5; utcount0 = utcount0 + 1; } console.log(xs[0]); console.log(utcount0);';
+  const read = (text) => translator.toMeta(text, 'javascript');
+  expect(meaningDifference(read(expected), read(source))).toBeUndefined();
+  for (const [input, stdout] of [
+    [source, '7\n3\n'],
+    [source.replace('=== 7', '=== 9'), '7\n2\n'],
+    [source.replace('[1, 2]', '[4, 2]'), '4\n3\n'],
+  ]) {
+    const output = translator.translate(input, 'javascript', 'javascript');
+    expect(
+      execFileSync(process.execPath, ['-e', output], { encoding: 'utf8' })
+    ).toBe(stdout);
+  }
+});
+
+it('leaves storage alone when the unused suffix might be observed or the cursor name is taken', () => {
+  for (const extra of [
+    'const UTCOUNT0 = 9;',
+    'console.log(xs[2]);',
+    'console.log(xs);',
+    'xs[2] = 3;',
+  ]) {
+    const source = `const xs = [1, 2]; xs[0] = 7; if (xs[0] === 7) xs.push(5); ${extra} console.log(xs.length);`;
+    const { statements } = translator.toMeta(source, 'javascript').main;
+    expect(statements.at(-1).value.kind).toBe('Length');
+    expect(statements[0].value.elements.length).toBe(2);
+  }
+});

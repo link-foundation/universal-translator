@@ -51,6 +51,7 @@ fn plan(main: &Node) -> Option<(String, usize, usize)> {
             .is_some_and(|i| natural(i) && i.number("value").is_some_and(|n| n < initial as f64))
     };
     let mut stores = false;
+    let mut length_read = false;
     let mut appends = 0;
     let mut references = 0;
     let mut receivers = 0;
@@ -68,6 +69,7 @@ fn plan(main: &Node) -> Option<(String, usize, usize)> {
                 && receiver(item, &array)
             {
                 receivers += 1;
+                length_read |= item.is("Length");
                 safe &= !item.is("Index") || in_bounds(item);
             }
             safe &= match item.kind.as_str() {
@@ -99,7 +101,7 @@ fn plan(main: &Node) -> Option<(String, usize, usize)> {
         }
     }
     // A bare use (including another alias) could expose the unused suffix.
-    (stores && references == receivers && initial + appends <= 16_384)
+    (stores && length_read && references == receivers && initial + appends <= 16_384)
         .then_some((array, initial, appends))
 }
 

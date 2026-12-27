@@ -24,7 +24,12 @@ fn leaves_unproven_growth_and_existing_count_names_alone() {
         let program = translator.to_meta(&source, "javascript").unwrap();
         let statements = program.node("main").unwrap().nodes("statements");
         assert!(
-            statements.iter().all(|s| s.str("name") != Some("utcount0")),
+            statements
+                .last()
+                .unwrap()
+                .node("value")
+                .unwrap()
+                .is("Length"),
             "{source}"
         );
         assert_eq!(
