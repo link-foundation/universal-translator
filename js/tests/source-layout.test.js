@@ -149,3 +149,26 @@ it('separates comment ranges across a statement and mixed line endings', () => {
     }
   }
 });
+
+it('keeps separate comment tokens for program notes and statement notes', () => {
+  const notes =
+    'Note: π 😀\r\n\t \nNote: 漢字 β\r\n\nCreate value_ with value 5.';
+  const program = t.toMeta(notes, 'english');
+  const comments = program.layout.syntax.children.filter(
+    (child) => child.type === 'comment'
+  );
+  expect(comments.map(({ text, start, end }) => [text, start, end])).toEqual([
+    ['Note: π 😀', 0, 13],
+    ['Note: 漢字 β', 18, 33],
+  ]);
+});
+
+it('retains whitespace between adjacent machine instructions and comments', () => {
+  for (const id of machineTargetIds) {
+    const written = t.translate(source, 'javascript', id);
+    const spaced = written.replaceAll('\n', '\r\n\t \n');
+    const meta = t.toMeta(spaced, id);
+    expect(reconstructConcrete(meta.layout.syntax)).toBe(spaced);
+    expect(formatMeta(meta)).toBe(formatMeta(t.toMeta(written, id)));
+  }
+});

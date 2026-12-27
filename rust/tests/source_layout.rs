@@ -141,3 +141,54 @@ fn separates_comment_ranges_across_a_statement_and_mixed_line_endings() {
         }
     }
 }
+
+#[test]
+fn keeps_separate_comment_tokens_for_program_notes_and_statement_notes() {
+    let source = "Note: π 😀\r\n\t \nNote: 漢字 β\r\n\nCreate value_ with value 5.";
+    let program = Translator::new().to_meta(source, "english").unwrap();
+    let comments: Vec<_> = program
+        .concrete()
+        .unwrap()
+        .nodes("children")
+        .into_iter()
+        .filter(|child| child.str("type") == Some("comment"))
+        .map(|child| {
+            (
+                child.str("text").unwrap(),
+                child.number("start").unwrap(),
+                child.number("end").unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        comments,
+        [("Note: π 😀", 0., 13.), ("Note: 漢字 β", 18., 33.)]
+    );
+}
+
+#[test]
+fn blank_lines_between_machine_instructions_preserve_meaning_and_bytes() {
+    let t = Translator::new();
+    for id in universal_translator::translator::machine_target_ids() {
+        let written = t
+            .translate(
+                "// π\nconst x = 1;\nconsole.log(x + 2);\n",
+                "javascript",
+                id,
+                Mode::default(),
+            )
+            .unwrap();
+        let spaced = written.replace('\n', "\r\n\t \n");
+        let meta = t.to_meta(&spaced, id).unwrap();
+        assert_eq!(
+            reconstruct_concrete(meta.concrete().unwrap()).unwrap(),
+            spaced,
+            "{id}"
+        );
+        assert_eq!(
+            meta.to_ast(),
+            t.to_meta(&written, id).unwrap().to_ast(),
+            "{id}"
+        );
+    }
+}

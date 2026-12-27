@@ -53,11 +53,12 @@ function tracked(text, source, positions) {
 
 export function sourceLines(source) {
   const lines = source.split('\n').map((line) => line.trim());
+  // Filter only after recording physical positions for the source map.
   return tracked(
     lines,
     source,
     lines.map((_, index) => index)
-  );
+  ).filter(Boolean);
 }
 
 export function linesOrigin(lines, start, length = 1) {

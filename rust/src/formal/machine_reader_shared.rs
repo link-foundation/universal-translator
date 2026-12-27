@@ -181,11 +181,13 @@ pub(super) fn group<'t>(captures: &'t Captures, index: usize) -> &'t str {
 }
 
 pub(super) fn trimmed_lines(source: &str) -> Vec<String> {
-    let lines = source
+    let mut lines = source
         .split('\n')
         .map(|line| line.trim().to_owned())
         .collect::<Vec<_>>();
+    // Register physical positions before discarding blank instruction lines.
     register_source_lines(source, &lines);
+    lines.retain(|line| !line.is_empty());
     lines
 }
 
