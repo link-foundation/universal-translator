@@ -1,6 +1,6 @@
 // A target declaration may copy an array or move it out of its owner.
-// Resolve storage while the source language is known. Only straight-line
-// locals without escape or shadowing are eligible.
+// Resolve storage while the source language is known. Bindings must be
+// straight-line, but writes to the same allocations can be conditional.
 import { librarySpellings } from '../meta/ontology.js';
 import { usedNames } from '../meta/for-each.js';
 import { inheritOrigin } from '../translation/source-origins.js';
@@ -26,6 +26,8 @@ const shared = new Set([
 ]);
 const simple = new Set([
   'Declaration',
+  'If',
+  'Block',
   'ArrayLiteral',
   'IndexAssignment',
   'ArrayAppend',
@@ -59,14 +61,10 @@ function storage(lines, copy) {
   const literals = new Map();
   const stores = new Set();
   for (const line of lines) {
-    if (!localStatement(line, owners)) {
+    if (!localStatement(line, owners, stores, copy)) {
       return undefined;
     }
     const { kind, name, value, type } = line;
-    const changed = storedName(line, copy, owners);
-    if (changed) {
-      stores.add(changed);
-    }
     if (kind !== 'Declaration') {
       continue;
     }
@@ -87,13 +85,18 @@ function storage(lines, copy) {
   return stores.size ? plan(owners, literals, stores, copy) : undefined;
 }
 
-function localStatement(line, owners) {
+function localStatement(line, owners, stores, copy) {
   let safe = true;
   walk(line, (current) => {
     safe &&=
       simple.has(current.kind) &&
+      (current.kind !== 'Declaration' || current === line) &&
       (!['Name', 'IndexAssignment'].includes(current.kind) ||
         owners.has(current.name));
+    const changed = storedName(current, copy, owners);
+    if (changed) {
+      stores.add(changed);
+    }
   });
   return safe;
 }
@@ -198,7 +201,7 @@ function aliasAppend(line, methods, aliases) {
 function typedBindings(main, language) {
   if (
     !['javascript', 'typescript', 'python', 'ruby'].includes(language) ||
-    !main.statements.some((s) => s.kind === 'Evaluate')
+    !main.statements.some((s) => ['Evaluate', 'If'].includes(s.kind))
   ) {
     return main;
   }
@@ -215,6 +218,9 @@ function typedBindings(main, language) {
     if (line.kind === 'Assignment') {
       aliases.delete(line.name);
     }
+    if (line.kind === 'If') {
+      return rewrite(line, (item) => aliasAppend(item, methods, aliases));
+    }
     return aliasAppend(line, methods, aliases);
   });
   return inheritOrigin({ ...main, statements }, main);
@@ -226,9 +232,16 @@ export function resolveArrayAliases(program, language) {
   if (
     (!copy && !shared.has(language)) ||
     program.functions?.length ||
-    lines?.some((s) => s.kind === 'ArrayAppend') ||
     !lines?.some((s) => s.kind === 'Declaration' && s.value?.kind === 'Name')
   ) {
+    return program;
+  }
+  // Preserve growth checks for calls already recognized on the owner.
+  let existingAppend = false;
+  walk(lines, (item) => {
+    existingAppend ||= item.kind === 'ArrayAppend';
+  });
+  if (existingAppend) {
     return program;
   }
   const bindings = copy

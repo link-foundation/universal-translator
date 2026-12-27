@@ -156,12 +156,29 @@ fn alias_growth_observes_the_detached_allocation_in_order() {
 }
 
 #[test]
-fn conditional_or_incompatible_alias_calls_are_not_portable_appends() {
+fn conditional_stores_and_appends_keep_the_original_allocation() {
+    let translator = Translator::new();
+    let source = "const xs = [1, 2]; const ys = xs; if (ys[0] === 1) { ys[0] = 7; if (xs[0] === 7) ys.push(ys[0]); } else { ys[0] = 5; } console.log(xs[0]); console.log(xs.length);";
+    let direct = source.replace("const ys = xs; ", "").replace("ys", "xs");
+    let expected = translator.to_meta(&direct, "javascript").unwrap();
+    for target in ["php", "python"] {
+        let output = translator
+            .translate(source, "javascript", target, Mode::default())
+            .unwrap();
+        assert!(!output.contains("ys"), "{output}");
+        let read = translator.to_meta(&output, target).unwrap();
+        assert_eq!(meaning_difference(&expected, &read), None, "{output}");
+    }
+}
+
+#[test]
+fn unproven_or_incompatible_alias_calls_are_not_portable_appends() {
     let translator = Translator::new();
     for effect in [
         r#"ys.push("a");"#,
         "ys.push(3, 4);",
-        "if (true) ys.push(3);",
+        r#"if (true) ys.push("a");"#,
+        "if (true) { const zs = ys; ys.push(3); }",
         "other(ys); ys.push(3);",
     ] {
         let source = format!("const xs = [1, 2]; const ys = xs; {effect} console.log(xs.length);");
@@ -171,5 +188,19 @@ fn conditional_or_incompatible_alias_calls_are_not_portable_appends() {
                 .is_err(),
             "{source}"
         );
+    }
+}
+
+#[test]
+fn respects_php_copies_before_and_after_conditional_stores() {
+    let translator = Translator::new();
+    let before = r#"<?php $xs = [1, 2]; $ys = $xs; if ($xs[0] === 1) { $ys[0] = 7; } echo $xs[0] . "\n"; echo $ys[0] . "\n";"#;
+    let after =
+        r#"<?php $xs = [1, 2]; if ($xs[0] === 1) { $xs[0] = 7; } $ys = $xs; echo $ys[0] . "\n";"#;
+    for (source, declaration) in [(before, "const ys = [1, 2];"), (after, "const ys = xs;")] {
+        let output = translator
+            .translate(source, "php", "javascript", Mode::default())
+            .unwrap();
+        assert!(output.contains(declaration), "{output}");
     }
 }

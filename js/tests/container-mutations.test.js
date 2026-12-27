@@ -102,11 +102,26 @@ it('observes growth in order through aliases of a detached allocation', () => {
   ).toBe('2\n3\n1\n2\n');
 });
 
-it('leaves unproven, conditional and incompatible alias calls unresolved', () => {
+it('keeps conditional stores and appends on the original allocation', () => {
+  const source =
+    'const xs = [1, 2]; const ys = xs; if (ys[0] === 1) { ys[0] = 7; if (xs[0] === 7) ys.push(ys[0]); } else { ys[0] = 5; } console.log(xs[0]); console.log(xs.length);';
+  const direct = source.replace('const ys = xs; ', '').replaceAll('ys', 'xs');
+  const expected = translator.toMeta(direct, 'javascript');
+  for (const target of ['php', 'python']) {
+    const output = translator.translate(source, 'javascript', target);
+    expect(output).not.toContain('ys');
+    expect(
+      meaningDifference(expected, translator.toMeta(output, target))
+    ).toBeUndefined();
+  }
+});
+
+it('leaves unproven and incompatible alias calls unresolved', () => {
   for (const effect of [
     'ys.push("a");',
     'ys.push(3, 4);',
-    'if (true) ys.push(3);',
+    'if (true) ys.push("a");',
+    'if (true) { const zs = ys; ys.push(3); }',
     'other(ys); ys.push(3);',
   ]) {
     const source = `const xs = [1, 2]; const ys = xs; ${effect} console.log(xs.length);`;
@@ -114,4 +129,15 @@ it('leaves unproven, conditional and incompatible alias calls unresolved', () =>
       translator.translate(source, 'javascript', 'python')
     ).toThrow();
   }
+});
+
+it('respects PHP copies before and after conditional stores', () => {
+  const before = String.raw`<?php $xs = [1, 2]; $ys = $xs; if ($xs[0] === 1) { $ys[0] = 7; } echo $xs[0] . "\n"; echo $ys[0] . "\n";`;
+  const after = String.raw`<?php $xs = [1, 2]; if ($xs[0] === 1) { $xs[0] = 7; } $ys = $xs; echo $ys[0] . "\n";`;
+  expect(translator.translate(before, 'php', 'javascript')).toContain(
+    'const ys = [1, 2];'
+  );
+  expect(translator.translate(after, 'php', 'javascript')).toContain(
+    'const ys = xs;'
+  );
 });

@@ -2,21 +2,6 @@
 use super::{HashMap, HashSet, Node, walk};
 use crate::meta::{rewrite, rewrite_opt};
 
-fn local_statement(line: &Node, owners: &HashMap<String, String>) -> bool {
-    let mut safe = true;
-    walk(line, |item| {
-        safe &= match item.kind.as_str() {
-            "Name" | "IndexAssignment" => item
-                .str("name")
-                .is_some_and(|name| owners.contains_key(name)),
-            "Declaration" | "ArrayLiteral" | "ArrayAppend" | "Print" | "Number" | "Text"
-            | "Boolean" | "Index" | "Length" | "Binary" | "Unary" => true,
-            _ => false,
-        };
-    });
-    safe
-}
-
 #[derive(Default)]
 struct Storage {
     owners: HashMap<String, String>,
@@ -25,23 +10,43 @@ struct Storage {
 }
 
 impl Storage {
+    // Branches may write the same allocations, but cannot change bindings.
+    fn local_statement(&mut self, line: &Node, copy: bool) -> bool {
+        let mut safe = true;
+        walk(line, |item| {
+            safe &= match item.kind.as_str() {
+                "Name" => item
+                    .str("name")
+                    .is_some_and(|name| self.owners.contains_key(name)),
+                "IndexAssignment" | "ArrayAppend" => {
+                    let receiver = if item.is("ArrayAppend") {
+                        item.node("array")
+                    } else {
+                        Some(item)
+                    };
+                    receiver.and_then(|r| r.str("name")).is_some_and(|name| {
+                        let Some(owner) = self.owners.get(name) else {
+                            return false;
+                        };
+                        self.stores
+                            .insert(if copy { name.to_owned() } else { owner.clone() });
+                        true
+                    })
+                }
+                "Declaration" => line.is("Declaration"),
+                "If" | "Block" | "ArrayLiteral" | "Print" | "Number" | "Text" | "Boolean"
+                | "Index" | "Length" | "Binary" | "Unary" => true,
+                _ => false,
+            };
+        });
+        safe
+    }
+
     fn analyze(lines: &[&Node], copy: bool) -> Option<Self> {
         let mut data = Self::default();
         for line in lines {
-            if !local_statement(line, &data.owners) {
+            if !data.local_statement(line, copy) {
                 return None;
-            }
-            if line.is("ArrayAppend") {
-                let name = line.node("array")?.str("name")?;
-                data.stores.insert(data.owners.get(name)?.clone());
-            }
-            if line.is("IndexAssignment") {
-                let name = line.str("name")?;
-                data.stores.insert(if copy {
-                    name.to_owned()
-                } else {
-                    data.owners.get(name)?.clone()
-                });
             }
             if !line.is("Declaration") {
                 continue;
@@ -189,7 +194,10 @@ fn alias_append(line: &Node, methods: &[&str], aliases: &HashMap<String, String>
 
 fn typed_bindings(main: &Node, language: &str) -> Node {
     if !matches!(language, "javascript" | "typescript" | "python" | "ruby")
-        || !main.nodes("statements").iter().any(|s| s.is("Evaluate"))
+        || !main
+            .nodes("statements")
+            .iter()
+            .any(|s| s.is("Evaluate") || s.is("If"))
     {
         return main.clone();
     }
@@ -212,7 +220,11 @@ fn typed_bindings(main: &Node, language: &str) -> Node {
         {
             aliases.remove(name);
         }
-        if let Some(append) = alias_append(line, &methods, &aliases) {
+        if line.is("If") {
+            *line = rewrite(line.clone(), |item| {
+                alias_append(&item, &methods, &aliases).unwrap_or(item)
+            });
+        } else if let Some(append) = alias_append(line, &methods, &aliases) {
             *line = append;
         }
     }
@@ -248,11 +260,16 @@ pub(super) fn resolve_array_aliases(program: Node, language: &str) -> Node {
     };
     let lines = main.nodes("statements");
     let copy = language == "php";
-    if lines.iter().any(|s| s.is("ArrayAppend"))
-        || !lines
-            .iter()
-            .any(|s| s.is("Declaration") && s.node("value").is_some_and(|v| v.is("Name")))
+    if !lines
+        .iter()
+        .any(|s| s.is("Declaration") && s.node("value").is_some_and(|v| v.is("Name")))
     {
+        return program;
+    }
+    // Preserve growth checks for calls already recognized on the owner.
+    let mut existing_append = false;
+    walk(main, |item| existing_append |= item.is("ArrayAppend"));
+    if existing_append {
         return program;
     }
     let bindings = if copy {
