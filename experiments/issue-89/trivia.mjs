@@ -24,15 +24,16 @@ const groups = {
 };
 const marker = 'π 😀';
 const secondMarker = '漢字 β';
+const statementMarker = 'ثالث 🎲';
 const sample = `// ${marker}\nconst value = 5;\nconsole.log(value + 2);\n`;
-function declarationSample(id) {
-  const source = `// ${marker}
+function declarationSample(id, separate = false) {
+  const source = `// ${marker}${separate ? '\n' : ''}
 // ${secondMarker}
 function plus(a) {
   const value = 5;
   return a + value;
 }
-console.log(plus(2));
+${separate ? `// ${statementMarker}\n` : ''}console.log(plus(2));
 `;
   return translator
     .translate(source, 'javascript', id)
@@ -75,13 +76,64 @@ function samples(group, id) {
   return {
     ...(group === 'query'
       ? {}
-      : { declaration: declarationSample(id), nested: nestedSample(id) }),
+      : {
+          declaration: declarationSample(id),
+          ownership: declarationSample(id, true),
+          nested: nestedSample(id),
+        }),
     adjacent,
     paired: paired.trimEnd().replaceAll('\r\n', '\n').replace('\n', '\r\n'),
     lf: `${body}\n`,
     eof: body,
     crlf: `${body.replaceAll('\n', '\r\n')}\r\n\t \r\n`,
   };
+}
+
+function checkOwnership(meta, sequence, comments) {
+  const fn = meta.functions[0];
+  assert.deepEqual(meta.comments, [marker]);
+  assert.deepEqual(fn.comments, [secondMarker]);
+  const notes = meta.main.statements.filter((s) => s.kind === 'Comment');
+  assert.deepEqual(
+    notes.map((s) => s.text),
+    [statementMarker]
+  );
+  const header = (owner) =>
+    owner.layout.references.find(
+      (ref) => ref.field === 'comments' && ref.index === 0
+    );
+  const ranges = [header(meta), header(fn), notes[0].layout];
+  for (const [i, token] of comments.entries()) {
+    assert.equal(ranges[i].start, token.start);
+    assert.equal(ranges[i].end, token.end);
+  }
+  // Fortran puts the main program before its contained functions.
+  const owners = ['comments', 'functions', 'main.statements'];
+  const expected = comments
+    .map((token, i) => ({ token, field: owners[i] }))
+    .sort((a, b) => a.token.start - b.token.start)
+    .map(({ field }) => field);
+  const actual = sequence.items.filter(
+    ({ field, value }) =>
+      owners.includes(field) &&
+      (field !== 'main.statements' || value.kind === 'Comment')
+  );
+  assert.deepEqual(
+    actual.map(({ field }) => field),
+    expected
+  );
+  const statement = actual.find(({ field }) => field === 'main.statements');
+  assert.equal(statement.start, comments[2].start);
+  assert.equal(statement.end, comments[2].end);
+}
+
+function markersFor(layout) {
+  if (layout === 'ownership') {
+    return [marker, secondMarker, statementMarker];
+  }
+  return ['declaration', 'nested', 'paired', 'adjacent'].includes(layout)
+    ? [marker, secondMarker]
+    : [marker];
 }
 
 function check(id, source, layout) {
@@ -106,11 +158,7 @@ function check(id, source, layout) {
   }
   assert.equal(position, bytes.length);
   assert.equal(syntax.end, position);
-  const markers = ['declaration', 'nested', 'paired', 'adjacent'].includes(
-    layout
-  )
-    ? [marker, secondMarker]
-    : [marker];
+  const markers = markersFor(layout);
   const comments = markers.map((label) => {
     const matches = syntax.children.filter(
       (c) => c.type === 'comment' && c.text.includes(label)
@@ -127,6 +175,9 @@ function check(id, source, layout) {
   });
   if (comments.length === 2) {
     assert.ok(comments[0].end < comments[1].start, 'expected separate tokens');
+  }
+  if (layout === 'ownership') {
+    checkOwnership(meta, sequence, comments);
   }
   if (layout === 'declaration') {
     const fn = meta.functions[0];

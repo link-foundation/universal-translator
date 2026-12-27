@@ -68,6 +68,20 @@ function importRanges(value, syntax) {
     : [];
 }
 
+// Lifted functions may have no span of their own. Use the first known
+// declaration comment to order the group without assigning its byte range
+// to a function or moving undocumented siblings past it.
+function functionGroupStart(value) {
+  for (const fn of value.functions ?? []) {
+    for (const origin of commentOrigins(fn.comments)) {
+      const first = bounds(origin);
+      if (first) {
+        return first.start;
+      }
+    }
+  }
+}
+
 function references(value, syntax) {
   const result = [];
   for (const [key, child] of Object.entries(value)) {
@@ -93,7 +107,13 @@ function references(value, syntax) {
       result.push(reference(key, undefined, child));
     }
   }
-  return result.sort((a, b) => (a.start ?? Infinity) - (b.start ?? Infinity));
+  const groupStart =
+    value.kind === 'Program' ? functionGroupStart(value) : undefined;
+  const position = (ref) =>
+    ref.start ??
+    (ref.field === 'functions' ? groupStart : undefined) ??
+    Infinity;
+  return result.sort((a, b) => position(a) - position(b));
 }
 
 function nodeLayout() {

@@ -288,3 +288,68 @@ fn keeps_python2_encoding_header_out_of_declaration_comments() {
         );
     }
 }
+
+#[test]
+fn file_function_and_statement_comments_follow_their_owners() {
+    let source = "// π 😀
+
+function first(a) {
+  return a + 1;
+}
+// 漢字 β
+function plus(a) {
+  const value = 5;
+  return a + value;
+}
+// ثالث 🎲
+console.log(plus(first(2)));";
+    let t = Translator::new();
+    for id in ["javascript", "fortran", "agda"]
+        .into_iter()
+        .chain(universal_translator::translator::machine_target_ids())
+    {
+        let input = t
+            .translate(source, "javascript", id, Mode::default())
+            .unwrap()
+            .replace("\r\n", "\n")
+            .replace('\n', "\r\n");
+        let program = t.to_meta(&input, id).unwrap();
+        assert_eq!(program.texts("comments"), ["π 😀"], "{id}");
+        let functions = program.nodes("functions");
+        assert!(functions[0].texts("comments").is_empty(), "{id}");
+        assert_eq!(functions[1].texts("comments"), ["漢字 β"], "{id}");
+        let main = program.node("main").unwrap();
+        assert_eq!(
+            main.nodes("statements")[0].str("text"),
+            Some("ثالث 🎲"),
+            "{id}"
+        );
+        let sequence = program.to_sequence();
+        assert_eq!(
+            reconstruct_concrete(sequence.concrete().unwrap()).unwrap(),
+            input,
+            "{id}"
+        );
+        let positions = sequence
+            .nodes("items")
+            .into_iter()
+            .map(|item| {
+                (
+                    item.str("field").unwrap(),
+                    item.number("index").unwrap() as usize,
+                )
+            })
+            .collect::<Vec<_>>();
+        let functions = [("functions", 0), ("functions", 1)];
+        let statements = [("main.statements", 0), ("main.statements", 1)];
+        let groups = if id == "fortran" {
+            [statements, functions]
+        } else {
+            [functions, statements]
+        };
+        let expected = std::iter::once(("comments", 0))
+            .chain(groups.into_iter().flatten())
+            .collect::<Vec<_>>();
+        assert_eq!(positions, expected, "{id}");
+    }
+}

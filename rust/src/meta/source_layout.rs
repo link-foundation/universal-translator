@@ -114,7 +114,25 @@ fn references(node: &Node) -> Vec<Node> {
             }
         }
     }
-    refs.sort_by_key(|r| r.number("start").unwrap_or(f64::INFINITY) as usize);
+    // A lifted function may have no span. Order the whole function group
+    // by its first known declaration comment so undocumented siblings stay
+    // in order. The comment range still belongs only to the comment.
+    let group_start = node.nodes("functions").into_iter().find_map(|function| {
+        comment_origins(function, "comments")
+            .into_iter()
+            .flatten()
+            .find_map(|origin| bounds(&origin).map(|span| span.0))
+    });
+    refs.sort_by_key(|r| {
+        let fallback = match r.str("field") {
+            Some("functions") => group_start,
+            _ => None,
+        };
+        r.number("start")
+            .map(|n| n as usize)
+            .or(fallback)
+            .unwrap_or(usize::MAX)
+    });
     refs
 }
 

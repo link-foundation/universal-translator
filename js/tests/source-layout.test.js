@@ -228,3 +228,39 @@ it('keeps the Python 2 encoding header out of declaration comments', () => {
     expect(meta.functions[0].comments).toContain(header.slice(2));
   }
 });
+
+it('orders file, function and statement comments with their owners', () => {
+  const text = `// π 😀
+
+function first(a) {
+  return a + 1;
+}
+// 漢字 β
+function plus(a) {
+  const value = 5;
+  return a + value;
+}
+// ثالث 🎲
+console.log(plus(first(2)));`;
+  for (const id of ['javascript', 'fortran', 'agda', ...machineTargetIds]) {
+    const input = t
+      .translate(text, 'javascript', id)
+      .replaceAll(/\r?\n/gu, '\r\n');
+    const program = t.toMeta(input, id);
+    expect(program.comments).toEqual(['π 😀']);
+    expect(program.functions.map((fn) => fn.comments)).toEqual([
+      [],
+      ['漢字 β'],
+    ]);
+    expect(program.main.statements[0].text).toBe('ثالث 🎲');
+    const sequence = materializeMeta(program, { representation: 'sequence' });
+    expect(reconstructConcrete(sequence.layout.syntax)).toBe(input);
+    const functions = ['functions[0]', 'functions[1]'];
+    const statements = ['main.statements[0]', 'main.statements[1]'];
+    const order =
+      id === 'fortran' ? [statements, functions] : [functions, statements];
+    expect(
+      sequence.items.map(({ field, index }) => `${field}[${index}]`)
+    ).toEqual(['comments[0]', ...order.flat()]);
+  }
+});

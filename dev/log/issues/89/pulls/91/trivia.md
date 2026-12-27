@@ -19,7 +19,11 @@ for the first line break and LF thereafter, and omits the final newline.
 The fifth layout, `adjacent`, separates two comments by a whitespace-only
 line. The `nested` and `declaration` layouts place two comments inside
 and directly above a function respectively for each profile except SQL.
-The SQL sample is a standalone query.
+The eighth layout, `ownership`, separates a file header from the
+function comment with a blank line in the JavaScript input. A third
+comment precedes the print statement. All three markers are checked
+in each writer's CRLF output. The SQL sample is a standalone query
+and uses only the five layouts without a function.
 CI runs the audit on the programs shard even if a program fails.
 
 Each JSON line names the profile and layout and lists the observed rules,
@@ -33,12 +37,12 @@ excludes the other token. The requested edition must survive materialization.
 
 | Registry | Profiles | Passing layouts | Distinct rule names | Distinct concepts |
 | --- | ---: | ---: | ---: | ---: |
-| Formal including scalar | 39 | 273 | 36 | 18 |
-| Explicit editions | 19 | 133 | 15 | 15 |
-| Natural | 73 | 511 | 1 | 9 |
+| Formal including scalar | 39 | 312 | 36 | 18 |
+| Explicit editions | 19 | 152 | 15 | 15 |
+| Natural | 73 | 584 | 1 | 9 |
 | Query | 1 | 5 | 4 | 5 |
-| Machine | 7 | 49 | 1 | 8 |
-| Combined | 139 | 971 | 37 | 19 |
+| Machine | 7 | 56 | 1 | 8 |
+| Combined | 139 | 1,109 | 37 | 19 |
 
 ## Observations and repairs
 
@@ -54,10 +58,10 @@ expressions does not start a comment.
 
 Pascal, Fortran, Ada, VB, Bash, MATLAB and Rocq retained the token without
 a matching comment production. The new lexical-comment view supplies its byte
-range when the grammar omitted that node. Across all layouts, 361
-cases used the item rule, 562 used source-lines and 48 used lexical-comment.
-Each case counts once per rule, including cases with two comments. In total
-the audit checked 1,525 marked tokens.
+range when the grammar omitted that node. Across all layouts, 412
+cases used the item rule, 643 used source-lines and 55 used lexical-comment.
+Each case counts once per rule, including cases with multiple comments. In total
+the audit checked 1,939 marked tokens.
 
 The first nested probe found missing byte ranges in all 73 natural
 and seven machine profiles. When the reader uses physical line numbers,
@@ -78,6 +82,18 @@ with the concrete source and omit it from semantic comments on Unicode
 input. The paired source-layout tests cover the header with and without
 a shebang, the position of the next comment, emission of a single
 directive and retention of ordinary comments with similar text.
+
+The file and declaration comments had distinct owners and correct byte
+ranges in all 138 applicable profiles. Adding the statement comment
+exposed eight ordering failures. Agda and all seven machine readers
+placed the main statement comment before the function in the sequence
+view even though its token came later. Both engines now use the first
+available declaration comment to order functions that lack their own
+ranges. This leaves the comment range on its owner and keeps adjacent
+undocumented functions in order. The audit compares sequence order with
+the actual token positions, including Fortran's main program before
+its contained function. The paired tests add an undocumented sibling.
+The fallback requires at least one positioned declaration comment.
 
 The adjacent layout exposed missing origins for the first of two natural
 language notes. Both readers now keep grouped origins on the program.
