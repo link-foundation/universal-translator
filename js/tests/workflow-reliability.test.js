@@ -1141,6 +1141,16 @@ describe('native translation tool setup', () => {
     ]);
   });
 
+  it('keeps comparison and palindrome fixtures reproducible with partial input overrides', () => {
+    const result = execFileSync(
+      process.execPath,
+      ['experiments/issue-57-session/build-input-programs.mjs', '--check'],
+      { encoding: 'utf8' }
+    );
+    expect(result).toContain('input programs for 469');
+    expect(result).toContain('input programs for 1541');
+  });
+
   it('budgets both managed binary input families independently', () => {
     const job = getJobBlock(
       readWorkflow('.github/workflows/release.yml'),
