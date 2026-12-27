@@ -664,7 +664,7 @@ modules:
     files
       shared
         examples/programs/fragments/translated/functions/functions.groovy
-          sha256 cbe87e222da6b15e4308142c9dad5e735480fada3c901c608cf8ad276eae5511
+          sha256 8eb58abe576f22af0ff0491755bcfa46ef6cb9ff2a7ce2a3fe16fa08bee9cfed
   'golden:examples/programs/fragments/translated/functions/functions.java'
     kind golden
     files
@@ -772,7 +772,7 @@ modules:
     files
       shared
         examples/programs/fragments/translated/functions/functions.swift
-          sha256 df799410b61809cf02084c212eefa76100701fc2e5bb2948f1da097113ed492b
+          sha256 acdb95e6984a545cb9eb79f22d9fb52b29343a67c837548a438ac96e4dd22e59
   'golden:examples/programs/fragments/translated/functions/functions.ts'
     kind golden
     files
