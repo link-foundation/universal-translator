@@ -13,7 +13,15 @@ const source = readFileSync(
 const translator = createTranslator();
 
 it('lowers direct string_view constructors and preserves C++ re-emission', () => {
-  for (const to of ['python', 'javascript', 'c', 'rust', 'llvm', 'arm64']) {
+  for (const to of [
+    'python',
+    'javascript',
+    'c',
+    'rust',
+    'llvm',
+    'arm64',
+    'gml',
+  ]) {
     const result = checkEquivalence(translator, { source, from: 'cpp', to });
     assert.ok(result.equivalent, to);
   }

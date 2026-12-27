@@ -777,3 +777,19 @@ if (allowed(scalar(@{$args}))) { print(1 . "\n"); }
     translate('my $n = 0; my $b = !(!$n);', 'perl', 'javascript')
   ).not.toContain('b = false;');
 });
+
+it('infers text or numeric addition before flattening a join with a conversion', () => {
+  for (const [literal, field] of [
+    ['"12"', '${x}${y}'],
+    ['12', '${x + y}'],
+  ]) {
+    const source = `var x = ${literal}; var y = ${literal}; show_debug_message(x + y + " " + string(4));`;
+    const result = checkEquivalence(translator, {
+      source,
+      from: 'gml',
+      to: 'javascript',
+    });
+    expect(result.differences).toEqual([]);
+    expect(result.translation).toContain(field);
+  }
+});

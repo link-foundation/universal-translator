@@ -376,25 +376,6 @@ export function dropTextConversions(program, { from } = {}) {
     conversions.includes(value.callee) &&
     value.arguments.length === 1;
   const unwrap = (value) => (isConversion(value) ? value.arguments[0] : value);
-  const isText = (value) =>
-    ['Text', 'Interpolation'].includes(value.kind) ||
-    (value.kind === 'Binary' &&
-      value.operator === 'add' &&
-      (isText(value.left) || isText(value.right)));
-  // The parts of text joined with +: `"n is " + str(n) + ", half "` is the
-  // text, n and the text again.
-  const partsOf = (value) =>
-    value.kind === 'Interpolation'
-      ? value.parts
-      : value.kind === 'Binary' && value.operator === 'add' && isText(value)
-        ? [...partsOf(value.left), ...partsOf(value.right)]
-        : [unwrap(value)];
-  // `str(n) + str(n)` joins two texts: it is the interpolation of n and n,
-  // not the sum n + n.
-  const joined = (current) =>
-    node('Interpolation', {
-      parts: [...partsOf(current.left), ...partsOf(current.right)],
-    });
   const joinedText = rewrite(program, (current) => {
     if (current.kind === 'Print') {
       return { ...current, value: unwrap(current.value) };
@@ -402,28 +383,11 @@ export function dropTextConversions(program, { from } = {}) {
     if (current.kind === 'Interpolation') {
       return { ...current, parts: current.parts.map(unwrap) };
     }
-    if (
-      current.kind === 'Binary' &&
-      current.operator === 'add' &&
-      (isConversion(current.left) || isConversion(current.right))
-    ) {
-      return joined(current);
-    }
-    if (
-      current.kind === 'Binary' &&
-      current.operator === 'add' &&
-      (isText(current.left) || isText(current.right))
-    ) {
-      return {
-        ...current,
-        left: unwrap(current.left),
-        right: unwrap(current.right),
-      };
-    }
     return current;
   });
-  // Printing and joins already consume their conversions. Any remaining
-  // conversion is a single field, including inside comparisons and calls.
+  // Keep explicit text operands until type inference can distinguish
+  // (a + b) + str(n) with text bindings from an integer sum. The shared
+  // concatenation pass then flattens just the text operations.
   return rewrite(joinedText, (value) =>
     isConversion(value)
       ? node('Interpolation', { parts: value.arguments })

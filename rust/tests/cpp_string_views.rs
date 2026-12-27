@@ -6,7 +6,7 @@ const SOURCE: &str = include_str!("../../examples/programs/library/cpp-direct-in
 #[test]
 fn lowers_direct_constructors_and_preserves_cpp_re_emission() {
     let t = Translator::new();
-    for to in ["python", "javascript", "c", "rust", "llvm", "arm64"] {
+    for to in ["python", "javascript", "c", "rust", "llvm", "arm64", "gml"] {
         let check = check_equivalence(&t, (SOURCE, "cpp"), (None, to), Options::default()).unwrap();
         assert!(check.equivalent, "{to}: {:?}", check.differences);
     }

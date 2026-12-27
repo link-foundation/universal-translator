@@ -864,41 +864,6 @@ pub fn drop_text_conversions(program: Node, settings: &Settings) -> Node {
         }
         value
     };
-    fn is_text(value: &Node) -> bool {
-        value.is("Text")
-            || value.is("Interpolation")
-            || (value.is("Binary")
-                && value.str("operator") == Some("add")
-                && (value.node("left").is_some_and(is_text)
-                    || value.node("right").is_some_and(is_text)))
-    }
-    // The parts of text joined with +: `"n is " + str(n) + ", half "` is the
-    // text, n and the text again.
-    fn parts_of(value: Node, unwrap: &dyn Fn(Node) -> Node) -> Vec<Node> {
-        if value.is("Interpolation") {
-            return value.node_list("parts");
-        }
-        if value.is("Binary") && value.str("operator") == Some("add") && is_text(&value) {
-            let mut parts = Vec::new();
-            for side in ["left", "right"] {
-                if let Some(side) = value.node(side).cloned() {
-                    parts.extend(parts_of(side, unwrap));
-                }
-            }
-            return parts;
-        }
-        vec![unwrap(value)]
-    }
-    // `str(n) + str(n)` joins two texts: it is the interpolation of n and n,
-    // not the sum n + n.
-    let joined = |current: &Node| -> Node {
-        let parts: Vec<Node> = ["left", "right"]
-            .into_iter()
-            .filter_map(|side| current.node(side).cloned())
-            .flat_map(|value| parts_of(value, &unwrap))
-            .collect();
-        Node::new("Interpolation").with("parts", parts)
-    };
     let joined_text = rewrite(program, |current| {
         if current.is("Print") {
             return match current.node("value").cloned() {
@@ -910,26 +875,10 @@ pub fn drop_text_conversions(program: Node, settings: &Settings) -> Node {
             let parts: Vec<Node> = current.node_list("parts").into_iter().map(unwrap).collect();
             return current.with("parts", parts);
         }
-        let added = current.is("Binary") && current.str("operator") == Some("add");
-        if added
-            && (current.node("left").is_some_and(is_conversion)
-                || current.node("right").is_some_and(is_conversion))
-        {
-            return joined(&current);
-        }
-        if added && is_text(&current) {
-            let mut changed = current;
-            for side in ["left", "right"] {
-                if let Some(value) = changed.node(side).cloned() {
-                    changed.set(side, unwrap(value));
-                }
-            }
-            return changed;
-        }
         current
     });
-    // Printing and joins already consume their conversions. Any remaining
-    // conversion is a single field, including inside comparisons and calls.
+    // Delay grouping (a + b) + str(n) until the operands have inferred
+    // types. The concatenation pass flattens only actual text additions.
     rewrite(joined_text, |value| {
         if is_conversion(&value) {
             Node::new("Interpolation").with("parts", value.node_list("arguments"))
