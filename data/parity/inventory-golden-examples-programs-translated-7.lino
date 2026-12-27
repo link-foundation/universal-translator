@@ -844,7 +844,7 @@ modules:
     files
       shared
         examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.swift
-          sha256 f8fcee2c49dc30c6dff8e15fb2f5a1979a2a173e637e09798ca05322cef94ca1
+          sha256 c82a145402eeea31d8f116d0bdcf3bab26dbde1d20d6689fa790601b398ddf12
   'golden:examples/programs/translated/sum-and-product-of-an-array/sum-and-product-of-an-array.ts'
     kind golden
     files

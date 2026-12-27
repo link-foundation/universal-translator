@@ -418,7 +418,7 @@ modules:
     files
       shared
         examples/programs/translated/repeat-a-string/repeat-a-string.swift
-          sha256 e844b701c65445d76927703e888e83c98e106afa7d0e02d8097fae94da55382c
+          sha256 c88b8d570c6fbbbc567722910eb0422a8ab70bd7d199cea6e4933f18ea34148e
   'golden:examples/programs/translated/repeat-a-string/repeat-a-string.ts'
     kind golden
     files
@@ -898,7 +898,7 @@ modules:
     files
       shared
         examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.swift
-          sha256 0145ffef91ce0a517623adc5e7fdbd389537bc4355aaa5bf97dd033a060b4d75
+          sha256 ba97775a94d5fd1ea593f21331c473adfc7368ce05ba4a62fb45bced0cc10417
   'golden:examples/programs/translated/sieve-of-eratosthenes/sieve-of-eratosthenes.ts'
     kind golden
     files

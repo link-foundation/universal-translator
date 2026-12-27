@@ -1168,7 +1168,7 @@ modules:
     files
       shared
         examples/programs/translated/bubble-sort/bubble-sort.swift
-          sha256 821afdd56db7026c9614f4a3009e114f82b6afbfbdc42bb0df979a2598fa2aca
+          sha256 d3279ffab6fb7a1576ce6a9c37daa7763128b335081e82e849596cfb237efc17
   'golden:examples/programs/translated/bubble-sort/bubble-sort.ts'
     kind golden
     files

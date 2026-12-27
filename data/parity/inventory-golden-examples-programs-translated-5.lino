@@ -232,7 +232,7 @@ modules:
     files
       shared
         examples/programs/translated/palindrome-detection/palindrome-detection.swift
-          sha256 09896aa3190898959c32250fd5ea0cde4d841f539b9092a848fbf6d0406b3d25
+          sha256 2dddee0700ec9348eaf4fdae5bc029b528bd16b2db200271219db2389d3570f9
   'golden:examples/programs/translated/palindrome-detection/palindrome-detection.ts'
     kind golden
     files

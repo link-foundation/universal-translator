@@ -1354,7 +1354,7 @@ modules:
     files
       shared
         examples/programs/translated/fibonacci-sequence/fibonacci-sequence.swift
-          sha256 e3d1ff7e3c0905c4cf75bf4a14107cc38847ef1681257b2f4c9cc7223aa744a9
+          sha256 b49ac3a10d4bbcb3734e555decdea36356a83d3bd2f0ce970d394e8d9723d321
   'golden:examples/programs/translated/fibonacci-sequence/fibonacci-sequence.ts'
     kind golden
     files
