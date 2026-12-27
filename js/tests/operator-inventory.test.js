@@ -183,3 +183,47 @@ it('checks both direct and zero-tested text equality without masking changed com
     );
   }
 });
+
+it('checks exact promoted literals without accepting changed types or values', () => {
+  const translator = createTranslator();
+  const probe = probes.find(
+    (p) => p.operator === 'less' && p.operands.join() === 'real,integer'
+  );
+  for (const from of [undefined, 'rust']) {
+    const profiles = ['rust', 'wat', 'agda', 'javascript'];
+    assert.deepEqual(
+      inventoryRow(translator, profiles, probe, from).failures,
+      []
+    );
+  }
+  for (const [profile, field, type] of [
+    ['rust', 'left', 'integer'],
+    ['rust', 'right', 'text'],
+    ['javascript', 'right', 'real'],
+  ]) {
+    const altered = {
+      fromMeta: translator.fromMeta,
+      toMeta(source, id) {
+        const tree = translator.toMeta(source, id);
+        tree.main.statements.at(-1).value[field].type = type;
+        return tree;
+      },
+    };
+    assert.equal(
+      inventoryRow(altered, [profile], probe).failures[0].stage,
+      'types'
+    );
+  }
+  const altered = {
+    fromMeta: translator.fromMeta,
+    toMeta(source, id) {
+      const tree = translator.toMeta(source, id);
+      tree.main.statements.at(-1).value.right.value = 2.25;
+      return tree;
+    },
+  };
+  assert.equal(
+    inventoryRow(altered, ['rust'], probe).failures[0].stage,
+    'meaning'
+  );
+});

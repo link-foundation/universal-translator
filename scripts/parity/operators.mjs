@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
+import { withRealOperands } from '../../js/src/formal/numbers.js';
+import { machineTargetIds } from '../../js/src/formal/machine-targets.js';
 import { recognizeTextReceivers } from '../../js/src/formal/runtime-operations.js';
 import { concatenationOperator } from '../../js/src/formal/rules.js';
 import { createTranslator } from '../../js/src/index.js';
@@ -138,6 +140,39 @@ function typedOperands(value) {
   return [value.left, value.right];
 }
 
+// A typed writer may have to spell the exact integer literal 2 as 2.0.
+// Only that literal can change type, and only on the real operation that
+// requires it. Meaning, declared variables and the result stay independent.
+function promotesLiteral(profile, probe, expression, origin) {
+  const { id } = splitVersion(profile);
+  const input = origin?.meta.main.statements.at(-1).value;
+  return (
+    input?.right?.type === 'real' ||
+    (machineTargetIds.includes(id) && probe.operator !== 'power') ||
+    id === 'agda' ||
+    withRealOperands(expression, { id }).right.type === 'real'
+  );
+}
+
+function expectedTypes(profile, probe, program, value, origin) {
+  const expression = program.main.statements.at(-1).value;
+  const literal = expression.right;
+  if (
+    literal?.kind !== 'Number' ||
+    literal.type !== 'integer' ||
+    !Number.isSafeInteger(literal.value) ||
+    value.right?.kind !== 'Number' ||
+    value.right.type !== 'real' ||
+    value.right.value !== literal.value ||
+    (probe.operands[0] !== 'real' && probe.operator !== 'realDivide')
+  ) {
+    return probe.operands;
+  }
+  return promotesLiteral(profile, probe, expression, origin)
+    ? [probe.operands[0], 'real']
+    : probe.operands;
+}
+
 function roundTrip(translator, profile, probe, origin) {
   const program = probeProgram(probe);
   let stage = 'write';
@@ -164,7 +199,7 @@ function roundTrip(translator, profile, probe, origin) {
     const operands = typedOperands(value);
     assert.deepEqual(
       operands.map((item) => item.type),
-      probe.operands
+      expectedTypes(profile, probe, program, value, origin)
     );
     assert.equal(value.type, probe.type);
     return { meta: actual };
