@@ -17,7 +17,10 @@ import {
   inspectExample,
   inspectUnpaired,
 } from '../../experiments/issue-57-session/published-examples.mjs';
-import { observePortableOutput } from '../../experiments/issue-57-session/observe-portable-output.mjs';
+import {
+  observePortableOutput,
+  observePortableStreams,
+} from '../../experiments/issue-57-session/observe-portable-output.mjs';
 
 const translator = createTranslator();
 const observe = (source) =>
@@ -109,6 +112,17 @@ describe('pinned source and published output', () => {
     expect(() =>
       observe('let counter = 0; while (counter < 50000) { counter += 1; }')
     ).toThrow('instruction limit');
+  });
+  it('requires an explicit two-stream observation for standard error', () => {
+    const program = translator.toMeta(
+      'console.log("one"); console.error("two"); console.log("three");',
+      'javascript'
+    );
+    expect(() => observePortableOutput(program)).toThrow('print-error-text');
+    expect(observePortableStreams(program)).toEqual({
+      stdout: 'one\nthree\n',
+      stderr: 'two\n',
+    });
   });
 });
 

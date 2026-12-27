@@ -23,18 +23,29 @@ the first published block per selected language directly from each of three
 It checks page identity and revision against the task catalog and each
 uncompressed page against its digest in the
 [pinned source catalog](../../../../../../docs/case-studies/issue-57/data/2026-12-06-continuation/pinned-source-catalog.jsonl.gz).
+That supplies 17 blocks. For three more pages the test uses four source
+digests from the [published directions archive](../../../../../../docs/case-studies/issue-57/data/2026-12-20/published-directions.jsonl.gz).
+Each fixture minus its final file newline matches the SHA-256 of a published
+block in that language and revision. Both programs for Newline omission
+belong to the same page.
+
 The JavaScript engine checks strict translation and semantic read-back in
-both directions through JavaScript for 17 original blocks on three pages.
+both directions for 21 blocks across six pages. JavaScript sources go through
+Python and the other sources go through JavaScript.
 
 | Page and revision | Original language blocks | Output check |
 | --- | --- | --- |
+| [Hello world/Text](../../../../../../examples/rosetta/19.json) 420471 | Python | Greeting with a final newline |
+| [Hello world/Standard error](../../../../../../examples/rosetta/1623.json) 413243 | Python | Empty stdout, message on stderr |
+| [Hello world/Newline omission](../../../../../../examples/rosetta/7485.json) 415862 | Python, JavaScript | Message without a final newline |
 | [Loops/Do-while](../../../../../../examples/rosetta/1175.json) 419876 | C, C# | Six lines from 1 to 6 |
 | [Loops/Continue](../../../../../../examples/rosetta/1185.json) 418313 | C, C++, C#, D, Go, Groovy, Java, Julia, Kotlin, Nim, Python, R, Rust, Swift | Two lines of five numbers each |
 | [Sum digits of an integer](../../../../../../examples/rosetta/8845.json) 420382 | TypeScript | Read-back only. The interpreter cannot resolve `Number.MAX_SAFE_INTEGER`. |
 
 The [bounded interpreter](../../../../../../experiments/issue-57-session/observe-portable-output.mjs)
-checks the 16 loop blocks, their translations and their return translations
-against the exact task fixture output, including line endings. It applies
+checks the 16 loop blocks and four Hello world blocks at all three stages
+against the exact task fixture stdout and stderr, including line endings.
+Existing stdout-only callers still reject writes to stderr. The interpreter applies
 the machine writer’s signed rounding helpers before lowering the program.
 It never executes wiki text or generated JavaScript. The fixture output
 is a separate expectation from any output displayed on the wiki. For

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { describe, it } from 'test-anywhere';
 
-import { observePortableOutput } from '../../experiments/issue-57-session/observe-portable-output.mjs';
+import { observePortableStreams } from '../../experiments/issue-57-session/observe-portable-output.mjs';
 import { createTranslator } from '../src/index.js';
 import {
   checkedTranslation,
@@ -25,8 +25,7 @@ const catalog = records('issue-57/data/task-catalog.jsonl');
 const translator = createTranslator();
 const engine = javascriptEngine(translator);
 
-// The page digests come from the archived Issue 57 pinned source catalog.
-function archivedTask(pageid, revision, sha1) {
+function pinnedTask(pageid, revision) {
   const page = catalog.find((entry) => entry.pageid === pageid);
   assert.equal(page.revision, revision);
   assert.ok(page.categories.includes('Programming_Tasks'));
@@ -37,6 +36,12 @@ function archivedTask(pageid, revision, sha1) {
     )
   );
   assert.equal(task.revision, revision);
+  return task;
+}
+
+// The page digests come from the archived Issue 57 pinned source catalog.
+function archivedTask(pageid, revision, sha1) {
+  const task = pinnedTask(pageid, revision);
   const archive = new URL(
     // eslint-disable-next-line local/no-changelog-comments -- literal archive path
     `issue-57/data/2026-12-07-continuation/rosetta-revision-${revision}.wikitext.gz`,
@@ -47,24 +52,38 @@ function archivedTask(pageid, revision, sha1) {
   return { task, originals: extractSolutions(wiki.toString('utf8')) };
 }
 
-function roundTrip(source, language) {
-  const translated = checkedTranslation(engine, source, language, 'javascript');
-  const back = checkedTranslation(engine, translated, 'javascript', language);
-  return { translated, back };
+function roundTrip(source, language, expected) {
+  const pivot = language === 'javascript' ? 'python' : 'javascript';
+  const translated = checkedTranslation(engine, source, language, pivot);
+  const back = checkedTranslation(engine, translated, pivot, language);
+  if (expected) {
+    const observe = (text, from) =>
+      observePortableStreams(translator.toMeta(text, from));
+    const streams = { stderr: '', ...expected };
+    assert.deepEqual(observe(source, language), streams, language);
+    assert.deepEqual(observe(translated, pivot), streams, pivot);
+    assert.deepEqual(observe(back, language), streams, language);
+  }
 }
 
 function checkLoop({ task, originals }, languages) {
   assert.equal(task.runs.length, 1);
-  const observe = (source, from) =>
-    observePortableOutput(translator.toMeta(source, from));
   for (const language of languages) {
-    const source = originals[language][0];
-    const { translated, back } = roundTrip(source, language);
-    const expected = task.runs[0].stdout;
-    assert.equal(observe(source, language), expected, language);
-    assert.equal(observe(translated, 'javascript'), expected, language);
-    assert.equal(observe(back, language), expected, language);
+    roundTrip(originals[language][0], language, task.runs[0]);
   }
+}
+
+// Source digests from the matching page, revision and language in the
+// Issue 57 published directions archive. Its blocks lack the fixture's
+// final file newline. No other whitespace or spelling changes are allowed.
+function checkBlock(pageid, revision, language, sha256) {
+  const task = pinnedTask(pageid, revision);
+  const file = language === 'javascript' ? task.source : task.sources[language];
+  assert.ok(file.endsWith('\n'));
+  const source = file.slice(0, -1);
+  assert.equal(createHash('sha256').update(source).digest('hex'), sha256);
+  assert.equal(task.runs.length, 1);
+  roundTrip(source, language, task.runs[0]);
 }
 
 describe('Original Rosetta Code evidence', () => {
@@ -105,6 +124,33 @@ describe('Original Rosetta Code evidence', () => {
     }
     assert.equal(new Set(pairs.map((row) => row.sourceSha256)).size, 40);
     assert.equal(new Set(pairs.map((row) => pages.get(row.title))).size, 39);
+  });
+
+  it('checks Hello world/Text, Standard error and Newline omission independently', () => {
+    checkBlock(
+      19,
+      420471,
+      'python',
+      '720ad93a070ca1889b939d639e469171d3020b6b9b79b31323354da0a3ef23f4'
+    );
+    checkBlock(
+      1623,
+      413243,
+      'python',
+      '307adcf470b273d77c6db5d1388a9bf990937412f18ed430f067540414716a9c'
+    );
+    checkBlock(
+      7485,
+      415862,
+      'python',
+      '197274f37f2d8ee49de7de010750c44a0da1506884aaee432fb5babdf323bbc7'
+    );
+    checkBlock(
+      7485,
+      415862,
+      'javascript',
+      'f840ca85942aed10963d9f8543dab6cbb127e01e4eae5f189bbb12a2c698a3a5'
+    );
   });
 
   it('checks two original Loops/Do-while blocks against the task output', () => {
