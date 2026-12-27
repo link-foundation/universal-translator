@@ -19,7 +19,7 @@ pub(super) fn prepare(program: Node, id: &str) -> Node {
                     "Print" | "PrintError" => &["stdio"],
                     "ReadLine" => &["stdio", "decode"],
                     "ReadFile" | "ReadFileLines" => &["fs", "decode"],
-                    "WriteFile" => &["fs"],
+                    "WriteFile" | "ReadFileBytes" | "WriteFileBytes" => &["fs"],
                     "ProcessArguments" => &["argv"],
                     "Call" => {
                         if let Some(used) = item.str("callee").and_then(|k| required.get(k)) {

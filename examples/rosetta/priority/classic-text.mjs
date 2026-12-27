@@ -5,6 +5,8 @@ import { render } from '../../../experiments/issue-57-session/controlled-phrases
 import { naturalLanguage } from '../../../js/src/natural/catalog.js';
 
 const operations = {
+  ReadFileBytes: ['read-file-bytes', 'readBytes', 'I/O'],
+  WriteFileBytes: ['write-file-bytes', 'writeBytes', 'I/O'],
   ReadLine: ['read-line', 'readLine', 'I/O'],
   TextLength: ['scalar-length', 'scalarCount', 'Unicode scalar'],
   TextUtf8Length: ['utf8-length', 'byteCount', 'UTF-8'],
@@ -83,7 +85,7 @@ const indent = (block, width) =>
     .split('\n')
     .map((s) => ' '.repeat(width) + s)
     .join('\n');
-function assemble(id, source, bindings, keys) {
+export function assemble(id, source, bindings, keys) {
   if (id === 'agda') {
     return source;
   }

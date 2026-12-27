@@ -301,7 +301,10 @@ fn agda_distinguishes_scalars_and_encoded_bytes() {
 #[test]
 fn scalar_programs_preserve_effects() {
     let translator = Translator::new();
-    for source in ["console.error(\"Goodbye, World!\");\n"] {
+    for source in [
+        include_str!("../../examples/programs/library/copy-file-bytes.js"),
+        "console.error(\"Goodbye, World!\");\n",
+    ] {
         let program = translator.to_meta(source, "javascript").unwrap();
         for id in SCALAR_LANGUAGE_IDS {
             let code = translator

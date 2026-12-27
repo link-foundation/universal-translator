@@ -816,6 +816,13 @@ export function writeRuntimeOperation(emitter, expression) {
     return emitter.application(binding, expression.arguments, 8);
   }
   const arguments_ = expression.arguments.map((value, index) => {
+    if (
+      emitter.id === 'rust' &&
+      expression.kind === 'WriteFileBytes' &&
+      index === 1
+    ) {
+      return emitter.expression(node('RustBorrow', { operand: value }));
+    }
     const written = emitter.expression(
       emitter.id === 'rust' &&
         expression.kind !== 'AbsoluteValue' &&

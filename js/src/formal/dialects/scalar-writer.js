@@ -337,9 +337,14 @@ function kovaImports(emitter, program) {
     emitter.line('import std::stdout');
   }
   if (
-    ['ReadLine', 'ReadFile', 'ReadFileLines', 'WriteFile'].some((k) =>
-      emitter.runtimeOperations.has(k)
-    )
+    [
+      'ReadLine',
+      'ReadFile',
+      'ReadFileLines',
+      'WriteFile',
+      'ReadFileBytes',
+      'WriteFileBytes',
+    ].some((k) => emitter.runtimeOperations.has(k))
   ) {
     emitter.line('import std::fs');
   }

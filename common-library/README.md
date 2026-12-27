@@ -255,8 +255,8 @@ stays a single string, including an empty string or a value with spaces.
 
 JavaScript, TypeScript, Python, Ruby, Lua, PHP, C++, C#, Java, Rust, Dart, Julia,
 R, Nim, D, Go, Kotlin, Swift (including Swift 1.2), Visual Basic, Groovy, Scala, Perl,
-Lean, Rocq and the ARM64, x86-64, LLVM, JVM, CIL and WebAssembly hosts
-implement `read-file-bytes(path)` and
+Lean, Rocq, Agda, Blood, Crystal, Elixir, Kova, Rattle and the ARM64, x86-64, LLVM, JVM,
+CIL and WebAssembly hosts implement `read-file-bytes(path)` and
 `write-file-bytes(path, contents)`. A read returns the complete file as an
 array of integers from 0 to 255. A write validates that same range, then
 creates or replaces the file. The operations preserve zero bytes and byte

@@ -74,7 +74,7 @@ definitions:
   scalar-nodes:
     union
       include scalar-expressions scalar-statements
-      terms Program Block Function Parameter CollectionCall AbsoluteValue ArrayLiteral NewArray Length Index ForEach IndexAssignment ReadLine ReadFile ReadFileLines WriteFile ProcessArguments RustBorrow FunctionReference ThreadStart ThreadJoin TcpListen TcpLocalPort TcpConnect TcpAccept TcpSend TcpReceive TcpClose
+      terms Program Block Function Parameter CollectionCall AbsoluteValue ArrayLiteral NewArray Length Index ForEach IndexAssignment ReadLine ReadFile ReadFileLines WriteFile ReadFileBytes WriteFileBytes ProcessArguments RustBorrow FunctionReference ThreadStart ThreadJoin TcpListen TcpLocalPort TcpConnect TcpAccept TcpSend TcpReceive TcpClose
   natural-equation-operators:
     terms add multiply divide remainder less lessOrEqual equal and or
   non-equational-nodes:

@@ -1,3 +1,4 @@
+import { readFileSync as readExample } from 'node:fs';
 import { describe, expect, it } from 'test-anywhere';
 import functions from '../../examples/scalar/functions.mjs';
 import {
@@ -170,7 +171,16 @@ it('nests Agda actions and only divides by provably positive naturals', () => {
 });
 
 it('keeps effects distinct across every scalar dialect', () => {
-  for (const source of ['console.error("Goodbye, World!");\n']) {
+  for (const source of [
+    readExample(
+      new URL(
+        '../../examples/programs/library/copy-file-bytes.js',
+        import.meta.url
+      ),
+      'utf8'
+    ),
+    'console.error("Goodbye, World!");\n',
+  ]) {
     const program = translator.toMeta(source, 'javascript');
     for (const id of scalarLanguageIds) {
       const code = translator.fromMeta(program, id, { from: 'javascript' });

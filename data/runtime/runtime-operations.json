@@ -355,7 +355,6 @@
     "TcpSend": "global.@NAME@_send = external_define(\"./ut_gml_system.so\", \"ut_gml_send\", dll_cdecl, ty_real, 2, ty_real, ty_string);\nfunction @NAME@(socket, message) {\n    return external_call(global.@NAME@_send, socket, message);\n}",
     "TcpReceive": "global.@NAME@_receive = external_define(\"./ut_gml_system.so\", \"ut_gml_receive\", dll_cdecl, ty_string, 2, ty_real, ty_real);\nfunction @NAME@(socket, count) {\n    return external_call(global.@NAME@_receive, socket, count);\n}",
     "TcpClose": "global.@NAME@_close = external_define(\"./ut_gml_system.so\", \"ut_gml_close\", dll_cdecl, ty_real, 1, ty_real);\nfunction @NAME@(socket) {\n    return external_call(global.@NAME@_close, socket);\n}",
-
     "RandomBelow": "randomize();\nfunction @NAME@(limit) {\n    if (limit < 1 || limit > 2147483647 || floor(limit) != limit) {\n        return real(\"invalid bounded random draw\");\n    }\n    var progress = environment_get_variable(\"UT_NATIVE_RANDOM_PROGRESS\");\n    if (!is_string(progress) || progress == \"\") {\n        return irandom(limit - 1);\n    }\n    var file = file_text_open_read(progress);\n    var position = string_length(file_text_read_string(file)) * 10 + 1;\n    file_text_close(file);\n    var tape = environment_get_variable(\"UT_NATIVE_RANDOM_VALUES\");\n    file = file_text_open_append(progress);\n    if (real(environment_get_variable(\"UT_NATIVE_RANDOM_BOUND\")) != limit) {\n        file_text_write_string(file, \"B\");\n        file_text_close(file);\n        return real(\"random draw bound differs from fixture\");\n    }\n    if (position > string_length(tape)) {\n        file_text_write_string(file, \"E\");\n        file_text_close(file);\n        return real(\"random draw after fixture exhaustion\");\n    }\n    file_text_write_string(file, \"+\");\n    file_text_close(file);\n    return real(string_copy(tape, position, 10));\n}",
     "TextLength": "function @NAME@(text) {\n    return string_length(text);\n}",
     "TextUtf8Length": "function @NAME@(text) {\n    return string_byte_length(text);\n}",
@@ -485,7 +484,9 @@
     "TcpAccept": "def @NAME@(listener)\n  listener.accept\nend",
     "TcpSend": "def @NAME@(socket, text)\n  socket.write(text.to_slice)\n  socket.flush\nend",
     "TcpReceive": "def @NAME@(socket, count)\n  bytes = Bytes.new(count.to_i32)\n  socket.read_fully(bytes)\n  String.new(bytes)\nend",
-    "TcpClose": "def @NAME@(socket)\n  socket.close\nend"
+    "TcpClose": "def @NAME@(socket)\n  socket.close\nend",
+    "ReadFileBytes": "def @NAME@(path)\n  File.read(path).bytes.map(&.to_i64)\nend",
+    "WriteFileBytes": "def @NAME@(path, values)\n  data = Bytes.new(values.size) { |i| values[i].to_u8 }\n  File.open(path, \"wb\") { |file| file.write(data) }\nend"
   },
   "elixir": {
     "TextLength": "def @NAME@(text), do: length(String.codepoints(text))",
@@ -509,7 +510,9 @@
     "TcpAccept": "def @NAME@(listener) do\n  {:ok, socket} = :gen_tcp.accept(listener)\n  socket\nend",
     "TcpSend": "def @NAME@(socket, data), do: :ok = :gen_tcp.send(socket, data)",
     "TcpReceive": "def @NAME@(_, 0), do: \"\"\ndef @NAME@(socket, count) do\n  {:ok, data} = :gen_tcp.recv(socket, count)\n  true = String.valid?(data)\n  data\nend",
-    "TcpClose": "def @NAME@(socket), do: :gen_tcp.close(socket)"
+    "TcpClose": "def @NAME@(socket), do: :gen_tcp.close(socket)",
+    "ReadFileBytes": "def @NAME@(path), do: File.read!(path) |> :binary.bin_to_list()",
+    "WriteFileBytes": "def @NAME@(path, values) do\n  data = :erlang.list_to_binary(values)\n  File.write!(path, data)\nend"
   },
   "blood": {
     "TextLength": "priv fn @NAME@(text: str) -> i64 {\n    let count: i64 = 0\n    for _ in text.chars() { count += 1 }\n    count\n}",
@@ -535,7 +538,9 @@
     "TcpAccept": "priv fn @NAME@(listener: std.os.Fd) -> std.os.Fd needs { std.sys.Net } fails { std.sys.IoError } {\n    std.sys.Net.accept(listener)?\n}",
     "TcpSend": "priv fn @NAME@(socket: std.os.Fd, data: str) needs { std.sys.Net } fails { std.sys.IoError } {\n    std.sys.Net.send(socket, data)?\n}",
     "TcpReceive": "priv fn @NAME@(socket: std.os.Fd, count: i64) -> str needs { std.sys.Net } fails { std.sys.IoError, std.Malformed } {\n    let buf = std.bytes.Bytes.new()\n    let left = count.to_u64()\n    while left > 0 {\n        let n = std.sys.Net.recv_upto(socket, mut buf, left)?\n        if n == 0 { fail std.sys.io(std.sys.IoKind.UnexpectedEof, \"\") }\n        left -= n\n    }\n    std.bytes.to_str(buf.view_of())?.clone()\n}",
-    "TcpClose": "priv fn @NAME@(move socket: std.os.Fd) needs { std.sys.Net } fails { std.sys.IoError } {\n    std.sys.Net.close(move socket)?\n}"
+    "TcpClose": "priv fn @NAME@(move socket: std.os.Fd) needs { std.sys.Net } fails { std.sys.IoError } {\n    std.sys.Net.close(move socket)?\n}",
+    "ReadFileBytes": "priv fn @NAME@(path: str) -> Vec<i64> needs { std.sys.Fs } fails { std.sys.IoError } {\n    let data = std.sys.Fs.read(path)?\n    let values: Vec<i64> = []\n    for byte in data { values.push(byte.to_i64()) }\n    values\n}",
+    "WriteFileBytes": "priv fn @NAME@(path: str, values: Vec<i64>) needs { std.sys.Fs } fails { std.sys.IoError } {\n    let data: Vec<u8> = []\n    for n in values {\n        if n < 0 || n > 255 { fail std.sys.io_of(std.os.EINVAL, path) }\n        data.push(n.to_u8())\n    }\n    std.sys.Fs.write(path, data)?\n}"
   },
   "kova": {
     "ThreadStart": "type UtThreadHandle = i64\nfn @NAME@(worker: fn() i64) UtThreadHandle {\n    return worker()\n}",
@@ -561,7 +566,9 @@
     "TcpAccept": "fn @NAME@(io: std::Io, listener: mut net::Listener) net::Connection!std::IoError {\n    return try listener->accept(io)\n}",
     "TcpSend": "fn @NAME@(io: std::Io, socket: mut net::Connection, data: String) !std::IoError {\n    try socket->write(data, io)\n}",
     "TcpReceive": "fn @NAME@(io: std::Io, socket: mut net::Connection, count: i64) String!std::IoError {\n    var buf = List<u8>.filled(usize(count), 0)\n    if count > 0 && (try stream::read_exact(mut socket, mut buf, io)) == null {\n        return std::IoError.UnexpectedEof\n    }\n    return String.from(own buf)\n}",
-    "TcpClose": "fn @NAME@<T>(_: own T) {\n}"
+    "TcpClose": "fn @NAME@<T>(_: own T) {\n}",
+    "ReadFileBytes": "fn @NAME@(io: std::Io, path: String) List<i64>!std::IoError {\n    var input = try fs::FileReader.open(path, io)\n    let data = try input->read_all(usize.MAX, io)\n    var values = List<i64>.new()\n    for byte in data.bytes() { values->push(i64(byte)) }\n    return values\n}",
+    "WriteFileBytes": "fn @NAME@(io: std::Io, path: String, values: List<i64>) !std::IoError {\n    var data = List<u8>.new()\n    for n in values { data->push(u8(n)) }\n    var output = try fs::FileWriter.open(path, fs::IfExists.Truncate, io)\n    try output->write(data, io)\n}"
   },
   "rattle": {
     "ProcessArguments": "fn @NAME@(include_program: bool) -> Vec<String> {\n    std::env::args().skip(if include_program { 0 } else { 1 }).collect()\n}",
@@ -571,6 +578,8 @@
     "WriteFile": "fn @NAME@(path: &str, contents: &str) {\n    std::fs::write(path, contents).unwrap();\n}",
     "IntegerAbs": "fn @NAME@(value: i64) -> i64 {\n    value.abs()\n}",
     "CollectionCall": "#[allow(non_camel_case_types)]\n#[derive(Default)]\nstruct @NAME@_row {\n    map: std::collections::BTreeMap<String, Box<dyn std::any::Any>>,\n    items: std::collections::VecDeque<Box<dyn std::any::Any>>,\n}\nstd::thread_local! {\n    static @NAME@_rows: std::cell::RefCell<Vec<@NAME@_row>> = std::cell::RefCell::new(Vec::new());\n}\nfn @NAME@_map_create() -> i64 {\n    @NAME@_rows.with(|rows| {\n        let mut rows = rows.borrow_mut();\n        rows.push(Default::default());\n        (rows.len() - 1) as i64\n    })\n}\nfn @NAME@_stack_create() -> i64 { @NAME@_map_create() }\nfn @NAME@_queue_create() -> i64 { @NAME@_map_create() }\nfn @NAME@_map_keys(h: i64) -> Vec<String> {\n    @NAME@_rows.with(|r| r.borrow()[h as usize].map.keys().cloned().collect())\n}\nfn @NAME@_map_has(h: i64, key: &str) -> bool {\n    @NAME@_rows.with(|r| r.borrow()[h as usize].map.contains_key(key))\n}\nfn @NAME@_map_size(h: i64) -> i64 {\n    @NAME@_rows.with(|r| r.borrow()[h as usize].map.len() as i64)\n}\nfn @NAME@_stack_size(h: i64) -> i64 {\n    @NAME@_rows.with(|r| r.borrow()[h as usize].items.len() as i64)\n}\nfn @NAME@_queue_size(h: i64) -> i64 { @NAME@_stack_size(h) }\nmacro_rules! @NAME@_operations {\n    ($arg:ty, $ty:ty, $set:ident, $get:ident, $push:ident, $peek:ident, $pop:ident, $enqueue:ident, $front:ident, $dequeue:ident) => {\n        fn $set(h: i64, key: &str, value: $arg) {\n            @NAME@_rows.with(|r| { r.borrow_mut()[h as usize].map.insert(key.to_owned(), Box::new(value.to_owned())); })\n        }\n        fn $get(h: i64, key: &str) -> $ty {\n            @NAME@_rows.with(|r| r.borrow()[h as usize].map[key].downcast_ref::<$ty>().unwrap().clone())\n        }\n        fn $push(h: i64, value: $arg) {\n            @NAME@_rows.with(|r| r.borrow_mut()[h as usize].items.push_back(Box::new(value.to_owned())))\n        }\n        fn $enqueue(h: i64, value: $arg) { $push(h, value) }\n        fn $peek(h: i64) -> $ty {\n            @NAME@_rows.with(|r| r.borrow()[h as usize].items.back().unwrap().downcast_ref::<$ty>().unwrap().clone())\n        }\n        fn $front(h: i64) -> $ty {\n            @NAME@_rows.with(|r| r.borrow()[h as usize].items.front().unwrap().downcast_ref::<$ty>().unwrap().clone())\n        }\n        fn $pop(h: i64) -> $ty {\n            @NAME@_rows.with(|r| *r.borrow_mut()[h as usize].items.pop_back().unwrap().downcast::<$ty>().unwrap())\n        }\n        fn $dequeue(h: i64) -> $ty {\n            @NAME@_rows.with(|r| *r.borrow_mut()[h as usize].items.pop_front().unwrap().downcast::<$ty>().unwrap())\n        }\n    };\n}\n@NAME@_operations!(i64, i64, @NAME@_map_set, @NAME@_map_get, @NAME@_stack_push, @NAME@_stack_peek, @NAME@_stack_pop, @NAME@_queue_enqueue, @NAME@_queue_peek, @NAME@_queue_dequeue);\n@NAME@_operations!(&str, String, @NAME@_map_set_text, @NAME@_map_get_text, @NAME@_stack_push_text, @NAME@_stack_peek_text, @NAME@_stack_pop_text, @NAME@_queue_enqueue_text, @NAME@_queue_peek_text, @NAME@_queue_dequeue_text);\n@NAME@_operations!(bool, bool, @NAME@_map_set_boolean, @NAME@_map_get_boolean, @NAME@_stack_push_boolean, @NAME@_stack_peek_boolean, @NAME@_stack_pop_boolean, @NAME@_queue_enqueue_boolean, @NAME@_queue_peek_boolean, @NAME@_queue_dequeue_boolean);\n@NAME@_operations!(f64, f64, @NAME@_map_set_real, @NAME@_map_get_real, @NAME@_stack_push_real, @NAME@_stack_peek_real, @NAME@_stack_pop_real, @NAME@_queue_enqueue_real, @NAME@_queue_peek_real, @NAME@_queue_dequeue_real);",
-    "RealAbs": "fn @NAME@(value: f64) -> f64 {\n    value.abs()\n}"
+    "RealAbs": "fn @NAME@(value: f64) -> f64 {\n    value.abs()\n}",
+    "ReadFileBytes": "fn @NAME@(path: &str) -> Vec<i64> {\n    std::fs::read(path).unwrap().into_iter().map(i64::from).collect()\n}",
+    "WriteFileBytes": "fn @NAME@(path: &str, values: &[i64]) {\n    let bytes: Vec<u8> = values.iter().map(|&n| u8::try_from(n).expect(\"invalid file byte\")).collect();\n    std::fs::write(path, bytes).unwrap();\n}"
   }
 }

@@ -200,7 +200,7 @@ pub(crate) fn supports_filesystem(target: &str) -> bool {
 }
 
 pub(crate) fn supports_file_bytes(target: &str) -> bool {
-    if supports_linked_io(target) {
+    if supports_linked_io(target) || super::runtime_operations::supports("ReadFileBytes", target) {
         return true;
     }
     let (id, _) = split_version(target);

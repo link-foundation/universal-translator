@@ -449,7 +449,7 @@ function blood(tokens, i, out, skip) {
   const t = tokens[i];
   const at = (...v) => matches(tokens, i, ...v);
   if (
-    /^ut_(?:process_arguments|read_line|read_file(?:_lines)?|write_file|thread_start|tcp_(?:listen|connect|accept|send|receive|local_port|close))[0-9]*$/u.test(
+    /^ut_(?:process_arguments|read_line|read_file(?:_lines|_bytes)?|write_file(?:_bytes)?|thread_start|tcp_(?:listen|connect|accept|send|receive|local_port|close))[0-9]*$/u.test(
       t.value
     ) &&
     matches(tokens, i + 1, '(')
@@ -524,7 +524,7 @@ function kovaIo(tokens, i, out) {
   }
   if (
     at('try') &&
-    /^ut_(?:read_line|read_file(?:_lines)?|write_file|thread_start|tcp_(?:listen|connect|accept|send|receive|local_port|close))[0-9]*$/u.test(
+    /^ut_(?:read_line|read_file(?:_lines|_bytes)?|write_file(?:_bytes)?|thread_start|tcp_(?:listen|connect|accept|send|receive|local_port|close))[0-9]*$/u.test(
       tokens[i + 1]?.value
     ) &&
     matches(tokens, i + 2, '(', 'io')

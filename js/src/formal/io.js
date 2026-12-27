@@ -281,6 +281,7 @@ export function supportsFileBytes(target) {
   const { id } = splitVersion(target);
   return (
     supportsLinkedIo(target) ||
+    supportsRuntimeOperation('ReadFileBytes', target) ||
     [
       'javascript',
       'typescript',

@@ -185,6 +185,12 @@
     "readLine : IO String",
     "readLine = Console.getLine",
     "",
+    "postulate",
+    "  readBytes : IO String → IO Ints",
+    "  writeBytes : IO String → IO Ints → IO ⊤",
+    "{-# COMPILE GHC readBytes = \\path -> path >>= \\p -> map toInteger . B.unpack <$> B.readFile (T.unpack p) #-}",
+    "{-# COMPILE GHC writeBytes = \\path contents -> path >>= \\p -> contents >>= \\xs -> if all (\\n -> n >= 0 && n <= 255) xs then B.writeFile (T.unpack p) (B.pack (map fromInteger xs)) else fail \"invalid file byte\" #-}",
+    "",
     "readFile : IO String → IO String",
     "readFile path = path >>= Console.readFile",
     "",
@@ -537,7 +543,9 @@
     "TcpAccept": ["accept", 1],
     "TcpSend": ["send", 2],
     "TcpReceive": ["receive", 2],
-    "TcpClose": ["close", 1]
+    "TcpClose": ["close", 1],
+    "ReadFileBytes": ["readBytes", 1],
+    "WriteFileBytes": ["writeBytes", 2]
   },
   "capabilities": [
     "non-equational-program",
@@ -564,6 +572,7 @@
     "process-arguments",
     "threads",
     "tcp-sockets",
-    "object-methods"
+    "object-methods",
+    "file-bytes"
   ]
 }

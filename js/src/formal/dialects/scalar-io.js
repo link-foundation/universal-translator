@@ -14,6 +14,8 @@ const effects = {
   ReadFile: ['fs', 'decode'],
   ReadFileLines: ['fs', 'decode'],
   WriteFile: ['fs'],
+  ReadFileBytes: ['fs'],
+  WriteFileBytes: ['fs'],
   ProcessArguments: ['argv'],
 };
 export function scalarIO(program, id) {

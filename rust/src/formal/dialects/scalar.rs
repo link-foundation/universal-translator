@@ -583,7 +583,15 @@ impl EmitterDialect for Scalar {
                     e.line("import std::stdout");
                 }
                 if e.runtime_operations.iter().any(|(k, _)| {
-                    matches!(*k, "ReadLine" | "ReadFile" | "ReadFileLines" | "WriteFile")
+                    matches!(
+                        *k,
+                        "ReadLine"
+                            | "ReadFile"
+                            | "ReadFileLines"
+                            | "WriteFile"
+                            | "ReadFileBytes"
+                            | "WriteFileBytes"
+                    )
                 }) {
                     e.line("import std::fs");
                 }

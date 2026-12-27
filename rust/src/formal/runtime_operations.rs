@@ -799,7 +799,9 @@ pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, 
     }
     let mut args = Vec::new();
     for (index, value) in expression.nodes("arguments").into_iter().enumerate() {
-        let written = if emitter.id() == "rust"
+        let written = if emitter.id() == "rust" && expression.is("WriteFileBytes") && index == 1 {
+            emitter.expression(&Node::new("RustBorrow").with("operand", value.clone()))?
+        } else if emitter.id() == "rust"
             && !expression.is("AbsoluteValue")
             && !expression.is("RandomBelow")
             && !expression.is("FormatIntegerRadix")
