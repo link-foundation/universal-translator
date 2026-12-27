@@ -27,6 +27,16 @@ fn library_powers_preserve_operand_types() {
 }
 
 #[test]
+fn runtime_powers_keep_integer_operands_under_real_conversions() {
+    let source = "const factor = 2; const degree = -3; console.log(factor ** degree);";
+    for target in [
+        "go", "kotlin", "swift", "swift@1", "nim", "lean", "blood", "kova",
+    ] {
+        read_back(source, target);
+    }
+}
+
+#[test]
 fn pascal_uses_nested_math_calls_for_real_powers() {
     let source = "console.log(2.5 ** (3.25 ** 0.5));";
     let written = translate(source, "javascript", "pascal");

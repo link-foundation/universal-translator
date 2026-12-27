@@ -1013,7 +1013,20 @@ fn mixed_operands(
     };
     let left = current.node("left")?;
     let right = current.node("right")?;
-    let mut result = match (integer(left), integer(right)) {
+    let promoted = (integer(left), integer(right));
+    // A runtime exponent may be negative. Drop conversions only when the
+    // underlying power still infers a real result without those conversions.
+    if current.str("operator") == Some("power") {
+        if promoted.0.is_none() && promoted.1.is_none() {
+            return None;
+        }
+        let candidate = Node::new("Binary")
+            .with("operator", "power")
+            .with("left", promoted.0.unwrap_or_else(|| left.clone()))
+            .with("right", promoted.1.unwrap_or_else(|| right.clone()));
+        return (type_of(&candidate).as_deref() == Some("real")).then_some(candidate);
+    }
+    let mut result = match promoted {
         (Some(a), Some(b)) if division => current.clone().with("left", a).with("right", b),
         (Some(a), _) if valid_partner(type_of(right).as_deref(), division) => {
             current.clone().with("left", a)

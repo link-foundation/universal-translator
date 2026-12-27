@@ -66,3 +66,26 @@ it('rejects out of range Rust integer exponents before an as u32 cast', () => {
     /must fit u32/u
   );
 });
+
+it('removes paired conversions only when the power stays real', () => {
+  const source =
+    'const factor = 2; const degree = -3; console.log(factor ** degree);';
+  for (const to of [
+    'go',
+    'kotlin',
+    'swift',
+    'swift@1',
+    'nim',
+    'lean',
+    'blood',
+    'kova',
+  ]) {
+    const result = checkEquivalence(translator, { source, from, to });
+    assert.ok(result.equivalent, to);
+  }
+  const go = translator.translate(source, from, 'go');
+  const literal = go.replace('float64(degree)', 'float64(3)');
+  const power = translator.toMeta(literal, 'go').main.statements.at(-1).value;
+  assert.equal(power.left.callee, 'float64');
+  assert.equal(power.right.callee, 'float64');
+});

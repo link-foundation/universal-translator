@@ -1258,11 +1258,28 @@ function conversionArgument(cast, language, shadowed) {
   return args.length === 1 ? args[0] : undefined;
 }
 
-function mixedOperands(current, { language, typeOf, shadowed }) {
-  const division =
+// A runtime exponent can be negative. Infer the operation again without
+// the casts so that a real power never becomes an integer power.
+function promotedPower(current, left, right, typeOf) {
+  const operands = {
+    left: left ?? current.left,
+    right: right ?? current.right,
+  };
+  if (typeOf(node('Binary', { operator: 'power', ...operands })) === 'real') {
+    return { ...current, ...operands };
+  }
+}
+
+function isDivision(current) {
+  return (
     current.operator === 'divide' ||
     current.operator === 'realDivide' ||
-    (current.operator === 'floorDivide' && current.slashDivision);
+    (current.operator === 'floorDivide' && current.slashDivision)
+  );
+}
+
+function mixedOperands(current, { language, typeOf, shadowed }) {
+  const division = isDivision(current);
   const integer = (value) => {
     const operand = promotedInteger(value, language, shadowed);
     return operand && typeOf(operand) === 'integer'
@@ -1276,6 +1293,9 @@ function mixedOperands(current, { language, typeOf, shadowed }) {
   }
   if (!left && !right) {
     return;
+  }
+  if (current.operator === 'power') {
+    return promotedPower(current, left, right, typeOf);
   }
   const partner = typeOf(left ? current.right : current.left);
   if (partner === 'real' || (division && partner === 'integer')) {
