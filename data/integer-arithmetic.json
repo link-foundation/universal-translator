@@ -1,7 +1,26 @@
 {
   "floorDivision": ["python", "ruby", "crystal", "lua", "r"],
   "floorModulo": ["python", "ruby", "crystal", "lua", "r", "perl"],
-  "integerPower": ["c", "cpp", "objc", "csharp", "java", "go", "kotlin", "swift", "dart", "scala", "nim", "pascal", "zig", "lean", "rocq", "gml", "blood", "kova"],
+  "integerPower": [
+    "c",
+    "cpp",
+    "objc",
+    "csharp",
+    "java",
+    "go",
+    "kotlin",
+    "swift",
+    "dart",
+    "scala",
+    "nim",
+    "pascal",
+    "zig",
+    "lean",
+    "rocq",
+    "gml",
+    "blood",
+    "kova"
+  ],
   "helpers": {
     "floorDivide": {
       "kind": "Function",
