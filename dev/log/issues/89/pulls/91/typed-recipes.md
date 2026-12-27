@@ -107,3 +107,9 @@ The original probe found 81 dynamic allocation refusals. Clearing that check alo
 ## JVM string concatenation
 
 Java 8 concatenation compiles to temporary StringBuilder objects. The original readers rejected every allocation in a branch and every integer append. In `AppendNumbers.class` the first failure was at byte 645. A temporary builder can now be initialized on every loop iteration, with no local reference allowed to escape that expression. The integer append uses the shared signed decimal conversion. Run `bun test js/tests/jvm-class.test.js js/tests/rosetta-typed.test.js` and `cargo test --test jvm_private_calls`. This change allowed another 32 independent compiled inputs to pass both native and translated behavior checks. These include Towers of Hanoi on page 250, which returns the concatenation of several recursive calls.
+
+## Dart inputs
+
+The same 401 pages have independent Dart programs, bringing the typed selection to 18 profiles. The manifest extension checked all 17 previous sources and the JVM binary digests before recording the new hashes. Dart uses truncating integer division, interpolation, filled lists, top-level functions and an explicit argument registration when the program reads command line arguments.
+
+Run `node experiments/issue-89/typed-readback.mjs dart` for translated JavaScript and `node experiments/issue-89/dart-inputs.mjs` with Dart 3.14.5 for native execution. Both checks passed all 401 pages. The native harness compiles batches of at most 64 separate libraries into a kernel file. It starts a fresh VM in a separate directory for each observation. Page 403 exercises command line arguments, page 504 covers integer division, page 889 checks filled lists and page 1180 checks a partial line. The inventory now has 1,041 Dart inputs out of 1,793 pinned tasks.

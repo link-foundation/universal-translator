@@ -43,6 +43,7 @@ it('reads the independent array function in all typed profiles and javac bytecod
     const signatures = {
       c: /int var0\(int var1\[\], ut_array_length ut_count0\)/u,
       objc: /int var0\(int var1\[\], ut_array_length ut_count0\)/u,
+      dart: /int var0\(List<int> var1\)/u,
       nim: /proc var0\(var1: seq\[int\]\): int =/u,
       pascal: /function var0\(var1: ValuesOfInt64\): Int64;/u,
       d: /long var0\(long\[\] var1\)/u,
@@ -110,9 +111,11 @@ it('reads typed fixtures for command-line loops and file appends', () => {
             ? /#include "common_library.h"/u
             : profile === 'cpp'
               ? /#include "common_library.hpp"/u
-              : profile === 'd' || profile === 'nim'
-                ? /import common_library[;\n]/u
-                : /CommonLibrary/u
+              : profile === 'dart'
+                ? /import 'common_library\.dart';/u
+                : profile === 'd' || profile === 'nim'
+                  ? /import common_library[;\n]/u
+                  : /CommonLibrary/u
       );
       assert.ok(
         checkedTranslation(engine, test.sources[profile], profile, 'javascript')
@@ -337,3 +340,29 @@ for (const [description, ids] of [
     }
   });
 }
+
+it('reads Dart integer division, interpolation, filled lists and partial lines', () => {
+  const engine = javascriptEngine();
+  for (const [id, pattern] of [
+    [504, /var10 ~\/ var11/u],
+    [250, /"\$\{var1\}"/u],
+    [889, /List\.filled\(var2, 0, growable: true\)/u],
+    [1180, /stdout\.write\(var0\)/u],
+    [403, /utSetProcessArguments\(utNativeArgs\)/u],
+  ]) {
+    const test = contract(id);
+    attachTyped(
+      new Map([[id, test]]),
+      [line(controlledFile, id)],
+      line(typedFile, id)
+    );
+    assert.match(test.sources.dart, pattern);
+    const js = checkedTranslation(
+      engine,
+      test.sources.dart,
+      'dart',
+      'javascript'
+    );
+    assertBehavior(observeProgram, js, 'javascript', test.runs);
+  }
+});

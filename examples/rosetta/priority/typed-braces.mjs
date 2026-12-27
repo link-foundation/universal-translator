@@ -34,6 +34,9 @@ const system = {
   'try-truncate-file': ['boolean', 'FileSystem'],
 };
 function linked(key, a, language, value, helpers) {
+  if (language === 'dart') {
+    helpers.set('header', "import 'common_library.dart';");
+  }
   if (language === 'nim') {
     helpers.set('header', 'import common_library');
   }
@@ -57,7 +60,7 @@ function linked(key, a, language, value, helpers) {
       ? `ut${method}`
       : language === 'csharp'
         ? `global::UniversalTranslator.CommonLibrary.${system[key][1]}.${method}`
-        : language === 'd' || language === 'nim'
+        : language === 'd' || language === 'nim' || language === 'dart'
           ? name
           : `CommonLibrary.${name}`;
   return `${prefix}(${Object.values(a).map(value).join(', ')})`;
@@ -223,6 +226,9 @@ function typeName(type, language) {
   if (!type) {
     throw new Error('unknown type');
   }
+  if (language === 'dart') {
+    return type.replace('boolean', 'bool').replace(/^(\w+)\[\]$/u, 'List<$1>');
+  }
   if (language === 'd') {
     return type
       .replace('int', 'long')
@@ -267,6 +273,9 @@ function arrayExpressions(language, spelling, value) {
     cpp = language === 'cpp',
     cs = language === 'csharp';
   function allocation(a) {
+    if (language === 'dart') {
+      return `List.filled(${value(a.length)}, ${value(a.fill)}, growable: true)`;
+    }
     if (language === 'groovy') {
       return `[${value(a.fill)}] * (${value(a.length)})`;
     }
@@ -297,7 +306,7 @@ function arrayExpressions(language, spelling, value) {
     if (language === 'scala') {
       return `Array(${contents})`;
     }
-    if (swift || language === 'groovy' || language === 'd') {
+    if (swift || ['groovy', 'd', 'dart'].includes(language)) {
       return `[${contents}]`;
     }
     if (cpp) {
@@ -330,13 +339,19 @@ function arrayExpressions(language, spelling, value) {
   }
   return { allocation, array, length };
 }
+function integerDivision(language, left, right) {
+  if (language === 'groovy') {
+    return `(${left}).intdiv(${right})`;
+  }
+  return `(${left} ${language === 'dart' ? '~/' : '/'} ${right})`;
+}
 function expressions(rows, language, custom) {
   const cs = language === 'csharp';
   const cpp = language === 'cpp';
   const kotlin = language === 'kotlin';
   const swift = isSwift(language);
   const types = infer(rows);
-  const joinText = cpp || swift || language === 'scala' || language === 'd';
+  const joinText = cpp || swift || ['scala', 'd', 'dart'].includes(language);
   const helpers = new Map();
   const comment = language === 'nim' ? '#' : '//';
   const spelling = (term) => typeName(types(term), language);
@@ -354,8 +369,8 @@ function expressions(rows, language, custom) {
     if (joinText && stringAddition(key, a)) {
       return concatenate(a, left, right);
     }
-    if (language === 'groovy' && key === 'integer-divide') {
-      return `(${left}).intdiv(${right})`;
+    if (key === 'integer-divide') {
+      return integerDivision(language, left, right);
     }
     if (key === 'join') {
       return `(${text(a.left)} + ${right})`;
@@ -367,10 +382,7 @@ function expressions(rows, language, custom) {
     ) {
       throw new Error('needs explicit real conversion');
     }
-    const op =
-      key === 'integer-divide'
-        ? '/'
-        : symbols[key].replace('===', '==').replace('!==', '!=');
+    const op = symbols[key].replace('===', '==').replace('!==', '!=');
     if (
       (!(cs || kotlin) || !['equal', 'not-equal'].includes(key)) &&
       comparison.has(key) &&
@@ -403,6 +415,9 @@ function expressions(rows, language, custom) {
     if (swift) {
       return `"\\(${value(term)})"`;
     }
+    if (language === 'dart') {
+      return `"\${${value(term)}}"`;
+    }
     if (language === 'scala') {
       return `String.valueOf(${value(term)})`;
     }
@@ -429,7 +444,7 @@ function expressions(rows, language, custom) {
         literal(key, a);
         return a;
       case 'text':
-        return kotlin || language === 'groovy'
+        return kotlin || language === 'groovy' || language === 'dart'
           ? JSON.stringify(a).replaceAll('$', () => '\\$')
           : JSON.stringify(a);
       case 'bool':
@@ -564,17 +579,16 @@ export function typedSource(rows, language) {
 }
 
 function typedPrint(language, cs, expression, newline) {
+  if (language === 'dart') {
+    return `${newline ? 'print' : 'stdout.write'}(${expression})`;
+  }
   if (language === 'd') {
     return `${newline ? 'writeln' : 'write'}(${expression})`;
   }
   if (language === 'swift') {
     return `print(${expression}${newline ? '' : ', terminator: ""'})`;
   }
-  if (
-    language === 'kotlin' ||
-    language === 'groovy' ||
-    language === 'swift@1'
-  ) {
+  if (['kotlin', 'groovy', 'swift@1'].includes(language)) {
     return `${newline ? 'println' : 'print'}(${expression})`;
   }
   if (language === 'cpp') {
@@ -598,7 +612,9 @@ function otherSource(rows, language, cpp) {
     !swift &&
     !groovy &&
     !kotlin &&
-    !['d', 'cpp', 'java', 'java@1.4', 'csharp', 'csharp@5'].includes(language)
+    !['d', 'dart', 'cpp', 'java', 'java@1.4', 'csharp', 'csharp@5'].includes(
+      language
+    )
   ) {
     throw new Error('Unsupported typed recipe language');
   }
@@ -650,7 +666,7 @@ function otherSource(rows, language, cpp) {
     if (kotlin) {
       return `fun ${name}: ${spelling(a.name)}`;
     }
-    return `${cpp || groovy || language === 'd' ? '' : 'static '}${spelling(a.name)} ${name}`;
+    return `${cpp || groovy || language === 'd' || language === 'dart' ? '' : 'static '}${spelling(a.name)} ${name}`;
   }
   function heading(key, a) {
     if (functions.has(key)) {
@@ -685,7 +701,7 @@ function otherSource(rows, language, cpp) {
         fill
       )})`;
     }
-    return `${!cs && a.value[0] === 'file-size' ? 'long' : spelling(a.name)} ${id(a.name)} = ${value(a.value)}`;
+    return `${!cs && language !== 'dart' && a.value[0] === 'file-size' ? 'long' : spelling(a.name)} ${id(a.name)} = ${value(a.value)}`;
   }
   function statement(key, a) {
     switch (key) {
@@ -733,7 +749,34 @@ function otherSource(rows, language, cpp) {
   }
   return wrapped({ language, kotlin, cpp, cs, helpers, methods, body });
 }
+function dartProgram(helpers, methods, body) {
+  const imports = [];
+  if (helpers.has('header')) {
+    imports.push(helpers.get('header'));
+    helpers.delete('header');
+  }
+  const lines = [...methods, ...body];
+  if (lines.some((line) => line.includes('stdout.write('))) {
+    imports.push("import 'dart:io';");
+  }
+  const argv = lines.some((line) => line.includes('processArguments('));
+  if (argv) {
+    body.unshift('utSetProcessArguments(utNativeArgs);');
+  }
+  return [
+    ...imports,
+    ...helpers.values(),
+    ...methods,
+    argv ? 'void main(List<String> utNativeArgs) {' : 'void main() {',
+    ...body.map((line) => `  ${line}`),
+    '}',
+    '',
+  ].join('\n');
+}
 function wrapped({ language, kotlin, cpp, cs, helpers, methods, body }) {
+  if (language === 'dart') {
+    return dartProgram(helpers, methods, body);
+  }
   if (language === 'd') {
     // A helper may have been recorded before the first use of the library.
     const imports = ['import std.stdio;', 'import std.conv;'];

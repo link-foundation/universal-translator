@@ -22,6 +22,7 @@ export const typedProfiles = [
   'pascal',
   'c',
   'objc',
+  'dart',
 ];
 const digest = (data) => createHash('sha256').update(data).digest('hex');
 
