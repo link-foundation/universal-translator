@@ -87,6 +87,28 @@ describe('partial Rosetta Code membership observations', () => {
     }
   });
 
+  it('rejects matching rows accompanied by API errors or warnings', async () => {
+    for (const diagnostic of [
+      { errors: [{ code: 'internal_api_error' }] },
+      { warnings: { query: { warnings: 'Results truncated' } } },
+    ]) {
+      let calls = 0;
+      await assert.rejects(
+        checkCatalog(pinned, {
+          allowChallenge: true,
+          fetchResponse() {
+            calls++;
+            return globalThis.Response.json({
+              query: { categorymembers: [page(calls)] },
+              ...(calls === 2 ? diagnostic : {}),
+            });
+          },
+        }),
+        /Rosetta Code returned .*Category:Draft_Programming_Tasks/u
+      );
+    }
+  });
+
   it('rejects malformed continuations and changes to the original request', async () => {
     for (const continuation of [
       null,

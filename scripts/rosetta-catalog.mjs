@@ -35,11 +35,11 @@ async function readResponse(parameters, fetchResponse) {
     },
     signal: AbortSignal.timeout(30_000),
   });
+  const subject =
+    parameters.gcmtitle ??
+    parameters.cmtitle ??
+    `revisions ${parameters.revids}`;
   if (!response.ok) {
-    const subject =
-      parameters.gcmtitle ??
-      parameters.cmtitle ??
-      `revisions ${parameters.revids}`;
     const detail = `Could not verify ${subject}: Rosetta Code returned HTTP ${response.status}`;
     if (
       response.status === 403 &&
@@ -54,6 +54,15 @@ async function readResponse(parameters, fetchResponse) {
     throw new Error(
       `Rosetta Code returned ${body.error.code}: ${body.error.info}`
     );
+  }
+  // A partial result can match every pinned row while omitting new tasks.
+  for (const field of ['errors', 'warnings']) {
+    const diagnostics = body[field];
+    if (diagnostics && Object.keys(diagnostics).length) {
+      throw new Error(
+        `Rosetta Code returned ${field} for ${subject}: ${JSON.stringify(diagnostics)}`
+      );
+    }
   }
   return body;
 }
