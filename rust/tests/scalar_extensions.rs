@@ -12,6 +12,22 @@ fn verify(source: &str, targets: &[&str]) {
     }
 }
 #[test]
+fn rattle_borrows_do_not_change_the_printed_value() {
+    let translator = Translator::new();
+    let source = r#"fn main() {
+    let mut value: i64 = 7;
+    println!("{}", value);
+}"#;
+    let expected = translator.to_meta(source, "rattle").unwrap();
+    for arg in ["&value", "&mut value"] {
+        let actual = translator
+            .to_meta(&source.replace(", value", &format!(", {arg}")), "rattle")
+            .unwrap();
+        assert!(same_meaning(&expected, &actual), "{arg}");
+    }
+}
+
+#[test]
 fn unicode_scalar_runtime_operations() {
     for source in [
         include_str!("../../examples/programs/library-member-resolution.js"),

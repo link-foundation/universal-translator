@@ -16,6 +16,21 @@ function verify(task, targets) {
     );
   }
 }
+it('reads shared and mutable borrows in Rattle print arguments', () => {
+  const source = `fn main() {
+    let mut value: i64 = 7;
+    println!("{}", value);
+}`;
+  const expected = translator.toMeta(source, 'rattle');
+  for (const arg of ['&value', '&mut value']) {
+    const actual = translator.toMeta(
+      source.replace(', value', `, ${arg}`),
+      'rattle'
+    );
+    expect(meaningDifference(expected, actual)).toBe(undefined);
+  }
+});
+
 it('round trips Unicode scalar runtime operations', () => {
   for (const task of [
     'library-member-resolution',

@@ -10,6 +10,15 @@ mod workers;
 pub(super) struct Scalar;
 
 impl ParserDialect for Scalar {
+    // Rattle combines scalar tail expressions with Rust borrowing syntax.
+    fn primary(&self, p: &mut Parser) -> Parsed {
+        if p.syntax.id == "rattle" {
+            super::rust::Rust.primary(p)
+        } else {
+            p.base_primary()
+        }
+    }
+
     fn function_definition(&self, p: &mut Parser) -> Parsed {
         let mut method = p.base_function_definition()?;
         if method.str("name") != Some("main")
