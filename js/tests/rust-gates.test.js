@@ -38,6 +38,16 @@ describe('Rust warning gates', () => {
     );
   });
 
+  it('compares published Python output after building the Rust CLI', () => {
+    const name = 'Compare published Python output from both translators';
+    expect(workflow.indexOf(`- name: ${name}`)).toBeGreaterThan(
+      workflow.indexOf('- name: Build Rust test executables and the CLI')
+    );
+    expect(step(name)).toContain(
+      'bun experiments/issue-89/original-mirror.mjs --current --python target/debug/universal-translator'
+    );
+  });
+
   it('fails Clippy on Cargo warnings as well as on lints', () => {
     expect(step('Lint Rust')).toContain(
       'run: bash scripts/check-cargo-warnings.sh cargo clippy --locked --all-targets -- -D warnings'
