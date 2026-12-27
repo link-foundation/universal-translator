@@ -561,7 +561,7 @@ modules:
           reexports
       rust
         rust/src/formal/dialects/mod.rs
-          sha256 fff9704d0f3a86a4d72be6a2586911efdd4039531f47e8ed3abb3e20551db3d7
+          sha256 1f65d426568a08cbd62dda3fee5ff0a8f240e286ac244405382d00a341a61291
           reexports
     api
       assignment
