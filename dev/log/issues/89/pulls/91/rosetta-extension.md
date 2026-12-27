@@ -18,7 +18,8 @@ The compiler distinguishes numeric expressions, quoted text, ordinary words
 and packed integer vectors. A function returns a scalar through REPLY.
 Page 7921 showed why the native check matters. The translation reproduced
 the requested multiple return values but the original shell program lost
-the second array element. The compiler now rejects that return type.
+the second array element. The compiler now copies every element
+of REPLY before a subsequent call can overwrite the result.
 Other exclusions include overlapping uses of REPLY, unresolved types,
 unsupported input operations and programs exceeding the screening time
 budget. The retained set ran again without that screening limit.

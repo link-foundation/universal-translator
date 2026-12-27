@@ -487,3 +487,28 @@ inventory found 697 populated contracts, 511 partial contracts and 585
 absent contracts. Source presence alone cannot establish equivalence.
 The inventory and outstanding parity checks must continue to fail while
 the required coverage is incomplete.
+
+## Mixed numeric array results
+
+[Run 52168615363](https://github.com/link-foundation/universal-translator/actions/runs/52168615363)
+added a program that returns one integer array and one real array. Its
+[program job](https://github.com/link-foundation/universal-translator/actions/runs/52168615363/job/161318279473)
+reported four failures at lines 289–292 and nine unfinished parity groups
+at line 733. The [Rust test](https://github.com/link-foundation/universal-translator/actions/runs/52168615363/job/161319351332)
+at lines 15942–15945 and the [Bun test](https://github.com/link-foundation/universal-translator/actions/runs/52168615363/job/161319351820)
+at lines 3609–3626 both encountered the C storage restriction.
+
+C and Objective-C now share ownership management while retaining typed
+element pointers. Only programs using both types need the generic pointer
+on transfer. Applying it unconditionally changed the independent input
+for page 2257. The inventory caught that change and the single-type test
+now checks the original signature. Bash retains separate result types
+and SQLite populates checked slots before a read. Run
+`bun test js/tests/ontology.test.js -t numeric-array-results` to check the
+program on all profiles. The four affected native programs printed 4
+followed by 0.25.
+
+The inventory jobs reported 1,096 incomplete contracts on lines 421 and
+324. After the [additional SQLite and Bash inputs](typed-recipes.md), 707
+contracts have a source for each target, 501 have partial coverage and
+585 are missing. Native equivalence in every direction remains open.
