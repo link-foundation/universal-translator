@@ -1,111 +1,34 @@
 // AArch64 stack operands occupy aligned sixteen-byte slots across calls.
 // The machine recipe walker supplies typed bindings and control flow.
 import { readFileSync } from 'node:fs';
-import {
-  annotation,
-  arithmetic,
-  hostFunctions,
-  id,
-  io,
-  MachineProcedure,
-  machineProgram,
-  predicates,
-} from './recipe-machine.mjs';
+import { id, machineProgram } from './recipe-machine.mjs';
+import { StackProcedure, marker } from './recipe-stack.mjs';
 const runtime = readFileSync(
   new URL('./runtime.arm64', import.meta.url),
   'utf8'
 );
 const push = 'str x0, [sp, #-16]!';
 const pop = (i) => `ldr x${i}, [sp], #16`;
-const inverse = { eq: 'ne', ne: 'eq', lt: 'ge', le: 'gt', gt: 'le', ge: 'lt' };
-function marker(t) {
-  if (!['int', 'boolean', 'String', 'int[]', 'String[]'].includes(t)) {
-    throw new Error(`Unsupported AArch64 type ${t}`);
-  }
-  return t === 'int[]' ? 'array' : annotation(t);
-}
-
-class Procedure extends MachineProcedure {
-  constructor(module, params, name) {
-    super(module, params);
-    this.name = name;
-  }
-  emit(...instructions) {
-    this.lines.push(...instructions);
-  }
+class Procedure extends StackProcedure {
   slot(key) {
     return `[x29, #${this.name}.${key}]`;
   }
   target(key) {
     return `.L${this.name}_${key}`;
   }
-  jump(label) {
-    if (!this.terminated) {
-      this.emit({ target: label });
-    }
-    this.terminated = true;
-  }
-  label(label) {
-    this.emit({ label });
-    this.terminated = false;
-  }
-  compare(term, yes, no) {
-    const [key, a] = term;
-    if (Object.hasOwn(predicates, key)) {
-      this.value(a.left);
-      this.value(a.right);
-      if (this.type(a.left) === 'String') {
-        this.invoke('ut_host_text_scalar_compare', 2);
-        this.integer(0);
-      }
-    } else {
-      this.value(term);
-      this.integer(0);
-    }
-    const condition = (predicates[key] ?? 'ne').replace(/^s/u, '');
+  comparison(condition, yes, no) {
     this.emit(pop(1), pop(0), 'cmp x0, x1', { condition, yes, no });
   }
-  // A basic block falls through to the next block. Suppress its redundant
-  // jump and emit a label only when some other edge names that block.
-  layout(frame) {
-    const targets = new Set();
-    const resolved = this.lines.map((op, i) => {
-      const next = this.lines[i + 1]?.label;
-      if (op.target) {
-        if (op.target === next) {
-          return [];
-        }
-        targets.add(op.target);
-        return [`b ${this.target(op.target)}`];
-      }
-      if (op.condition) {
-        if (next !== op.yes && next !== op.no) {
-          throw new Error('Missing branch successor');
-        }
-        const target = next === op.yes ? op.no : op.yes;
-        const code = next === op.yes ? inverse[op.condition] : op.condition;
-        targets.add(target);
-        return [`b.${code} ${this.target(target)}`];
-      }
-      if (op.done) {
-        return [
-          'mov sp, x29',
-          `add sp, sp, #${frame}`,
-          'ldp x29, x30, [sp], #16',
-          'ret',
-        ];
-      }
-      return [op];
-    });
-    return resolved
-      .flat()
-      .flatMap((op) =>
-        op.label
-          ? targets.has(op.label)
-            ? [`${this.target(op.label)}:`]
-            : []
-          : [op]
-      );
+  jumpTo(target, code) {
+    return `${code ? `b.${code}` : 'b'} ${this.target(target)}`;
+  }
+  epilogue(frame) {
+    return [
+      'mov sp, x29',
+      `add sp, sp, #${frame}`,
+      'ldp x29, x30, [sp], #16',
+      'ret',
+    ];
   }
   invoke(callee, arity, result = true) {
     if (arity > 8) {
@@ -119,184 +42,53 @@ class Procedure extends MachineProcedure {
       this.emit(push);
     }
   }
-  integer(value) {
-    if (!/^-?\d+$/u.test(String(value))) {
-      throw new Error('Expected integer literal');
-    }
+  literal(value) {
     this.emit(`ldr x0, =${value}`, push);
   }
-  text(text) {
-    const { texts } = this.module;
-    if (!texts.has(text)) {
-      texts.set(text, `text_${texts.size}`);
-    }
-    const symbol = texts.get(text);
+  stringValue(symbol, length) {
     this.emit(
       `adrp x0, ${symbol}`,
       `add x0, x0, :lo12:${symbol}`,
-      `ldr x1, =${Buffer.byteLength(text)}`,
+      `ldr x1, =${length}`,
       'bl ut_host_text_value',
       push
     );
   }
-  asText(term) {
-    this.value(term);
-    if (this.type(term) !== 'String') {
-      this.invoke('ut_host_show_integer', 1);
+  arithmetic(key, op) {
+    this.emit(pop(1), pop(0));
+    if (key === 'remainder') {
+      this.emit('sdiv x2, x0, x1', 'msub x0, x2, x1, x0');
+    } else {
+      this.emit(`${op} x0, x0, x1`);
     }
+    this.emit(push);
   }
-  call(a) {
-    const args = a.arguments?.[1] ?? [];
-    args.forEach((t) => this.value(t));
-    const op = Object.hasOwn(hostFunctions, a.callee[1])
-      ? hostFunctions[a.callee[1]]
-      : null;
-    this.invoke(op ? `ut_host_${op}` : id(a.callee), args.length);
+  load(key) {
+    this.emit(`ldr x0, ${this.slot(key)}`, push);
   }
-  value(term) {
-    const [key, a] = term;
-    if (Object.hasOwn(arithmetic, key) && this.type(term) === 'int') {
-      this.value(a.left);
-      this.value(a.right);
-      this.emit(pop(1), pop(0));
-      if (key === 'remainder') {
-        this.emit('sdiv x2, x0, x1', 'msub x0, x2, x1, x0');
-      } else {
-        this.emit(`${arithmetic[key]} x0, x0, x1`);
-      }
-      return this.emit(push);
-    }
-    switch (key) {
-      case 'name':
-        return this.emit(`ldr x0, ${this.slot(id(term))}`, push);
-      case 'bool':
-        return this.integer(Number(a));
-      case 'number':
-        return this.integer(a);
-      case 'text':
-        return this.text(a);
-      case 'format-text':
-        return this.asText(a.value);
-      case 'call':
-      case 'call-without-arguments':
-        return this.call(a);
-      case 'negate':
-        this.value(a.operand);
-        return this.emit('ldr x0, [sp]', 'neg x0, x0', 'str x0, [sp]');
-      case 'add':
-      case 'join':
-        if (this.type(term) !== 'String') {
-          throw new Error('Expected text join');
-        }
-        this.asText(a.left);
-        this.asText(a.right);
-        return this.invoke('ut_host_join_text', 2);
-      default:
-        return this.collection(term);
-    }
+  store(key) {
+    this.emit(pop(0), `str x0, ${this.slot(key)}`);
   }
-  collection(term) {
-    const [key, a] = term;
-    if (Object.hasOwn(predicates, key) || ['not', 'and', 'or'].includes(key)) {
-      return this.flag(term);
-    }
-    switch (key) {
-      case 'array':
-        this.integer(a.elements[1].length);
-        this.integer(0);
-        this.invoke('new_array', 2);
-        return a.elements[1].forEach((element, i) => {
-          this.emit('ldr x0, [sp]', push);
-          this.integer(i);
-          this.storeItem(element);
-        });
-      case 'new-array':
-        this.value(a.length);
-        this.value(a.fill);
-        return this.invoke('new_array', 2);
-      case 'length':
-        this.value(a.array);
-        return this.emit(pop(0), 'ldr x0, [x0, #-8]', push);
-      case 'element':
-        this.value(a.array);
-        this.value(a.index);
-        return this.emit(pop(1), pop(0), 'ldr x0, [x0, x1, lsl #3]', push);
-      case 'process-arguments':
-        this.module.argv = true;
-        this.integer(0);
-        return this.invoke('ut_host_process_arguments', 1);
-      default:
-        if (!io.has(key)) {
-          throw new Error(`Unsupported AArch64 expression ${key}`);
-        }
-        Object.values(a).forEach((arg) => this.value(arg));
-        return this.invoke(
-          `ut_host_${key.replaceAll('-', '_')}`,
-          Object.keys(a).length
-        );
-    }
+  negate() {
+    this.emit('ldr x0, [sp]', 'neg x0, x0', 'str x0, [sp]');
   }
-  flag(term) {
-    // Materialize the result as an integer local before passing it to a
-    // function. Stack joins can reconstruct a boolean at the call site.
-    const flag = this.fresh();
-    this.slots.set(flag, 'int');
-    const yes = this.fresh();
-    const no = this.fresh();
-    const done = this.fresh();
-    this.branch(term, yes, no);
-    this.label(yes);
-    this.integer(1);
-    this.emit(pop(0), `str x0, ${this.slot(flag)}`);
-    this.jump(done);
-    this.label(no);
-    this.integer(0);
-    this.emit(pop(0), `str x0, ${this.slot(flag)}`);
-    this.label(done);
-    this.emit(`ldr x0, ${this.slot(flag)}`, push);
+  duplicate() {
+    this.emit('ldr x0, [sp]', push);
   }
-  storeItem(term) {
-    this.value(term);
+  length() {
+    this.emit(pop(0), 'ldr x0, [x0, #-8]', push);
+  }
+  element() {
+    this.emit(pop(1), pop(0), 'ldr x0, [x0, x1, lsl #3]', push);
+  }
+  storeElement() {
     this.emit(pop(2), pop(1), pop(0), 'str x2, [x0, x1, lsl #3]');
   }
-  returnValue(term) {
-    this.value(term);
+  finish() {
     this.emit(pop(0), { done: true });
   }
-  statement(row) {
-    switch (row.kind) {
-      case 'assign':
-      case 'declare':
-        this.slots.set(id(row.name), this.type(row.value));
-        this.value(row.value);
-        return this.emit(pop(0), `str x0, ${this.slot(id(row.name))}`);
-      case 'set-element':
-        this.value(row.name);
-        this.value(row.index);
-        return this.storeItem(row.value);
-      case 'print':
-      case 'print-line':
-        this.value(row.value);
-        this.invoke(
-          this.type(row.value) === 'String'
-            ? 'ut_host_print_text_value'
-            : 'print_integer',
-          1,
-          false
-        );
-        if (row.kind === 'print-line') {
-          this.emit('bl print_newline');
-        }
-        return;
-      case 'evaluate':
-        if (!['write-file', 'write-file-bytes'].includes(row.expression[0])) {
-          throw new Error('Unsupported AArch64 effect');
-        }
-        this.value(row.expression);
-        return this.emit('add sp, sp, #16');
-      default:
-        throw new Error(`Unsupported AArch64 statement ${row.kind}`);
-    }
+  discard() {
+    this.emit('add sp, sp, #16');
   }
   source(fn, params) {
     if (params.length > 8) {
