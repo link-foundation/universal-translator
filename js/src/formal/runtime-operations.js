@@ -162,6 +162,9 @@ export function supportsRuntimeOperation(kind, target) {
   if (target === 'sql') {
     return kind === 'TextLength' || kind === 'TextUtf8Length';
   }
+  if (target === 'agda' && ['ReadByte', 'WriteByte'].includes(kind)) {
+    return true;
+  }
   if (target === 'rocq' && kind === 'RandomBelow') {
     return true; // A HostIO action, supplied by the common library.
   }

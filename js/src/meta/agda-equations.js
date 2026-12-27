@@ -6,6 +6,7 @@ const { types, ops, calls } = data;
 const prefix = `${data.library.join('\n')}\n`;
 const random = `${data.random.join('\n')}\n`;
 export const booleanComparison = `${data.booleanComparison.join('\n')}\n`;
+export const byteStream = `${data.byteStream.join('\n')}\n`;
 export const predicates = `${data.predicates.join('\n')}\n`;
 export const growth = `${data.growth.join('\n')}\n`;
 export const commandLine = `${data.commandLine.join('\n')}\n`;
@@ -266,6 +267,7 @@ export function runtimeFeatures(program) {
   const flags = {
     cli: false,
     append: false,
+    byteStream: false,
     booleanComparison: false,
     predicates: false,
     random: false,
@@ -275,6 +277,7 @@ export function runtimeFeatures(program) {
     flags.append ||= x.kind === 'ArrayAppend';
     flags.predicates ||= x.kind === 'Unary' || x.operation === 'map-has';
     flags.booleanComparison ||= booleanInequality(x);
+    flags.byteStream ||= x.kind === 'ReadByte' || x.kind === 'WriteByte';
     flags.random ||= x.kind === 'RandomBelow';
   });
   return flags;
@@ -286,6 +289,7 @@ function runtime(flags) {
     (flags.append ? growth : '') +
     (flags.predicates ? predicates : '') +
     (flags.booleanComparison ? booleanComparison : '') +
+    (flags.byteStream ? byteStream : '') +
     (flags.random ? random : '')
   );
 }
@@ -380,11 +384,12 @@ export function application(source) {
   requireValue(stack.length === 1 && root.length === 1);
   return root[0];
 }
-function supportsImports(imports, cli) {
+function supportsImports(imports, flags) {
+  const stdio = flags.cli || flags.byteStream;
   return (
     !imports?.length ||
     imports.every((item) => data.standardImports.includes(item)) ||
-    (cli && imports.length === 1 && imports[0] === '#include <stdio.h>')
+    (stdio && imports.length === 1 && imports[0] === '#include <stdio.h>')
   );
 }
 export function agdaPlan(program, target) {
@@ -400,7 +405,7 @@ export function agdaPlan(program, target) {
   try {
     const flags = runtimeFeatures(program);
     const { cli } = flags;
-    requireValue(supportsImports(program.imports, cli));
+    requireValue(supportsImports(program.imports, flags));
     const lines = definitions(program);
     lines.push(
       'main : IO ⊤',

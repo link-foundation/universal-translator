@@ -206,6 +206,16 @@ for (const [file, from] of Object.entries(programs)) {
       to: 'agda',
     });
     expect(equivalent).toBe(true);
+    if (file.includes('-stream')) {
+      expect(translation).toContain('(readByte)');
+      expect(translation).toContain('(writeByte ');
+      expect(() =>
+        translator.toMeta(
+          translation.replace('then -1 else', 'then 0 else'),
+          'agda'
+        )
+      ).toThrow();
+    }
     if (['perl', 'ruby', 'python'].includes(from)) {
       expect(translation).toContain('(notEqualB (lessI ');
       expect(() =>

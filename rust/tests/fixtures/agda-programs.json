@@ -10,6 +10,8 @@
   "library/cpp-file-scope.cpp": "cpp",
   "library/cpp-fixed-array.cpp": "cpp",
   "library/cpp-scoped-library.cpp": "cpp",
+  "library/c-stdio-stream.c": "c",
+  "library/cpp-stream-extraction.cpp": "cpp",
   "library/cpp-string-length.cpp": "cpp",
   "library/cpp-template.cpp": "cpp"
 }

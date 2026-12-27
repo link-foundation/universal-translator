@@ -144,6 +144,9 @@ pub(crate) fn supports(kind: &str, target: &str) -> bool {
     if target == "sql" {
         return matches!(kind, "TextLength" | "TextUtf8Length");
     }
+    if target == "agda" && matches!(kind, "ReadByte" | "WriteByte") {
+        return true;
+    }
     if target == "rocq" && kind == "RandomBelow" {
         return true; // A HostIO action, supplied by the common library.
     }

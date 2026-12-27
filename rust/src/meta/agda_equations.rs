@@ -20,6 +20,7 @@ fn lines(key: &str) -> String {
 pub(super) static PREFIX: LazyLock<String> = LazyLock::new(|| lines("library"));
 pub(super) static BOOLEAN_COMPARISON: LazyLock<String> =
     LazyLock::new(|| lines("booleanComparison"));
+pub(super) static BYTE_STREAM: LazyLock<String> = LazyLock::new(|| lines("byteStream"));
 pub(super) static PREDICATES: LazyLock<String> = LazyLock::new(|| lines("predicates"));
 pub(super) static GROWTH: LazyLock<String> = LazyLock::new(|| lines("growth"));
 pub(super) static COMMAND_LINE: LazyLock<String> = LazyLock::new(|| lines("commandLine"));
@@ -353,6 +354,7 @@ pub(super) struct RuntimeFeatures {
     pub cli: bool,
     pub append: bool,
     pub predicates: bool,
+    pub byte_stream: bool,
     pub boolean_comparison: bool,
     pub random: bool,
 }
@@ -363,6 +365,7 @@ pub(super) fn runtime_features(program: &Node) -> RuntimeFeatures {
         flags.append |= x.is("ArrayAppend");
         flags.predicates |= x.is("Unary") || x.str("operation") == Some("map-has");
         flags.boolean_comparison |= boolean_inequality(x);
+        flags.byte_stream |= x.is("ReadByte") || x.is("WriteByte");
         flags.random |= x.is("RandomBelow");
     });
     flags
@@ -420,7 +423,7 @@ pub(crate) fn plan(program: &Node) -> Option<String> {
     }
     let flags = runtime_features(program);
     let standard = DATA["standardImports"].as_array()?;
-    if !(flags.cli && imports == ["#include <stdio.h>"])
+    if !((flags.cli || flags.byte_stream) && imports == ["#include <stdio.h>"])
         && imports
             .iter()
             .any(|item| !standard.iter().any(|v| v == item.as_str()))
@@ -455,9 +458,14 @@ pub(crate) fn plan(program: &Node) -> Option<String> {
     } else {
         ""
     };
+    let stream = if flags.byte_stream {
+        BYTE_STREAM.as_str()
+    } else {
+        ""
+    };
     let random = if flags.random { RANDOM.as_str() } else { "" };
     Some(format!(
-        "{}{cli}{growth}{predicates}{comparison}{random}{net}\n{body}",
+        "{}{cli}{growth}{predicates}{comparison}{stream}{random}{net}\n{body}",
         PREFIX.as_str()
     ))
 }

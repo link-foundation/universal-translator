@@ -5,6 +5,7 @@ import {
   commandLine,
   runtimeFeatures,
   growth,
+  byteStream,
   booleanComparison,
   predicates,
   prefix,
@@ -382,6 +383,7 @@ function readRuntime(source) {
     append: growth,
     predicates,
     booleanComparison,
+    byteStream,
     random,
   })) {
     flags[key] = rest.startsWith(body);

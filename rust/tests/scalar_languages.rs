@@ -434,6 +434,12 @@ fn agda_preserves_lowered_arithmetic_and_standard_io() {
         )
         .unwrap();
         assert!(checked.equivalent, "{file}: {:?}", checked.differences);
+        if file.contains("-stream") {
+            assert!(checked.translation.contains("(readByte)"));
+            assert!(checked.translation.contains("(writeByte "));
+            let changed = checked.translation.replace("then -1 else", "then 0 else");
+            assert!(t.to_meta(&changed, "agda").is_err());
+        }
         if matches!(language.as_str(), "ruby" | "perl" | "python") {
             assert!(checked.translation.contains("(notEqualB (lessI "));
         }

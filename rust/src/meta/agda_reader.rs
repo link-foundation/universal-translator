@@ -3,7 +3,8 @@
 use super::{
     Node,
     agda_equations::{
-        BOOLEAN_COMPARISON, COMMAND_LINE, DATA, GROWTH, IDENT, NETWORK, PREDICATES, PREFIX, RANDOM,
+        BOOLEAN_COMPARISON, BYTE_STREAM, COMMAND_LINE, DATA, GROWTH, IDENT, NETWORK, PREDICATES,
+        PREFIX, RANDOM,
     },
     block, number, text,
 };
@@ -394,6 +395,8 @@ pub(crate) fn read(source: &str) -> Option<Node> {
     let rest = predicates.unwrap_or(rest);
     let comparison = rest.strip_prefix(BOOLEAN_COMPARISON.as_str());
     let rest = comparison.unwrap_or(rest);
+    let stream = rest.strip_prefix(BYTE_STREAM.as_str());
+    let rest = stream.unwrap_or(rest);
     let random = rest.strip_prefix(RANDOM.as_str());
     let rest = random.unwrap_or(rest);
     let rest = rest.strip_prefix(NETWORK.as_str()).unwrap_or(rest);
@@ -429,6 +432,7 @@ pub(crate) fn read(source: &str) -> Option<Node> {
         || flags.append != append.is_some()
         || flags.predicates != predicates.is_some()
         || flags.boolean_comparison != comparison.is_some()
+        || flags.byte_stream != stream.is_some()
         || flags.random != random.is_some()
     {
         return None;

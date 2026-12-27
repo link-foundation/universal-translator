@@ -520,6 +520,8 @@
     "notEqual": "notEqualI"
   },
   "calls": {
+    "ReadByte": ["readByte", 0],
+    "WriteByte": ["writeByte", 1],
     "ReadLine": ["readLine", 0],
     "ReadFile": ["readFile", 1],
     "ReadFileLines": ["readLines", 1],
@@ -582,6 +584,8 @@
     "text-utf8-length",
     "text-utf16-length",
     "standard-input",
+    "byte-input",
+    "byte-output",
     "file-io",
     "file-lines",
     "absolute-value",
@@ -601,6 +605,7 @@
     "#include <array>",
     "#include <iostream>",
     "#include <optional>",
+    "#include <stdexcept>",
     "#include <string>",
     "#include <string_view>",
     "#include <tuple>",
@@ -612,6 +617,13 @@
     "{-# COMPILE GHC notEqualBOp = (/=) #-}",
     "notEqualB : IO Bool → IO Bool → IO Bool",
     "notEqualB = lift₂ notEqualBOp"
+  ],
+  "byteStream": [
+    "postulate",
+    "  readByte : IO Int",
+    "  writeByte : IO Int → IO ⊤",
+    "{-# COMPILE GHC readByte = B.hGet Sys.stdin 1 >>= \\xs -> pure (if B.null xs then -1 else toInteger (B.head xs)) #-}",
+    "{-# COMPILE GHC writeByte = \\value -> value >>= \\v -> B.hPut Sys.stdout (B.singleton (fromInteger v)) #-}"
   ],
   "predicates": [
     "invert : Bool → IO Bool",
