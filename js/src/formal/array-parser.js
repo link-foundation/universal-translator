@@ -432,8 +432,10 @@ const withArrayConstructors = (Base) =>
       if (!this.is('(', 1) || !this.is(')', 3)) {
         return undefined;
       }
+      const real = this.is('double', 2) && this.syntax.id === 'd';
       this.position += 4;
-      return this.unary();
+      const operand = this.unary();
+      return real ? node('ToReal', { operand, type: 'real' }) : operand;
     }
 
     // C and C++: (int) value.
@@ -444,6 +446,15 @@ const withArrayConstructors = (Base) =>
       const compound = compoundCast(this, family);
       if (compound) {
         return compound;
+      }
+      if (
+        this.is('(') &&
+        castType === 'double' &&
+        this.is(')', 2) &&
+        ['c', 'objc', 'cpp', 'java', 'csharp'].includes(this.syntax.id)
+      ) {
+        this.position += 3;
+        return node('ToReal', { operand: this.unary(), type: 'real' });
       }
       if (
         this.is('(') &&

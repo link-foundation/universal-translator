@@ -1143,3 +1143,53 @@ it('allocates real matrix results in the consuming C caller', () => {
     assert.ok(!sameMeaning(translator.toMeta(source, 'javascript'), parsed));
   }
 });
+
+it('reads the integer promotions required by a real quotient', () => {
+  for (const source of [
+    'const x = 7; console.log(x / 2);',
+    'const x = 7; const y = 2; console.log(x / y);',
+  ]) {
+    const expected = translator.toMeta(source, 'javascript');
+    const targets = [
+      'c',
+      'cpp',
+      'objc',
+      'csharp',
+      'java',
+      'd',
+      'ruby',
+      'scala',
+      'kotlin',
+      'python@2',
+      'swift',
+      'nim',
+      'ada',
+      'lean',
+      'fortran',
+      'go',
+      'blood',
+      'kova',
+    ];
+    for (const target of targets) {
+      const generated = translator.fromMeta(expected, target, {
+        from: 'javascript',
+      });
+      const actual = translator.toMeta(generated, target);
+      const { value } = actual.main.statements.at(-1);
+      assert.equal(value.operator, 'realDivide', target);
+      assert.equal(value.left.type, 'integer', target);
+      assert.ok(sameMeaning(expected, actual), target);
+    }
+  }
+});
+
+it('keeps shadowed and unrelated real conversions intact', () => {
+  const shadowed =
+    'def float(n):\n    return n + 1\nx = 7\nprint(float(x) / 2)\n';
+  const expr = (src) =>
+    translator.toMeta(src, 'python@2').main.statements.at(-1).value;
+  assert.equal(expr(shadowed).left.kind, 'Call');
+  assert.equal(expr(shadowed).operator, 'floorDivide');
+  assert.equal(expr('x = 7\nprint(float(x))\n').kind, 'Call');
+  assert.equal(expr('x = 7\nprint(float(x) // 2)\n').operator, 'floorDivide');
+});

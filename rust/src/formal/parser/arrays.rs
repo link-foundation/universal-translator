@@ -581,8 +581,16 @@ impl Parser {
             return Ok(Some(Node::new("SizeOf").with("operand", operand)));
         }
         if word == "cast" && self.is_at("(", 1) && self.is_at(")", 3) {
+            let real = self.is_at("double", 2) && self.syntax.id == "d";
             self.position += 4;
-            return self.unary().map(Some);
+            let operand = self.unary()?;
+            return Ok(Some(if real {
+                Node::new("ToReal")
+                    .with("operand", operand)
+                    .with("type", "real")
+            } else {
+                operand
+            }));
         }
         Ok(None)
     }
@@ -645,6 +653,18 @@ impl Parser {
         {
             self.position += 4;
             return Ok(Some(self.unary()?.with("cWideCast", true)));
+        }
+        if self.is("(")
+            && cast_type == "double"
+            && self.is_at(")", 2)
+            && matches!(self.syntax.id, "c" | "objc" | "cpp" | "java" | "csharp")
+        {
+            self.position += 3;
+            return Ok(Some(
+                Node::new("ToReal")
+                    .with("operand", self.unary()?)
+                    .with("type", "real"),
+            ));
         }
         if self.is("(")
             && (CAST_TYPES.contains(&cast_type) || cpp_char)

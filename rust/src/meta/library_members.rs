@@ -947,6 +947,92 @@ fn scalar_text(value: &Node, kind: Option<&str>) -> Option<Node> {
     }
 }
 
+// Promotions are implicit only in mixed numeric expressions and true
+// division. Preserve standalone calls and user-defined conversions.
+fn promoted_integer(cast: &Node, language: &str, shadowed: &impl Fn(&str) -> bool) -> Option<Node> {
+    if cast.is("ToReal") {
+        return cast.node("operand").cloned();
+    }
+    if cast.is("Name") {
+        let suffix = match language {
+            "ruby" => ".to_f",
+            "scala" => ".toDouble",
+            _ => return None,
+        };
+        return Some(name(cast.str("name")?.strip_suffix(suffix)?));
+    }
+    if !cast.is("Call") {
+        return None;
+    }
+    if matches!(language, "blood" | "kotlin") {
+        let method = if language == "blood" {
+            "to_f64"
+        } else {
+            "toDouble"
+        };
+        let (receiver, args) = method_call(cast, method)?;
+        return args.is_empty().then_some(receiver);
+    }
+    let callee = cast.str("callee")?;
+    let recognized = match language {
+        "ada" => callee.eq_ignore_ascii_case("long_float"),
+        "fortran" => callee.eq_ignore_ascii_case("real"),
+        "go" => callee == "float64",
+        "kova" => callee == "f64",
+        "lean" => callee == "Float.ofInt",
+        "nim" | "python" => callee == "float",
+        "swift" => callee == "Double",
+        _ => false,
+    };
+    if !recognized || shadowed(callee) {
+        return None;
+    }
+    match cast.nodes("arguments").as_slice() {
+        [arg] if language != "fortran" => Some((*arg).clone()),
+        [arg, kind]
+            if language == "fortran" && kind.is("Number") && kind.number("value") == Some(8.0) =>
+        {
+            Some((*arg).clone())
+        }
+        _ => None,
+    }
+}
+
+fn mixed_operands(
+    current: &Node,
+    language: &str,
+    type_of: &impl Fn(&Node) -> Option<String>,
+    shadowed: &impl Fn(&str) -> bool,
+) -> Option<Node> {
+    let division = matches!(current.str("operator")?, "divide" | "realDivide")
+        || (current.str("operator") == Some("floorDivide")
+            && current.flag("slashDivision") == Some(true));
+    let integer = |value: &Node| {
+        let operand = promoted_integer(value, language, shadowed)?;
+        (type_of(&operand).as_deref() == Some("integer")).then(|| operand.with("type", "integer"))
+    };
+    let left = current.node("left")?;
+    let right = current.node("right")?;
+    let mut result = match (integer(left), integer(right)) {
+        (Some(a), Some(b)) if division => current.clone().with("left", a).with("right", b),
+        (Some(a), _) if valid_partner(type_of(right).as_deref(), division) => {
+            current.clone().with("left", a)
+        }
+        (None, Some(b)) if valid_partner(type_of(left).as_deref(), division) => {
+            current.clone().with("right", b)
+        }
+        _ => return None,
+    };
+    if division {
+        result.set("operator", "realDivide");
+    }
+    Some(result)
+}
+
+fn valid_partner(kind: Option<&str>, division: bool) -> bool {
+    kind == Some("real") || (division && kind == Some("integer"))
+}
+
 pub(super) fn resolve_expression(
     current: &Node,
     language: &str,
@@ -983,39 +1069,10 @@ pub(super) fn resolve_expression(
     {
         return Some((*operand).clone());
     }
-    // Drop numeric promotion only on the integer side of a mixed operation.
-    if current.is("Binary") && matches!(language, "go" | "blood" | "kova") {
-        for (side, other) in [("left", "right"), ("right", "left")] {
-            let cast = current.node(side)?;
-            let conversion = if language == "go" { "float64" } else { "f64" };
-            let operand = if language == "blood" {
-                method_call(cast, "to_f64")
-                    .filter(|(_, args)| args.is_empty())
-                    .map(|(receiver, _)| receiver)
-            } else if cast.is("Call")
-                && cast.str("callee") == Some(conversion)
-                && !shadowed(conversion)
-                && let [arg] = cast.nodes("arguments").as_slice()
-            {
-                Some((*arg).clone())
-            } else {
-                None
-            };
-            if let Some(operand) = operand
-                && type_of(&operand).as_deref() == Some("integer")
-                && type_of(current.node(other)?).as_deref() == Some("real")
-            {
-                // A named Blood receiver reconstructed from the qualified callee
-                // has no annotation of its own. Keep the resolved integer type.
-                let operand = if language == "blood" {
-                    operand.with("type", "integer")
-                } else {
-                    operand
-                };
-                return Some(current.clone().with(side, operand));
-            }
-        }
-        return None;
+    if current.is("Binary")
+        && let Some(promoted) = mixed_operands(current, language, &type_of, &shadowed)
+    {
+        return Some(promoted);
     }
     if current.is("Binary") && language == "ada" {
         return ada_text_lengths(current, &type_of, source, &shadowed);

@@ -1421,3 +1421,32 @@ fn bash_real_operators_keep_their_operands_and_signed_results() {
         );
     }
 }
+
+#[test]
+fn integer_promotions_are_recovered_in_true_division() {
+    for source in [
+        "const x = 7; console.log(x / 2);",
+        "const x = 7; const y = 2; console.log(x / y);",
+    ] {
+        for target in [
+            "c", "cpp", "objc", "csharp", "java", "d", "ruby", "scala", "kotlin", "python@2",
+            "swift", "nim", "ada", "lean", "fortran", "go", "blood", "kova",
+        ] {
+            let recovered = read_back(source, target);
+            assert!(
+                recovered.contains("binary realDivide (type real)"),
+                "{target}: {recovered}"
+            );
+        }
+    }
+}
+
+#[test]
+fn shadowed_float_does_not_create_true_division() {
+    let output = meta(
+        "def float(n):\n    return n + 1\nx = 7\nprint(float(x) / 2)\n",
+        "python@2",
+    );
+    assert!(output.contains("binary floorDivide"), "{output}");
+    assert!(output.contains("call float"), "{output}");
+}

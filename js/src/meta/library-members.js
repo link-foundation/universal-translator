@@ -1066,9 +1066,6 @@ const configuredTextLengths = {
 const binaryMembers = {
   ada: adaTextLengths,
   csharp: dotnetScalarLength,
-  go: mixedOperands,
-  blood: mixedOperands,
-  kova: mixedOperands,
   pascal: pascalScalarLength,
   python: python2ScalarLength,
   vb: dotnetScalarLength,
@@ -1193,36 +1190,92 @@ function isGoProductConversion(current, id, typeOf, shadowed) {
   );
 }
 
-// Drop numeric promotion only on the integer side of a mixed operation.
-// Preserve standalone conversions and shadowed function names.
-function mixedOperands(current, { language, typeOf, shadowed }) {
-  const conversion = language === 'go' ? 'float64' : 'f64';
-  for (const [side, other] of [
-    ['left', 'right'],
-    ['right', 'left'],
-  ]) {
-    const cast = current[side];
-    if (cast.kind !== 'Call' || typeOf(current[other]) !== 'real') {
-      continue;
-    }
-    const operands =
-      language === 'blood'
-        ? methodCall(cast, 'to_f64')
-        : cast.callee === conversion && !shadowed(conversion)
-          ? cast.arguments
-          : [];
-    if (operands.length === 1 && typeOf(operands[0]) === 'integer') {
-      // A named Blood receiver reconstructed from the qualified callee
-      // has no annotation of its own. Keep the resolved integer type.
-      const operand = operands[0];
-      return {
-        ...current,
-        [side]:
-          language === 'blood' ? { ...operand, type: 'integer' } : operand,
-      };
+// Remove a conversion only when the containing numeric operation supplies
+// that promotion itself. Standalone calls and shadowed conversions survive.
+const conversions = new Map(
+  Object.entries({
+    ada: 'long_float',
+    go: 'float64',
+    kova: 'f64',
+    lean: 'Float.ofInt',
+    nim: 'float',
+    swift: 'Double',
+    python: 'float',
+    fortran: 'real',
+  })
+);
+
+function promotedInteger(cast, language, shadowed) {
+  if (cast.kind === 'ToReal') {
+    return cast.operand;
+  }
+  if (cast.kind === 'Name' && ['ruby', 'scala'].includes(language)) {
+    const suffix = language === 'ruby' ? '.to_f' : '.toDouble';
+    if (cast.name.endsWith(suffix)) {
+      return name(cast.name.slice(0, -suffix.length));
     }
   }
-  return current;
+  if (cast.kind !== 'Call') {
+    return;
+  }
+  if (language === 'blood' || language === 'kotlin') {
+    const args = methodCall(cast, language === 'blood' ? 'to_f64' : 'toDouble');
+    return args.length === 1 ? args[0] : undefined;
+  }
+  return conversionArgument(cast, language, shadowed);
+}
+
+function conversionArgument(cast, language, shadowed) {
+  const callee = ['ada', 'fortran'].includes(language)
+    ? cast.callee.toLowerCase()
+    : cast.callee;
+  if (callee !== conversions.get(language) || shadowed(cast.callee)) {
+    return;
+  }
+  const args = cast.arguments;
+  if (language === 'fortran') {
+    return args.length === 2 && args[1].kind === 'Number' && args[1].value === 8
+      ? args[0]
+      : undefined;
+  }
+  return args.length === 1 ? args[0] : undefined;
+}
+
+function mixedOperands(current, { language, typeOf, shadowed }) {
+  const division =
+    current.operator === 'divide' ||
+    current.operator === 'realDivide' ||
+    (current.operator === 'floorDivide' && current.slashDivision);
+  const integer = (value) => {
+    const operand = promotedInteger(value, language, shadowed);
+    return operand && typeOf(operand) === 'integer'
+      ? { ...operand, type: 'integer' }
+      : undefined;
+  };
+  const left = integer(current.left);
+  const right = integer(current.right);
+  if (left && right && division) {
+    return { ...current, left, right, operator: 'realDivide' };
+  }
+  if (!left && !right) {
+    return;
+  }
+  const partner = typeOf(left ? current.right : current.left);
+  if (partner === 'real' || (division && partner === 'integer')) {
+    return {
+      ...current,
+      ...(division ? { operator: 'realDivide' } : {}),
+      ...(left ? { left } : { right }),
+    };
+  }
+}
+
+function resolveBinary(current, settings) {
+  return (
+    mixedOperands(current, settings) ??
+    binaryMembers[settings.language]?.(current, settings) ??
+    current
+  );
 }
 
 export function resolveLibraryExpression(
@@ -1247,15 +1300,13 @@ export function resolveLibraryExpression(
     }
   }
   if (current.kind === 'Binary') {
-    return (
-      binaryMembers[id]?.(current, {
-        language: id,
-        version,
-        typeOf,
-        imports: source.imports,
-        shadowed,
-      }) ?? current
-    );
+    return resolveBinary(current, {
+      language: id,
+      version,
+      typeOf,
+      imports: source.imports,
+      shadowed,
+    });
   }
   if (!['Name', 'Call', 'Method'].includes(current.kind)) {
     return current;
