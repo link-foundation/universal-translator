@@ -18,10 +18,11 @@ assert.equal(
   'puts("\\#{var0}")\n'
 );
 assert.throws(() => crystalSource([output(number(1n << 63n))]), /Int64/u);
-assert.throws(
-  () => crystalSource([output(['read-character', {}])]),
-  /read-character/u
+assert.match(
+  crystalSource([output(['read-character', {}])]),
+  /STDIN.read_char/u
 );
+assert.throws(() => crystalSource([output(['invoke', {}])]), /invoke/u);
 assert.throws(
   () => crystalSource([output(['call', { callee: ['name', 'unknown'] }])]),
   /unknown/u
@@ -37,6 +38,9 @@ const samples = new Map([
   [272, /return -1_i64/u],
   [401, /ut_scalar_at\(/u],
   [722, /ut_write_file_bytes\("output.bin", var3\)/u],
+  [955, /ut_read_character\(/u],
+  [1658, /ut_format_integer_radix\(/u],
+  [2221, /ut_parse_integer_radix\(/u],
   [1392, /while .*< 0_i64/u],
   [1557, /ut_write_file_bytes\("gray.ppm", var18\)/u],
 ]);

@@ -516,3 +516,31 @@ fn signed_real_remainders_are_distinct_from_floor_modulo() {
         assert!(!same_meaning(&meta, &back));
     }
 }
+
+#[test]
+fn crystal_filesystem_and_character_helpers_require_exact_bodies() {
+    let source = r#"import { readCharacter, appendFile, isFile, isDirectory, isSymlink, listDirectory, realPath, fileSize, makeDirectory, removeDirectory, removeFile, renamePath, tryTruncateFile } from './common-library.mjs';
+makeDirectory("docs");
+appendFile("a", readCharacter());
+const names = listDirectory("docs");
+if (isDirectory("docs") && isFile("a") && !isSymlink("a")) {
+  const target = realPath("a");
+  if (tryTruncateFile("a", fileSize("a") - 1)) {
+    renamePath("a", "b");
+    removeFile("b");
+  }
+}
+removeDirectory("docs");
+"#;
+    let t = Translator::new();
+    let meta = t.to_meta(source, "javascript").unwrap();
+    let code = t
+        .from_meta(&meta, "crystal", Some("javascript"), Mode::default())
+        .unwrap();
+    let back = t.to_meta(&code, "crystal").unwrap();
+    assert!(same_meaning(&meta, &back));
+    let changed = code.replace("STDIN.read_char.to_s", r#""constant""#);
+    if let Ok(back) = t.to_meta(&changed, "crystal") {
+        assert!(!same_meaning(&meta, &back));
+    }
+}

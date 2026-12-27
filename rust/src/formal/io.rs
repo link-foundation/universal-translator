@@ -182,7 +182,8 @@ pub(crate) fn supports_filesystem(target: &str) -> bool {
     supports_streams(id)
         || matches!(
             id,
-            "matlab"
+            "crystal"
+                | "matlab"
                 | "gml"
                 | "r"
                 | "lua"

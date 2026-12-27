@@ -530,3 +530,28 @@ it('round trips signed real remainders separately from floor modulo', () => {
     meaningDifference(meta, translator.toMeta(changed, 'python'))
   ).not.toBe(undefined);
 });
+
+it('round trips Crystal filesystem and character helpers with exact bodies', () => {
+  const source = `import { readCharacter, appendFile, isFile, isDirectory, isSymlink, listDirectory, realPath, fileSize, makeDirectory, removeDirectory, removeFile, renamePath, tryTruncateFile } from './common-library.mjs';
+makeDirectory("docs");
+appendFile("a", readCharacter());
+const names = listDirectory("docs");
+if (isDirectory("docs") && isFile("a") && !isSymlink("a")) {
+  const target = realPath("a");
+  if (tryTruncateFile("a", fileSize("a") - 1)) {
+    renamePath("a", "b");
+    removeFile("b");
+  }
+}
+removeDirectory("docs");
+`;
+  const meta = translator.toMeta(source, 'javascript');
+  const code = translator.fromMeta(meta, 'crystal', { from: 'javascript' });
+  expect(meaningDifference(meta, translator.toMeta(code, 'crystal'))).toBe(
+    undefined
+  );
+  const changed = code.replace('STDIN.read_char.to_s', '"constant"');
+  expect(
+    meaningDifference(meta, translator.toMeta(changed, 'crystal'))
+  ).not.toBe(undefined);
+});
