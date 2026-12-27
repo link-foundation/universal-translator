@@ -1,4 +1,4 @@
-import { resolveRegexTests } from './regex.js';
+import { resolveRegexTests } from './regex-operations.js';
 import { readPointerUnit } from './c-pointers.js';
 import { pointerAliases } from './pointer-aliases.js';
 import { recoverPythonTests } from './python-recovery.js';

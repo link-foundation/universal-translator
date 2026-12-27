@@ -1,5 +1,5 @@
 import { regexQuery } from './regex-sql.js';
-import { emitRegex } from './regex.js';
+import { emitRegex } from './regex-operations.js';
 import { writeDartAsync } from './dart-async.js';
 import { scalarSelection } from '../meta/scalar-selections.js';
 import { agdaPlan } from '../meta/agda-equations.js';

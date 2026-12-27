@@ -1,5 +1,5 @@
 import { readRegexQuery } from './regex-sql.js';
-import { regexLiteral } from './regex.js';
+import { regexLiteral } from './regex-operations.js';
 import { readDartAsync } from './dart-async.js';
 import { readScalarSelection } from '../meta/scalar-selections.js';
 import { readAgda } from '../meta/agda-reader.js';
