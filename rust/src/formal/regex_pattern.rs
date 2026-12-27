@@ -27,6 +27,17 @@ fn character_ranges(chars: &str) -> Option<Vec<(u32, u32)>> {
         }
         ranges.push((u32::from(lo), u32::from(hi)));
     }
+    // Keep large classes from creating arbitrarily deep chains of comparisons.
+    if ranges.len() > 32 {
+        ranges.sort_unstable();
+        ranges.dedup_by(|next, previous| {
+            if next.0 > previous.1 + 1 {
+                return false;
+            }
+            previous.1 = previous.1.max(next.1);
+            true
+        });
+    }
     Some(ranges)
 }
 
@@ -122,6 +133,13 @@ mod tests {
         assert!(pattern.start && pattern.end);
         assert_eq!((pattern.min, pattern.max), (1, None));
         assert_eq!(parse_regex_pattern(&pattern.elixir).unwrap(), pattern);
+    }
+
+    #[test]
+    fn large_classes_merge_adjacent_and_overlapping_ranges() {
+        let raw = format!("/[{}b-ea-c0-9]/", "f".repeat(33));
+        let pattern = parse_regex_pattern(&raw).unwrap();
+        assert_eq!(pattern.ranges, [(48, 57), (97, 102)]);
     }
 
     #[test]

@@ -671,6 +671,7 @@ impl Translator {
         }
         let settings = Self::settings_of(to, from, options)?;
         let mut transformed = self.transform(meta, &settings);
+        transformed = crate::formal::regex_lowering::lower(transformed, &settings.to)?;
         // The common library route is one more meta layer, run last; the
         // declarations naming the route refuse the program before it is
         // taken.
