@@ -17,7 +17,7 @@ contains
             is_even_result = .true.
             return
         end if
-        is_even_result = is_odd(count_ - 1)
+        is_even_result = is_odd(count_ - 1_8)
         return
     end function is_even
 
@@ -28,7 +28,7 @@ contains
             is_odd_result = .false.
             return
         end if
-        is_odd_result = is_even(count_ - 1)
+        is_odd_result = is_even(count_ - 1_8)
         return
     end function is_odd
 
