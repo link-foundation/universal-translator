@@ -109,3 +109,29 @@ fn python_scans_the_input_with_a_portable_predicate() {
         "{python}"
     );
 }
+
+#[test]
+fn keeps_conditional_reassignment_of_the_regex_in_the_target_program() {
+    let source = "function valid(value: string, change: boolean): boolean {
+        let pattern = /^a$/;
+        if (change) { pattern = /^b$/; }
+        return pattern.test(value);
+    }";
+    let python = translate(source, "typescript", "python", Mode::default()).unwrap();
+    assert!(python.contains("pattern = 0"), "{python}");
+    assert!(
+        python.contains("if change:\n        pattern = 1"),
+        "{python}"
+    );
+    assert!(
+        python.contains("return regexSelect(pattern, value)"),
+        "{python}"
+    );
+    for index in [0, 1] {
+        let branch = format!(
+            "if choice == {index}:\n        return regexMatch{}(subject)",
+            index + 1
+        );
+        assert!(python.contains(&branch), "{python}");
+    }
+}

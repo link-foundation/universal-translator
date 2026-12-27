@@ -92,3 +92,19 @@ it('bounds the generated predicate for redundant character ranges', () => {
   const python = translate(source(pattern), 'typescript', 'python');
   assert.equal(python.split('ut_scalar_compare(symbol,').length - 1, 2);
 });
+
+it('keeps the active regex across a conditional assignment', () => {
+  const input = `function valid(value: string, change: boolean): boolean {
+  let pattern = /^a$/;
+  if (change) { pattern = /^b$/; }
+  return pattern.test(value);
+}`;
+  const python = translate(input, 'typescript', 'python');
+  const output = execFileSync('python3', ['-'], {
+    input: `${python}\nfor change in [False, True]:
+    for value in ['a', 'b']:
+        print(int(valid(value, change)))`,
+    encoding: 'utf8',
+  });
+  assert.equal(output, '1\n0\n0\n1\n');
+});

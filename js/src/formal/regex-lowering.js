@@ -115,9 +115,13 @@ function matcher(name, pattern) {
 
 const normalized = (word) => word.replaceAll('_', '').toLowerCase();
 
-function usedNames(program) {
+function collectBindings(program) {
   const names = new Set();
+  const assigned = new Set();
   walk(program, (item) => {
+    if (item.kind === 'Assignment' && item.value?.kind === 'RegexLiteral') {
+      assigned.add(item.name);
+    }
     for (const word of [item.name, item.callee, item.variable]) {
       if (typeof word === 'string') {
         names.add(normalized(word));
@@ -129,12 +133,51 @@ function usedNames(program) {
       }
     }
   });
-  return names;
+  return { names, assigned };
+}
+
+// Keep a mutable binding as an integer at runtime. A single dispatch function
+// selects its current predicate and evaluates the caller's subject only once.
+function dispatcher(name, choices) {
+  const statements = [];
+  for (const [callee, index] of choices) {
+    const value = node('Call', {
+      callee,
+      arguments: [variable('subject', 'text')],
+      type: 'boolean',
+    });
+    statements.push(
+      node('If', {
+        condition: binary('equal', variable('choice'), integer(index)),
+        then: block([node('Return', { value })]),
+      })
+    );
+  }
+  statements.push(
+    node('Return', {
+      value: node('Boolean', { value: false, type: 'boolean' }),
+    })
+  );
+  return node('Function', {
+    name,
+    parameters: [
+      { name: 'choice', type: 'integer' },
+      { name: 'subject', type: 'text' },
+    ],
+    returnType: 'boolean',
+    body: block(statements),
+    comments: [],
+  });
 }
 
 function specialize(program) {
-  const names = usedNames(program);
+  const { names, assigned } = collectBindings(program);
   const predicates = new Map();
+  const choices = new Map();
+  let dispatch = 'regexSelect';
+  while (names.has(normalized(dispatch))) {
+    dispatch += 'X';
+  }
   const standalone =
     !program.functions.length && program.main.statements.length === 1;
   let serial = 0;
@@ -157,7 +200,21 @@ function specialize(program) {
     for (const item of items) {
       if (['Declaration', 'Assignment'].includes(item.kind)) {
         if (item.value?.kind === 'RegexLiteral') {
-          scope.set(item.name, predicate(item.value, item.name));
+          const helper = predicate(item.value, item.name);
+          if (assigned.has(item.name)) {
+            if (!choices.has(helper)) {
+              choices.set(helper, choices.size);
+            }
+            scope.set(item.name, dispatch);
+            const value = integer(choices.get(helper));
+            const binding =
+              item.kind === 'Declaration'
+                ? declare(item.name, value, true)
+                : assign(item.name, value);
+            kept.push(inheritOrigin(binding, item));
+          } else {
+            scope.set(item.name, helper);
+          }
           continue;
         }
         scope.delete(item.name);
@@ -186,7 +243,10 @@ function specialize(program) {
       return inheritOrigin(
         node('Call', {
           callee,
-          arguments: [lower(value, scope)],
+          arguments: [
+            ...(callee === dispatch ? [variable(regex.name)] : []),
+            lower(value, scope),
+          ],
           type: 'boolean',
         }),
         item
@@ -212,6 +272,9 @@ function specialize(program) {
   }
   const functions = program.functions.map((fn) => lower(fn, new Map()));
   const main = lower(program.main, new Map());
+  if (choices.size) {
+    functions.unshift(dispatcher(dispatch, choices));
+  }
   return {
     ...program,
     functions: [...predicates.values(), ...functions],

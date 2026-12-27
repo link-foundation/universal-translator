@@ -187,9 +187,53 @@ fn normalized(id: &str) -> String {
     id.replace('_', "").to_ascii_lowercase()
 }
 
+// The running program stores a predicate index for a reassigned binding.
+// Passing the subject once also preserves calls with side effects.
+fn dispatcher(id: &str, choices: &[String]) -> Node {
+    let mut statements = Vec::new();
+    for (index, helper) in (0..).zip(choices) {
+        let call = Node::new("Call")
+            .with("callee", helper.as_str())
+            .with("arguments", vec![name("subject").with("type", "text")])
+            .with("type", "boolean");
+        statements.push(
+            Node::new("If")
+                .with(
+                    "condition",
+                    predicate("equal", variable("choice"), integer(index)),
+                )
+                .with("then", block(vec![Node::new("Return").with("value", call)])),
+        );
+    }
+    let fallback = Node::new("Boolean")
+        .with("value", false)
+        .with("type", "boolean");
+    statements.push(Node::new("Return").with("value", fallback));
+    Node::new("Function")
+        .with("name", id)
+        .with(
+            "parameters",
+            vec![
+                Node::new("Parameter")
+                    .with("name", "choice")
+                    .with("type", "integer"),
+                Node::new("Parameter")
+                    .with("name", "subject")
+                    .with("type", "text"),
+            ],
+        )
+        .with("returnType", "boolean")
+        .with("comments", Vec::<String>::new())
+        .with("body", block(statements))
+}
+
 #[derive(Default)]
 struct Lowering {
     used: HashSet<String>,
+    assigned: HashSet<String>,
+    dispatch: String,
+    choices: Vec<String>,
+    indices: HashMap<String, u32>,
     helpers: Bindings,
     functions: Vec<Node>,
     serial: usize,
@@ -234,7 +278,24 @@ impl Lowering {
                     && let Some(id) = stmt.str("name")
                 {
                     if let Some(literal) = stmt.node("value").filter(|v| v.is("RegexLiteral")) {
-                        scope.insert(id.to_owned(), self.helper(literal, Some(id))?);
+                        let helper = self.helper(literal, Some(id))?;
+                        if self.assigned.contains(id) {
+                            let index = *self.indices.entry(helper.clone()).or_insert_with(|| {
+                                let index =
+                                    u32::try_from(self.choices.len()).expect("predicate index");
+                                self.choices.push(helper);
+                                index
+                            });
+                            scope.insert(id.to_owned(), self.dispatch.clone());
+                            let binding = if stmt.is("Declaration") {
+                                declare(id, integer(index), true)
+                            } else {
+                                assign(id, integer(index))
+                            };
+                            items.push(Value::Node(crate::source_origins::inherit(binding, stmt)));
+                        } else {
+                            scope.insert(id.to_owned(), helper);
+                        }
                         continue;
                     }
                     scope.remove(id);
@@ -268,9 +329,17 @@ impl Lowering {
             };
             let mut value = (*subject).clone();
             self.replace(&mut value, scope)?;
+            let arguments = if helper == self.dispatch {
+                vec![
+                    variable(receiver.str("name").expect("mutable binding")),
+                    value,
+                ]
+            } else {
+                vec![value]
+            };
             node.kind = "Call".into();
             node.set("callee", helper);
-            node.set("arguments", vec![value]);
+            node.set("arguments", arguments);
             node.set("type", "boolean");
             return Ok(());
         }
@@ -314,6 +383,7 @@ pub(crate) fn lower(mut program: Node, target: &str) -> Result<Node, GrammarErro
         return Ok(program);
     }
     let mut lowering = Lowering {
+        dispatch: "regexSelect".into(),
         standalone: program.nodes("functions").is_empty()
             && program
                 .node("main")
@@ -321,10 +391,18 @@ pub(crate) fn lower(mut program: Node, target: &str) -> Result<Node, GrammarErro
         ..Lowering::default()
     };
     walk(&program, |item| {
+        if item.is("Assignment") && item.node("value").is_some_and(|v| v.is("RegexLiteral")) {
+            lowering
+                .assigned
+                .extend(item.str("name").map(str::to_owned));
+        }
         for key in ["name", "callee", "variable"] {
             lowering.used.extend(item.str(key).map(normalized));
         }
     });
+    while lowering.used.contains(&normalized(&lowering.dispatch)) {
+        lowering.dispatch.push('X');
+    }
     let scope = Bindings::new();
     for key in ["functions", "main"] {
         match program.fields.get_mut(key) {
@@ -338,6 +416,11 @@ pub(crate) fn lower(mut program: Node, target: &str) -> Result<Node, GrammarErro
             Some(Value::Node(main)) => lowering.replace(main, &scope)?,
             _ => {}
         }
+    }
+    if !lowering.choices.is_empty() {
+        lowering
+            .functions
+            .push(dispatcher(&lowering.dispatch, &lowering.choices));
     }
     if let Some(Value::List(items)) = program.fields.get_mut("functions") {
         items.splice(..0, lowering.functions.into_iter().map(Value::Node));
