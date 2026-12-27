@@ -38,9 +38,9 @@ for Unicode input, filesystem operations and numeric conversions.
 
 ## SQLite scripts
 
-Run `bun experiments/issue-89/priority-inputs.mjs sql` for the 30 reviewed
-SQLite programs and 36 runs. They include argument handling, early returns
-and recursive queries.
+Run `bun experiments/issue-89/priority-inputs.mjs sql` for the 34 reviewed
+SQLite programs and 40 runs. They include argument handling, early returns,
+recursive queries and Unicode scalar scans over integer vectors.
 Each source comes from the controlled recipe. The check runs the SQLite
 script and its JavaScript readback against the pinned observations.
 It requires the SQLite CLI, its development headers and a C compiler.
@@ -64,7 +64,9 @@ node experiments/issue-89/priority-inputs.mjs jvm
 node experiments/issue-89/priority-inputs.mjs cil
 ```
 
-The 176 Bash inputs include file operations and numeric array results.
+The 288 Bash inputs include file operations, numeric array results and
+functions that return more than one value. Pages [6667](6667.json) and
+[7361](7361.json) use scoped aliases for names outside Bash’s identifier syntax.
 Page [7921](7921.json) checks both elements after two function calls.
 Copying only `$REPLY` used to lose the second value before destructuring.
 The emitters now copy all elements with `("${REPLY[@]}")`.

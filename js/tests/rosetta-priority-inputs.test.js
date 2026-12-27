@@ -47,14 +47,18 @@ for (const [profile, { render, excluded }] of Object.entries(
 
 it('checks independent SQLite scripts with loops, text, files and arguments', () => {
   for (const pageid of [
-    657, 1216, 1390, 5351, 7194, 9740, 9920, 11503, 14299, 22236,
+    657, 1216, 1390, 5351, 6587, 6990, 7194, 9740, 9920, 11503, 11937, 14299,
+    22236, 22666,
   ]) {
     checkInput('sql', pageid);
   }
 });
 
 it('checks recursive calls, Unicode operations and dense vectors in Bash', () => {
-  for (const pageid of [250, 403, 423, 889, 2330, 7194, 10848, 11503]) {
+  for (const pageid of [
+    245, 250, 403, 423, 439, 889, 2330, 5351, 6131, 6175, 6667, 7194, 7361,
+    7414, 10848, 11503, 12282, 22236,
+  ]) {
     checkInput('bash', pageid);
   }
 });
