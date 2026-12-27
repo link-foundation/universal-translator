@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { it } from 'test-anywhere';
+import { selectShard } from '../../scripts/shard-selection.mjs';
 import { readJvmClass } from '../src/index.js';
 import { observeProgram } from '../../examples/programs/verify-native.mjs';
 import { controlledFile } from '../../examples/rosetta/priority/controlled.mjs';
@@ -47,7 +48,8 @@ it('binds each Jasmin class to a unique priority page and its runs', () => {
   attachJvm(one, recipes, line);
   assert.throws(() => attachJvm(one, recipes, line), /Unexpected JVM/u);
 });
-for (const [id, test] of cases) {
+const selected = selectShard([...cases], 'jvm', process.env.UT_BINARY_SHARD);
+for (const [id, test] of selected) {
   it(`checks the assembled JVM input and observed results on page ${id}`, () => {
     const values = test.binaries['jvm-class'];
     assert.deepEqual(

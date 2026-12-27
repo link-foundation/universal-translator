@@ -64,15 +64,17 @@ describe('Rust warning gates', () => {
     );
   });
 
-  it('checks both independent WebAssembly inputs with the tested Rust CLI', () => {
-    const inputs = workflow.indexOf(
-      'WASM_RUST_TRANSLATOR=target/debug/universal-translator bun test js/tests/rosetta-wasm.test.js'
-    );
-    expect(inputs).toBeGreaterThan(workflow.indexOf('- name: Test Rust'));
-    expect(inputs).toBeLessThan(
-      workflow.indexOf('- name: Upload the tested translator')
-    );
-  });
+  for (const format of ['wasm', 'jvm']) {
+    it(`checks all four ${format} shards with the tested Rust CLI`, () => {
+      const inputs = workflow.indexOf(
+        `printf '%s\\n' {1..4}/4 | ${format.toUpperCase()}_RUST_TRANSLATOR=target/debug/universal-translator xargs -P4 -I{} env UT_BINARY_SHARD={} bun test js/tests/rosetta-${format}.test.js`
+      );
+      expect(inputs).toBeGreaterThan(workflow.indexOf('- name: Test Rust'));
+      expect(inputs).toBeLessThan(
+        workflow.indexOf('- name: Upload the tested translator')
+      );
+    });
+  }
 
   it('splits the independent inputs into four paired checks before uploading the CLI', () => {
     const typed = workflow.indexOf(

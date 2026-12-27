@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { it } from 'test-anywhere';
+import { selectShard } from '../../scripts/shard-selection.mjs';
 import wabt from 'wabt';
 import { observeProgram } from '../../examples/programs/verify-native.mjs';
 import { runWasm } from '../../examples/programs/run-wasm.mjs';
@@ -47,7 +48,8 @@ it('has a unique pair of WebAssembly inputs for each selected page', () => {
   assert.equal(stack.size, 230);
   assert.equal(cases.size, ids.length);
 });
-for (const [id, test] of cases) {
+const selected = selectShard([...cases], 'wasm', process.env.UT_BINARY_SHARD);
+for (const [id, test] of selected) {
   it(`assembles, executes and reads both WebAssembly inputs for page ${id}`, async () => {
     const assembler = await assemblerReady;
     const wat = test.sources.wat;
