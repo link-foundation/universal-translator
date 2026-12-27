@@ -1,3 +1,5 @@
+import { runtimeOperationSource } from '../formal/runtime-operations.js';
+import { textBuildingSource } from '../formal/text-building.js';
 import { commentOrigins, expressionOrigins } from './source-origins.js';
 import { transferLayout } from './layout.js';
 
@@ -148,6 +150,44 @@ export function emittedMap(emissions, source, target, language, syntax) {
     }
   }
   return [...result.values()].sort(([a, b], [c, d]) => a - c || b - d);
+}
+
+// Verify a whole runtime definition before layout can adjust its indentation.
+// Layout can insert blank lines but preserves the order of nonblank lines.
+export function runtimeRows(original, placed, syntax) {
+  const rows = new Map();
+  if (!original.includes('Universal Translator ')) {
+    return rows;
+  }
+  const builder = textBuildingSource(original, syntax);
+  const { definitions, bindings } = runtimeOperationSource(original, syntax, [
+    '',
+    ...builder.bindings,
+  ]);
+  if (!definitions.length) {
+    return rows;
+  }
+  const positions = placed
+    .split('\n')
+    .flatMap((line, i) => (line.trim() ? [i] : []));
+  let index = 0;
+  let row = 0;
+  for (const line of original.matchAll(/[^\n]+/gu)) {
+    if (!line[0].trim()) {
+      continue;
+    }
+    while (index < definitions.length && line.index >= definitions[index][1]) {
+      index++;
+    }
+    if (index === definitions.length) {
+      break;
+    }
+    if (line.index >= definitions[index][0]) {
+      rows.set(positions[row], bindings[index]);
+    }
+    row++;
+  }
+  return rows;
 }
 
 export function mergeLineMaps(semantic, lexical, errors = []) {

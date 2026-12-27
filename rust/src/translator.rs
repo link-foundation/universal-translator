@@ -98,7 +98,7 @@ fn with_layout(
     if from_syntax.machine || to_syntax.machine {
         return Ok(result);
     }
-    let layout = crate::layout::transfer_layout(
+    let mut layout = crate::layout::transfer_layout(
         source,
         &result.text,
         &crate::layout::Marks::of(&from_syntax),
@@ -110,6 +110,13 @@ fn with_layout(
                 && options.identifier_language.is_none()),
         split_version(to).0,
     );
+    // Helper punctuation must not attach to unrelated statements. Only
+    // constrain lexical fallback here, leaving explicit emission origins intact.
+    let before = crate::emission_map::runtime_rows(source, source, &from_syntax);
+    let after = crate::emission_map::runtime_rows(&result.text, &layout.text, &to_syntax);
+    if !before.is_empty() || !after.is_empty() {
+        layout.lines.retain(|(a, b)| before.get(a) == after.get(b));
+    }
     if !options.style.is_set() {
         result.text = layout.text;
         result.line_map = layout.lines;

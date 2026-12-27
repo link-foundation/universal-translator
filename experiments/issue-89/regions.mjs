@@ -258,10 +258,14 @@ function partial(id, group) {
   assert.ok(
     owners.every(([i, line]) => !line.includes('const broken = ;') || i === 1)
   );
+  const extra = owners.filter(
+    ([i, line]) => i !== 1 && !line.includes('17')
+  ).length;
+  assert.equal(extra, 0, 'unexpected fallback owner');
   return {
     policy: 'recovered',
     regions: r.regionMap.length,
-    extra: owners.filter(([i, line]) => i !== 1 && !line.includes('17')).length,
+    extra,
   };
 }
 

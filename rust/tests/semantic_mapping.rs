@@ -407,3 +407,32 @@ fn indented_natural_expressions_after_unicode_and_crlf_use_byte_offsets() {
         assert_eq!(pairs, [(targets[index], targets[index] + 2)]);
     }
 }
+
+#[test]
+fn keeps_generated_integer_helpers_out_of_lexical_fallback_mappings() {
+    let translator = Translator::new();
+    let partial = "console.log(17);\r\nconst broken = ;\r\nconsole.log(17);\r\n";
+    let authored = "function ut_integer_text(value) {\n  return value;\n}\nconsole.log(ut_integer_text(17));\n";
+    for target in ["r", "lua@5.1"] {
+        let result = translator
+            .translate_partial(partial, "javascript", target, options(), false)
+            .unwrap();
+        assert!(!result.complete);
+        assert_eq!(result.line_map, [(0, 6), (1, 7), (2, 8)], "{target}");
+        let normal = translator
+            .translate_partial(authored, "javascript", target, Options::default(), false)
+            .unwrap();
+        assert!(normal.complete);
+        assert!(
+            normal
+                .text
+                .lines()
+                .next()
+                .unwrap()
+                .contains("ut_integer_text2")
+        );
+        assert!(normal.line_map.iter().all(|&(_, row)| row >= 6), "{target}");
+        assert!(normal.line_map.contains(&(0, 6)));
+        assert!(normal.line_map.contains(&(1, 7)));
+    }
+}

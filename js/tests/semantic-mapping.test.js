@@ -429,3 +429,28 @@ it('tracks indented natural expressions after Unicode and CRLF in bytes', () => 
     ]);
   }
 });
+
+it('keeps generated integer helpers out of lexical fallback mappings', () => {
+  const partial =
+    'console.log(17);\r\nconst broken = ;\r\nconsole.log(17);\r\n';
+  const authored =
+    'function ut_integer_text(value) {\n  return value;\n}\nconsole.log(ut_integer_text(17));\n';
+  for (const target of ['r', 'lua@5.1']) {
+    const result = translator.translatePartial(partial, 'javascript', target, {
+      layout: 'target',
+    });
+    expect(result.complete).toBe(false);
+    expect(result.lineMap).toEqual([
+      [0, 6],
+      [1, 7],
+      [2, 8],
+    ]);
+    const normal = translator.translatePartial(authored, 'javascript', target);
+    expect(normal.complete).toBe(true);
+    const lines = normal.text.split('\n');
+    expect(lines[0].includes('ut_integer_text2')).toBe(true);
+    expect(normal.lineMap.every(([, row]) => row >= 6)).toBe(true);
+    expect(normal.lineMap.some(([a, b]) => a === 0 && b === 6)).toBe(true);
+    expect(normal.lineMap.some(([a, b]) => a === 1 && b === 7)).toBe(true);
+  }
+});

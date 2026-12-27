@@ -152,6 +152,7 @@ import {
   captureEmission,
   emittedMap,
   mergeLineMaps,
+  runtimeRows,
 } from './translation/emission-map.js';
 import { markImprecision } from './meta/imprecision.js';
 import { sourceTree as concreteSourceTree } from './translation/source-syntax.js';
@@ -494,11 +495,13 @@ function withLayout(result, source, from, to, options) {
   if (!programming(from) || !programming(to)) {
     return result;
   }
-  const { text, lines } = transferLayout(
+  const fromSyntax = languageSyntax(from);
+  const toSyntax = languageSyntax(to);
+  const { text, lines: aligned } = transferLayout(
     source,
     result.text,
-    languageSyntax(from),
-    languageSyntax(to),
+    fromSyntax,
+    toSyntax,
     {
       respace:
         options.layout !== 'target' &&
@@ -511,12 +514,20 @@ function withLayout(result, source, from, to, options) {
       language: splitVersion(to).id,
     }
   );
+  // Helper punctuation must not attach to unrelated statements. Only
+  // constrain lexical fallback here, leaving explicit emission origins intact.
+  const before = runtimeRows(source, source, fromSyntax);
+  const after = runtimeRows(result.text, text, toSyntax);
+  const lines =
+    before.size || after.size
+      ? aligned.filter(([a, b]) => before.get(a) === after.get(b))
+      : aligned;
   if (!hasStyle(options)) {
     return { ...result, text, lineMap: lines };
   }
   // A style lays the target out anew: each line of the map (from 0) moves
   // to the line it starts at (from 1).
-  const styled = applyStyle(text, languageSyntax(to), options);
+  const styled = applyStyle(text, toSyntax, options);
   return {
     ...result,
     text: styled.text,
