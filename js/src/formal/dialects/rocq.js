@@ -92,6 +92,11 @@ const comparisons = {
   greaterOrEqual: '>=?',
 };
 
+const realPower = (item) =>
+  item.kind === 'Binary' && item.operator === 'power' && isReal(item);
+const powerOperand = (operand) =>
+  isReal(operand) ? operand : node('ToReal', { operand, type: 'real' });
+
 const realOperations = {
   add: 'PrimFloat.add',
   subtract: 'PrimFloat.sub',
@@ -391,6 +396,19 @@ const expressionParser = (Base) =>
         values.shift();
       }
       const args = values.filter((value) => value !== unitArgument);
+      if (head.kind === 'Name' && head.name === 'HostIO.real_power') {
+        if (!this.hostLibraryLoaded || args.length !== 2) {
+          throw new Error(
+            'HostIO.real_power requires Load common_library_io and two arguments'
+          );
+        }
+        return node('Binary', {
+          operator: 'power',
+          left: args[0],
+          right: args[1],
+          type: 'real',
+        });
+      }
       return head.kind === 'Name'
         ? this.application(head.name, args)
         : node('Invoke', { target: head, arguments: args });
@@ -1072,6 +1090,13 @@ const expressionEmitter = (Base) =>
     }
 
     expression(expression, parent = 0) {
+      if (realPower(expression)) {
+        return this.application(
+          'HostIO.real_power',
+          [powerOperand(expression.left), powerOperand(expression.right)],
+          parent
+        );
+      }
       switch (expression.kind) {
         case 'Number':
           return isReal(expression)
@@ -1255,7 +1280,7 @@ const emitter = (Base) =>
       this.hostIo = hasHostIo(program);
       this.loopExits = [];
       walk(program, (part) => {
-        this.hostIo ||= Boolean(breaksWhile(part));
+        this.hostIo ||= realPower(part) || Boolean(breaksWhile(part));
       });
       this.ioFunctions = hostFunctions(program.functions);
       this.usedNames = new Set();
@@ -1298,7 +1323,7 @@ const emitter = (Base) =>
           .map((item) => item.name)
       );
       const hostLibrary = this.hostIo ? 'Load common_library_io.\n\n' : '';
-      return `${this.syntax.header}\n${hostLibrary}${real ? `${rocqReals}\n\n` : ''}${super.program(program)}`;
+      return `${this.syntax.header}\n${real ? `${rocqReals}\n\n` : ''}${hostLibrary}${super.program(program)}`;
     }
 
     main(program) {

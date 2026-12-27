@@ -19,6 +19,11 @@ Extract Constant Descriptor => "Unix.file_descr".
 
 Module HostIO.
 
+(* PrimFloat has no general binary64 exponentiation primitive. *)
+Parameter real_power : PrimFloat.float -> PrimFloat.float -> PrimFloat.float.
+Extract Constant real_power =>
+  "(fun x y -> Float64.of_float (Float64.to_float x ** Float64.to_float y))".
+
 Parameter spawn : (unit -> Z) -> Worker Z.
 Parameter join : Worker Z -> Z.
 Parameter listen : string -> PrimInt63.int -> Descriptor.

@@ -732,3 +732,19 @@ fn boolean_negation_preserves_named_operands() {
         }
     }
 }
+
+#[test]
+fn rocq_extracts_real_powers_with_integer_conversions() {
+    let t = Translator::new();
+    let source = "const base = 9; const fraction = 2.5; console.log(base ** 0.5); console.log(fraction ** 3); console.log(fraction ** 2.5); console.log(fraction ** -2);";
+    let meta = t.to_meta(source, "javascript").unwrap();
+    let code = t
+        .from_meta(&meta, "rocq", Some("javascript"), Mode::default())
+        .unwrap();
+    assert!(code.contains("HostIO.real_power (real_of_integer base) (0.5%float)"));
+    assert!(code.contains("HostIO.real_power fraction (real_of_integer 3)"));
+    assert!(code.contains("Extraction \"extracted.ml\" main."));
+    assert!(same_meaning(&meta, &t.to_meta(&code, "rocq").unwrap()));
+    let missing = code.replace("Load common_library_io.", "");
+    assert!(t.to_meta(&missing, "rocq").is_err());
+}

@@ -77,3 +77,24 @@ it('Rocq uses a nullable field lookup and defers only LINQ traversal', () => {
     ).toBe(false);
   }
 });
+
+it('extracts real powers with explicit conversions for integer operands', () => {
+  const source =
+    'const base = 9; const fraction = 2.5; console.log(base ** 0.5); console.log(fraction ** 3); console.log(fraction ** 2.5); console.log(fraction ** -2);';
+  const options = { source, from: 'javascript', to: 'rocq' };
+  const { equivalent, translation } = checkEquivalence(translator, options);
+  expect(equivalent).toBe(true);
+  expect(translation).toContain(
+    'HostIO.real_power (real_of_integer base) (0.5%float)'
+  );
+  expect(translation).toContain(
+    'HostIO.real_power fraction (real_of_integer 3)'
+  );
+  expect(translation).toContain('Extraction "extracted.ml" main.');
+  expect(() =>
+    translator.toMeta(
+      translation.replace('Load common_library_io.', ''),
+      'rocq'
+    )
+  ).toThrow(/real_power/);
+});

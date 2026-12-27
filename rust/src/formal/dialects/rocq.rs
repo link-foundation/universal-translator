@@ -822,6 +822,20 @@ const REAL_OPERATIONS: &[(&str, &str)] = &[
     ("greaterOrEqual", "real_ge"),
 ];
 
+fn real_power(value: &Node) -> bool {
+    value.is("Binary") && value.str("operator") == Some("power") && is_real(value)
+}
+
+fn power_operand(value: &Node) -> Node {
+    if is_real(value) {
+        value.clone()
+    } else {
+        Node::new("ToReal")
+            .with("operand", value.clone())
+            .with("type", "real")
+    }
+}
+
 fn real_array(value: &Node) -> bool {
     value.str("type") == Some("array<real>")
 }
@@ -1074,6 +1088,14 @@ impl ParserDialect for Rocq {
                 .with("arguments", values));
         }
         let callee = head.str("name").unwrap_or_default().to_owned();
+        if callee == "HostIO.real_power" {
+            if !p.state::<Reading>().host_library_loaded || values.len() != 2 {
+                return Err(GrammarError::new(
+                    "HostIO.real_power requires Load common_library_io and two arguments",
+                ));
+            }
+            return Ok(binary("power", values.remove(0), values.remove(0)).with("type", "real"));
+        }
         if values.is_empty() {
             return Ok(Node::new("Call")
                 .with("callee", callee)
@@ -1660,6 +1682,11 @@ impl EmitterDialect for Rocq {
     }
 
     fn expression_in(&self, e: &mut Emitter, expression: &Node, parent: f64) -> Result<String> {
+        if real_power(expression) {
+            let left = power_operand(field(expression, "left")?);
+            let right = power_operand(field(expression, "right")?);
+            return call(e, "HostIO.real_power", &[&left, &right], parent);
+        }
         match expression.kind.as_str() {
             "Interpolation" => {
                 let parts = expression.node_list("parts");
@@ -2019,7 +2046,9 @@ impl EmitterDialect for Rocq {
     fn program(&self, e: &mut Emitter, program: &Node) -> Result<String> {
         e.unit = "  ";
         let mut host_io = has_host_io(program, &HashSet::new());
-        walk(program, |part| host_io |= breaks_while(part));
+        walk(program, |part| {
+            host_io |= real_power(part) || breaks_while(part)
+        });
         let functions = program.node_list("functions");
         let state = e.state::<Writing>();
         state.host_io = host_io;
@@ -2077,7 +2106,7 @@ impl EmitterDialect for Rocq {
         let header = e.syntax.header.unwrap_or_default();
         if real {
             Ok(format!(
-                "{header}\n{library}{}\n\n{written}",
+                "{header}\n{}\n\n{library}{written}",
                 crate::formal::rocq_runtime::rocq_reals()
             ))
         } else {
