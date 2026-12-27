@@ -54,8 +54,25 @@ case "${1:-}" in
       bun experiments/issue-57-session/sqlite-literal-output.mjs
     fi
     ;;
+  regex)
+    bun experiments/issue-89/regex-profiles.mjs
+    if ! command -v elixir >/dev/null; then
+      sudo apt-get update
+      sudo apt-get install --no-install-recommends -y elixir
+    fi
+    bun experiments/issue-89/regex-elixir.mjs
+    bun experiments/issue-89/elixir-runtime.mjs
+    bun experiments/issue-89/elixir-recipes.mjs --native
+    ;;
+  sqlite)
+    cli=target/debug/universal-translator
+    bun experiments/issue-57-session/verify-file-input-output.mjs "$cli"
+    bun experiments/issue-57-session/standard-input.mjs "$cli" sql
+    bun scripts/check-rosetta.mjs probe-text 469 sql "$cli"
+    bun scripts/check-rosetta.mjs probe-text 1541 sql "$cli"
+    ;;
   *)
-    echo "Usage: $0 sources|binaries|managed|greetings" >&2
+    echo "Usage: $0 sources|binaries|managed|greetings|regex|sqlite" >&2
     exit 2
     ;;
 esac

@@ -9,8 +9,13 @@ import {
   naturalLanguageIds,
 } from '../../js/src/index.js';
 import { versionsOf } from '../../js/src/formal/versions.js';
+import { rustEngine } from '../../scripts/check-rosetta.mjs';
 
-const translator = createTranslator();
+const translator = process.env.UT_RUST ? null : createTranslator();
+const translate = translator
+  ? (input, from, to) =>
+      translator.translate(input, from, to, { allOrNothing: true })
+  : rustEngine(process.env.UT_RUST).translate;
 const profiles = [
   ...Object.keys(languages),
   ...Object.keys(languages).flatMap((id) =>
@@ -30,13 +35,9 @@ let passed = 0;
 for (const id of selected) {
   let stage = 'emit';
   try {
-    const target = translator.translate(source, 'typescript', id, {
-      allOrNothing: true,
-    });
+    const target = translate(source, 'typescript', id);
     stage = 'read';
-    const output = translator.translate(target, id, 'javascript', {
-      allOrNothing: true,
-    });
+    const output = translate(target, id, 'javascript');
     stage = 'execute';
     const valid = runInNewContext(`${output}\nvalid`);
     assert.deepEqual(

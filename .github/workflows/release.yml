@@ -338,15 +338,9 @@ jobs:
       - name: Check source regions through every registered profile
         if: ${{ !cancelled() && matrix.shard == 'programs' }}
         run: bun experiments/issue-89/regions.mjs
-      - name: Check regex predicates in every profile and native Elixir
+      - name: Check regex predicates in every profile and execute native Elixir examples
         if: ${{ !cancelled() && matrix.shard == 'programs' }}
-        run: |
-          bun experiments/issue-89/regex-profiles.mjs
-          if ! command -v elixir >/dev/null; then
-            sudo apt-get update
-            sudo apt-get install --no-install-recommends -y elixir
-          fi
-          bun experiments/issue-89/regex-elixir.mjs
+        run: bash scripts/check-native-examples.sh regex
       - name: Check active parity requirements and their archive
         if: ${{ !cancelled() && matrix.shard == 'programs' }}
         run: node scripts/check-active-requirements.mjs --parity
@@ -662,12 +656,7 @@ jobs:
         env:
           LUA: lua5.4
           ROSETTA_FILE_IO_TARGET: sql
-        run: |
-          cli=target/debug/universal-translator
-          bun experiments/issue-57-session/verify-file-input-output.mjs "$cli"
-          bun experiments/issue-57-session/standard-input.mjs "$cli" sql
-          bun scripts/check-rosetta.mjs probe-text 469 sql "$cli"
-          bun scripts/check-rosetta.mjs probe-text 1541 sql "$cli"
+        run: bash scripts/check-native-examples.sh sqlite
       - name: Verify native Ada, Bash, C, Lean, Objective-C, Octave, Rocq, SQLite and Zig string length
         if: matrix.target-group == 'other'
         run: bun experiments/issue-57-session/string-length.mjs target/debug/universal-translator ada,bash,c,lean,matlab,objc,rocq,sql,zig

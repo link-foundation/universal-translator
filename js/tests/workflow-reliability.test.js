@@ -763,9 +763,22 @@ it('checks whole programs and open parity groups independently of Rosetta', () =
     'node scripts/parity/operators.mjs --directions --summary',
     "if: ${{ !cancelled() && matrix.shard == 'programs' }}",
     'bun experiments/issue-89/regions.mjs',
+    'bash scripts/check-native-examples.sh regex',
     "if: ${{ !cancelled() && matrix.shard == 'programs' }}",
     'node scripts/check-active-requirements.mjs --parity',
   ]);
+  expectOrdered(readWorkflow('scripts/check-native-examples.sh'), [
+    'regex)',
+    'bun experiments/issue-89/regex-profiles.mjs',
+    'bun experiments/issue-89/regex-elixir.mjs',
+    'bun experiments/issue-89/elixir-runtime.mjs',
+    'bun experiments/issue-89/elixir-recipes.mjs --native',
+    'sqlite)',
+    'bun scripts/check-rosetta.mjs probe-text 1541 sql',
+  ]);
+  expect(readWorkflow('scripts/check-priority-inputs.sh')).toContain(
+    'bun experiments/issue-89/regex-profiles.mjs'
+  );
   expect(getJobBlock(workflow, 'pipeline-status')).toContain(
     "needs.language-parity.result != 'success'"
   );

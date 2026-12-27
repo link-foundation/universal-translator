@@ -2,6 +2,7 @@
 # The hosted runner is x86-64. Native ARM programs use a static cross-build.
 set -euo pipefail
 : "${UT_RUST:?Expected the tested Rust executable}"
+bun experiments/issue-89/regex-profiles.mjs
 export LLI=${LLI:-lli-18}
 packages=()
 if [[ -z ${JASMIN_CLASSPATH:-} ]] && ! command -v jasmin >/dev/null; then
