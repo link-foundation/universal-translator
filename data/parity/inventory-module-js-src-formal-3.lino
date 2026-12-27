@@ -1,4 +1,57 @@
 modules:
+  'module:js/src/formal/dialects/sql.js'
+    kind module
+    files
+      javascript
+        js/src/formal/dialects/sql.js
+          sha256 fb0c00c36604d3867d167f56ef4ecf27c68744bdbef2a7c3255989c2d2219260
+          reexports
+      rust
+        rust/src/formal/dialects/sql.rs
+          sha256 676e89da1f9fddd2baf62135f64e8833fb9d39f7e47fd187303c7966d76ad99d
+          reexports
+    api
+      expression
+        implementations
+          rust
+            rust/src/formal/dialects/sql.rs trait-method expression 522
+      expressionin
+        implementations
+          rust
+            rust/src/formal/dialects/sql.rs trait-method expression_in 752
+      item
+        implementations
+          rust
+            rust/src/formal/dialects/sql.rs trait-method item 526
+      primary
+        implementations
+          rust
+            rust/src/formal/dialects/sql.rs trait-method primary 664
+      print
+        implementations
+          rust
+            rust/src/formal/dialects/sql.rs trait-method print 702
+      printerror
+        implementations
+          rust
+            rust/src/formal/dialects/sql.rs trait-method print_error 728
+      program
+        implementations
+          rust
+            rust/src/formal/dialects/sql.rs trait-method program 433
+            rust/src/formal/dialects/sql.rs trait-method program 889
+      quote
+        implementations
+          rust
+            rust/src/formal/dialects/sql.rs trait-method quote 748
+      sql
+        implementations
+          javascript
+            js/src/formal/dialects/sql.js VariableDeclarator sql 921
+      unary
+        implementations
+          rust
+            rust/src/formal/dialects/sql.rs trait-method unary 737
   'module:js/src/formal/dialects/vb.js'
     kind module
     files
@@ -747,11 +800,11 @@ modules:
     files
       javascript
         js/src/formal/function-forms.js
-          sha256 554b6e00e1364a53ac43bbb495129bb8a05a5ec3582747a2d4fdb852d23ad7ab
+          sha256 08a1402dff40dee4cc99d62ebc26889f0ebb5c1d6c7f3b47d3de5bb6f2b1eb1f
           reexports
       rust
         rust/src/formal/parser/arrows.rs
-          sha256 4a121f153b205dabfb5ed4dafff2ed1d1c6ccec1a91682c876e2b28caf915209
+          sha256 d0dc3e5e94d0ad9a044e8d4b23e4d01c80d6a9ee3d04f856c8446bf189ba6dff
           reexports
         rust/src/formal/parser/forms.rs
           sha256 d2713fcdb927756eb913d538331d9cd0a8bb5d2622bee816c8a9c664216dede7
@@ -764,15 +817,15 @@ modules:
       arrowfunctiondefinition
         implementations
           rust
-            rust/src/formal/parser/arrows.rs function arrow_function_definition 485
+            rust/src/formal/parser/arrows.rs function arrow_function_definition 492
       callabletype
         implementations
           rust
-            rust/src/formal/parser/arrows.rs function callable_type 413
+            rust/src/formal/parser/arrows.rs function callable_type 420
       closingparenthesis
         implementations
           rust
-            rust/src/formal/parser/arrows.rs function closing_parenthesis 434
+            rust/src/formal/parser/arrows.rs function closing_parenthesis 441
       conditionalreturn
         implementations
           rust
@@ -810,7 +863,7 @@ modules:
       isarrowfunctionstart
         implementations
           rust
-            rust/src/formal/parser/arrows.rs function is_arrow_function_start 457
+            rust/src/formal/parser/arrows.rs function is_arrow_function_start 464
       isfromimport
         implementations
           javascript
@@ -820,15 +873,15 @@ modules:
       isstaticmethodstart
         implementations
           rust
-            rust/src/formal/parser/arrows.rs function is_static_method_start 533
+            rust/src/formal/parser/arrows.rs function is_static_method_start 540
       lambdablock
         implementations
           rust
-            rust/src/formal/parser/arrows.rs function lambda_block 347
+            rust/src/formal/parser/arrows.rs function lambda_block 354
       lambdabody
         implementations
           rust
-            rust/src/formal/parser/arrows.rs function lambda_body 357
+            rust/src/formal/parser/arrows.rs function lambda_body 364
       lambdaexpression
         implementations
           rust
@@ -844,7 +897,7 @@ modules:
       readscallabletype
         implementations
           rust
-            rust/src/formal/parser/arrows.rs function reads_callable_type 405
+            rust/src/formal/parser/arrows.rs function reads_callable_type 412
       returnboundary
         implementations
           rust
@@ -852,7 +905,7 @@ modules:
       scalarcallbacktype
         implementations
           rust
-            rust/src/formal/parser/arrows.rs function scalar_callback_type 565
+            rust/src/formal/parser/arrows.rs function scalar_callback_type 572
       scalarliteraltype
         implementations
           javascript
@@ -864,7 +917,7 @@ modules:
       staticmethoddefinition
         implementations
           rust
-            rust/src/formal/parser/arrows.rs function static_method_definition 544
+            rust/src/formal/parser/arrows.rs function static_method_definition 551
       typehint
         implementations
           rust
@@ -887,17 +940,17 @@ modules:
             arrowLanguages
             modifiers
         js/src/formal/parser.js
-          sha256 d38bd2b89b04bfde90de244e3cf453c83c984d6c49885579c6c000dc9da69e41
+          sha256 830229b4e441a92bf20111d4b4592c88dc01574434be2ebce5c8c959666d91e5
           reexports
         js/src/formal/source-parser.js
-          sha256 f2db730a3bb54e28ebcc4c2433a8a6ac44475627ec6f8e6c9f47c60707023177
+          sha256 ef63af33dd6d7758c5c6a41764e53d707dc7d8084f6e62e10b8e9895b14dea4d
           reexports
       rust
         rust/src/formal/parser/concrete.rs
           sha256 de0a487f857621b96954f82af0e1fd84af6d64fdedc503e9ef6c2eeb134acd06
           reexports
         rust/src/formal/parser/mod.rs
-          sha256 b5165b90d1a3c759da3b32dcd78f2d01eadab2f0d7c28f1f2a226a2622ef4ebc
+          sha256 430485d99233962dbf8f84a7b0f3877da9d8b913282afe450f316ba3102f92fe
           reexports
     api
       accept
@@ -1153,14 +1206,14 @@ modules:
       parseprogram
         implementations
           javascript
-            js/src/formal/parser.js function parseProgram 124
+            js/src/formal/parser.js function parseProgram 118
           rust
             rust/src/formal/parser/concrete.rs function parse_program 71
             rust/src/formal/parser/mod.rs function parse_program 72
       parsesource
         implementations
           javascript
-            js/src/formal/source-parser.js function parseSource 42
+            js/src/formal/source-parser.js function parseSource 59
       peek
         implementations
           rust
@@ -1191,6 +1244,10 @@ modules:
         implementations
           rust
             rust/src/formal/parser/mod.rs function program 396
+      readprogram
+        implementations
+          javascript
+            js/src/formal/source-parser.js function readProgram 48
       returnstatement
         implementations
           rust

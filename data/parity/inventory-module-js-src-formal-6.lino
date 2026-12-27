@@ -1429,11 +1429,11 @@ modules:
     files
       javascript
         js/src/formal/regex-lowering.js
-          sha256 7096ddd5329f4a2e53dac99d4b3e1d6cd7d1fad7c28cb643aaed02f4a3a579c0
+          sha256 f5534ae41fbaf9a08572720886119221ed3b3ec5c051b74fc7c6f8dad9984045
           reexports
       rust
         rust/src/formal/regex_lowering.rs
-          sha256 4844bc06532f9b5047b3795a337225603c4b0464d77a2bbdf9e5d0e9cbb1f269
+          sha256 1d0d202544af84347123833ba87b94cba9cb93fcba32a52b52ff81faafbd1f5a
           reexports
     api
       lower
@@ -1449,17 +1449,17 @@ modules:
     files
       javascript
         js/src/formal/regex-operations.js
-          sha256 f736ad76ce92d27ff93083bf10fd9d4851a609b0338425b721d5a00eecae520f
+          sha256 050cdd5920cce32a9f5ecefd4a8af52928a10e50c73ac2578e40eaf7e2bd6d51
           reexports
       rust
         rust/src/formal/regex_operations.rs
-          sha256 6cfa8a267668fac1b0eff1c9b08e747d2e5b99ef510e5300b856c3203f62c77a
+          sha256 ddf5be43a126afee24f93232e85793063780fe0906ebf841227d37548145faa6
           reexports
     api
       emitregex
         implementations
           javascript
-            js/src/formal/regex-operations.js function emitRegex 105
+            js/src/formal/regex-operations.js function emitRegex 116
       regexliteral
         implementations
           javascript
@@ -1471,26 +1471,8 @@ modules:
       resolveregextests
         implementations
           javascript
-            js/src/formal/regex-operations.js function resolveRegexTests 99
+            js/src/formal/regex-operations.js function resolveRegexTests 110
       write
         implementations
           rust
-            rust/src/formal/regex_operations.rs function write 113
-  'module:js/src/formal/regex-pattern.js'
-    kind module
-    files
-      javascript
-        js/src/formal/regex-pattern.js
-          sha256 99092fcf260e86b46a90bac0639fff58ed3f3c326eca9c15fb84c9141365cd60
-          reexports
-      rust
-        rust/src/formal/regex_pattern.rs
-          sha256 f391a7334718bbac453d2d48d9e1fb16f540b8510202d61ba4cbeb178a8fb409
-          reexports
-    api
-      parseregexpattern
-        implementations
-          javascript
-            js/src/formal/regex-pattern.js function parseRegexPattern 79
-          rust
-            rust/src/formal/regex_pattern.rs function parse_regex_pattern 117
+            rust/src/formal/regex_operations.rs function write 140

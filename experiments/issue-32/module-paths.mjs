@@ -24,6 +24,10 @@ const portPaths = new Map([
     ['formal/rules/argument_passing/array_aliases.rs'],
   ],
   ['formal/dialects/elixir-state.js', ['formal/scalar/elixir.rs']],
+  [
+    'formal/dialects/elixir-callbacks.js',
+    ['formal/dialects/scalar/elixir_callbacks.rs'],
+  ],
   ['formal/dialects/scalar-borrows.js', ['formal/dialects/scalar/borrows.rs']],
   ['formal/dialects/scalar-handles.js', ['formal/dialects/scalar/handles.rs']],
   ['formal/dialects/kova-workers.js', ['formal/dialects/scalar/workers.rs']],

@@ -4,33 +4,29 @@ modules:
     files
       javascript
         js/src/formal/regex-sql.js
-          sha256 d036344ec10815fae38db8150c4e347ebecb9f2f252eeae92e152deb092ccb1f
+          sha256 6429412fb9f1af96897e57d6ce031989c13d39037677e8ab58792c0d6486169a
           reexports
       rust
         rust/src/formal/regex_sql.rs
-          sha256 61a1f04fee33890cd39a63e46444b8ba7f37ceef3b1ba271307ddab885b9e6ca
+          sha256 2b348d796a0bc8d7a111600984f4f857e6cdefdff39f243b16a73852c898b7b1
           reexports
     api
       read
         implementations
           rust
-            rust/src/formal/regex_sql.rs function read 156
+            rust/src/formal/regex_sql.rs function read 63
       readregexquery
         implementations
           javascript
-            js/src/formal/regex-sql.js function readRegexQuery 122
+            js/src/formal/regex-sql.js function readRegexQuery 52
       regexquery
         implementations
           javascript
-            js/src/formal/regex-sql.js function regexQuery 101
-      supports
-        implementations
-          rust
-            rust/src/formal/regex_sql.rs function supports 98
+            js/src/formal/regex-sql.js function regexQuery 45
       write
         implementations
           rust
-            rust/src/formal/regex_sql.rs function write 102
+            rust/src/formal/regex_sql.rs function write 9
   'module:js/src/formal/rocq-runtime.js'
     kind module
     files

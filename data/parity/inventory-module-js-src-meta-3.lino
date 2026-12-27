@@ -1,4 +1,74 @@
 modules:
+  'module:js/src/meta/truth.js'
+    kind module
+    files
+      javascript
+        js/src/meta/truth.js
+          sha256 6f0ea1cecd75088c8de523e2b92cce1c6f60f002f5535940f03f74ea6409bcdc
+          reexports
+      rust
+        rust/src/meta/truth.rs
+          sha256 7f56333293824239bc579aa58038b1335818496410e9256e76a1c9c3ca45b9a5
+          reexports
+    api
+      normalizenumerictests
+        implementations
+          javascript
+            js/src/meta/truth.js function normalizeNumericTests 215
+          rust
+            rust/src/meta/truth.rs function normalize_numeric_tests 278
+      predicatebit
+        implementations
+          rust
+            rust/src/meta/truth.rs function predicate_bit 382
+      raiseintegerpredicates
+        implementations
+          rust
+            rust/src/meta/truth.rs function raise_integer_predicates 119
+      raisetruthfunctions
+        implementations
+          javascript
+            js/src/meta/truth.js function raiseTruthFunctions 107
+          rust
+            rust/src/meta/truth.rs function raise_truth_functions 113
+      readtruthbinding
+        implementations
+          javascript
+            js/src/meta/truth.js function readTruthBinding 300
+          rust
+            rust/src/meta/truth.rs function read_truth_binding 396
+      spelltruthbindings
+        implementations
+          javascript
+            js/src/meta/truth.js function spellTruthBindings 282
+          rust
+            rust/src/meta/truth.rs function spell_truth_bindings 362
+  'module:js/src/meta/types.js'
+    kind module
+    files
+      javascript
+        js/src/meta/types.js
+          sha256 323452d3da295f3a83da23835f44c9d25afe2c356c8e97f1095a1392a467d23e
+          reexports
+      rust
+        rust/src/meta/types.rs
+          sha256 03d4baa6e5d777dd7f1c811f2de9b5654acd4363749ada8831e0bf957c9d59b5
+          reexports
+    api
+      collectionelement
+        implementations
+          rust
+            rust/src/meta/types.rs function collection_element 298
+      fromiter
+        implementations
+          rust
+            rust/src/meta/types.rs trait-method from_iter 55
+      infertypes
+        implementations
+          javascript
+            js/src/meta/types.js function inferTypes 765
+          rust
+            rust/src/meta/types.rs function infer_types 1193
   'module:js/src/meta/vb-pascal-selections.js'
     kind module
     files

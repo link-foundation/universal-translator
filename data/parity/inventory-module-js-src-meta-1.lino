@@ -514,14 +514,14 @@ modules:
           sha256 adb8aa434c048f31a74b351a979b04e22c101b2bcfd059a6f9b4837155047f94
           reexports
         js/src/meta/ontology.js
-          sha256 9657947418cd48953b187d43e2f2e7f457c9b64fb8a2d901dc3be1d9bf221acc
+          sha256 ce379eeb19a69781805521bebc60e3a408b24d768c1acb461dcfa2f14d20890f
           reexports
       rust
         rust/src/meta/definitions.rs
           sha256 5eb83da6f617fcadd64c22c4a6bb0f2feafb2f12a24542647d39fa17fecf16fd
           reexports
         rust/src/meta/ontology.rs
-          sha256 25eac790ed5e03ab029de6dbe132be3ac95dd08e08955bf906f0946c1feac9cd
+          sha256 636f40dd46268c6def06c398d9d627bd6aa486e26dd1b8c3da3d51a90bc058e2
           reexports
         rust/src/natural/schema.rs
           sha256 c9144ce05893f9261c889ce9fd69c03baf65db20cf4592c35a1544e06baf2b95
