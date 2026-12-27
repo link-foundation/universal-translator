@@ -128,6 +128,12 @@ empty arrays, text conversion and arguments with the .NET SDK.
 Run `node experiments/issue-89/cpp-inputs.mjs 889 1975 2337 403 7796`
 to check C++ vector copies, mutual recursion, arguments and file appends.
 
+The [OpenGML checks](../../dev/log/issues/89/pulls/91/opengml.md)
+cover 535 additional priority inputs. The generator uses the independent
+Python recipes. Set `OGM` to the pinned runner and use
+`node experiments/issue-89/gml-inputs.mjs 6131 8170 12953 13607`
+to check decimal literals, byte arithmetic and Unicode ordering.
+
 The source table counts a current input even if other profiles are missing.
 The dated published-example table counts distinct tasks with at least one
 program reaching each stage in that language, under the JavaScript engine.

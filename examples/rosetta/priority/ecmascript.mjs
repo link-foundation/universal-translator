@@ -119,7 +119,7 @@ function expressions(es5, helpers, imports) {
   return value;
 }
 
-function heading(key, a, value, keyword) {
+export function heading(key, a, value, keyword) {
   switch (key) {
     case 'function':
     case 'function-without-parameters':
@@ -138,7 +138,7 @@ function heading(key, a, value, keyword) {
   }
 }
 
-function statement(key, a, value, keyword) {
+export function statement(key, a, value, keyword) {
   switch (key) {
     case 'print-line':
       return `console.log(${value(a.value)})`;

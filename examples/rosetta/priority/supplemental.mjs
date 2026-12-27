@@ -14,6 +14,8 @@ import { naturalLanguage } from '../../../js/src/natural/catalog.js';
 import { elixirInteger } from './elixir.mjs';
 import { classicIntegers } from './classic-integers.mjs';
 import { agdaInteger } from './agda-integers.mjs';
+import { gmlSource } from './gml.mjs';
+import { gmlPages } from './gml-pages.mjs';
 import { renderer } from './controlled.mjs';
 
 export const additionalControlled = ['hebrew', 'minimal-hebrew'];
@@ -142,10 +144,14 @@ export function integerInputs(python, extensions) {
     ]),
   ]);
 }
-export function priorityInputs(rows) {
-  return Object.fromEntries(
+export function priorityInputs(rows, pageid) {
+  const inputs = Object.fromEntries(
     renderers.map(([id, render]) => [id, render(rows)])
   );
+  if (gmlPages.has(pageid)) {
+    inputs.gml = gmlSource(rows);
+  }
+  return inputs;
 }
 
 export const literalPages = [
@@ -253,7 +259,7 @@ export function attachSupplement(contracts, recipes, integers, expected) {
   const programs = new Map(
     recipes.map((line) => {
       const { pageid, rows } = JSON.parse(line);
-      return [pageid, () => priorityInputs(rows)];
+      return [pageid, () => priorityInputs(rows, pageid)];
     })
   );
   for (const { pageid } of [...integers, { pageid: 1172 }]) {

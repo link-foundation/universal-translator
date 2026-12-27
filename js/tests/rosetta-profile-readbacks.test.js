@@ -118,12 +118,13 @@ describe('Independent Rosetta inputs', () => {
       /Changed supplemental/u
     );
   });
+  const priority = [117, 245, 250, 403, 6131, 7361, 8170, 11503, 12953, 13607];
   for (const pageid of [
     ...literalPages,
     ...classicPages,
     1172,
     781,
-    7361,
+    ...priority,
     6845,
     8460,
     11948,
@@ -139,18 +140,21 @@ describe('Independent Rosetta inputs', () => {
         ? classicInputs(pageid, fixture.sources.python)
         : literalPages.includes(pageid)
           ? literalInputs(fixture.sources.python)
-          : pageid === 7361
+          : priority.includes(pageid)
             ? priorityInputs(
                 JSON.parse(
                   (await readFile(controlledFile, 'utf8'))
                     .split('\n')
-                    .find((line) => line.startsWith('{"pageid":7361,'))
-                ).rows
+                    .find((line) => line.startsWith(`{"pageid":${pageid},`))
+                ).rows,
+                pageid
               )
             : integerInputs(fixture.sources.python);
       const observe = fixtureObserver();
       Object.assign(fixture.sources, inputs);
-      if (pageid !== 7361) {
+      if (priority.includes(pageid)) {
+        assert.match(inputs.gml, /show_debug_message/u);
+      } else {
         assert.deepEqual(
           caseProblems(fixture, { pageid, revision: fixture.revision }),
           []
