@@ -2,6 +2,7 @@
 use super::lexer::TokenType;
 use super::parser::{Parsed, Parser};
 use super::sqlite_recurrence::write_integer_value;
+use crate::emission_map::{SourceLines, active};
 use crate::meta::sqlite_flow::{
     FLOW_BINDING_LIMIT, FLOW_LIMIT, Flow, Step, guard as flow_guard, output,
 };
@@ -14,7 +15,7 @@ fn column(key: &str) -> String {
     format!("v_{}", key.replace('-', "_"))
 }
 
-pub(super) fn write(flow: &Flow, quote: impl Fn(&str) -> String) -> String {
+pub(super) fn write(flow: &Flow, quote: impl Fn(&str) -> String) -> SourceLines {
     let part = |item: &Node| {
         if item.str("operator") == Some("realDivide") {
             format!(
@@ -37,10 +38,10 @@ pub(super) fn write(flow: &Flow, quote: impl Fn(&str) -> String) -> String {
         .collect::<Vec<_>>()
         .join(", ");
     let separator = if columns.is_empty() { "" } else { ", " };
-    let mut lines = vec![
+    let mut lines = SourceLines::from(vec![
         format!("WITH RECURSIVE ut_run(ut_tick, ut_pc, ut_row{separator}{columns}) AS ("),
         format!("  VALUES (0, 0, NULL{})", ", 0".repeat(flow.names.len())),
-    ];
+    ]);
     for (index, step) in flow.steps.iter().enumerate() {
         let next = if let Some(test) = &step.guard {
             format!(
@@ -85,14 +86,18 @@ pub(super) fn write(flow: &Flow, quote: impl Fn(&str) -> String) -> String {
             })
             .collect::<Vec<_>>()
             .join(", ");
-        lines.extend([
-            "  UNION ALL".to_owned(),
-            format!("  SELECT ut_tick + 1, {next}, {result}{separator}{updates}"),
-            format!("  FROM ut_run WHERE ut_pc = {index}"),
-        ]);
+        lines.push("  UNION ALL".to_owned());
+        {
+            let _origin = step.value.as_ref().or(step.guard.as_ref()).map(active);
+            lines.push(format!(
+                "  SELECT ut_tick + 1, {next}, {result}{separator}{updates}"
+            ));
+        }
+        lines.push(format!("  FROM ut_run WHERE ut_pc = {index}"));
     }
-    lines.push(format!(")\n{PROJECTION};"));
-    lines.join("\n")
+    lines.push(")".to_owned());
+    lines.push(format!("{PROJECTION};"));
+    lines
 }
 
 fn consume(parser: &mut Parser, words: &str) -> Parsed<()> {

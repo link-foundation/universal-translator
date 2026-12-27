@@ -30,6 +30,7 @@ import { planIndexedArray } from '../../meta/sqlite-indexed-array.js';
 import { planDrawLoop } from '../../meta/sqlite-draw-loop.js';
 import { name, node, rewrite, text } from '../../meta/tree.js';
 import { runtimeOperation } from '../../meta/runtime-operations.js';
+import { renderLines } from '../../translation/emission-map.js';
 import { inheritOrigin } from '../../translation/source-origins.js';
 import { SyntaxError } from '../lexer.js';
 import { query } from '../query-parser.js';
@@ -900,9 +901,13 @@ const emitter = (Base) =>
           const flow = planIntegerFlow(program);
           if (flow) {
             this.lines.push(
-              writeIntegerFlow(flow, writeIntegerValue, this.quote.bind(this))
+              ...writeIntegerFlow(
+                flow,
+                writeIntegerValue,
+                this.quote.bind(this)
+              )
             );
-            return `${this.lines.join('\n')}\n`;
+            return renderLines(this, this.lines);
           }
           for (const item of program.main.statements) {
             this.statement(item);

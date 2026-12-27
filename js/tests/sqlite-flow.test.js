@@ -860,3 +860,50 @@ it('maps SQL initializers and repeated operands without selecting state copies',
     );
   }
 });
+
+it('keeps repeated pure calls on distinct SQL transitions', () => {
+  const source = `function delta(a, b) { return a - b; }
+const alpha = 17;
+const beta = 23;
+console.log(delta(beta, alpha));
+console.log(delta(alpha, beta));
+console.log(delta(beta, alpha));
+console.log(delta(alpha, alpha));
+`;
+  const sql = translator.translatePartial(source, 'javascript', 'sql', {
+    layout: 'target',
+  });
+  assert.ok(sql.complete);
+  assert.ok(check(source, sql.text).equivalent);
+  const names = [...source.matchAll(/alpha|beta/gu)].slice(2);
+  const columns = [...sql.text.matchAll(/\((v_\w+) - (v_\w+)\)/gu)].flatMap(
+    (match) => {
+      const start = match.index + 1;
+      return [start, start + match[1].length + 3];
+    }
+  );
+  assert.equal(columns.length, names.length);
+  names.forEach(({ 0: name, index }, i) => {
+    const start = columns[i];
+    const end = start + name.length + 2;
+    assert.equal(sql.text.slice(start, end), `v_${name}`);
+    assert.deepEqual(
+      sql.regionMap
+        .filter(
+          (p) =>
+            p.source.start === index && p.source.end === index + name.length
+        )
+        .map((p) => p.target),
+      [{ start, end }]
+    );
+  });
+  for (const invalid of [
+    source.replace('a - b', 'a - alpha'),
+    source.replace('a - b', 'a'),
+    source.replace('delta(beta, alpha)', 'delta(beta, delta(beta, alpha))'),
+    source.replace('delta(beta, alpha)', 'delta(beta, Math.trunc(1 / alpha))'),
+    source + 'console.log(delta(beta, alpha));\n'.repeat(61),
+  ]) {
+    assert.throws(() => check(invalid));
+  }
+});

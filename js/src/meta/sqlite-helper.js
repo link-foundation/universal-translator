@@ -1,6 +1,7 @@
 // Specialize one closed, non-recursive integer helper at a single eager
 // call site in a closed program. Parameters are copied once per invocation.
 // A return skips the rest of the block and exits an enclosing while.
+import { inheritOrigin } from '../translation/source-origins.js';
 import { rangeHelper } from './sqlite-range-helper.js';
 import { planSqliteRecurrences } from './sql-recurrence.js';
 import { block, name, node, number, rewrite, walk } from './tree.js';
@@ -345,7 +346,7 @@ function inertArgument(value) {
   );
 }
 
-// With several independent arithmetic functions, specialize each at its
+// With several independent arithmetic calls, specialize each at its
 // original site. Reject nested calls before rewriting to bound expansion.
 // The ordinary flow planner still checks scope, arithmetic and termination.
 function directHelpers(program) {
@@ -381,9 +382,25 @@ function directHelpers(program) {
     const args = new Map(
       fn.parameters.map((p, i) => [p.name, part.arguments[i]])
     );
-    return rewrite(leafExpression(fn), (term) =>
-      term.kind === 'Name' ? args.get(term.name) : term
-    );
+    // A substituted operand belongs to its call site, not the parameter
+    // token in the shared body. Copy only the validated arithmetic tree.
+    function substitute(term) {
+      if (term.kind === 'Name') {
+        const arg = args.get(term.name);
+        return inheritOrigin({ ...arg }, arg);
+      }
+      if (term.kind === 'Binary') {
+        return {
+          ...term,
+          left: substitute(term.left),
+          right: substitute(term.right),
+        };
+      }
+      return term.kind === 'Unary'
+        ? { ...term, operand: substitute(term.operand) }
+        : inheritOrigin({ ...term }, term);
+    }
+    return substitute(leafExpression(fn));
   });
   return { ...program, functions: [], main };
 }
@@ -443,9 +460,22 @@ export function inlineIntegerHelper(program, functionFields) {
     return undefined;
   }
   try {
-    return functions.length === 1
-      ? expand(program, rangeHelper(functions[0], program.main))
-      : compose(program);
+    if (functions.length > 1) {
+      return compose(program);
+    }
+    const [fn] = functions;
+    let calls = 0;
+    walk(program.main, (part) => {
+      if (part.kind === 'Call' && part.callee === fn.name) {
+        calls++;
+      }
+    });
+    if (calls > 1 && fn.returnType === 'integer') {
+      return planSqliteRecurrences(program)
+        ? undefined
+        : directHelpers(program);
+    }
+    return expand(program, rangeHelper(fn, program.main));
   } catch (error) {
     if (!(error instanceof RangeError)) {
       throw error;

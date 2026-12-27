@@ -1,3 +1,5 @@
+import { mappedText } from '../translation/emission-map.js';
+import { expressionOrigins } from '../translation/source-origins.js';
 import {
   flowGuard,
   flowOutput,
@@ -40,11 +42,15 @@ export function writeIntegerFlow({ names, steps }, render, quote) {
     );
     lines.push(
       '  UNION ALL',
-      `  SELECT ut_tick + 1, ${next}, ${[result, ...updates].join(', ')}`,
+      mappedText(
+        `  SELECT ut_tick + 1, ${next}, ${[result, ...updates].join(', ')}`,
+        undefined,
+        expressionOrigins(row.value ?? row.guard)
+      ),
       `  FROM ut_run WHERE ut_pc = ${index}`
     );
   }
-  return [...lines, ')', `${projection};`].join('\n');
+  return [...lines, ')', `${projection};`];
 }
 
 function consume(parser, words) {

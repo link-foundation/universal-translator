@@ -328,7 +328,7 @@ fn inert_argument(value: &Node) -> bool {
             && value.node("right").is_some_and(atom))
 }
 
-// With several independent arithmetic functions, specialize each at its
+// With several independent arithmetic calls, specialize each at its
 // original site. Reject nested calls before rewriting to bound expansion.
 // The ordinary flow planner still checks scope, arithmetic and termination.
 fn direct_helpers(functions: &[&Node], main: &Node) -> Option<Vec<Node>> {
@@ -472,6 +472,15 @@ pub(super) fn inline(program: &Node) -> Option<Vec<Node>> {
     }
     let composed;
     let function = if let [single] = functions.as_slice() {
+        let mut calls = 0;
+        walk(main, |part| {
+            if part.is("Call") && part.str("callee") == single.str("name") {
+                calls += 1;
+            }
+        });
+        if calls > 1 && single.str("returnType") == Some("integer") {
+            return direct_helpers(&functions, main);
+        }
         composed = super::sqlite_range_helper::specialize(single, main)?;
         &composed
     } else {

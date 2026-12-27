@@ -95,3 +95,65 @@ fn sqlite_initializers_and_repeated_operands_exclude_state_copies() {
         assert!(inverse.eq([right]));
     }
 }
+
+#[test]
+fn repeated_pure_calls_keep_distinct_sql_transitions() {
+    use universal_translator::TextLayout;
+    let source = "function delta(a, b) { return a - b; }
+const alpha = 17;
+const beta = 23;
+console.log(delta(beta, alpha));
+console.log(delta(alpha, beta));
+console.log(delta(beta, alpha));
+console.log(delta(alpha, alpha));
+";
+    let translator = Translator::new();
+    let options = Options {
+        layout: TextLayout::Target,
+        ..Options::default()
+    };
+    let sql = translator
+        .translate_partial(source, "javascript", "sql", options, false)
+        .unwrap();
+    assert!(sql.complete);
+    let mut cursor = 0;
+    for (offset, _) in source.match_indices("console.log(delta(") {
+        let start = offset + "console.log(delta(".len();
+        let (left, right) = source[start..]
+            .split_once(')')
+            .unwrap()
+            .0
+            .split_once(", ")
+            .unwrap();
+        let expr = format!("(v_{left} - v_{right})");
+        let column = cursor + sql.text[cursor..].find(&expr).unwrap() + 1;
+        for (name, from, to) in [
+            (left, start, column),
+            (right, start + left.len() + 2, column + left.len() + 5),
+        ] {
+            let targets = sql
+                .region_map
+                .iter()
+                .filter(|p| p.source.start == from && p.source.end == from + name.len())
+                .map(|p| (p.target.start, p.target.end));
+            assert!(targets.eq([(to, to + 2 + name.len())]));
+        }
+        cursor = column + expr.len() - 1;
+    }
+    for invalid in [
+        source.replace("a - b", "a - alpha"),
+        source.replace("a - b", "a"),
+        source.replace("delta(beta, alpha)", "delta(beta, delta(beta, alpha))"),
+        source.replace("delta(beta, alpha)", "delta(beta, Math.trunc(1 / alpha))"),
+        format!(
+            "{source}{}",
+            "console.log(delta(beta, alpha));\n".repeat(61)
+        ),
+    ] {
+        assert!(
+            translator
+                .translate(&invalid, "javascript", "sql", Mode::Literal)
+                .is_err()
+        );
+    }
+}
