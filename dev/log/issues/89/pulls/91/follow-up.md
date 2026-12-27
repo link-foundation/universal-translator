@@ -142,3 +142,59 @@ bun scripts/check-rosetta.mjs inventory
   main head. This protects newer changes from a stale publish attempt.
   Neither branch success nor a passing reference suite establishes that
   every production, edition, runtime and native example is covered.
+
+### Whole-program regressions and machine input
+
+The [next check](https://github.com/link-foundation/universal-translator/actions/runs/52098435390)
+reported 1,546 failing translations at combined line 289. Further work on
+C++ array declarations, string operations and records reduced the total
+to 993 at [line 292](https://github.com/link-foundation/universal-translator/actions/runs/52100602314).
+At `3c7a35525` the [matrix job](https://github.com/link-foundation/universal-translator/actions/runs/52104748104/job/161113757224)
+reported 180 at line 289. Lines 290–350 list the individual programs,
+profiles and reasons. The total includes both SQL and LINQ selections.
+The new direct projection path preserves row order, nullable field
+lookups and the difference between eager and deferred evaluation. The
+typed collection tests also distinguish unique ownership from aliases
+that would retain a stale buffer after resizing.
+
+The [same run](https://github.com/link-foundation/universal-translator/actions/runs/52104748104)
+exposed three failures under Bun. Combined line 27857 identified a missing
+source link for stream operations. The ontology definitions now include
+both the stream and array documents. Line 29164 found the Rust counterpart
+of map selections grouped with general queries. Both ports now use the
+same module boundary. Line 31197 identified an unlisted byte reader.
+The declarations and CommonJS implementation now match the ES module.
+All 55 focused tests covering these changes passed under Bun. The
+[Rust job](https://github.com/link-foundation/universal-translator/actions/runs/52104748104/job/161114588663)
+failed at lines 13742 and 13758 because an indexed append check referenced
+the dialect helper outside its scope. Only the dialect path needs it.
+The [app job](https://github.com/link-foundation/universal-translator/actions/runs/52104747979/job/161113813513)
+reported a 507 kB chunk at line 427. Grouping the SQLite code with the
+dialects brought the formal chunk under the original 500 kB threshold.
+
+For the C++ extraction program, a count and an allocation have different
+meanings. A fixed array alone loses the number of bytes that were
+actually read. The shared `array-operations.lino` tree records the
+logical size separately, grows by twice the previous capacity plus one,
+and copies initialized elements. Both readers require reconstruction
+of the same tree before inferring an append. The mutation test changes
+the growth factor in the emitted WebAssembly. The reader then retains
+the altered loop. The rule covers a single append site per owned local
+integer buffer. It rejects aliasing and reassignment by the caller.
+
+All seven machine targets produced exactly the same bytes as native C++
+for the 13 inputs in the experiment below. This included the 4,097-byte
+word, embedded NUL, invalid UTF-8 and decimal saturation. I assembled
+the JVM and CIL translations with Jasmin and ILAsm, used Clang for LLVM
+and ARM64 and ran the linked NASM and GAS executables with x86-64
+emulation. The reusable check runs WebAssembly alongside JavaScript,
+Python, Bash, Rust, C and Objective-C. The C stream loop separately
+preserved all 256 input byte values. These measurements used the
+JavaScript translator. The Rust translator needs hosted verification.
+
+```sh
+bun test js/tests/{array-results,array-growth,evaluation-order,queries}.test.js
+bun test js/tests/{sync,parity-inventory,translation,io}.test.js
+node experiments/issue-89/native-regressions.mjs cppExtraction
+node experiments/issue-89/native-regressions.mjs javaGrowth
+```

@@ -234,10 +234,12 @@ function cppExtraction() {
     ['rust', './from-rust', 'extract.rs'],
     ['c', './from-c', 'extract.c'],
     ['objc', './from-objc', 'extract.m'],
+    ['wat', 'node', 'extract.wasm'],
   ];
   const examples = [
     '',
     'no-number',
+    `${'a'.repeat(4097)} 42`,
     ' \t\v\r猫\f+0042x',
     'bad +',
     'a\0b 0',
@@ -255,8 +257,18 @@ function cppExtraction() {
   for (const [to, command, file] of commands) {
     const report = checkEquivalence(translator, { source, from: 'cpp', to });
     assert.deepEqual(report.differences, []);
-    writeFileSync(join(cwd, file), report.translation);
-    if (to === 'rust') {
+    writeFileSync(
+      join(cwd, to === 'wat' ? 'extract.wat' : file),
+      report.translation
+    );
+    if (to === 'wat') {
+      run(
+        process.env.WAT2WASM || resolve('node_modules/.bin/wat2wasm'),
+        'extract.wat',
+        '-o',
+        file
+      );
+    } else if (to === 'rust') {
       run('rustc', '--edition', '2021', file, '-o', 'from-rust');
     } else if (to === 'c' || to === 'objc') {
       run('clang', '-I', libraries, file, '-o', command);
@@ -264,7 +276,11 @@ function cppExtraction() {
     for (const { input, expected } of examples) {
       const actual = execFileSync(
         command,
-        command.startsWith('./') ? [] : [file],
+        to === 'wat'
+          ? [resolve('examples/programs/run-wasm.mjs'), file]
+          : command.startsWith('./')
+            ? []
+            : [file],
         {
           cwd,
           input,
