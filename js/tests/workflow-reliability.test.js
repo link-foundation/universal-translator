@@ -600,7 +600,7 @@ describe('translation checks', () => {
     }
   });
 
-  it('keeps both merge parents without fetching every branch for the test jobs', () => {
+  it('keeps both merge parents and Rosetta audits while skipping diagnostic archives', () => {
     const workflow = readWorkflow('.github/workflows/release.yml');
     expectOrdered(getJobBlock(workflow, 'check-file-line-limits'), [
       '&read-preview',
@@ -610,6 +610,7 @@ describe('translation checks', () => {
       '/*',
       '!/docs/case-studies/**/*.gz',
       '!/dev/log/**/*.gz',
+      '/docs/case-studies/issue-57/data/*/*.jsonl.gz',
       '&fresh-merge',
     ]);
     for (const job of ['test', 'translation']) {

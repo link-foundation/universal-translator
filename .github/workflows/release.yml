@@ -141,18 +141,18 @@ jobs:
         needs.detect-changes.outputs.release-metadata-changed == 'true' ||
         (github.event_name == 'workflow_dispatch' && (inputs.release_mode == 'checks' || inputs.release_mode == 'docs')))
     steps:
-      # Fresh merge needs only the preview and its parents.
       - &read-preview
         uses: actions/checkout@v7
         with:
           fetch-depth: 2
           persist-credentials: false
-          # Keep historical source fixtures and omit over 320 MB of archived logs.
+          # Keep merge parents and Rosetta audit inputs. Skip archived diagnostics.
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /*
             !/docs/case-studies/**/*.gz
             !/dev/log/**/*.gz
+            /docs/case-studies/issue-57/data/*/*.jsonl.gz
       - &fresh-merge
         name: Simulate fresh merge with base branch (PR only)
         if: github.event_name == 'pull_request'
@@ -253,7 +253,6 @@ jobs:
       - name: Check code duplication
         run: npm run check:duplication
       - name: Check for secrets
-        # The recommended rules are bundled with secretlint 14.
         run: npx --yes -p secretlint@15.3.0 secretlint "**/*"
 
   test:
@@ -292,6 +291,7 @@ jobs:
       - name: Install locked dependencies and materialize the grammar
         run: bash scripts/run-with-budget-warning.sh 240 "Bun test dependencies" npm ci --no-audit --no-fund
       - name: Run tests (Bun)
+        # The flag is a per-test bound and does not bound the suite.
         env:
           VERIFY_GRAMMAR_SOURCES: '1'
           COLLECT_COVERAGE: ${{ github.event_name != 'pull_request' || github.event.action == 'ready_for_review' }}
