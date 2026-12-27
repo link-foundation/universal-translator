@@ -1,4 +1,5 @@
 import data from '../../../data/runtime/agda-equations.json' with { type: 'json' };
+import { readSelection } from './agda-selection.js';
 import { node, block } from './tree.js';
 import {
   application,
@@ -397,8 +398,11 @@ function readRuntime(source) {
   return { rest, flags };
 }
 export function readAgda(source, target) {
-  if (target !== 'agda' || !source.startsWith(prefix)) {
+  if (target !== 'agda') {
     return;
+  }
+  if (!source.startsWith(prefix)) {
+    return readSelection(source);
   }
   const { rest, flags } = readRuntime(source);
   expect(rest.length <= 64001);

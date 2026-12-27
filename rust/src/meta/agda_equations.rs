@@ -1,5 +1,6 @@
 //! Typed IO actions and continuation bindings. A statement yields an Outcome
 //! so that control can leave nested loops without throwing exceptions.
+pub(super) mod selection;
 use super::{Node, format_number, walk};
 use regex::Regex;
 use serde_json::Value as Json;
@@ -399,6 +400,9 @@ fn needs_io(program: &Node) -> bool {
     needed
 }
 pub(crate) fn plan(program: &Node) -> Option<String> {
+    if let Some(selection) = selection::plan(program) {
+        return Some(selection);
+    }
     let imports = program.texts("imports");
     if !program.is("Program")
         || !program.nodes("imports").is_empty()

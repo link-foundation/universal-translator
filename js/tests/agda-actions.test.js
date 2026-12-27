@@ -227,3 +227,33 @@ for (const [file, from] of Object.entries(programs)) {
     }
   });
 }
+
+for (const [source, from, operation] of [
+  ['SELECT title FROM books;', 'sql', 'project'],
+  ['from entry in books select entry.Title;', 'csharp', 'defer'],
+]) {
+  it(`preserves the ${from} projection and evaluation mode in Agda`, () => {
+    const options = { source, from, to: 'agda' };
+    const { equivalent, translation } = checkEquivalence(translator, options);
+    expect(equivalent).toBe(true);
+    expect(translation).toContain(`select v-books = ${operation} (λ`);
+    const changed = translation.replace(/"[Tt]itle"/u, '"author"');
+    expect(
+      checkEquivalence(translator, { ...options, translation: changed })
+        .equivalent
+    ).toBe(false);
+    expect(() =>
+      translator.toMeta(translation.replace(') v-books', ') v-films'), 'agda')
+    ).toThrow();
+  });
+}
+
+it('does not discard a filter when projecting an Agda field', () => {
+  expect(() =>
+    translator.translate(
+      'SELECT title FROM books WHERE age > 8;',
+      'sql',
+      'agda'
+    )
+  ).toThrow();
+});

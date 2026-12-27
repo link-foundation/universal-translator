@@ -445,3 +445,48 @@ fn agda_preserves_lowered_arithmetic_and_standard_io() {
         }
     }
 }
+
+#[test]
+fn agda_selection_keeps_the_input_field_and_evaluation_mode() {
+    let t = Translator::new();
+    for (source, language, operation, key) in [
+        ("SELECT title FROM books;", "sql", "project", "title"),
+        (
+            "from entry in books select entry.Title;",
+            "csharp",
+            "defer",
+            "Title",
+        ),
+    ] {
+        let checked = universal_translator::check_equivalence(
+            &t,
+            (source, language),
+            (None, "agda"),
+            universal_translator::Options::default(),
+        )
+        .unwrap();
+        assert!(checked.equivalent);
+        let code = checked.translation;
+        assert!(code.contains(&format!("select v-books = {operation} (λ")));
+        let changed = code.replace(key, "author");
+        let check = universal_translator::check_equivalence(
+            &t,
+            (source, language),
+            (Some(&changed), "agda"),
+            universal_translator::Options::default(),
+        )
+        .unwrap();
+        assert!(!check.equivalent);
+        assert!(
+            t.to_meta(&code.replace(") v-books", ") v-films"), "agda")
+                .is_err()
+        );
+    }
+    let meta = t
+        .to_meta("SELECT title FROM books WHERE age > 8;", "sql")
+        .unwrap();
+    assert!(
+        t.from_meta(&meta, "agda", Some("sql"), Mode::default())
+            .is_err()
+    );
+}

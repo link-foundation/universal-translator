@@ -1,6 +1,7 @@
 // Agda evaluates expressions in IO, in source order. A block returns
 // an Outcome so loops can distinguish break, continue and a function result.
 import data from '../../../data/runtime/agda-equations.json' with { type: 'json' };
+import { selectionPlan } from './agda-selection.js';
 import { walk } from './tree.js';
 const { types, ops, calls } = data;
 const prefix = `${data.library.join('\n')}\n`;
@@ -393,12 +394,16 @@ function supportsImports(imports, flags) {
   );
 }
 export function agdaPlan(program, target) {
+  if (target !== 'agda' || program.kind !== 'Program') {
+    return;
+  }
+  return selectionPlan(program) ?? actionPlan(program);
+}
+function actionPlan(program) {
   if (
-    target !== 'agda' ||
-    program.kind !== 'Program' ||
-    (!program.definitions?.length &&
-      !program.imports?.includes('#include <iostream>') &&
-      !needsIO(program))
+    !program.definitions?.length &&
+    !program.imports?.includes('#include <iostream>') &&
+    !needsIO(program)
   ) {
     return;
   }

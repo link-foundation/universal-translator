@@ -381,7 +381,9 @@ fn equation(signature: &str, line: &str) -> Option<Node> {
     )
 }
 pub(crate) fn read(source: &str) -> Option<Node> {
-    let rest = source.strip_prefix(PREFIX.as_str())?;
+    let Some(rest) = source.strip_prefix(PREFIX.as_str()) else {
+        return super::agda_equations::selection::read(source);
+    };
     let cli = rest.strip_prefix(COMMAND_LINE.as_str());
     let rest = cli.unwrap_or(rest);
     let execute = if cli.is_some() {
