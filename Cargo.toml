@@ -22,23 +22,43 @@ include = [
     "/examples/rosetta/priority/controlled-profiles.lino",
     "/examples/scalar/functions.lino",
     "/examples/rosetta/100-doors/**",
+    "/examples/rosetta/10023.json",
+    "/examples/rosetta/10032.json",
+    "/examples/rosetta/1018.json",
+    "/examples/rosetta/1090.json",
     "/examples/rosetta/1175.json",
+    "/examples/rosetta/11937.json",
+    "/examples/rosetta/130.json",
+    "/examples/rosetta/132.json",
+    "/examples/rosetta/13299.json",
     "/examples/rosetta/13317.json",
+    "/examples/rosetta/13556.json",
+    "/examples/rosetta/13560.json",
+    "/examples/rosetta/13641.json",
+    "/examples/rosetta/13856.json",
     "/examples/rosetta/14003.json",
     "/examples/rosetta/14023.json",
     "/examples/rosetta/1541.json",
     "/examples/rosetta/1623.json",
-    "/examples/rosetta/19.json",
     "/examples/rosetta/18741.json",
+    "/examples/rosetta/19.json",
     "/examples/rosetta/21902.json",
     "/examples/rosetta/2206.json",
     "/examples/rosetta/22873.json",
+    "/examples/rosetta/2337.json",
+    "/examples/rosetta/272.json",
     "/examples/rosetta/469.json",
+    "/examples/rosetta/552.json",
     "/examples/rosetta/564.json",
+    "/examples/rosetta/6441.json",
+    "/examples/rosetta/6990.json",
+    "/examples/rosetta/7241.json",
     "/examples/rosetta/780.json",
     "/examples/rosetta/8088.json",
     "/examples/rosetta/832.json",
     "/examples/rosetta/96.json",
+    "/examples/rosetta/9740.json",
+    "/examples/rosetta/977.json",
     "/examples/rosetta/empty/**",
     "/examples/rosetta/fibonacci/**",
     "/examples/rosetta/file-input-output/**",
@@ -527,3 +547,19 @@ path = "rust/tests/absolute_value.rs"
 [[test]]
 name = "scalar_extensions"
 path = "rust/tests/scalar_extensions.rs"
+
+[[test]]
+name = "ada_arithmetic"
+path = "rust/tests/ada_arithmetic.rs"
+
+[[test]]
+name = "ada_loop_indices"
+path = "rust/tests/ada_loop_indices.rs"
+
+[[test]]
+name = "sqlite_text_calls"
+path = "rust/tests/sqlite_text_calls.rs"
+
+[[test]]
+name = "sqlite_text_inputs"
+path = "rust/tests/sqlite_text_inputs.rs"
