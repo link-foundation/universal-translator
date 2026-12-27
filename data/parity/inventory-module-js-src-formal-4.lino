@@ -390,12 +390,12 @@ modules:
     files
       javascript
         js/src/formal/lexer.js
-          sha256 5a92a53865e3ff53fd34dadaa105fd9c4cbcdad337b7a61cf57b33dee9d715b6
+          sha256 f1bc47856bd04ef5ba960de2c805b988d1ca1845a16c3f61171d0531c2c9d874
           reexports
             SyntaxError
       rust
         rust/src/formal/lexer.rs
-          sha256 b23a2c64c34c9b8db425c611e953cae7325e36b0447ac759cb453193ca9570a3
+          sha256 57384a03263b72322e37d737cd442880ab9050ce1b7a13973204c71b9a18564b
           reexports
     api
       bashdelimiterend
@@ -407,15 +407,15 @@ modules:
       blockcommenttext
         implementations
           javascript
-            js/src/formal/lexer.js function blockCommentText 272
+            js/src/formal/lexer.js function blockCommentText 278
           rust
-            rust/src/formal/lexer.rs function block_comment_text 401
+            rust/src/formal/lexer.rs function block_comment_text 421
       commenttext
         implementations
           javascript
-            js/src/formal/lexer.js function commentText 266
+            js/src/formal/lexer.js function commentText 272
           rust
-            rust/src/formal/lexer.rs function comment_text 395
+            rust/src/formal/lexer.rs function comment_text 415
       decodeescapes
         implementations
           javascript
@@ -426,6 +426,10 @@ modules:
         implementations
           rust
             rust/src/formal/lexer.rs function decode_escapes_for 288
+      decodepositioned
+        implementations
+          rust
+            rust/src/formal/lexer.rs function decode_positioned 294
       rubydelimiterend
         implementations
           javascript
@@ -441,13 +445,13 @@ modules:
       tokenize
         implementations
           javascript
-            js/src/formal/lexer.js function tokenize 282
+            js/src/formal/lexer.js function tokenize 288
           rust
-            rust/src/formal/lexer.rs function tokenize 443
+            rust/src/formal/lexer.rs function tokenize 463
       withsymbols
         implementations
           rust
-            rust/src/formal/lexer.rs function with_symbols 426
+            rust/src/formal/lexer.rs function with_symbols 446
       word
         implementations
           rust
@@ -478,14 +482,14 @@ modules:
           sha256 97c66ff8dfca086992f376c502e7fb28cc213d53a4f9811f6d9bbad411f90f79
           reexports
         js/src/formal/parse-text-literal.js
-          sha256 314dda0779844a3b59f2b6172e10523f7800a72754913504187a209b814a4351
+          sha256 00f0c5ae303db8b99fae3305876b643e46677105b44a43e99e29e95e66ec635a
           reexports
       rust
         rust/src/formal/interpolation.rs
-          sha256 645559457e62f463461e1a7f370f2652ea07465e7060f8debbc0afd6955e322c
+          sha256 fd4c1d68053dce2cb16fac92f8a93c7a879d7541409a38bcd99fdf40d1432f2b
           reexports
         rust/src/formal/parser/text_literals.rs
-          sha256 1e35ebfb88a743ca18425b4e8aefa1b1537b09d74d0471079d2173eb65c14cf2
+          sha256 d558a819f5fd0f0d5cafc5966c68cdd52eefca226a0629fbb455cb2f31707f5a
           reexports
     api
       braceddelimiterend
@@ -493,37 +497,41 @@ modules:
           javascript
             js/src/formal/lexer/interpolation.js function bracedDelimiterEnd 123
           rust
-            rust/src/formal/interpolation.rs function braced_delimiter_end 269
+            rust/src/formal/interpolation.rs function braced_delimiter_end 295
       builtintemplate
         implementations
           javascript
-            js/src/formal/parse-text-literal.js function builtinTemplate 338
+            js/src/formal/parse-text-literal.js function builtinTemplate 392
+      collapsepairs
+        implementations
+          rust
+            rust/src/formal/interpolation.rs function collapse_pairs 228
       fieldorigin
         implementations
           rust
-            rust/src/formal/parser/text_literals.rs function field_origin 29
+            rust/src/formal/parser/text_literals.rs function field_origin 59
       fieldtokens
         implementations
           rust
-            rust/src/formal/interpolation.rs function field_tokens 228
+            rust/src/formal/interpolation.rs function field_tokens 250
       hasnestedquotes
         implementations
           javascript
             js/src/formal/lexer/interpolation.js function hasNestedQuotes 17
           rust
-            rust/src/formal/interpolation.rs function has_nested_quotes 250
+            rust/src/formal/interpolation.rs function has_nested_quotes 276
       literalstart
         implementations
           rust
-            rust/src/formal/parser/text_literals.rs function literal_start 10
+            rust/src/formal/parser/text_literals.rs function literal_start 12
       nestedparser
         implementations
           rust
-            rust/src/formal/parser/text_literals.rs function nested_parser 39
+            rust/src/formal/parser/text_literals.rs function nested_parser 69
       nimtemplate
         implementations
           rust
-            rust/src/formal/parser/text_literals.rs function nim_template 55
+            rust/src/formal/parser/text_literals.rs function nim_template 85
       parsetextliteral
         implementations
           javascript
@@ -535,7 +543,7 @@ modules:
       rawtemplate
         implementations
           rust
-            rust/src/formal/parser/text_literals.rs function raw_template 92
+            rust/src/formal/parser/text_literals.rs function raw_template 122
       splitinterpolation
         implementations
           rust
@@ -543,7 +551,7 @@ modules:
       textliteral
         implementations
           rust
-            rust/src/formal/parser/text_literals.rs function text_literal 121
+            rust/src/formal/parser/text_literals.rs function text_literal 151
   'module:js/src/formal/lexer/python.js'
     kind module
     files

@@ -749,7 +749,7 @@ modules:
     files
       javascript
         js/src/formal/print-rules.js
-          sha256 8d0f6aa4855c3a499e354851ea85fc8bbdda5e3404e313c9421a87586965d2c8
+          sha256 c5e38b7302828a8726db204fcb7f15727129f4bc915d61e0bca17f99f0e24e51
           reexports
             readPercentFormat
         js/src/formal/rules.js
@@ -764,7 +764,7 @@ modules:
           reexports
       rust
         rust/src/formal/rules.rs
-          sha256 609ea5f5af38f9a6e546e3b5001288c6aa29245b04ca5839ad699a8e5f34341d
+          sha256 d580235b8a33ceb17129b14b6305b43dd80e95841455dff9560f83af3927a63e
           reexports
     api
       adaptcomments
@@ -772,13 +772,13 @@ modules:
           javascript
             js/src/formal/rules.js function adaptComments 1175
           rust
-            rust/src/formal/rules.rs function adapt_comments 1690
+            rust/src/formal/rules.rs function adapt_comments 1698
       adaptcommenttext
         implementations
           javascript
             js/src/formal/rules.js function adaptCommentText 1156
           rust
-            rust/src/formal/rules.rs function adapt_comment_text 1626
+            rust/src/formal/rules.rs function adapt_comment_text 1634
       commentglossary
         implementations
           javascript
@@ -788,13 +788,13 @@ modules:
           javascript
             js/src/formal/rules.js function concatenationOperator 659
           rust
-            rust/src/formal/rules.rs function concatenation_operator 1177
+            rust/src/formal/rules.rs function concatenation_operator 1185
       concatenationtointerpolation
         implementations
           javascript
             js/src/formal/rules.js function concatenationToInterpolation 1077
           rust
-            rust/src/formal/rules.rs function concatenation_to_interpolation 1521
+            rust/src/formal/rules.rs function concatenation_to_interpolation 1529
       contextrules
         implementations
           javascript
@@ -806,37 +806,37 @@ modules:
           javascript
             js/src/formal/rules.js function copyReassignedParameters 1241
           rust
-            rust/src/formal/rules.rs function copy_reassigned_parameters 1741
+            rust/src/formal/rules.rs function copy_reassigned_parameters 1749
       dropemptystatements
         implementations
           javascript
             js/src/formal/rules.js function dropEmptyStatements 989
           rust
-            rust/src/formal/rules.rs function drop_empty_statements 851
+            rust/src/formal/rules.rs function drop_empty_statements 859
       dropparametercopies
         implementations
           javascript
             js/src/formal/rules.js function dropParameterCopies 684
           rust
-            rust/src/formal/rules.rs function drop_parameter_copies 1288
+            rust/src/formal/rules.rs function drop_parameter_copies 1296
       dropsourcedetails
         implementations
           javascript
             js/src/formal/rules.js function dropSourceDetails 597
           rust
-            rust/src/formal/rules.rs function drop_source_details 1104
+            rust/src/formal/rules.rs function drop_source_details 1112
       droptextconversions
         implementations
           javascript
             js/src/formal/rules.js function dropTextConversions 434
           rust
-            rust/src/formal/rules.rs function drop_text_conversions 903
+            rust/src/formal/rules.rs function drop_text_conversions 911
       expandcompoundassignment
         implementations
           javascript
             js/src/formal/rules.js function expandCompoundAssignment 623
           rust
-            rust/src/formal/rules.rs function expand_compound_assignment 1135
+            rust/src/formal/rules.rs function expand_compound_assignment 1143
       findentrypoint
         implementations
           javascript
@@ -848,19 +848,19 @@ modules:
           javascript
             js/src/formal/rules.js function inferCompoundMutability 497
           rust
-            rust/src/formal/rules.rs function infer_compound_mutability 991
+            rust/src/formal/rules.rs function infer_compound_mutability 999
       infermutability
         implementations
           javascript
             js/src/formal/rules.js function inferMutability 554
           rust
-            rust/src/formal/rules.rs function infer_mutability 1056
+            rust/src/formal/rules.rs function infer_mutability 1064
       integerdivisioncalls
         implementations
           javascript
             js/src/formal/rules.js function integerDivisionCalls 772
           rust
-            rust/src/formal/rules.rs function integer_division_calls 1244
+            rust/src/formal/rules.rs function integer_division_calls 1252
       languagevocabulary
         implementations
           javascript
@@ -874,7 +874,7 @@ modules:
           javascript
             js/src/formal/rules.js function mapComments 1200
           rust
-            rust/src/formal/rules.rs function map_comments 1662
+            rust/src/formal/rules.rs function map_comments 1670
       meaningrules
         implementations
           javascript
@@ -886,11 +886,11 @@ modules:
           javascript
             js/src/formal/rules.js function neutralNames 841
           rust
-            rust/src/formal/rules.rs function neutral_names 1396
+            rust/src/formal/rules.rs function neutral_names 1404
       partstovalue
         implementations
           javascript
-            js/src/formal/print-rules.js function partsToValue 60
+            js/src/formal/print-rules.js function partsToValue 61
           rust
             rust/src/formal/rules.rs function parts_to_value 640
       raisetruthvalues
@@ -906,25 +906,25 @@ modules:
       readpercentformat
         implementations
           javascript
-            js/src/formal/print-rules.js function readPercentFormat 30
+            js/src/formal/print-rules.js function readPercentFormat 31
           rust
             rust/src/formal/rules.rs function read_percent_format 598
       recognizeoutput
         implementations
           rust
-            rust/src/formal/rules.rs function recognize_output 874
+            rust/src/formal/rules.rs function recognize_output 882
       recognizeprint
         implementations
           javascript
-            js/src/formal/print-rules.js function recognizePrint 231
+            js/src/formal/print-rules.js function recognizePrint 236
           rust
-            rust/src/formal/rules.rs function recognize_print 869
+            rust/src/formal/rules.rs function recognize_print 877
       spellnames
         implementations
           javascript
             js/src/formal/rules.js function spellNames 1377
           rust
-            rust/src/formal/rules.rs function spell_names 1908
+            rust/src/formal/rules.rs function spell_names 1916
       understandingrules
         implementations
           javascript

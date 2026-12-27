@@ -523,7 +523,7 @@ modules:
           sha256 4f4b3be53cef7d2ded3684a88ba7a5fcf6c4f6d7405a6498cbf9345f4a504033
           reexports
         js/src/meta/ontology-sources.js
-          sha256 a611297f3fb2c506f00d47e878baf642da443d50700697860727e7f47c4992da
+          sha256 d7758df0a82deef44c622a113647cebf6b13eaded82eb3f1eee953017a063514
           reexports
         js/src/meta/ontology.js
           sha256 c586bb592daea9409bc865a58697526ee885ec5e051cd897bb2a2308bacacb89
@@ -866,11 +866,11 @@ modules:
     files
       javascript
         js/src/meta/integer-arithmetic.js
-          sha256 0a5993441cc7f378a50b4abbeaa5fd0d08511dcc2c449d1ab777984c41dc6b66
+          sha256 9e96bf83a55ec0fb2e2e2f742a8c3394e84b138b1fc3721cdeaf13128239ee86
           reexports
       rust
         rust/src/meta/integer_arithmetic.rs
-          sha256 0a94d3f09b55a347419a58e303ddcd2bd78e8e4c8773bd666512a400a256f11b
+          sha256 a3b750d238bcb36c58f45a8326154bd0dfe6c3e0b9148410f4ac9f4991b70f61
           reexports
     api
       floordivision
@@ -912,7 +912,7 @@ modules:
       raiseintegerarithmetic
         implementations
           javascript
-            js/src/meta/integer-arithmetic.js function raiseIntegerArithmetic 173
+            js/src/meta/integer-arithmetic.js function raiseIntegerArithmetic 176
   'module:js/src/meta/io.js'
     kind module
     files
