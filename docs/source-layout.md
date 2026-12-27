@@ -31,3 +31,48 @@ By default the dictionary groups functions, imports, comments and top-level stat
 In Rust, `Translator::to_meta` keeps the CST on the result. Borrow it with `program.concrete()` and use `reconstruct_concrete` for the text. Call `node.layout()` for a node's child references. Use `to_sequence()`, `to_dictionary()` and `to_ast()` to select the representation. `Translator::from_meta` accepts either program view.
 
 See the [runnable JavaScript example](../experiments/issue-81/layout.mjs) and the [Rust regression test](../rust/tests/source_layout.rs).
+
+## Follow a program through the translator
+
+In the example app, choose **Meta language** next to Output. The initial
+**Generalized** view describes the shared operations. Choose **Specialized**
+to inspect the reader's own concepts. **Source** and **Translation** select
+which editor to read. Each side has its own concrete record. A recovered
+fragment can be inspected even when it cannot run.
+
+```js
+const source = 'console.log(Math.abs(-7));\r\n';
+const parsed = t.toMeta(source, 'javascript', { form: 'specialized' });
+const shared = t.generalizeMeta(parsed);
+const adapted = t.specializeMeta(shared, 'python', { from: 'javascript' });
+const text = t.emitMeta(adapted, 'python', { from: 'javascript' });
+console.log(text); // print(abs(-7))
+console.log(reconstructConcrete(shared.layout.syntax) === source); // true
+```
+
+The first step produces a `SourceProgram`. Formal readers expose source
+items, including the `console.log` and `Math.abs` calls. A reader that
+already produces a semantic program, such as a machine instruction lifter,
+keeps it in `program`. Edit these nodes before calling `generalizeMeta`.
+The translator understands the edited tree without parsing the text again.
+The generalized program uses `print-line` and `absolute-value`. An ordinary
+user call with the same name stays distinct through the `library` field.
+A target can express the operation with its own constructs. The writer
+performs the target support checks. To inspect the new concrete syntax,
+read the emitted text with the target reader.
+
+Use `toMeta(source, from, { form: 'generalized' })` to perform the first
+two steps together. Explicit forms include serializable layout by default.
+`fromMeta` accepts a generalized program and combines adaptation with writing.
+Rust exposes the same stages as `parse_meta`, `generalize_meta`,
+`specialize_meta` and `write_from`. Use `with_layout()` on a Rust tree for
+display or serialization. Keep the original tree for semantic work.
+
+Both command lines accept one form switch on the `meta` command. Each form
+shows the reader's tree directly, including token and trivia data. Omit
+the switch to keep the existing nested text analysis and compact output.
+
+```sh
+echo 'console.log(Math.abs(-7));' | universal-translator meta javascript - --specialized
+echo 'console.log(Math.abs(-7));' | universal-translator meta javascript - --generalized --json
+```

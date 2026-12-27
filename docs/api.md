@@ -163,6 +163,44 @@ createTranslator({
 });
 ```
 
+### Rules on Meta nodes
+
+The [staged Meta example](../examples/rules/meta-stages.lino) rewrites
+`say("greeting");` to `print("hi", end="")` in Python. Run it with
+
+```sh
+echo 'say("greeting");' | universal-translator translate javascript python - --rules examples/rules/meta-stages.lino
+```
+
+Use `source` for input text and `output` for emitted text. Between those
+boundaries, three stages select [Meta forms](source-layout.md#follow-a-program-through-the-translator).
+
+| Stage | Nodes visited | Optional language filter |
+| --- | --- | --- |
+| `parsed` | Source concepts before understanding | Input |
+| `generalized` | Shared operations after inference | Input |
+| `adapted` | Target concepts after adaptation and before writing | Output |
+
+For example, this changes calls named `notify` while leaving quoted strings,
+comments and similarly named functions alone.
+
+```text
+parsed:
+  rule
+    concept Call
+    field callee
+    find notify
+    replace console.log
+    language javascript
+```
+
+Each rule needs a concept, a declared `word` field, and nonempty literal
+`find` and `replace` values. Rules run children first and in list order
+at each node. They match the entire value and preserve the original
+concrete syntax. Regular expressions are confined to the two text stages.
+An optional language selects the exact profile ID. Validate changes to
+names and operations against the target's semantics before deploying rules.
+
 A rule file is indented Links Notation. Each stage groups its rules in
 order. Each anonymous link starts with the reference `rule` and groups its fields. A natural language
 definition can nest sequences, literals and captures.
@@ -172,7 +210,7 @@ also accept one-line rules such as `(find n) (replace count)` and JSON
 rule files.
 
 [examples/rules/russian-at-most.lino](../examples/rules/russian-at-most.lino)
-shows all four stages.
+combines source substitutions, controlled prose, name changes and output substitutions.
 
 ```
 source:
