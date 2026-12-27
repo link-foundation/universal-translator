@@ -123,7 +123,35 @@ describe('Original Rosetta Code evidence', () => {
       );
     }
     assert.equal(new Set(pairs.map((row) => row.sourceSha256)).size, 40);
-    assert.equal(new Set(pairs.map((row) => pages.get(row.title))).size, 39);
+    const verified = new Set(pairs.map((row) => pages.get(row.title)));
+    assert.equal(verified.size, 39);
+
+    const task = pinnedTask(1623, 413243);
+    const nativeStreams = JSON.parse(
+      readFileSync(
+        new URL(
+          '../../experiments/issue-89/original-streams.json',
+          import.meta.url
+        ),
+        'utf8'
+      )
+    );
+    const { original, baseline, javascript, rust } = nativeStreams;
+    const source = task.sources.python.slice(0, -1);
+    assert.deepEqual(original, { program: source, status: 0, ...task.runs[0] });
+    assert.deepEqual(baseline, {
+      program: 'print("Goodbye, World!")\n',
+      status: 0,
+      stdout: original.stderr,
+      stderr: '',
+    });
+    assert.deepEqual(javascript, {
+      ...original,
+      program: translator.translate(source, 'python', 'python'),
+    });
+    assert.deepEqual(rust, javascript);
+    verified.add(1623);
+    assert.equal(verified.size, 40);
   });
 
   it('checks Hello world/Text, Standard error and Newline omission independently', () => {

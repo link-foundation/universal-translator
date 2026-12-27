@@ -1,0 +1,27 @@
+import ctypes as c
+import os
+import sys
+
+source = sys.stdin.read()
+# Only these reviewed programs are in scope for the native comparison.
+if source not in (
+    'import sys\n\nprint("Goodbye, World!", file=sys.stderr)',
+    'print("Goodbye, World!")\n',
+    'import sys\n\nsys.stderr.write("Goodbye, World!\\n")\n',
+):
+    raise ValueError("Unexpected program")
+
+# Kill the isolated interpreter on any syscall except write and exit_group.
+lib = c.CDLL("libseccomp.so.2")
+lib.seccomp_init.restype = c.c_void_p
+ctx = c.c_void_p(lib.seccomp_init(0))
+if not ctx:
+    raise RuntimeError("seccomp_init")
+for syscall in (b"write", b"exit_group"):
+    number = lib.seccomp_syscall_resolve_name(syscall)
+    if number < 0 or lib.seccomp_rule_add(ctx, 0x7FFF0000, number, 0):
+        raise RuntimeError(syscall)
+if lib.seccomp_load(ctx):
+    raise RuntimeError("seccomp_load")
+exec(source, {})
+os._exit(0)

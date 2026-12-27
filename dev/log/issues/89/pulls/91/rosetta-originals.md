@@ -1,8 +1,9 @@
 # Counting original Rosetta Code tasks for UT-16.18
 
 The [Issue 16 native evidence](../../../../../../docs/case-studies/issue-16/ROSETTA-CODE.md#verified-rosetta-tasks-beyond-the-baseline)
-supports **39 distinct tasks** beyond the historical baseline. More than 100
-requires at least 101. The evidence reviewed leaves 62 more to document.
+supports 39 distinct tasks beyond the historical baseline. The native
+Standard error comparison below brings the total to **40 distinct tasks**.
+More than 100 requires at least 101, leaving 61 more to document.
 
 The [focused test](../../../../../../js/tests/rosetta-originals.test.js)
 compares the JavaScript and Rust summaries in five archived logs, including
@@ -14,6 +15,32 @@ routes. Copy stdin to stdout has two sources. Mapping titles to
 [catalog page IDs](../../../../../../docs/case-studies/issue-57/data/task-catalog.jsonl)
 therefore gives 39 tasks. The catalog supplies identity only. The observations
 apply to the recorded revisions and have not been rerun.
+
+## Native Standard error comparison
+
+The [replay](../../../../../../experiments/issue-89/original-streams.mjs)
+checks the published Python block on page 1623, revision 413243, by digest.
+It uses the same Python-to-Python route for all three translators.
+The [recorded programs and streams](../../../../../../experiments/issue-89/original-streams.json)
+show that the JavaScript baseline at `16f5217` dropped the stream argument.
+It wrote `Goodbye, World!\n` to stdout. The original, the JavaScript engine
+at `215585e69` and the hosted Rust binary at `fdaa5c598` all wrote those
+bytes to stderr with empty stdout. All four programs exited with status 0
+under CPython 3.12.3 with no program input. This adds one page across the
+two engines. The focused test checks that it is absent from the earlier 39.
+
+To replay on Linux with /usr/bin/python3 and libseccomp.so.2, supply a
+Rust CLI built at the indicated revision as `RUST_CLI`. The Python runner
+accepts only the reviewed programs and restricts system calls to write
+and exit_group before execution. The baseline needs its original dependencies.
+
+```sh
+base=$(mktemp -d)
+git archive 16f5217 js/src common-library data vendor package.json | tar -x -C "$base"
+npm install --prefix "$base" --ignore-scripts --omit=dev --no-audit --no-fund
+node experiments/issue-89/original-streams.mjs "$base/js/src/index.js" "$RUST_CLI" > "$base/observed.json"
+diff -u experiments/issue-89/original-streams.json "$base/observed.json"
+```
 
 ## Checking published source
 
@@ -53,8 +80,8 @@ example, the wiki's D output omits the final newline. The test retains
 the eight exact matches between Loops/Continue fixture sources and extracted
 D, Go, Groovy, Julia, Kotlin, Nim, R and Swift blocks.
 
-These checks lack paired native observations against the Issue 16 baseline.
-They leave the historical count at 39. Later JavaScript-only published-source
+Only Standard error has an additional paired native comparison here.
+The bounded checks alone add no pages to the count. JavaScript-only published-source
 audits, independent implementations and source indexes also cannot establish
 new paired behavioral results.
 
