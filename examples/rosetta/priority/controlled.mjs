@@ -28,20 +28,31 @@ export function renderer(id) {
   const separator = `${language.listSeparator} `;
   const and = language.listAnd ? ` ${language.listAnd} ` : separator;
 
+  // Parse the vocabulary once per language. Only the slot values vary
+  // across occurrences, including nested expressions in the same sentence.
+  const patterns = new Map();
   function fill(key, slots) {
-    const template = language.templates[key]?.[0];
-    if (!template) {
-      throw new Error(`Missing ${id} template for ${key}`);
+    let pattern = patterns.get(key);
+    if (!pattern) {
+      const text = language.templates[key]?.[0];
+      if (!text) {
+        throw new Error(`Missing ${id} template for ${key}`);
+      }
+      const parts = text.split(/\{([\w-]+)\}/gu);
+      const names = new Set(parts.filter((_, index) => index % 2 === 1));
+      pattern = { parts, count: names.size };
+      patterns.set(key, pattern);
     }
-    const used = new Set();
-    const result = template.replace(/\{([\w-]+)\}/gu, (_, slot) => {
+    const { parts, count } = pattern;
+    let result = parts[0];
+    for (let i = 1; i < parts.length; i += 2) {
+      const slot = parts[i];
       if (!Object.hasOwn(slots, slot)) {
         throw new Error(`Missing ${key}.${slot}`);
       }
-      used.add(slot);
-      return value(slots[slot]);
-    });
-    if (used.size !== Object.keys(slots).length) {
+      result += value(slots[slot]) + parts[i + 1];
+    }
+    if (count !== Object.keys(slots).length) {
       throw new Error(`Unused slot in ${id} ${key}`);
     }
     return result;
@@ -58,6 +69,9 @@ export function renderer(id) {
       case 'name':
         // Variable names are private to each fixture. Runtime calls use the
         // profile's own spelling of their neutral, hyphenated operation.
+        if (!data.includes('-')) {
+          return language.lexicon[data] ?? data;
+        }
         return data
           .split('-')
           .map((word) => language.lexicon[word] ?? word)
