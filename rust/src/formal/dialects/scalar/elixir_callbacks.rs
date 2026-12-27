@@ -7,20 +7,20 @@ fn captures(p: &Parser, name: &str, arity: usize) -> bool {
     ts.iter().enumerate().any(|(i, t)| {
         if t.kind != TokenType::Name
             || t.value != "def"
-            || !ts.get(i + 1).is_some_and(|v| v.value == name)
-            || !ts.get(i + 2).is_some_and(|v| v.value == "(")
+            || ts.get(i + 1).is_none_or(|v| v.value != name)
+            || ts.get(i + 2).is_none_or(|v| v.value != "(")
         {
             return false;
         }
         let mut j = i + 3;
         for n in 0..arity {
             if n > 0 {
-                if !ts.get(j).is_some_and(|v| v.value == ",") {
+                if ts.get(j).is_none_or(|v| v.value != ",") {
                     return false;
                 }
                 j += 1;
             }
-            if !ts.get(j).is_some_and(|v| v.kind == TokenType::Name) {
+            if ts.get(j).is_none_or(|v| v.kind != TokenType::Name) {
                 return false;
             }
             j += 1;

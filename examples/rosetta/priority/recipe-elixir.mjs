@@ -67,7 +67,21 @@ function numeric(a) {
   return a.replace(/^(-?\d+)([eE])/u, '$1.0$2');
 }
 
-function expressions(helpers, typeOf) {
+function expressions(helpers, typeOf, functions) {
+  function callback(key, a) {
+    if (key === 'lambda') {
+      return `fn ${a.parameters[1].map(identifier).join(', ')} -> ${value(a.body)} end`;
+    }
+    if (key === 'function-reference') {
+      const name = identifier(a.name);
+      const fn = functions.find((item) => item.name === name);
+      if (!fn) {
+        throw new Error(`Unknown Elixir function ${name}`);
+      }
+      return `&${name}/${fn.params.length}`;
+    }
+    return `${value(a.target)}.(${a.arguments ? value(a.arguments) : ''})`;
+  }
   function call(a) {
     const id = a.callee[1];
     if (
@@ -113,7 +127,7 @@ function expressions(helpers, typeOf) {
         'function-reference',
       ].includes(key)
     ) {
-      throw new Error('Elixir callback syntax is unsupported by the readers');
+      return callback(key, a);
     }
     if (Object.hasOwn(io, key)) {
       const [kind, ...args] = io[key];
@@ -330,7 +344,7 @@ export function elixirSource(rows) {
     i = endOfBlock(program, i);
     functions.push({ name, params, body: program.slice(start, i + 1) });
   }
-  const value = expressions(helpers, recipeTypes(program).typeOf);
+  const value = expressions(helpers, recipeTypes(program).typeOf, functions);
   const defs = [];
   for (const { name, params, body } of functions) {
     const lines = block(body, value, params, undefined, true);

@@ -20,7 +20,12 @@ assert.throws(() => elixirSource([[0, 'break-loop', {}]]), /outside loop/u);
 
 const samples = new Map([
   [117, [/ut_scalar_length\(var1\)/u, /console\.log/u]],
-  [245, null],
+  [245, [/&var0\/1/u, /var4\(var4\(var5\)\)/u, /^81\n5\n16\n0\n$/u]],
+  [796, [/&var9\/1/u, /var13\(var9,/u, /^0\.245025 0\.255025 /u]],
+  [1917, [/fn var1 ->/u, /var3\(var6, var7\)\(2\)/u, /^25\n17\n36\n$/u]],
+  [7434, [/&var1\/1/u, /var6\(var1,/u, /^7\n10\n16\n$/u]],
+  [10163, [/&var0\/0/u, /var3\(\)/u, /^ping\nping\nping\npong\n$/u]],
+  [22236, [/&var3\/2/u, /var4\(var3,/u, /^14\n8\n-8\n$/u]],
   [272, [/throw\(\{:ut_return,/u, /return 1/u, /^-1\n0\n1\n$/u]],
   [
     401,
@@ -52,10 +57,6 @@ for await (const line of createInterface({ input })) {
   }
   const sample = samples.get(pageid);
   samples.delete(pageid);
-  if (!sample) {
-    assert.throws(() => elixirSource(rows), /callback/u);
-    continue;
-  }
   const [syntax, readback, expected, stdin = ''] = sample;
   const source = elixirSource(rows);
   assert.match(source, syntax, String(pageid));
