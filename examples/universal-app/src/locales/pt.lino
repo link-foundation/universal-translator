@@ -66,6 +66,9 @@ pt
     spaces "espaços"
   text
     simplified "Consulta simplificada"
+    metaForm "Forma da metalinguagem"
+    generalized "Generalizada"
+    specialized "Especializada"
     meta "Metalinguagem"
     output "Saída"
     running "Executando…"

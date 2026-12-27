@@ -66,6 +66,9 @@ ur
     spaces "خالی جگہیں"
   text
     simplified "سادہ سوال"
+    metaForm "میٹا زبان کی شکل"
+    generalized "عمومی"
+    specialized "خصوصی"
     meta "میٹا زبان"
     output "نتیجہ"
     running "چل رہا ہے…"

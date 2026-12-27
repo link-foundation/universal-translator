@@ -66,6 +66,9 @@ ha
     spaces "sarari"
   text
     simplified "Tambaya mai sauƙi"
+    metaForm "Siffar harshen meta"
+    generalized "Na gaba ɗaya"
+    specialized "Na musamman"
     meta "Harshen meta"
     output "Sakamako"
     running "Ana gudu…"

@@ -67,6 +67,9 @@ en
     spaces "spaces"
   text
     simplified "Simplified query"
+    metaForm "Meta language form"
+    generalized "Generalized"
+    specialized "Specialized"
     meta "Meta language"
     output "Output"
     running "Running…"
@@ -284,6 +287,9 @@ ru
     spaces "пробела"
   text
     simplified "Упрощённый запрос"
+    metaForm "Форма метаязыка"
+    generalized "Обобщённая"
+    specialized "Специализированная"
     meta "Метаязык"
     output "Вывод"
     running "Выполнение…"
@@ -501,6 +507,9 @@ de
     spaces "Leerzeichen"
   text
     simplified "Vereinfachte Abfrage"
+    metaForm "Form der Metasprache"
+    generalized "Verallgemeinert"
+    specialized "Spezialisiert"
     meta "Metasprache"
     output "Ausgabe"
     running "Läuft…"
@@ -718,6 +727,9 @@ fr
     spaces "espaces"
   text
     simplified "Requête simplifiée"
+    metaForm "Forme du métalangage"
+    generalized "Généralisée"
+    specialized "Spécialisée"
     meta "Métalangage"
     output "Sortie"
     running "En cours…"
@@ -935,6 +947,9 @@ es
     spaces "espacios"
   text
     simplified "Consulta simplificada"
+    metaForm "Forma del metalenguaje"
+    generalized "Generalizada"
+    specialized "Especializada"
     meta "Metalenguaje"
     output "Salida"
     running "En curso…"
@@ -1152,6 +1167,9 @@ zh
     spaces "个空格"
   text
     simplified "简化的查询"
+    metaForm "元语言形式"
+    generalized "通用形式"
+    specialized "专用形式"
     meta "元语言"
     output "输出"
     running "运行中…"

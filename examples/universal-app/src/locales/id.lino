@@ -66,6 +66,9 @@ id
     spaces "spasi"
   text
     simplified "Kueri sederhana"
+    metaForm "Bentuk bahasa meta"
+    generalized "Umum"
+    specialized "Khusus"
     meta "Bahasa meta"
     output "Keluaran"
     running "Berjalan…"

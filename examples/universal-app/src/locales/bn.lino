@@ -66,6 +66,9 @@ bn
     spaces "স্পেস"
   text
     simplified "সরল প্রশ্ন"
+    metaForm "অধিভাষার রূপ"
+    generalized "সাধারণীকৃত"
+    specialized "বিশেষায়িত"
     meta "অধিভাষা"
     output "ফলাফল"
     running "চলছে…"

@@ -66,6 +66,9 @@ nl
     spaces "spaties"
   text
     simplified "Vereenvoudigde zoekopdracht"
+    metaForm "Vorm van de metataal"
+    generalized "Gegeneraliseerd"
+    specialized "Gespecialiseerd"
     meta "Metataal"
     output "Uitvoer"
     running "Bezig…"

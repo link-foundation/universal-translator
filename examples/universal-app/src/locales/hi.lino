@@ -66,6 +66,9 @@ hi
     spaces "स्पेस"
   text
     simplified "सरल क्वेरी"
+    metaForm "अधिभाषा का रूप"
+    generalized "सामान्यीकृत"
+    specialized "विशिष्ट"
     meta "मेटा भाषा"
     output "आउटपुट"
     running "चल रहा है…"

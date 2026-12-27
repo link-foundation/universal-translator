@@ -66,6 +66,9 @@ ko
     spaces "공백"
   text
     simplified "단순화된 질의"
+    metaForm "메타 언어 형식"
+    generalized "일반화"
+    specialized "특수화"
     meta "메타 언어"
     output "출력"
     running "실행 중…"

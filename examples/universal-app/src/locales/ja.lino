@@ -66,6 +66,9 @@ ja
     spaces "スペース"
   text
     simplified "簡略化したクエリ"
+    metaForm "メタ言語の形式"
+    generalized "汎用形式"
+    specialized "特化形式"
     meta "メタ言語"
     output "出力"
     running "実行中…"

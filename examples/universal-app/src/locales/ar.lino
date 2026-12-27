@@ -66,6 +66,9 @@ ar
     spaces "مسافات"
   text
     simplified "استعلام مبسّط"
+    metaForm "صيغة اللغة الواصفة"
+    generalized "معمّمة"
+    specialized "متخصصة"
     meta "اللغة الواصفة"
     output "الناتج"
     running "جارٍ التنفيذ…"

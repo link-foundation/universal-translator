@@ -66,6 +66,9 @@ th
     spaces "ช่องว่าง"
   text
     simplified "คำค้นแบบง่าย"
+    metaForm "รูปแบบอภิภาษา"
+    generalized "แบบทั่วไป"
+    specialized "แบบเฉพาะ"
     meta "อภิภาษา"
     output "ผลลัพธ์"
     running "กำลังทำงาน…"

@@ -66,6 +66,9 @@ mr
     spaces "रिकाम्या जागा"
   text
     simplified "सोपी विचारणा"
+    metaForm "अधिभाषेचे रूप"
+    generalized "सामान्यीकृत"
+    specialized "विशिष्ट"
     meta "अधिभाषा"
     output "निकाल"
     running "चालू आहे…"

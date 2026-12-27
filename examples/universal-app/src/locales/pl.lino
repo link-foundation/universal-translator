@@ -66,6 +66,9 @@ pl
     spaces "spacje"
   text
     simplified "Uproszczone zapytanie"
+    metaForm "Forma metajęzyka"
+    generalized "Uogólniona"
+    specialized "Wyspecjalizowana"
     meta "Metajęzyk"
     output "Wynik"
     running "Uruchamianie…"

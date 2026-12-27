@@ -66,6 +66,9 @@ it
     spaces "spazi"
   text
     simplified "Richiesta semplificata"
+    metaForm "Forma del metalinguaggio"
+    generalized "Generalizzata"
+    specialized "Specializzata"
     meta "Metalinguaggio"
     output "Risultato"
     running "In esecuzione…"

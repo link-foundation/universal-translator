@@ -363,18 +363,38 @@ async function changesTheLeftLanguage() {
   assert.ok((await output().inputValue()).includes('SystemExit'));
 }
 
-async function showsTheMetaLanguage() {
-  await translation('javascript', 'python', 'console.log("Hi");\n');
-  assert.equal(await page.inputValue('#backend'), 'meta');
-  const source = await page.locator('#source-meta').textContent();
+async function comparesMetaForms(form, tree) {
+  assert.equal(await form.inputValue(), 'generalized');
+  const source = await tree.textContent();
   assert.match(source, /^program/);
   assert.match(source, /^ +text Hi\n +type text$/m);
   assert.match(source, /^ +expression$/m);
   assert.match(source, /^ +arguments$/m);
-  assert.doesNotMatch(source, /[()]/);
+  assert.match(source, /call print-line/u);
+  assert.match(source, /concrete-syntax[\s\S]*language javascript/u);
   await page.selectOption('#inspect-side', '1');
-  assert.equal(await page.locator('#source-meta').textContent(), source);
+  const target = await tree.textContent();
+  assert.match(target, /call print-line/u);
+  assert.match(target, /concrete-syntax[\s\S]*language python/u);
+  await form.selectOption('specialized');
+  const specializedTarget = await tree.textContent();
+  assert.match(specializedTarget, /^ +call print$/mu);
+  assert.match(specializedTarget, /concrete-syntax[\s\S]*language python/u);
   await page.selectOption('#inspect-side', '0');
+  assert.equal(await form.inputValue(), 'specialized');
+  const specializedSource = await tree.textContent();
+  assert.match(specializedSource, /^ +call console\.log$/mu);
+  assert.match(specializedSource, /concrete-syntax[\s\S]*language javascript/u);
+  await form.selectOption('generalized');
+  assert.equal(await tree.textContent(), source);
+}
+
+async function showsTheMetaLanguage() {
+  await translation('javascript', 'python', 'console.log("Hi");\n');
+  assert.equal(await page.inputValue('#backend'), 'meta');
+  const form = page.locator('#meta-form');
+  const tree = page.locator('#source-meta');
+  await comparesMetaForms(form, tree);
   await ran();
   assert.equal(await page.locator('#execution-output').textContent(), 'Hi\n');
   assert.match(await page.locator('#run-status').textContent(), /WebAssembly/u);
@@ -383,6 +403,7 @@ async function showsTheMetaLanguage() {
     ['wasm', /\(module/u],
   ]) {
     await page.selectOption('#backend', mode);
+    assert.equal(await form.count(), 0);
     await ran();
     assert.match(await page.locator('#source-meta').textContent(), pattern);
     assert.equal(await page.locator('#execution-output').textContent(), 'Hi\n');
@@ -401,9 +422,14 @@ async function showsTheMetaLanguage() {
   await page.fill('#source-text', 'console.log(12);');
   await page.fill('#source-text', 'console.log(1 + );');
   assert.equal((await output().inputValue()).trim(), 'print(1 + )');
-  assert.match(await page.locator('#source-meta').textContent(), /missing/u);
+  assert.match(await tree.textContent(), /missing/u);
+  await form.selectOption('specialized');
+  assert.match(await tree.textContent(), /missing/u);
   await page.fill('#source-text', '');
   assert.equal(await output().inputValue(), '');
+  assert.equal(await tree.textContent(), '');
+  await form.selectOption('generalized');
+  assert.equal(await tree.textContent(), '');
   assert.equal(await page.locator('[role="alert"]').count(), 0);
   await page.click('#tab-simplify');
   assert.equal(

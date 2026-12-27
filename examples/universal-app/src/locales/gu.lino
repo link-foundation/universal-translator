@@ -66,6 +66,9 @@ gu
     spaces "જગ્યાઓ"
   text
     simplified "સરળ પ્રશ્ન"
+    metaForm "અધિભાષાનું સ્વરૂપ"
+    generalized "સામાન્યીકૃત"
+    specialized "વિશિષ્ટ"
     meta "અધિભાષા"
     output "પરિણામ"
     running "ચાલે છે…"

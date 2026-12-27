@@ -66,6 +66,9 @@ he
     spaces "רווחים"
   text
     simplified "שאילתה מפושטת"
+    metaForm "צורת שפת המטא"
+    generalized "מוכללת"
+    specialized "ייעודית"
     meta "שפת מטא"
     output "פלט"
     running "בהרצה…"

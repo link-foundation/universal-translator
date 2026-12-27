@@ -112,6 +112,14 @@ function backendName(backend, took) {
   );
 }
 
+function inspectedCode(backend, form, side, views, results) {
+  if (backend !== 'meta') {
+    return results[side]?.code;
+  }
+  const view = views?.[side];
+  return form === 'generalized' ? view?.meta : view?.specializedMeta;
+}
+
 export function OutputPanel({ result, editor, state, update, preview, t }) {
   const { views, pending } = result;
   const { backend, timeoutMs } = state;
@@ -129,9 +137,10 @@ export function OutputPanel({ result, editor, state, update, preview, t }) {
   );
   const [left, right] = results;
   const [side, setSide] = useState(0);
+  const [form, setForm] = useState('generalized');
   const choices = ['meta', 'wasm', 'javascript'];
   const labels = [t('text.source'), t('text.translation')];
-  const shown = backend === 'meta' ? views?.[side]?.meta : results[side]?.code;
+  const shown = inspectedCode(backend, form, side, views, results);
   const same = left && sameOutput(left, right);
   const hasCode = left?.backend ?? right?.backend;
   return h(
@@ -170,7 +179,19 @@ export function OutputPanel({ result, editor, state, update, preview, t }) {
           labels.map((label, index) =>
             h('option', { key: index, value: index }, label)
           )
-        )
+        ),
+        backend === 'meta' &&
+          h(
+            'select',
+            {
+              id: 'meta-form',
+              'aria-label': t('text.metaForm'),
+              value: form,
+              onChange: (event) => setForm(event.target.value),
+            },
+            h('option', { value: 'generalized' }, t('text.generalized')),
+            h('option', { value: 'specialized' }, t('text.specialized'))
+          )
       ),
       h(CodeEditor, {
         id: 'source-meta',

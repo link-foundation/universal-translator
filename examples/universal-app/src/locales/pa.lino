@@ -66,6 +66,9 @@ pa
     spaces "ਖਾਲੀ ਥਾਂਵਾਂ"
   text
     simplified "ਸੌਖਾ ਸਵਾਲ"
+    metaForm "ਮੈਟਾ ਭਾਸ਼ਾ ਦਾ ਰੂਪ"
+    generalized "ਸਧਾਰਨਕ੍ਰਿਤ"
+    specialized "ਵਿਸ਼ੇਸ਼"
     meta "ਮੈਟਾ ਭਾਸ਼ਾ"
     output "ਨਤੀਜਾ"
     running "ਚੱਲ ਰਿਹਾ ਹੈ…"

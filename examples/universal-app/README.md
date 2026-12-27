@@ -27,6 +27,12 @@ interface language on every tab. Settings also includes contrast, motion,
 text size, editor and wrapping. Preferences persist in the browser.
 The footer shows the build version and links to its GitHub release.
 
+In Translate, the pane beside Output opens in **Meta language** mode.
+Choose **Source** or **Translation** to inspect either side. **Generalized**
+shows the operations shared across languages. **Specialized** shows how
+the selected language expresses them. Both forms keep concrete syntax and
+layout. Switching forms leaves the editors and execution results unchanged.
+
 The interface is available in all 31 base natural languages. Translation
 modes, version labels and example notes follow the selected interface
 language. Changing the interface keeps the current source and translation. The

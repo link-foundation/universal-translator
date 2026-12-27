@@ -66,6 +66,9 @@ sw
     spaces "nafasi"
   text
     simplified "Hoja iliyorahisishwa"
+    metaForm "Aina ya lugha meta"
+    generalized "Ya jumla"
+    specialized "Maalumu"
     meta "Lugha meta"
     output "Matokeo"
     running "Inatekeleza…"

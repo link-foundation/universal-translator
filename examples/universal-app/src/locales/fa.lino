@@ -66,6 +66,9 @@ fa
     spaces "فاصله"
   text
     simplified "پرس‌وجوی ساده"
+    metaForm "شکل فرازبان"
+    generalized "تعمیم‌یافته"
+    specialized "تخصصی"
     meta "فرازبان"
     output "خروجی"
     running "در حال اجرا…"

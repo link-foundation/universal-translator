@@ -66,6 +66,9 @@ ta
     spaces "இடைவெளிகள்"
   text
     simplified "எளிய வினா"
+    metaForm "மீமொழி வடிவம்"
+    generalized "பொதுவானது"
+    specialized "சிறப்பானது"
     meta "மீமொழி"
     output "வெளியீடு"
     running "இயங்குகிறது…"

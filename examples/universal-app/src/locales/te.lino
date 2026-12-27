@@ -66,6 +66,9 @@ te
     spaces "ఖాళీలు"
   text
     simplified "సరళ ప్రశ్న"
+    metaForm "మెటా భాష రూపం"
+    generalized "సాధారణీకృతం"
+    specialized "ప్రత్యేకం"
     meta "మెటా భాష"
     output "ఫలితం"
     running "నడుస్తోంది…"

@@ -66,6 +66,9 @@ tr
     spaces "boşluk"
   text
     simplified "Sadeleştirilmiş sorgu"
+    metaForm "Üst dil biçimi"
+    generalized "Genelleştirilmiş"
+    specialized "Özelleştirilmiş"
     meta "Üst dil"
     output "Çıktı"
     running "Çalışıyor…"

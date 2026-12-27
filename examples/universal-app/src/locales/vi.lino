@@ -66,6 +66,9 @@ vi
     spaces "dấu cách"
   text
     simplified "Truy vấn đơn giản"
+    metaForm "Dạng siêu ngôn ngữ"
+    generalized "Tổng quát"
+    specialized "Chuyên biệt"
     meta "Siêu ngôn ngữ"
     output "Kết quả"
     running "Đang chạy…"

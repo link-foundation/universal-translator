@@ -66,6 +66,9 @@ tl
     spaces "puwang"
   text
     simplified "Pinasimpleng tanong"
+    metaForm "Anyo ng metawika"
+    generalized "Pangkalahatan"
+    specialized "Espesipiko"
     meta "Metawika"
     output "Resulta"
     running "Tumatakbo…"

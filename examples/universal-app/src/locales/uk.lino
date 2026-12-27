@@ -66,6 +66,9 @@ uk
     spaces "пробіли"
   text
     simplified "Спрощений запит"
+    metaForm "Форма метамови"
+    generalized "Узагальнена"
+    specialized "Спеціалізована"
     meta "Метамова"
     output "Вивід"
     running "Виконання…"
