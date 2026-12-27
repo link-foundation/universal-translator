@@ -139,6 +139,7 @@ function writeMain(emitter, program, wrapped) {
   }
   if (emitter.id === 'blood') {
     const malformed = [
+      'ReadCharacter',
       'ReadLine',
       'ReadFile',
       'ReadFileLines',
@@ -377,6 +378,7 @@ function kovaImports(emitter, program, main) {
     [
       'ReadByte',
       'WriteByte',
+      'ReadCharacter',
       'ReadLine',
       'ReadFile',
       'ReadFileLines',

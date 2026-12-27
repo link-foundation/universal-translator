@@ -18,7 +18,7 @@ pub(super) fn prepare(program: Node, id: &str) -> Node {
                     "TcpListen" | "TcpConnect" | "TcpReceive" => &["net", "decode"],
                     "TcpSend" | "TcpAccept" => &["net"],
                     "Print" | "PrintError" | "ReadByte" | "WriteByte" => &["stdio"],
-                    "ReadLine" => &["stdio", "decode"],
+                    "ReadLine" | "ReadCharacter" => &["stdio", "decode"],
                     "ReadFile" | "ReadFileLines" => &["fs", "decode"],
                     "WriteFile" | "ReadFileBytes" | "WriteFileBytes" => &["fs"],
                     "ProcessArguments" => &["argv"],

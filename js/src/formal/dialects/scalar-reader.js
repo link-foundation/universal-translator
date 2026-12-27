@@ -470,7 +470,7 @@ function bloodArray(tokens, i, out, skip) {
 function bloodRuntime(tokens, i, skip) {
   const t = tokens[i];
   if (
-    /^ut_(?:process_arguments|read_byte|write_byte|read_line|read_file(?:_lines|_bytes)?|write_file(?:_bytes)?|random_below|thread_start|tcp_(?:listen|connect|accept|send|receive|local_port|close))[0-9]*$/u.test(
+    /^ut_(?:process_arguments|read_byte|write_byte|read_character|read_line|read_file(?:_lines|_bytes)?|write_file(?:_bytes)?|random_below|thread_start|tcp_(?:listen|connect|accept|send|receive|local_port|close))[0-9]*$/u.test(
       t.value
     ) &&
     matches(tokens, i + 1, '(')
@@ -590,7 +590,7 @@ function kovaIo(tokens, i, out) {
   }
   if (
     at('try') &&
-    /^ut_(?:read_byte|write_byte|read_line|read_file(?:_lines|_bytes)?|write_file(?:_bytes)?|random_below|thread_start|tcp_(?:listen|connect|accept|send|receive|local_port|close))[0-9]*$/u.test(
+    /^ut_(?:read_byte|write_byte|read_character|read_line|read_file(?:_lines|_bytes)?|write_file(?:_bytes)?|random_below|thread_start|tcp_(?:listen|connect|accept|send|receive|local_port|close))[0-9]*$/u.test(
       tokens[i + 1]?.value
     ) &&
     matches(tokens, i + 2, '(', 'io')

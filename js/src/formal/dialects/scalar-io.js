@@ -14,6 +14,7 @@ const effects = {
   ReadByte: ['stdio'],
   WriteByte: ['stdio'],
   ReadLine: ['stdio', 'decode'],
+  ReadCharacter: ['stdio', 'decode'],
   ReadFile: ['fs', 'decode'],
   ReadFileLines: ['fs', 'decode'],
   WriteFile: ['fs'],

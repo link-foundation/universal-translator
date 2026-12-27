@@ -493,6 +493,7 @@ pub(in crate::formal) fn normalize(mut tokens: Vec<Token>, id: &str) -> Parsed<V
                 t.value.trim_end_matches(|c: char| c.is_ascii_digit()),
                 "ut_read_file"
                     | "ut_read_line"
+                    | "ut_read_character"
                     | "ut_read_file_lines"
                     | "ut_write_file"
                     | "ut_read_byte"
@@ -570,6 +571,7 @@ pub(in crate::formal) fn normalize(mut tokens: Vec<Token>, id: &str) -> Parsed<V
                     matches!(
                         base(token).as_str(),
                         "ut_read_line"
+                            | "ut_read_character"
                             | "ut_read_file"
                             | "ut_read_file_lines"
                             | "ut_write_file"

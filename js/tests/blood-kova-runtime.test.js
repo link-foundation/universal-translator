@@ -1,0 +1,59 @@
+import { expect, it } from 'test-anywhere';
+import runtime from '../../data/runtime/runtime-operations.json' with { type: 'json' };
+import { createTranslator } from '../src/index.js';
+import { meaningDifference } from '../src/meta/tree.js';
+
+// Native API references at the revisions pinned in keyword-sources.json
+// Blood std/sys/stdio_tests.blood, std/text/utf8.blood and std/text/ops.blood
+// Kova lib/std/utf8/utf8.kova and lib/std/radix/radix.kova
+const translator = createTranslator();
+const read = `import { readCharacter } from './common-library.mjs';
+
+function next() { return readCharacter(); }
+console.log(next());`;
+const helper = (kind, name) =>
+  `// Universal Translator integer radix operation: ${name}\n${runtime.javascript[kind].replaceAll('@NAME@', name)}`;
+const radix = [
+  helper('ParseIntegerRadix', 'ut_parse_integer_radix'),
+  helper('FormatIntegerRadix', 'ut_format_integer_radix'),
+  'console.log(ut_format_integer_radix(ut_parse_integer_radix("-0xff", 0), 19));',
+  'console.log(ut_parse_integer_radix("1fffffffffffff", 16));',
+].join('\n');
+
+function roundTrip(source, language) {
+  const original = translator.toMeta(source, 'javascript');
+  const written = translator.fromMeta(original, language, {
+    from: 'javascript',
+  });
+  expect(
+    meaningDifference(original, translator.toMeta(written, language))
+  ).toBe(undefined);
+  return written;
+}
+
+for (const language of ['blood', 'kova']) {
+  it(`propagates ${language} character input through a function call`, () => {
+    const written = roundTrip(read, language);
+    if (language === 'blood') {
+      expect(written).toContain('std.text.scalar_len(buf.view_of()[0])');
+      expect(written).toContain('return ut_read_character()?');
+      expect(written).toContain(
+        'pub fn main() fails { std.sys.IoError, std.Malformed }'
+      );
+    } else {
+      expect(written).toContain('import std::fs');
+      expect(written).toContain('return try ut_read_character(io)');
+      expect(written).toContain('try next(io)');
+    }
+  });
+
+  it(`preserves nested integer radix operations in ${language}`, () => {
+    const written = roundTrip(radix, language);
+    expect(written).toContain(
+      'ut_format_integer_radix(ut_parse_integer_radix('
+    );
+    expect(written).toContain('9007199254740991');
+    const changed = written.replace('9007199254740991', '42');
+    expect(() => translator.toMeta(changed, language)).toThrow();
+  });
+}

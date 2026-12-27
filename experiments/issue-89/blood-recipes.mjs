@@ -11,8 +11,8 @@ import { createTranslator } from '../../js/src/index.js';
 const output = (term) => [[0, 'print-line', { value: term }]];
 for (const render of [bloodSource, kovaSource]) {
   assert.throws(
-    () => render(output(['read-character', {}])),
-    /read-character/u
+    () => render(output(['list-directory', {}])),
+    /list-directory/u
   );
   assert.throws(
     () => render(output(['number', '9223372036854775808'])),
@@ -26,6 +26,9 @@ const cases = new Map([
   [117, /ut_scalar_compare\(/u],
   [377, /\.filled\(/u],
   [722, /ut_write_file_bytes\((?:io, )?"output\.bin", /u],
+  [955, /ut_read_character\(/u],
+  [1658, /ut_format_integer_radix\(/u],
+  [2221, /ut_parse_integer_radix\(/u],
   [1392, /ut_read_file_lines\(/u],
   [1606, /\.filled\((?:usize\(0\)|0), ""\)/u],
 ]);

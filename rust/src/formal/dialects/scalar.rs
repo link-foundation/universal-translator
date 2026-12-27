@@ -738,6 +738,7 @@ impl EmitterDialect for Scalar {
                     matches!(
                         *k,
                         "ReadLine"
+                            | "ReadCharacter"
                             | "ReadFile"
                             | "ReadFileLines"
                             | "WriteFile"
@@ -781,6 +782,7 @@ impl EmitterDialect for Scalar {
                         matches!(
                             *k,
                             "ReadLine"
+                                | "ReadCharacter"
                                 | "ReadFile"
                                 | "ReadFileLines"
                                 | "ProcessArguments"

@@ -17,7 +17,18 @@ const operators = {
   'not-equal': '!=',
   'integer-divide': '/',
 };
+const primitives = new Set([
+  'scalar-length',
+  'scalar-at',
+  'scalar-slice',
+  'scalar-compare',
+  'scalar-characters',
+  'random-below',
+  'format-integer-radix',
+  'parse-integer-radix',
+]);
 const io = {
+  'read-character': ['ReadCharacter', 'Stdio', 'decode'],
   'read-line': ['ReadLine', 'Stdio', 'decode'],
   'read-file': ['ReadFile', 'Fs', 'decode'],
   'read-file-lines': ['ReadFileLines', 'Fs', 'decode'],
@@ -134,15 +145,13 @@ function expressions(language, name, type, effects, helpers) {
   function call(a) {
     const target = a.callee[1];
     const args = (a.arguments?.[1] ?? []).map(value);
-    if (target.startsWith('scalar-') || target === 'random-below') {
+    if (primitives.has(target)) {
       const fn = operation(target, language, helpers, '//');
-      if (fn !== target) {
-        return invoke(
-          fn,
-          args,
-          target === 'random-below' ? new Set(['Random']) : undefined
-        );
-      }
+      return invoke(
+        fn,
+        args,
+        target === 'random-below' ? new Set(['Random']) : undefined
+      );
     }
     if (!effects.has(target)) {
       throw new Error(`Unsupported ${language} callee ${target}`);
@@ -165,6 +174,12 @@ function expressions(language, name, type, effects, helpers) {
   }
   function binary(key, a) {
     const types = [type(a.left), type(a.right)];
+    // Keep Unicode comparison explicit even when a scalar comes from an
+    // array or function result whose surface type is ambiguous on readback.
+    if (types.every((t) => t === 'String')) {
+      const compare = operation('scalar-compare', language, helpers, '//');
+      return `(${compare}(${value(a.left)}, ${value(a.right)}) ${operators[key]} 0)`;
+    }
     const real = key === 'divide' || types.includes('double');
     const operand = (term, t) => {
       const v = value(term);
@@ -367,7 +382,12 @@ function program(tree, blood, needs, helpers, procedure, block) {
   if (!blood && needs.has('Random')) {
     header.push('import std::random');
   }
-  if (!blood && (needs.has('Fs') || helpers.has('ut_read_line'))) {
+  if (
+    !blood &&
+    (needs.has('Fs') ||
+      helpers.has('ut_read_line') ||
+      helpers.has('ut_read_character'))
+  ) {
     header.push('import std::fs');
   }
   const main = blood
