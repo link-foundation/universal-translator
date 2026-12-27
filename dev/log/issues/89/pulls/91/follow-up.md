@@ -239,3 +239,37 @@ node examples/queries/verify-callbacks.mjs
 UT_RUST=target/debug/universal-translator node experiments/issue-89/priority-inputs.mjs jvm
 UT_RUST=target/debug/universal-translator node experiments/issue-89/priority-inputs.mjs cil
 ```
+
+### Native projections, binary inputs and the dependency cycle
+
+The [matrix on 89ffe2c45](https://github.com/link-foundation/universal-translator/actions/runs/52109007970/job/161127478062)
+reported 101 failed translations at line 267. The two inventory checks
+still reported 1,153 incomplete contracts. The Bun job also detected a
+dependency cycle. A Meta declaration depended on the formal parser for
+keyword data. The shared keyword module and the recursive source check
+now allow both source layout and browser bundle dependency checks to run
+against the same declarations.
+
+Rocq gained list growth, exit status, byte streams and nullable field
+selection. Rocq extraction and OCaml execution checked the CLI status
+and binary bytes. Blood and Kova round-tripped the entry point and stream
+cases in JavaScript. Elixir reads byte streams with binary encoding and
+restores the original encoding. Native Blood and Kova remain unverified.
+
+The direct field query subset now includes C, C++, Objective-C, Java
+and its historical profiles, Go, Rust, Julia, R, Nim, D, Visual Basic,
+Pascal and Rocq. These tests distinguish a SQL snapshot from LINQ field
+access during iteration. Tests with native compilers examined a null
+before another result, or changed the field after creating a query.
+The Java checks used the Java 8 release target, so historical Java
+compilers remain unverified. The Go and Rust fixtures use maps. C-family
+text values borrow storage and the Pascal cursor needs its source to
+remain alive. The subset assumes a known field in every row. Arbitrary
+schemas, expressions and runtime coercions remain open under UT-16.12.
+
+The [WebAssembly investigation](wasm.md) records 230 additional pairs
+and the malformed binary checks. All 498 Bun checks across the WebAssembly
+input, priority, byte-array, binary and line-export suites passed locally.
+The five additional signature tests and 55 synchronization and translation
+checks passed too. Rust formatting passed. The hosted Rust job is needed
+to compile and test the latest source within the local memory constraint.

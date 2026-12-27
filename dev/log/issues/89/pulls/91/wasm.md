@@ -63,3 +63,51 @@ Run `bun test js/tests/wasm-binary.test.js` or `node --test js/tests/wasm-binary
 The assembled references exercise the translator's own writer. To check independent inputs as well, run `WASM_RUST_TRANSLATOR=target/debug/universal-translator bun test js/tests/rosetta-wasm.test.js`. The CI job supplies the tested CLI before uploading it. Previously the 149 independent text and binary pairs exercised only the JavaScript reader. The new workflow assertion in `js/tests/rust-gates.test.js` failed on that configuration.
 
 Both engines now receive the same WAT and the same validated bytes. Each checks its own translation. The JavaScript reader also compares the Rust output against the input. Execution is compared with the pinned outcome, sharing an observation only for identical programs and fixtures on the same page. All 151 tests passed with the CLI built by the [hosted Rust job](https://github.com/link-foundation/universal-translator/actions/runs/52067820091/job/160996181608). The Node run without the optional CLI also passed.
+
+### Linear memory, calls and text arrays in priority inputs
+
+The independent stack compiler builds WebAssembly blocks and branches from
+the same control flow as the other machine profiles. It calls the public
+array allocator and host functions. The assembler supplies the binary
+without using either translator. Of the 377 machine pages, 147 already had
+a structured WebAssembly fixture. We retained those and the two other
+structured fixtures byte for byte, then added 230 pairs. Both WebAssembly
+formats now have inputs on 1,019 pinned pages, including the 640 common
+pages. This changes input coverage only.
+
+The first screen of the 230 candidates passed 153. On page 1216 the
+reader stopped at the shift at byte 147. An integer array argument had
+become a plain integer because the binary lacked the WAT type comment.
+Private signatures now use a stack-neutral marker and a count of ordered
+slot and type pairs. Slot zero denotes the result. Tags 1 through 4
+denote text, integer arrays, text arrays and real arrays. Text-only
+functions keep their original encoding. The binary readers check slot
+order, types, use sites, calls and returns. They reject invalid tags.
+The tests also change a valid integer array declaration to a text array
+while retaining a valid module and check that the result type fails.
+
+On page 1396 the first text element store could not use a numeric array.
+A text handle for the empty string now supplies the initial element.
+Page 7194 exposed a separate distinction between opaque byte buffers
+and mutable file byte arrays. On page 10079 a temporary for a function
+call split a loop condition. The dispatcher keeps calls in evaluation
+order with their operands. It rejects a store across a live operand.
+
+A single 512-instruction budget rejected flat sequences of literal
+stores in these programs. Both readers allow 16,384 steps per function,
+with 512 steps for an uninterrupted expression. They recognize the
+numbered table of a dispatcher iteratively and still bound other nested
+control structures at 64. The focused checks cover both long literals
+and rejection of an overlong expression.
+
+Run the following commands from the repository root. Set
+`ROSETTA_VERBOSE=1` with explicit page numbers to inspect instructions.
+The JavaScript suite exercised all 379 pairs with WABT, native WebAssembly
+and translated JavaScript. Run with the built Rust CLI for both engines.
+
+```sh
+node experiments/issue-89/wasm-stack-candidates.mjs 1216 1396 7194 10079 10359 20085
+node experiments/issue-89/build-wasm-inputs.mjs
+bun test js/tests/{wasm-signatures,wasm-byte-arrays,wasm-binary}.test.js
+WASM_RUST_TRANSLATOR=target/debug/universal-translator bun test js/tests/rosetta-wasm.test.js
+```

@@ -50,6 +50,15 @@ Review the generated code and execution before adding page numbers. Regenerate
 the shared digests with `node experiments/issue-89/rosetta-inputs.mjs --write`
 and omit `--write` to verify them.
 
+## WebAssembly inputs
+
+The [manifest](priority/wasm-inputs.jsonl) contains 149 structured modules
+and 230 modules compiled from the shared machine control flow. Each entry
+binds the task revision, recipe, WAT and assembled bytes. Rebuild with
+`node experiments/issue-89/build-wasm-inputs.mjs`. Check the bytes, native
+observations and both input formats with `bun test js/tests/rosetta-wasm.test.js`.
+Set `WASM_RUST_TRANSLATOR` to the Rust CLI path to test both readers.
+
 ## Controlled inputs
 
 After adding or editing any priority page, rebuild the [sentence recipes](priority/controlled.jsonl)
