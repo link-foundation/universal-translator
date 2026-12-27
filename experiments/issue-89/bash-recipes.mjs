@@ -130,6 +130,33 @@ check(
   { stdout: '0\n1\n2\n' }
 );
 
+// Scalar splitting must preserve whitespace, shell syntax and non-BMP text.
+check(
+  [
+    [
+      0,
+      'declare',
+      {
+        name: counter,
+        value: [
+          'call',
+          {
+            callee: ['name', 'scalar-characters'],
+            arguments: ['items', [['text', 'Δ🌱 *\n']]],
+          },
+        ],
+      },
+    ],
+    [0, 'print-line', { value: ['length', { array: counter }] }],
+    ...[1, 2, 3, 4].map((i) => [
+      0,
+      'print',
+      { value: ['element', { array: counter, index: ['number', String(i)] }] },
+    ]),
+  ],
+  { stdout: '5\n🌱 *\n' }
+);
+
 // Repeated vectors and empty strings must preserve argument
 // boundaries, even for text containing shell syntax.
 const select = [

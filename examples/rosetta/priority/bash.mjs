@@ -345,6 +345,11 @@ function expressions(rows, emit, helpers, local) {
       if (printed.has(a.callee[1])) {
         return `"$(${command(a)})"`;
       }
+      if (a.callee[1] === 'scalar-characters') {
+        const split = operation(a.callee[1], 'bash', helpers, '#');
+        emit(`${split} ${argument(a.arguments[1][0])}`);
+        return '("${REPLY_BYTES[@]}")';
+      }
       emit(command(a));
       return vector(term) ? '("${REPLY[@]}")' : '"$REPLY"';
     }
