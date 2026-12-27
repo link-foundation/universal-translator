@@ -21,10 +21,20 @@ if ((${#packages[@]})); then
   sudo apt-get install -y "${packages[@]}"
 fi
 
+# Bound parallel assemblers and emulators by the resources left on this
+# runner. Allow 2 GiB for each Node worker and its child, plus 1 GiB spare.
+workers=$(node --input-type=module -e '
+  import { availableParallelism, freemem } from "node:os";
+  const available = process.availableMemory?.() ?? freemem();
+  const slots = Math.floor((available / 2 ** 30 - 1) / 2);
+  console.log(Math.max(1, Math.min(4, availableParallelism(), slots)));
+')
+echo "Native priority worker limit is $workers"
+
 # Include newly reviewed profiles automatically. A failing profile still
 # lets xargs schedule the remaining inputs and fails the combined step.
 node --input-type=module -e '
   import { profiles } from "./examples/rosetta/priority/verified-recipes.mjs";
   if (!Object.keys(profiles).length) throw new Error("No native profiles");
   for (const id of Object.keys(profiles)) console.log(id);
-' | xargs -n 1 -P 2 node experiments/issue-89/priority-inputs.mjs
+' | xargs -n 1 -P "$workers" node experiments/issue-89/priority-inputs.mjs

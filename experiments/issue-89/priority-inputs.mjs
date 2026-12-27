@@ -1,5 +1,6 @@
 // Check candidate priority sources independently against the pinned observations.
 import { readFileSync } from 'node:fs';
+import { performance } from 'node:perf_hooks';
 import { controlledFile } from '../../examples/rosetta/priority/controlled.mjs';
 import { profiles } from '../../examples/rosetta/priority/verified-recipes.mjs';
 import { typedFile } from '../../examples/rosetta/priority/typed-inputs.mjs';
@@ -36,6 +37,8 @@ if (
   throw new Error('Expected distinct IDs from the typed manifest');
 }
 let passed = 0;
+const started = performance.now();
+console.log(`Checking ${selected.length} ${profile} inputs`);
 const recipes = entries(controlledFile).filter(({ pageid }) =>
   selected.includes(pageid)
 );
@@ -67,15 +70,23 @@ for (let index = 0; index < recipes.length; index += 16) {
       }
       stage = 'native';
       assertBehavior(observeProgram, source, profile, runs);
-      console.log('ok', pageid);
+      console.log('ok', profile, pageid);
       passed++;
     } catch (error) {
       process.exitCode = 1;
-      console.error(stage, pageid, error.message.split('\n')[0].slice(0, 180));
+      console.error(
+        profile,
+        stage,
+        pageid,
+        error.message.split('\n')[0].slice(0, 180)
+      );
     }
   }
 }
-console.log('Verified', passed);
+const seconds = ((performance.now() - started) / 1000).toFixed(1);
+console.log(
+  `Verified ${passed}/${selected.length} ${profile} inputs in ${seconds}s`
+);
 if (passed !== selected.length) {
   process.exitCode = 1;
 }
