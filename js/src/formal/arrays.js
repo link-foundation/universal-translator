@@ -11,7 +11,12 @@ import { declaredNames, spellName, forEachNamePart } from './names.js';
 import { librarySpellings } from '../meta/ontology.js';
 import { overloadedLength } from '../meta/library-members.js';
 import { freshName, usedNames } from '../meta/for-each.js';
-import { mapOrigins, inheritOrigin } from '../translation/source-origins.js';
+import {
+  mapOrigins,
+  inheritOrigin,
+  sourceOrigin,
+  withOrigin,
+} from '../translation/source-origins.js';
 import {
   block,
   essence,
@@ -454,7 +459,21 @@ const realArrayConversions = {
   swift: 'Double',
 };
 
+function preserveListLiteral(value, language) {
+  // A Python list retains each literal's numeric kind even when a
+  // later call infers a homogeneous real array for static targets.
+  if (
+    language === 'python' &&
+    value.kind === 'Number' &&
+    value.type !== 'real' &&
+    sourceOrigin(value)
+  ) {
+    withOrigin(value, { ...sourceOrigin(value), pythonInteger: true });
+  }
+}
+
 function arrayOperand(value, language) {
+  preserveListLiteral(value, language);
   const conversion = realArrayConversions[language];
   if (
     value.kind === 'Call' &&

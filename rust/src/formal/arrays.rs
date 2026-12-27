@@ -448,6 +448,32 @@ fn real_array_operand(value: &Node, language: &str) -> Option<Node> {
     None
 }
 
+// Python lists retain each literal's numeric kind even when a later call
+// infers a homogeneous real array for static targets.
+fn preserve_list_literals(current: &mut Node) {
+    use crate::meta::Value;
+    fn mark(item: &mut Value) {
+        if let Value::Node(value) = item
+            && value.is("Number")
+            && value.str("type") != Some("real")
+            && let Some(origin) = &mut value.origin
+        {
+            std::sync::Arc::make_mut(origin).python_integer = true;
+        }
+    }
+    let field = match current.kind.as_str() {
+        "ArrayLiteral" => "elements",
+        "NewArray" => "fill",
+        "IndexAssignment" => "value",
+        _ => return,
+    };
+    match current.fields.get_mut(field) {
+        Some(Value::List(items)) => items.iter_mut().for_each(mark),
+        Some(value) => mark(value),
+        None => {}
+    }
+}
+
 pub fn recognize_arrays(program: Node, settings: &Settings) -> Node {
     let Ok(syntax) = language_syntax(&settings.from) else {
         return program;
@@ -519,6 +545,9 @@ pub fn recognize_arrays(program: Node, settings: &Settings) -> Node {
         let mut fixed_arrays = HashSet::new();
         let arrays = array_names(&scope, &mut fixed_arrays, &returning_arrays);
         rewrite(scope, |mut current| {
+            if language == "python" {
+                preserve_list_literals(&mut current);
+            }
             if current.is("ArrayLiteral") {
                 let mut real = false;
                 let values = current

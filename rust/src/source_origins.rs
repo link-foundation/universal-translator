@@ -9,6 +9,7 @@ use crate::source_spans::{self, Span};
 #[derive(Clone, Debug)]
 pub(crate) struct SourceOrigin {
     pub(crate) source: Arc<str>,
+    pub(crate) python_integer: bool,
     pub(crate) lines: Vec<usize>,
     pub(crate) spans: Vec<Span>,
     pub(crate) covered: Vec<Span>,
@@ -36,6 +37,7 @@ pub(crate) fn attach_comment_origins(
             spans: Vec::new(),
             covered: Vec::new(),
             range: None,
+            python_integer: false,
             comments: BTreeMap::new(),
         })
     });
@@ -101,6 +103,7 @@ pub(crate) fn combine_origins(origins: &[Arc<SourceOrigin>]) -> Option<Arc<Sourc
         source,
         lines,
         range: None,
+        python_integer: false,
         comments: BTreeMap::new(),
     }))
 }
@@ -143,6 +146,7 @@ impl SourceLocator {
             range: Some((first, last)),
             spans: vec![(self.offsets[start], self.offsets[end])],
             covered: vec![(self.offsets[start], self.offsets[end])],
+            python_integer: false,
             comments: BTreeMap::new(),
         })
     }
@@ -169,6 +173,7 @@ impl SourceLocator {
             range: Some((line, line)),
             covered: spans.clone(),
             spans,
+            python_integer: false,
             comments: BTreeMap::new(),
         })
     }
@@ -327,6 +332,7 @@ pub(crate) fn remap_origins(node: &mut Node, source: &str, lines: &[Option<usize
             spans,
             covered,
             range: None,
+            python_integer: origin.python_integer,
             comments: origin
                 .comments
                 .iter()

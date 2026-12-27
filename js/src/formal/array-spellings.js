@@ -8,6 +8,7 @@
 // Small C arrays expose their length through sizeof. The storage and
 // length passes carry counts for heap buffers and array parameters.
 
+import { sourceOrigin } from '../translation/source-origins.js';
 import { realText, realValue } from './numbers.js';
 import { cRealElements, goFillFunction, offset } from './arrays.js';
 
@@ -21,6 +22,13 @@ const sharedNumber = new Set([
 ]);
 
 export function arrayValue(emitter, value, type) {
+  if (
+    emitter.id === 'python' &&
+    value.kind === 'Number' &&
+    sourceOrigin(value)?.pythonInteger
+  ) {
+    return emitter.expression({ ...value, type: 'integer' });
+  }
   if (type === 'array<text>' && emitter.id === 'rust') {
     return emitter.expression(emitter.owned(value));
   }

@@ -294,6 +294,12 @@ impl Emitter {
     }
 
     pub(crate) fn array_value(&mut self, value: &Node, real: bool) -> Result<String> {
+        if self.id() == "python"
+            && value.is("Number")
+            && value.origin.as_ref().is_some_and(|o| o.python_integer)
+        {
+            return self.expression(&value.clone().with("type", "integer"));
+        }
         if real
             && value.is("Number")
             && matches!(
