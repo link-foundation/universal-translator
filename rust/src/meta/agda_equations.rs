@@ -340,7 +340,12 @@ fn block(b: &Node) -> Option<String> {
     let mut tail = "done".to_owned();
     for s in b.nodes("statements").into_iter().rev() {
         tail = match s.kind.as_str() {
-            "Blank" | "Comment" => continue,
+            "Blank" => continue,
+            "Comment" => {
+                // Parentheses locate the comment on the following action, even done.
+                let text = s.str("text")?.replace(['\r', '\n'], " ");
+                format!("(\n    -- {text}\n    {tail})")
+            }
             "Declaration" => local(s, &expr(s.node("value")?)?, &tail)?,
             _ => format!("(next {} {tail})", statement(s)?),
         };

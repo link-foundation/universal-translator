@@ -850,3 +850,59 @@ fn main(io: std::Io) !std::IoError {
     assert!(js.contains("items[0]"));
     assert!(js.contains("copies[1]"));
 }
+
+#[test]
+fn agda_action_comments_survive_function_and_main_continuations() {
+    let t = Translator::new();
+    let source = r#"function plus(a) {
+  // π 😀 ) = "
+  const value = 5;
+  // 漢字 β
+  return a + value;
+}
+// outer
+console.log(plus(2));
+// end"#;
+    let written = t
+        .translate(source, "javascript", "agda", Mode::default())
+        .unwrap();
+    for input in [&written, &written.replace('\n', "\r\n")] {
+        let program = t.to_meta(input, "agda").unwrap();
+        let syntax = program.concrete().unwrap();
+        assert_eq!(reconstruct_concrete(syntax).unwrap(), *input);
+        let comments: Vec<_> = syntax
+            .nodes("children")
+            .into_iter()
+            .filter(|t| t.str("type") == Some("comment"))
+            .collect();
+        assert_eq!(
+            comments
+                .iter()
+                .map(|t| t.str("text").unwrap())
+                .collect::<Vec<_>>(),
+            ["-- π 😀 ) = \"", "-- 漢字 β", "-- outer", "-- end"]
+        );
+        let body = program.nodes("functions")[0]
+            .node("body")
+            .unwrap()
+            .nodes("statements");
+        let main = program.node("main").unwrap().nodes("statements");
+        for (item, token) in [body[0], body[2], main[0], main[2]]
+            .into_iter()
+            .zip(comments)
+        {
+            assert!(item.is("Comment"));
+            assert_eq!(
+                item.str("text"),
+                token.str("text").unwrap().strip_prefix("-- ")
+            );
+            assert_eq!(item.layout().number("start"), token.number("start"));
+            assert_eq!(item.layout().number("end"), token.number("end"));
+        }
+        assert_eq!(
+            t.from_meta(&program, "agda", None, Mode::default())
+                .unwrap(),
+            written
+        );
+    }
+}

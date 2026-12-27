@@ -343,7 +343,13 @@ function statement(term) {
 function body(term) {
   const statements = [];
   while (term !== 'done') {
-    if (term[0] === 'local') {
+    if (term[0].startsWith('-- ')) {
+      arity(term, 1);
+      statements.push(
+        inheritOrigin(node('Comment', { text: term[0].slice(3) }), term)
+      );
+      term = term[1];
+    } else if (term[0] === 'local') {
       arity(term, 3);
       statements.push(
         node('Declaration', {
@@ -435,25 +441,30 @@ export function readAgda(source, target) {
   if (target !== 'agda') {
     return;
   }
-  const library = source.startsWith(prefix) ? prefix : legacyPrefix;
-  if (!source.startsWith(library)) {
+  const normalized = source.replaceAll('\r\n', '\n');
+  const library = normalized.startsWith(prefix) ? prefix : legacyPrefix;
+  if (!normalized.startsWith(library)) {
     return readSelection(source);
   }
-  const { rest, flags } = readRuntime(source.slice(library.length));
+  const { rest, flags } = readRuntime(normalized.slice(library.length));
   expect(rest.length <= 64001);
   const locate = sourceLocator(source);
-  const bodyText = rest.trimStart();
-  const lines = bodyText.trimEnd().split('\n');
+  // Match the runtime with LF, then read the original equation bytes.
+  const first =
+    normalized.slice(0, normalized.length - rest.trimStart().length).split('\n')
+      .length - 1;
+  const bodyText = source.split('\n').slice(first).join('\n');
+  const lines = bodyText.trimEnd().split(/\n(?! {4})/u);
   let offset = source.length - bodyText.length;
   const take = () => {
     const line = lines.shift();
     offset += line.length + 1;
-    return line;
+    return line.replace(/\r$/u, '');
   };
   const functions = [];
-  if (lines[0] === '{-# NON_TERMINATING #-}') {
+  if (lines[0].trimEnd() === '{-# NON_TERMINATING #-}') {
     expect(take() && take() === 'mutual');
-    while (lines[0]) {
+    while (lines[0]?.trimEnd()) {
       const signature = take();
       const start = offset;
       functions.push(equation(signature, take(), locate, start));
@@ -462,7 +473,7 @@ export function readAgda(source, target) {
   }
   expect(
     lines.length === 2 &&
-      lines[0] === 'main : IO ⊤' &&
+      lines[0].trimEnd() === 'main : IO ⊤' &&
       lines[1].startsWith('main = ')
   );
   take();

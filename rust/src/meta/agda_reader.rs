@@ -12,8 +12,9 @@ use crate::source_origins::{SourceLocator, SourceOrigin};
 use regex::Regex;
 use std::sync::Arc;
 use std::sync::LazyLock;
-static TOKENS: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r#"^(?:"(?:[^"\\]|\\["\\nrt])*"|[()]|[^\s()"]+)"#).unwrap());
+static TOKENS: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r#"^(?:-- [^\r\n]*|"(?:[^"\\]|\\["\\nrt])*"|[()]|[^\s()"]+)"#).unwrap()
+});
 struct Term<'a> {
     head: &'a str,
     args: Vec<Term<'a>>,
@@ -33,10 +34,11 @@ impl<'a> Term<'a> {
                 "(" => {
                     let depth = stack.last().map_or(1, |(parent, depth)| {
                         let tail =
-                            matches!((parent.head, parent.args.len()), ("next", 1) | ("local", 2));
+                            matches!((parent.head, parent.args.len()), ("next", 1) | ("local", 2))
+                                || (parent.head.starts_with("-- ") && parent.args.is_empty());
                         depth + usize::from(!tail)
                     });
-                    let (head, _) = tokens.next()?;
+                    let (head, at) = tokens.next()?;
                     if depth >= 100 || stack.len() >= 160 || matches!(head, "(" | ")") {
                         return None;
                     }
@@ -44,7 +46,9 @@ impl<'a> Term<'a> {
                         Self {
                             head,
                             args: Vec::new(),
-                            origin: None,
+                            origin: locator
+                                .filter(|_| head.starts_with("-- "))
+                                .map(|l| l.range(at, at + head.chars().count())),
                         },
                         depth,
                     ));
@@ -322,6 +326,12 @@ impl<'a> Term<'a> {
         loop {
             match (term.head, term.args.as_slice()) {
                 ("done", []) => return Some(block(items)),
+                (head, [tail]) if head.starts_with("-- ") => {
+                    let mut comment = Node::new("Comment").with("text", head.strip_prefix("-- ")?);
+                    comment.origin = term.origin.clone();
+                    items.push(comment);
+                    term = tail;
+                }
                 ("local", [ty, value, body]) => {
                     items.push(
                         Node::new("Declaration")
@@ -387,9 +397,29 @@ fn located_application<'a>(
     }
     Term::parse(tokens.into_iter(), locator)
 }
+// Four-space continuations belong to the preceding equation. Keep the
+// physical line index so token positions include every original CRLF.
+fn equations(body: &str) -> impl Iterator<Item = (usize, &str)> {
+    let mut start = 0;
+    let mut first = 0;
+    body.match_indices('\n')
+        .map(|(end, _)| end)
+        .chain(std::iter::once(body.len()))
+        .enumerate()
+        .filter_map(move |(index, end)| {
+            if body[end..].starts_with("\n    ") {
+                return None;
+            }
+            let line = &body[start..end];
+            let result = (first, line.strip_suffix('\r').unwrap_or(line));
+            start = end + 1;
+            first = index + 1;
+            Some(result)
+        })
+}
 pub(super) fn within_limits(body: &str) -> bool {
-    body.lines()
-        .filter_map(|line| line.split_once(" = "))
+    equations(body)
+        .filter_map(|(_, line)| line.split_once(" = "))
         .all(|(_, rhs)| application(rhs).is_some())
 }
 fn equation(signature: &str, line: &str, locator: &SourceLocator, offset: usize) -> Option<Node> {
@@ -447,9 +477,10 @@ fn equation(signature: &str, line: &str, locator: &SourceLocator, offset: usize)
     )
 }
 pub(crate) fn read(source: &str) -> Option<Node> {
-    let Some(rest) = source
+    let normalized = source.replace("\r\n", "\n");
+    let Some(rest) = normalized
         .strip_prefix(PREFIX.as_str())
-        .or_else(|| source.strip_prefix(LEGACY_PREFIX.as_str()))
+        .or_else(|| normalized.strip_prefix(LEGACY_PREFIX.as_str()))
     else {
         return super::agda_selection::read(source);
     };
@@ -482,14 +513,12 @@ pub(crate) fn read(source: &str) -> Option<Node> {
     }
     let locator = SourceLocator::new(source);
     let body = rest.trim_start();
-    let first = source[..source.len() - body.len()]
+    let first = normalized[..normalized.len() - body.len()]
         .bytes()
         .filter(|b| *b == b'\n')
         .count();
-    let mut lines = body
-        .trim_end()
-        .lines()
-        .enumerate()
+    let body = source.splitn(first + 1, '\n').nth(first)?;
+    let mut lines = equations(body.trim_end())
         .map(|(i, line)| (locator.line_start(first + i), line))
         .peekable();
     let mut items = Vec::new();

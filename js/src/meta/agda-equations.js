@@ -271,7 +271,12 @@ function block(b) {
     return app('next', statement(b), 'done');
   }
   return b.statements.reduceRight((tail, s) => {
-    if (['Blank', 'Comment'].includes(s.kind)) {
+    if (s.kind === 'Comment') {
+      // Group the remaining action so a comment also has a home before done.
+      const text = s.text.replaceAll(/[\r\n]/gu, ' ');
+      return `(\n    -- ${text}\n    ${tail})`;
+    }
+    if (s.kind === 'Blank') {
       return tail;
     }
     if (s.kind === 'Declaration') {
@@ -389,7 +394,7 @@ function definitions(program) {
 
 // Consume one token at the cursor. An unfinished string ends the parse.
 function* applicationTokens(source) {
-  const unquoted = /\s+|[()]|[^\s()"]+/uy;
+  const unquoted = /-- [^\r\n]*|\s+|[()]|[^\s()"]+/uy;
   let cursor = 0;
   while (cursor < source.length) {
     if (source[cursor] !== '"') {
@@ -412,6 +417,17 @@ function* applicationTokens(source) {
   }
 }
 
+function isActionTail(parts) {
+  const [head] = parts;
+  return (
+    (typeof head === 'string' &&
+      head.startsWith('-- ') &&
+      parts.length === 1) ||
+    (head === 'next' && parts.length === 2) ||
+    (head === 'local' && parts.length === 3)
+  );
+}
+
 export function application(source, locate, offset = 0) {
   // Local bindings and "next" form a linked list, consumed iteratively by
   // body(). Give their tails a separate budget from nested expressions.
@@ -420,10 +436,7 @@ export function application(source, locate, offset = 0) {
   for (const { token, start } of applicationTokens(source)) {
     const { parts, depth } = stack.at(-1);
     if (token === '(') {
-      const tail =
-        (parts[0] === 'next' && parts.length === 2) ||
-        (parts[0] === 'local' && parts.length === 3);
-      const childDepth = depth + (tail ? 0 : 1);
+      const childDepth = depth + (isActionTail(parts) ? 0 : 1);
       requireValue(childDepth < 100 && stack.length <= 160);
       const child = [];
       parts.push(child);
@@ -432,7 +445,11 @@ export function application(source, locate, offset = 0) {
       requireValue(stack.length > 1 && typeof parts[0] === 'string');
       stack.pop();
     } else {
-      if (locate && parts.length === 1 && parts[0] === 'fetch') {
+      if (
+        locate &&
+        (token.startsWith('-- ') ||
+          (parts.length === 1 && parts[0] === 'fetch'))
+      ) {
         withOrigin(
           parts,
           locate(offset + start, offset + start + token.length)

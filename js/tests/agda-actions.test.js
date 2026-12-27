@@ -1,7 +1,11 @@
 import { isDeepStrictEqual } from 'node:util';
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'test-anywhere';
-import { createTranslator, checkEquivalence } from '../src/index.js';
+import {
+  createTranslator,
+  checkEquivalence,
+  reconstructConcrete,
+} from '../src/index.js';
 import {
   application,
   growth,
@@ -402,4 +406,38 @@ console.log(isFile("x"));
       'agda'
     )
   ).toThrow();
+});
+
+it('retains Agda action comments across function and main continuations', () => {
+  const source = `function plus(a) {
+  // π 😀 ) = "
+  const value = 5;
+  // 漢字 β
+  return a + value;
+}
+// outer
+console.log(plus(2));
+// end`;
+  const written = translator.translate(source, 'javascript', 'agda');
+  for (const input of [written, written.replaceAll('\n', '\r\n')]) {
+    const program = translator.toMeta(input, 'agda');
+    const { syntax } = program.layout;
+    expect(reconstructConcrete(syntax)).toBe(input);
+    const comments = syntax.children.filter((t) => t.type === 'comment');
+    expect(comments.map((t) => t.text)).toEqual([
+      '-- π 😀 ) = "',
+      '-- 漢字 β',
+      '-- outer',
+      '-- end',
+    ]);
+    const fn = program.functions[0].body.statements;
+    const main = program.main.statements;
+    for (const [i, item] of [fn[0], fn[2], main[0], main[2]].entries()) {
+      const { start, end, text } = comments[i];
+      expect(item.kind).toBe('Comment');
+      expect(item.text).toBe(text.slice(3));
+      expect([item.layout.start, item.layout.end]).toEqual([start, end]);
+    }
+    expect(translator.fromMeta(program, 'agda')).toBe(written);
+  }
 });

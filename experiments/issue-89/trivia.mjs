@@ -26,13 +26,8 @@ const marker = 'π 😀';
 const secondMarker = '漢字 β';
 const sample = `// ${marker}\nconst value = 5;\nconsole.log(value + 2);\n`;
 function nestedSample(id) {
-  // The Agda flow writer drops comments inside pure functions. Exercise
-  // the scalar reader's supported main do block directly.
-  const written =
-    id === 'agda'
-      ? `main = do\n  -- ${marker}\n  let x = 5\n  -- ${secondMarker}\n  putStrLn (show x)\n`
-      : translator.translate(
-          `function plus(a) {
+  const written = translator.translate(
+    `function plus(a) {
   // ${marker}
   const value = 5;
   // ${secondMarker}
@@ -40,9 +35,9 @@ function nestedSample(id) {
 }
 console.log(plus(2));
 `,
-          'javascript',
-          id
-        );
+    'javascript',
+    id
+  );
   return written.replaceAll(/\r?\n/gu, '\r\n');
 }
 
@@ -116,7 +111,7 @@ function check(id, source, layout) {
     assert.ok(comments[0].end < comments[1].start, 'expected separate tokens');
   }
   if (layout === 'nested') {
-    const block = id === 'agda' ? meta.main : meta.functions[0].body;
+    const block = meta.functions[0].body;
     const { statements } = block;
     assert.equal(statements[1].kind, 'Declaration');
     for (const [i, token] of comments.entries()) {
